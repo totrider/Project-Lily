@@ -1,0 +1,564 @@
+using System;
+using System.Linq;
+using Godot;
+using Lily.Behavior;
+using Lily.Body;
+using Lily.Contract;
+using Lily.Intro;
+using Lily.Platform;
+
+namespace Lily.App;
+
+public partial class AppMain : Node
+{
+    IDesktopSensor? _sensor;
+    LedgeSensor? _ledges;
+    ElementLookupWindows? _lookup;
+    readonly LedgeDebug _ledgeDebug = new();
+    BodyController? _body;
+    ContractWindow? _contract;
+    SpeechBubble? _bubble;
+    IntroDirector? _intro;
+    Brain? _brain;
+    CrystalTransit? _transit;
+    AppTray? _tray;
+    Window? _lilyWin;
+    long _lilyHandle;
+    BodySprite? _lilySprite;
+    int _homeScreen;                          // the screen she started on: the scroll opens there
+
+    /// <summary>Opens the contract scroll on the screen she is on.</summary>
+    void OpenContract()
+    {
+        if (_contract == null) return;
+        _contract.Open(DisplayServer.ScreenGetUsableRect(_homeScreen));
+    }
+
+    // ---- debug actions: wipe the contract, replay the intro, reset everything ----
+
+    /// <summary>Debug: the contract is wiped (signed or not) and its file deleted; she stops using what it allowed.</summary>
+    string ClearContract()
+    {
+        if (_contract == null) return "no contract window in this mode";
+        if (_intro is { Done: false }) return "the intro is running: let it finish first";
+        _contract.ClearAll();
+        _bubble?.Fade();
+        _brain?.Refresh();
+        return "contract cleared: boxes blank, signature gone, file deleted";
+    }
+
+    /// <summary>Debug: runs the intro now. As a preview it writes nothing and leaves the contract alone.</summary>
+    string StartIntro(bool preview)
+    {
+        if (_contract == null || _bubble == null || _body == null || _sensor == null || _lilyWin == null || _lilySprite == null) return "the intro needs the normal mode (not --idle)";
+        if (_intro is { Done: false }) return "the intro is already running";
+        _intro?.QueueFree();
+        _bubble.Fade();
+        _intro = new IntroDirector(_lilyWin, _lilyHandle, _sensor, _body, _lilySprite, _bubble, () => _body!.UsableRect(), IntroText.Load(), preview: preview);
+        AddChild(_intro);
+        _intro.Finished += () => { if (!ContractState.Exists()) OpenContract(); };
+        _intro.Start();
+        return preview ? "intro started (preview: nothing is saved)" : "intro started";
+    }
+
+    /// <summary>Debug: back to a first start: the contract wiped and the intro's progress forgotten (the roaming setting stays), then the intro runs.</summary>
+    string ResetEverything()
+    {
+        if (_intro is { Done: false }) return "the intro is running: let it finish first";
+        ClearContract();
+        var cfg = new ConfigFile();
+        cfg.Load(IntroDirector.DefaultSettings);
+        if (cfg.HasSection("intro")) cfg.EraseSection("intro");
+        cfg.Save(IntroDirector.DefaultSettings);
+        return "reset done; " + StartIntro(false);
+    }
+
+    /// <summary>The headless check of talking with her: starts the real helper program, asks, prints her answer and the timings, quits.</summary>
+    async void ChatAsk(string questions, string[] args)
+    {
+        var settings = Lily.Chat.ChatSettings.Load();
+        var folder = args.FirstOrDefault(a => a.StartsWith("--chatfolder="));
+        if (folder != null) settings.Folder = folder["--chatfolder=".Length..];
+        var use = args.FirstOrDefault(a => a.StartsWith("--chatuse="));
+        if (use != null) settings.Use = use.EndsWith("processor") ? Lily.Chat.ChatSettings.Processor : Lily.Chat.ChatSettings.Graphics;
+        var model = args.FirstOrDefault(a => a.StartsWith("--chatmodel="));
+        if (model != null) settings.Model = model["--chatmodel=".Length..];
+        if (args.Contains("--chatsave")) settings.Save();     // keep the folder, model and graphics/processor choice of this run
+        var mood = args.FirstOrDefault(a => a.StartsWith("--chatmood="))?["--chatmood=".Length..] ?? "cheeky";
+        var config = Lily.Chat.ChatConfig.Load();
+        var helper = new Lily.Chat.ModelHelper(settings, config);
+        TreeExiting += helper.Dispose;
+        var brain = new Lily.Chat.ChatBrainOpenAi(helper) { MaxTokens = config.MaxTokens, Temperature = config.Temperature, ReplyTimeoutSeconds = config.ReplyTimeoutSeconds };
+        var director = new Lily.Chat.ChatDirector(brain, Lily.Chat.Persona.Load()) { Mood = () => mood, HistoryTurns = config.HistoryTurns };
+        var failed = false;
+        // several questions, one conversation: separated by |
+        foreach (var question in questions.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var started = Time.GetTicksMsec();
+            ulong first = 0;
+            void OnWriting(string _) { if (first == 0) first = Time.GetTicksMsec(); }
+            director.Writing += OnWriting;
+            var turn = await director.Ask(question);
+            director.Writing -= OnWriting;
+            var total = (Time.GetTicksMsec() - started) / 1000.0;
+            GD.Print($"CHAT you: {question}");
+            if (turn == null) { GD.Print("CHAT (nothing was asked)"); failed = true; continue; }
+            GD.Print($"CHAT lily: {turn.Answer.Replace('\n', '/')}");
+            if (!turn.Ok) { GD.Print($"CHAT problem: {turn.Problem}: {turn.Hint}"); failed = true; }
+            GD.Print($"CHAT time: first words after {(first == 0 ? total : (first - started) / 1000.0):0.0} s, done after {total:0.0} s; {helper.Status}");
+        }
+        helper.Stop();
+        GetTree().Quit(failed ? 1 : 0);
+    }
+
+    public override void _Ready()
+    {
+        var args = OS.GetCmdlineUserArgs();
+        // --chatask="a question": the real language model answers on the console, then the program quits. Run it with --headless:
+        // it shows nothing and none of her windows are set up. --chatfolder=<folder>, --chatmodel=<file>, --chatuse=processor and --chatmood=<mischief choice> override the settings for the run (--chatsave keeps them).
+        var chatAsk = args.FirstOrDefault(a => a.StartsWith("--chatask="));
+        if (chatAsk != null)
+        {
+            ChatAsk(chatAsk["--chatask=".Length..], args);
+            return;
+        }
+        var quietTest = args.Contains("--selftest");        // everyday test: pretend desktop, run it with --headless
+        // real windows and the real mouse, only when a change needs it: --desktoptest=clickthrough,carry,perch (or all)
+        var desktopArg = args.FirstOrDefault(a => a.StartsWith("--desktoptest"));
+        var desktopTest = desktopArg != null;
+        var selfTest = quietTest || desktopTest;
+        var idle = args.Contains("--idle");
+
+        // The window is hidden until she is placed and has drawn a few frames: before that the engine shows its (not yet
+        // transparent) window as a white box in the middle of the screen or in a corner.
+        var fake = quietTest ? new DesktopSensorFake() : null;
+        // ledges inside program windows are laid over the platform's sensor: to her they are more top edges to stand on
+        IDesktopSensor platform = fake != null ? fake : new DesktopSensorWindows();
+        _ledges = new LedgeSensor(platform);
+        var layouts = LedgeLayouts.Load();
+        if (fake == null)
+        {
+            // ledges that sit on a part of a program's interface: a helper program finds the parts (kinds and rectangles only)
+            var ledges = _ledges;
+            _lookup = new ElementLookupWindows(id => platform.TryGetBounds(id, out var b) ? b : null);
+            _lookup.Changed += ledges.Refresh;
+            platform.ForegroundChanged += _lookup.Touch;
+            platform.WindowGone += _lookup.Forget;
+            layouts.Lookup = _lookup;
+            TreeExiting += _lookup.Dispose;
+        }
+        _ledges.Sources.Add(layouts);
+        _ledges.Sources.Add(_ledgeDebug);
+        _sensor = _ledges;
+        var handle = fake == null ? DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle) : 0;
+        if (fake == null)
+        {
+            // The project starts the window minimized, so the engine shows no window while the game loads. Hide it, then take it
+            // out of the minimized state (that would show it) and hide it again straight away.
+            _sensor.SetOverlayVisible(handle, false);
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+            _sensor.SetOverlayVisible(handle, false);
+        }
+
+        var win = GetWindow();
+        _lilyWin = win;
+        _lilyHandle = handle;
+        win.Borderless = true;
+        win.AlwaysOnTop = true;
+        win.Transparent = true;
+        win.TransparentBg = true;
+        var sprite = new BodySprite();
+        sprite.Load();
+        if (fake == null) sprite.HoldRegion();
+        win.Size = BodySprite.WindowSize;
+        GetViewport().TransparentBg = true;
+        OS.LowProcessorUsageMode = true;
+
+        if (!OperatingSystem.IsWindows())
+        {
+            GD.PushError("Lily: only the Windows platform layer exists so far.");
+            GetTree().Quit(1);
+            return;
+        }
+
+        AddChild(sprite);
+        _lilySprite = sprite;
+
+        // --screen=N puts her on that monitor (0 is the first one)
+        var screenArg = args.FirstOrDefault(a => a.StartsWith("--screen="));
+        var chosenScreen = -1;
+        if (screenArg != null && int.TryParse(screenArg["--screen=".Length..], out var wanted) && wanted >= 0 && wanted < DisplayServer.GetScreenCount())
+        {
+            win.CurrentScreen = wanted;
+            chosenScreen = wanted;
+        }
+
+        if (fake == null) _sensor.ConfigureOverlayWindow(handle);
+        _sensor.Start();
+
+        _body = new BodyController { WanderEnabled = !selfTest && !idle };
+        if (args.Contains("--fastwander")) _body.WanderPause = (0.3, 0.6);   // for screenshots: she wanders again almost at once
+        AddChild(_body);
+        _body.Setup(win, _sensor, sprite);
+
+        // "Visit the window in front" is off by default and remembered between runs (user://settings.cfg); --follow turns it on for this run
+        const string settingsPath = "user://settings.cfg";
+        if (!selfTest)
+        {
+            var saved = new ConfigFile();
+            saved.Load(settingsPath);
+            _body.FollowActiveWindows = args.Contains("--follow") || (bool)saved.GetValue("body", "follow_active", false);
+        }
+        var tray = new AppTray();
+        AddChild(tray);
+        tray.Setup(_sensor, handle, _body, sprite);
+        _tray = tray;
+        if (!selfTest && !idle && fake == null)
+        {
+            // the crystal is her way in and out: Quit sucks her into it, program start and Show Lily let her out of it
+            _transit = new CrystalTransit(win, handle, _sensor, _body, sprite, () => _body.UsableRect());
+            AddChild(_transit);
+            tray.Transit = _transit;
+            tray.QuitVia = done => { if (_intro is { Done: false }) GetTree().Quit(); else _transit.SuckIn(done); };
+        }
+        if (!selfTest)
+            tray.FollowToggled += on =>
+            {
+                var cfg = new ConfigFile();
+                cfg.Load(settingsPath);
+                cfg.SetValue("body", "follow_active", on);
+                cfg.Save(settingsPath);
+            };
+        if (fake == null && !desktopTest)
+        {
+            var screenHeight = DisplayServer.ScreenGetUsableRect(chosenScreen >= 0 ? chosenScreen : DisplayServer.WindowGetCurrentScreen()).Size.Y;
+            // --contractdemo[=signed]: look at the scroll with made-up choices, in a throwaway file (never the real contract)
+            var demo = args.FirstOrDefault(a => a.StartsWith("--contractdemo"));
+            _contract = new ContractWindow(ContractText.Load(), demo != null ? "user://contract_demo.json" : null, screenHeight);
+            AddChild(_contract);
+            _contract.Raise = h => _sensor!.RaiseOverlay(h);
+            tray.ContractRequested += OpenContract;
+            if (!idle)
+            {
+                // what she says and does by herself, within what the signed contract allows
+                var bubble = new SpeechBubble(win, new Vector2I(BodySprite.WindowSize.X / 2, BodySprite.FeetY - BodySprite.Headroom), () => _body!.UsableRect());
+                bubble.Raise = h => _sensor!.RaiseOverlay(h);
+                AddChild(bubble);
+                _bubble = bubble;
+                // --stealdemo: a made-up signed gremlin contract (a throwaway file), so she steals without the real contract being touched
+                ContractState? demoState = null;
+                if (args.Contains("--stealdemo"))
+                {
+                    demoState = ContractState.LoadOrNew(ContractText.Load(), "user://steal_demo.json");
+                    demoState.Signed = true;
+                    demoState.Choices["mischief"] = "gremlin";
+                }
+                var brain = new Brain(_sensor, _body, bubble, () => demoState ?? _contract?.State, Remarks.Load()) { Refs = References.Load(), Names = _contract.Names, Steam = _ledges?.Inner is DesktopSensorWindows ? new SteamWatchLog() : null };
+                if (brain.Steam is { } steamWatch) TreeExiting += steamWatch.Dispose;
+                bubble.Fill = line => _contract.Names.Fill(brain.FillLevel(line));            // {dig_level} = her digging level; {you}, {others} ... in any line she says: the words chosen on the scroll
+                _brain = brain;
+                // --typingfast: for playtesting, a streak counts after 20 s, every hour counts as late, fast typing from 3 keys/s
+                if (args.Contains("--typingfast")) { brain.LongStreakSeconds = 20; brain.LateHours = (0, 24); brain.LateCooldown = 30; brain.FastKeysPerSecond = 3; brain.FastMinSeconds = 8; }
+                AddChild(brain);
+                // the keyboard watch follows the contract: on only while Clause 5 is ticked and signed
+                // (and the weather question: only while Clause 6 is ticked and a town is written)
+                var weather = new Lily.Weather.OpenMeteoWeather();
+                AddChild(weather);
+                brain.Weather = weather;
+                _contract.ClauseChanged += _ => brain.Refresh();
+                _contract.FieldChanged += _ => brain.Refresh();
+                _contract.SignedEvent += brain.Refresh;
+                _contract.RevisedEvent += brain.Refresh;
+                _contract.ClosedEarly += brain.Refresh;
+                brain.Refresh();                  // a contract signed earlier takes effect at start
+                // what she wears: by the calendar and the sky, or the user's pick on the settings sheet; she is dressed before she appears
+                var wardrobe = Outfits.Load();
+                brain.StartOutfits(wardrobe, settingsPath);
+                // the settings sheet (tray 'Settings...'): the extra choices that would make the contract too long
+                var settings = new SettingsWindow(brain, screenHeight);
+                AddChild(settings);
+                settings.Raise = h => _sensor!.RaiseOverlay(h);
+                tray.SettingsRequested += () => settings.Open(DisplayServer.ScreenGetUsableRect(_homeScreen));
+                _settings = settings;
+                tray.HiddenChanged += hidden => { if (hidden) brain.OutfitUnseen(); else brain.OutfitSeenAgain(); };     // hidden: a change that was waiting happens
+                _contract.SignedEvent += brain.CheckOutfit;                                 // (her birthday is the day she signed)
+                _contract.RevisedEvent += brain.CheckOutfit;
+                // ledges that depend on which program a window belongs to: only while the contract lets her look at windows or games
+                var ledges = _ledges;
+                ledges.MayReadWindows = () => brain.PretendAllowed
+                    || (demoState ?? _contract?.State) is { Signed: true } s && (s.Allows("windows") || s.Allows("games"));
+                _contract.ClauseChanged += _ => ledges.Invalidate();
+                _contract.SignedEvent += ledges.Invalidate;
+                _contract.RevisedEvent += ledges.Invalidate;
+                _contract.ClosedEarly += ledges.Invalidate;
+                // she comments on the choices as they are made (closing early: the boxes are reset and nothing counts)
+                _contract.ClauseChanged += brain.ReactToClause;
+                _contract.FieldChanged += brain.ReactToField;
+                _contract.SignedEvent += brain.ReactToSigned;
+                _contract.ClosedEarly += brain.ReactToClosedEarly;
+                // talking with her: a right-click on her (or the tray) opens the note. The language model runs in a hidden helper
+                // program that is started with the first question and stopped after some idle minutes.
+                var chatSettings = Lily.Chat.ChatSettings.Load();
+                var chatConfig = Lily.Chat.ChatConfig.Load();
+                var chatHelper = new Lily.Chat.ModelHelper(chatSettings, chatConfig);
+                TreeExiting += chatHelper.Dispose;
+                var chatBrain = new Lily.Chat.ChatBrainOpenAi(chatHelper) { MaxTokens = chatConfig.MaxTokens, Temperature = chatConfig.Temperature, ReplyTimeoutSeconds = chatConfig.ReplyTimeoutSeconds };
+                var names = _contract.Names;
+                var chatDirector = new Lily.Chat.ChatDirector(chatBrain, Lily.Chat.Persona.Load())
+                {
+                    Mood = () => brain.ChatMood, You = () => names.You, Facts = brain.ChatFacts, Face = moment => brain.ChatFace(moment), HistoryTurns = chatConfig.HistoryTurns,
+                };
+                var chat = new Lily.Chat.ChatWindow(chatDirector, chatConfig, screenHeight);
+                AddChild(chat);
+                chat.Raise = h => _sensor!.RaiseOverlay(h);
+                string Talk()
+                {
+                    if (_intro is { Done: false }) return "the intro is running: no talking yet";
+                    if (tray.Hidden) return "she is hidden";
+                    chat.Open(_body!.HeadPoint, _body.UsableRect());
+                    return "the note is open";
+                }
+                _body.AskedToTalk += () => Talk();
+                tray.TalkRequested += () => Talk();
+                // she stays put and listens while the note is open, says something about the note, and remarks on nothing else meanwhile
+                chat.Opened += () => { _body!.Listen(true); brain.ChatOpened(chatConfig.OpenSay); };
+                chat.Closed += () => { _body!.Listen(false); brain.ChatClosed(); };
+                tray.HiddenChanged += hidden => { if (hidden) chat.Close(); };
+                var chatDebug = new Lily.Chat.ChatDebug
+                {
+                    Ask = question => { var said = Talk(); if (chat.Showing) chat.Submit(question); return said; },
+                    Status = () => $"{chatHelper.Status}; thinks on the {(chatSettings.Use == Lily.Chat.ChatSettings.Processor ? "processor" : "graphics card")}; folder {chatSettings.Folder}; she remembers {chatDirector.History.Count / 2} exchange(s)",
+                    Start = () => { _ = chatHelper.EnsureAsync(); return "the helper program is being started (ask for its state in a moment)"; },
+                    Stop = () => { chatHelper.Stop(); return "the helper program is stopped"; },
+                    SwitchUse = () =>
+                    {
+                        chatSettings.Use = chatSettings.Use == Lily.Chat.ChatSettings.Processor ? Lily.Chat.ChatSettings.Graphics : Lily.Chat.ChatSettings.Processor;
+                        chatSettings.Save();
+                        chatHelper.Stop();                               // it starts the new way with the next question
+                        return $"she now thinks on the {(chatSettings.Use == Lily.Chat.ChatSettings.Processor ? "processor" : "graphics card")} (saved)";
+                    },
+                    Forget = () => { chatDirector.Forget(); chat.Clear(); return "the conversation is forgotten and the note wiped"; },
+                };
+                // debug mode (tray, or --debug): a window with buttons that trigger her behaviour; it never counts as a window she reacts to
+                var debugWin = new DebugWindow(brain, _sensor) { Ledges = _ledges, LedgeTest = _ledgeDebug, LedgeStatus = () => _lookup?.Status ?? "", Body = _body, Sprite = _lilySprite, Transit = _transit, Tray = tray, BeforeSteal = () => RecordMotion(40), ClearContract = ClearContract, ReplayIntro = () => StartIntro(true), ResetAll = ResetEverything, Chat = chatDebug };
+                AddChild(debugWin);
+                tray.DebugToggled += on => { if (on) debugWin.Open(DisplayServer.ScreenGetUsableRect(_homeScreen)); else debugWin.Close(); };
+                debugWin.ClosedByUser += () => tray.SetDebug(false);
+                if (args.Contains("--debug")) tray.SetDebug(true);
+            }
+        }
+
+        var screen = chosenScreen >= 0 ? chosenScreen : DisplayServer.WindowGetCurrentScreen();   // (a minimized start does not keep CurrentScreen)
+        _homeScreen = screen;
+        var usable = DisplayServer.ScreenGetUsableRect(screen);
+        win.Position = new Vector2I(usable.Position.X + usable.Size.X / 2, usable.End.Y - BodySprite.FeetY);
+
+        var demoOnly = args.Any(a => a.StartsWith("--contractdemo"));
+        var introWanted = fake == null && !selfTest && !idle && _contract != null && _bubble != null && !demoOnly
+            && !args.Contains("--nocontract") && !args.Contains("--nointro")
+            && (args.Contains("--intro") || (!ContractState.Exists() && IntroDirector.IsNeeded()));
+
+        if (fake != null)
+        {
+            var test = new AppQuietTest { Ledges = _ledges };
+            AddChild(test);
+            test.Run(win, fake, _body, sprite, tray);
+        }
+        else if (desktopTest)
+        {
+            var test = new AppSelfTest();
+            AddChild(test);
+            test.Run(win, _sensor, _body, desktopArg!.Contains('=') ? desktopArg[(desktopArg.IndexOf('=') + 1)..].Split(',') : Array.Empty<string>());
+        }
+        else if (introWanted)
+        {
+            // first run: she rests in a crystal until the user wakes her; the contract follows the intro
+            StartIntro(args.Contains("--intro"));
+        }
+        else if (!idle)
+        {
+            // she comes out of a crystal (program start), then roams: wanders along the screen bottom, between monitors, and climbs windows now and then
+            if (_transit != null && !args.Contains("--nocrystal")) _transit.PopOut();
+            else _body.StartOnGround();
+        }
+        if (fake == null) ShowWhenReady(handle, sprite);
+        if (args.Contains("--grabdemo")) GrabDemo();
+        if (args.Contains("--stealdemo")) StealDemo();
+        if (args.Contains("--settingsdemo")) SettingsDemo();
+        var demoArg = args.FirstOrDefault(a => a.StartsWith("--contractdemo"));
+        if (_contract != null && demoArg != null) _contract.Demo(DisplayServer.ScreenGetUsableRect(_homeScreen), demoArg.EndsWith("=signed"));
+        else if (_contract != null && !idle && !args.Contains("--nocontract") && !introWanted && !ContractState.Exists()) FirstRunContract();
+    }
+
+    SettingsWindow? _settings;
+
+    /// <summary>
+    /// For looking at the settings sheet without the mouse (<c>-- --screen=1 --nocontract --nointro --nocrystal --settingsdemo</c>):
+    /// it opens by itself, is scrolled to its end after 5 s, and the program quits after 10 s.
+    /// </summary>
+    async void SettingsDemo()
+    {
+        async System.Threading.Tasks.Task Wait(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        if (_settings == null) { GetTree().Quit(1); return; }
+        await Wait(2);
+        _settings.Open(DisplayServer.ScreenGetUsableRect(_homeScreen));
+        await Wait(5);
+        _settings.ScrollToEnd();
+        await Wait(5);
+        GetTree().Quit();
+    }
+
+    /// <summary>
+    /// For looking at the pointer theft on screen without touching the mouse (<c>-- --screen=1 --nocontract --nointro --nocrystal --stealdemo</c>):
+    /// a made-up pointer on her screen is stolen three times (it follows her hand as the real one would; the real pointer is never
+    /// moved and no hooks are installed). Prints her window, animation and facing on every frame (lines "STEAL"), then quits.
+    /// </summary>
+    async void StealDemo()
+    {
+        async System.Threading.Tasks.Task Wait(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        if (_ledges?.Inner is not DesktopSensorWindows real || _brain == null) { GetTree().Quit(1); return; }
+        var pointer = Vector2I.Zero;
+        real.PretendCursor = (x, y) => pointer = new Vector2I(x, y);
+        // picked up by hand during the demo: the real pointer counts again (she would otherwise jump to the made-up one) and the demo ends
+        var grabbed = false;
+        _body!.Grabbed += () => grabbed = true;
+        _body.Pointer = () => grabbed ? DisplayServer.MouseGetPosition() : pointer;
+        _body.SetWandering(false);
+        await Wait(4.0);
+        var frame = 0;
+        var running = false;
+        GetTree().ProcessFrame += () =>
+        {
+            if (running) GD.Print($"STEAL\t{frame++}\t{Time.GetTicksMsec()}\t{_lilyWin!.Position.X}\t{_lilyWin.Position.Y}\t{_lilySprite!.Current}\t{(_lilySprite.FacingRight ? "R" : "L")}\t{pointer.X},{pointer.Y}");
+        };
+        for (var round = 0; round < 3; round++)
+        {
+            var guard = 0;
+            while (!_body.IdleOnGround && !grabbed && guard++ < 400) await Wait(0.05);
+            if (grabbed) break;
+            var r = _body.UsableRect();
+            var side = _body.CentreX < r.Position.X + r.Size.X / 2 ? 1 : -1;
+            pointer = new Vector2I(_body.CentreX + side * 600, r.End.Y - 450 - round * 120);
+            GD.Print($"STEAL # round {round}: {_brain.DebugSteal()}");
+            running = true;
+            await Wait(1.0);
+            guard = 0;
+            while (!(_body.IdleOnGround && _lilySprite!.Current == "idle") && guard++ < 500) await Wait(0.05);
+            await Wait(1.0);
+            running = false;
+        }
+        if (grabbed) { GD.Print("STEAL # picked up by hand: the demo is over, she carries on as usual"); _body.SetWandering(true); return; }
+        GetTree().Quit();
+    }
+
+    /// <summary>
+    /// Debug: writes what she does on every frame for <paramref name="seconds"/> to user://motion_trace.tsv (her window as she set it and
+    /// as the system reports it, the sprite node, her state, the pointer), for finding what a visible glitch really is. Only her own
+    /// state and the pointer's place are written. Runs a frame callback only while recording.
+    /// </summary>
+    void RecordMotion(double seconds)
+    {
+        if (_recording || _lilyWin == null || _lilySprite == null || _body == null) return;
+        _recording = true;
+        var log = new System.Text.StringBuilder();
+        log.AppendLine($"ms	win_x	win_y	os_x	os_y	{BodySprite.DebugStateColumns}	state	facing	driving	ptr_x	ptr_y");
+        var start = Time.GetTicksMsec();
+        var id = _lilyWin.GetWindowId();
+        System.Action? step = null;
+        step = () =>
+        {
+            var os = DisplayServer.WindowGetPosition(id);
+            var p = DisplayServer.MouseGetPosition();
+            log.AppendLine($"{Time.GetTicksMsec() - start}	{_lilyWin.Position.X}	{_lilyWin.Position.Y}	{os.X}	{os.Y}	{_lilySprite.DebugState}	{_body.DebugState}	{p.X}	{p.Y}");
+            if (Time.GetTicksMsec() - start < seconds * 1000) return;
+            GetTree().ProcessFrame -= step;
+            _recording = false;
+            using var f = FileAccess.Open("user://motion_trace.tsv", FileAccess.ModeFlags.Write);
+            f?.StoreString(log.ToString());
+        };
+        GetTree().ProcessFrame += step;
+    }
+
+    bool _recording;
+
+    /// <summary>
+    /// For looking at the grab on screen without touching the mouse (<c>-- --grabdemo --screen=1</c>): after a few seconds a made-up
+    /// pointer picks her up in the middle of her screen, holds, sweeps sideways so she swings, and lets go.
+    /// </summary>
+    async void GrabDemo()
+    {
+        async System.Threading.Tasks.Task Wait(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        await Wait(4.0);
+        var slow = System.Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--slow="));
+        if (slow != null && double.TryParse(slow["--slow=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scale)) Engine.TimeScale = scale;   // slow motion, so a slow screen capture sees every frame
+        _body!.SetWandering(false);
+        if (System.Environment.GetCommandLineArgs().Contains("--grabwalking"))
+        {
+            // grab her in the middle of a walk (the turn, the side view, either direction), the way a real grab usually happens
+            _body.WanderPause = (0.3, 0.6);
+            _body.SetWandering(true);
+            for (var round = 0; round < 4; round++)
+            {
+                var guard = 0;
+                while (!(_lilySprite!.Current is "walk_side" or "walkp_side") && guard++ < 2000) await Wait(0.05);
+                await Wait(0.5);
+                var r = _body.UsableRect();
+                var pointer = new Vector2I(_lilyWin!.Position.X + _lilyWin.Size.X / 2, r.Position.Y + r.Size.Y / 2);
+                _body.Pointer = () => pointer;
+                GD.Print($"GRABDEMO grab walking {round} ({_lilySprite.Current})");
+                _body.BeginCarry();
+                await Wait(1.0);
+                for (var i = 0; i < 24; i++) { pointer += new Vector2I(i < 12 ? 12 : -12, 0); await Wait(0.016); }
+                await Wait(0.6);
+                _body.EndCarry();
+                await Wait(2.0);
+            }
+            GetTree().Quit();
+            return;
+        }
+        await Wait(1.0);
+        var screen = _body.UsableRect();
+        var x = _lilyWin!.Position.X + _lilyWin.Size.X / 2;
+        var at = new Vector2I(x, screen.Position.Y + screen.Size.Y / 2);
+        _body.Pointer = () => at;
+        for (var round = 0; round < 3; round++)
+        {
+            at = new Vector2I(x, screen.Position.Y + screen.Size.Y / 2);
+            GD.Print($"GRABDEMO grab {round}");
+            _body.BeginCarry();
+            await Wait(1.0);
+            for (var i = 0; i < 24; i++)
+            {
+                at += new Vector2I(i < 12 ? 40 : -40, 0);
+                await Wait(0.016);
+            }
+            await Wait(0.6);
+            GD.Print("GRABDEMO release");
+            _body.EndCarry();
+            await Wait(2.5);
+        }
+        GetTree().Quit();
+    }
+
+    /// <summary>
+    /// Shows the window once she has been placed and the engine has actually drawn a frame, then gives it her real outline after the
+    /// window has presented at least one frame of its own (waits for the engine's draw signal, not for a number of ticks).
+    /// </summary>
+    async void ShowWhenReady(long handle, BodySprite sprite)
+    {
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (_body is { Asleep: false }) _sensor?.SetOverlayVisible(handle, true);
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        sprite.ReleaseRegion();
+    }
+
+    /// <summary>Nobody has signed yet: a moment after she appears, the contract is put in front of the user.</summary>
+    async void FirstRunContract()
+    {
+        await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);
+        OpenContract();
+    }
+
+    public override void _ExitTree() => _sensor?.Dispose();
+}

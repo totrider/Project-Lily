@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LilyUia.exe: a small helper the game starts hidden. Asked about a window, it answers with the kinds and rectangles of the
+       window's interface elements (through Windows UI Automation). It never reads names or text. Not part of the game's own build. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>LilyUia</AssemblyName>
+    <RootNamespace>LilyUia</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

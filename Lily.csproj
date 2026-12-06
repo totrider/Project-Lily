@@ -1,0 +1,16 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Lily</RootNamespace>
+    <AssemblyName>Lily</AssemblyName>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the taskbar launcher is a separate program, not part of the game -->
+    <Compile Remove="Launcher/**" />
+    <!-- so is the helper that reads where the parts of a program's window are -->
+    <Compile Remove="UiaHelper/**" />
+  </ItemGroup>
+</Project>

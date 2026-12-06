@@ -1,0 +1,41 @@
+{
+  "_about": "Settings of talking with Lily. 'window': the words on the note (the name before the user's lines and hers, what stands there while she thinks; 'greetings' = what an empty note says, one picked each time ('greeting' is used when the list is empty); 'open_say' = what she says in her speech bubble when the note is opened: while it is open she makes no other remarks). 'reply': how long an answer may get (tokens are word pieces), how free the wording is (temperature), how many earlier question-and-answer pairs she keeps in mind, and after how many seconds a silent model is given up on. 'helper': the hidden program that runs the language model on this computer (llama.cpp's server): the size of its working memory (context), extra arguments, the text in its output that means it is ready, how long a start may take, and after how many idle minutes it is stopped (the user's own setting wins).",
+
+  "window": {
+    "title": "Talk to Lily",
+    "placeholder": "write to her, then press Enter",
+    "you": "you",
+    "her": "Lily",
+    "thinking": "...",
+    "greeting": "(she looks up at you.)",
+    "greetings": [
+      "(she looks up at you.) what is on your mind?",
+      "(she sits up.) ask me anything you would like!",
+      "(her tail wiggles.) oh, a note! what shall we talk about?",
+      "(she tilts her head.) I am listening.",
+      "(she hops closer.) hello! what do you want to know?"
+    ],
+    "open_say": [
+      "ooh, a note!",
+      "yes? I am listening.",
+      "ask me anything!",
+      "what is on your mind?",
+      "talking time!"
+    ]
+  },
+
+  "reply": {
+    "max_tokens": 240,
+    "temperature": 0.5,
+    "history_turns": 10,
+    "timeout_seconds": 120
+  },
+
+  "helper": {
+    "context": 4096,
+    "extra_args": ["--no-webui", "-np", "1"],
+    "ready_text": "listening on",
+    "start_timeout_seconds": 90,
+    "idle_minutes": 5
+  }
+}

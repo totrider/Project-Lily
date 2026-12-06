@@ -1,0 +1,232 @@
+{
+  "about": "What Lily wears and when. One outfit at a time: of those whose time it is, the highest priority wins (ties: the first in this list). 'dates' are spans MM-DD (a span may run over new year); 'easter' = days before and after Easter Sunday; 'sky' = what the weather clause last saw (storm, snow, rain, fog, hot, cold, clear, cloudy); 'birthday' = the day the contract was signed, in later years; 'temp_below' = also when it is this cold or colder (degrees C), and then it stays on until it is 'temp_off' or warmer, so a temperature that hovers at the line does not make her change back and forth; 'temp_above' = when it is this warm or warmer, with 'sea_above' only if the sea at the town is that warm too (a town away from the coast has no sea, so never), on until the air is down to 'temp_off' or the sea to 'sea_off'; 'not_sky' = never under these skies; 'manual' = only when picked by hand; 'say' = what she says when she has put it on (settings.say_chance; {you} and the other name words work). Weather outfits follow the weather of the moment: after the weather made her change (on, off or to another one) it cannot make her change again for settings.weather_hold_minutes. 'when' = the same rule in a few words, for the settings sheet.",
+  "settings": {
+    "weather_hold_minutes": 60,
+    "check_minutes": 30,
+    "patience_minutes": 5,
+    "say_chance": 0.7
+  },
+  "outfits": [
+    {
+      "id": "birthday",
+      "name": "Birthday",
+      "when": "the day you signed, each year",
+      "priority": 100,
+      "birthday": true,
+      "say": [
+        "it is my signing day! that makes it my birthday. I made the rules.",
+        "a hat with a point. because today is about me.",
+        "one year of putting up with {you}. I get a hat for that."
+      ]
+    },
+    {
+      "id": "new_year",
+      "name": "New Year",
+      "when": "31 December and 1 January",
+      "priority": 100,
+      "dates": [
+        [
+          "12-31",
+          "01-01"
+        ]
+      ],
+      "say": [
+        "new year! same kobold. shinier hat.",
+        "I dressed up for midnight. I will be asleep by ten.",
+        "a whole new year to be a nuisance in!"
+      ]
+    },
+    {
+      "id": "april_fools",
+      "name": "April Fools",
+      "when": "1 April",
+      "priority": 100,
+      "dates": [
+        [
+          "04-01",
+          "04-01"
+        ]
+      ],
+      "say": [
+        "nobody will know it is me in these glasses.",
+        "good day. I am a new, very serious kobold. no relation.",
+        "do I look different? I cannot say why. ...it is the moustache."
+      ]
+    },
+    {
+      "id": "valentine",
+      "name": "Valentine",
+      "when": "14 February",
+      "priority": 100,
+      "dates": [
+        [
+          "02-14",
+          "02-14"
+        ]
+      ],
+      "say": [
+        "I put hearts on. do not read anything into it.",
+        "red goes with red. that is the whole reason.",
+        "it is the heart day. I dressed for it. say something nice, {you}."
+      ]
+    },
+    {
+      "id": "pirate",
+      "name": "Pirate",
+      "when": "19 September",
+      "priority": 100,
+      "dates": [
+        [
+          "09-19",
+          "09-19"
+        ]
+      ],
+      "say": [
+        "arr. I have a hat and one eye now. give me your shinies.",
+        "today I am captain. you may be the crew.",
+        "the patch is for style. I can see fine. mostly."
+      ]
+    },
+    {
+      "id": "halloween",
+      "name": "Halloween",
+      "when": "25 to 31 October",
+      "priority": 80,
+      "dates": [
+        [
+          "10-25",
+          "10-31"
+        ]
+      ],
+      "say": [
+        "boo! ...I am a witch. be scared, please.",
+        "this hat is very tall. I am very tall now.",
+        "I am dressed as something scary. a kobold in a hat."
+      ]
+    },
+    {
+      "id": "christmas",
+      "name": "Christmas",
+      "when": "1 to 26 December",
+      "priority": 80,
+      "dates": [
+        [
+          "12-01",
+          "12-26"
+        ]
+      ],
+      "say": [
+        "it is the red hat season! I already own the red.",
+        "I dressed up. now where are the presents?",
+        "jingle jingle. that is all I know of the song."
+      ]
+    },
+    {
+      "id": "easter",
+      "name": "Easter",
+      "when": "Good Friday to Easter Monday",
+      "priority": 80,
+      "easter": [
+        -2,
+        1
+      ],
+      "say": [
+        "ears! they are not mine. do not pull them.",
+        "I am an egg kobold today. hide things. I will find them.",
+        "hop. hop. this is more work than walking."
+      ]
+    },
+    {
+      "id": "midsummer",
+      "name": "Midsummer",
+      "when": "20 to 24 June",
+      "priority": 80,
+      "dates": [
+        [
+          "06-20",
+          "06-24"
+        ]
+      ],
+      "say": [
+        "flowers in my horns. the longest day needs them.",
+        "it stays light forever today. so do I.",
+        "I picked these myself. from somewhere. do not ask."
+      ]
+    },
+    {
+      "id": "rain",
+      "name": "Rain cloak",
+      "when": "when it rains",
+      "priority": 50,
+      "sky": [
+        "rain",
+        "storm"
+      ],
+      "say": [
+        "it is wet out there. hood up.",
+        "my cloak is on. the rain can try.",
+        "I look like a leaf in this. a dry leaf."
+      ]
+    },
+    {
+      "id": "frost",
+      "name": "Frost",
+      "when": "in snow and frost",
+      "priority": 50,
+      "sky": [
+        "snow"
+      ],
+      "temp_below": 2,
+      "temp_off": 6,
+      "say": [
+        "brr. mittens. socks. all of it.",
+        "it is cold enough for the fluffy things.",
+        "my tail is the only part still cold."
+      ]
+    },
+    {
+      "id": "beach",
+      "name": "Beach",
+      "when": "warm days by a warm sea",
+      "priority": 50,
+      "temp_above": 24,
+      "temp_off": 21,
+      "sea_above": 18,
+      "sea_off": 16,
+      "not_sky": [
+        "rain",
+        "storm",
+        "snow",
+        "fog"
+      ],
+      "say": [
+        "warm air, warm water. I dressed for the sea.",
+        "beach clothes! there is no beach here. I do not care.",
+        "the sea is warm today. I checked. well, I was told."
+      ]
+    },
+    {
+      "id": "autumn",
+      "name": "Autumn",
+      "when": "22 September to 30 November",
+      "priority": 20,
+      "dates": [
+        [
+          "09-22",
+          "11-30"
+        ]
+      ],
+      "say": [
+        "scarf weather. the leaves started it.",
+        "autumn things on. everything smells like outside.",
+        "crunchy leaves and a scarf. good season."
+      ]
+    }
+  ],
+  "own_say": [
+    "back in my own things. they know where my elbows are.",
+    "costume time is over. this is just me again.",
+    "my own clothes! I missed the belt.",
+    "plain me again. still the best one."
+  ]
+}

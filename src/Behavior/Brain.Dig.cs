@@ -1,0 +1,302 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Lily.Body;
+using Lily.Platform;
+
+namespace Lily.Behavior;
+
+/// <summary>
+/// Digging (<see cref="Finds"/>): when her roaming dice say "dig", this picks what comes up (a rarity, a category, a find) and
+/// what she says about it; the moves are the body's (BodyController.Dig.cs). The rarer the find, the more excited she is: more
+/// swings, a longer look, a cry in front of her line, a face of its own (faces.json: dig_&lt;rarity&gt;, dig_junk) and cheers.
+/// What she keeps goes into her collection; junk is thrown away. It needs no contract:
+/// it shows nothing of the user's screen. Only the extra eagerness while a game is in front looks at the window, and only
+/// under Clause 4.
+/// </summary>
+public partial class Brain
+{
+    /// <summary>What she can dig up (set before she enters the tree).</summary>
+    public Finds Finds { get; set; } = Finds.Load();
+    /// <summary>What she has dug up and kept (set before she enters the tree; the self-test gives her a throwaway one).</summary>
+    public Collection Collection { get; set; } = new();
+    /// <summary>The last thing she dug up and held up, and what she said about it.</summary>
+    public Finds.Find? LastFind { get; private set; }
+    public string LastFindLine { get; private set; } = "";
+    /// <summary>Whether she kept the last find (null until she has made up her mind), whether she had to think about it, and what she said.</summary>
+    public bool? LastVerdict { get; private set; }
+    public bool LastPondered { get; private set; }
+    public string LastVerdictLine { get; private set; } = "";
+    /// <summary>The last loot box she dug up: its kind, its rarity (index) and what was in it.</summary>
+    public (Finds.Box Box, int Rarity, IReadOnlyList<Finds.Find> Loot)? LastBox { get; private set; }
+
+    IReadOnlyCollection<string>? _digFavours;
+    double _digLuck = 1;
+
+    void InitDig()
+    {
+        _body.DigOnWander = () => BeginDig(null, null, null, _body.Dig);
+        if (!Collection.HasXp) Collection.SeedXp(id => Finds.ById(id) is { } f ? Finds.XpOf(f) : 0);      // a collection from before levels
+        _saidLevel = DigLevel;
+    }
+
+    // ---- her digging level ----
+
+    int _saidLevel = 1;                 // the level she last announced
+
+    /// <summary>Her digging level: every dig gives experience by the rarity of what comes up (finds.json 'levels').</summary>
+    public int DigLevel => Finds.LevelFor(Collection.Xp);
+    /// <summary>What she said about her last new level, and which level that was.</summary>
+    public string LastLevelLine { get; private set; } = "";
+    public int LastLevelSaid { get; private set; }
+
+    /// <summary>{dig_level} in a line = her digging level (every line she says passes here, see AppMain).</summary>
+    public string FillLevel(string line) => line.Contains("{dig_level}") ? line.Replace("{dig_level}", DigLevel.ToString()) : line;
+
+    /// <summary>A dig is over: if she has reached a new level since she last said so, she celebrates it.</summary>
+    void AnnounceLevel()
+    {
+        var level = DigLevel;
+        if (level <= _saidLevel) { _saidLevel = level; return; }
+        var from = _saidLevel;
+        _saidLevel = level;
+        var big = Finds.PassedMilestone(from, level) || level >= Finds.MaxLevel;
+        if (!_body.LevelUp(Finds.LevelColour, big ? 4 : 3, big ? 4 : 2)) return;
+        var line = FillLevel(Finds.LevelLine(from, level, _rng.Randf));
+        LastLevelLine = line;
+        LastLevelSaid = level;
+        if (line.Length > 0) _bubble.Say(line, 2.4 + line.Length * 0.05);
+        Face("dig_level");
+        Changed?.Invoke();
+    }
+
+    /// <summary>Her level in a line, for the debug window.</summary>
+    public string LevelSummary()
+    {
+        var level = DigLevel;
+        var next = level < Finds.MaxLevel ? $", {Finds.XpFor(level + 1) - Collection.Xp:0} to level {level + 1}" : ", the highest";
+        var last = LastXpGain > 0 ? $"; the last thing she dug up gave {LastXpGain:0.#}" : "";
+        return $"digging level {level} ({Collection.Xp:0} experience{next}{last})";
+    }
+
+    /// <summary>The experience the last thing she dug up gave.</summary>
+    public double LastXpGain { get; private set; }
+
+    void GainXp(double amount)
+    {
+        LastXpGain = amount;
+        Collection.AddXp(amount);
+    }
+
+    /// <summary>Debug: more experience (0 = just enough for the next level), and she celebrates if it makes a new level.</summary>
+    public string DebugAddXp(double amount = 0)
+    {
+        var level = DigLevel;
+        if (amount <= 0) amount = level < Finds.MaxLevel ? Finds.XpFor(level + 1) - Collection.Xp + 0.01 : 0;
+        Collection.AddXp(amount);
+        AnnounceLevel();
+        return LevelSummary() + (LastLevelSaid == DigLevel && DigLevel > level ? $": {LastLevelLine}" : DigLevel > level ? " (she is busy: no celebration)" : "");
+    }
+
+    /// <summary>Debug: sets her level outright (1 = back to the start), without a celebration.</summary>
+    public string DebugSetLevel(int level)
+    {
+        Collection.SetXp(level <= 1 ? 0 : Finds.XpFor(level));
+        _saidLevel = DigLevel;
+        return LevelSummary();
+    }
+
+    void ExitDig() => _body.DigOnWander = null;
+
+    /// <summary>
+    /// A window came to the front: while it is a game (Clause 4) she digs more often, and a game about digging more often still,
+    /// with its own things likelier to come up and better luck with the rarities.
+    /// </summary>
+    void RefreshDigMood(WindowId id)
+    {
+        _digFavours = null;
+        _digLuck = 1;
+        var boost = 1.0;
+        if (Active is { } c && c.Allows("games") && !id.IsNone)
+        {
+            var info = _sensor.GetInfo(id);
+            if (Finds.GameFor(info.Title, info.Program) is { } game) { boost = game.Boost; _digFavours = game.Favours; _digLuck = game.Luck; }
+            else if (_remarks.IsGame(info.Program)) boost = Finds.GameBoost;
+        }
+        _body.DigBoost = boost;
+    }
+
+    /// <summary>
+    /// Picks a find (or takes <paramref name="forced"/>; <paramref name="category"/> and <paramref name="rarity"/> narrow the
+    /// pick), works out her line and how excited she is, and hands the dig to <paramref name="start"/>.
+    /// </summary>
+    bool BeginDig(Finds.Find? forced, string? category, int? rarity, Func<BodyController.DigPlan, bool> start, bool? verdict = null)
+    {
+        if (_body.Asleep || _busy) return false;
+        var own = forced == null && category == null && rarity == null;
+        if (own && _bubble.Showing) return false;           // not in the middle of saying something
+        if (own && _rng.Randf() < Finds.BoxChance * _digLuck && Finds.PickBox(_rng.Randf) is { } box)
+            return BeginBox(box, Finds.RollRarity(_rng.Randf, _digLuck), start);
+        var find = forced ?? Finds.Pick(_rng.Randf, _digFavours, LastFind?.Id, category, rarity, own ? _digLuck : 1);
+        if (find == null) return false;
+        var tier = Finds.RarityOf(find);
+        var thrill = !find.Junk;                            // junk is junk, however rare
+        // her own judgement: does she keep it? When that is open (or forced), she looks it over first and then says so
+        var owned = Collection.Count(find.Id);
+        var chance = Finds.WantedForForge(find, Collection) ? 1 : Finds.KeepChance(find, owned, Mischief);     // something she wants to make needs it
+        var keep = verdict ?? _rng.Randf() < chance;
+        var ponder = verdict != null || (chance > 0 && chance < 1);
+        var ponderLine = ponder ? Finds.PonderLine(_rng.Randf) : "";
+        var verdictLine = ponder ? Finds.VerdictLine(find, keep, owned, _rng.Randf) : "";
+        var verdictSeconds = 1.6 + verdictLine.Length * 0.05;
+        var line = (own ? FindReference(find) : null) ?? Finds.Line(find, owned + 1, _rng.Randf);      // her own digs only: a debug dig shows the find's own line
+        var seconds = 2.5 + line.Length * 0.06 + (thrill ? tier.Hold : 0);
+        var swings = _rng.RandiRange(Finds.Swings.Min, Finds.Swings.Max) + (thrill ? tier.Swings : 0);
+        return start(new BodyController.DigPlan(swings, BodySprite.FindPicture(find.Id), keep, seconds + 0.3,
+            Shown: () =>
+            {
+                LastFind = find;
+                LastFindLine = line;
+                LastPondered = ponder;
+                LastVerdict = ponder ? null : keep;
+                LastVerdictLine = "";
+                GainXp(Finds.XpOf(find, keep && owned == 0, DigLevel));       // digging it up is what counts, kept or not; a new kind for the hoard counts more
+                if (keep && !ponder) Collection.Add(find.Id);
+                if (line.Length > 0) _bubble.Say(line, seconds, _body.FindLift);          // above what she holds up
+                Face(find.Junk ? "dig_junk" : $"dig_{tier.Id}");
+                Changed?.Invoke();
+            },
+            Ended: done => { if (done) AnnounceLevel(); },
+            Excitement: Finds.Excitement(find),
+            Glow: tier.Colour,
+            Dust: find.Junk,
+            PonderSeconds: ponder ? Finds.PonderSeconds : 0,
+            Pondering: () =>
+            {
+                if (ponderLine.Length > 0) _bubble.Say(ponderLine, Finds.PonderSeconds, _body.FindLift);
+                Face("dig_ponder");
+            },
+            VerdictSeconds: ponder ? verdictSeconds + 0.2 : 0,
+            Judged: () =>
+            {
+                LastVerdict = keep;
+                LastVerdictLine = verdictLine;
+                if (keep) Collection.Add(find.Id);
+                if (verdictLine.Length > 0) _bubble.Say(verdictLine, verdictSeconds, _body.FindLift);
+                Face(keep ? "dig_keep" : "dig_toss");
+                Changed?.Invoke();
+            }));
+    }
+
+    /// <summary>
+    /// A loot box comes up: she shows it, opens it, and takes out what is in it, one thing after the other, each with its own
+    /// line, light and face; all of it goes into her collection.
+    /// </summary>
+    bool BeginBox(Finds.Box box, int rarity, Func<BodyController.DigPlan, bool> start)
+    {
+        rarity = Math.Clamp(rarity, 0, Finds.Rarities.Count - 1);
+        var tier = Finds.Rarities[rarity];
+        var closed = BodySprite.FindPicture($"{box.Id}_{tier.Id}");
+        if (closed == null) return false;
+        var loot = Finds.Loot(box, rarity, _rng.Randf).Where(f => BodySprite.FindPicture(f.Id) != null).ToList();
+        if (loot.Count == 0) return false;
+        var line = Finds.BoxLine(box, rarity, _rng.Randf);
+        var seconds = 2.2 + line.Length * 0.05;
+        var had = new Dictionary<string, int>();
+        var items = new List<BodyController.DigItem>();
+        foreach (var find in loot)
+        {
+            var f = find;
+            had[f.Id] = had.GetValueOrDefault(f.Id) + 1;
+            var said = Finds.Line(f, Collection.Count(f.Id) + had[f.Id], _rng.Randf);
+            var hold = 1.8 + said.Length * 0.045;
+            items.Add(new BodyController.DigItem(BodySprite.FindPicture(f.Id)!, hold + 0.2, () =>
+            {
+                LastFind = f;
+                LastFindLine = said;
+                LastVerdict = true;
+                GainXp(Finds.XpOf(f, Collection.Count(f.Id) == 0, DigLevel));
+                Collection.Add(f.Id);
+                if (said.Length > 0) _bubble.Say(said, hold, _body.FindLift);
+                Face(f.Junk ? "dig_junk" : $"dig_{Finds.RarityOf(f).Id}");
+                Changed?.Invoke();
+            }, Finds.RarityOf(f).Colour, Finds.Excitement(f)));
+        }
+        return start(new BodyController.DigPlan(_rng.RandiRange(Finds.Swings.Min, Finds.Swings.Max) + tier.Swings, closed, true, seconds + 0.3,
+            Shown: () =>
+            {
+                LastBox = (box, rarity, loot);
+                LastFind = null;
+                LastFindLine = line;
+                LastPondered = false;
+                LastVerdict = null;
+                if (line.Length > 0) _bubble.Say(line, seconds, _body.FindLift);
+                Face($"dig_{tier.Id}");
+                Changed?.Invoke();
+            },
+            Ended: done => { if (done) AnnounceLevel(); },
+            Excitement: Math.Max(1, tier.Excitement),
+            Glow: tier.Colour,
+            Loot: items,
+            Opened: BodySprite.FindPicture($"{box.Id}_{tier.Id}_open"),
+            Opening: () =>
+            {
+                var opening = Finds.BoxOpeningLine(box, _rng.Randf);
+                if (opening.Length > 0) _bubble.Say(opening, 1.1, _body.FindLift);
+                Face("dig_ponder");
+            },
+            Emptied: () =>
+            {
+                var done = Finds.BoxDoneLine(box, _rng.Randf);
+                if (done.Length > 0) _bubble.Say(done, 1.6 + done.Length * 0.05);
+                Face("dig_keep");
+            }));
+    }
+
+    /// <summary>Debug: she digs up a loot box now. <paramref name="kind"/>: a box's id; <paramref name="rarity"/>: a rarity's id, or "" for her own dice.</summary>
+    public string DebugDigBox(string kind, string rarity = "")
+    {
+        if (Finds.BoxById(kind) is not { } box) return $"no box called {kind}";
+        var tier = rarity.Length == 0 ? Finds.RollRarity(_rng.Randf) : Finds.Rarities.ToList().FindIndex(r => r.Id == rarity);
+        if (tier < 0) return $"no rarity called {rarity}";
+        if (_body.Asleep || _busy) return "she is busy";
+        var said = "she has no picture for that box, or nothing to put in it";
+        BeginBox(box, tier, plan => { said = _body.DebugDig(plan); return true; });
+        return said;
+    }
+
+    /// <summary>
+    /// Debug: she digs now. <paramref name="what"/>: a find's id, a category's id, a rarity's id, or "" for her own dice.
+    /// <paramref name="keep"/> settles her verdict (she still looks it over first); null = her own judgement.
+    /// </summary>
+    public string DebugDig(string what = "", bool? keep = null)
+    {
+        Finds.Find? forced = null;
+        string? category = null;
+        int? rarity = null;
+        if (what.Length > 0)
+        {
+            var tier = Finds.Rarities.ToList().FindIndex(r => r.Id == what);
+            if (Finds.Categories.Any(c => c.Id == what && !c.Made)) category = what;
+            else if (tier >= 0) rarity = tier;
+            else if ((forced = Finds.ById(what)) == null) return $"no find, category or rarity called {what}";
+        }
+        var said = category != null ? $"she has nothing to dig up in '{what}' yet" : "she has nothing to dig up (finds.json is empty)";
+        BeginDig(forced, category, rarity, plan => { said = _body.DebugDig(plan); return true; }, keep);
+        return said;
+    }
+
+    /// <summary>Her collection in a line, for the debug window: how many things, and how many of each rarity.</summary>
+    public string CollectionSummary()
+    {
+        if (Collection.Total == 0) return $"her collection is empty; {LevelSummary()}";
+        var tiers = Finds.Rarities.Select((r, i) => (r.Id, Count: Finds.All.Where(f => f.Rarity == i).Sum(f => Collection.Count(f.Id))))
+            .Where(t => t.Count > 0).Select(t => $"{t.Count} {t.Id}");
+        // then the inventory itself: a line per category, each thing with how many she has
+        var lines = Finds.Categories.Select(c => (c.Name, Things: Finds.All.Where(f => f.Category == c.Id && Collection.Count(f.Id) > 0)
+                .OrderByDescending(f => f.Rarity).Select(f => Collection.Count(f.Id) > 1 ? $"{f.Name} x{Collection.Count(f.Id)}" : f.Name).ToList()))
+            .Where(c => c.Things.Count > 0).Select(c => $"{c.Name} ({c.Things.Count}): {string.Join(", ", c.Things)}");
+        return $"her collection: {Collection.Total} things of {Collection.Kinds} kinds ({string.Join(", ", tiers)}); {LevelSummary()}\n{string.Join("\n", lines)}\n{ForgeSummary()}";
+    }
+}

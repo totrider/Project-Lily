@@ -1,0 +1,397 @@
+{
+  "_about": "What she says while you browse Steam (games clause only). A page kind is told by the page's address when it is known (address: parts between slashes, * = any one part, $ at the end = nothing may follow; it arrives a few seconds after the page, and a built-in view has a route such as /library/app/* instead), and by how its title starts (starts: Steam's log gives the first ten characters at once). A kind with both needs both; a kind with only an address waits for the address. hidden = the built-in browser is not showing (the library). persona = a page with your Steam name in its title. other = any other page: its title is taken as a game's name. name = where {title} in the lines comes from: app = the game the address names, after_colons = what follows :: in the title. chance = how often she speaks up for that kind. settle_seconds = how long the view must stay the same before she reacts; detail_seconds = how long she waits for the address before making do with the title; cooldown = seconds between two remarks; visit_chance / visit_cooldown = how often she comes over to stand in the Steam window when you open the store. playing = a game is started or ended from Steam. Whose game it is: a kind may ask for owned (a game known to be yours: installed, or in the list Steam keeps of your games on this computer), playing (the game that is running now), played (recent = within recent_days, dusty = not for dusty_days, never), with_game (the cart, opened right after the store page of a game that is not yours). Kinds are tried from the top, so these stand before the general kind for the same address. A game that is not known to be yours is never spoken of as yours: the lines of sale, game, cart_game and cart are about wanting, not having. name: from = the game whose page came before the cart, cart = something she saw go into the cart earlier in this run, recent = the game you played last; lines with {title} are left out when there is no name.",
+  "programs": [
+    "steamwebhelper",
+    "steam"
+  ],
+  "ignore": [
+    "Error",
+    "data:text/",
+    "about:blan",
+    "store.stea",
+    "synchronis"
+  ],
+  "settle_seconds": 1.5,
+  "cooldown": 45,
+  "visit_chance": 0.5,
+  "visit_cooldown": 300,
+  "recent_days": 14,
+  "dusty_days": 180,
+  "pages": [
+    {
+      "kind": "game_owned",
+      "address": [
+        "store.steampowered.com/app/*"
+      ],
+      "owned": true,
+      "name": "app",
+      "chance": 0.6,
+      "say": [
+        "{title}? You've got that one already.",
+        "Checking the price of {title}? It's yours. It's free now.",
+        "{title} is in the hoard already. Good pick, past you.",
+        "Looking at {title} in the shop? It's at home, on the shelf.",
+        "You can't buy {title} twice. ...Can you?"
+      ]
+    },
+    {
+      "kind": "store_front",
+      "starts": [
+        "Welcome to"
+      ],
+      "chance": 0.6,
+      "say": [
+        "Ooh, the shop. We're only looking. Right?",
+        "The front page again? It knows you're weak.",
+        "So many shinies. Pick one for me.",
+        "Window shopping! My favourite kind. Costs nothing.",
+        "They put the tempting ones on top. Clever."
+      ],
+      "address": [
+        "store.steampowered.com/$"
+      ]
+    },
+    {
+      "kind": "sale",
+      "starts": [
+        "Save "
+      ],
+      "chance": 0.8,
+      "say": [
+        "A discount! That's basically free gold.",
+        "It's on sale. You're doomed and we both know it.",
+        "Cheaper than yesterday. Dearer than not buying it.",
+        "A bargain is still a spend. ...Buy it anyway?",
+        "My hoard senses are tingling.",
+        "{title}, cheaper than yesterday. Dangerous.",
+        "{title} isn't ours yet and it's on sale. Just saying."
+      ],
+      "address": [
+        "store.steampowered.com/app/*"
+      ],
+      "name": "app"
+    },
+    {
+      "kind": "search",
+      "starts": [
+        "Steam Sear"
+      ],
+      "chance": 0.5,
+      "say": [
+        "Hunting for something? I'll help. I'm good at digging.",
+        "What are we looking for? Is it shiny?",
+        "Search long enough and something finds you."
+      ],
+      "address": [
+        "store.steampowered.com/search"
+      ]
+    },
+    {
+      "kind": "cart_game",
+      "starts": [
+        "Shopping C"
+      ],
+      "address": [
+        "store.steampowered.com/cart"
+      ],
+      "with_game": true,
+      "name": "from",
+      "chance": 1,
+      "say": [
+        "{title} goes in the cart? Ooh. Not yours yet, though.",
+        "Into the cart with {title}! Now the hard part: paying.",
+        "{title}, in the cart. So close to being ours.",
+        "You put {title} in! ...You did, didn't you? I saw that.",
+        "A cart with {title} in it. I can wait. I'm very patient. Buy it."
+      ]
+    },
+    {
+      "kind": "cart",
+      "starts": [
+        "Shopping C",
+        "Purchase"
+      ],
+      "name": "cart",
+      "chance": 1,
+      "say": [
+        "The cart! It's happening. It's really happening.",
+        "Checking out? Bold. I respect it.",
+        "There goes the hoard...",
+        "Quick, before your good sense catches up.",
+        "Is {title} still in there? Still not bought?",
+        "The cart again. {title} is getting lonely in it.",
+        "Still thinking about {title}? It won't buy itself."
+      ],
+      "address": [
+        "store.steampowered.com/cart",
+        "checkout.steampowered.com"
+      ]
+    },
+    {
+      "kind": "wishlist",
+      "address": [
+        "store.steampowered.com/wishlist"
+      ],
+      "chance": 0.6,
+      "say": [
+        "The wishlist. A hoard of things you don't have yet.",
+        "So many wishes. Which one first?",
+        "You keep a list of wants? I keep mine in my head. It's long."
+      ]
+    },
+    {
+      "kind": "points",
+      "starts": [
+        "Steam Poin"
+      ],
+      "chance": 0.5,
+      "say": [
+        "Points? Can you bite them? Then they're not treasure.",
+        "Pretend money for pretend stickers. I want some."
+      ],
+      "address": [
+        "store.steampowered.com/points"
+      ]
+    },
+    {
+      "kind": "curators",
+      "starts": [
+        "Steam Cura"
+      ],
+      "chance": 0.3,
+      "say": [
+        "Letting strangers pick for you? I pick better."
+      ],
+      "address": [
+        "store.steampowered.com/curators",
+        "store.steampowered.com/curator"
+      ]
+    },
+    {
+      "kind": "community",
+      "starts": [
+        "Steam Comm"
+      ],
+      "chance": 0.4,
+      "say": [
+        "Other people. Lots of them. Hmm.",
+        "Checking on your reputation?",
+        "Is this where the screenshots live?"
+      ],
+      "address": [
+        "steamcommunity.com/$",
+        "steamcommunity.com/home"
+      ]
+    },
+    {
+      "kind": "workshop",
+      "starts": [
+        "Steam Work"
+      ],
+      "chance": 0.5,
+      "say": [
+        "Mods! Other people's tinkering. I approve.",
+        "One more mod can't hurt. Famous last words.",
+        "A workshop with no hammers. Strange place."
+      ],
+      "address": [
+        "steamcommunity.com/workshop",
+        "steamcommunity.com/sharedfiles"
+      ]
+    },
+    {
+      "kind": "game_hub",
+      "address": [
+        "steamcommunity.com/app/*"
+      ],
+      "name": "app",
+      "chance": 0.5,
+      "say": [
+        "What do the others say about {title}?",
+        "The {title} crowd. Loud bunch?",
+        "Reading up on {title} before you dig in? Sensible."
+      ]
+    },
+    {
+      "kind": "own_profile",
+      "persona": true,
+      "address": [
+        "steamcommunity.com/id/*$",
+        "steamcommunity.com/profiles/*$"
+      ],
+      "chance": 0.5,
+      "say": [
+        "That's you! Nice page. Needs more red.",
+        "Your own profile. Checking you're still there?",
+        "Admiring yourself? Fair. I do it too."
+      ]
+    },
+    {
+      "kind": "profile",
+      "address": [
+        "steamcommunity.com/id/*$",
+        "steamcommunity.com/profiles/*$"
+      ],
+      "name": "after_colons",
+      "chance": 0.4,
+      "say": [
+        "Who's {title}? Friend or rival?",
+        "Snooping on {title}? I approve.",
+        "{title}. Hm. Do they have a bigger hoard than you?"
+      ]
+    },
+    {
+      "kind": "own",
+      "persona": true,
+      "chance": 0.4,
+      "say": [
+        "Admiring your own page? Fair. It's a nice page.",
+        "That's you! I'd know that name anywhere.",
+        "Counting your own hoard. Good habit."
+      ]
+    },
+    {
+      "kind": "achievements",
+      "address": [
+        "/library/app/*/achievements"
+      ],
+      "name": "app",
+      "chance": 0.5,
+      "say": [
+        "Counting your {title} trophies?",
+        "Little badges for {title}. I want one."
+      ]
+    },
+    {
+      "kind": "library_playing",
+      "address": [
+        "/library/app/*$"
+      ],
+      "playing": true,
+      "name": "app",
+      "chance": 0.5,
+      "say": [
+        "{title} is still running, you know.",
+        "Taking a breather from {title}?",
+        "{title} is waiting for you. I can hear it humming.",
+        "Paused {title}? Good. Look at me instead."
+      ]
+    },
+    {
+      "kind": "library_recent",
+      "address": [
+        "/library/app/*$"
+      ],
+      "played": "recent",
+      "name": "app",
+      "chance": 0.5,
+      "say": [
+        "{title} again? You like that one.",
+        "Back to {title}? You were just in there.",
+        "More {title}! Where did we leave off?",
+        "{title}. Your favourite of the moment, hm?"
+      ]
+    },
+    {
+      "kind": "library_dusty",
+      "address": [
+        "/library/app/*$"
+      ],
+      "played": "dusty",
+      "name": "app",
+      "chance": 0.5,
+      "say": [
+        "{title}! You haven't touched that in ages.",
+        "Dusting off {title}? It missed you.",
+        "{title}... I'd forgotten you had that one.",
+        "An old one. {title} still remembers you, probably."
+      ]
+    },
+    {
+      "kind": "library_new",
+      "address": [
+        "/library/app/*$"
+      ],
+      "played": "never",
+      "name": "app",
+      "chance": 0.5,
+      "say": [
+        "{title}. Yours, and never even opened?",
+        "You own {title} and haven't played it? Scandalous.",
+        "{title} is still in its wrapping. Go on."
+      ]
+    },
+    {
+      "kind": "library_game",
+      "address": [
+        "/library/app/*$"
+      ],
+      "name": "app",
+      "chance": 0.5,
+      "say": [
+        "{title}? Are we playing that one?",
+        "Ooh, {title}. Go on, start it.",
+        "One of yours. {title}. Good hoard.",
+        "Looking at {title}. Just looking, or playing?"
+      ]
+    },
+    {
+      "kind": "downloads",
+      "address": [
+        "/library/downloads"
+      ],
+      "chance": 0.4,
+      "say": [
+        "Watching the bar fill up? Me too. Riveting.",
+        "Is it done yet? ...Now? ...Now?"
+      ]
+    },
+    {
+      "kind": "library",
+      "hidden": true,
+      "name": "recent",
+      "chance": 0.3,
+      "say": [
+        "More {title} tonight? Or something new?",
+        "The hoard. {title} is right there, you played it last.",
+        "Back to the pile you already own. Sensible.",
+        "All these games and nothing to play, hm?",
+        "The hoard! Look at it. Don't play it, just look.",
+        "Pick one already. I'll watch."
+      ]
+    },
+    {
+      "kind": "game",
+      "other": true,
+      "chance": 0.6,
+      "say": [
+        "{title}? What's that one?",
+        "Ooh, {title}. Are there dragons in it?",
+        "{title}... is it any good? Can I dig in it?",
+        "You've been eyeing {title}, haven't you.",
+        "{title}. Sounds expensive.",
+        "{title}. Not one of ours. Yet.",
+        "Wishlist it. Go on. {title} wants to be wishlisted."
+      ],
+      "address": [
+        "store.steampowered.com/app/*"
+      ],
+      "name": "app"
+    }
+  ],
+  "detail_seconds": 12,
+  "playing": {
+    "chance": 0.7,
+    "start": [
+      "{title}! Off you go. I'll guard the desktop.",
+      "Starting {title}? Can I watch?",
+      "{title} time. Don't forget I'm here.",
+      "Ooh, {title}. Win something shiny."
+    ],
+    "end": [
+      "Done with {title}? Did you win?",
+      "Back from {title}. I kept everything safe. Mostly.",
+      "That's {title} over. Find any treasure?"
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+# Godot / .NET
+.godot/
+.mono/
+bin/
+obj/
+*.sln
+*.translation
+export_presets.cfg
+/build/
+
+# Local machine setup (absolute paths)
+*.cmd
+*.launch.cfg
+NuGet.config
+
+# Reference model from another project: never public
+assets/reference/
+
+# Private working files: design notes and assistant notes, not part of the public repo
+Docs/
+CLAUDE.md
+
+# Art sources and scratch renders stay local; only finished sprites go in the repo
+Art/Source/
+Art/Work/
+
+# Local content packs (user supplied)
+/ContentPacks/
+
+# OS / editor
+.vs/
+.vscode/
+Thumbs.db
+*.vbs

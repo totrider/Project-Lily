@@ -1,0 +1,281 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Lily.Behavior;
+using Lily.Contract;
+
+namespace Lily.App;
+
+/// <summary>
+/// The settings sheet: a loose sheet of the contract's parchment in a window of its own, opened from the tray ('Settings...').
+/// It holds what would make the contract too long: extra choices and opt-outs. Now: what she wears (her own picking, her own
+/// clothes or one outfit, and a tick per outfit she may put on by herself). Every change takes effect and is saved at once;
+/// there is nothing to sign. Escape or the little cross puts it away; the sheet's free paper drags it.
+/// Art and layout: assets/ui/sheet.png and sheet.json (Art/Pipeline/make_scroll.py); words: assets/data/settings.json.
+/// </summary>
+public partial class SettingsWindow : Window
+{
+    const string Art = "res://assets/ui/sheet.png", Layout = "res://assets/ui/sheet.json", WordsPath = "res://assets/data/settings.json";
+
+    readonly Brain _brain;
+    readonly int _s;                                   // art pixel -> screen pixels
+    Rect2I _body = new(16, 14, 170, 208), _closeBox = new(181, 6, 11, 11);
+    Vector2I _art = new(200, 236);
+    int _margin = 3;
+    Godot.Collections.Dictionary _words = new();
+    Control _root = null!;
+    ScrollContainer _scroll = null!;
+    bool _built, _closing;
+    Tween? _fade;
+
+    /// <summary>Raises the window above her other always-on-top windows (set by the app; the platform layer does it).</summary>
+    public Action<long>? Raise { get; set; }
+
+    public bool Showing => Visible && !_closing;
+
+    // for the quiet test: the marks on the sheet
+    /// <summary>"auto", "own" and every outfit: the mark that says what she wears.</summary>
+    public Dictionary<string, TickBox> Wears { get; } = new();
+    /// <summary>Per outfit: the tick that lets her put it on by herself.</summary>
+    public Dictionary<string, TickBox> Mays { get; } = new();
+
+    public SettingsWindow(Brain brain, int screenHeight = 1080)
+    {
+        _brain = brain;
+        _s = screenHeight >= 900 ? 3 : 2;
+        if (FileAccess.FileExists(Layout))
+        {
+            var d = Json.ParseString(FileAccess.GetFileAsString(Layout)).AsGodotDictionary();
+            Rect2I Box(string key, Rect2I or)
+            {
+                if (!d.ContainsKey(key)) return or;
+                var a = d[key].AsGodotArray();
+                return a.Count == 4 ? new Rect2I(a[0].AsInt32(), a[1].AsInt32(), a[2].AsInt32() - a[0].AsInt32(), a[3].AsInt32() - a[1].AsInt32()) : or;
+            }
+            if (d.ContainsKey("size") && d["size"].AsGodotArray() is { Count: 2 } size) _art = new Vector2I(size[0].AsInt32(), size[1].AsInt32());
+            _body = Box("body", _body);
+            _closeBox = Box("close", _closeBox);
+            if (d.ContainsKey("margin")) _margin = d["margin"].AsInt32();
+        }
+        if (FileAccess.FileExists(WordsPath)) _words = Json.ParseString(FileAccess.GetFileAsString(WordsPath)).AsGodotDictionary();
+        Visible = false;
+        Borderless = true;
+        Transparent = true;
+        TransparentBg = true;
+        AlwaysOnTop = true;
+        Unresizable = true;
+        Title = Word(_words, "title", "Lily's Settings");
+        Size = _art * _s;
+        CloseRequested += Close;
+    }
+
+    static string Word(Godot.Collections.Dictionary from, string key, string or) => from.ContainsKey(key) ? from[key].AsString() : or;
+
+    /// <summary>A font size at this scale (sizes are written for scale 3, like the contract's).</summary>
+    int F(int size) => Mathf.RoundToInt(size * _s / 3f);
+
+    static SystemFont Face(bool bold = false, bool italic = false) => new()
+    {
+        FontNames = new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman" },
+        FontWeight = bold ? 700 : 400,
+        FontItalic = italic,
+    };
+
+    Label Text(string text, int size, bool bold = false, bool italic = false, HorizontalAlignment align = HorizontalAlignment.Left, bool wrap = true, float alpha = 1f)
+    {
+        var label = new Label
+        {
+            Text = text, HorizontalAlignment = align, VerticalAlignment = VerticalAlignment.Center,
+            AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        label.AddThemeFontOverride("font", Face(bold, italic));
+        label.AddThemeFontSizeOverride("font_size", F(size));
+        label.AddThemeColorOverride("font_color", new Color(TickBox.Ink, alpha));
+        label.AddThemeConstantOverride("line_spacing", 0);
+        return label;
+    }
+
+    Rect2 Scaled(Rect2I box) => new(box.Position * _s, box.Size * _s);
+
+    void Build()
+    {
+        _built = true;
+        _root = new Control { MouseFilter = Control.MouseFilterEnum.Pass, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+        _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(_root);
+
+        var sheet = new TextureRect
+        {
+            Texture = GD.Load<Texture2D>(Art),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
+            Size = Size, MouseFilter = Control.MouseFilterEnum.Stop, TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+        };
+        sheet.GuiInput += e => { if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) StartDrag(); };
+        _root.AddChild(sheet);
+
+        // the title stays put at the top; only the settings under it scroll (so the bar starts below the little cross)
+        var area = Scaled(_body);
+        area.Size -= new Vector2(0, 5 * _s);            // ends above the sheet's curled corner
+        var page = new VBoxContainer { Position = area.Position, Size = area.Size, MouseFilter = Control.MouseFilterEnum.Ignore };
+        page.AddThemeConstantOverride("separation", F(6));
+        _root.AddChild(page);
+        page.AddChild(Text(Word(_words, "title", "Lily's Settings"), 30, true, false, HorizontalAlignment.Center));
+        page.AddChild(Text(Word(_words, "subtitle", ""), 15, false, true, HorizontalAlignment.Center, true, 0.75f));
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, MouseFilter = Control.MouseFilterEnum.Pass };
+        var bar = scroll.GetVScrollBar();
+        bar.CustomMinimumSize = new Vector2(F(12), 0);
+        bar.AddThemeStyleboxOverride("scroll", new StyleBoxFlat { BgColor = new Color(TickBox.Ink, 0.10f), CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3 });
+        foreach (var name in new[] { "grabber", "grabber_highlight", "grabber_pressed" })
+            bar.AddThemeStyleboxOverride(name, new StyleBoxFlat { BgColor = new Color(TickBox.Ink, 0.5f), CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3 });
+        page.AddChild(scroll);
+        _scroll = scroll;
+        // room on the right: a tick's stroke reaches past its box, and the bar must not lie on it
+        var inset = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
+        inset.AddThemeConstantOverride("margin_right", F(16));
+        scroll.AddChild(inset);
+        var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
+        list.AddThemeConstantOverride("separation", F(6));
+        inset.AddChild(list);
+        BuildOutfits(list);
+
+        var cross = Scaled(_closeBox.Grow(2));
+        var close = new Button { Position = cross.Position, Size = cross.Size, Flat = true, FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
+        foreach (var name in new[] { "normal", "hover", "pressed", "focus" }) close.AddThemeStyleboxOverride(name, new StyleBoxEmpty());
+        close.Pressed += Close;
+        _root.AddChild(close);
+        Mark();
+        _brain.OutfitChoiceChanged += Mark;
+        TreeExiting += () => _brain.OutfitChoiceChanged -= Mark;
+    }
+
+    /// <summary>A heading with a thin ink rule under it: the start of a group of settings.</summary>
+    void Heading(Container list, string text)
+    {
+        list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(8)), MouseFilter = Control.MouseFilterEnum.Ignore });
+        list.AddChild(Text(text, 23, true));
+        list.AddChild(new ColorRect { Color = new Color(TickBox.Ink, 0.45f), CustomMinimumSize = new Vector2(0, Math.Max(1, F(2))), MouseFilter = Control.MouseFilterEnum.Ignore });
+    }
+
+    // ---- what she wears ----
+
+    void BuildOutfits(Container list)
+    {
+        if (_brain.Wardrobe is not { } wardrobe) return;
+        var words = _words.ContainsKey("outfits") ? _words["outfits"].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        Heading(list, Word(words, "heading", "What she wears"));
+        list.AddChild(Text(Word(words, "blurb", ""), 15, false, true, HorizontalAlignment.Left, true, 0.8f));
+
+        TickBox Wear(string choice)
+        {
+            var radio = new TickBox(F(26)) { Radio = true, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            radio.Toggled += _ => { if (!_brain.SetOutfitChoice(choice)) Mark(); };
+            Wears[choice] = radio;
+            return radio;
+        }
+        HBoxContainer Row()
+        {
+            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+            row.AddThemeConstantOverride("separation", F(10));
+            list.AddChild(row);
+            return row;
+        }
+        var colWidth = F(46);
+        Control Cell(Control inside)
+        {
+            var cell = new CenterContainer { CustomMinimumSize = new Vector2(colWidth, 0), MouseFilter = Control.MouseFilterEnum.Pass };
+            cell.AddChild(inside);
+            return cell;
+        }
+        foreach (var (choice, label) in new[] { (Outfits.Auto, Word(words, "auto", "She dresses for the day herself")), (Outfits.Own, Word(words, "own", "Always her own clothes")) })
+        {
+            var row = Row();
+            row.AddChild(Cell(Wear(choice)));
+            row.AddChild(Text(label, 19, true, false, HorizontalAlignment.Left, false));
+        }
+
+        // the outfits: left the mark "wear it now", then its name and when it is due, right the tick "she may put it on herself"
+        var head = Row();
+        var wearHead = Text(Word(words, "wear", "wear\nnow"), 12, false, true, HorizontalAlignment.Center, false, 0.7f);
+        wearHead.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        wearHead.CustomMinimumSize = new Vector2(colWidth, 0);
+        head.AddChild(wearHead);
+        head.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
+        var mayHead = Text(Word(words, "may", "may\nwear"), 12, false, true, HorizontalAlignment.Center, false, 0.7f);
+        mayHead.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        mayHead.CustomMinimumSize = new Vector2(colWidth, 0);
+        head.AddChild(mayHead);
+        foreach (var o in wardrobe.All)
+        {
+            if (!Lily.Body.BodySprite.HasOutfit(o.Id)) continue;
+            var id = o.Id;
+            var row = Row();
+            row.AddChild(Cell(Wear(id)));
+            var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+            names.AddThemeConstantOverride("separation", -F(3));
+            names.AddChild(Text(o.Name, 19, false, false, HorizontalAlignment.Left, false));
+            if (o.When.Length > 0) names.AddChild(Text(o.When, 13, false, true, HorizontalAlignment.Left, false, 0.65f));
+            row.AddChild(names);
+            var may = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            may.Toggled += on => _brain.SetOutfitAllowed(id, on);
+            Mays[id] = may;
+            row.AddChild(Cell(may));
+        }
+        var note = Word(words, "weather_note", "");
+        if (note.Length > 0) list.AddChild(Text(note, 13, false, true, HorizontalAlignment.Left, true, 0.65f));
+        list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
+    }
+
+    /// <summary>The marks follow her wardrobe (also when something else changed it, such as the debug window).</summary>
+    void Mark()
+    {
+        foreach (var (choice, radio) in Wears) radio.Set(choice == _brain.OutfitChoice);
+        foreach (var (id, tick) in Mays) tick.Set(_brain.OutfitAllowed(id));
+    }
+
+    // ---- opening and closing ----
+
+    /// <summary>Opens the sheet in the middle of <paramref name="screen"/> (or brings it to the front if it is open).</summary>
+    public async void Open(Rect2I screen)
+    {
+        if (!_built) Build();
+        if (Showing) { GrabFocus(); return; }
+        Mark();
+        Position = new Vector2I(screen.Position.X + Math.Max(0, (screen.Size.X - Size.X) / 2), screen.Position.Y + Math.Max(0, (screen.Size.Y - Size.Y) / 2));
+        _closing = false;
+        _fade?.Kill();
+        _root.Modulate = new Color(1, 1, 1, 0);
+        Visible = true;
+        GrabFocus();
+        // as with her other windows: the outline only after the window has drawn a few frames, or it flashes white first
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (!Visible || _closing) return;
+        var m = _margin * _s - 1;
+        MousePassthroughPolygon = new[] { new Vector2(m, m), new Vector2(Size.X - m, m), new Vector2(Size.X - m, Size.Y - m), new Vector2(m, Size.Y - m) };
+        if (Raise != null) Raise(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, GetWindowId()));
+        _fade = CreateTween();
+        _fade.TweenProperty(_root, "modulate:a", 1f, 0.2);
+    }
+
+    /// <summary>For looking at the sheet without the mouse: the list scrolled to its end (or back to its start).</summary>
+    public void ScrollToEnd(bool end = true)
+    {
+        if (_built) _scroll.ScrollVertical = end ? (int)_scroll.GetVScrollBar().MaxValue : 0;
+    }
+
+    public void Close()
+    {
+        if (!Visible || _closing) return;
+        _closing = true;
+        _fade?.Kill();
+        _fade = CreateTween();
+        _fade.TweenProperty(_root, "modulate:a", 0f, 0.2);
+        _fade.TweenCallback(Callable.From(() => { _closing = false; Visible = false; }));
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (Visible && e is InputEventKey { Pressed: true, Keycode: Key.Escape }) Close();
+    }
+}

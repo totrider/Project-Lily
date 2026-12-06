@@ -1,0 +1,251 @@
+using System;
+using Godot;
+
+namespace Lily.Body;
+
+// Props: the small things she keeps in her pouch (what she dug up and kept). She turns to the side, takes one out with the
+// ordinary pouch reach (the generic "thing" row of the pouch rig; the picture is the find's own), holds it up on her hand while
+// she says something about it, puts it back and turns to the front again. Or, on the ground, she throws it instead: a wind-up
+// and a throw with the same arm rig, the thing flies in a window of its own (PropWindow), bounces and comes to rest, and she
+// walks over and pockets it again. Which thing, whether she throws it and what she says is the caller's (the Brain): this file
+// is the moves. Every interruption (a grab, a fall, hiding her) ends it at once through StopTween.
+public partial class BodyController
+{
+    /// <summary>The pouch rig's row for any small thing (Art/Pipeline/lily_pouch.py ITEMS).</summary>
+    const string PropItem = "thing";
+
+    /// <summary>
+    /// One look at a thing from her pouch: its picture, how long she holds it up (seconds); <see cref="Shown"/> is called when it is
+    /// out and held up, <see cref="Ended"/> when it is back in the pouch and she faces the front (true) or she was cut short (false).
+    /// With <see cref="Throw"/> (on the ground only) she throws it after the look: <see cref="Thrown"/> when it leaves her hand,
+    /// <see cref="Fetched"/> when she has walked over and it is in her pouch again.
+    /// </summary>
+    public sealed record PropPlan(Texture2D Picture, double HoldSeconds, Action? Shown = null, Action<bool>? Ended = null,
+        bool Throw = false, Action? Thrown = null, Action? Fetched = null);
+
+    bool _propping;
+    PropPlan? _prop;
+    PropWindow? _propWin;
+    bool _propArmsDone, _propRested;
+    double _lastProp = -1e9;
+
+    /// <summary>True from the turn to the side until the thing is back in her pouch and she faces the front.</summary>
+    public bool Propping => _propping;
+    /// <summary>True while the thing is out of the pouch and held up.</summary>
+    public bool PropHeldUp { get; private set; }
+    /// <summary>The thrown thing's window (null until the first throw), for the self-test.</summary>
+    public PropWindow? PropFlight => _propWin;
+    /// <summary>How far and how high she throws: sideways and upward speed (px/s), each drawn between the two.</summary>
+    public (float Min, float Max) ThrowSideSpeed { get; set; } = (160f, 280f);
+    public (float Min, float Max) ThrowUpSpeed { get; set; } = (600f, 780f);
+    /// <summary>How long she watches the thing lie there before she goes to get it (seconds).</summary>
+    public double ThrowWatchSeconds { get; set; } = 0.5;
+    /// <summary>How much faster than her stroll she goes to get it.</summary>
+    public float ThrowFetchSpeed { get; set; } = 1.8f;
+
+    /// <summary>Chance that a pause (on the ground or on a window) becomes a look at something from her pouch, and how long she leaves it between looks (seconds).</summary>
+    public double PropChance { get; set; } = 0.05;
+    public double PropCooldown { get; set; } = 240;
+    /// <summary>Asked when the dice say so: the Brain picks the thing and calls <see cref="ShowProp"/>; true if she started.</summary>
+    public Func<bool>? PropOnWander { get; set; }
+    /// <summary>Playback speed of the whole thing (1 = as designed; the self-test speeds it up).</summary>
+    public float PropSpeed { get; set; } = 1f;
+
+    bool PropDue => PropOnWander != null && Time.GetTicksMsec() / 1000.0 - _lastProp >= PropCooldown;
+
+    /// <summary>A pause in her roaming: now and then she takes something out to look at. True if she started.</summary>
+    bool PropOnPause() => PropDue && GD.Randf() < PropChance && PropOnWander!();
+
+    /// <summary>She takes the thing out of her pouch where she stands, holds it up, and puts it back. False if she cannot right now or has no pouch art.</summary>
+    public bool ShowProp(PropPlan plan)
+    {
+        if (!CanAct || _propping || _walking || _turning || _chaseActive || _leapActive || _tumbleActive
+            || _sprite.Rig is not { HasPouch: true } rig || !_sprite.HasAnimation("shootbody_side")) return false;
+        var size = plan.Picture.GetSize();
+        rig.AddPouchItem(PropItem, plan.Picture, new Vector2(size.X / 2f, size.Y - 2f));       // it sits on her hand
+        if (!rig.HasPouchItem(PropItem)) return false;                   // (no "thing" row in the pouch rig: the sprites are older than this)
+        StopTween();
+        _wander.Stop();
+        _propping = true;
+        _prop = plan;
+        _lastProp = Time.GetTicksMsec() / 1000.0;
+        var speed = Math.Max(0.1f, PropSpeed);
+        var right = GD.Randf() < 0.5f;
+        var aim = rig.ReadyAim(PropItem);
+
+        TakeOut(PropItem, right, () => aim, speed, () =>
+        {
+            if (!_propping || _prop != plan) return;
+            _pouching = true;                                            // she holds it up
+            PropHeldUp = true;
+            plan.Shown?.Invoke();
+            _tween = CreateTween();
+            _tween.TweenInterval(Math.Max(0.2, plan.HoldSeconds) / speed);
+            _tween.Finished += () =>
+            {
+                if (!_propping || _prop != plan) return;
+                PropHeldUp = false;
+                if (plan.Throw && State == BodyState.Ground && ThrowProp(plan, rig, right, aim, speed)) return;
+                PutBack(PropItem, right, aim, speed, () =>
+                {
+                    _pouching = true;                                    // until she faces the front again
+                    Turn(right, true, () =>
+                    {
+                        _pouching = false;
+                        if (!_propping || _prop != plan) return;
+                        _propping = false;
+                        _prop = null;
+                        UpdateAnimation();
+                        ScheduleWander();
+                        plan.Ended?.Invoke(true);
+                    });
+                });
+            };
+        });
+        return true;
+    }
+
+    PropWindow PropFlightWindow()
+    {
+        if (_propWin != null) return _propWin;
+        _propWin = new PropWindow(BodySprite.ArtScale);
+        AddChild(_propWin);
+        _propWin.Open(_win.Position);                                    // shown once, tiny and held; never hidden again (see PropWindow)
+        return _propWin;
+    }
+
+    /// <summary>
+    /// She holds the thing out: her arm swings back over her shoulder and forward, and at the top of the swing the thing leaves her
+    /// hand and flies on in its own window. Her arms come down, she turns to the front, and once it lies still she goes to get it.
+    /// </summary>
+    bool ThrowProp(PropPlan plan, BowRig rig, bool right, float aim, float speed)
+    {
+        var usable = UsableRect();
+        var side = right ? 1f : -1f;
+        var size = plan.Picture.GetSize() * BodySprite.ArtScale;
+        var fetch = rig.FetchKeys(PropItem, right, aim);
+        var ready = fetch[^1];
+        BowRig.PouchKey Arm(float degrees, float seconds, string ease, string hold, float angle) =>
+            ready with { Near = rig.ReadyGrip(Mathf.DegToRad(degrees)), Seconds = seconds, Ease = ease, Hold = hold, Angle = angle, Sparkle = false, Dip = false, Behind = false };
+        var let = Arm(48f, 0.09f, "in", "near", 20f);                    // where it leaves her hand: forward and up
+        var keys = new[]
+        {
+            ready,
+            Arm(150f, 0.24f, "out", "near", -50f),                       // back over her shoulder
+            let,
+            Arm(-30f, 0.11f, "out", "", 0f),                             // the arm follows through, empty
+            fetch[0] with { Seconds = 0.26f, Ease = "inout" },           // and comes down to her side
+        };
+        var untilLet = keys[1].Seconds + keys[2].Seconds;
+        var total = BowRig.Seconds(keys);
+
+        // the window for the flight: this screen's width around her, from well above her head down to the ground
+        var hand = (Vector2)_win.Position + _sprite.RigPointInWindow(let.Near);
+        var ground = usable.End.Y;
+        var x0 = Math.Max(usable.Position.X, (int)(hand.X - (right ? 120 : 700)));
+        var x1 = Math.Min(usable.End.X, (int)(hand.X + (right ? 700 : 120)));
+        var top = Math.Max(usable.Position.Y, (int)(hand.Y - 340));
+        if (x1 - x0 < 200 || ground - top < 120) return false;           // no room to throw here
+        var flight = PropFlightWindow();
+        flight.Begin(new Rect2I(x0, top, x1 - x0, ground - top + 4));
+
+        _pouching = true;
+        _propArmsDone = false;
+        _propRested = false;
+        rig.BeginFetch(PropItem, keys, 0f);
+        _tween = CreateTween();
+        _tween.TweenMethod(Callable.From<float>(t => rig.ApplyFetch(keys, t)), 0f, untilLet, untilLet / speed);
+        _tween.TweenCallback(Callable.From(() =>
+        {
+            if (!_propping || _prop != plan) return;
+            var from = (Vector2)_win.Position + _sprite.RigPointInWindow(let.Near) + new Vector2(0, -size.Y / 2f + 2 * BodySprite.ArtScale);
+            var velocity = new Vector2(side * (float)GD.RandRange(ThrowSideSpeed.Min, ThrowSideSpeed.Max), -(float)GD.RandRange(ThrowUpSpeed.Min, ThrowUpSpeed.Max));
+            flight.Throw(plan.Picture, from, velocity, ground, at =>
+            {
+                if (!_propping || _prop != plan) return;
+                _propRested = true;
+                if (_propArmsDone) FetchProp(plan);
+            });
+            plan.Thrown?.Invoke();
+        }));
+        _tween.TweenMethod(Callable.From<float>(t => rig.ApplyFetch(keys, t)), untilLet, total, (total - untilLet) / speed);
+        _tween.Finished += () =>
+        {
+            if (!_propping || _prop != plan) return;
+            Turn(right, true, () =>
+            {
+                rig.PouchMode = false;
+                _pouching = false;
+                if (!_propping || _prop != plan) return;
+                UpdateAnimation();
+                _propArmsDone = true;
+                if (_propRested) FetchProp(plan);
+            });
+        };
+        return true;
+    }
+
+    /// <summary>The thing lies still and she faces the front: a moment's look, then she walks over to it and it goes into her pouch.</summary>
+    void FetchProp(PropPlan plan)
+    {
+        if (_propWin is not { Resting: true } flight) { FinishProp(plan); return; }
+        _tween = CreateTween();
+        _tween.TweenInterval(ThrowWatchSeconds / Math.Max(0.1f, PropSpeed));
+        _tween.Finished += () =>
+        {
+            if (!_propping || _prop != plan || State != BodyState.Ground) return;
+            var usable = UsableRect();
+            var from = _win.Position.X;
+            var to = Mathf.Clamp(Mathf.RoundToInt(flight.Thing.X) - _win.Size.X / 2, usable.Position.X, usable.End.X - _win.Size.X);
+            void Pocket()
+            {
+                if (!_propping || _prop != plan) return;
+                _wander.Stop();                                          // (the walk set her roaming timer going again)
+                // into the pouch on her right hip (the viewer's left when she faces the front), as a find does after a dig
+                var hip = (Vector2)_win.Position + new Vector2(BodySprite.WindowSize.X / 2f - 22f, BodySprite.FeetY - 76f);
+                flight.PickUp(hip, 0.3 / Math.Max(0.1f, PropSpeed), () =>
+                {
+                    if (!_propping || _prop != plan) return;
+                    LandSquash(0.35f);
+                    plan.Fetched?.Invoke();
+                    FinishProp(plan);
+                });
+            }
+            if (Math.Abs(to - from) < 24) { Pocket(); return; }
+            WalkWithTurn(to > from, from, to, usable.Position.X, usable.End.X - _win.Size.X, x =>
+            {
+                if (State == BodyState.Ground) _win.Position = new Vector2I(x, _win.Position.Y);
+            }, Pocket, speed: ThrowFetchSpeed);
+        };
+    }
+
+    void FinishProp(PropPlan plan)
+    {
+        if (!_propping || _prop != plan) return;
+        _propping = false;
+        _prop = null;
+        _propWin?.End();
+        UpdateAnimation();
+        ScheduleWander();
+        plan.Ended?.Invoke(true);
+    }
+
+    /// <summary>Ends a look or a throw at once (called for every interruption, through StopTween): the thing is simply back in her pouch.</summary>
+    void EndProp()
+    {
+        if (!_propping) return;
+        _propping = false;
+        PropHeldUp = false;
+        _propWin?.End();
+        var plan = _prop;
+        _prop = null;
+        plan?.Ended?.Invoke(false);
+    }
+
+    /// <summary>Debug: she takes the thing out now, whatever the dice and the cooldown say.</summary>
+    public string DebugShowProp(PropPlan plan)
+    {
+        if (!DebugReady(out var why)) return why;
+        return ShowProp(plan) ? "she takes it out of her pouch, holds it up and puts it back" : "she cannot right now (or the pouch art is missing: run make_sprites)";
+    }
+}

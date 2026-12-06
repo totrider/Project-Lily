@@ -1,0 +1,31 @@
+{
+  "_about": "Ledges inside program windows: lines she may stand on. programs = file names without .exe (lower case). A ledge has an id (a fixed name) and is either a fixed line or a found part. Fixed line: left / right = how far in from the window's left and right edge, and top or bottom = how far down from the top edge or up from the bottom edge. Found part: find = the kind of interface part (edit, group, button, pane, ...) and limits min_/max_ on its left, right, top, bottom (distance of that side from the same side of the window), width and height; the widest part that fits is taken and its top edge is the ledge (raise = so many pixels above it). A number is pixels, a text like \"50%\" is a share of the window. quiet = she covers nothing needed there. min_width / min_height on the app: the layout only counts for a window at least this big.",
+  "apps": [
+    {
+      "name": "Discord",
+      "programs": ["discord", "discordptb", "discordcanary"],
+      "min_width": 900, "min_height": 500,
+      "ledges": [
+        { "id": "message_box", "find": { "kind": "edit", "min_width": "25%", "max_bottom": 200 } },
+        { "id": "user_panel", "quiet": true, "find": { "kind": "group", "max_left": 48, "max_bottom": 48, "min_width": 200, "max_width": 600, "min_height": 40, "max_height": 100 } }
+      ]
+    },
+    {
+      "name": "Claude",
+      "programs": ["claude"],
+      "min_width": 900, "min_height": 500,
+      "ledges": [
+        { "id": "input_box", "raise": 10, "find": { "kind": "edit", "min_width": 300, "max_bottom": 220 } },
+        { "id": "sidebar_footer", "quiet": true, "find": { "kind": "button", "max_left": 48, "max_bottom": 48, "min_width": 200, "max_width": 600, "min_height": 20, "max_height": 48 } }
+      ]
+    },
+    {
+      "name": "Steam",
+      "programs": ["steamwebhelper", "steam"],
+      "min_width": 1000, "min_height": 600,
+      "ledges": [
+        { "id": "bottom_bar", "quiet": true, "bottom": 50 }
+      ]
+    }
+  ]
+}

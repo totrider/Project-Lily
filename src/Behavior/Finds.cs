@@ -1,0 +1,657 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Lily.Behavior;
+
+/// <summary>
+/// What she can dig up, from assets/data/finds.json. Every find has a category (crystals and gems, treasure, fossils, keepsakes,
+/// junk) and a rarity (common to legendary). A dig first draws the rarity, then a category that has something of that rarity,
+/// then the find. The rarity also says how excited she is about it; junk is thrown away whatever its rarity.
+/// </summary>
+public sealed class Finds
+{
+    public const string Path = "res://assets/data/finds.json";
+
+    /// <summary>
+    /// One find. With <see cref="Trivia"/> she names it and tells one fact (in turn, one per find); otherwise she says one of
+    /// <see cref="Say"/>. Rarity = the index into <see cref="Rarities"/>. Appeal = the chance that she keeps it (1 = always;
+    /// see <see cref="KeepChance"/>). Great = a weapon of the great size class. Junk = from a junk category. Kept / Tossed = its own lines for her verdict.
+    /// </summary>
+    public sealed record Find(string Id, string Name, string A, string Category, int Rarity, double Appeal, bool Junk, double Weight, string[] Trivia, string[] Say,
+        string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false)
+    {
+        public bool Gem => Category == "gem";
+    }
+
+    /// <summary>A rarity: its share of the digs, the colour of its effects, extra seconds she holds the find up, extra swings,
+    /// how excited she gets (0-4) and what she cries out first.</summary>
+    public sealed record Rarity(string Id, double Chance, Color Colour, double Hold, int Swings, int Excitement, string[] Exclaim);
+
+    /// <summary>A category of finds and how often it comes up among the categories that have something of the rarity drawn.</summary>
+    /// <summary>Made = its finds never come out of the ground, a box or the cube's exchange: she forges them (see <see cref="Forgeable"/>).</summary>
+    public sealed record Category(string Id, string Name, double Weight, bool Junk, double Appeal, bool Made = false);
+
+    /// <summary>A game about digging: while it is in front she digs more often and some finds are likelier.</summary>
+    /// <summary>A kind of loot box and the categories its contents come from.</summary>
+    public sealed record Box(string Id, string Name, string A, double Weight, string[] Categories);
+
+    public sealed record Game(string[] Match, double Boost, string[] Favours, double Luck);
+
+    public IReadOnlyList<Find> All { get; private set; } = Array.Empty<Find>();
+    public IReadOnlyList<Rarity> Rarities { get; private set; } = new[] { new Rarity("common", 1, new Color("c9c2b2"), 0, 0, 0, Array.Empty<string>()) };
+    public IReadOnlyList<Category> Categories { get; private set; } = Array.Empty<Category>();
+    public IReadOnlyList<Game> Games { get; private set; } = Array.Empty<Game>();
+
+    /// <summary>The rarity of a find (its excitement is 0 for junk: she is never thrilled by a boot).</summary>
+    public Rarity RarityOf(Find find) => Rarities[Math.Clamp(find.Rarity, 0, Rarities.Count - 1)];
+    public int Excitement(Find find) => find.Junk ? 0 : RarityOf(find).Excitement;
+
+    // ---- her cube: three of a kind in, one better thing out (finds.json 'cube') ----
+
+    string[] _cubeStart = Array.Empty<string>(), _cubeOpening = Array.Empty<string>(), _cubeDone = Array.Empty<string>();
+
+    /// <summary>How many of one find go into the cube, and how many of it she keeps back (so a kind never leaves her collection).</summary>
+    public int CubeNeeds { get; private set; } = 3;
+    public int CubeKeeps { get; private set; } = 1;
+    /// <summary>Chance per pause that she uses the cube when she can, and seconds between uses.</summary>
+    public double CubeChance { get; private set; } = 0.05;
+    public double CubeCooldown { get; private set; } = 400;
+    /// <summary>The rarity (index) that the same junk three times over turns into.</summary>
+    public int CubeJunkTo { get; private set; }
+
+    bool IsJunk(string category) => Categories.FirstOrDefault(c => c.Id == category)?.Junk == true;
+
+    /// <summary>Can this find go into the cube at all? Not the highest rarity: there is nothing better (junk always can).</summary>
+    public bool CanCube(Find find) => !find.Made && (find.Junk || find.Rarity < Rarities.Count - 1);
+
+    /// <summary>The finds she has enough of to cube: <see cref="CubeNeeds"/> to put in and <see cref="CubeKeeps"/> to keep.</summary>
+    public List<Find> Cubable(Collection has) => All.Where(x => CanCube(x) && has.Count(x.Id) >= CubeNeeds + CubeKeeps).ToList();
+
+    /// <summary>
+    /// What comes out for three of <paramref name="find"/>: something one rarity up, of its own category when that has one, else
+    /// of any category that is not junk; junk turns into something of the <see cref="CubeJunkTo"/> rarity that is not junk.
+    /// </summary>
+    public Find? CubeResult(Find find, Func<float> roll)
+    {
+        if (!CanCube(find)) return null;
+        var want = find.Junk ? CubeJunkTo : find.Rarity + 1;
+        var good = Categories.Where(c => !c.Junk && !c.Made).Select(c => c.Id).ToList();
+        if (!find.Junk && All.Any(x => x.Category == find.Category && x.Rarity == want)) return Pick(roll, category: find.Category, rarity: want);
+        var pool = good.Where(c => All.Any(x => x.Category == c && x.Rarity == want)).ToList();
+        return pool.Count == 0 ? null : Pick(roll, rarity: want, among: pool);
+    }
+
+    static string OneOf(string[] lines, Func<float> roll) => lines.Length == 0 ? "" : lines[Math.Min(lines.Length - 1, (int)(roll() * lines.Length))];
+    /// <summary>Her lines around the cube: taking it out ({name}, {a} = what goes in), as it rattles, and when it is done.</summary>
+    public string CubeStartLine(Find find, Func<float> roll) => OneOf(_cubeStart, roll).Replace("{name}", find.Name).Replace("{a}", find.A);
+    public string CubeOpeningLine(Func<float> roll) => OneOf(_cubeOpening, roll);
+    public string CubeDoneLine(Func<float> roll) => OneOf(_cubeDone, roll);
+
+    // ---- forging: a weapon is made in the cube from a recipe of finds, once (finds.json 'forge' and each weapon's 'recipe') ----
+
+    string[] _forgeStart = Array.Empty<string>(), _forgeOpening = Array.Empty<string>(), _forgeDone = Array.Empty<string>();
+
+    /// <summary>How many of an ingredient she keeps back on top of what a recipe takes (so a kind never leaves her collection).</summary>
+    public int ForgeKeeps { get; private set; } = 1;
+
+    /// <summary>What a recipe of <paramref name="find"/> still lacks, as (ingredient, how many more she needs); empty = she has it all.</summary>
+    public List<(Find Thing, int More)> ForgeMissing(Find find, Collection has)
+    {
+        var missing = new List<(Find, int)>();
+        if (find.Recipe == null) return missing;
+        foreach (var (id, n) in find.Recipe)
+            if (ById(id) is { } thing && has.Count(id) < n + ForgeKeeps) missing.Add((thing, n + ForgeKeeps - has.Count(id)));
+        return missing;
+    }
+
+    /// <summary>Can she forge this now? It has a recipe, she owns none of it, and every ingredient is there with <see cref="ForgeKeeps"/> to spare.</summary>
+    public bool CanForge(Find find, Collection has) =>
+        find.Recipe is { Count: > 0 } && has.Count(find.Id) == 0 && find.Recipe.Keys.All(id => ById(id) != null) && ForgeMissing(find, has).Count == 0;
+
+    /// <summary>Everything she could forge right now.</summary>
+    public List<Find> Forgeable(Collection has) => All.Where(x => CanForge(x, has)).ToList();
+
+    /// <summary>
+    /// Does something she has not made yet still want more of this find than she has? Then she keeps it when she digs it up,
+    /// junk included.
+    /// </summary>
+    public bool WantedForForge(Find find, Collection has) =>
+        All.Any(w => w.Recipe != null && has.Count(w.Id) == 0 && w.Recipe.TryGetValue(find.Id, out var n) && has.Count(find.Id) < n + ForgeKeeps);
+
+    /// <summary>Her lines around forging: taking the cube out ({name}, {a} = the weapon), as it rattles, and when it is done.</summary>
+    public string ForgeStartLine(Find find, Func<float> roll) => OneOf(_forgeStart, roll).Replace("{name}", find.Name).Replace("{a}", find.A);
+    public string ForgeOpeningLine(Func<float> roll) => OneOf(_forgeOpening, roll);
+    public string ForgeDoneLine(Func<float> roll) => OneOf(_forgeDone, roll);
+
+    // ---- practice with a weapon she made (finds.json 'wield') ----
+
+    readonly Dictionary<string, string[]> _wieldLines = new(), _wieldAfter = new();
+
+    /// <summary>Chance per pause on the ground that she takes a weapon out, and seconds between.</summary>
+    public double WieldChance { get; private set; } = 0.05;
+    public double WieldCooldown { get; private set; } = 360;
+
+    /// <summary>What she says with a weapon of a class ("one", "two", "great") in her hands, and after she has put it away ({name}, {a}).</summary>
+    public string WieldLine(Find find, string cls, Func<float> roll) =>
+        OneOf(_wieldLines.GetValueOrDefault(cls) ?? Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
+    public string WieldAfterLine(Find find, string cls, Func<float> roll) =>
+        OneOf(_wieldAfter.GetValueOrDefault(cls) ?? Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
+
+    // ---- her digging level: experience for every dig, levels on a curve (finds.json: rarities[].xp and 'levels') ----
+
+    double[] _xp = { 10 };                                  // per rarity
+    double[] _curve = Array.Empty<double>();                // experience needed for each level (index = level)
+    string[] _levelUp = Array.Empty<string>();
+    readonly SortedDictionary<int, string[]> _milestones = new();
+
+    /// <summary>The highest level, and the experience it takes to get there (the table is the well-known one, as it is).</summary>
+    public int MaxLevel { get; private set; } = 99;
+    public double XpAtMax => XpFor(MaxLevel);
+    /// <summary>The colour of the level-up effect.</summary>
+    public Color LevelColour { get; private set; } = new("ffd75a");
+    public IEnumerable<int> Milestones => _milestones.Keys;
+
+    /// <summary>The experience a dig that brings this up is worth: by its rarity; junk counts as the lowest.</summary>
+    public double XpOf(Find find) => XpOf(find, false);
+
+    /// <summary>
+    /// The same, for the dig itself: the find's own 'xp' if it has one, else its rarity's times its category's factor;
+    /// <paramref name="fresh"/> = the first of its kind in her collection, worth <see cref="NewFindXp"/> times as much;
+    /// and all of it grows with her <paramref name="level"/> (<see cref="LevelFactor"/>), as the table does.
+    /// </summary>
+    public double XpOf(Find find, bool fresh, int level = 1)
+    {
+        var worth = _ownXp.TryGetValue(find.Id, out var own)
+            ? own
+            : _xp[find.Junk ? 0 : Math.Clamp(find.Rarity, 0, _xp.Length - 1)] * _categoryXp.GetValueOrDefault(find.Category, 1);
+        return Math.Max(1, Math.Round(worth * (fresh ? NewFindXp : 1) * LevelFactor(level)));
+    }
+
+    /// <summary>How many ordinary digs a level takes: <see cref="DigsFirst"/> for the first, growing evenly to <see cref="DigsLast"/> for the last.</summary>
+    public double DigsFirst { get; private set; } = 8;
+    public double DigsLast { get; private set; } = 250;
+    public double DigsFor(int level)
+    {
+        level = Math.Clamp(level, 1, MaxLevel - 1);
+        return MaxLevel <= 2 ? DigsFirst : DigsFirst * Math.Pow(DigsLast / DigsFirst, (level - 1) / (double)(MaxLevel - 2));
+    }
+
+    /// <summary>What an ordinary dig is worth before her level counts: the rarities' 'xp' weighed by their chances.</summary>
+    public double OrdinaryXp
+    {
+        get
+        {
+            double sum = 0, share = 0;
+            for (var i = 0; i < Rarities.Count && i < _xp.Length; i++) { sum += Rarities[i].Chance * _xp[i]; share += Rarities[i].Chance; }
+            return share > 0 && sum > 0 ? sum / share : 10;
+        }
+    }
+
+    /// <summary>
+    /// The factor on every find's experience at <paramref name="level"/>: such that the level takes <see cref="DigsFor"/>
+    /// ordinary digs, whatever the table asks for it.
+    /// </summary>
+    public double LevelFactor(int level)
+    {
+        level = Math.Clamp(level, 1, MaxLevel - 1);
+        return (XpFor(level + 1) - XpFor(level)) / (OrdinaryXp * DigsFor(level));
+    }
+
+    readonly Dictionary<string, double> _ownXp = new();         // find id -> its own experience
+    readonly Dictionary<string, double> _categoryXp = new();    // category id -> factor
+    /// <summary>The factor for a new kind of find.</summary>
+    public double NewFindXp { get; private set; } = 1.5;
+
+    double[] Curve()
+    {
+        if (_curve.Length == MaxLevel + 1) return _curve;
+        var raw = new double[MaxLevel + 1];
+        double points = 0;
+        for (var level = 1; level < MaxLevel; level++)
+        {
+            points += Math.Floor(level + 300 * Math.Pow(2, level / 7.0));
+            raw[level + 1] = Math.Floor(points / 4);
+        }
+        return _curve = raw;                                    // the table as it is: 83 for level 2, 13,034,431 for 99
+    }
+
+    /// <summary>The experience at which <paramref name="level"/> begins (level 1 = 0).</summary>
+    public double XpFor(int level) => Curve()[Math.Clamp(level, 1, MaxLevel)];
+
+    /// <summary>The level this much experience makes (1 to <see cref="MaxLevel"/>).</summary>
+    public int LevelFor(double xp)
+    {
+        var curve = Curve();
+        var level = 1;
+        while (level < MaxLevel && xp >= curve[level + 1]) level++;
+        return level;
+    }
+
+    /// <summary>
+    /// What she says on reaching <paramref name="to"/> from <paramref name="from"/>: the line of the highest milestone she
+    /// passed on the way, else a general one. {dig_level} in it is her level.
+    /// </summary>
+    public string LevelLine(int from, int to, Func<float> roll)
+    {
+        var lines = _milestones.Where(m => m.Key > from && m.Key <= to).Select(m => m.Value).LastOrDefault() ?? _levelUp;
+        return lines.Length == 0 ? "" : lines[Math.Min(lines.Length - 1, (int)(roll() * lines.Length))];
+    }
+
+    /// <summary>True if a milestone lies in (<paramref name="from"/>, <paramref name="to"/>].</summary>
+    public bool PassedMilestone(int from, int to) => _milestones.Keys.Any(k => k > from && k <= to);
+    /// <summary>How many times she swings before something comes up (a range).</summary>
+    public (int Min, int Max) Swings { get; set; } = (3, 6);
+    /// <summary>How much more often she digs while any known game is in front.</summary>
+    public double GameBoost { get; private set; } = 3;
+    /// <summary>How much likelier a game's favoured finds are.</summary>
+    public double FavourWeight { get; private set; } = 6;
+
+    string[] _found = Array.Empty<string>();
+    string[] _again = Array.Empty<string>();
+    string[] _admire = Array.Empty<string>();
+    string[] _ponder = Array.Empty<string>();
+    string[] _kept = Array.Empty<string>();
+    string[] _tossed = Array.Empty<string>();
+    string[] _enough = Array.Empty<string>();
+    readonly Dictionary<string, double> _lean = new();
+
+    public IReadOnlyList<Box> Boxes { get; private set; } = Array.Empty<Box>();
+    /// <summary>Chance that a dig turns up a loot box instead of a find, and how many things are in one (before the rarity's extra).</summary>
+    public double BoxChance { get; set; } = 0.05;
+    public (int Min, int Max) BoxCount { get; private set; } = (2, 3);
+    string[] _boxFound = Array.Empty<string>();
+    string[] _boxOpening = Array.Empty<string>();
+    string[] _boxDone = Array.Empty<string>();
+
+    public Box? BoxById(string id) => Boxes.FirstOrDefault(b => b.Id == id);
+
+    /// <summary>A kind of loot box, by weight.</summary>
+    public Box? PickBox(Func<float> roll)
+    {
+        if (Boxes.Count == 0) return null;
+        var at = roll() * Boxes.Sum(b => Math.Max(0.0001, b.Weight));
+        foreach (var b in Boxes)
+        {
+            at -= Math.Max(0.0001, b.Weight);
+            if (at <= 0) return b;
+        }
+        return Boxes[^1];
+    }
+
+    /// <summary>
+    /// What is in a box of the rarity <paramref name="tier"/>: the first thing of the box's own rarity (or the nearest its
+    /// categories have), the others drawn with luck 1 + tier; one thing more for every second rarity step.
+    /// </summary>
+    public List<Find> Loot(Box box, int tier, Func<float> roll)
+    {
+        var n = BoxCount.Min + (int)(roll() * (BoxCount.Max - BoxCount.Min + 1));
+        n = Math.Min(n, BoxCount.Max) + tier / 2;
+        var loot = new List<Find>();
+        for (var i = 0; i < n; i++)
+        {
+            var find = Pick(roll, not: loot.Count > 0 ? loot[^1].Id : null, rarity: i == 0 ? tier : null, luck: 1 + tier, among: box.Categories);
+            if (find != null) loot.Add(find);
+        }
+        return loot;
+    }
+
+    static string BoxText(string[] lines, Box box, Func<float> roll) => lines.Length == 0 ? ""
+        : lines[Math.Min(lines.Length - 1, (int)(roll() * lines.Length))].Replace("{name}", box.Name).Replace("{a}", box.A);
+
+    /// <summary>What she says when a box comes up (with the rarity's cry in front), while she opens it, and when it is empty.</summary>
+    public string BoxLine(Box box, int tier, Func<float> roll)
+    {
+        var cries = Rarities[Math.Clamp(tier, 0, Rarities.Count - 1)].Exclaim;
+        var cry = cries.Length == 0 ? "" : cries[Math.Min(cries.Length - 1, (int)(roll() * cries.Length))];
+        var body = BoxText(_boxFound, box, roll);
+        return cry.Length == 0 ? body : $"{cry} {body}";
+    }
+    public string BoxOpeningLine(Box box, Func<float> roll) => BoxText(_boxOpening, box, roll);
+    public string BoxDoneLine(Box box, Func<float> roll) => BoxText(_boxDone, box, roll);
+
+    /// <summary>How much less likely she is to keep a thing for each one of it she already has (not for gems).</summary>
+    public double DuplicateTire { get; set; } = 0.12;
+    /// <summary>How long she looks a find over before she says whether she keeps it (seconds).</summary>
+    public double PonderSeconds { get; set; } = 1.3;
+
+    /// <summary>
+    /// The chance that she keeps a find, with <paramref name="owned"/> of it in her collection and her mischief choice
+    /// <paramref name="mischief"/>: its appeal; 1 (and anything of the highest excitement) is always kept; below that she tires
+    /// of duplicates of anything but gems, and a hoarder's leaning is added.
+    /// </summary>
+    public double KeepChance(Find find, int owned = 0, string mischief = "")
+    {
+        if (find.Appeal >= 1 || Excitement(find) >= 4) return 1;
+        var p = find.Appeal + _lean.GetValueOrDefault(mischief);
+        if (!find.Gem) p -= DuplicateTire * Math.Max(0, owned);
+        return Math.Clamp(p, 0, 1);
+    }
+
+    /// <summary>What she says while she looks a find over.</summary>
+    public string PonderLine(Func<float> roll) => PouchLine(_ponder, null, 0, roll);
+
+    /// <summary>
+    /// Her verdict in words: "enough" when she throws away something she has two or more of, else one of the find's own lines
+    /// for it, else a general one. <paramref name="owned"/> = how many she had before this one.
+    /// </summary>
+    public string VerdictLine(Find find, bool keep, int owned, Func<float> roll)
+    {
+        if (!keep && owned >= 2 && _enough.Length > 0) return PouchLine(_enough, find, owned, roll);
+        var own = keep ? find.Kept : find.Tossed;
+        return PouchLine(own.Length > 0 ? own : keep ? _kept : _tossed, find, owned + (keep ? 1 : 0), roll);
+    }
+    string[] _toss = Array.Empty<string>();
+    string[] _fetched = Array.Empty<string>();
+
+    public static Finds Load(string path = Path)
+    {
+        var f = new Finds();
+        if (!FileAccess.FileExists(path)) return f;
+        var d = Json.ParseString(FileAccess.GetFileAsString(path)).AsGodotDictionary();
+        static string[] Strings(Godot.Collections.Dictionary e, string key) =>
+            e.ContainsKey(key) ? e[key].AsGodotArray().Select(x => x.AsString()).ToArray() : Array.Empty<string>();
+        static double Num(Godot.Collections.Dictionary e, string key, double fallback) => e.ContainsKey(key) ? e[key].AsDouble() : fallback;
+        if (d.ContainsKey("settings"))
+        {
+            var s = d["settings"].AsGodotDictionary();
+            f.GameBoost = Num(s, "game_boost", f.GameBoost);
+            f.FavourWeight = Num(s, "favour_weight", f.FavourWeight);
+            f.DuplicateTire = Num(s, "duplicate_tire", f.DuplicateTire);
+            f.PonderSeconds = Num(s, "ponder_seconds", f.PonderSeconds);
+            if (s.ContainsKey("lean"))
+                foreach (var (k, v) in s["lean"].AsGodotDictionary()) f._lean[k.AsString()] = v.AsDouble();
+            if (s.ContainsKey("swings")) { var a = s["swings"].AsGodotArray(); f.Swings = ((int)a[0].AsDouble(), (int)a[1].AsDouble()); }
+        }
+        f._found = Strings(d, "found");
+        f._ponder = Strings(d, "ponder");
+        f._kept = Strings(d, "kept");
+        f._tossed = Strings(d, "tossed");
+        f._enough = Strings(d, "enough");
+        f._again = Strings(d, "again");
+        f._admire = Strings(d, "admire");
+        f._toss = Strings(d, "toss");
+        f._fetched = Strings(d, "fetched");
+        if (d.ContainsKey("rarities"))
+            f.Rarities = d["rarities"].AsGodotArray().Select(v => v.AsGodotDictionary())
+                .Select(e => new Rarity(e["id"].AsString(), Math.Max(0, Num(e, "chance", 1)), new Color(e.ContainsKey("colour") ? e["colour"].AsString() : "ffffff"),
+                    Num(e, "hold", 0), (int)Num(e, "swings", 0), (int)Num(e, "excitement", 0), Strings(e, "exclaim"))).ToArray();
+        if (d.ContainsKey("rarities"))
+            f._xp = d["rarities"].AsGodotArray().Select(v => Math.Max(0, Num(v.AsGodotDictionary(), "xp", 10))).DefaultIfEmpty(10).ToArray();
+        if (d.ContainsKey("cube"))
+        {
+            var c = d["cube"].AsGodotDictionary();
+            f.CubeNeeds = Math.Max(1, (int)Num(c, "needs", f.CubeNeeds));
+            f.CubeKeeps = Math.Max(0, (int)Num(c, "keeps", f.CubeKeeps));
+            f.CubeChance = Num(c, "chance", f.CubeChance);
+            f.CubeCooldown = Num(c, "cooldown", f.CubeCooldown);
+            if (c.ContainsKey("junk_to")) f.CubeJunkTo = Math.Max(0, f.Rarities.ToList().FindIndex(r => r.Id == c["junk_to"].AsString()));
+            f._cubeStart = Strings(c, "start");
+            f._cubeOpening = Strings(c, "opening");
+            f._cubeDone = Strings(c, "done");
+        }
+        if (d.ContainsKey("forge"))
+        {
+            var g = d["forge"].AsGodotDictionary();
+            f.ForgeKeeps = Math.Max(0, (int)Num(g, "keeps", f.ForgeKeeps));
+            f._forgeStart = Strings(g, "start");
+            f._forgeOpening = Strings(g, "opening");
+            f._forgeDone = Strings(g, "done");
+        }
+        if (d.ContainsKey("wield"))
+        {
+            var w = d["wield"].AsGodotDictionary();
+            f.WieldChance = Num(w, "chance", f.WieldChance);
+            f.WieldCooldown = Num(w, "cooldown", f.WieldCooldown);
+            foreach (var (key, into) in new[] { ("say", f._wieldLines), ("after", f._wieldAfter) })
+                if (w.ContainsKey(key))
+                    foreach (var (cls, lines) in w[key].AsGodotDictionary()) into[cls.AsString()] = lines.AsGodotArray().Select(x => x.AsString()).ToArray();
+        }
+        if (d.ContainsKey("levels"))
+        {
+            var l = d["levels"].AsGodotDictionary();
+            f.MaxLevel = Math.Max(2, (int)Num(l, "max", f.MaxLevel));
+            f.NewFindXp = Math.Max(1, Num(l, "new_find", f.NewFindXp));
+            f.DigsFirst = Math.Max(1, Num(l, "digs_first", f.DigsFirst));
+            f.DigsLast = Math.Max(1, Num(l, "digs_last", f.DigsLast));
+            if (l.ContainsKey("colour")) f.LevelColour = new Color(l["colour"].AsString());
+            f._levelUp = Strings(l, "up");
+            if (l.ContainsKey("milestones"))
+                foreach (var (k, v) in l["milestones"].AsGodotDictionary())
+                    if (int.TryParse(k.AsString(), out var at)) f._milestones[at] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
+        }
+        if (d.ContainsKey("categories"))
+            f.Categories = d["categories"].AsGodotArray().Select(v => v.AsGodotDictionary())
+                .Select(e => new Category(e["id"].AsString(), e.ContainsKey("name") ? e["name"].AsString() : e["id"].AsString(), Num(e, "weight", 1),
+                    e.ContainsKey("junk") && e["junk"].AsBool(), Num(e, "appeal", 1), e.ContainsKey("made") && e["made"].AsBool())).ToArray();
+        if (d.ContainsKey("categories"))
+            foreach (var e in d["categories"].AsGodotArray().Select(v => v.AsGodotDictionary()))
+                if (e.ContainsKey("xp")) f._categoryXp[e["id"].AsString()] = Math.Max(0, Num(e, "xp", 1));
+        var list = new List<Find>();
+        if (d.ContainsKey("finds"))
+            foreach (var v in d["finds"].AsGodotArray())
+            {
+                var e = v.AsGodotDictionary();
+                if (e.ContainsKey("xp")) f._ownXp[e["id"].AsString()] = Math.Max(0, Num(e, "xp", 0));
+                var category = e.ContainsKey("category") ? e["category"].AsString() : "gem";
+                var kind = f.Categories.FirstOrDefault(c => c.Id == category);
+                var junk = kind?.Junk == true;
+                var rarity = e.ContainsKey("rarity") ? Math.Max(0, f.Rarities.ToList().FindIndex(r => r.Id == e["rarity"].AsString())) : 0;
+                Dictionary<string, int>? recipe = null;
+                if (e.ContainsKey("recipe"))
+                {
+                    recipe = new Dictionary<string, int>();
+                    foreach (var (k, n) in e["recipe"].AsGodotDictionary()) recipe[k.AsString()] = Math.Max(1, (int)n.AsDouble());
+                }
+                list.Add(new Find(e["id"].AsString(), e["name"].AsString(), e.ContainsKey("a") ? e["a"].AsString() : "a", category, rarity,
+                    Math.Clamp(Num(e, "appeal", kind?.Appeal ?? 1), 0, 1), junk, Num(e, "weight", 1), Strings(e, "trivia"), Strings(e, "say"),
+                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool()));
+            }
+        f.All = list;
+        if (d.ContainsKey("boxes"))
+        {
+            var b = d["boxes"].AsGodotDictionary();
+            f.BoxChance = Num(b, "chance", f.BoxChance);
+            if (b.ContainsKey("count") && b["count"].AsGodotArray() is { Count: 2 } bc) f.BoxCount = (bc[0].AsInt32(), bc[1].AsInt32());
+            f._boxFound = Strings(b, "found");
+            f._boxOpening = Strings(b, "opening");
+            f._boxDone = Strings(b, "done");
+            if (b.ContainsKey("kinds"))
+                f.Boxes = b["kinds"].AsGodotArray().Select(v => v.AsGodotDictionary())
+                    .Select(e => new Box(e["id"].AsString(), e.ContainsKey("name") ? e["name"].AsString() : e["id"].AsString(),
+                        e.ContainsKey("a") ? e["a"].AsString() : "a", Num(e, "weight", 1), Strings(e, "categories"))).ToArray();
+        }
+        if (d.ContainsKey("games"))
+            f.Games = d["games"].AsGodotArray().Select(v => v.AsGodotDictionary())
+                .Select(e => new Game(Strings(e, "match").Select(m => m.ToLowerInvariant()).ToArray(), Num(e, "boost", f.GameBoost), Strings(e, "favours"), Num(e, "luck", 1))).ToArray();
+        return f;
+    }
+
+    /// <summary>What she says when she takes a kept thing out of her pouch to look at it ({name}, {a}, {count} = how many she has).</summary>
+    public string AdmireLine(Find find, int count, Func<float> roll) => PouchLine(_admire, find, count, roll);
+    /// <summary>What she says as she throws a kept thing, and when she has fetched it back.</summary>
+    public string TossLine(Find find, int count, Func<float> roll) => PouchLine(_toss, find, count, roll);
+    public string FetchedLine(Find find, int count, Func<float> roll) => PouchLine(_fetched, find, count, roll);
+
+    static string PouchLine(string[] all, Find? find, int count, Func<float> roll)
+    {
+        var lines = count > 1 ? all : all.Where(l => !l.Contains("{count}")).ToArray();
+        if (lines.Length == 0) return "";
+        return lines[Math.Min(lines.Length - 1, (int)(roll() * lines.Length))]
+            .Replace("{name}", find?.Name ?? "").Replace("{a}", find?.A ?? "").Replace("{count}", count.ToString());
+    }
+
+    public Find? ById(string id) => All.FirstOrDefault(x => x.Id == id);
+
+    /// <summary>The digging game this window belongs to, if any (a word of its list in the title or the program name).</summary>
+    public Game? GameFor(string title, string program)
+    {
+        var text = $"{title} {program}".ToLowerInvariant();
+        return Games.FirstOrDefault(g => g.Match.Any(text.Contains));
+    }
+
+    /// <summary>The rarity a dig draws: by the shares, the ones above the first <paramref name="luck"/> times likelier.</summary>
+    public int RollRarity(Func<float> roll, double luck = 1)
+    {
+        double W(int i) => Rarities[i].Chance * (i > 0 ? Math.Max(0, luck) : 1);
+        var at = roll() * Enumerable.Range(0, Rarities.Count).Sum(W);
+        for (var i = 0; i < Rarities.Count; i++)
+        {
+            at -= W(i);
+            if (at <= 0) return i;
+        }
+        return 0;
+    }
+
+    /// <summary>
+    /// Picks what comes up: first the rarity (<see cref="RollRarity"/>, or <paramref name="rarity"/>), then a category that has
+    /// something of it (by weight, or <paramref name="category"/>), then a find of both (never one of a 'made' category); the ids in <paramref name="favours"/> are
+    /// likelier, and <paramref name="not"/> (the one before) is avoided when there is another. Where nothing has the rarity drawn,
+    /// the nearest rarity below it is taken, then above. <paramref name="roll"/> gives numbers from 0 to 1.
+    /// </summary>
+    public Find? Pick(Func<float> roll, IReadOnlyCollection<string>? favours = null, string? not = null, string? category = null, int? rarity = null, double luck = 1,
+        IReadOnlyCollection<string>? among = null)
+    {
+        // made things (weapons) never come up unless their own category is asked for by name
+        var pool = All.Where(x => (category == null ? !x.Made : x.Category == category) && (among == null || among.Contains(x.Category))).ToList();
+        if (pool.Count == 0) return null;
+        var want = rarity ?? RollRarity(roll, luck);
+        var tiers = pool.Select(x => x.Rarity).Distinct().ToList();
+        var tier = tiers.Where(t => t <= want).DefaultIfEmpty(tiers.Min()).Max();          // the nearest below, else the lowest above
+        if (!tiers.Contains(want) && tiers.All(t => t > want)) tier = tiers.Min();
+        var options = pool.Where(x => x.Rarity == tier).ToList();
+        if (category == null)
+        {
+            // a category by its weight, among those with something of this rarity
+            var cats = options.Select(x => x.Category).Distinct().ToList();
+            double CW(string id) => Math.Max(0.0001, Categories.FirstOrDefault(c => c.Id == id)?.Weight ?? 1);
+            var c0 = roll() * cats.Sum(CW);
+            var chosen = cats[^1];
+            foreach (var id in cats)
+            {
+                c0 -= CW(id);
+                if (c0 <= 0) { chosen = id; break; }
+            }
+            options = options.Where(x => x.Category == chosen).ToList();
+        }
+        if (options.Count > 1) options = options.Where(x => x.Id != not).ToList();
+        double W(Find x) => Math.Max(0.0001, x.Weight) * (favours != null && favours.Contains(x.Id) ? FavourWeight : 1);
+        var at = roll() * options.Sum(W);
+        foreach (var x in options)
+        {
+            at -= W(x);
+            if (at <= 0) return x;
+        }
+        return options[^1];
+    }
+
+    /// <summary>
+    /// What she says about a find. One with facts: an exclamation (the first of its kind, or "another one" with
+    /// <paramref name="count"/> = how many she has now) and one of its facts, taken in turn so a new one comes with each find.
+    /// Any other: one of its own lines. In front of either, a cry that goes with its rarity (none for junk and the plain ones).
+    /// </summary>
+    public string Line(Find find, int count, Func<float> roll)
+    {
+        static string One(string[] lines, Func<float> roll) => lines.Length == 0 ? "" : lines[Math.Min(lines.Length - 1, (int)(roll() * lines.Length))];
+        var cry = find.Junk ? "" : One(RarityOf(find).Exclaim, roll);
+        string body;
+        if (find.Trivia.Length == 0) body = One(find.Say, roll);
+        else
+        {
+            var head = One(count > 1 && _again.Length > 0 ? _again : _found, roll)
+                .Replace("{name}", find.Name).Replace("{a}", find.A).Replace("{count}", count.ToString());
+            body = $"{head} {find.Trivia[Math.Max(0, count - 1) % find.Trivia.Length]}";
+        }
+        return cry.Length == 0 ? body : $"{cry} {body}";
+    }
+}
+
+/// <summary>
+/// The things she has dug up and kept: how many of each, saved in her user data folder. Written when it changes.
+/// </summary>
+public sealed class Collection
+{
+    readonly string _path;
+    readonly Dictionary<string, int> _counts = new();
+
+    public Collection(string path = "user://collection.json")
+    {
+        _path = path;
+        if (!FileAccess.FileExists(path)) return;
+        var parsed = Json.ParseString(FileAccess.GetFileAsString(path));
+        if (parsed.VariantType != Variant.Type.Dictionary) return;
+        var d = parsed.AsGodotDictionary();
+        if (!d.ContainsKey("found") || d["found"].VariantType != Variant.Type.Dictionary) return;
+        foreach (var (k, v) in d["found"].AsGodotDictionary()) _counts[k.AsString()] = (int)v.AsDouble();
+        if (d.ContainsKey("xp")) { Xp = d["xp"].AsDouble(); HasXp = true; }
+    }
+
+    /// <summary>Her digging experience: it only ever grows, whatever happens to the things themselves.</summary>
+    public double Xp { get; private set; }
+    /// <summary>False for a collection from before experience was counted: <see cref="SeedXp"/> works it out once from what she owns.</summary>
+    public bool HasXp { get; private set; }
+
+    public void SeedXp(Func<string, double> worth)
+    {
+        Xp = _counts.Sum(c => c.Value * worth(c.Key));
+        HasXp = true;
+        if (Total > 0) Save();
+    }
+
+    public void AddXp(double amount)
+    {
+        if (amount <= 0) return;
+        Xp += amount;
+        HasXp = true;
+        Save();
+    }
+
+    /// <summary>Debug: sets the experience outright.</summary>
+    public void SetXp(double xp)
+    {
+        Xp = Math.Max(0, xp);
+        HasXp = true;
+        Save();
+    }
+
+    public int Count(string id) => _counts.GetValueOrDefault(id);
+    /// <summary>How many different things, and how many things in all.</summary>
+    public int Kinds => _counts.Count(c => c.Value > 0);
+    public int Total => _counts.Values.Sum();
+
+    /// <summary>One more of <paramref name="id"/>; returns how many she has now.</summary>
+    public int Add(string id)
+    {
+        var n = _counts[id] = Count(id) + 1;
+        Save();
+        return n;
+    }
+
+    /// <summary>Takes <paramref name="n"/> of <paramref name="id"/> out; false (and nothing changes) if she has fewer.</summary>
+    public bool Take(string id, int n)
+    {
+        if (n <= 0 || Count(id) < n) return false;
+        _counts[id] = Count(id) - n;
+        if (_counts[id] == 0) _counts.Remove(id);
+        Save();
+        return true;
+    }
+
+    /// <summary>Empties it and deletes the file.</summary>
+    public void Clear()
+    {
+        _counts.Clear();
+        Xp = 0;
+        HasXp = false;
+        if (FileAccess.FileExists(_path)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(_path));
+    }
+
+    void Save()
+    {
+        var found = new Godot.Collections.Dictionary();
+        foreach (var (k, v) in _counts.OrderBy(c => c.Key)) found[k] = v;
+        using var f = FileAccess.Open(_path, FileAccess.ModeFlags.Write);
+        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["found"] = found, ["xp"] = Math.Round(Xp, 2) }, "  "));
+    }
+}

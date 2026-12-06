@@ -1,0 +1,339 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using static Lily.Platform.NativeWindows;
+
+namespace Lily.Platform;
+
+/// <summary>
+/// Windows implementation: window events come from SetWinEventHook (event-driven, no polling).
+/// The hook is out-of-context, so callbacks arrive through the main thread's message pump.
+/// </summary>
+public sealed class DesktopSensorWindows : IDesktopSensor
+{
+    public event Action<WindowId>? WindowMoved;
+    public event Action<WindowId>? WindowGone;
+    public event Action<WindowId>? ForegroundChanged;
+    public event Action? PointerMoved;
+
+    static readonly HashSet<string> IgnoredClasses = new()
+    {
+        "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow",
+    };
+
+    readonly WinEventProc _proc; // kept in a field so the delegate is not collected
+    readonly List<IntPtr> _hooks = new();
+    readonly uint _ownPid = GetCurrentProcessId();
+
+    public event Action? KeyActivity;
+    readonly LowLevelProc _keyProc;
+    IntPtr _keyHook;
+
+    public DesktopSensorWindows()
+    {
+        _proc = OnWinEvent;
+        _keyProc = OnKey;
+        _grabMouseProc = OnGrabMouse;
+        _grabKeyProc = OnGrabKey;
+    }
+
+    /// <summary>For demo runs that must not touch the real mouse: when set, pointer moves go here and no hooks are installed.</summary>
+    public Action<int, int>? PretendCursor { get; set; }
+
+    public void MoveCursor(int x, int y) { if (PretendCursor != null) PretendCursor(x, y); else SetCursorPos(x, y); }
+
+    public event Action? CursorGrabEnded;
+    readonly LowLevelProc _grabMouseProc, _grabKeyProc;
+    IntPtr _grabMouseHook, _grabKeyHook;
+
+    /// <summary>
+    /// Two low-level hooks, installed only while she is holding the pointer: a mouse button going down, and the Escape key
+    /// (the only key code ever read). Either one gives the pointer back.
+    /// </summary>
+    public void SetCursorGrab(bool on)
+    {
+        if (PretendCursor != null) return;
+        if (on && _grabMouseHook == IntPtr.Zero)
+        {
+            _grabMouseHook = SetWindowsHookExW(WH_MOUSE_LL, _grabMouseProc, GetModuleHandleW(null), 0);
+            _grabKeyHook = SetWindowsHookExW(WH_KEYBOARD_LL, _grabKeyProc, GetModuleHandleW(null), 0);
+        }
+        else if (!on && _grabMouseHook != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_grabMouseHook);
+            UnhookWindowsHookEx(_grabKeyHook);
+            _grabMouseHook = _grabKeyHook = IntPtr.Zero;
+        }
+    }
+
+    IntPtr OnGrabMouse(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code >= 0 && wParam.ToInt32() is WM_LBUTTONDOWN or WM_RBUTTONDOWN) CursorGrabEnded?.Invoke();
+        return CallNextHookEx(_grabMouseHook, code, wParam, lParam);
+    }
+
+    IntPtr OnGrabKey(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code >= 0 && wParam.ToInt32() is WM_KEYDOWN or WM_SYSKEYDOWN && System.Runtime.InteropServices.Marshal.ReadInt32(lParam) == VK_ESCAPE)
+            CursorGrabEnded?.Invoke();
+        return CallNextHookEx(_grabKeyHook, code, wParam, lParam);
+    }
+
+    /// <summary>
+    /// Low-level keyboard hook, installed only while the typing clause is ticked. It looks at the message type (key down) and
+    /// nothing else: the key code in lParam is never read, so no text can be rebuilt from it. Runs on the main thread's message pump.
+    /// </summary>
+    public void SetKeyWatch(bool on)
+    {
+        if (on && _keyHook == IntPtr.Zero)
+            _keyHook = SetWindowsHookExW(WH_KEYBOARD_LL, _keyProc, GetModuleHandleW(null), 0);
+        else if (!on && _keyHook != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_keyHook);
+            _keyHook = IntPtr.Zero;
+        }
+    }
+
+    IntPtr OnKey(int code, IntPtr wParam, IntPtr lParam)
+    {
+        try
+        {
+            if (code >= 0 && (wParam.ToInt32() is WM_KEYDOWN or WM_SYSKEYDOWN)) KeyActivity?.Invoke();
+        }
+        catch (Exception e)
+        {
+            Godot.GD.PushError($"DesktopSensorWindows key event failed: {e}");
+        }
+        return CallNextHookEx(_keyHook, code, wParam, lParam);
+    }
+
+    public void Start()
+    {
+        foreach (var evt in new[]
+        {
+            EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZESTART,
+            EVENT_OBJECT_DESTROY, EVENT_OBJECT_LOCATIONCHANGE,
+        })
+        {
+            var hook = SetWinEventHook(evt, evt, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            if (hook != IntPtr.Zero) _hooks.Add(hook);
+        }
+    }
+
+    void OnWinEvent(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+    {
+        try
+        {
+            if (evt == EVENT_OBJECT_LOCATIONCHANGE && idObject == OBJID_CURSOR) { PointerMoved?.Invoke(); return; }     // (the same hook reports the pointer)
+            if (hwnd == IntPtr.Zero || idObject != 0 || idChild != 0) return; // window itself only, not caret/cursor/children objects
+            var id = new WindowId(hwnd.ToInt64());
+            switch (evt)
+            {
+                case EVENT_OBJECT_LOCATIONCHANGE: WindowMoved?.Invoke(id); break;
+                case EVENT_SYSTEM_MINIMIZESTART:
+                case EVENT_OBJECT_DESTROY: WindowGone?.Invoke(id); break;
+                case EVENT_SYSTEM_FOREGROUND: ForegroundChanged?.Invoke(id); break;
+            }
+        }
+        catch (Exception e)
+        {
+            Godot.GD.PushError($"DesktopSensorWindows event failed: {e}");
+        }
+    }
+
+    public void SetOverlayVisible(long nativeHandle, bool visible) =>
+        ShowWindow(new IntPtr(nativeHandle), visible ? SW_SHOWNOACTIVATE : SW_HIDE);
+
+    public void RaiseOverlay(long nativeHandle) =>
+        SetWindowPos(new IntPtr(nativeHandle), new IntPtr(-1), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);   // HWND_TOPMOST
+
+    public void PlaceBehind(long nativeHandle, WindowId behind)
+    {
+        if (behind.IsNone || !IsWindow(new IntPtr(behind.Value))) return;
+        // inserting after a non-topmost window takes ours out of the topmost layer and puts it directly below that window
+        SetWindowPos(new IntPtr(nativeHandle), new IntPtr(behind.Value), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+
+    public void RestoreTopmost(long nativeHandle) => RaiseOverlay(nativeHandle);
+
+    public void ConfigureOverlayWindow(long nativeHandle)
+    {
+        var hwnd = new IntPtr(nativeHandle);
+        var style = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+        style |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        style &= ~WS_EX_APPWINDOW;
+        SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(style));
+        SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
+
+    public WindowId GetForeground()
+    {
+        var root = GetAncestor(GetForegroundWindow(), GA_ROOT);
+        return new WindowId(root.ToInt64());
+    }
+
+    public WindowInfo GetInfo(WindowId id)
+    {
+        var hwnd = new IntPtr(id.Value);
+        if (!IsWindow(hwnd)) return new WindowInfo("", "");
+        var title = new StringBuilder(256);
+        GetWindowTextW(hwnd, title, title.Capacity);
+        var program = "";
+        GetWindowThreadProcessId(hwnd, out var pid);
+        var proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (proc != IntPtr.Zero)
+        {
+            var path = new StringBuilder(520);
+            var size = path.Capacity;
+            if (QueryFullProcessImageNameW(proc, 0, path, ref size)) program = System.IO.Path.GetFileNameWithoutExtension(path.ToString());
+            CloseHandle(proc);
+        }
+        return new WindowInfo(title.ToString(), program);
+    }
+
+    public bool TryGetBounds(WindowId id, out DesktopRect bounds)
+    {
+        bounds = default;
+        var hwnd = new IntPtr(id.Value);
+        if (!IsWindow(hwnd)) return false;
+        if (DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT r, 16) != 0
+            && !GetWindowRect(hwnd, out r)) return false;
+        bounds = new DesktopRect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+        return true;
+    }
+
+    public bool IsShellWindow(WindowId id)
+    {
+        var hwnd = new IntPtr(id.Value);
+        if (id.IsNone || !IsWindow(hwnd)) return false;
+        var cls = new StringBuilder(64);
+        GetClassNameW(hwnd, cls, cls.Capacity);
+        return IgnoredClasses.Contains(cls.ToString());
+    }
+
+    public bool IsProgramWindow(WindowId id)
+    {
+        var hwnd = new IntPtr(id.Value);
+        if (id.IsNone || !IsWindow(hwnd) || !IsWindowVisible(hwnd) || IsShellWindow(id)) return false;
+        if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, 4) == 0 && cloaked != 0) return false;
+        if ((GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_TOOLWINDOW) != 0) return false;
+        return GetWindowTextLengthW(hwnd) > 0;
+    }
+
+    public bool IsStandable(WindowId id, int minTopY)
+    {
+        if (id.IsNone) return false;
+        var hwnd = new IntPtr(id.Value);
+        if (!IsWindow(hwnd) || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
+        if (GetAncestor(hwnd, GA_ROOT) != hwnd) return false;
+        GetWindowThreadProcessId(hwnd, out var pid);
+        if (pid == _ownPid) return false;
+        if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, 4) == 0 && cloaked != 0) return false;
+        if ((GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_TOOLWINDOW) != 0) return false;
+        var cls = new StringBuilder(64);
+        GetClassNameW(hwnd, cls, cls.Capacity);
+        if (IgnoredClasses.Contains(cls.ToString())) return false;
+        if (!TryGetBounds(id, out var b)) return false;
+        return b.Width >= 200 && b.Height >= 100 && b.Y >= minTopY;
+    }
+
+    public bool IsTopEdgeVisible(WindowId id, int x)
+    {
+        if (!TryGetBounds(id, out var edge)) return false;
+        return IsClearInFront(id, x, edge.Y + 3); // just inside the window's top edge
+    }
+
+    public bool IsFullscreen(WindowId id)
+    {
+        var hwnd = new IntPtr(id.Value);
+        if (id.IsNone || !IsWindow(hwnd) || IsShellWindow(id) || !TryGetBounds(id, out var b)) return false;
+        var info = new MONITORINFO { Size = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), ref info)) return false;
+        var m = info.Monitor;                     // the whole monitor, not the part left over by the taskbar
+        if (b.X > m.Left || b.Y > m.Top || b.Right < m.Right || b.Bottom < m.Bottom) return false;
+        // on a monitor without a taskbar a maximized window covers it too: that one still has its title bar
+        return (GetWindowLongPtr(hwnd, GWL_STYLE).ToInt64() & WS_CAPTION) != WS_CAPTION;
+    }
+
+    public bool IsClearInFront(WindowId id, int x, int y)
+    {
+        var visible = true;
+        EnumWindows((hwnd, _) =>                  // front to back
+        {
+            if (hwnd.ToInt64() == id.Value) return false;
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return true;
+            GetWindowThreadProcessId(hwnd, out var pid);
+            if (pid == _ownPid) return true;
+            if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, 4) == 0 && cloaked != 0) return true;
+            if ((GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_TOOLWINDOW) != 0) return true;
+            var cls = new StringBuilder(64);
+            GetClassNameW(hwnd, cls, cls.Capacity);
+            if (IgnoredClasses.Contains(cls.ToString())) return true;
+            if (!TryGetBounds(new WindowId(hwnd.ToInt64()), out var b) || x < b.X || x >= b.Right || y < b.Y || y >= b.Bottom) return true;
+            visible = false;                      // another window is in front at that point
+            return false;
+        }, IntPtr.Zero);
+        return visible;
+    }
+
+    public bool IsCoveredByFullscreen(int x, int y)
+    {
+        var covered = false;
+        EnumWindows((hwnd, _) =>                  // front to back: the first program window at the point decides
+        {
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return true;
+            GetWindowThreadProcessId(hwnd, out var pid);
+            if (pid == _ownPid) return true;
+            if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, 4) == 0 && cloaked != 0) return true;
+            if ((GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_TOOLWINDOW) != 0) return true;
+            var cls = new StringBuilder(64);
+            GetClassNameW(hwnd, cls, cls.Capacity);
+            if (IgnoredClasses.Contains(cls.ToString())) return true;
+            var id = new WindowId(hwnd.ToInt64());
+            if (!TryGetBounds(id, out var b) || x < b.X || x >= b.Right || y < b.Y || y >= b.Bottom) return true;
+            covered = IsFullscreen(id);
+            return false;
+        }, IntPtr.Zero);
+        return covered;
+    }
+
+    public string GetWallpaperPath()
+    {
+        var path = new StringBuilder(520);
+        return SystemParametersInfoW(SPI_GETDESKWALLPAPER, (uint)path.Capacity, path, 0) ? path.ToString() : "";
+    }
+
+    public IReadOnlyList<WindowId> StandableWindows(int minTopY)
+    {
+        var found = new List<WindowId>();
+        EnumWindows((hwnd, _) =>
+        {
+            var id = new WindowId(hwnd.ToInt64());
+            if (IsStandable(id, minTopY)) found.Add(id);
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public WindowId FindPerchBelow(int feetX, int feetY, int minTopY)
+    {
+        var found = WindowId.None;
+        EnumWindows((hwnd, _) =>
+        {
+            var id = new WindowId(hwnd.ToInt64());
+            if (!IsStandable(id, minTopY) || !TryGetBounds(id, out var b)) return true;
+            if (feetX < b.X || feetX > b.Right || b.Y < feetY - 30) return true;
+            found = id;
+            return false; // EnumWindows runs top of z-order first
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public void Dispose()
+    {
+        SetKeyWatch(false);
+        SetCursorGrab(false);
+        foreach (var h in _hooks) UnhookWinEvent(h);
+        _hooks.Clear();
+    }
+}

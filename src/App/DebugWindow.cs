@@ -1,0 +1,718 @@
+﻿using Godot;
+using Lily.Behavior;
+using Lily.Platform;
+
+namespace Lily.App;
+
+/// <summary>
+/// The debug menu (tray: "Debug mode"): shows which window she last saw and why she did or did not react, and has buttons that
+/// trigger her behaviour on the spot. It is a window of her own program, so she never reacts to it (her desktop events skip it).
+/// </summary>
+public partial class DebugWindow : Window
+{
+    readonly Brain _brain;
+    readonly IDesktopSensor _sensor;
+    Label _window = null!, _decision = null!, _contract = null!;
+    CheckBox _always = null!, _pretend = null!;
+
+    // layout: one scrolling list: first a status pane of a fixed height (a nested scroll box), then the fold-out sections
+    const string SettingsSection = "debug";
+    const int StatusHeight = 170;
+    static readonly string[] OpenAtFirst = { "switches", "body" };
+    readonly System.Collections.Generic.Dictionary<string, FoldableContainer> _sections = new();
+    System.Collections.Generic.HashSet<string> _open = new(OpenAtFirst);
+    MarginContainer _root = null!;
+    ScrollContainer _statusScroll = null!;
+    VBoxContainer _list = null!;
+    Vector2I _savedSize;
+
+    /// <summary>Where the layout is remembered (section [debug]). The quiet test points it at a file of its own.</summary>
+    public string SettingsFile { get; init; } = "user://settings.cfg";
+
+    // for the quiet test
+    public System.Collections.Generic.List<(string Choice, Button Button)> OutfitPicks { get; private set; } = new();
+    public System.Collections.Generic.List<(string Id, CheckBox Box)> OutfitTicks { get; private set; } = new();
+    public float StatusPaneHeight => _statusScroll.GetParent<Control>().Size.Y;
+    public float NeededWidth => _root.GetCombinedMinimumSize().X;
+    public bool SectionOpen(string key) => _sections.TryGetValue(key, out var fold) && !fold.Folded;
+    public void SetSectionOpen(string key, bool open) => _sections[key].Folded = !open;
+    public void ShowResult(string text) => Run(() => text);
+    bool _sized, _quiet;
+
+    /// <summary>What the "contract and intro" buttons do (set by the app). Each returns a line saying what happened.</summary>
+    public System.Func<string>? ClearContract { get; set; }
+    public System.Func<string>? ReplayIntro { get; set; }
+    public System.Func<string>? ResetAll { get; set; }
+    Label _status = null!;
+
+    /// <summary>The crystal effects (set by the app): "Suck in" hides her through the tray, "Pop out" brings her back.</summary>
+    public Lily.Intro.CrystalTransit? Transit { get; set; }
+    public AppTray? Tray { get; set; }
+
+    /// <summary>Her body: the "Body" buttons make it do one thing now. Set by the app.</summary>
+    public Lily.Body.BodyController? Body { get; set; }
+
+    /// <summary>The ledges inside program windows, and the hand-made test ledge.</summary>
+    public LedgeSensor? Ledges { get; set; }
+    public LedgeDebug? LedgeTest { get; set; }
+    public System.Func<string>? LedgeStatus { get; set; }
+
+    /// <summary>Her sprite: the "Faces" buttons give her an expression. Set by the app.</summary>
+    public Lily.Body.BodySprite? Sprite { get; set; }
+
+    /// <summary>Talking with her: what the buttons of the 'Chat' section do (null: no chat in this mode).</summary>
+    public Lily.Chat.ChatDebug? Chat { get; set; }
+
+    /// <summary>Called just before the "Steal" button acts (the app starts its motion recorder).</summary>
+    public System.Action? BeforeSteal { get; set; }
+
+    /// <summary>The debug window was closed with its own close button.</summary>
+    public event System.Action? ClosedByUser;
+
+    public DebugWindow(Brain brain, IDesktopSensor sensor)
+    {
+        _brain = brain;
+        _sensor = sensor;
+        Title = "Lily - debug";
+        Size = new Vector2I(470, 600);
+        MinSize = new Vector2I(360, 320);
+        Visible = false;
+        Exclusive = false;
+        Unresizable = false;
+        CloseRequested += () => { Close(); ClosedByUser?.Invoke(); };
+    }
+
+    public override void _Ready()
+    {
+        var bg = new ColorRect { Color = new Color(0.14f, 0.13f, 0.17f) };
+        bg.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(bg);
+        var saved = new ConfigFile();
+        saved.Load(SettingsFile);
+        if (saved.HasSectionKey(SettingsSection, "open")) _open = new(saved.GetValue(SettingsSection, "open").AsStringArray());
+        _savedSize = saved.GetValue(SettingsSection, "size", Vector2I.Zero).AsVector2I();
+
+        _root = new MarginContainer();
+        _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        foreach (var side in new[] { "left", "right", "top", "bottom" }) _root.AddThemeConstantOverride($"margin_{side}", 8);
+        AddChild(_root);
+        // one scrolling list; the status pane is its first item
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _root.AddChild(scroll);
+        _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _list.AddThemeConstantOverride("separation", 6);
+        scroll.AddChild(_list);
+
+        // the status pane: always the same height, whatever the texts say; long texts scroll inside it
+        var statusPanel = new PanelContainer { CustomMinimumSize = new Vector2(0, StatusHeight) };
+        _list.AddChild(statusPanel);
+        _statusScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        statusPanel.AddChild(_statusScroll);
+        var status = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        status.AddThemeConstantOverride("separation", 4);
+        _statusScroll.AddChild(status);
+        Heading(status, "What the last button did");
+        _status = Info(status);
+        _status.Modulate = new Color(0.6f, 0.9f, 0.6f);
+        _status.Text = "(what a button did shows here)";
+        Heading(status, "What she decided");
+        _decision = Info(status);
+        Heading(status, "Last window she saw");
+        _window = Info(status);
+        Heading(status, "Contract as she sees it");
+        _contract = Info(status);
+
+        // the sections: each folds out, and which ones are open is remembered
+        var folds = new HBoxContainer();
+        _list.AddChild(folds);
+        Button(folds, "Open all", () => FoldAll(false));
+        Button(folds, "Close all", () => FoldAll(true));
+
+        var box = Section("switches", "Test switches");
+        _always = Check(box, "Always remark (ignore the 2 min cooldown and the chance)", on => { _brain.AlwaysRemark = on; Refresh(); });
+        _pretend = Check(box, "Pretend the contract allows everything (nothing is saved)", on => { _brain.PretendAllowed = on; Refresh(); });
+        Check(box, "Her eyes may go to the pointer", on => _brain.GazeFollows = on).SetPressedNoSignal(_brain.GazeFollows);
+        Button(box, "Glance at the pointer now", () => Run(_brain.DebugGlance));
+
+        box = Section("say", "Say a line now");
+        Button(box, "Remark on the last window", () => _brain.RemarkNow());
+        Button(box, "Say a game line", () => _brain.SayNow("game"));
+        Button(box, "Complain about being ignored", () => _brain.SayNow("ignored"));
+        Button(box, "Gremlin complaint", () => _brain.SayNow("gremlin"));
+        Button(box, "Grabbed protest", () => _brain.SayNow("grabbed"));
+        Button(box, "Tumble scream", () => _brain.SayNow("tumble"));
+        Button(box, "Dizzy from spinning (spun)", () => _brain.SayNow("spun"));
+        Button(box, "Very dizzy (spun hard)", () => _brain.SayNow("spun_hard"));
+        Button(box, "Upside down", () => _brain.SayNow("upside_down"));
+        Button(box, "Shaken about", () => _brain.SayNow("shaken"));
+        Button(box, "Put down dizzy", () => _brain.SayNow("release_dizzy"));
+        Button(box, "Crystal: sucked-in / popped-out cry", () => _brain.SayNow(System.Random.Shared.Next(2) == 0 ? "suck" : "pop"));
+        Button(box, "Typing: long streak", () => _brain.SayNow("typing"));
+        Button(box, "Typing: up late", () => _brain.SayNow("late"));
+        Button(box, "Names: a line with her words for you and for other people", () => _brain.SayNow("names"));
+        Button(box, "Names: reaction to a new name for you", () => _brain.SayNow("name"));
+        Button(box, "Names: reaction to a new word for other people", () => _brain.SayNow("others"));
+        Button(box, "Hide the bubble", () => _brain.HideBubble());
+
+        var mischief = Section("mischief", "Mischief and weapons (needs 'pretend' or a signed contract)");
+        box = Group(mischief, "Bow and arrows");
+        Button(box, "Poke the pointer (cheeky, plain arrow)", () => Run(() => _brain.DebugPoke()));
+        foreach (var kind in _brain.Arrows.All)
+            if (kind.Id != "plain") { var id = kind.Id; Button(box, $"Shoot: {kind.Name}", () => Run(() => _brain.DebugArrow(id))); }
+        box = Group(mischief, "Stealing the pointer");
+        Button(box, "Steal the pointer (gremlin; records her motion to a file)", () => { BeforeSteal?.Invoke(); Run(_brain.DebugSteal); });
+        // the weapons she forges, by size: one button per thing she can do with them, each with a random weapon of that size
+        // (a new weapon action = one more row in WeaponActs)
+        foreach (var (size, title) in new[] { ("small", "Small weapons (a random one each press)"), ("great", "Great weapons (a random one each press)") })
+        {
+            box = Group(mischief, title);
+            foreach (var (label, doIt) in WeaponActs)
+            {
+                var (kind, run) = (size, doIt);
+                Button(box, label, () => Run(() => run(this, kind)));
+            }
+        }
+        box = Group(mischief, "Any weapon in her hands");
+        Button(box, "Shake what hangs from it (chain, cord, cloth)", () => Run(() => Body?.DebugShakeChain() ?? "no body in this mode"));
+        Button(box, "Which weapons has she made, and what can she forge?", () => Run(_brain.ForgeSummary));
+        Button(box, "Practise with one of the weapons she has made (her pick)", () => Run(() => _brain.DebugWield()));
+        Sub(box, "One weapon by name: section 'Finds', actions '...forges it' and '...takes it out and swings it'.");
+
+        box = Section("references", "References (say one now; the answer names franchise and moment)");
+        var season = new OptionButton();
+        season.AddItem("Season: by the date");
+        season.AddItem("Season: none");
+        var seasons = new System.Collections.Generic.List<string>(_brain.Refs.Seasons);
+        foreach (var s in seasons) season.AddItem($"Season: {s}");
+        season.ItemSelected += i => { _brain.Refs.SeasonOverride = i == 0 ? null : i == 1 ? "" : seasons[(int)i - 2]; };
+        box.AddChild(season);
+        Sub(box, "By moment");
+        var moments = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(moments);
+        foreach (var m in _brain.Refs.Moments)
+        {
+            var on = m;
+            Button(moments, on, () => Run(() => _brain.DebugReferenceOn(on)));
+        }
+        Sub(box, "By franchise");
+        var franchises = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(franchises);
+        foreach (var f in _brain.Refs.Franchises)
+        {
+            var name = f;
+            Button(franchises, name, () => Run(() => _brain.DebugReferenceOf(name)));
+        }
+        Sub(box, "By theme");
+        var themes = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(themes);
+        foreach (var t in _brain.Refs.Themes.Keys)
+        {
+            var name = t;
+            Button(themes, name, () => Run(() => _brain.DebugReferenceOfTheme(name)));
+        }
+
+        var moodBox = Section("mood", "Mood (interest, boredom, energy, naughtiness)");
+        Button(moodBox, "How is she, and what does it change?", () => Run(_brain.MoodSummary));
+        box = Group(moodBox, "Set a number");
+        Button(box, "Interest: none", () => Run(() => _brain.DebugMood("interest", 0)));
+        Button(box, "Interest: full (relaxed, watching)", () => Run(() => _brain.DebugMood("interest", 1)));
+        Button(box, "Boredom: none", () => Run(() => _brain.DebugMood("boredom", 0)));
+        Button(box, "Boredom: full (restless)", () => Run(() => _brain.DebugMood("boredom", 1)));
+        Button(box, "Energy: worn out", () => Run(() => _brain.DebugMood("energy", 0)));
+        Button(box, "Energy: rested", () => Run(() => _brain.DebugMood("energy", 1)));
+        Button(box, "Energy: rested with a reserve", () => Run(() => _brain.DebugMood("energy", 9)));
+        Button(box, "Naughtiness: none", () => Run(() => _brain.DebugMood("naughtiness", 0)));
+        Button(box, "Naughtiness: full", () => Run(() => _brain.DebugMood("naughtiness", 1)));
+        Button(box, "As if she had just been shaken (adds naughtiness)", () => Run(() => (Body?.DebugHandled("shaken") ?? "no body in this mode") + " / " + _brain.MoodSummary()));
+        box = Group(moodBox, "Pretend what the user is doing");
+        foreach (var (label, context) in new[] { ("playing a game", "game"), ("watching a video", "video"), ("typing", "typing"), ("away from the computer", "idle") })
+            Button(box, "Pretend: " + label, () => Run(() => _brain.DebugMood("see", 0, context)));
+        Button(box, "Stop pretending (what is really there)", () => Run(() => _brain.DebugMood("really")));
+        box = Group(moodBox, "Time and switch");
+        Button(box, "Let 10 minutes pass for her mood", () => Run(() => _brain.DebugMood("minutes", 10)));
+        Button(box, "Let an hour pass for her mood", () => Run(() => _brain.DebugMood("minutes", 60)));
+        Button(box, "Mood off (every chance as written)", () => Run(() => _brain.DebugMood("off")));
+        Button(box, "Mood on", () => Run(() => _brain.DebugMood("on")));
+
+        box = Section("chat", "Chat (the note; the language model on this computer)");
+        Button(box, "Open the note (as a right-click on her)", () => Run(() => Body?.DebugTalk() ?? "no body in this mode"));
+        Button(box, "Ask her: 'hi lily! what are you up to?'", () => Run(() => Chat?.Ask?.Invoke("hi lily! what are you up to?") ?? "no chat in this mode"));
+        Button(box, "Ask her: 'who won the battle of hastings?'", () => Run(() => Chat?.Ask?.Invoke("who won the battle of hastings?") ?? "no chat in this mode"));
+        Button(box, "Helper program: what is it doing?", () => Run(() => Chat?.Status?.Invoke() ?? "no chat in this mode"));
+        Button(box, "Helper program: start it now", () => Run(() => Chat?.Start?.Invoke() ?? "no chat in this mode"));
+        Button(box, "Helper program: stop it now", () => Run(() => Chat?.Stop?.Invoke() ?? "no chat in this mode"));
+        Button(box, "Switch: think on the graphics card / the processor (saved)", () => Run(() => Chat?.SwitchUse?.Invoke() ?? "no chat in this mode"));
+        Button(box, "Forget the conversation", () => Run(() => Chat?.Forget?.Invoke() ?? "no chat in this mode"));
+
+        var outfitsBox = Section("outfits", "Outfits (seasonal and weather clothes)");
+        Button(outfitsBox, "What does she wear, and why?", () => Run(_brain.OutfitSummary));
+        if (_brain.Wardrobe is { } wardrobe)
+        {
+            // what she wears: her own picking, her own clothes, or one outfit (saved; the one that is on is marked)
+            box = Group(outfitsBox, "What she wears (saved)");
+            var wear = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            box.AddChild(wear);
+            var picks = new System.Collections.Generic.List<(string Choice, Button Button)>();
+            void Pick(string label, string choice)
+            {
+                var b = new Button { Text = label, ToggleMode = true };
+                b.Pressed += () => Run(() => _brain.SetOutfitChoice(choice) ? _brain.OutfitSummary() : $"no art for '{choice}'");
+                wear.AddChild(b);
+                picks.Add((choice, b));
+            }
+            Pick("She picks herself", Outfits.Auto);
+            Pick("Her own clothes", Outfits.Own);
+            foreach (var o in wardrobe.All) Pick(o.Name, o.Id);
+
+            // opting out: an outfit without its tick is never put on by herself (picked by hand above it still works)
+            box = Group(outfitsBox, "She may put it on by herself (untick to opt out; saved)");
+            var allow = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            box.AddChild(allow);
+            var ticks = new System.Collections.Generic.List<(string Id, CheckBox Box)>();
+            foreach (var o in wardrobe.All)
+            {
+                var id = o.Id;
+                var tick = Check(allow, o.Name, on => Run(() => { _brain.SetOutfitAllowed(id, on); return _brain.OutfitSummary(); }));
+                ticks.Add((id, tick));
+            }
+            void Mark()
+            {
+                foreach (var (choice, b) in picks) b.SetPressedNoSignal(choice == _brain.OutfitChoice);
+                foreach (var (id, tick) in ticks) tick.SetPressedNoSignal(_brain.OutfitAllowed(id));
+            }
+            _brain.OutfitChoiceChanged += Mark;
+            TreeExiting += () => _brain.OutfitChoiceChanged -= Mark;
+            Mark();
+            OutfitPicks = picks.ConvertAll(p => (p.Choice, p.Button));
+            OutfitTicks = ticks.ConvertAll(t => (t.Id, t.Box));
+
+            box = Group(outfitsBox, "Try her own picking");
+            Button(box, "A change that is waiting: change now (with the sparkle)", () => Run(_brain.DebugOutfitNow));
+            Button(box, "Say a line about what she wears", () => Run(_brain.DebugOutfitSay));
+            Heading(box, "Pretend it is its day (she changes as she would by herself)");
+            var days = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            box.AddChild(days);
+            foreach (var o in wardrobe.All)
+            {
+                if (o.Dates.Length == 0 && o.Easter == null && !o.Birthday) continue;
+                var id = o.Id;
+                Button(days, o.Name, () => Run(() => _brain.DebugOutfitDay(id)));
+            }
+            Button(days, "today again", () => Run(() => _brain.DebugOutfitDay(null)));
+            Heading(box, "Pretend the weather (the hold time is skipped)");
+            var skies = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            box.AddChild(skies);
+            foreach (var (sky, temp, sea) in new (string, double, double?)[] { ("rain", 12, null), ("storm", 18, null), ("snow", -1, null), ("cloudy", 1, null), ("cloudy", 4, null), ("cloudy", 8, null), ("clear", 20, 17),
+                ("clear", 26, 20), ("clear", 22, 20), ("clear", 26, 17), ("hot", 30, null), ("rain", 26, 20) })
+                Button(skies, $"{sky}, {temp:0} degrees{(sea is { } w ? $", sea {w:0}" : "")}", () => Run(() => _brain.DebugOutfitSky(sky, temp, sea)));
+        }
+
+        box = Section("steam", "Steam (what she says about a kind of page)");
+        Button(box, "What is the watch on Steam doing?", () => Run(_brain.SteamStatus));
+        Button(box, "Come over and stand in the window in front", () => Run(_brain.DebugSteamVisit));
+        Button(box, "A game was started from Steam", () => Run(() => _brain.DebugSteamPlaying(true)));
+        Button(box, "The game being played ended", () => Run(() => _brain.DebugSteamPlaying(false)));
+        var steamKinds = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(steamKinds);
+        foreach (var page in _brain.SteamData.Pages)
+        {
+            var kind = page.Kind;
+            Button(steamKinds, kind, () => Run(() => _brain.DebugSteam(kind)));
+        }
+        var digging = Section("digging", "Digging (on the ground)");
+        box = Group(digging, "Dig now");
+        Button(box, "Dig (her own dice: rarity first, then what kind of thing)", () => Run(() => _brain.DebugDig()));
+        Button(box, "Dig, look it over and keep it (whatever it is)", () => Run(() => _brain.DebugDig("", true)));
+        Button(box, "Dig, look it over and toss it (whatever it is)", () => Run(() => _brain.DebugDig("", false)));
+        Sub(box, "Dig up something of one rarity");
+        var tiers = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(tiers);
+        foreach (var r in _brain.Finds.Rarities)
+        {
+            var id = r.Id;
+            Button(tiers, id, () => Run(() => _brain.DebugDig(id)));
+        }
+        Sub(box, "Dig up something of one category (her own dice for the rarity)");
+        var kinds = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(kinds);
+        foreach (var c in _brain.Finds.Categories)
+        {
+            if (c.Made) continue;                           // weapons are forged, never dug up
+            var id = c.Id;
+            Button(kinds, c.Name, () => Run(() => _brain.DebugDig(id)));
+        }
+        box = Group(digging, "Loot boxes (her own dice for the rarity, or legendary)");
+        var boxes = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(boxes);
+        foreach (var b in _brain.Finds.Boxes)
+        {
+            var id = b.Id;
+            Button(boxes, b.Name, () => Run(() => _brain.DebugDigBox(id)));
+            Button(boxes, $"{b.Name}, legendary", () => Run(() => _brain.DebugDigBox(id, "legendary")));
+        }
+        box = Group(digging, "Her cube (three of a kind in, one better thing out)");
+        var cube = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(cube);
+        Button(cube, "What can she cube?", () => Run(_brain.CubeSummary));
+        Button(cube, "Cube now (her own spares)", () => Run(() => _brain.DebugCube()));
+        // one find of each rarity that can go in (she is given the copies first), and one piece of junk
+        var samples = new System.Collections.Generic.List<Lily.Behavior.Finds.Find>();
+        for (var tier = 0; tier < _brain.Finds.Rarities.Count - 1; tier++)
+            if (System.Linq.Enumerable.FirstOrDefault(_brain.Finds.All, f => !f.Junk && f.Rarity == tier) is { } sample) samples.Add(sample);
+        if (System.Linq.Enumerable.FirstOrDefault(_brain.Finds.All, f => f.Junk) is { } junk) samples.Add(junk);
+        foreach (var sample in samples)
+        {
+            var what = sample.Id;
+            Button(cube, $"Cube: {(sample.Junk ? "junk" : _brain.Finds.RarityOf(sample).Id)} ({sample.Name})", () => Run(() => _brain.DebugCube(what)));
+        }
+        box = Group(digging, "Forge (a weapon out of the cube, from a recipe of finds, once each)");
+        var forge = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(forge);
+        Button(forge, "What can she forge?", () => Run(_brain.ForgeSummary));
+        Button(forge, "Forge now (what she has the things for)", () => Run(() => _brain.DebugForge()));
+        Button(forge, "Forge something she lacks (given the things first)", () => Run(() => _brain.DebugForge("?")));
+        Button(forge, "Forge a weapon with something hanging from it", () => Run(() =>
+        {
+            var ids = Body == null ? new System.Collections.Generic.List<string>() : System.Linq.Enumerable.ToList(Body.HangingFinds);
+            return ids.Count == 0 ? "no weapon has anything hanging from it" : _brain.DebugForge(ids[(int)(GD.Randi() % ids.Count)]);
+        }));
+        Button(forge, "Shake the chain (while she holds such a weapon up)", () => Run(() => Body?.DebugShakeChain() ?? "no body in this mode"));
+        box = Group(digging, "Digging level");
+        var levels = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(levels);
+        Button(levels, "What level?", () => Run(_brain.LevelSummary));
+        Button(levels, "Level up now", () => Run(() => _brain.DebugAddXp()));
+        Button(levels, "Add 500 experience", () => Run(() => _brain.DebugAddXp(500)));
+        Button(levels, "Back to level 1", () => Run(() => _brain.DebugSetLevel(1)));
+        foreach (var m in _brain.Finds.Milestones)
+        {
+            var at = m;
+            Button(levels, $"Reach {at}", () => Run(() => { _brain.DebugSetLevel(at - 1); return _brain.DebugAddXp(); }));
+        }
+
+        // every find by name: one switch says what pressing a find does, so each find can be tried in each of her actions
+        var findsBox = Section("finds", "Finds (try one find directly)");
+        box = Group(findsBox, "Her collection");
+        Button(box, "What is in her collection?", () => Run(_brain.CollectionSummary));
+        Button(box, "Pouch: take a kept find out, look at it, put it back (her pick)", () => Run(() => _brain.DebugProp()));
+        Button(box, "Pouch: take a kept find out, throw it, fetch it (her pick, on the ground)", () => Run(() => _brain.DebugProp("", true)));
+        box = Group(findsBox, "Pressing a find's name...");
+        var act = new OptionButton();
+        foreach (var (title, _) in FindActs) act.AddItem(title);
+        box.AddChild(act);
+        Sub(box, "The colour is the rarity. Finds she does not own are lent for the action, not added.");
+        foreach (var c in _brain.Finds.Categories)
+        {
+            var inCategory = System.Linq.Enumerable.ToList(System.Linq.Enumerable.OrderBy(
+                System.Linq.Enumerable.Where(_brain.Finds.All, f => f.Category == c.Id), f => f.Rarity));
+            if (inCategory.Count == 0) continue;
+            box = Group(findsBox, $"{c.Name} ({inCategory.Count})");
+            var flow = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            box.AddChild(flow);
+            foreach (var f in inCategory)
+            {
+                var find = f;
+                var b = new Button { Text = find.Name, TooltipText = $"{find.Id} ({_brain.Finds.RarityOf(find).Id})" };
+                b.AddThemeColorOverride("font_color", _brain.Finds.RarityOf(find).Colour.Lerp(Colors.White, 0.35f));
+                b.Pressed += () => Run(() => FindActs[act.Selected].Do(_brain, find));
+                flow.AddChild(b);
+            }
+        }
+
+        if (Body != null)
+        {
+            var body = Body;
+            box = Section("body", "Body: do it now");
+            var group = Group(box, "Getting about");
+            Button(group, "Wander now", () => Run(body.DebugWander));
+            Button(group, "Jump to the other screen", () => Run(body.DebugJumpToOtherScreen));
+            Button(group, "Sit down (on a window or the taskbar)", () => Run(body.DebugSit));
+            Button(group, "Taskbar hidden / showing: hop to the screen bottom and back", () => Run(body.DebugSinkGround));
+
+            group = Group(box, "Windows");
+            Button(group, "Climb a window in reach", () => Run(body.DebugClimb));
+            Button(group, "Hop onto the window in front", () => Run(body.DebugVisitFrontWindow));
+            Button(group, "Hop down from her window", () => Run(body.DebugLeaveWindow));
+
+            group = Group(box, "Ledges inside windows");
+            Button(group, "Test ledge across the front window (on / off)", () => Run(ToggleTestLedge));
+            Button(group, "Hop onto one in the front window", () => Run(HopOntoLedge));
+            Button(group, "What is there?", () => Run(ListLedges));
+
+            group = Group(box, "Claw line");
+            Button(group, "Shoot up onto a window", () => Run(body.DebugHookClimb));
+            Button(group, "Swing across the screen from its top", () => Run(body.DebugHookSwing));
+            Button(group, "Swing over to another monitor", () => Run(body.DebugHookSwingAcross));
+
+            group = Group(box, "Hiding");
+            Button(group, "Behind a window and peek (on a window)", () => Run(body.DebugHidePeek));
+            Button(group, "Behind a window, come out the other side (on a window)", () => Run(body.DebugHideTravel));
+            Button(group, "Beside a low window, lean out", () => Run(body.DebugHideSide));
+            Button(group, "Beside a low window, exit other side", () => Run(body.DebugHideSideTravel));
+
+            group = Group(box, "Pouch");
+            Button(group, "Take out the bow, put it back", () => Run(() => body.DebugPouch("bow")));
+            Button(group, "Take out the claw line, put it back", () => Run(() => body.DebugPouch("hook")));
+            Button(group, "Bow out, fetch an arrow, put both back", () => Run(() => body.DebugPouch("arrow")));
+
+            group = Group(box, "Being handled");
+            Button(group, "Drop her from a height", () => Run(body.DebugDrop));
+            Button(group, "Throw her (tumble)", () => Run(body.DebugTumble));
+
+            group = Group(box, "Crystal");
+            Button(group, "Suck her into a crystal (hides her)", () => Run(SuckIn));
+            Button(group, "Pop her out of a crystal", () => Run(PopOut));
+        }
+
+        if (Sprite != null)
+        {
+            var sprite = Sprite;
+            box = Section("faces", "Faces (show on front-facing poses; 'normal' clears)");
+            var flow = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            box.AddChild(flow);
+            Button(flow, "normal", () => Run(() => { sprite.SetFace(null); return "her normal face"; }));
+            foreach (var face in sprite.FaceNames)
+            {
+                var name = face;
+                Button(flow, name, () => Run(() => !sprite.SetFace(name) ? $"no face called {name}"
+                    : sprite.FaceShowing ? $"face: {name}" : $"face: {name} (set; it shows when she next faces the front, now: {sprite.Current})"));
+            }
+        }
+
+        box = Section("face_moments", "Face of a moment (with the mischief she has now)");
+        var faceMoments = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(faceMoments);
+        foreach (var m in _brain.Faces.Names)
+        {
+            var moment = m;
+            Button(faceMoments, moment, () => Run(() => _brain.DebugFace(moment)));
+        }
+
+        box = Section("contract", "Contract and intro");
+        Button(box, "Clear the contract (blank scroll, file deleted)", () => Run(ClearContract));
+        Button(box, "Replay the intro (preview, saves nothing)", () => Run(ReplayIntro));
+        Button(box, "Reset everything and run the first-start intro", () => Run(ResetAll));
+
+        var note = Info(_list);
+        note.Text = "Click another program, then look here. Her desktop events skip this window, so she never reacts to it.";
+        note.Modulate = new Color(1, 1, 1, 0.6f);
+
+        _brain.Changed += Refresh;
+        Refresh();
+    }
+
+    public override void _ExitTree() => _brain.Changed -= Refresh;
+
+    /// <summary>Opens the window beside the others, without taking over the screen. The first time it takes the size it had last time,
+    /// or one that fits its widest button and most of the screen's height; after that it keeps the size the user gave it.</summary>
+    public void Open(Rect2I screen)
+    {
+        const int Edge = 40;
+        var room = screen.Size - new Vector2I(2 * Edge, 2 * Edge);
+        if (!_sized && _root != null)
+        {
+            _sized = true;
+            var need = _root.GetCombinedMinimumSize();
+            var size = _savedSize.X > 0 ? _savedSize : new Vector2I((int)need.X + 16, 860);     // 16 = room for the scroll bar
+            Size = new Vector2I(Mathf.Clamp(size.X, MinSize.X, Mathf.Max(MinSize.X, room.X)), Mathf.Clamp(size.Y, MinSize.Y, Mathf.Max(MinSize.Y, room.Y)));
+        }
+        Position = screen.Position + new Vector2I(Edge, Edge);
+        Visible = true;
+        Refresh();
+    }
+
+    public void Close()
+    {
+        if (Visible) SaveLayout();
+        Visible = false;
+    }
+
+    /// <summary>A fold-out section of the list. The key is what is remembered, so a title can be reworded freely.</summary>
+    VBoxContainer Section(string key, string title)
+    {
+        var fold = new FoldableContainer { Title = title, Folded = !_open.Contains(key), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var inner = new VBoxContainer();
+        inner.AddThemeConstantOverride("separation", 6);
+        fold.AddChild(inner);
+        fold.FoldingChanged += _ => { if (!_quiet) SaveLayout(); };
+        _sections[key] = fold;
+        _list.AddChild(fold);
+        return inner;
+    }
+
+    void FoldAll(bool folded)
+    {
+        _quiet = true;
+        foreach (var fold in _sections.Values) fold.Folded = folded;
+        _quiet = false;
+        SaveLayout();
+    }
+
+    /// <summary>Remembers the open sections, and the window's size (user://settings.cfg, [debug]).</summary>
+    void SaveLayout()
+    {
+        var cfg = new ConfigFile();
+        cfg.Load(SettingsFile);
+        var open = new System.Collections.Generic.List<string>();
+        foreach (var (key, fold) in _sections) if (!fold.Folded) open.Add(key);
+        cfg.SetValue(SettingsSection, "open", open.ToArray());
+        if (_sized) cfg.SetValue(SettingsSection, "size", Size);
+        cfg.Save(SettingsFile);
+    }
+
+    string SuckIn()
+    {
+        if (Transit == null || Tray == null) return "the crystal needs the normal mode";
+        if (Transit.Busy) return "a crystal effect is running";
+        if (Body is { Asleep: true }) return "she is hidden already";
+        Transit.SuckIn(() => Tray.SetHidden(true));
+        return "she is sucked into a crystal and hidden: 'Show Lily' (or Pop out) lets her out";
+    }
+
+    string PopOut()
+    {
+        if (Transit == null || Tray == null) return "the crystal needs the normal mode";
+        if (Transit.Busy) return "a crystal effect is running";
+        if (Tray.Hidden) { Tray.SetHidden(false); return "she comes out of the crystal"; }
+        Transit.PopOut();
+        return "she steps into the crystal's place and comes out of it";
+    }
+
+    /// <summary>The frontmost program window that is not one of her own (a press on this window makes it the front one otherwise).</summary>
+    WindowId FrontProgramWindow()
+    {
+        var all = Ledges?.Inner.StandableWindows(int.MinValue);
+        return all is { Count: > 0 } ? all[0] : WindowId.None;
+    }
+
+    string ToggleTestLedge()
+    {
+        if (Ledges == null || LedgeTest == null) return "not available in this mode";
+        var front = FrontProgramWindow();
+        if (front.IsNone) return "there is no program window";
+        var on = LedgeTest.Toggle(front);
+        Ledges.Invalidate();
+        var n = Ledges.LedgesOf(front).Count;      // (also works the ledges of a window out that was never asked about)
+        return on ? $"a test ledge now runs across the front window, a little below its middle ({n} ledge(s) there): she can climb, hook and stand on it"
+                  : "the test ledge is gone: if she stood on it she drops";
+    }
+
+    string HopOntoLedge()
+    {
+        if (Ledges == null || Body == null) return "not available in this mode";
+        var front = FrontProgramWindow();
+        var ledges = front.IsNone ? null : Ledges.LedgesOf(front);
+        if (ledges == null || ledges.Count == 0) return "the front window has no ledges (no layout for its program, or Clause 3 and 4 are both off): the test ledge button makes one";
+        var pick = ledges[(int)(GD.Randi() % (uint)ledges.Count)];
+        return Body.PerchOn(pick) ? $"she hops onto the ledge '{Ledges.KeyOf(pick)}'" : $"she cannot stand on '{Ledges.KeyOf(pick)}' (too near the top of the screen for her, or she is busy)";
+    }
+
+    string ListLedges()
+    {
+        if (Ledges == null) return "not available in this mode";
+        var lines = new System.Collections.Generic.List<string>();
+        foreach (var id in Ledges.StandableWindows(int.MinValue))
+        {
+            if (!Ledges.IsLedge(id) || !Ledges.TryGetBounds(id, out var r)) continue;
+            var seen = Ledges.IsTopEdgeVisible(id, r.X + r.Width / 2) ? "" : ", covered in the middle";
+            lines.Add($"'{Ledges.KeyOf(id)}' at x {r.X}..{r.Right}, y {r.Y}{(Ledges.IsQuiet(id) ? ", quiet" : "")}{seen}");
+        }
+        var status = LedgeStatus?.Invoke() is { Length: > 0 } st ? $" ({st})" : "";
+        return (lines.Count == 0 ? "no ledges in any window" : $"{lines.Count} ledge(s): " + string.Join("; ", lines)) + status;
+    }
+
+    void Run(System.Func<string>? action)
+    {
+        _status.Text = action?.Invoke() ?? "not available in this mode";
+        _statusScroll.ScrollVertical = 0;                      // the answer is the pane's first line
+    }
+
+    void Refresh()
+    {
+        if (_window == null) return;
+        var id = _brain.LastForeign;
+        if (id.IsNone) _window.Text = "(none yet: click another program)";
+        else
+        {
+            var info = _sensor.GetInfo(id);
+            _window.Text = $"title: {info.Title}\nprogram: {info.Program}";
+        }
+        _decision.Text = _brain.LastDecision;
+        _contract.Text = _brain.ContractSummary();
+    }
+
+    static void Heading(Container parent, string text)
+    {
+        var l = new Label { Text = text };
+        l.AddThemeColorOverride("font_color", new Color(0.95f, 0.75f, 0.4f));
+        parent.AddChild(l);
+    }
+
+    /// <summary>
+    /// What she can do with a weapon, for the 'Small weapons' and 'Great weapons' groups: each is tried with a random weapon
+    /// of that size ("small" / "great"). She is given what the action needs first.
+    /// </summary>
+    static readonly (string Title, System.Func<DebugWindow, string, string> Do)[] WeaponActs =
+    {
+        ("Take one out and swing it (lent if she has not made it)", (w, size) => w._brain.DebugWield(size)),
+        ("Forge one and hold it up", (w, size) => w._brain.DebugForge(size)),
+        ("Forge one with something hanging from it", (w, size) => w._brain.DebugForge(size, true)),
+    };
+
+    /// <summary>What pressing a find's name in the 'Finds' section can do (the switch above the names picks one).</summary>
+    static readonly (string Title, System.Func<Brain, Finds.Find, string> Do)[] FindActs =
+    {
+        ("...digs it up (her own verdict)", (b, f) => b.DebugDig(f.Id)),
+        ("...digs it up and keeps it", (b, f) => b.DebugDig(f.Id, true)),
+        ("...digs it up and tosses it", (b, f) => b.DebugDig(f.Id, false)),
+        ("...takes it out of the pouch, looks, puts it back", (b, f) => b.DebugProp(f.Id)),
+        ("...takes it out, throws it, fetches it (on the ground)", (b, f) => b.DebugProp(f.Id, true)),
+        ("...shoots it strapped to an arrow (gems only)", (b, f) => f.Gem ? b.DebugArrow("gem", true, f.Id) : $"{f.Name} is not a gem: only gems are strapped to arrows"),
+        ("...cubes it (she is given the copies first)", (b, f) => b.DebugCube(f.Id)),
+        ("...forges it (weapons; she is given the ingredients first)", (b, f) => b.DebugForge(f.Id)),
+        ("...takes it out and swings it (weapons; lent if she has not made it)", (b, f) => b.DebugWield(f.Id)),
+        ("...gives her one (collection only, nothing shows)", (b, f) => $"she now has {b.Collection.Add(f.Id)} of {f.Name}"),
+        ("...takes one away (collection only, nothing shows)", (b, f) => b.Collection.Take(f.Id, 1) ? $"she now has {b.Collection.Count(f.Id)} of {f.Name}" : $"she has no {f.Name}"),
+    };
+
+    /// <summary>A titled, framed group of buttons inside a section: keeps what belongs together visibly apart from the rest.</summary>
+    static VBoxContainer Group(Container parent, string title)
+    {
+        var panel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        parent.AddChild(panel);
+        var inner = new VBoxContainer();
+        inner.AddThemeConstantOverride("separation", 4);
+        panel.AddChild(inner);
+        Heading(inner, title);
+        return inner;
+    }
+
+    static void Sub(Container parent, string text)
+    {
+        var l = new Label { Text = text };
+        l.AddThemeColorOverride("font_color", new Color(1, 1, 1, 0.55f));
+        parent.AddChild(l);
+    }
+
+    static Label Info(Container parent)
+    {
+        var l = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(120, 0), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        parent.AddChild(l);
+        return l;
+    }
+
+    static CheckBox Check(Container parent, string text, System.Action<bool> changed)
+    {
+        var c = new CheckBox { Text = text };
+        c.Toggled += on => changed(on);
+        parent.AddChild(c);
+        return c;
+    }
+
+    static void Button(Container parent, string text, System.Action pressed)
+    {
+        var b = new Button { Text = text };
+        b.Pressed += pressed;
+        parent.AddChild(b);
+    }
+}

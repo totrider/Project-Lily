@@ -1,0 +1,83 @@
+{
+  "_about": "Which face she makes at which moment. A moment lists faces (one is picked at random; \"normal\" = her own face) and how many seconds it stays (0 = until something else changes it). A moment may have a variant per mischief choice: \"carried.cheeky\" is used instead of \"carried\" when she is cheeky. Face names are those of the art (animations.json, faces.set).",
+
+  "grabbed": { "faces": ["startled"], "seconds": 0.9 },
+  "carried": { "faces": ["content", "blush", "normal"], "seconds": 0 },
+  "carried.cheeky": { "faces": ["pout", "suspicious", "bored"], "seconds": 0 },
+  "carried.gremlin": { "faces": ["angry", "pout", "sly"], "seconds": 0 },
+  "released": { "faces": ["normal"], "seconds": 0 },
+
+  "thrown": { "faces": ["scream"], "seconds": 0 },
+  "suck": { "faces": ["scream"], "seconds": 0 },
+  "pop": { "faces": ["startled", "scream"], "seconds": 0 },
+  "tumble_end": { "faces": ["dizzy"], "seconds": 3 },
+  "spun": { "faces": ["dizzy"], "seconds": 0 },
+  "spun_hard": { "faces": ["dizzy", "scream"], "seconds": 0 },
+  "release_dizzy": { "faces": ["dizzy"], "seconds": 4 },
+  "upside_down": { "faces": ["startled", "blush", "pout"], "seconds": 0 },
+  "shaken": { "faces": ["scream", "startled"], "seconds": 0 },
+
+  "ignored": { "faces": ["bored", "sleepy", "yawn"], "seconds": 8 },
+  "ignored.gremlin": { "faces": ["bored", "sly", "suspicious"], "seconds": 8 },
+
+  "sit": { "faces": ["normal", "normal", "content", "hum_a", "sleepy", "curious"], "seconds": 0 },
+  "sit_end": { "faces": ["normal"], "seconds": 0 },
+
+  "dig_common": { "faces": ["content", "curious", "proud"], "seconds": 5 },
+  "dig_uncommon": { "faces": ["proud", "content", "sly", "curious"], "seconds": 5 },
+  "dig_rare": { "faces": ["sparkle", "gasp", "proud"], "seconds": 6 },
+  "dig_epic": { "faces": ["sparkle", "gasp"], "seconds": 7 },
+  "dig_legendary": { "faces": ["sparkle"], "seconds": 9 },
+  "dig_ponder": { "faces": ["suspicious", "curious", "sniff"], "seconds": 0 },
+  "dig_level": { "faces": ["sparkle", "proud"], "seconds": 4 },
+  "dig_keep": { "faces": ["content", "sly", "proud"], "seconds": 4 },
+  "dig_toss": { "faces": ["pout", "bored", "crestfallen"], "seconds": 4 },
+  "dig_junk": { "faces": ["crestfallen", "pout", "suspicious", "wilted"], "seconds": 5 },
+
+  "window": { "faces": ["curious", "sniff", "suspicious"], "seconds": 4 },
+  "game": { "faces": ["curious", "gotcha", "sparkle"], "seconds": 4 },
+
+  "typing_streak": { "faces": ["curious", "bored"], "seconds": 5 },
+  "typing_late": { "faces": ["sleepy", "yawn"], "seconds": 6 },
+  "typing_fast": { "faces": ["startled", "curious"], "seconds": 3 },
+  "typing_break": { "faces": ["content"], "seconds": 5 },
+
+  "weather.storm": { "faces": ["flinch"], "seconds": 6 },
+  "weather.snow": { "faces": ["shiver"], "seconds": 6 },
+  "weather.cold": { "faces": ["shiver"], "seconds": 6 },
+  "weather.rain": { "faces": ["crestfallen", "pout"], "seconds": 6 },
+  "weather.fog": { "faces": ["suspicious", "curious"], "seconds": 6 },
+  "weather.hot": { "faces": ["wilted"], "seconds": 6 },
+  "weather.clear": { "faces": ["content", "sparkle"], "seconds": 6 },
+
+  "contract_on": { "faces": ["content", "curious", "sparkle"], "seconds": 4 },
+  "contract_off": { "faces": ["suspicious", "crestfallen", "pout"], "seconds": 4 },
+  "contract_all_on": { "faces": ["proud"], "seconds": 5 },
+  "contract_name": { "faces": ["curious", "content", "sly"], "seconds": 4 },
+  "contract_mischief": { "faces": ["blush", "content"], "seconds": 4 },
+  "contract_mischief.cheeky": { "faces": ["sly"], "seconds": 4 },
+  "contract_mischief.gremlin": { "faces": ["sly", "gotcha"], "seconds": 4 },
+  "outfit": { "faces": ["proud", "content", "sly"], "seconds": 4 },
+  "outfit_own": { "faces": ["content", "normal"], "seconds": 3 },
+  "signed": { "faces": ["content"], "seconds": 5 },
+  "signed_all": { "faces": ["proud"], "seconds": 6 },
+  "signed_none": { "faces": ["crestfallen"], "seconds": 6 },
+  "closed_early": { "faces": ["crestfallen", "pout"], "seconds": 6 },
+
+  "poke_hit": { "faces": ["gotcha", "sly"], "seconds": 5 },
+  "poke_miss": { "faces": ["oops", "whistle"], "seconds": 5 },
+  "arrow_self": { "faces": ["dizzy", "oops"], "seconds": 4 },
+  "steal_start": { "faces": ["sly"], "seconds": 0 },
+  "steal_done": { "faces": ["gotcha", "whistle", "proud"], "seconds": 5 },
+  "steal_miss": { "faces": ["oops"], "seconds": 5 },
+  "steal_lost": { "faces": ["pout", "crestfallen"], "seconds": 5 },
+
+  "intro_landing": { "faces": ["dizzy"], "seconds": 3 },
+  "intro_poked": { "faces": ["pout", "startled"], "seconds": 2.5 },
+  "intro_miffed": { "faces": ["angry"], "seconds": 3 },
+
+  "chat_thinking": { "faces": ["curious", "look_u", "hum_a"], "seconds": 0 },
+  "chat_answer": { "faces": ["normal", "content", "proud"], "seconds": 4 },
+  "chat_answer.gremlin": { "faces": ["sly", "proud", "fang_l"], "seconds": 4 },
+  "chat_problem": { "faces": ["oops", "sweat", "crestfallen"], "seconds": 5 }
+}

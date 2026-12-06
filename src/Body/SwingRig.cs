@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Lily.Body;
+
+/// <summary>
+/// Her two arms and a two-handed tool, turned at run time (the bow's arm pictures; art and numbers by Art/Pipeline/lily_swing.py,
+/// animations.json "swing_rig"). The body is the "swingbody" still frames without arms (upright to crouched). A pose says which body
+/// frame shows, where the hand at the haft's end is, the tool's angle, and how far along the haft the other hand holds it; both arms are
+/// found by two-bone inverse kinematics. A swing is a list of key poses with times; the strike pose is solved by the art script so the
+/// tool's strike point sits on the ground row. Another tool is another picture with a grip and a strike point: nothing here is about
+/// pickaxes. All positions are frame pixels as drawn facing left; the body sprite mirrors the two layers for facing right.
+/// </summary>
+public sealed class SwingRig
+{
+    public Node2D Back { get; } = new();
+    public Node2D Front { get; } = new();
+
+    /// <summary>Body frame, the end hand's place (frame px), the tool's angle (radians, clockwise) and the other hand's distance along the haft (px).</summary>
+    /// <summary>Free = the other hand is not on the haft at all: it hangs at her side (<see cref="FreeHand"/> from the far shoulder).</summary>
+    public readonly record struct Pose(int Frame, Vector2 Grip, float Angle, float Slide, bool Free = false);
+    /// <summary>A pose to reach, the seconds it takes from the pose before, how the move eases, and whether the tool strikes on arriving.</summary>
+    public sealed record Key(Pose Pose, float Seconds, string Ease, bool Hit);
+    /// <summary>A swing: the tool it is for, the pose she carries it in, and the keys of one swing (which may repeat).</summary>
+    public sealed record Swing(string Tool, Pose Ready, Key[] Keys);
+
+    sealed record Tool(Texture2D Picture, Vector2 Grip, Vector2 Strike);
+
+    readonly Sprite2D _farUpper, _farFore, _nearUpper, _nearFore, _tool;
+    readonly Vector2[] _shoulders;
+    readonly Vector2 _farShoulder;
+    readonly float _upper, _fore;
+    readonly Dictionary<string, Tool> _tools = new();
+    readonly Dictionary<string, Swing> _swings = new();
+    Tool? _held;
+
+    public bool Loaded { get; }
+    /// <summary>The row her soles stand on (frame px): where a strike lands.</summary>
+    public float GroundRow { get; }
+    public IReadOnlyDictionary<string, Swing> Swings => _swings;
+    /// <summary>Where the tool's strike point is (frame px, facing left) after <see cref="Apply"/>.</summary>
+    public Vector2 StrikePoint { get; private set; }
+    public Pose Current { get; private set; }
+
+    /// <summary>The tools she can swing: name, picture, and where her end hand grips it (picture px).</summary>
+    public IEnumerable<(string Name, Texture2D Picture, Vector2 Grip)> Tools
+    {
+        get { foreach (var (name, t) in _tools) yield return (name, t.Picture, t.Grip); }
+    }
+
+    public bool Visible
+    {
+        get => Back.Visible;
+        set { Back.Visible = value; Front.Visible = value; }
+    }
+
+    public SwingRig(string dir, Godot.Collections.Dictionary bow, Godot.Collections.Dictionary cfg)
+    {
+        static Vector2 V(Variant v) { var a = v.AsGodotArray(); return new Vector2((float)a[0].AsDouble(), (float)a[1].AsDouble()); }
+        Sprite2D Part(string? file, Vector2 pivot, Node parent)
+        {
+            var s = new Sprite2D
+            {
+                Texture = file != null && ResourceLoader.Exists($"{dir}/{file}") ? GD.Load<Texture2D>($"{dir}/{file}") : null,
+                Centered = false,
+                Offset = -pivot,                                             // the turning point sits at the node's origin
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            };
+            parent.AddChild(s);
+            return s;
+        }
+        var piv = bow["pivots"].AsGodotDictionary();
+        _farUpper = Part("bowpart_upperfar_00.png", V(piv["upperfar"]), Back);
+        _farFore = Part("bowpart_forefar_00.png", V(piv["forefar"]), Back);
+        _tool = Part(null, Vector2.Zero, Front);                             // under her near arm: the hand closes over the haft
+        _nearUpper = Part("bowpart_uppernear_00.png", V(piv["uppernear"]), Front);
+        _nearFore = Part("bowpart_forenear_00.png", V(piv["forenear"]), Front);
+
+        var sh = cfg["shoulders"].AsGodotArray();
+        _shoulders = new Vector2[sh.Count];
+        for (var i = 0; i < sh.Count; i++) _shoulders[i] = V(sh[i]);
+        _farShoulder = V(cfg["far_shoulder"]);
+        _upper = (float)cfg["upper"].AsDouble();
+        _fore = (float)(cfg["fore"].AsDouble() + cfg["hand"].AsDouble());    // to the middle of the hand: that is what holds the haft
+        GroundRow = (float)cfg["ground"].AsDouble();
+
+        foreach (var (name, v) in cfg["tools"].AsGodotDictionary())
+        {
+            var t = v.AsGodotDictionary();
+            var file = $"{dir}/{t["file"].AsString()}";
+            if (ResourceLoader.Exists(file)) _tools[name.AsString()] = new Tool(GD.Load<Texture2D>(file), V(t["grip"]), V(t["strike"]));
+        }
+        static Pose P(Godot.Collections.Dictionary d) =>
+            new((int)d["frame"].AsDouble(), V(d["grip"]), Mathf.DegToRad((float)d["angle"].AsDouble()), (float)d["slide"].AsDouble());
+        foreach (var (name, v) in cfg["swings"].AsGodotDictionary())
+        {
+            var s = v.AsGodotDictionary();
+            var keys = new List<Key>();
+            foreach (var k in s["keys"].AsGodotArray())
+            {
+                var d = k.AsGodotDictionary();
+                keys.Add(new Key(P(d), (float)d["seconds"].AsDouble(), d["ease"].AsString(), d["hit"].AsBool()));
+            }
+            if (_tools.ContainsKey(s["tool"].AsString()) && keys.Count > 0)
+                _swings[name.AsString()] = new Swing(s["tool"].AsString(), P(s["ready"].AsGodotDictionary()), keys.ToArray());
+        }
+        Visible = false;
+        Loaded = _nearUpper.Texture != null && _shoulders.Length > 0 && _swings.Count > 0;
+    }
+
+    /// <summary>Where the far hand hangs when a pose leaves it free, from the far shoulder (frame px).</summary>
+    public Vector2 FreeHand { get; set; } = new(2.5f, 20f);
+    /// <summary>The near shoulder of a body still (frame px, facing left).</summary>
+    public Vector2 Shoulder(int frame) => _shoulders[Math.Clamp(frame, 0, _shoulders.Length - 1)];
+    /// <summary>Her near arm as placed by the last <see cref="Apply"/> (for the weapon window, which draws it once more over the grip).</summary>
+    public Sprite2D NearUpper => _nearUpper;
+    public Sprite2D NearFore => _nearFore;
+
+    /// <summary>Her hands hold nothing this rig draws (a weapon: it is drawn in its own window); the arms still follow the poses.</summary>
+    public void HoldNothing()
+    {
+        _held = null;
+        _tool.Texture = null;
+    }
+
+    /// <summary>Puts a tool in her hands (by its name in "tools"). False if there is no such tool.</summary>
+    public bool Hold(string tool)
+    {
+        if (!_tools.TryGetValue(tool, out var t)) return false;
+        _held = t;
+        _tool.Texture = t.Picture;
+        _tool.Offset = -t.Grip;
+        return true;
+    }
+
+    /// <summary>The pose between two poses: <paramref name="f"/> 0..1, eased "in" (starts slowly), "out" (ends slowly) or evenly.</summary>
+    public static Pose Blend(Pose a, Pose b, float f, string ease = "linear")
+    {
+        f = Mathf.Clamp(f, 0f, 1f);
+        var e = ease == "in" ? f * f : ease == "out" ? 1f - (1f - f) * (1f - f) : f;
+        return new Pose(f >= 0.5f ? b.Frame : a.Frame, a.Grip.Lerp(b.Grip, e), Mathf.Lerp(a.Angle, b.Angle, e), Mathf.Lerp(a.Slide, b.Slide, e), f >= 0.5f ? b.Free : a.Free);
+    }
+
+    /// <summary>Places the tool and both arms for a pose.</summary>
+    public void Apply(Pose p)
+    {
+        Current = p;
+        var near = _shoulders[Math.Clamp(p.Frame, 0, _shoulders.Length - 1)];
+        var along = Vector2.Left.Rotated(p.Angle);                           // from the haft's end toward the head
+        Put(_tool, p.Grip, p.Angle);
+        var (ne, nu, nf) = TwoBone(near, p.Grip);
+        Put(_nearUpper, near, nu);
+        Put(_nearFore, ne, nf);
+        var far = near + _farShoulder;
+        var (fe, fu, ff) = TwoBone(far, p.Free ? far + FreeHand : p.Grip + along * p.Slide);
+        Put(_farUpper, far, fu);
+        Put(_farFore, fe, ff);
+        if (_held != null) StrikePoint = p.Grip + (_held.Strike - _held.Grip).Rotated(p.Angle);
+    }
+
+    static void Put(Sprite2D s, Vector2 at, float rotation)
+    {
+        s.Position = at;
+        s.Rotation = rotation;
+    }
+
+    /// <summary>Two-bone inverse kinematics; the elbow always bends the same way (down and back when the hand is low, forward when it is raised).</summary>
+    (Vector2 Elbow, float Upper, float Fore) TwoBone(Vector2 shoulder, Vector2 target)
+    {
+        var d0 = target - shoulder;
+        var d = Mathf.Clamp(d0.Length(), 3f, _upper + _fore - 0.3f);
+        var dir = d0.Length() > 0.001f ? d0.Normalized() : Vector2.Left;
+        var a = (d * d + _upper * _upper - _fore * _fore) / (2 * d);
+        var h = Mathf.Sqrt(Mathf.Max(_upper * _upper - a * a, 0f));
+        var elbow = shoulder + dir * a + new Vector2(dir.Y, -dir.X) * h;
+        var wrist = shoulder + dir * d;
+        return (elbow, Mathf.Atan2(-(elbow.X - shoulder.X), elbow.Y - shoulder.Y), Mathf.Atan2(-(wrist.X - elbow.X), wrist.Y - elbow.Y));
+    }
+
+    /// <summary>
+    /// Every place the tools and hands get to in any swing (frame px, facing left): the window must show all of it. Sampled along the
+    /// swings, with the move from the carried pose and the move from the last key back to the first.
+    /// </summary>
+    public List<Vector2> SweepPoints()
+    {
+        var pts = new List<Vector2>();
+        foreach (var s in _swings.Values)
+        {
+            var t = _tools[s.Tool];
+            var size = t.Picture.GetSize();
+            void Add(Pose p)
+            {
+                foreach (var c in new[] { Vector2.Zero, new Vector2(size.X, 0), size, new Vector2(0, size.Y) })
+                    pts.Add(p.Grip + (c - t.Grip).Rotated(p.Angle));
+                for (var k = 0; k < 8; k++) pts.Add(p.Grip + Vector2.Right.Rotated(k * Mathf.Tau / 8f) * 10f);      // her hand
+            }
+            var from = s.Ready;
+            for (var round = 0; round < 2; round++)
+                foreach (var key in s.Keys)
+                {
+                    for (var i = 0; i <= 6; i++) Add(Blend(from, key.Pose, i / 6f, key.Ease));
+                    from = key.Pose;
+                }
+        }
+        return pts;
+    }
+}

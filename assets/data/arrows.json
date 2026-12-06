@@ -1,0 +1,121 @@
+{
+  "_about": "The kinds of arrow she shoots. 'id' is also the picture (bowarrow_<id>_NN.png, drawn by the art pipeline). flight: aimed (can miss) / homing (never misses) / bounce (off the screen edges 'bounces' times) / corkscrew (weaves 'wobble' px to the sides) / split (comes apart into three, 'fan' degrees apart) / boomerang (goes past and comes round again; with 'self_chance' it comes back at her: 'self_say') / sucker (on a cord: it sticks to the pointer and she reels it toward her at 'reel' px/s; pulling 'pull_free' px away from her in a short time pops it off; 'won_say' / 'lost_say'). gems: not one arrow but one per gem she has kept (no pictures of their own: the game straps the find's own sprite onto the 'gemshaft' arrow and takes the sparkle colours from it; {name} {a} in its lines = the gem; the rarer the gem, the bigger the burst and the harder the knock, a rare one leaves sparkles on the pointer, a legendary one homes in; with no gem kept she shoots the plain arrow; the gem is not used up). teleport: a hit drops the pointer through a hole and it comes out about this many px away ('burst_out' = the sparkles there). more_bursts: further bursts near the hit, one after the other (also when it misses and comes down). note: flight of an arrow that sticks beside the pointer with a slip of paper: one of 'notes' ('notes_angelic' for angelic) is shown on it for 'note_seconds'. stick: seconds a hit glues the pointer to the spot (a click or Escape frees it at once). flick: how far a hit knocks the pointer, times the usual (0 = not at all). linger: seconds the sparkles stay on the pointer after a hit. weight: how likely per mischief choice, among the special arrows; the plain arrow's weight only says who shoots at all. volley: may be shot several in a row. trail / burst: sparkles (tones pale to deep, shape star / heart / flake / dot, every = px between trail sparkles, count = sparkles in the burst, ring = a widening ring). say / hit_say: her lines (none = her usual ones).",
+  "arrows": [
+    {
+      "id": "plain", "name": "Plain arrow",
+      "flight": "aimed", "volley": true,
+      "weight": { "cheeky": 1, "gremlin": 1 }
+    },
+    {
+      "id": "magic", "name": "Magic homing arrow",
+      "flight": "homing", "speed": 0.7,
+      "weight": { "cheeky": 1, "gremlin": 1 },
+      "trail": { "tones": ["ffffff", "f6c8ff", "c77dff", "7b3fd1"], "shape": "star", "every": 16 },
+      "burst": { "tones": ["ffffff", "f6c8ff", "c77dff", "7b3fd1"], "shape": "star", "count": 18, "ring": true },
+      "say": ["magic arrow! you can't dodge this one!", "ooh, a good one. it won't miss!", "run all you like, it follows!"]
+    },
+    {
+      "id": "bouncy", "name": "Bouncy arrow",
+      "flight": "bounce", "bounces": 3, "speed": 0.85, "flick": 1.3,
+      "weight": { "cheeky": 2, "gremlin": 2 },
+      "say": ["rubber one! watch the walls!", "boing boing boing!", "this one comes back. and back. and back."],
+      "hit_say": ["boing! got you on the bounce!", "off the wall and into you. planned that."]
+    },
+    {
+      "id": "corkscrew", "name": "Corkscrew arrow (home-made)",
+      "flight": "corkscrew", "wobble": 46, "speed": 0.75,
+      "weight": { "cheeky": 2, "gremlin": 2 },
+      "say": ["i made this one myself!", "it flies... mostly forward.", "the wobble is a feature."],
+      "hit_say": ["it hit?! i mean. of course it hit.", "ha! told you it flies!"]
+    },
+    {
+      "id": "split", "name": "Splitting arrow (comes apart into three)",
+      "flight": "split", "fan": 13,
+      "weight": { "cheeky": 1.5, "gremlin": 2 },
+      "say": ["three for the price of one!", "dodge THAT. and that. and that.", "pick one to dodge!"],
+      "hit_say": ["one of them had your name on it!", "can't dodge them all!"]
+    },
+    {
+      "id": "boomerang", "name": "Boomerang arrow (comes round again)",
+      "flight": "boomerang", "speed": 0.7, "self_chance": 0.3,
+      "weight": { "cheeky": 1.5, "gremlin": 1.5 },
+      "say": ["missed? oh no. wait for it...", "it comes back, you know.", "don't turn around."],
+      "hit_say": ["from behind! didn't see that coming, did you?", "told you it comes back!"],
+      "self_say": ["ow! wrong way, wrong way!", "it wasn't supposed to come back to ME.", "...i meant to do that. ow."]
+    },
+    {
+      "id": "frost", "name": "Frost arrow",
+      "flight": "aimed", "linger": 4,
+      "weight": { "cheeky": 1.5, "gremlin": 1.5 },
+      "trail": { "tones": ["ffffff", "d8f4ff", "8fd3f5", "3f8fd0"], "shape": "flake", "every": 20 },
+      "burst": { "tones": ["ffffff", "d8f4ff", "8fd3f5", "3f8fd0"], "shape": "flake", "count": 12 },
+      "say": ["brr! cold one coming!", "ice arrow! mind your fingers."],
+      "hit_say": ["chilly, isn't it?", "your pointer has frostbite now. sorry. not sorry."]
+    },
+    {
+      "id": "sticky", "name": "Sticky arrow (glues the pointer down for a moment)",
+      "flight": "aimed", "flick": 0, "stick": 1.3,
+      "weight": { "cheeky": 1.5, "gremlin": 2 },
+      "burst": { "tones": ["fff3c4", "ffd166", "e0a93b", "9a6a1c"], "shape": "dot", "count": 12 },
+      "say": ["honey arrow! don't move!", "this one is sticky. very sticky.", "hold still. you will anyway."],
+      "hit_say": ["stuck! hehe. pull all you like.", "glued! that's good honey, that is.", "now stay."]
+    },
+    {
+      "id": "sucker", "name": "Sucker arrow on a cord (she reels the pointer in)",
+      "flight": "sucker", "flick": 0, "speed": 0.8, "reel": 320, "pull_free": 240,
+      "weight": { "cheeky": 1, "gremlin": 2.5 },
+      "say": ["fishing time!", "this one has a string on it.", "come here, you!"],
+      "hit_say": ["got a bite! reeling it in!", "thwop! mine now. come along.", "a big one! heave!"],
+      "won_say": ["landed it! what a catch.", "there. that's where it belongs. near me.", "caught you, {you}. fair and square."],
+      "lost_say": ["hey! it came off!", "you pulled too hard. that's cheating.", "the big one got away..."]
+    },
+    {
+      "id": "portal", "name": "Portal arrow (the pointer comes out somewhere else)",
+      "flight": "aimed", "flick": 0, "teleport": 620,
+      "weight": { "cheeky": 1.2, "gremlin": 1.8 },
+      "trail": { "tones": ["ffffff", "c9fff4", "4fe0c8", "1b8f8a"], "shape": "star", "every": 18 },
+      "burst": { "tones": ["ffffff", "c9fff4", "4fe0c8", "1b8f8a"], "shape": "dot", "count": 12, "ring": true },
+      "burst_out": { "tones": ["ffffff", "ffe2b0", "ffb347", "c9741a"], "shape": "dot", "count": 12, "ring": true },
+      "say": ["mind the hole!", "this one goes... somewhere.", "now you're here. and now you're not!"],
+      "hit_say": ["whoosh! where did you go?", "found you! over there!", "hehe. wrong exit?"]
+    },
+    {
+      "id": "firework", "name": "Firework arrow",
+      "flight": "aimed", "flick": 1.4, "speed": 0.9,
+      "weight": { "cheeky": 1.5, "gremlin": 1.5 },
+      "trail": { "tones": ["ffffff", "fff0a8", "ffb347", "e2582a"], "shape": "dot", "every": 9 },
+      "burst": { "tones": ["ffffff", "ffe9a8", "ffc23d", "e2582a"], "shape": "star", "count": 30, "ring": true },
+      "more_bursts": [
+        { "tones": ["ffffff", "c9f0ff", "5cc8ff", "2a6fd6"], "shape": "star", "count": 22 },
+        { "tones": ["ffffff", "ffd1ec", "ff6fb5", "c2338a"], "shape": "star", "count": 22, "ring": true },
+        { "tones": ["ffffff", "d9ffc4", "7be05a", "2f9a3c"], "shape": "star", "count": 18 }
+      ],
+      "say": ["fire in the hole!", "ooooh... wait for it...", "stand back! no, stay there!"],
+      "hit_say": ["BANG! hahaha!", "aaah. pretty.", "happy whatever-day-it-is!"]
+    },
+    {
+      "id": "note", "name": "Note arrow (a message stuck beside the pointer)",
+      "flight": "note", "flick": 0, "note_seconds": 6,
+      "weight": { "cheeky": 1.5, "gremlin": 1, "angelic": 1 },
+      "say": ["mail for you!", "special delivery!", "read it. go on."],
+      "notes": ["hi.", "look behind you.", "you missed a spot.", "this pointer is mine now. signed, me.", "poke.", "i can see you, {you}.", "made you look!", "next one won't miss."],
+      "notes_angelic": ["hi!", "you're doing great.", "drink some water, {you}.", "i like it here.", "have a nice day!", "sit up straight. please."]
+    },
+    {
+      "id": "gem", "name": "Gem-tipped arrow (one of the gems she kept)",
+      "gems": true, "flight": "aimed", "flick": 1.1,
+      "weight": { "cheeky": 1.5, "gremlin": 1.5 },
+      "say": ["{a} {name} arrow! dug it up myself!", "my best {name}. i want it back afterwards!", "shiny one coming!", "this {name} cost me a whole afternoon of digging."],
+      "hit_say": ["ha! hit by {a} {name}. fancy.", "that's what treasure is for.", "now give it back. it's mine."]
+    },
+    {
+      "id": "heart", "name": "Heart arrow (a gift: it does not move the pointer)",
+      "flight": "homing", "speed": 0.5, "flick": 0,
+      "weight": { "cheeky": 0.5, "gremlin": 0.3, "angelic": 1 },
+      "trail": { "tones": ["ffffff", "ffd1e0", "ff7fa8", "d6336c"], "shape": "heart", "every": 24 },
+      "burst": { "tones": ["ffffff", "ffd1e0", "ff7fa8", "d6336c"], "shape": "heart", "count": 14 },
+      "say": ["this one's a present!", "hold still, it's a nice one!", "for you!"],
+      "hit_say": ["hehe. got you. nicely.", "that's from me."]
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "title": "THE GRAND AND BINDING KOBOLD COMPANIONSHIP CONTRACT",
+  "witness_note": "(witnessed by one (1) crystal, who was not asked)",
+  "preamble": "Whereas the Undersigned (\"{the_You}\") owns a computer, and whereas the Party of the Second Part (\"Lily\", \"the Red One\", \"she who was here first\") wishes to sit on its windows, the parties agree as follows. All clauses are to be read in a dramatic voice.",
+  "clauses": [
+    {
+      "id": "naming",
+      "kind": "info",
+      "title": "Clause 0. The Naming Clause.",
+      "text": "Lily is small and you are not. She needs a word for you, and a word for everyone who is not you: the ones out there, beyond the edge of the screen. Write what she may call you. A title, a nickname, your own name if you trust her with it. She will use it often and not always respectfully.",
+      "field": {
+        "id": "you",
+        "label": "She calls you:",
+        "hint": "big one",
+        "default": "big one",
+        "max": 24,
+        "suggestions": [
+          { "text": "big one", "the": true },
+          { "text": "boss", "the": true },
+          { "text": "tall one", "the": true },
+          { "text": "giant", "the": true },
+          { "text": "hoard-keeper", "the": true },
+          { "text": "landlord", "the": true }
+        ]
+      },
+      "select": {
+        "id": "others",
+        "label": "Everyone else is:",
+        "default": "big",
+        "options": [
+          { "id": "big", "one": "big one", "many": "big ones" },
+          { "id": "giant", "one": "giant", "many": "giants" },
+          { "id": "tall", "one": "tall one", "many": "tall ones" },
+          { "id": "outsider", "one": "outsider", "many": "outsiders" },
+          { "id": "stomper", "one": "stomper", "many": "stompers" }
+        ]
+      },
+      "meaning": "What she calls you and other people. Kept in the saved contract on this machine; never sent anywhere."
+    },
+    {
+      "id": "snack",
+      "kind": "required",
+      "title": "Clause 1. The Sacred Snack Clause.",
+      "text": "{The_You} agrees that Lily may, from time to time, look at shiny things and say \"mine\". {The_You} further agrees not to take this personally.",
+      "meaning": "She lives on the desktop: perching on windows, wandering, being picked up. Nothing is read and nothing leaves the machine."
+    },
+    {
+      "id": "local",
+      "kind": "info",
+      "title": "Clause 2. The Local Pledge.",
+      "text": "Lily lives entirely on this machine, in a hole she dug herself. She speaks to no one outside it, tells no one anything, and has been told twice by the crystal to stop asking. If your antivirus gives her a funny look, that is the antivirus being rude.",
+      "meaning": "Privacy statement: nothing is sent over the network unless a clause below says so and you ticked it."
+    },
+    {
+      "id": "windows",
+      "kind": "tick",
+      "default": false,
+      "title": "Clause 3. The Nosy Neighbour Clause.",
+      "text": "Lily may read the titles of your windows, so she can say clever things like \"ooh, a spreadsheet\" or \"that game again?\". She promises not to read what is inside them. (She cannot read. This is a lie. She still promises.)",
+      "meaning": "Window titles and the name of the program in front. No contents, no screenshots."
+    },
+    {
+      "id": "games",
+      "kind": "tick",
+      "default": false,
+      "title": "Clause 4. The Shiny Games Clause.",
+      "text": "Lily may notice which games you are playing and which launcher you open, and react accordingly: cheering, sulking, or demanding a gem.",
+      "meaning": "Running game processes and launcher state. No account data."
+    },
+    {
+      "id": "typing",
+      "kind": "tick",
+      "default": false,
+      "title": "Clause 5. The Pupil Clause.",
+      "text": "Lily may pay attention to how you type and when you are around (your rhythm and your hours, never your words) so she can learn when you are tired, busy, or up past your bedtime again.",
+      "meaning": "Typing timing and active hours only. No key content, no text logging."
+    },
+    {
+      "id": "weather",
+      "kind": "tick",
+      "default": false,
+      "title": "Clause 6. The Weather Clause.",
+      "text": "Lily may ask the sky what it is up to. For this she needs to know roughly where you live (a town, not a doorbell) and to speak to a weather service, once in a while, like a very small bird.",
+      "field": { "id": "town", "label": "Your town:", "hint": "a town, not a doorbell" },
+      "meaning": "A coarse location you type in, and a keyless weather request. The only clause that uses the network."
+    },
+    {
+      "id": "mischief",
+      "kind": "choice",
+      "title": "Clause 7. The Mischief Clause.",
+      "text": "Choose how much trouble Lily may cause. Angelic: she stays out of your way. Cheeky: she pokes at your cursor and complains when ignored. Gremlin: she steals your cursor, drags herself across your screen, and will not apologise.",
+      "options": [
+        {
+          "id": "angelic",
+          "label": "Angelic"
+        },
+        {
+          "id": "cheeky",
+          "label": "Cheeky"
+        },
+        {
+          "id": "gremlin",
+          "label": "Gremlin"
+        }
+      ],
+      "default_option": "cheeky",
+      "meaning": "The mischief level; cursor theft only at Gremlin."
+    },
+    {
+      "id": "grownup",
+      "kind": "tick",
+      "default": false,
+      "confirm": "adult",
+      "title": "Clause 8. The Grown-Up Clause.",
+      "text": "Lily has Opinions about certain adult matters. If you are a grown-up (18 or more years of age, and honest about it), you may allow her to be suggestive. This is flirting, not a film. If you are not a grown-up, do not tick this; she will know.",
+      "meaning": "Opt-in for the adult module (off by default); asks for an 18+ confirmation."
+    }
+  ],
+  "signature_title": "Executed under duress and with enthusiasm.",
+  "signature_text": "{The_You} signs below with a mouse, a pen, or whatever dignity remains.",
+  "witness": "Witnessed by: the Crystal (abstained).",
+  "adult_confirm": "Are you 18 or older, and honest about it?"
+}

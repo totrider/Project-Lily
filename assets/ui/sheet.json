@@ -1,0 +1,20 @@
+{
+  "_about": "Where things go on sheet.png, in its own pixels (x0, y0, x1, y1). Written by Art/Pipeline/make_scroll.py.",
+  "size": [
+    200,
+    236
+  ],
+  "body": [
+    16,
+    14,
+    186,
+    222
+  ],
+  "close": [
+    181,
+    6,
+    192,
+    17
+  ],
+  "margin": 3
+}

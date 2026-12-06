@@ -1,0 +1,14 @@
+{
+  "about": "The words on the settings sheet (tray: 'Settings...'). The sheet holds what does not belong on the contract: extra choices and opt-outs.",
+  "title": "Lily's Settings",
+  "subtitle": "The small print that did not fit on the contract. Change it whenever you like.",
+  "outfits": {
+    "heading": "What she wears",
+    "blurb": "She dresses for holidays and for the weather by herself. Untick what she should leave in the chest, or pick one thing for her to keep on.",
+    "auto": "She dresses for the day herself",
+    "own": "Always her own clothes",
+    "may": "may\nwear",
+    "wear": "wear\nnow",
+    "weather_note": "Weather clothes need the weather clause of the contract."
+  }
+}

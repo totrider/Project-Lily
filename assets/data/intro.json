@@ -1,0 +1,19 @@
+{
+  "comment": "The first-run intro. After the crystal breaks she falls to the bottom of the screen and says a 'landing' line, then 'script' in order. The other groups are used when she is interrupted or when the intro was closed before it finished (counted across runs).",
+  "landing": [
+    "Ow. Ow. OW. The floor was further down than it looked.",
+    "Ouch! Rough landing. Zero stars.",
+    "Ow. I meant to do that. ...I did not mean to do that."
+  ],
+  "script": [
+    "Finally. Do you know how cramped a crystal is?",
+    "I'm Lily, a kobold. May I hang around on your desktop? I'll try to behave.",
+    "You are very big. I will call you \"{you}\" until the paperwork says otherwise.",
+    "I sit on windows, wander about, and have opinions, if you allow it.",
+    "First, some paperwork. Kobolds love paperwork."
+  ],
+  "poked": ["Hey! I was talking!", "Do you mind? Mid-speech!", "Hands off the kobold."],
+  "miffed": ["That is the THIRD time. I am noting this down.", "You keep doing that. I have a very long memory. And a very short temper."],
+  "back_disappointed": ["Oh. You came back. You closed me before I was finished. ...Let us try that again."],
+  "back_miffed": ["You closed me AGAIN. Twice! I am miffed. Sit down and listen this time."]
+}
