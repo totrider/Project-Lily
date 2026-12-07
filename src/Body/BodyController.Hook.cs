@@ -336,6 +336,8 @@ public partial class BodyController
                 _sprite.Play(_sprite.HasAnimation("grab2_start") ? "grab2_start" : "grab1_start");
                 _hookHand = (Vector2)(_win.Position + _hookGrip);
                 _reelV = 0; _hookAngle = 0;
+                ResetDangle();
+                _hookHandV = 0f; _hookLastHandX = _hookHand.X; _hookLastAngle = 0f;
                 _hookPhase = HookPhase.Reel;
                 if (_hookFling) _flingStop = (_hookAnchor - _hookHand).Length() * (1f - HookFlingPull);
                 else if (_hookCeiling)
@@ -361,6 +363,7 @@ public partial class BodyController
                     _flyVel = dir * _reelV;
                     _flyPos = _win.Position;
                     _hookWin?.End();
+                    _hookAngle = Mathf.Wrap(_sprite.HangBodyAngle, -Mathf.Pi, Mathf.Pi);     // the falling body starts as the hanging one was turned
                     _sprite.Play("fall");
                     _hookPhase = HookPhase.Flight;
                     return;
@@ -395,6 +398,7 @@ public partial class BodyController
                 _flyVel = new Vector2(Mathf.Cos(_swTheta), -Mathf.Sin(_swTheta)) * (_swL * _swOmega) + along * reel;
                 _flyPos = _win.Position;
                 _hookWin?.End();
+                _hookAngle = Mathf.Wrap(_sprite.HangBodyAngle, -Mathf.Pi, Mathf.Pi);
                 _sprite.Play("fall");                                   // (Play straightens her and changes the region only once the new picture is drawn)
                 _hookPhase = HookPhase.Flight;
                 return;
@@ -465,11 +469,16 @@ public partial class BodyController
         var want = Mathf.Atan2(toBite.X, -toBite.Y);
         var step = HookTurnRate * dt;
         _hookAngle += Mathf.Clamp(Mathf.AngleDifference(_hookAngle, want), -step, step);
-        _sprite.SetTumble(_hookAngle, 1f, 0f);
-        var centre = (Vector2)_win.Size / 2f;
-        var hand = centre + ((Vector2)_hookGrip - centre).Rotated(_hookAngle);
+        // under the arm that holds the device her body dangles as it does from the pointer (no wriggling of her own on the way)
+        var handV = Mathf.Lerp(_hookHandV, (_hookHand.X - _hookLastHandX) / dt, 1f - Mathf.Exp(-dt / 0.05f));
+        DangleStep(dt, (handV - _hookHandV) / dt, Mathf.AngleDifference(_hookLastAngle, _hookAngle) / dt, false);
+        _hookHandV = handV; _hookLastHandX = _hookHand.X; _hookLastAngle = _hookAngle;
+        _sprite.SetHang(_hookAngle, _dangle, _limp);
+        var hand = _sprite.HangGrip;
         _win.Position = new Vector2I(Mathf.RoundToInt(_hookHand.X - hand.X), Mathf.RoundToInt(_hookHand.Y - hand.Y));
     }
+
+    float _hookHandV, _hookLastHandX, _hookLastAngle;
 
     void HookArrived()
     {

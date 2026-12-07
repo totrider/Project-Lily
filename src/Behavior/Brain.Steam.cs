@@ -54,11 +54,14 @@ public partial class Brain
     }
 
     /// <summary>The watch on Steam follows the contract: on only while it is signed with the games clause ticked.</summary>
-    void RefreshSteam() => Steam?.SetWatch(Active?.Allows("games") == true);
+    void RefreshSteam() => Steam?.SetWatch(SteamAllowed);
+
+    /// <summary>Signed with the games clause ticked, and not in streamer mode (Steam shows the account's name, cart and library).</summary>
+    bool SteamAllowed => !StreamerOn && Active?.Allows("games") == true;
 
     void OnSteamView(SteamView view)
     {
-        if (Active?.Allows("games") != true) { Steam?.SetWatch(false); return; }
+        if (!SteamAllowed) { Steam?.SetWatch(false); return; }
         // clicking from one part of Steam to another hides and shows its browser and loads a page or two on the way:
         // she waits until it has been still for a moment and looks at what is there then
         var settle = Math.Max(0.05, SteamSettle ?? SteamData.SettleSeconds);
@@ -77,7 +80,7 @@ public partial class Brain
     // the view has been still for a moment: if the store was just opened she may come over
     void OnSteamVisitSettled()
     {
-        if (Active?.Allows("games") != true || Steam == null || !SteamInFront()) return;
+        if (!SteamAllowed || Steam == null || !SteamInFront()) return;
         var came = _steamView.Browser && !_steamWasBrowser;
         _steamWasBrowser = _steamView.Browser;
         var now = Seconds();
@@ -91,7 +94,7 @@ public partial class Brain
     /// <summary>A game was started from Steam (its app id) or the one being played ended (0).</summary>
     void OnSteamPlaying(int appId)
     {
-        if (Active?.Allows("games") != true || Steam == null) { Steam?.SetWatch(false); return; }
+        if (!SteamAllowed || Steam == null) { Steam?.SetWatch(false); return; }
         var ended = SteamPlaying;
         _steamPlayingId = appId;
         SteamPlaying = appId > 0 ? Steam.AppName(appId) : "";
@@ -120,7 +123,7 @@ public partial class Brain
 
     void OnSteamSettled()
     {
-        if (Active?.Allows("games") != true || Steam == null) return;
+        if (!SteamAllowed || Steam == null) return;
         if (!SteamInFront()) { Decide("Steam changed its page, but it is not the window in front"); return; }
         if (SteamData.Classify(_steamView, Steam.PersonaNames, SteamFacts()) is not { } found) return;
         var (page, name) = found;

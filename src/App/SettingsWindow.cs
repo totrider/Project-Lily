@@ -39,6 +39,12 @@ public partial class SettingsWindow : Window
     /// <summary>Per outfit: the tick that lets her put it on by herself.</summary>
     public Dictionary<string, TickBox> Mays { get; } = new();
 
+    /// <summary>Talking with her: whether she may look things up, and the switch for it (set by the app; null = the group is left out).</summary>
+    public Func<bool>? LookupOn { get; set; }
+    public Action<bool>? SetLookup { get; set; }
+    /// <summary>The tick "she may look things up" (for the quiet test; null until the sheet is built with the group).</summary>
+    public TickBox? LookupTick { get; private set; }
+
     public SettingsWindow(Brain brain, int screenHeight = 1080)
     {
         _brain = brain;
@@ -137,6 +143,7 @@ public partial class SettingsWindow : Window
         var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
         list.AddThemeConstantOverride("separation", F(6));
         inset.AddChild(list);
+        BuildTalking(list);
         BuildOutfits(list);
 
         var cross = Scaled(_closeBox.Grow(2));
@@ -155,6 +162,29 @@ public partial class SettingsWindow : Window
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(8)), MouseFilter = Control.MouseFilterEnum.Ignore });
         list.AddChild(Text(text, 23, true));
         list.AddChild(new ColorRect { Color = new Color(TickBox.Ink, 0.45f), CustomMinimumSize = new Vector2(0, Math.Max(1, F(2))), MouseFilter = Control.MouseFilterEnum.Ignore });
+    }
+
+    // ---- talking with her ----
+
+    void BuildTalking(Container list)
+    {
+        if (LookupOn == null || SetLookup == null) return;
+        var words = _words.ContainsKey("talking") ? _words["talking"].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        Heading(list, Word(words, "heading", "Talking with her"));
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        row.AddThemeConstantOverride("separation", F(10));
+        list.AddChild(row);
+        var tick = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        tick.Toggled += on => SetLookup?.Invoke(on);
+        LookupTick = tick;
+        var cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
+        cell.AddChild(tick);
+        row.AddChild(cell);
+        var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+        names.AddThemeConstantOverride("separation", -F(2));
+        names.AddChild(Text(Word(words, "lookup", "She may look things up"), 19, true));
+        names.AddChild(Text(Word(words, "lookup_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
+        row.AddChild(names);
     }
 
     // ---- what she wears ----
@@ -231,6 +261,7 @@ public partial class SettingsWindow : Window
     {
         foreach (var (choice, radio) in Wears) radio.Set(choice == _brain.OutfitChoice);
         foreach (var (id, tick) in Mays) tick.Set(_brain.OutfitAllowed(id));
+        if (LookupOn != null) LookupTick?.Set(LookupOn());
     }
 
     // ---- opening and closing ----

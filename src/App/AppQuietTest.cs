@@ -77,6 +77,7 @@ public partial class AppQuietTest : Node
             await TestBubble();
             await TestBrain();
             await TestSteam();
+            await TestStreamer();
             await TestReferences();
             await TestMischief();
         await TestArrowKinds();
@@ -92,6 +93,7 @@ public partial class AppQuietTest : Node
             await TestCrystal();
             await TestIntro();
             await TestChat();
+            await TestLookup();
             await TestMood();
         }
         catch (Exception e)
@@ -185,7 +187,7 @@ public partial class AppQuietTest : Node
         await Delay(0.5);   // she leaps up and grabs the pointer
         var grip = _pointer - _win.Position;
         Check(_body.State == BodyController.BodyState.Carried, $"state is Carried while the button is held (is {_body.State})");
-        Check(grip.DistanceTo(_body.CurrentGrip) <= 2, $"the pointer is at her gripping hand: {grip}, expected {_body.CurrentGrip}");
+        Check(((Vector2)grip).DistanceTo(_sprite.HangGrip) <= 2, $"the pointer is at her gripping hand: {grip}, expected {_sprite.HangGrip}");
         Check(_sprite.Current.StartsWith("grab"), $"she plays a hanging animation ({_sprite.Current})");
         var from = _pointer;
         var peak = 0f;
@@ -197,13 +199,34 @@ public partial class AppQuietTest : Node
         }
         Check(peak > 0.01, $"dragged left, her body swings out to the right (peak lean {peak:0.000})");
         {
-            var centre = new Vector2(_win.Size.X / 2f, _win.Size.Y / 2f);
-            var hand = centre + ((Vector2)_body.CurrentGrip - centre).Rotated(-_body.CarrySwing);
+            var hand = _sprite.HangGrip;
             var onHand = (Vector2)_pointer - (Vector2)_win.Position;
             Check(onHand.DistanceTo(hand) <= 3f && _sprite.Tumbling, $"however far she swings, her hand stays on the pointer ({onHand} vs {hand}) and the sprite turns inside the window");
         }
         await Delay(3.0);
         Check(Math.Abs(_body.CarrySwing) < 0.01, $"the pointer rests and she hangs still again (lean {_body.CarrySwing:0.000})");
+        {
+            // the hanging rig: arms as parts of their own, the body dangling under them
+            var (lo, hi) = _sprite.DangleRange;
+            Check(_sprite.HangArmsShowing && hi > lo, $"hanging, her arms are separate parts and the body has room to dangle ({lo:0.00}..{hi:0.00})");
+            Check(_body.NudgeCount > 0, $"held still, she wriggles by herself ({_body.NudgeCount} pushes)");
+            _body.DangleNudges = false;
+            await Delay(2.5);
+            Check(Math.Abs(_body.Dangle) < 0.01f && Math.Abs(_body.LimpSwing) < 0.02f, $"left alone, the dangle dies away (dangle {_body.Dangle:0.000}, limp arm {_body.LimpSwing:0.000})");
+            _body.DebugNudge();
+            var most = 0f;
+            var onHand = true;
+            for (var i = 0; i < 20; i++)
+            {
+                await Delay(0.03);
+                most = Math.Max(most, Math.Abs(_body.Dangle));
+                onHand &= ((Vector2)_pointer - (Vector2)_win.Position).DistanceTo(_sprite.HangGrip) <= 3f;
+            }
+            Check(most > 0.03f && most <= Math.Max(-lo, hi) + 0.001f, $"a push makes the body dangle under her arms, inside its room (most {most:0.000})");
+            Check(onHand && Math.Abs(_body.CarrySwing) < 0.01, "while it dangles her hand stays on the pointer and the swing about the grip is not disturbed");
+            Check(Math.Abs(_sprite.HangBodyAngle - (-_body.CarrySwing + _sprite.HangDangle)) < 0.4f, $"the body picture is turned by the swing, its rest angle and the dangle ({_sprite.HangBodyAngle:0.00})");
+            await Delay(2.5);
+        }
         var back = _pointer;
         var low = 0f;
         for (var i = 1; i <= 10; i++)
@@ -225,10 +248,12 @@ public partial class AppQuietTest : Node
             if (i < 40) _body.DebugSpin(16f);            // kept going, like a pointer that circles
             await Delay(0.05);
             turnedOver |= Math.Abs(_body.CarrySwing) > 2.8f;
+            if (i == 30) Check(Math.Abs(_body.Dangle) < 0.12f, $"whipped round, she goes round as one piece (dangle {_body.Dangle:0.000})");
         }
         Check(turnedOver, "she can swing right over the top, a full turn (no limit on the lean)");
         Check(handled.Contains("spun") && _body.Dizziness > 0, $"spun in circles: she gets dizzy (events {string.Join(",", handled)}, dizziness {_body.Dizziness:0.0})");
         await Delay(8.0);
+        _body.DangleNudges = true;
         _body.Handled -= OnHandled;
         Check(_body.Dizziness < _body.DizzyAt * 0.5f && Math.Abs(_body.CarrySwing) < 0.3f, $"hung calmly, the dizziness drains again ({_body.Dizziness:0.0}, lean {_body.CarrySwing:0.00})");
         Button(false);
@@ -590,6 +615,43 @@ public partial class AppQuietTest : Node
         _desk.Close(w);
         await WaitUntil(() => !_body.GroundSunk && _body.State == BodyController.BodyState.Ground && _win.Position.Y == GroundY, 4);
         Check(_win.Position.Y == GroundY, "the full-screen window closed: back up on the taskbar");
+
+        // icons on the taskbar: she sits between them, not on them
+        var spans = TaskbarLayout.Busy(new[]
+        {
+            new UiElement("pane", 0, 0, 1000, 40), new UiElement("button", 0, 0, 48, 40), new UiElement("button", 48, 0, 48, 40),
+            new UiElement("pane", 900, 0, 60, 40),
+        });
+        Check(spans.Count == 2 && spans[0] == (0, 96) && spans[1] == (900, 960), $"taskbar parts: the buttons count, the frame round them does not ({string.Join(" ", spans)})");
+        var bar2 = _desk.Open(new DesktopRect(Screen.Position.X, Screen.End.Y, Screen.Size.X, bar));
+        _desk.Shell.Add(bar2.Value);
+        Check(_desk.TaskbarAt(Screen.Position.X + 5, Screen.End.Y + 5) == bar2 && _desk.TaskbarAt(Screen.Position.X + 5, Screen.End.Y - 5).IsNone, "the taskbar is found at a point on it");
+        _desk.Close(bar2);
+        _desk.Shell.Remove(bar2.Value);
+        await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _body.IdleOnGround, 4);
+        var icon = (From: _body.CentreX - 60, To: _body.CentreX + 60);
+        IReadOnlyList<(int From, int To)>? taken = new[] { icon };
+        _body.TaskbarBusy = (_, _) => taken;
+        var half = _body.TaskbarSeatWidth / 2;
+        var walks = _body.SeatWalks;
+        Check(_body.SitOnTaskbar("A") && _body.Sitting == null, "standing over an icon she does not sit down there");
+        await WaitUntil(() => _body.Sitting != null, 30);
+        Check(_body.SeatWalks > walks && _body.Sitting == "A" && (_body.CentreX + half <= icon.From || _body.CentreX - half >= icon.To),
+            $"she walked to a clear stretch of the taskbar and sat down there (x {_body.CentreX}, icon {icon.From}-{icon.To})");
+        taken = new[] { icon, (_body.CentreX - 10, _body.CentreX + 40) };
+        _body.TaskbarChanged();
+        await WaitUntil(() => _body.Sitting == null, 6);
+        Check(_body.Sitting == null, "a program's button appears under her seat: she gets up");
+        walks = _body.SeatWalks;
+        taken = new[] { (Screen.Position.X, Screen.End.X) };
+        Check(!_body.SitOnTaskbar() && _body.SeatWalks == walks, "a taskbar full of icons: she does not sit");
+        taken = null;
+        Check(!_body.SitOnTaskbar(), "what is on the taskbar is not known yet: she does not sit");
+        taken = Array.Empty<(int, int)>();
+        Check(_body.SitOnTaskbar("B") && _body.Sitting == "B", "an empty taskbar: she sits where she stands");
+        _body.StandUp();
+        await WaitUntil(() => _body.Sitting == null, 6);
+        _body.TaskbarBusy = null;
         _body.Monitors = () => _body.Screens();
         _body.TaskbarSitChance = 0.06;
     }
@@ -668,7 +730,7 @@ public partial class AppQuietTest : Node
         var found2 = LedgeLayouts.Parse("""
             { "apps": [ { "programs": ["chatapp"], "ledges": [
                 { "id": "message_box", "find": { "kind": "edit", "min_width": "25%", "max_bottom": 200 }, "raise": 4 },
-                { "id": "user_panel", "quiet": true, "find": { "kind": "group", "max_left": 48, "max_bottom": 48, "min_width": 200, "max_width": 600, "min_height": 40, "max_height": 100 } },
+                { "id": "user_panel", "quiet": true, "find": { "kind": "group", "max_left": 48, "max_bottom": 48, "min_width": 200, "max_width": 600, "min_height": 40, "max_height": 100 }, "span": { "right": 10, "width": 130 } },
                 { "id": "nothing", "find": { "kind": "slider" } } ] } ] }
             """);
         Ledges.Sources.Remove(layouts);            // (the fixed-line layout above is for the same pretend program)
@@ -690,7 +752,12 @@ public partial class AppQuietTest : Node
         var box = Ledges.LedgesOf(app).First(l => Ledges.KeyOf(l) == "message_box");
         Ledges.TryGetBounds(box, out var bb);
         Check(bb.X == 604 && bb.Width == 883 && bb.Y == 971, $"on the top edge of the message field, raised as the data says ({bb.X}, {bb.Width} wide, y {bb.Y})");
+        var panel = Ledges.LedgesOf(app).First(l => Ledges.KeyOf(l) == "user_panel");
+        Ledges.TryGetBounds(panel, out var pb);
+        Check(pb.Right == 108 + 416 - 10 && pb.Width == 130, $"a ledge may be only a stretch of its part, measured from one end ({pb.X}, {pb.Width} wide)");
+        Check(_body.PerchOn(panel, false) && Math.Abs(_body.CentreX - (pb.X + pb.Width / 2)) <= 1, $"on a ledge narrower than her window she stands in its middle (x {_body.CentreX}, ledge {pb.X}-{pb.Right})");
         _desk.Close(app);
+        await WaitUntil(() => _body.State == BodyController.BodyState.Ground, 4);
         Ledges.Sources.Remove(found2);
 
         Ledges.Sources.Remove(layouts);
@@ -3222,10 +3289,19 @@ public partial class AppQuietTest : Node
             && _body.WieldClass("w_key_gold") == "one" && _body.WieldClass("w_light_on") == "two" && _body.WieldClass("w_portal_gun") == null
             && weapons.Count(w => _body.WieldClass(w.Id) == null) == 2,
             "every weapon but the two guns has a class: the great ones are great, a key sword is for one hand, the sword of light for two");
+        Check(_body.WieldCarry("w_key_gold") == "relaxed" && _body.WieldCarry("w_slab_sword") == "shoulder_one" && _body.WieldStance("w_key_gold") == "forward_one" && _body.WieldStance("w_slab_sword") == "low_guard"
+            && _body.WieldCarry("w_long_katana") == "trail" && _body.WieldStance("w_long_katana") == "level" && _sprite.FrameCount("swingbody_side") == 7
+            && _body.WieldAttacks("w_long_katana").Contains("sweep") && !_body.WieldAttacks("w_long_katana").Contains("heavy")
+            && _body.WieldAttacks("w_key_gold").Contains("slash") && _body.WieldAttacks("w_slab_sword").SequenceEqual(new[] { "heavy", "jump_slash", "rising_cut", "jump_circle" })
+            && weapons.Where(w => _body.WieldClass(w.Id) != null).All(w => _body.WieldAttacks(w.Id).Count > 0),
+            $"each weapon has a carrying stance, a ready stance and its own attacks: a key sword in a relaxed arm then out ahead in a long guard, the very long sword trailing then level; seven body stills (katana: {_body.WieldCarry("w_long_katana")} / {_body.WieldStance("w_long_katana")}: {string.Join(", ", _body.WieldAttacks("w_long_katana"))})");
+        Check(finds.ById("w_light_off") == null && _body.WieldAsleep("w_light_on") == "w_light_off" && BodySprite.FindPicture("w_light_off") != null
+            && _body.WieldAsleep("w_key_gold") == null,
+            "the sleeping sword of light is no weapon of its own: it is the sword of light's sleeping picture");
         Check(brain.DebugWield().StartsWith("she has not made") && !_body.Wielding && brain.DebugWield("w_portal_gun").Contains("not something"),
             "with no weapon made she has nothing to practise with, and a gun is not swung");
         collection.Add("w_key_gold");
-        var wieldSaid = brain.DebugWield();
+        var wieldSaid = brain.DebugWield("", "slash");
         Check(_body.Wielding && !_body.CanAct && !_body.IdleOnGround, $"with a key sword of her own she takes it out ({wieldSaid})");
         await WaitUntil(() => _body.WieldHeld, 20);
         var blade = _body.WeaponLine!;
@@ -3236,6 +3312,8 @@ public partial class AppQuietTest : Node
         bool Shown() => !blade.Ready || blade.Corners().All(c => blade.Showing.Grow(1).HasPoint(c));
         var fits = true;
         var (shown, low, high, swung2) = (true, 9f, -9f, false);
+        var (carried, readied) = (!_body.WieldReady, false);
+        var (stepped, wieldHomeX) = (0f, _win.Position.X);
         for (var i = 0; i < 400 && _body.WieldHeld; i++)
         {
             await Delay(0.01);
@@ -3245,22 +3323,72 @@ public partial class AppQuietTest : Node
             low = Math.Min(low, blade.Angle);
             high = Math.Max(high, blade.Angle);
             swung2 |= blade.Chain.Swinging;
+            readied |= _body.WieldReady;
+            stepped = Math.Max(stepped, _body.WieldStep);
         }
+        Check(carried && readied && !_body.WieldReady, "she carries it first, stands ready for the attacks, and carries it again before it goes away");
         Check(_body.WieldStrikes >= 1 && high - low > 1.5f && fits && shown && swung2,
             $"she swings it: it strikes, turns through a wide arc, stays inside its window and inside what the window shows, and the chain swings ({_body.WieldStrikes} strikes, {Mathf.RadToDeg(low):0} to {Mathf.RadToDeg(high):0} degrees, inside {fits}, shown {shown})");
         await WaitUntil(() => !_body.Wielding, 30);
         Check(!_body.Wielding && !blade.Active && blade.Size == new Vector2I(8, 8) && !blade.Chain.Hanging && _sprite.Current == "idle" && _body.CanAct,
             $"then it goes back behind her, its window is small and held again, and she stands as usual ({_sprite.Current})");
+        Check(stepped > 6 && _win.Position.X == wieldHomeX, $"she steps forward into the cut and is back where she stood afterwards (stepped {stepped:0.0} art px)");
         bubble.Fade();
-        var greatWield = brain.DebugWield("great");
+        var lightSaid = brain.DebugWield("w_light_on");
+        await WaitUntil(() => _body.WieldHeld, 20);
+        var (asleepFirst, asleepPicture) = (!_body.WieldAwake, blade.Picture);
+        await WaitUntil(() => _body.WieldAwake || !_body.Wielding, 20);
+        Check(asleepFirst && asleepPicture == BodySprite.FindPicture("w_light_off") && _body.WieldAwake && blade.Picture == BodySprite.FindPicture("w_light_on"),
+            $"the sword of light comes out asleep and wakes in her hands ({lightSaid})");
+        _body.AbortWalk();
+        await Delay(0.2);
+        bubble.Fade();
+        var greatWield = brain.DebugWield("w_slab_sword", "heavy");
         fits = true;
         var slamLow = 0f;
         for (var i = 0; i < 600 && _body.Wielding && _body.WieldStrikes < 1; i++) { await Delay(0.01); if (blade.Active && blade.Ready) fits &= Inside(); }
         if (blade.Active) slamLow = blade.Corners().Max(c => c.Y);
+        var (dust, pressed) = (blade.Dust, _sprite.Squash.Y);
+        await Delay(0.05);
+        pressed = Math.Min(pressed, _sprite.Squash.Y);
+        Check(dust > 0 && pressed < 0.97f, $"where it lands dust flies up and she is pressed down for a moment ({dust} puffs, squash {pressed:0.00})");
         Check(_body.WieldStrikes == 1 && _body.WieldSwing == "heavy" && fits && slamLow > _win.Position.Y + BodySprite.FeetY - 6 && slamLow < _win.Position.Y + BodySprite.FeetY + 50,
             $"a great weapon gets one heavy swing that comes down on the ground, inside its window ({greatWield}; lowest corner of its picture {slamLow:0}, ground {_win.Position.Y + BodySprite.FeetY})");
         _body.AbortWalk();
         Check(!_body.Wielding && !blade.Active && !_body.WieldHeld, "interrupted, the weapon is gone at once");
+        await Delay(0.3);
+        // moves that leave the ground
+        bubble.Fade();
+        var (leapX, leapY) = (_win.Position.X, _win.Position.Y);
+        var leapSaid = brain.DebugWield("w_key_gold", "jump_circle");
+        var (highest, rolled, trailed, leapFits) = (0f, 0f, 0, true);
+        for (var i = 0; i < 900 && _body.Wielding; i++)
+        {
+            await Delay(0.01);
+            highest = Math.Max(highest, _body.WieldUp);
+            rolled = Math.Max(rolled, Math.Abs(_sprite.Roll));
+            trailed = Math.Max(trailed, blade.Trail);
+            if (blade.Active) leapFits &= Inside();
+        }
+        Check(highest > 30 && rolled > 2.5f && trailed > 0 && leapFits && !_sprite.Rolling && Math.Abs(_sprite.Roll) < 0.001f,
+            $"jump and circle cut: she leaves the ground, rolls right round with the blade out, it leaves a trail and stays in its window ({leapSaid}; up {highest:0}, rolled {rolled:0.0} rad, trail {trailed}, inside {leapFits})");
+        Check(!_body.Wielding && _win.Position.Y == leapY && Math.Abs(_win.Position.X - leapX) > 40 && _body.CanAct,
+            $"she lands on the ground further on and stays there (moved {_win.Position.X - leapX} px)");
+        await Delay(0.2);
+        bubble.Fade();
+        var greatLeap = brain.DebugWield("w_slab_sword", "jump_circle");
+        var (greatHigh, greatRolled, greatFits) = (0f, 0f, true);
+        for (var i = 0; i < 1500 && _body.Wielding; i++)
+        {
+            await Delay(0.01);
+            greatHigh = Math.Max(greatHigh, _body.WieldUp);
+            greatRolled = Math.Max(greatRolled, Math.Abs(_sprite.Roll));
+            if (blade.Active) greatFits &= Inside();
+        }
+        Check(greatHigh > highest + 15 && greatRolled > 2.5f && greatFits && !_body.Wielding,
+            $"a great weapon does it too, with a higher leap so the blade clears the ground, inside its window ({greatLeap}; up {greatHigh:0} against {highest:0})");
+        Check(_body.WieldAttacks("w_slab_sword").Contains("rising_cut") && weapons.Where(w => _body.WieldClass(w.Id) != null).All(w => _body.WieldAttacks(w.Id).Contains("jump_circle")),
+            "every weapon she can hold can do the moves that leave the ground");
         await Delay(0.3);
         _body.WieldSpeed = 1;
 

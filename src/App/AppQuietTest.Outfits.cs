@@ -157,11 +157,17 @@ public partial class AppQuietTest
         _tray.SettingsRequested -= Asked;
         Check(asked == 1 && _tray.Menu.GetItemText(_tray.Menu.GetItemIndex(AppTray.SettingsItem)) == "Settings...", "tray: 'Settings...' asks for the settings sheet");
         var sheet = new SettingsWindow(brain);
+        var looksUp = false;
+        sheet.LookupOn = () => looksUp;
+        sheet.SetLookup = on => looksUp = on;
         AddChild(sheet);
         sheet.Open(Screen);
         await Delay(0.4);
         Check(sheet.Showing && sheet.Wears.Count == wardrobe.All.Count + 2 && sheet.Mays.Count == wardrobe.All.Count && sheet.Wears[Outfits.Auto].Checked && sheet.Mays.Values.All(t => t.Checked),
             $"settings: the sheet opens with her own picking marked and every outfit ticked ({sheet.Wears.Count} marks, {sheet.Mays.Count} ticks)");
+        var tickedOff = sheet.LookupTick is { Checked: false };
+        sheet.LookupTick?.Press();
+        Check(tickedOff && looksUp && sheet.LookupTick!.Checked, "settings: 'she may look things up' is unticked at first, and ticking it switches looking-up on");
         sheet.Wears["frost"].Press();
         Check(_body.Outfit == "frost" && sheet.Wears["frost"].Checked && !sheet.Wears[Outfits.Auto].Checked && sheet.Wears.Values.Count(t => t.Checked) == 1, "settings: marking an outfit puts it on, and only it is marked");
         sheet.Mays["rain"].Press();

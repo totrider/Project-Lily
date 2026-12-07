@@ -19,7 +19,8 @@ public sealed class SwingRig
 
     /// <summary>Body frame, the end hand's place (frame px), the tool's angle (radians, clockwise) and the other hand's distance along the haft (px).</summary>
     /// <summary>Free = the other hand is not on the haft at all: it hangs at her side (<see cref="FreeHand"/> from the far shoulder).</summary>
-    public readonly record struct Pose(int Frame, Vector2 Grip, float Angle, float Slide, bool Free = false);
+    /// <summary>FreeAt = where it hangs instead of <see cref="FreeHand"/> (zero = there).</summary>
+    public readonly record struct Pose(int Frame, Vector2 Grip, float Angle, float Slide, bool Free = false, Vector2 FreeAt = default, bool Flip = false);
     /// <summary>A pose to reach, the seconds it takes from the pose before, how the move eases, and whether the tool strikes on arriving.</summary>
     public sealed record Key(Pose Pose, float Seconds, string Ease, bool Hit);
     /// <summary>A swing: the tool it is for, the pose she carries it in, and the keys of one swing (which may repeat).</summary>
@@ -116,6 +117,14 @@ public sealed class SwingRig
     /// <summary>Her near arm as placed by the last <see cref="Apply"/> (for the weapon window, which draws it once more over the grip).</summary>
     public Sprite2D NearUpper => _nearUpper;
     public Sprite2D NearFore => _nearFore;
+    /// <summary>Where her near hand really is after <see cref="Apply"/> (frame px): the pose's grip, or as near to it as her arm reaches.</summary>
+    public Vector2 Hand { get; private set; }
+    /// <summary>False = her near arm is not drawn here (the weapon window draws it, over the grip: one arm, one place).</summary>
+    public bool NearArmShown
+    {
+        get => _nearUpper.Visible;
+        set { _nearUpper.Visible = value; _nearFore.Visible = value; }
+    }
 
     /// <summary>Her hands hold nothing this rig draws (a weapon: it is drawn in its own window); the arms still follow the poses.</summary>
     public void HoldNothing()
@@ -139,7 +148,7 @@ public sealed class SwingRig
     {
         f = Mathf.Clamp(f, 0f, 1f);
         var e = ease == "in" ? f * f : ease == "out" ? 1f - (1f - f) * (1f - f) : f;
-        return new Pose(f >= 0.5f ? b.Frame : a.Frame, a.Grip.Lerp(b.Grip, e), Mathf.Lerp(a.Angle, b.Angle, e), Mathf.Lerp(a.Slide, b.Slide, e), f >= 0.5f ? b.Free : a.Free);
+        return new Pose(f >= 0.5f ? b.Frame : a.Frame, a.Grip.Lerp(b.Grip, e), Mathf.Lerp(a.Angle, b.Angle, e), Mathf.Lerp(a.Slide, b.Slide, e), f >= 0.5f ? b.Free : a.Free, f >= 0.5f ? b.FreeAt : a.FreeAt, f >= 0.5f ? b.Flip : a.Flip);
     }
 
     /// <summary>Places the tool and both arms for a pose.</summary>
@@ -148,15 +157,20 @@ public sealed class SwingRig
         Current = p;
         var near = _shoulders[Math.Clamp(p.Frame, 0, _shoulders.Length - 1)];
         var along = Vector2.Left.Rotated(p.Angle);                           // from the haft's end toward the head
-        Put(_tool, p.Grip, p.Angle);
-        var (ne, nu, nf) = TwoBone(near, p.Grip);
+        // what she holds sits on her hand, where the arm really ends: a pose that asks for more than her reach must not pull
+        // the grip out of her fist
+        var d0 = p.Grip - near;
+        var hand = d0.Length() > _upper + _fore - 0.3f ? near + d0.Normalized() * (_upper + _fore - 0.3f) : p.Grip;
+        Hand = hand;
+        Put(_tool, hand, p.Angle);
+        var (ne, nu, nf) = TwoBone(near, hand, p.Flip);
         Put(_nearUpper, near, nu);
         Put(_nearFore, ne, nf);
         var far = near + _farShoulder;
-        var (fe, fu, ff) = TwoBone(far, p.Free ? far + FreeHand : p.Grip + along * p.Slide);
+        var (fe, fu, ff) = TwoBone(far, p.Free ? far + (p.FreeAt == default ? FreeHand : p.FreeAt) : hand + along * p.Slide);
         Put(_farUpper, far, fu);
         Put(_farFore, fe, ff);
-        if (_held != null) StrikePoint = p.Grip + (_held.Strike - _held.Grip).Rotated(p.Angle);
+        if (_held != null) StrikePoint = hand + (_held.Strike - _held.Grip).Rotated(p.Angle);
     }
 
     static void Put(Sprite2D s, Vector2 at, float rotation)
@@ -166,14 +180,14 @@ public sealed class SwingRig
     }
 
     /// <summary>Two-bone inverse kinematics; the elbow always bends the same way (down and back when the hand is low, forward when it is raised).</summary>
-    (Vector2 Elbow, float Upper, float Fore) TwoBone(Vector2 shoulder, Vector2 target)
+    (Vector2 Elbow, float Upper, float Fore) TwoBone(Vector2 shoulder, Vector2 target, bool flip = false)
     {
         var d0 = target - shoulder;
         var d = Mathf.Clamp(d0.Length(), 3f, _upper + _fore - 0.3f);
         var dir = d0.Length() > 0.001f ? d0.Normalized() : Vector2.Left;
         var a = (d * d + _upper * _upper - _fore * _fore) / (2 * d);
         var h = Mathf.Sqrt(Mathf.Max(_upper * _upper - a * a, 0f));
-        var elbow = shoulder + dir * a + new Vector2(dir.Y, -dir.X) * h;
+        var elbow = shoulder + dir * a + new Vector2(dir.Y, -dir.X) * (flip ? -h : h);       // flip = the elbow bends the other way
         var wrist = shoulder + dir * d;
         return (elbow, Mathf.Atan2(-(elbow.X - shoulder.X), elbow.Y - shoulder.Y), Mathf.Atan2(-(wrist.X - elbow.X), wrist.Y - elbow.Y));
     }

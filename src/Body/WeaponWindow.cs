@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Lily.Body;
@@ -45,15 +47,70 @@ public partial class WeaponWindow : Window
         _content.AddChild(_chain);                // in the window's own pixels: it hangs down whichever way she faces
         var arms = new Node2D();
         _content.AddChild(arms);                  // over the weapon and what hangs from it
+        _dust.Pixel = pixel;
+        _dust.Moved = ApplyRegion;
+        _content.AddChild(_dust);
+        _trail.Moved = ApplyRegion;
+        _content.AddChild(_trail);
+        _content.MoveChild(_trail, 0);            // under the weapon
         _armFrame = new Node2D();
         arms.AddChild(_armFrame);
         _upper = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         _fore = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         _armFrame.AddChild(_upper);
         _armFrame.AddChild(_fore);
+        _fist = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+        _armFrame.AddChild(_fist);            // over the forearm's own hand: the fist turns with the grip, not with the forearm
     }
 
     readonly Node2D _armFrame;
+    readonly Sprite2D _fist;
+
+    /// <summary>Her fist's picture and its middle (once).</summary>
+    public void SetFist(Texture2D? picture, Vector2 pivot)
+    {
+        _fist.Texture = picture;
+        _fist.Offset = -pivot;
+    }
+    readonly DustPuffs _dust = new();
+    readonly SlashTrail _trail = new();
+
+    /// <summary>True while the weapon leaves a fading smear behind its point (a fast cut).</summary>
+    public bool TrailOn { get; set; }
+    /// <summary>How many pieces of the smear are showing (for the self-test).</summary>
+    public int Trail => _trail.Count;
+    Tween? _flash;
+
+    /// <summary>How many dust puffs are in the air (for the self-test).</summary>
+    public int Dust => _dust.Count;
+    /// <summary>The find id of the picture the weapon shows now is not known here: this counts the swaps (asleep / awake).</summary>
+    public int Swaps { get; private set; }
+    public Texture2D? Picture => _weapon.Texture;
+
+    /// <summary>The same weapon with another picture (a sword that wakes or falls asleep), with a flash of light.</summary>
+    public void Swap(Texture2D picture, Vector2 grip, bool flash = true)
+    {
+        if (!Active) return;
+        _weapon.Texture = picture;
+        _weapon.Offset = -grip;
+        _grip = grip;
+        Swaps++;
+        _flash?.Kill();
+        if (!flash) { _weapon.SelfModulate = Colors.White; return; }
+        _weapon.SelfModulate = new Color(3f, 3f, 3f);
+        _flash = CreateTween();
+        _flash.TweenProperty(_weapon, "self_modulate", Colors.White, 0.35);
+    }
+
+    /// <summary>Dust thrown up where a heavy weapon lands: at the lowest point of the weapon as it is now. strength 0..1.</summary>
+    public void Thump(float strength)
+    {
+        if (!Active || strength <= 0) return;
+        var o = (Vector2)Position;
+        var low = Corners().OrderByDescending(c => c.Y).FirstOrDefault() - o;
+        _dust.Burst(low, strength, _frame.Scale.X < 0 ? 1f : -1f);
+        ApplyRegion();
+    }
 
     /// <summary>Call once, after adding it to the tree: the window is shown (tiny, held) and stays shown for good.</summary>
     public void Open(Vector2I at)
@@ -134,18 +191,21 @@ public partial class WeaponWindow : Window
     /// pixels to the desktop (scale.X below zero = she faces right). <paramref name="alpha"/> and <paramref name="size"/> are
     /// for the weapon coming out from behind her back.
     /// </summary>
-    public void Set(Vector2 origin, Vector2 scale, SwingRig rig, float alpha = 1f, float size = 1f)
+    public void Set(Vector2 origin, Vector2 scale, SwingRig rig, float alpha = 1f, float size = 1f, float rotation = 0f)
     {
         if (!Active) return;
         _frame.Position = _armFrame.Position = origin - (Vector2)Position;
         _frame.Scale = _armFrame.Scale = scale;
-        var pose = rig.Current;
+        _frame.Rotation = _armFrame.Rotation = rotation;          // her whole figure is turned (a roll in the air)
+        var pose = rig.Current with { Grip = rig.Hand };                 // on her hand, where the arm really ends
         _weapon.Position = pose.Grip;
         _weapon.Rotation = pose.Angle;
         _weapon.Scale = Vector2.One * size;
         _weapon.Modulate = new Color(1, 1, 1, alpha);
-        Copy(_upper, rig.NearUpper, alpha);
-        Copy(_fore, rig.NearFore, alpha);
+        Copy(_upper, rig.NearUpper);
+        Copy(_fore, rig.NearFore);
+        _fist.Position = pose.Grip;
+        _fist.Rotation = pose.Angle;
         if (_hangs)
         {
             var anchor = _frame.Transform * (pose.Grip + (_hangAt - _grip).Rotated(pose.Angle) * size);
@@ -153,18 +213,24 @@ public partial class WeaponWindow : Window
             _chain.Visible = true;
             _chain.Follow(anchor, size, alpha);
         }
+        if (TrailOn && alpha > 0.99f)
+        {
+            var along = new Vector2(-_grip.X, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
+            _trail.Add(_frame.Transform * (pose.Grip + along), _frame.Transform * (pose.Grip + along * 0.45f));
+        }
+        else _trail.Break();
         _hasPose = true;
         _content.Visible = Ready;
         ApplyRegion();
     }
 
-    static void Copy(Sprite2D to, Sprite2D from, float alpha)
+    static void Copy(Sprite2D to, Sprite2D from)
     {
         to.Texture = from.Texture;
         to.Offset = from.Offset;
         to.Position = from.Position;
         to.Rotation = from.Rotation;
-        to.Modulate = new Color(1, 1, 1, alpha >= 0.99f ? 1f : 0f);       // her arm is already in her own window: doubled only to cover the grip
+        to.Modulate = Colors.White;                                       // her near arm is drawn here only while the weapon is out (BodyController hides her own)
     }
 
     /// <summary>Lets through a box around the weapon, what hangs from it and her arm, as they are now and were a frame ago.</summary>
@@ -180,6 +246,8 @@ public partial class WeaponWindow : Window
             var reach = _chain.Reach + 8;
             box = box.Expand(_chain.Anchor - Vector2.One * reach).Expand(_chain.Anchor + Vector2.One * reach);
         }
+        if (_dust.Alive) box = box.Merge(_dust.Box);
+        if (_trail.Alive) box = box.Merge(_trail.Box);
         box = box.Grow(Pad);
         var both = _before.Size.X > 0 ? box.Merge(_before) : box;
         _before = box;
@@ -198,9 +266,178 @@ public partial class WeaponWindow : Window
         _hasPose = false;
         _before = default;
         _chain.Clear();
+        _dust.Clear();
+        _trail.Clear();
+        TrailOn = false;
+        _flash?.Kill();
+        _weapon.SelfModulate = Colors.White;
         _content.Visible = false;
         if (!Visible) return;
         Hold();
         Size = IdleSize;
+    }
+}
+
+/// <summary>
+/// Puffs of dust where a heavy weapon lands (in the weapon's window, drawn in code as art pixels). They fly out low to both
+/// sides, more ahead of her than behind, slow down, rise a little and fade. A frame step runs only while a puff is alive.
+/// </summary>
+public partial class DustPuffs : Node2D
+{
+    struct Puff { public Vector2 At, V; public float Age, Life, Size; public Color Tone; }
+    static readonly Color[] Tones = { new("d9c7a3"), new("b8a27c"), new("8f7c5e"), new("efe4c8") };
+    readonly List<Puff> _puffs = new();
+
+    public int Pixel { get; set; } = 2;
+    public Action? Moved { get; set; }
+    public bool Alive => _puffs.Count > 0;
+    public int Count => _puffs.Count;
+    /// <summary>The box the puffs are in (the window's pixels).</summary>
+    public Rect2 Box { get; private set; }
+
+    public DustPuffs() => SetProcess(false);
+
+    public void Burst(Vector2 at, float strength, float ahead)
+    {
+        var n = Mathf.RoundToInt(6 + 12 * strength);
+        for (var i = 0; i < n; i++)
+        {
+            var side = GD.Randf() < 0.65f ? ahead : -ahead;
+            _puffs.Add(new Puff
+            {
+                At = at + new Vector2((float)GD.RandRange(-4.0, 4.0), (float)GD.RandRange(-3.0, 0.0)),
+                V = new Vector2(side * (float)GD.RandRange(40.0, 230.0) * (0.5f + strength), -(float)GD.RandRange(20.0, 150.0) * (0.4f + strength)),
+                Life = (float)GD.RandRange(0.3, 0.75), Size = GD.Randf() < 0.4f ? 2 : 1, Tone = Tones[GD.Randi() % Tones.Length],
+            });
+        }
+        Measure();
+        SetProcess(true);
+        QueueRedraw();
+    }
+
+    public void Clear()
+    {
+        _puffs.Clear();
+        Box = default;
+        SetProcess(false);
+        QueueRedraw();
+    }
+
+    void Measure()
+    {
+        if (_puffs.Count == 0) { Box = default; return; }
+        var box = new Rect2(_puffs[0].At, Vector2.Zero);
+        foreach (var p in _puffs) box = box.Expand(p.At);
+        Box = box.Grow(Pixel * 3 + 10);                                  // with room for a frame of movement
+    }
+
+    public override void _Process(double delta)
+    {
+        var dt = (float)delta;
+        for (var i = _puffs.Count - 1; i >= 0; i--)
+        {
+            var p = _puffs[i];
+            p.Age += dt;
+            if (p.Age >= p.Life) { _puffs.RemoveAt(i); continue; }
+            p.V = new Vector2(p.V.X * Mathf.Pow(0.02f, dt), p.V.Y * Mathf.Pow(0.05f, dt) + 60f * dt);
+            p.At += p.V * dt;
+            _puffs[i] = p;
+        }
+        Measure();
+        if (_puffs.Count == 0) SetProcess(false);
+        Moved?.Invoke();
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        foreach (var p in _puffs)
+        {
+            var s = p.Size * Pixel;
+            var at = (p.At / Pixel).Floor() * Pixel;
+            DrawRect(new Rect2(at, new Vector2(s, s)), new Color(p.Tone, Mathf.Clamp(1.4f * (1f - p.Age / p.Life), 0f, 1f)));
+        }
+    }
+}
+
+/// <summary>
+/// The smear a fast cut leaves: the strip the outer half of the blade has just swept, fading within a moment (in the weapon's
+/// window). A frame step runs only while a piece of it is alive.
+/// </summary>
+public partial class SlashTrail : Node2D
+{
+    const float Life = 0.14f;
+    struct Piece { public Vector2 Tip, Mid; public float Age; public bool Start; }
+    readonly List<Piece> _pieces = new();
+    bool _broken = true;
+
+    public Action? Moved { get; set; }
+    public bool Alive => _pieces.Count > 0;
+    public int Count => _pieces.Count;
+    public Rect2 Box { get; private set; }
+
+    public SlashTrail() => SetProcess(false);
+
+    /// <summary>The blade's point and its middle now (the window's pixels).</summary>
+    public void Add(Vector2 tip, Vector2 mid)
+    {
+        if (!_broken && _pieces.Count > 0 && _pieces[^1].Tip.DistanceTo(tip) < 1.5f) return;
+        _pieces.Add(new Piece { Tip = tip, Mid = mid, Start = _broken });
+        _broken = false;
+        Measure();
+        SetProcess(true);
+        QueueRedraw();
+    }
+
+    /// <summary>The next piece does not join the last (the cut is over).</summary>
+    public void Break() => _broken = true;
+
+    public void Clear()
+    {
+        _pieces.Clear();
+        _broken = true;
+        Box = default;
+        SetProcess(false);
+        QueueRedraw();
+    }
+
+    void Measure()
+    {
+        if (_pieces.Count == 0) { Box = default; return; }
+        var box = new Rect2(_pieces[0].Tip, Vector2.Zero);
+        foreach (var p in _pieces) box = box.Expand(p.Tip).Expand(p.Mid);
+        Box = box.Grow(6);
+    }
+
+    public override void _Process(double delta)
+    {
+        for (var i = _pieces.Count - 1; i >= 0; i--)
+        {
+            var p = _pieces[i];
+            p.Age += (float)delta;
+            _pieces[i] = p;
+        }
+        while (_pieces.Count > 0 && _pieces[0].Age >= Life)
+        {
+            _pieces.RemoveAt(0);
+            if (_pieces.Count > 0) { var p = _pieces[0]; p.Start = true; _pieces[0] = p; }
+        }
+        Measure();
+        if (_pieces.Count == 0) SetProcess(false);
+        Moved?.Invoke();
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        for (var i = 1; i < _pieces.Count; i++)
+        {
+            var (a, b) = (_pieces[i - 1], _pieces[i]);
+            if (b.Start) continue;
+            Color C(float age, float strength) => new(1f, 1f, 1f, Mathf.Clamp(1f - age / Life, 0f, 1f) * strength);
+            var uv = new[] { Vector2.Zero, Vector2.Zero, Vector2.Zero };
+            DrawPrimitive(new[] { a.Tip, b.Tip, b.Mid }, new[] { C(a.Age, 0.75f), C(b.Age, 0.75f), C(b.Age, 0.1f) }, uv);
+            DrawPrimitive(new[] { a.Tip, b.Mid, a.Mid }, new[] { C(a.Age, 0.75f), C(b.Age, 0.1f), C(a.Age, 0.1f) }, uv);
+        }
     }
 }

@@ -236,16 +236,24 @@ def one_hand_pose(t, sway=0.0):
     return {"L": up, "R": down}
 
 
-def grab_set(variant, eyes="open"):
+def grab_set(variant, eyes="open", rigged=True):
+    """rigged=False: the old frames (arms drawn in, the hang and swing baked in as a row shear); only used to keep the frame
+    box as it was and for comparison on the review strip.
+    rigged=True (what the game gets): upright frames for the hanging rig (hang_parts, HANG_RIG): no shear, and from the moment her hands
+    hold on the arms are left out (the game draws them as separate parts and turns the body under them). The foot shuffle,
+    the breath, the tail and the lids stay drawn."""
     pivot = int(round((GRIP1 if variant == 1 else GRIP2)[1] + lb.BODY_SHIFT))
     pose = overhead_pose if variant == 1 else one_hand_pose
     base_lean = 0.0 if variant == 1 else -0.36     # grab2 hangs at a clear angle, away from the reaching hand
     swing = 0.06 if variant == 1 else 0.07
+    if rigged:
+        base_lean = swing = 0.0
+    hide = ("L", "R") if rigged else ()
     start = []
     steps = [(0.3, 1, 0, 0, 0, "open", 0.0), (0.65, 1, 0, 1, 1, "open", 0.0), (1.0, -1, -2, 3, 3, "open", 0.6), (1.0, 0, 0, 3, 2, "half", 1.0)]
     for t, hd, gdy, ll, lr, st, lean_t in steps:
-        start.append(frame(head_dy=hd, gdy=gdy, state=st, arm_pose=pose(t), lift_l=ll, lift_r=lr, tail_pts=tail(2.0, -2.0),
-                           lean=base_lean * lean_t, pivot=pivot))
+        start.append(frame(head_dy=hd, gdy=0 if rigged and t >= 1.0 else gdy, state=st, arm_pose=pose(t), lift_l=ll, lift_r=lr, tail_pts=tail(2.0, -2.0),
+                           lean=base_lean * lean_t, pivot=pivot, hide_arms=hide if t >= 1.0 else ()))
     loop = []
     n = 12
     for f in range(n):
@@ -260,9 +268,36 @@ def grab_set(variant, eyes="open"):
             feet_dx=-2.5 if variant == 1 else -1.0,
             lift_l=int(round(2.5 + 1.5 * s)) if variant == 1 else int(round(3.0 + 0.6 * s)),
             lift_r=int(round(2.5 - 1.5 * s)) if variant == 1 else int(round(3.0 - 0.6 * s)),
-            lean=base_lean + swing * s, pivot=pivot,
+            lean=base_lean + swing * s, pivot=pivot, hide_arms=hide,
         ))
     return start, loop
+
+
+# The hanging rig: the arms as parts of their own, drawn the way they hang at rest (so at rest nothing of them is turned),
+# and where everything turns. All points in design coords (like GRIP1 / GRIP2).
+#   grab1: both hands on the grip; the body turns about the middle of the shoulders, each arm turns about the grip so that
+#          its root stays in its shoulder.
+#   grab2: the gripping arm hangs straight down from the grip; the body turns about that arm's shoulder (`rest` = the angle
+#          it hangs at, radians, feet toward under the hand); the other arm hangs limp from its shoulder, a pendulum of its own.
+ARM_ROOT = (26.0, 47.0)                              # where an arm's curve starts (lily_base2.arm_parts), left side
+ARM_REACH = 27.0                                     # grab2: from the grip down to the shoulder along the straight arm
+GRIP_ARM = dict(c1=(26.0, 39.0), c2=(26.0, 31.0), wrist=(26.0, 23.0), curl=0.0)
+LIMP_ARM = dict(c1=(24.6, 55.0), c2=(23.4, 64.0), wrist=(25.4, 72.5), curl=0.9, hs=0.88)     # loose: a little bent at the elbow, in FRONT of the body
+HANG_RIG = {
+    1: dict(grip=GRIP1, pivot=(lb.CX, ARM_ROOT[1]), rest=0.0, limit=(-0.30, 0.30),
+            shoulders=[ARM_ROOT, (2 * lb.CX - ARM_ROOT[0], ARM_ROOT[1])]),
+    2: dict(grip=(ARM_ROOT[0] - 0.2, ARM_ROOT[1] - ARM_REACH), pivot=ARM_ROOT, rest=0.31, limit=(-0.22, 0.30),
+            limp=(2 * lb.CX - ARM_ROOT[0], ARM_ROOT[1]), limp_follow=0.35),      # the limp arm goes this much of the way with the body's angle
+}
+
+
+def hang_parts():
+    """The arm parts of the hanging rig: name -> full padded frame (same pixel coords as frame())."""
+    def padded(cv):
+        return Image.fromarray(np.pad(cv.px, ((0, 0), (PAD, PAD), (0, 0))), "RGBA")
+    over = overhead_pose(1.0)
+    return {"g1_l": padded(lb.draw_arm(over["L"], "L")), "g1_r": padded(lb.draw_arm(over["R"], "R")),
+            "g2_grip": padded(lb.draw_arm(GRIP_ARM, "L")), "g2_limp": padded(lb.draw_arm(LIMP_ARM, "R", front=True))}
 
 
 # Showing off what she found: standing, both arms raised over her head (they pass behind it), the thing floating just above
@@ -327,7 +362,7 @@ if __name__ == "__main__":
     # The bow: one still body without arms (the game turns separate arm and bow parts at run time, see lily_bow.py / BowRig.cs)
     sets["shootbody_side"] = [Image.fromarray(np.pad(lbow.body_frame(False), ((0, 0), (PAD, PAD), (0, 0))), "RGBA")]
     sets["shootbodyp_side"] = [Image.fromarray(np.pad(lbow.body_frame(True), ((0, 0), (PAD, PAD), (0, 0))), "RGBA")]
-    # Swinging a tool (the pickaxe): three still bodies without arms, upright to crouched (see lily_swing.py / SwingRig.cs)
+    # Swinging a tool (the pickaxe): still bodies without arms: upright to crouched, and four with the feet apart for weapons (see lily_swing.py / SwingRig.cs)
     for name, pouch in (("swingbody_side", False), ("swingbodyp_side", True)):
         sets[name] = [Image.fromarray(np.pad(lswing.body_frame(i, pouch), ((0, 0), (PAD, PAD), (0, 0))), "RGBA") for i in range(len(lswing.CROUCH))]
     ground_low = max(lowest(sets[n]) for n in ("walk_side", "walkp_side", "turn_l", "turn_r"))
@@ -374,8 +409,7 @@ if __name__ == "__main__":
     gshift = {}
     for v in (1, 2):
         names = [f"grab{v}_start", f"grab{v}"]
-        gb = [im.getchannel("A").getbbox() for n in names for im in sets[n]]
-        gshift[v] = int(round(centre - (min(b[0] for b in gb) + max(b[2] for b in gb)) / 2))
+        gshift[v] = int(round(centre - (lb.CX + 0.5 + PAD)))      # the upright body in the middle: the game turns it about the frame's middle
         if outfit:
             gshift[v] = like["grab_shift"][v - 1]
         for n in names:
@@ -384,8 +418,10 @@ if __name__ == "__main__":
             overlays[f"eye-grab{v}-{st}"] = [hmove(im, gshift[v]) for im in overlays[f"eye-grab{v}-{st}"]]
     print("hanging poses centred, shifted by", gshift)
     boxes = [im.getchannel("A").getbbox() for ims in sets.values() for im in ims]
-    y0 = min(b[1] for b in boxes) - 1
-    y1 = max(b[3] for b in boxes)           # nothing below the bottom row: the feet stay on the baseline
+    # (the hanging frames have no arms any more: the old ones with the arms drawn in keep the box as tall as it was)
+    tall = boxes + [im.getchannel("A").getbbox() for v in (1, 2) for part in grab_set(v, rigged=False) for im in part]
+    y0 = min(b[1] for b in tall) - 1
+    y1 = max(b[3] for b in tall)           # nothing below the bottom row: the feet stay on the baseline
     if outfit:
         x0, y0, x1, y1 = like["crop_box"]
         for n, ims in sets.items():
@@ -402,6 +438,11 @@ if __name__ == "__main__":
     for name, ims in overlays.items():
         for i, im in enumerate(ims):
             im.crop((x0, y0, x1, y1)).save(os.path.join(out_dir, f"{name}_{i:02d}.png"))
+    # The hanging rig's arms: each cut to its own box (an outfit's are cut to the same boxes as her own).
+    hang_boxes = {}
+    for name, im in hang_parts().items():
+        hang_boxes[name] = tuple(like["hang_rig"]["boxes"][name]) if outfit else im.getchannel("A").getbbox()
+        im.crop(hang_boxes[name]).save(os.path.join(out_dir, f"hangpart_{name}_00.png"))
     # Facial expressions: small overlay strips for the front-facing animations (see lily_faces.export_overlays).
     import lily_faces as lf
     face_builders = {"idle": idle, "present": lambda: present_set()[1], "fall": fall, "fall_plain": lambda: fall(True), "grab1": lambda: grab_set(1)[1], "grab2": lambda: grab_set(2)[1],
@@ -442,11 +483,46 @@ if __name__ == "__main__":
             cfg[name]["hands"] = [[round(x + PAD - x0, 1), round(y - y0, 1)] for x, y in hs]
         for t in ("turn_l", "turn_r"):
             cfg[t] = {"fps": 40, "loop": False, "durations": TURN_DURATIONS}
-        for v, grip in ((1, GRIP1), (2, GRIP2)):
-            anchor = [round(grip[0] + PAD + gshift[v] - x0, 1), round(grip[1] + lb.BODY_SHIFT - y0, 1)]
+        # The hanging rig (HangRig.cs). Points are frame pixels unless they are a part's own ("pivot": where the part turns).
+        #   grip, pivot : the pointer's place and where the body turns under the arms, with the body at rest and unturned
+        #   rest        : the angle the body hangs at under the arm (radians, clockwise); rest_in: how much of it in each start frame
+        #   start_from  : the first frame of <name>_start that has no arms drawn in (the rig takes over there)
+        #   arms        : "grip" = straight down from the pointer; "aim" = turns about the grip so its root stays in its shoulder;
+        #                 "limp" = hangs from its shoulder, a pendulum of its own, going `follow` of the way with the body's angle
+        #   reach       : how far any arm can get from the body's pivot (art px), for the window's region
+        def turned(v, a):
+            return (math.cos(a) * v[0] - math.sin(a) * v[1], math.sin(a) * v[0] + math.cos(a) * v[1])
+
+        def far(name, pivot):       # the part's pixel furthest from its pivot (design coords)
+            a = np.array(hang_parts()[name])[..., 3] > 0
+            ys, xs = np.nonzero(a)
+            return float(np.hypot(xs + 0.5 - (pivot[0] + PAD), ys + 0.5 - (pivot[1] + lb.BODY_SHIFT)).max())
+
+        hang = {"boxes": {k: list(b) for k, b in hang_boxes.items()}}
+        for v in (1, 2):
+            rig = HANG_RIG[v]
+            fpx = lambda pt: [round(pt[0] + PAD + gshift[v] - x0, 2), round(pt[1] + lb.BODY_SHIFT - y0, 2)]
+            ppx = lambda pt, name: [round(pt[0] + PAD - hang_boxes[name][0], 2), round(pt[1] + lb.BODY_SHIFT - hang_boxes[name][1], 2)]
+            if v == 1:
+                arms_ = [{"part": f"hangpart_{n}", "mode": "aim", "pivot": ppx(rig["grip"], n), "shoulder": fpx(sh), "front": False}
+                         for n, sh in zip(("g1_l", "g1_r"), rig["shoulders"])]
+                reach = max(far(n, rig["pivot"]) for n in ("g1_l", "g1_r")) + 3.0      # (the hands stay on the grip; a little more for the dangle)
+            else:
+                arms_ = [{"part": "hangpart_g2_grip", "mode": "grip", "pivot": ppx(rig["grip"], "g2_grip"), "front": False},
+                         {"part": "hangpart_g2_limp", "mode": "limp", "pivot": ppx(rig["limp"], "g2_limp"), "shoulder": fpx(rig["limp"]),
+                          "follow": rig["limp_follow"], "front": True}]
+                reach = max(far("g2_grip", rig["pivot"]),
+                            math.hypot(rig["limp"][0] - rig["pivot"][0], rig["limp"][1] - rig["pivot"][1]) + far("g2_limp", rig["limp"]))
+            hang[f"grab{v}"] = {"grip": fpx(rig["grip"]), "pivot": fpx(rig["pivot"]), "rest": rig["rest"], "limit": list(rig["limit"]),
+                                "start_from": 2, "rest_in": [0.0, 0.0, 0.6, 1.0], "reach": round(reach + 2.0, 1), "arms": arms_}
+            # "anchor": where the gripping hand is when the body is upright (what the game uses before she hangs and turns)
+            up = turned((rig["grip"][0] - rig["pivot"][0], rig["grip"][1] - rig["pivot"][1]), -rig["rest"])
+            anchor = fpx((rig["pivot"][0] + up[0], rig["pivot"][1] + up[1]))
+            anchor = [round(anchor[0], 1), round(anchor[1], 1)]
             cfg[f"grab{v}_start"] = {"fps": 12, "loop": False, "anchor": anchor}
             cfg[f"grab{v}"] = {"fps": 8, "loop": True, "anchor": anchor}
-            print(f"grab{v} anchor", anchor)
+            print(f"grab{v} anchor", anchor, "reach", hang[f"grab{v}"]["reach"])
+        cfg["hang_rig"] = hang
         # how she blinks in each state: lids at rest, seconds between blinks, chance of a double blink, of a slow blink,
         # and (while hanging with lowered lids) of opening her eyes wide for a moment
         cfg["idle"]["eyes"] = {"rest": "open", "min": 1.4, "max": 3.4, "double": 0.2, "slow": 0.15}
@@ -489,6 +565,7 @@ if __name__ == "__main__":
         cfg["swing_rig"] = lswing.rig(ground_low, (PAD - x0, -y0))
         import lily_wield                                   # the weapons she forges: how each is held and swung (WieldRig.cs)
         cfg["wield_rig"] = lily_wield.rig(ground_low)
+        lily_wield.write_parts(out_dir)
         for name in ("swingbody_side", "swingbodyp_side"):
             cfg[name] = {"fps": 1, "loop": False}        # the game shows the frame each swing pose asks for
         cfg["feet_row"] = ground_low - y0         # the row of the cropped frame that touches the ground / a window's top edge

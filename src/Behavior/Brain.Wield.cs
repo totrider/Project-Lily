@@ -9,8 +9,7 @@ namespace Lily.Behavior;
 /// <summary>
 /// Practice: now and then, on the ground, she takes one of the weapons she has forged from behind her back, holds it, swings
 /// it a few times and puts it away (the moves: BodyController.Wield; chance, cooldown and her lines: finds.json 'wield').
-/// Which swings depends on how the weapon is held: one hand = a slash or two, two hands = an overhead chop, great = one heavy
-/// swing into the ground. Nothing is hit yet. Needs no contract.
+/// Each weapon has its own stance and list of attacks (animations.json 'wield_rig'); she does a few of them. Nothing is hit yet. Needs no contract.
 /// </summary>
 public partial class Brain
 {
@@ -27,33 +26,29 @@ public partial class Brain
 
     void ExitWield() => _body.WieldOnWander = null;
 
-    /// <summary>The swings she does with a weapon of this class, in order.</summary>
-    List<string> SwingsFor(string cls)
+    /// <summary>
+    /// The attacks she does with a weapon, in order: from the weapon's own list. A heavy weapon gets one or two (each takes
+    /// long), a light one two or three; never the same attack twice running when it has another.
+    /// </summary>
+    List<string> SwingsFor(string weapon)
     {
-        var has = _body.WieldSwings(cls).ToList();
+        var has = _body.WieldAttacks(weapon);
         var plan = new List<string>();
-        void Add(string name) { if (has.Contains(name)) plan.Add(name); }
-        switch (cls)
+        if (has.Count == 0) return plan;
+        var great = _body.WieldClass(weapon) == "great";
+        var count = great ? (has.Count > 1 && _rng.Randf() < 0.5f ? 2 : 1) : 1 + (_rng.Randf() < 0.7f ? 1 : 0) + (_rng.Randf() < 0.3f ? 1 : 0);
+        plan.Add(has[0]);                                                 // its signature move first
+        while (plan.Count < count)
         {
-            case "one":
-                Add("slash");
-                if (_rng.Randf() < 0.6f) Add("backslash");
-                if (_rng.Randf() < 0.35f) Add("slash");
-                break;
-            case "two":
-                Add("chop");
-                if (_rng.Randf() < 0.4f) Add("chop");
-                break;
-            default:
-                Add("heavy");
-                break;
+            var pool = has.Where(a => a != plan[^1]).ToList();
+            if (pool.Count == 0) { if (great) break; pool = has.ToList(); }
+            plan.Add(pool[_rng.RandiRange(0, pool.Count - 1)]);
         }
-        if (plan.Count == 0 && has.Count > 0) plan.Add(has[0]);
         return plan;
     }
 
     /// <summary>Picks one of the weapons she has made (or takes <paramref name="forced"/>) and hands the go to <paramref name="start"/>.</summary>
-    bool BeginWield(Finds.Find? forced, Func<BodyController.WieldPlan, bool> start)
+    bool BeginWield(Finds.Find? forced, Func<BodyController.WieldPlan, bool> start, string move = "")
     {
         if (_body.Asleep || _busy) return false;
         if (forced == null && _bubble.Showing) return false;
@@ -69,7 +64,9 @@ public partial class Brain
         var line = Finds.WieldLine(weapon, cls, _rng.Randf);
         var after = Finds.WieldAfterLine(weapon, cls, _rng.Randf);
         var seconds = 1.0 + line.Length * 0.045;
-        return start(new BodyController.WieldPlan(weapon.Id, picture, SwingsFor(cls), seconds,
+        var asleep = _body.WieldAsleep(weapon.Id) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
+        var swings = move.Length > 0 && _body.WieldAttacks(weapon.Id).Contains(move) ? new List<string> { move } : SwingsFor(weapon.Id);
+        return start(new BodyController.WieldPlan(weapon.Id, picture, swings, seconds, Asleep: asleep,
             Shown: () =>
             {
                 LastWield = weapon;
@@ -88,13 +85,14 @@ public partial class Brain
     /// Debug: she takes a weapon out and swings it now. <paramref name="what"/>: a weapon's id (lent if she has not made it),
     /// "small" / "great" for a random weapon of that size, or "" for one of her own.
     /// </summary>
-    public string DebugWield(string what = "")
+    public string DebugWield(string what = "", string move = "")
     {
         Finds.Find? forced = null;
         if (what is "small" or "great")
         {
-            var pool = Finds.All.Where(f => f.Made && f.Great == (what == "great") && _body.WieldClass(f.Id) != null).ToList();
-            if (pool.Count == 0) return $"there is no {what} weapon she can hold";
+            var pool = Finds.All.Where(f => f.Made && f.Great == (what == "great") && _body.WieldClass(f.Id) != null
+                && (move.Length == 0 || _body.WieldAttacks(f.Id).Contains(move))).ToList();
+            if (pool.Count == 0) return move.Length > 0 ? $"no {what} weapon can do that move ({move})" : $"there is no {what} weapon she can hold";
             forced = pool[_rng.RandiRange(0, pool.Count - 1)];
         }
         else if (what.Length > 0)
@@ -110,9 +108,9 @@ public partial class Brain
         BeginWield(forced, plan =>
         {
             picked ??= Finds.ById(plan.Weapon);
-            said = $"{_body.DebugWield(plan)}: {Finds.ById(plan.Weapon)?.Name} ({_body.WieldClass(plan.Weapon)}; {string.Join(", ", plan.Swings)})";
+            said = $"{_body.DebugWield(plan)}: {Finds.ById(plan.Weapon)?.Name} ({_body.WieldClass(plan.Weapon)}, carried {_body.WieldCarry(plan.Weapon)}, ready {_body.WieldStance(plan.Weapon)}; {string.Join(", ", plan.Swings)})";
             return true;
-        });
+        }, move);
         return said;
     }
 }

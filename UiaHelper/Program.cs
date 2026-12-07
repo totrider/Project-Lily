@@ -11,7 +11,7 @@ using System.Windows.Automation;
 //                                           END <window handle>
 //
 // Only the kind of an element (button, edit, group, ...) and its rectangle are read: never a name, a value or any text.
-// Lists, tables and text fields are not looked into at all. The helper ends when its input closes (the game went away).
+// Lists, tables and text fields are not looked into at all. For the taskbar itself small parts are told too (its buttons). The helper ends when its input closes (the game went away).
 
 internal static class Program
 {
@@ -28,6 +28,18 @@ internal static class Program
 
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hwnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr hwnd, StringBuilder text, int max);
+
+    // The taskbar's parts are small (a button per program, the tray's icons): there, everything down to this size is told.
+    const int TaskbarMinSize = 6;
+    static int _minWidth = MinWidth, _minHeight = MinHeight;
+
+    static bool IsTaskbar(IntPtr hwnd)
+    {
+        var cls = new StringBuilder(64);
+        GetClassNameW(hwnd, cls, cls.Capacity);
+        return cls.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd";
+    }
 
     [STAThread]
     static void Main()
@@ -44,6 +56,9 @@ internal static class Program
                 var hwnd = new IntPtr(handle);
                 if (IsWindow(hwnd))
                 {
+                    var taskbar = IsTaskbar(hwnd);
+                    _minWidth = taskbar ? TaskbarMinSize : MinWidth;
+                    _minHeight = taskbar ? TaskbarMinSize : MinHeight;
                     var count = 0;
                     Walk(AutomationElement.FromHandle(hwnd), 0, output, ref count);
                 }
@@ -70,7 +85,7 @@ internal static class Program
                 var current = child.Current;
                 var type = current.ControlType;
                 var r = current.BoundingRectangle;
-                if (!r.IsEmpty && r.Width >= MinWidth && r.Height >= MinHeight && !current.IsOffscreen)
+                if (!r.IsEmpty && r.Width >= _minWidth && r.Height >= _minHeight && !current.IsOffscreen)
                 {
                     var kind = type.ProgrammaticName.Replace("ControlType.", "").ToLowerInvariant();
                     output.Write(string.Create(CultureInfo.InvariantCulture, $"E {kind} {(int)r.Left} {(int)r.Top} {(int)r.Width} {(int)r.Height}\n"));

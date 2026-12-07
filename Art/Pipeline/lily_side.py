@@ -709,7 +709,9 @@ def draw_side(walk=None, blink=False, pose=None):
         """(toe x, toe y, foot angle). Stance 55% of the cycle: the foot lands flat in front, rolls back under the body and
         the heel lifts before toe-off. Swing 45%: lift, carry forward with easing, land."""
         if standing:
-            return (CX - 3.0 if ph == 0.0 else CX + 5.0), GROUND - 1.0, 52.0
+            # pose "feet" = ((near toe dx, near foot angle), (far toe dx, far foot angle)): a wider or staggered stance
+            dx, ang = (pose or {}).get("feet", ((0.0, 52.0), (0.0, 52.0)))[0 if ph == 0.0 else 1]
+            return (CX - 3.0 if ph == 0.0 else CX + 5.0) + dx, GROUND - 1.0, ang
         if ph < STANCE:
             u = ph / STANCE
             heel = max(0.0, (u - 0.6) / 0.4) ** 2                       # the heel (hock) lifts over the last 40% of the stance

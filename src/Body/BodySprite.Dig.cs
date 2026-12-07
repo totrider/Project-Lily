@@ -51,6 +51,11 @@ public partial class BodySprite
     }
 
     /// <summary>The picture of a find (assets: find_&lt;id&gt;_00.png), or null.</summary>
+    /// <summary>A loose part picture from her sprite folder by file name (null = not there).</summary>
+    public static Texture2D? Part(string file) => ResourceLoader.Exists($"{SpriteDir}/{file}") ? GD.Load<Texture2D>($"{SpriteDir}/{file}") : null;
+    /// <summary>How many frames an animation has (0 = no such animation).</summary>
+    public int FrameCount(string animation) => _sprite.SpriteFrames.HasAnimation(animation) ? _sprite.SpriteFrames.GetFrameCount(animation) : 0;
+
     public static Texture2D? FindPicture(string id)
     {
         var file = $"{SpriteDir}/find_{id}_00.png";

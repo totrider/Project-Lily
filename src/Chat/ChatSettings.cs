@@ -24,6 +24,11 @@ public sealed class ChatConfig
     /// <summary>What an empty note says (one is picked each time), and what she says in her speech bubble when the note is opened.</summary>
     public string[] Greetings = System.Array.Empty<string>(), OpenSay = System.Array.Empty<string>();
 
+    /// <summary>Looking things up: what the model is told when it chooses the search words, the words before the passages it is given, the encyclopedia's address,
+    /// how many articles are read and about how many characters of them she gets; and the note's words while she looks and under an answer ({source}).</summary>
+    public string LookupChooser = "", LookupIntro = "Looked up just now for this question:", LookupApi = "https://en.wikipedia.org/w/api.php", LookingUp = "(looking it up...)", LookedUp = "looked up: {source}";
+    public int LookupArticles = 1, LookupBudget = 1600;
+
     /// <summary>One of the greetings, or the single old one.</summary>
     public string PickGreeting() => Greetings.Length > 0 ? Greetings[(int)(GD.Randi() % (uint)Greetings.Length)] : Greeting;
 
@@ -45,6 +50,8 @@ public sealed class ChatConfig
             string[] List(string key) => w.ContainsKey(key) ? System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(w[key].AsGodotArray(), x => x.AsString())) : System.Array.Empty<string>();
             c.Greetings = List("greetings");
             c.OpenSay = List("open_say");
+            c.LookingUp = Text("looking_up", c.LookingUp);
+            c.LookedUp = Text("looked_up", c.LookedUp);
         }
         if (d.ContainsKey("reply"))
         {
@@ -53,6 +60,15 @@ public sealed class ChatConfig
             if (r.ContainsKey("temperature")) c.Temperature = r["temperature"].AsDouble();
             if (r.ContainsKey("history_turns")) c.HistoryTurns = r["history_turns"].AsInt32();
             if (r.ContainsKey("timeout_seconds")) c.ReplyTimeoutSeconds = r["timeout_seconds"].AsDouble();
+        }
+        if (d.ContainsKey("lookup"))
+        {
+            var l = d["lookup"].AsGodotDictionary();
+            if (l.ContainsKey("chooser")) c.LookupChooser = string.Join("\n", l["chooser"].AsGodotArray().Select(x => x.AsString()));
+            if (l.ContainsKey("intro")) c.LookupIntro = l["intro"].AsString();
+            if (l.ContainsKey("api")) c.LookupApi = l["api"].AsString();
+            if (l.ContainsKey("articles")) c.LookupArticles = l["articles"].AsInt32();
+            if (l.ContainsKey("budget")) c.LookupBudget = l["budget"].AsInt32();
         }
         if (d.ContainsKey("helper"))
         {
@@ -84,6 +100,8 @@ public sealed class ChatSettings
     public string Use = Graphics;
     /// <summary>0 or less = the default from chat.json.</summary>
     public double IdleMinutes;
+    /// <summary>She may look things up in an online encyclopedia before answering (the search words are sent there). Off until the user ticks it.</summary>
+    public bool Lookup;
 
     public static ChatSettings Load(string file = DefaultFile)
     {
@@ -95,6 +113,7 @@ public sealed class ChatSettings
             Model = (string)cfg.GetValue("chat", "model", ""),
             Use = (string)cfg.GetValue("chat", "use", Graphics),
             IdleMinutes = (double)cfg.GetValue("chat", "idle_minutes", 0.0),
+            Lookup = (bool)cfg.GetValue("chat", "lookup", false),
         };
         if (s.Folder.Length == 0) s.Folder = ProjectSettings.GlobalizePath("user://chat");
         if (s.Use != Processor) s.Use = Graphics;
@@ -109,6 +128,7 @@ public sealed class ChatSettings
         cfg.SetValue("chat", "model", Model);
         cfg.SetValue("chat", "use", Use);
         cfg.SetValue("chat", "idle_minutes", IdleMinutes);
+        cfg.SetValue("chat", "lookup", Lookup);
         cfg.Save(file);
     }
 }

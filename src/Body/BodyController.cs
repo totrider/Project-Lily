@@ -36,7 +36,8 @@ public partial class BodyController : Node
     Tween? _tween;
     bool _walking;
     Timer _wander = null!;
-    Vector2I _grab;
+    Vector2I _grab;              // where she was taken hold of (window px, before the leap to the pointer)
+    float _grabT;                // 0..1: how far her gripping hand has come to the pointer
     int _grabStyle = 1;
 
     /// <summary>Where her gripping hand is in the window for the current way of hanging on.</summary>
@@ -114,7 +115,7 @@ public partial class BodyController : Node
         _wander.Stop();
         Perch = id;
         _perchRect = rect;
-        _offsetX = Math.Clamp(_win.Position.X - rect.X, 0, Math.Max(0, rect.Width - _win.Size.X));
+        _offsetX = PerchOffset(_win.Position.X - rect.X, rect);
 
         if (!animate) { ApplyPerchPosition(); EnterPerched(); landed?.Invoke(); return true; }
 
@@ -133,6 +134,13 @@ public partial class BodyController : Node
         _tween.Finished += () => { ApplyPerchPosition(); EnterPerched(); LandSquash(0.8f); landed?.Invoke(); };
         return true;
     }
+
+    /// <summary>
+    /// Her window's x on an edge, measured from the edge's left end: kept on the edge; on an edge narrower than her window
+    /// (a short ledge) she stands in its middle, her window reaching past both ends.
+    /// </summary>
+    int PerchOffset(int wanted, DesktopRect rect) =>
+        rect.Width >= _win.Size.X ? Math.Clamp(wanted, 0, rect.Width - _win.Size.X) : (rect.Width - _win.Size.X) / 2;
 
     Vector2I PerchPosition() => new(_hideSlideX ?? _perchRect.X + _offsetX, _perchRect.Y - BodySprite.FeetY + _hideDy - _hideLift);
 
@@ -374,7 +382,7 @@ public partial class BodyController : Node
         if (id != Perch) { CheckPerchCovered(id); return; }
         if (!_sensor.IsStandable(id, PerchMinTopY) || !_sensor.TryGetBounds(id, out var rect)) { Fall(); return; }
         _perchRect = rect;
-        _offsetX = Math.Clamp(_offsetX, 0, Math.Max(0, rect.Width - _win.Size.X));
+        _offsetX = PerchOffset(_offsetX, rect);
         if (_hiding && !HideFits(rect)) { AbortHide(); return; }   // shrunk: it no longer hides her
         if (State == BodyState.Perched) ApplyPerchPosition();
     }
@@ -477,7 +485,7 @@ public partial class BodyController : Node
         if (GD.Randf() < Odds("hide", HideChance) && HideReady() && BeginHide() && Took("hide")) return;      // she does not stay on a window for ever
         if (GD.Randf() < Odds("sit", SitChance) && SitDown() && Took("sit")) return;
         if ((PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
-        if (StaysPut()) { ScheduleWander(); return; }
+        if (StaysPut() || _perchRect.Width <= _win.Size.X) { ScheduleWander(); return; }    // (a short ledge: nowhere to stroll)
         Took("stroll");
         var maxX = Math.Max(0, _perchRect.Width - _win.Size.X);
         var target = GD.RandRange(0, maxX);
@@ -673,7 +681,10 @@ public partial class BodyController : Node
     {
         if (!DebugReady(out var why)) return why;
         if (State != BodyState.Perched && TaskbarUnderHer <= 0) return "she must be on a window, or on the ground with a taskbar showing under her";
-        return SitDown() ? (State == BodyState.Ground ? "she sits down on the taskbar" : "she sits down") : "she cannot sit here";
+        if (State == BodyState.Perched) return SitDown() ? "she sits down" : "she cannot sit here";
+        var walks = SeatWalks;
+        if (!SitOnTaskbar()) return TaskbarSeat(CentreX) == null ? "no stretch of the taskbar is clear of icons (or it is not known yet): she stays up" : "she cannot sit here";
+        return SeatWalks > walks ? "she walks to a clear stretch of the taskbar and sits down there" : "she sits down on the taskbar";
     }
 
     public string DebugVisitFrontWindow()
@@ -1199,7 +1210,7 @@ public partial class BodyController : Node
     void WanderOnGround()
     {
         if (_hiding || SettleOnMovedGround()) return;
-        if (GD.Randf() < Odds("sit", TaskbarSitChance) && SitDown() && Took("sit")) return;
+        if (GD.Randf() < Odds("sit", TaskbarSitChance) && SitOnTaskbar() && Took("sit")) return;
         if (DigDue && GD.Randf() < Odds("dig", DigChance * DigBoost) && DigOnWander!() && Took("dig")) return;
         if ((PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
         if (GD.Randf() < Odds("climb", ClimbChance) && TryStartClimb() && Took("climb")) return;
@@ -1594,6 +1605,7 @@ public partial class BodyController : Node
     {
         _swingV = 0; _pointerVx = 0; _pointerVy = 0; _swingStarted = false;
         _carrySwing = 0; _spin = 0; _spinLevel = 0; _upsideSince = -1; _upsideSaid = false; _shakeTimes.Clear();
+        ResetDangle();
         _sprite.SetSwing(0);
     }
 
@@ -1627,10 +1639,10 @@ public partial class BodyController : Node
     /// <summary>Puts the turned body in the window and the window where her gripping hand lands on the pointer.</summary>
     void PlaceCarried()
     {
-        var angle = -_carrySwing;
-        _sprite.SetTumble(angle, 1f, 0f);
+        // the whole of her swings about the grip; under her arms the body dangles, and a limp arm swings (BodyController.Dangle.cs)
+        _sprite.SetHang(-_carrySwing, _dangle, _limp);
         var centre = new Vector2(_win.Size.X / 2f, _win.Size.Y / 2f);
-        var hand = centre + ((Vector2)_grab - centre).Rotated(angle);
+        var hand = (centre + ((Vector2)_grab - centre).Rotated(_sprite.HangBodyAngle)).Lerp(_sprite.HangGrip, _grabT);
         _win.Position = new Vector2I(Mathf.RoundToInt(Pointer().X - hand.X), Mathf.RoundToInt(Pointer().Y - hand.Y));
     }
 
@@ -1656,6 +1668,8 @@ public partial class BodyController : Node
         var step = _swingV * dt;
         _carrySwing += step;
         if (Mathf.Abs(_carrySwing) > 200f) _carrySwing = Mathf.Wrap(_carrySwing, -Mathf.Pi, Mathf.Pi);
+        var still = Mathf.Abs(vSmooth) < 80f && Mathf.Abs(vy) < 80f && Mathf.Abs(_swingV) < 0.5f && Mathf.Abs(CarrySwing) < 0.2f;
+        DangleStep(dt, accel, -_swingV, still);
         PlaceCarried();
 
         // dizziness: circles build it, to and fro does not
@@ -1720,13 +1734,14 @@ public partial class BodyController : Node
         SetState(BodyState.Carried);
         var from = Pointer() - _win.Position;
         _grab = from;
+        _grabT = 0f;
         if (!_sprite.TryGetAnchor($"grab{_grabStyle}_start", out var hand)) return;
         CurrentGrip = hand;
         // she leaps up and grabs the cursor: slide the window so the cursor ends up at her gripping hand
         _tween = CreateTween();
         _tween.TweenMethod(Callable.From<float>(t =>
         {
-            _grab = new Vector2I((int)Mathf.Lerp(from.X, hand.X, t), (int)Mathf.Lerp(from.Y, hand.Y, t));
+            _grabT = t;
             PlaceCarried();
         }), 0f, 1f, 0.14);
     }
@@ -1740,9 +1755,9 @@ public partial class BodyController : Node
         var thrown = new Vector2(_pointerVx + 0.5f * SwingLength * _swingV * Mathf.Cos(_carrySwing), _pointerVy);
         if (thrown.Length() > TumbleMaxSpeed) thrown = thrown.Normalized() * TumbleMaxSpeed;
         if (new Vector2(_pointerVx, _pointerVy).Length() >= TumbleMinSpeed
-            && StartTumble(thrown, Mathf.Clamp(-_swingV + _pointerVx / SwingLength, -TumbleMaxSpin, TumbleMaxSpin), -_carrySwing)) return;
+            && StartTumble(thrown, Mathf.Clamp(-_swingV + _pointerVx / SwingLength, -TumbleMaxSpin, TumbleMaxSpin), _sprite.HangBodyAngle)) return;
         // let go while she hangs well off the vertical (or spinning): she does not snap upright, she drops turning and tumbles to rest
-        if ((Mathf.Abs(CarrySwing) > 0.35f || Mathf.Abs(_swingV) > 3f) && StartTumble(new Vector2(_pointerVx, _pointerVy), Mathf.Clamp(-_swingV, -TumbleMaxSpin, TumbleMaxSpin), -_carrySwing)) return;
+        if ((Mathf.Abs(CarrySwing) > 0.35f || Mathf.Abs(_swingV) > 3f) && StartTumble(new Vector2(_pointerVx, _pointerVy), Mathf.Clamp(-_swingV, -TumbleMaxSpin, TumbleMaxSpin), _sprite.HangBodyAngle)) return;
         SetState(BodyState.Ground);
         var feetX = _win.Position.X + _win.Size.X / 2;
         var feetY = _win.Position.Y + BodySprite.FeetY;

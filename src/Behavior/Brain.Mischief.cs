@@ -107,11 +107,11 @@ public partial class Brain
         var now = Seconds();
         var minutes = Math.Max(0, now - _lastUrgeCheck) / 60.0;
         _lastUrgeCheck = now;
-        if (!Pesters && !Arrows.AnyFor(Mischief, SpecialArrowChance)) return;
-        var mood = Mischief == "gremlin" ? 1.0 : Pesters ? 0.8 : 0.4;      // angelic only sends a gift now and then
+        if ((!Pesters || StreamerOn) && !Arrows.AnyFor(ArrowsAs, SpecialArrowChance)) return;
+        var mood = StreamerOn ? 0.4 : Mischief == "gremlin" ? 1.0 : Pesters ? 0.8 : 0.4;      // angelic only sends a gift now and then
         foreach (var (name, u) in _urges)
         {
-            if (name == "steal" && Mischief != "gremlin") continue;
+            if (name == "steal" && (Mischief != "gremlin" || StreamerOn)) continue;
             u.Value += u.PerMinute * minutes * UrgeScale * MoodLean("urge") * mood * _rng.RandfRange(0.5f, 1.6f);
         }
         if (now - _lastAttempt < MinGapSeconds) return;
@@ -120,7 +120,7 @@ public partial class Brain
         var best = 0.0;
         foreach (var (name, u) in _urges)
         {
-            if (name == "steal" && Mischief != "gremlin") continue;
+            if (name == "steal" && (Mischief != "gremlin" || StreamerOn)) continue;
             var over = u.Value / u.Threshold * _rng.RandfRange(0.85f, 1.15f);
             if (over >= 1 && over > best) { best = over; pick = name; }
         }
@@ -139,9 +139,11 @@ public partial class Brain
     string MischiefBlocked(bool steal)
     {
         if (Active == null) return "contract not signed (tick 'pretend' in the debug window)";
+        if (steal && StreamerOn) return "streamer mode is on: she leaves the pointer alone";
         if (steal && Mischief != "gremlin") return "stealing needs mischief at Gremlin";
         // angelic does not pester, but may have arrows of her own (a heart: a gift that leaves the pointer alone)
-        var hers = _forceKind != null ? _forceAnyone || (Arrows.Get(_forceKind)?.Weight(Mischief) ?? 0) > 0 : Arrows.AnyFor(Mischief, SpecialArrowChance);
+        var hers = _forceKind != null ? _forceAnyone || (Arrows.Get(_forceKind)?.Weight(ArrowsAs) ?? 0) > 0 : Arrows.AnyFor(ArrowsAs, SpecialArrowChance);
+        if (StreamerOn && !hers) return "streamer mode is on: only arrows that leave the pointer alone";
         if (!Pesters && (steal || !hers)) return "mischief is Angelic";
         if (_busy || CordOut || PointerStuck) return "she is already busy with it";
         if (!_body.CanAct) return "she is busy (in the air, carried, hidden or already doing something)";
@@ -345,8 +347,8 @@ public partial class Brain
 
     void ShootAtPointer(int shot)
     {
-        var kind = Arrows.Get(_forceKind) ?? Arrows.Pick(Mischief, SpecialArrowChance, _rng);      // decided before she draws: the arrow on the string shows it
-        if (kind is { Gems: true }) kind = GemArrow(kind, any: _forceKind != null) ?? (Arrows.Plain.Weight(Mischief) > 0 ? Arrows.Plain : null);
+        var kind = Arrows.Get(_forceKind) ?? Arrows.Pick(ArrowsAs, SpecialArrowChance, _rng);      // decided before she draws: the arrow on the string shows it
+        if (kind is { Gems: true }) kind = GemArrow(kind, any: _forceKind != null) ?? (Arrows.Plain.Weight(ArrowsAs) > 0 ? Arrows.Plain : null);
         if (kind == null) { _busy = false; EndForce(); _body.AbortWalk(); return; }
         _kind = kind;
         _body.DrawSeconds = _rng.RandfRange(0.45f, 0.95f);              // sometimes a quick snap shot, sometimes a long careful aim
@@ -459,7 +461,7 @@ public partial class Brain
                 var spot = p + new Vector2((_rng.Randf() < 0.5f ? -1 : 1) * _rng.RandfRange(46f, 80f), _rng.RandfRange(-36f, 36f));
                 var b = ScreensBounds().Grow(-30f);
                 spot = new Vector2(Mathf.Clamp(spot.X, b.Position.X, b.End.X), Mathf.Clamp(spot.Y, b.Position.Y, b.End.Y));
-                var notes = Mischief == "angelic" && kind.NotesAngelic.Length > 0 ? kind.NotesAngelic : kind.Notes;
+                var notes = ArrowsAs == "angelic" && kind.NotesAngelic.Length > 0 ? kind.NotesAngelic : kind.Notes;
                 _arrow.Fire(from, () => spot, speed, _ =>
                 {
                     var text = notes.Length > 0 ? notes[_rng.RandiRange(0, notes.Length - 1)] : "hi.";

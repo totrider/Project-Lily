@@ -1,0 +1,29 @@
+{
+  "about": "Streamer mode: a safety net for when the screen is being recorded or shown to others. It goes on by itself while one of the 'programs' is open (file names without folder and '.exe', capitals ignored; only whether one is open is looked at, not whether it is recording), and by hand from the tray menu. While it is on: the clauses in 'hide_clauses' count as unticked (she reads no window titles), Steam is not watched, the weather gets no remark (it would name the town), she calls the user by her default word instead of the name written on the scroll, and she leaves the pointer alone (no stealing; only arrows that do not move or hold it). 'on_say' / 'off_say': what she says when it goes on or off (only with a signed contract).",
+  "programs": [
+    "obs64", "obs32", "obs",
+    "Streamlabs OBS", "Streamlabs Desktop",
+    "XSplit.Core", "XSplit.Gamecaster",
+    "TwitchStudio",
+    "PRISMLiveStudio",
+    "vMix64", "vMix",
+    "Wirecast",
+    "bdcam",
+    "Action",
+    "CamtasiaStudio", "CamRecorder",
+    "fraps",
+    "Dxtory"
+  ],
+  "hide_clauses": ["windows"],
+  "on_say": [
+    "ooh. are we being watched? best behaviour, then.",
+    "the recording thing is open. i saw nothing, i say nothing.",
+    "an audience? your secrets are safe in my pouch, {you}.",
+    "cameras! paws off the pointer. mostly. no, fully. fully."
+  ],
+  "off_say": [
+    "nobody watching any more? good. back to normal.",
+    "the recording thing is gone. i can be nosy again.",
+    "phew. being discreet is hard work."
+  ]
+}

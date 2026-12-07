@@ -186,6 +186,12 @@ void fragment() {
     /// <summary>Turns the body about the window's middle by <paramref name="angle"/> (radians, clockwise), at <paramref name="scale"/> of its size, whitened by <paramref name="glow"/> (0..1).</summary>
     public void SetTumble(float angle, float scale, float glow)
     {
+        _hangOn = false;                                    // a plain turn: the arms of a hanging pose go with the body (see SetHang)
+        TurnBody(angle, scale, glow);
+    }
+
+    void TurnBody(float angle, float scale, float glow)
+    {
         if (!Tumbling)
         {
             Tumbling = true;
@@ -216,6 +222,7 @@ void fragment() {
     /// <summary>Back to standing orientation and size, no glow.</summary>
     public void EndTumble()
     {
+        _hangOn = false;
         if (!Tumbling) return;
         Tumbling = false;
         _sprite.Centered = false;
@@ -229,6 +236,48 @@ void fragment() {
         Squash = new Vector2(-1, -1);                       // force SetSquash to lay the sprite out again
         SetSquash(sq.X, sq.Y);
         ApplyHitboxAfterDraw();
+    }
+
+    /// <summary>True from the first <see cref="SetRoll"/> that turns her until <see cref="EndRoll"/>: the region is the tumble's circle meanwhile.</summary>
+    public bool Rolling { get; private set; }
+    /// <summary>How far she is turned by <see cref="SetRoll"/> right now (radians).</summary>
+    public float Roll { get; private set; }
+
+    /// <summary>
+    /// Turns her whole standing figure about the window's middle: the body, the lids and face, and the arm rigs with what they
+    /// hold (the tumble turns only the body picture; this is for a roll in the air with a weapon out). Call it after
+    /// <see cref="SetSquash"/> and the pose; 0 = upright. The region becomes the tumble's circle until <see cref="EndRoll"/>.
+    /// </summary>
+    public void SetRoll(float angle)
+    {
+        if (Tumbling) return;
+        if (!Rolling && Mathf.Abs(angle) > 0.001f)
+        {
+            Rolling = true;
+            ApplyHitboxAfterDraw();                         // the circle replaces the outline once the picture has had time to follow
+        }
+        if (!Rolling) return;
+        var sq = Squash;
+        Squash = new Vector2(-1, -1);
+        SetSquash(sq.X, sq.Y);                              // everything back where it stands, then turned
+        Roll = angle;
+        var c = new Vector2(WindowSize.X / 2f, WindowSize.Y / 2f);
+        foreach (var n in new Node2D?[] { _sprite, _eyes, _faceSprite, Rig?.Back, Rig?.Front, Swinger?.Back, Swinger?.Front })
+        {
+            if (n == null) continue;
+            n.Position = c + (n.Position - c).Rotated(angle);
+            n.Rotation = angle;
+        }
+    }
+
+    /// <summary>Upright again, and her own outline is the region again.</summary>
+    public void EndRoll()
+    {
+        if (!Rolling) return;
+        SetRoll(0f);
+        Rolling = false;
+        Roll = 0f;
+        ApplyHitbox();
     }
 
     Vector2[] TumbleCircle()
@@ -267,6 +316,7 @@ void fragment() {
     /// <summary>Lays the rigs' layers over the sprite the same way the sprite itself is placed (position, scale, mirrored for facing right).</summary>
     public void SyncRig()
     {
+        LayoutHang();
         if (Rig == null && Swinger == null) return;
         var name = _sprite.Animation.ToString();
         if (Rig != null) Rig.Visible = name.StartsWith("shootbody");
@@ -400,7 +450,7 @@ void fragment() {
                 continue;
             }
             var m = pattern.Match(file);
-            if (!m.Success || m.Groups["anim"].Value.StartsWith("bowpart") || m.Groups["anim"].Value.StartsWith("hookpart") || m.Groups["anim"].Value.StartsWith("swingtool") || m.Groups["anim"].Value.StartsWith("pouchpart") || m.Groups["anim"].Value.StartsWith("find_")) continue;      // (the rig loads its own parts)
+            if (!m.Success || m.Groups["anim"].Value.StartsWith("bowpart") || m.Groups["anim"].Value.StartsWith("hangpart") || m.Groups["anim"].Value.StartsWith("hookpart") || m.Groups["anim"].Value.StartsWith("swingtool") || m.Groups["anim"].Value.StartsWith("pouchpart") || m.Groups["anim"].Value.StartsWith("find_")) continue;      // (the rig loads its own parts)
             var anim = m.Groups["anim"].Value;
             if (!byAnimation.TryGetValue(anim, out var list)) byAnimation[anim] = list = new();
             list[int.Parse(m.Groups["n"].Value)] = GD.Load<Texture2D>($"{SpriteDir}/{anim}_{m.Groups["n"].Value}.png");
@@ -465,6 +515,7 @@ void fragment() {
         // The row that touches the ground or a window's top edge: the last pixel row (the outline under the soles), unless the
         // art says otherwise ("feet_row": sitting frames hang their legs below it).
         FeetY = Margin + (config.ContainsKey("feet_row") ? (int)config["feet_row"].AsDouble() : size.Y - 1) * PixelScale;
+        ReadHang(config);
         Measure();
 
         _sprite = new AnimatedSprite2D
@@ -495,6 +546,7 @@ void fragment() {
             Visible = false,
         };
         AddChild(_halo);                                                   // the glow goes behind the body
+        AddChild(_hangBack);                                               // the arms she hangs by pass behind her
         AddChild(_sprite);
         _sprite.AnimationFinished += () =>
         {
@@ -512,6 +564,7 @@ void fragment() {
         };
         AddChild(_eyes);
         LoadFaces(config);                                                 // the face goes over the lids, under what she holds
+        AddChild(_hangFront);                                              // a limp arm hangs in front of her body
         if (Rig != null) AddChild(Rig.Front);                              // ...the near arm and the bow in front of it
         if (Swinger != null) AddChild(Swinger.Front);
         LoadDig();                                                         // what she digs up goes over everything
@@ -575,6 +628,21 @@ void fragment() {
                             framePoints.Add(new Vector2(x + 0.5f, y + 0.5f));
                         }
                 perFrame.Add(thisFrame.ToArray());
+            }
+            if (HangPoseOf(anim) is { } hangPose)
+            {
+                // the arms she hangs by are separate pictures that turn about her shoulders: room for them in every region
+                var ring = new Vector2[24];
+                for (var k = 0; k < ring.Length; k++)
+                    ring[k] = hangPose.Pivot + new Vector2(Mathf.Cos(k * Mathf.Tau / ring.Length), Mathf.Sin(k * Mathf.Tau / ring.Length)) * hangPose.Reach;
+                foreach (var q in ring) animPoints.Add(new Vector2(q.X * PixelScale + Margin, q.Y * PixelScale + Margin));
+                framePoints.AddRange(ring);
+                for (var f = 0; f < perFrame.Count; f++)
+                {
+                    var with = new List<Vector2>(perFrame[f]);
+                    with.AddRange(ring);
+                    perFrame[f] = with.ToArray();
+                }
             }
             _frameSweep[anim] = perFrame;
             {
@@ -699,6 +767,7 @@ void fragment() {
             if (name.EndsWith("_start") && !_backwards) Play(name[..^"_start".Length]);   // the reach finishes, then she hangs on
         };
         _sprite.FrameChanged += ShowEyes;
+        _sprite.FrameChanged += () => { if (_hangOn) SetHang(_hangSwing, _hangDangle, _hangLimp); else LayoutHang(); };
         _sprite.FrameChanged += () => { if (_regionDeferred) ApplyHitbox(); };
         _eyeTimer.Timeout += NextEyeStep;
         Play("idle");
@@ -941,7 +1010,7 @@ void fragment() {
             DisplayServer.WindowSetMousePassthrough(new[] { new Vector2(0, 0), new Vector2(2, 0), new Vector2(0, 2) });
             return;
         }
-        if (Tumbling)
+        if (Tumbling || Rolling)
         {
             if (_regionDeferred) return;                    // the old region stays until the picture has caught up
             _lastRegion = TumbleCircle();

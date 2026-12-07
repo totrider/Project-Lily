@@ -18,8 +18,13 @@ import lily_finds as lf
 import lily_side as ls
 import side_lighting as sl
 
-CROUCH = [0, 5, 10]            # how far the hips and everything above them are lowered in each body frame (the knees bend)
-LEAN = [-1.0, 1.0, 2.5]        # and how far the shoulders lean forward
+# The body stills. 0-2 = upright, half crouched, crouched (feet together: the pickaxe uses these). 3-6 are for weapons, with the
+# feet apart: 3 planted (a fighting stance), 4 lunge (front foot far out, weight forward), 5 leaning back (wound up),
+# 6 deep crouch (a heavy landing).
+CROUCH = [0, 5, 10, 3, 5, 2, 11]            # how far the hips and everything above them are lowered (the knees bend)
+LEAN = [-1.0, 1.0, 2.5, 0.5, 3.5, -3.0, 3.0]   # how far the shoulders lean forward
+FEET = [None, None, None,                   # ((near toe dx, foot angle), (far toe dx, foot angle)); None = standing as usual
+        ((-5.0, 52.0), (7.0, 60.0)), ((-10.0, 50.0), (11.0, 74.0)), ((-2.0, 54.0), (9.0, 52.0)), ((-4.0, 50.0), (8.0, 62.0))]
 ARM_U, ARM_F, HAND = ls.ARM_UPPER, ls.ARM_FORE, lbow.HAND
 GROUND = ls.GROUND + 1         # the row under her soles' outline (lily_anim passes the real one)
 
@@ -39,10 +44,11 @@ def body_frame(i, pouch):
     # the tail is one shape across the join: its root drops with the hips, its tip stays off the ground and lifts a
     # little as a counterweight (not outward: the canvas ends there). Both drawings get the same tail (the upper one is moved down by c afterwards, so it is drawn c higher).
     tail = (-0.45 * c, -0.12 * c, float(c))
-    up = ls.draw_side(None, False, dict(no_arms=True, lean=LEAN[i], tail=(*tail, -float(c))))
+    feet = dict(feet=FEET[i]) if FEET[i] else {}
+    up = ls.draw_side(None, False, dict(no_arms=True, lean=LEAN[i], tail=(*tail, -float(c)), **feet))
     px, masks = up.px.copy(), {k: v.copy() for k, v in ls.LAST.items() if isinstance(v, np.ndarray)}
     if c:
-        low = ls.draw_side(None, False, dict(no_arms=True, lean=LEAN[i], bob=float(c), tail=(*tail, 0.0)))
+        low = ls.draw_side(None, False, dict(no_arms=True, lean=LEAN[i], bob=float(c), tail=(*tail, 0.0), **feet))
         cut = 97 + c
 
         def join(a, b):

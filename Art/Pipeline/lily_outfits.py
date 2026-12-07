@@ -1351,7 +1351,8 @@ def activate(outfit):
     deactivate()
     o = find(outfit) if isinstance(outfit, str) else outfit
     ACTIVE = o
-    _OWN.update(draw_body=lb.draw_body, draw_head=lb.draw_head, paint_chest=lb.paint_chest, paint_loin=lb.paint_loin)
+    _OWN.update(draw_body=lb.draw_body, draw_head=lb.draw_head, paint_chest=lb.paint_chest, paint_loin=lb.paint_loin, draw_arm=lb.draw_arm)
+    lb.draw_arm = _draw_arm
     if o["chest"]:
         lb.paint_chest = lambda cv, variant: paint_top(cv, o["chest"])
     if o["loin"]:
@@ -1422,6 +1423,10 @@ def _draw_body(*args, **kw):
     info.sit = a["legs_override"] is not None
     poses = a["arm_pose"] or lb.ARM_POSES[a["arms"]]
     hl, hr = lb.arm_parts(**poses["L"])["hand"], mirror(lb.arm_parts(**poses["R"])["hand"])
+    if "L" in a["hide_arms"]:               # that arm is a separate part (the hanging rig): its hand is not on this drawing
+        hl = np.zeros_like(hl)
+    if "R" in a["hide_arms"]:
+        hr = np.zeros_like(hr)
     info.hands = np.roll(grow(grow(hl | hr)), SH, axis=0)
     cv = Canvas()
     if o["behind"]:
@@ -1429,6 +1434,20 @@ def _draw_body(*args, **kw):
     cv.blit(body)
     if o["body"]:
         o["body"](cv, info)
+    return cv
+
+
+ARM_MITTENS = {"frost": "ice"}      # outfits whose mittens also go on the separate arm parts of the hanging rig
+
+
+def _draw_arm(pose, side="L", front=False):
+    """An arm drawn as a part of its own (the hanging rig) wears what the outfit puts on her hands."""
+    cv = _OWN["draw_arm"](pose, side, front)
+    mat = ARM_MITTENS.get(ACTIVE["name"])
+    if mat:
+        hand = lb.arm_parts(**pose, deltoid=False)["hand"]
+        hand = np.roll(grow(grow(mirror(hand) if side == "R" else hand)), SH, axis=0)
+        recolor(cv, hand, mat)
     return cv
 
 

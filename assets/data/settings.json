@@ -10,5 +10,10 @@
     "may": "may\nwear",
     "wear": "wear\nnow",
     "weather_note": "Weather clothes need the weather clause of the contract."
+  },
+  "talking": {
+    "heading": "Talking with her",
+    "lookup": "She may look things up",
+    "lookup_note": "Before she answers a question about the world, she reads up on it in Wikipedia. Only the few search words leave your computer (to Wikipedia), never your conversation. Unticked, she answers from her own small head."
   }
 }

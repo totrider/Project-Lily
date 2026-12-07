@@ -100,7 +100,7 @@ public partial class AppSelfTest : Node
         var cursor = DisplayServer.MouseGetPosition();
         var held = _win.Position;
         var grip = cursor - held;
-        Check(grip.DistanceTo(_body.CurrentGrip) <= 2, $"the cursor is at her gripping hand: {grip}, expected {_body.CurrentGrip}");
+        Check(((Vector2)grip).DistanceTo(_body.GripInWindow) <= 2, $"the cursor is at her gripping hand: {grip}, expected {_body.GripInWindow}");
         for (var i = 1; i <= 10; i++)
         {
             SetCursorPos(cursor.X - i * 30, cursor.Y - i * 20);

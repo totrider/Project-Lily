@@ -71,6 +71,7 @@ public partial class Brain
         var now = Seconds();
         if (!changed || sky == "cloudy" || now - _lastWeatherRemark < WeatherCooldown) return;
         if (!_remarks.WeatherSay.TryGetValue(sky, out var lines) || lines.Length == 0) return;
+        if (StreamerOn) return;                      // the line would name the town: not in front of an audience
         _lastWeatherRemark = now;
         Say(lines, r.Place, $"{r.TempC:0}");
         Face($"weather.{sky}");

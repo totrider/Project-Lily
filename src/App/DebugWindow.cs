@@ -243,6 +243,9 @@ public partial class DebugWindow : Window
         Button(box, "Helper program: stop it now", () => Run(() => Chat?.Stop?.Invoke() ?? "no chat in this mode"));
         Button(box, "Switch: think on the graphics card / the processor (saved)", () => Run(() => Chat?.SwitchUse?.Invoke() ?? "no chat in this mode"));
         Button(box, "Forget the conversation", () => Run(() => Chat?.Forget?.Invoke() ?? "no chat in this mode"));
+        Button(box, "Looking things up in Wikipedia: on / off (saved)", () => Run(() => Chat?.SwitchLookup?.Invoke() ?? "no chat in this mode"));
+        Button(box, "Looking up: what did she search and read for the last question?", () => Run(() => Chat?.LastLookup?.Invoke() ?? "no chat in this mode"));
+        Button(box, "Ask her: 'how long do I boil an egg?' (a look-up, if it is on)", () => Run(() => Chat?.Ask?.Invoke("how long do I boil an egg?") ?? "no chat in this mode"));
 
         var outfitsBox = Section("outfits", "Outfits (seasonal and weather clothes)");
         Button(outfitsBox, "What does she wear, and why?", () => Run(_brain.OutfitSummary));
@@ -306,6 +309,14 @@ public partial class DebugWindow : Window
                 ("clear", 26, 20), ("clear", 22, 20), ("clear", 26, 17), ("hot", 30, null), ("rain", 26, 20) })
                 Button(skies, $"{sky}, {temp:0} degrees{(sea is { } w ? $", sea {w:0}" : "")}", () => Run(() => _brain.DebugOutfitSky(sky, temp, sea)));
         }
+
+        box = Section("streamer", "Streamer mode (while the screen is recorded)");
+        Button(box, "What is streamer mode doing?", () => Run(_brain.StreamerSummary));
+        Button(box, "Switch it on by hand (as the tray does)", () => Run(() => { _brain.SetStreamerMode(true); return _brain.StreamerSummary(); }));
+        Button(box, "Switch it off by hand (as the tray does)", () => Run(() => { _brain.SetStreamerMode(false); return _brain.StreamerSummary(); }));
+        Button(box, "Pretend a recording program was opened", () => Run(() => _brain.DebugRecorder(true)));
+        Button(box, "Pretend the recording program was closed", () => Run(() => _brain.DebugRecorder(false)));
+        Button(box, "Recording programs switch it by themselves: on / off (saved)", () => Run(() => { _brain.SetStreamerAuto(!_brain.StreamerAuto); return _brain.StreamerSummary(); }));
 
         box = Section("steam", "Steam (what she says about a kind of page)");
         Button(box, "What is the watch on Steam doing?", () => Run(_brain.SteamStatus));
@@ -427,6 +438,7 @@ public partial class DebugWindow : Window
             Button(group, "Wander now", () => Run(body.DebugWander));
             Button(group, "Jump to the other screen", () => Run(body.DebugJumpToOtherScreen));
             Button(group, "Sit down (on a window or the taskbar)", () => Run(body.DebugSit));
+            Button(group, "Taskbar: where are the icons, where would she sit?", () => Run(body.DebugTaskbar));
             Button(group, "Taskbar hidden / showing: hop to the screen bottom and back", () => Run(body.DebugSinkGround));
 
             group = Group(box, "Windows");
@@ -458,6 +470,8 @@ public partial class DebugWindow : Window
             group = Group(box, "Being handled");
             Button(group, "Drop her from a height", () => Run(body.DebugDrop));
             Button(group, "Throw her (tumble)", () => Run(body.DebugTumble));
+            Button(group, "Hanging: her own wriggling on / off", () => Run(body.DebugToggleNudges));
+            Button(group, "Hanging: wriggle now (while she hangs)", () => Run(body.DebugNudge));
 
             group = Group(box, "Crystal");
             Button(group, "Suck her into a crystal (hides her)", () => Run(SuckIn));
@@ -655,6 +669,9 @@ public partial class DebugWindow : Window
     static readonly (string Title, System.Func<DebugWindow, string, string> Do)[] WeaponActs =
     {
         ("Take one out and swing it (lent if she has not made it)", (w, size) => w._brain.DebugWield(size)),
+        ("Move: jump slash", (w, size) => w._brain.DebugWield(size, "jump_slash")),
+        ("Move: rising cut", (w, size) => w._brain.DebugWield(size, "rising_cut")),
+        ("Move: jump and circle cut", (w, size) => w._brain.DebugWield(size, "jump_circle")),
         ("Forge one and hold it up", (w, size) => w._brain.DebugForge(size)),
         ("Forge one with something hanging from it", (w, size) => w._brain.DebugForge(size, true)),
     };

@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw
 
 import lily_bow as lbow
 import lily_finds as lf
+import lily_side as ls
 import lily_swing as lsw
 
 GUNS = {"w_portal_gun", "w_gravity_gun"}                       # aimed, not swung: not in any class here
@@ -23,62 +24,169 @@ TWO = {"w_gunblade", "w_water_sword", "w_light_off", "w_light_on", "w_light_two"
        "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima"}
 
 
+# Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
+# not a weapon of its own (the user's rule: on and off are the same weapon).
+ASLEEP = {"w_light_on": "w_light_off"}
+
+
 def class_of(weapon):
-    if weapon in GUNS:
+    if weapon in GUNS or weapon in ASLEEP.values():
         return None
     return "great" if weapon in lf.GREAT else "two" if weapon in TWO else "one"
 
 
-def K(frame, dx, dy, angle, seconds, ease="linear", hit=False, other="grip", name=""):
+def K(frame, dx, dy, angle, seconds=0.0, ease="linear", hit=False, other="grip", name="", free_at=None, flip=False, arc=False, up=0.0, fwd=0.0, roll=0.0):
     """A key pose: body still `frame` (0 upright, 1 half crouched, 2 crouched), the gripping hand (dx, dy) from the near
-    shoulder of that frame (dx < 0 = in front of her), the weapon's angle, how long the move to it takes."""
-    return dict(frame=frame, at=[dx, dy], angle=angle, seconds=seconds, ease=ease, hit=hit, other=other, name=name)
+    shoulder of that still (dx < 0 = in front of her), the weapon's angle, how long the move to it takes. The angle is a
+    number, or "slam" / "trail" (worked out per weapon: its point on the ground in front / just off the ground behind her),
+    or ("slam", 6) = that plus so many degrees. other = "grip" (the far hand on the grip) or "free" (it swings free;
+    free_at = where, from the far shoulder). flip = the near elbow bends the other way. arc = on the way to this key the hand
+    goes round the shoulder on an arc (a swing) instead of straight to it (a thrust, a shift of stance); swing keys put the
+    hand near full reach (about 23 px), or she swings with a bent elbow. Moves that leave the ground: up = how high her feet
+    are (art px), fwd = how far she has travelled forward since the move began (she stays where it ends), roll = how far her
+    whole body has rolled forward about its middle (degrees; 360 = once round). Body stills: lily_swing.CROUCH
+    (0 upright, 1 half crouched, 2 crouched, 3 planted, 4 lunge, 5 leaning back, 6 deep crouch)."""
+    of, plus = (angle if isinstance(angle, tuple) else (angle, 0.0)) if not isinstance(angle, (int, float)) else (None, 0.0)
+    return dict(frame=frame, at=[dx, dy], angle=None if of else float(angle), of=of, plus=float(plus), seconds=seconds, ease=ease, hit=hit,
+                other=other, name=name, free_at=list(free_at) if free_at else None, flip=flip, arc=arc, up=float(up), fwd=float(fwd), roll=float(roll))
 
 
-# 'other': where the far hand is. "grip" = on the grip just behind the near hand; "free" = hanging at her side, a little back.
-# In "great", an angle of None on a hit key = whatever puts the weapon's point on the ground (worked out per weapon).
-CLASSES = {
-    "one": dict(
-        hold=K(0, -6, 10, 72, 0, other="free", name="held"),
-        swings={
-            "slash": [
-                K(0, 4, -9, 138, 0.15, "out", other="free", name="wind up"),
-                K(1, -15, -3, 28, 0.06, "in", other="free", name="cut"),
-                K(1, -10, 10, -38, 0.05, hit=True, other="free", name="through"),
-                K(0, -6, 10, 72, 0.22, "out", other="free", name="back"),
-            ],
-            "backslash": [
-                K(1, -4, 13, -70, 0.12, "out", other="free", name="low behind"),
-                K(0, -15, -2, 12, 0.06, "in", other="free", name="up"),
-                K(0, -2, -12, 118, 0.06, hit=True, other="free", name="over"),
-                K(0, -6, 10, 72, 0.24, "out", other="free", name="back"),
-            ],
-        }),
-    "two": dict(
-        hold=K(0, -11, 9, 48, 0, name="held"),
-        swings={
-            "chop": [
-                K(0, 1, -13, 122, 0.2, "out", name="raise"),
-                K(0, 1, -13, 125, 0.08, name="top"),
-                K(1, -15, -1, 14, 0.07, "in", name="down"),
-                K(2, -13, 7, -16, 0.05, hit=True, name="CHOP"),
-                K(0, -11, 9, 48, 0.3, "out", name="back"),
-            ],
-        }),
-    "great": dict(
-        hold=K(0, -5, 4, 156, 0, name="on her shoulder"),
-        swings={
-            "heavy": [
-                K(1, -3, 2, 150, 0.16, name="braces"),
-                K(0, 2, -12, 112, 0.36, "out", name="heaves it up"),
-                K(0, 2, -12, 116, 0.14, name="top"),
-                K(1, -15, 0, 12, 0.09, "in", name="falls"),
-                K(2, -12, 7, None, 0.05, hit=True, name="SLAM"),
-                K(2, -12, 7, None, 0.3, name="stuck"),
-                K(0, -5, 4, 156, 0.45, "out", name="back up"),
-            ],
-        }),
+SLAM_AT = (6, -17, 10)         # where her hands are when a weapon's point is in the ground (body still, offset)
+TRAIL_AT = (0, 1, 13)          # and where they are when it trails behind her
+REST_AT = (0, -3, 19)          # and when it hangs from one hand at her side
+
+# How she stands with a weapon. A weapon names two: the one she carries it in and the one she is ready in (every attack starts
+# from the ready stance and goes back to it).
+STANCES = {
+    # carrying
+    "shoulder_one": K(0, -2, -7, 160, other="free", name="over her shoulder"),  # one hand up by the shoulder, the blade lying back over it
+    "shoulder": K(0, -5, 4, 156, name="on her shoulder"),                       # both hands, a great weapon resting on her shoulder
+    "side_low": K(*REST_AT, "rest", other="free", name="low at her side"),      # hanging from one hand, point forward and down
+    "trail": K(*TRAIL_AT, "trail", name="trailing"),                            # a long blade held low, its point behind her just off the ground
+    "relaxed": K(0, -5, 18, "ease", other="free", name="relaxed"),              # a small weapon in a loose arm, tilted a little down ahead of her
+    # ready (after the guards of sword fighting: the arms out from the body, never tucked in)
+    "upright": K(3, -15, 4, 62, other="free", free_at=(8, 12), name="upright"), # one hand out, blade up in front of her
+    "forward_one": K(3, -19, 5, 10, other="free", free_at=(10, 9), name="long guard, one hand"),   # arm out, point at the foe, the free hand back for balance
+    "guard": K(3, -15, 7, 42, name="guard"),                                    # both hands out, angled up ahead
+    "low_guard": K(3, -13, 12, 28, name="plow"),                                # both hands low ahead of the hip, the point up at the foe
+    "fool": K(3, -11, 15, "rest", name="fool"),                                 # both hands low, the point down ahead of her: open on purpose
+    "roof": K(5, 0, -19, 118, name="roof"),                                     # both hands over her head, the blade up and back: ready to cut down
+    "ox": K(3, 3, -11, -4, name="ox"),                                          # hands up by her head, the blade level, pointing at the foe
+    "level": K(3, 6, 3, 3, other="free", name="level"),                         # one hand drawn back by her chest, a long blade level ahead
 }
+
+# What she can do with one. Keys only; the game adds the way back to the ready stance ('recover' seconds, by class).
+ATTACKS = {
+    "slash": [
+        K(5, 7, -15, 140, 0.16, "out", other="free", free_at=(-7, 12), name="wind up"),
+        K(4, -21, -7, 24, 0.06, "in", other="free", free_at=(6, 15), name="cut", arc=True),
+        K(4, -17, 14, -42, 0.05, hit=True, other="free", free_at=(9, 13), name="through", arc=True),
+        K(4, -15, 16, -48, 0.1, "out", other="free", free_at=(9, 13), name="held", arc=True),
+    ],
+    "backslash": [
+        K(3, -8, 17, -52, 0.12, "out", other="free", free_at=(-6, 13), name="low"),
+        K(4, -22, -2, 8, 0.06, "in", other="free", free_at=(5, 15), name="up", arc=True),
+        K(5, -6, -21, 112, 0.06, hit=True, other="free", free_at=(8, 12), name="over", arc=True),
+        K(5, -3, -22, 120, 0.1, "out", other="free", free_at=(8, 12), name="held", arc=True),
+    ],
+    "thrust": [
+        K(5, 7, 3, 6, 0.22, "out", name="draws back"),
+        K(4, -22, -1, 2, 0.05, "in", hit=True, name="THRUST"),
+        K(4, -22, -1, 2, 0.14, name="held"),
+    ],
+    "chop": [
+        K(5, 1, -20, 122, 0.22, "out", name="raise"),
+        K(5, 1, -20, 126, 0.1, name="top"),
+        K(3, -12, -17, 96, 0.04, "in", name="hands lead", arc=True),
+        K(4, -21, -3, 14, 0.05, name="down", arc=True),
+        K(6, -17, 10, -16, 0.04, hit=True, name="CHOP", arc=True),
+        K(6, -17, 10, -19, 0.12, "out", name="held"),
+    ],
+    # A great weapon: slow up, a breath at the top, the hands go first and the weight follows, into the ground, stuck, two
+    # tugs to get it out.
+    "heavy": [
+        K(3, 2, 2, 150, 0.24, "out", name="braces"),
+        K(5, 4, -18, 118, 0.46, "out", name="heaves"),
+        K(5, 3, -20, 108, 0.18, "out", name="top"),
+        K(5, 3, -20, 112, 0.16, name="breath"),
+        K(3, -11, -17, 96, 0.06, "in", name="hands lead", arc=True),
+        K(4, -21, -3, 24, 0.05, name="falls", arc=True),
+        K(*SLAM_AT, "slam", 0.035, hit=True, name="SLAM", arc=True),
+        K(*SLAM_AT, "slam", 0.5, name="stuck"),
+        K(6, -13, 8, ("slam", 5), 0.13, "out", name="tug"),
+        K(*SLAM_AT, "slam", 0.09, "in", name="no"),
+        K(3, -10, 6, ("slam", 12), 0.2, "out", name="tug harder"),
+    ],
+    # Leaving the ground. A leap up and forward, the blade raised at the top, and down with the cut into a deep landing.
+    "jump_slash": [
+        K(2, -6, 12, 40, 0.16, "out", name="crouches"),
+        K(5, 2, -19, 125, 0.15, "out", up=26, fwd=7, name="leaps"),
+        K(5, 2, -20, 118, 0.13, "out", up=36, fwd=14, name="top"),
+        K(4, -20, -6, 30, 0.07, "in", up=22, fwd=21, name="comes down", arc=True),
+        K(*SLAM_AT, "slam", 0.06, "in", hit=True, fwd=26, name="LANDS", arc=True),
+        K(*SLAM_AT, "slam", 0.26, fwd=26, name="held"),
+    ],
+    # An upward cut that carries her off the ground.
+    "rising_cut": [
+        K(2, -8, 16, -40, 0.14, "out", name="coils"),
+        K(4, -21, -4, 10, 0.05, "in", up=6, fwd=4, name="cuts up", arc=True),
+        K(5, -6, -21, 110, 0.07, hit=True, up=30, fwd=9, name="RISES", arc=True),
+        K(5, -3, -22, 126, 0.16, "out", up=36, fwd=11, name="hangs", arc=True),
+        K(1, -10, 4, 62, 0.16, "in", fwd=13, name="lands"),
+        K(2, -10, 6, 58, 0.1, "out", fwd=13, name="sinks"),
+    ],
+    # A leap, and in the air she rolls forward once with the blade held out: it draws a full ring.
+    "jump_circle": [
+        K(2, -6, 12, 40, 0.14, "out", name="crouches"),
+        K(5, -10, -18, 80, 0.13, "out", up=26, fwd=6, name="leaps"),
+        K(3, -22, -2, 5, 0.06, up=36, fwd=11, name="blade out"),
+        K(3, -22, -2, 5, 0.14, hit=True, up=40, fwd=22, roll=180, name="ROLLS"),
+        K(3, -22, -2, 5, 0.14, hit=True, up=30, fwd=33, roll=360, name="round"),
+        K(*SLAM_AT, ("slam", 6), 0.08, "in", fwd=40, roll=360, name="lands", arc=True),
+        K(*SLAM_AT, ("slam", 6), 0.24, fwd=40, roll=360, name="held"),
+    ],
+    # A long blade from low behind her: up and over in one great arc, down in front, and through.
+    "sweep": [
+        K(5, 4, 12, ("trail", -12), 0.3, "out", name="winds back"),
+        K(5, 4, -17, 150, 0.14, "in", name="up", arc=True),
+        K(3, -9, -19, 96, 0.05, name="over", arc=True),
+        K(4, -21, -3, 22, 0.05, name="down", arc=True),
+        K(*SLAM_AT, ("slam", 8), 0.04, hit=True, name="CUT", arc=True),
+        K(6, -16, 11, ("slam", 5), 0.3, "out", name="held"),
+    ],
+}
+
+# The moves that leave the ground: every weapon can do them (with a long blade the game makes the leap of a rolling move
+# higher, so the blade clears the ground: BodyController.Wield).
+AERIAL = ["jump_slash", "rising_cut", "jump_circle"]
+
+# class -> the stance she carries it in, the one she is ready in, attacks, seconds back to the ready stance afterwards, and
+# how hard the ground is hit (0 = not at all)
+BY_CLASS = {
+    "one": dict(carry="relaxed", stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut", "jump_circle"], recover=0.24, weight=0.0),
+    "two": dict(carry="side_low", stance="low_guard", attacks=["chop", "thrust", "jump_slash", "rising_cut"], recover=0.32, weight=0.3),
+    "great": dict(carry="shoulder_one", stance="low_guard", attacks=["heavy", "jump_slash"], recover=0.7, weight=1.0),
+}
+# weapons that are held or used differently from their class
+BY_WEAPON = {
+    "w_long_katana": dict(carry="trail", stance="level", attacks=["sweep", "thrust", "jump_slash"], recover=0.8),
+    "w_wave_sword": dict(carry="trail", attacks=["sweep", "heavy", "jump_slash"], recover=0.8),
+    "w_deity_sword": dict(stance="guard", attacks=["heavy", "thrust", "jump_slash"], recover=0.6),
+    "w_hero_sword": dict(stance="upright", attacks=["slash", "backslash", "thrust", "chop", "jump_slash", "rising_cut", "jump_circle"]),
+    "w_gunblade": dict(carry="shoulder_one", stance="fool", attacks=["slash", "chop", "thrust", "jump_slash", "rising_cut"]),
+    "w_light_two": dict(stance="roof"),
+    "w_light_true": dict(stance="ox", attacks=["thrust", "chop", "jump_slash"]),
+    "w_water_sword": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut", "jump_circle"]),
+    "w_core_fire": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
+    "w_core_light": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
+}
+
+
+def style_of(weapon):
+    cls = class_of(weapon)
+    st = dict(BY_CLASS[cls], **BY_WEAPON.get(weapon, {}), cls=cls)
+    st["attacks"] = st["attacks"] + [a for a in AERIAL if a not in st["attacks"]]      # every weapon can leave the ground
+    return st
 
 
 def weapon_parts(weapon):
@@ -92,28 +200,41 @@ def weapon_parts(weapon):
     return px, grip, tip
 
 
-def solved(weapon, cls, ground=lsw.GROUND):
-    """The class's hold and swings for this weapon, in canvas pixels: each key gets 'grip' (the hand's place) and, where the
-    class leaves the angle open, the angle that puts the weapon's point on the ground."""
-    px, grip, tip = weapon_parts(weapon)
+def angles_of(weapon, ground=lsw.GROUND):
+    """The angles worked out per weapon: 'slam' = tipped down in front of her until its lowest pixel is on the ground row
+    (hands at SLAM_AT), 'trail' = pointing back and down behind her until its lowest pixel is two rows off the ground (hands
+    at TRAIL_AT), 'rest' = hanging from one hand at her side, point forward and down as far as the ground allows (REST_AT), 'ease' = the
+    same but tilted down only a little (at most 22 degrees)."""
+    px, grip, _ = weapon_parts(weapon)
+    ys, xs = np.nonzero(px[..., 3])
+    dx, dy = xs + 0.5 - grip[0], ys + 0.5 - grip[1]
 
-    def one(k):
-        s = lsw.shoulder(k["frame"])
-        g = (round(s[0] + k["at"][0], 1), round(s[1] + k["at"][1], 1))
-        angle = k["angle"]
-        if angle is None:
-            # tipped down until its lowest pixel (the blade's lower corner, not its middle) is on the ground row
-            ys, xs = np.nonzero(px[..., 3])
-            dx, dy = xs + 0.5 - grip[0], ys + 0.5 - grip[1]
-            angle = 0.0
-            while angle > -75 and (dx * math.sin(math.radians(angle)) + dy * math.cos(math.radians(angle))).max() + g[1] < ground + 0.5:
-                angle -= 0.5
-        return dict(k, grip=list(g), angle=round(angle, 1))
+    def low(angle, at):
+        s = lsw.shoulder(at[0])
+        return (dx * math.sin(math.radians(angle)) + dy * math.cos(math.radians(angle))).max() + s[1] + at[2]
 
-    c = CLASSES[cls]
-    return dict(hold=one(c["hold"]), swings={n: [one(k) for k in keys] for n, keys in c["swings"].items()})
+    slam = 0.0
+    while slam > -75 and low(slam, SLAM_AT) < ground + 0.5:
+        slam -= 0.5
+    trail = 182.0
+    while trail < 255 and low(trail, TRAIL_AT) < ground - 2:
+        trail += 0.5
+    rest = -52.0
+    while rest < -4 and low(rest, REST_AT) > ground - 2:
+        rest += 0.5
+    return dict(slam=slam, trail=trail, rest=rest, ease=max(rest, -22.0))
 
 
+def pose(weapon, k, ground=lsw.GROUND):
+    """A key for this weapon in canvas pixels: 'grip' = the hand's place, and the angle filled in."""
+    s = lsw.shoulder(k["frame"])
+    angle = k["angle"] if k["of"] is None else angles_of(weapon, ground)[k["of"]] + k["plus"]
+    return dict(k, grip=[round(s[0] + k["at"][0], 1), round(s[1] + k["at"][1], 1)], angle=round(angle, 1))
+
+
+# How far she has stepped forward (art px) in each body still: the hips of the lunge are ahead of where she stood, so the
+# game moves her that far and the back foot stays about where it was. (lily_swing.FEET has the feet of each still.)
+STEP = [0.0, 0.0, 0.0, 1.0, 8.0, -3.0, 5.0]
 FREE = (2.5, 20.0)             # the free hand, from the far shoulder: down at her side, a little behind
 BESIDE = 3.0                   # the far hand on the grip: this far behind the near one, toward the pommel
 # Where a weapon comes from and goes back to: behind her back, pointing down behind her (it fades in and grows from there).
@@ -123,46 +244,90 @@ SHEATH = K(0, 5, -3, 205, 0, other="free", name="behind her back")
 def rig(ground=lsw.GROUND):
     """The numbers the game needs (animations.json "wield_rig"). Hand places are offsets from the near shoulder of the body
     still a key names (the shoulders are in "swing_rig"), so nothing here depends on how the frames are cropped. Per weapon:
-    its class, where her fist closes round it (its picture's pixels) and 'slam' = the angle that puts its lowest pixel on
-    the ground in the class's open-angle keys."""
+    its class, stance, attacks, the seconds back to the stance, its weight (how hard it lands), where her fist closes
+    round it (its picture's pixels), its 'slam' and 'trail' angles, and 'asleep' = the picture it has while asleep."""
     def key(k):
-        return dict(frame=k["frame"], at=list(k["at"]), angle=k["angle"], seconds=k["seconds"], ease=k["ease"], hit=k["hit"],
-                    free=k["other"] == "free")
+        return dict(frame=k["frame"], at=list(k["at"]), angle=k["angle"], of=k["of"], plus=k["plus"], seconds=k["seconds"], ease=k["ease"],
+                    hit=k["hit"], free=k["other"] == "free", free_at=k["free_at"], flip=k["flip"], arc=k["arc"], up=k["up"], fwd=k["fwd"], roll=k["roll"])
 
     weapons = {}
     for entry in lf.WEAPONS:
         w = entry[0]
-        cls = class_of(w)
-        if cls is None or w in lf.NOT_IN_GAME:
+        if class_of(w) is None or w in lf.NOT_IN_GAME:
             continue
+        st = style_of(w)
         _, grip, _ = weapon_parts(w)
-        data = solved(w, cls, ground)
-        slam = [k["angle"] for keys, raw in zip(data["swings"].values(), CLASSES[cls]["swings"].values())
-                for k, r in zip(keys, raw) if r["angle"] is None]
-        weapons[w] = {"class": cls, "grip": [grip[0], grip[1]], "slam": slam[0] if slam else 0.0}
+        d = {"class": st["cls"], "carry": st["carry"], "stance": st["stance"], "attacks": st["attacks"], "recover": st["recover"], "weight": st["weight"],
+             "grip": [grip[0], grip[1]], "angles": angles_of(w, ground)}
+        if w in ASLEEP:
+            _, g2, _ = weapon_parts(ASLEEP[w])
+            d["asleep"] = {"id": ASLEEP[w], "grip": [g2[0], g2[1]]}
+        weapons[w] = d
     return dict(
-        free=list(FREE), beside=BESIDE, sheath=key(SHEATH),
-        classes={n: dict(hold=key(c["hold"]), swings={s: [key(k) for k in keys] for s, keys in c["swings"].items()}) for n, c in CLASSES.items()},
+        free=list(FREE), beside=BESIDE, steps=list(STEP), sheath=key(SHEATH), fist=dict(file="wieldpart_fist_00.png", pivot=list(fist()[1])),
+        stances={n: key(k) for n, k in STANCES.items()},
+        attacks={n: [key(k) for k in keys] for n, keys in ATTACKS.items()},
         weapons=weapons)
 
 
-def render(weapon, pose, pouch=False, size=(300, 200), origin=(150, 60)):
-    """One pose as the game will show it. Returns the picture and the weapon's point."""
+def fist():
+    """Her fist closed round a grip that runs along the row (the weapon pointing left): (picture, its middle). The game lays
+    it over the grip, turned with the weapon, so the hand sits on the handle whatever the forearm's angle."""
+    from lily_pixels import Canvas
+    cx, cy = 20, 20
+    yy, xx = np.mgrid[0:ls.H, 0:ls.W]
+    cv = Canvas()
+    cv.paint((xx - cx) ** 2 + (yy - cy) ** 2 <= 2.9 ** 2, "red")
+    for k in (-1, 1):                                               # the gaps between her fingers, across the handle
+        cv.dots([(cx + k, cy + n) for n in (-1, 0, 1)], "red", 3)
+    cv.dots([(cx - 1, cy + 3), (cx + 1, cy + 3)], "claw", 0)
+    ys, xs = np.nonzero(cv.px[..., 3])
+    return cv.px[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy(), (cx + 0.5 - xs.min(), cy + 0.5 - ys.min())
+
+
+def write_parts(out_dir):
+    Image.fromarray(fist()[0], "RGBA").save(os.path.join(out_dir, "wieldpart_fist_00.png"))
+
+
+def two_bone(shoulder_, target, flip=False):
+    """lily_swing.two_bone with the choice of which way the elbow bends."""
+    el, au, af = lsw.two_bone(shoulder_, target)
+    if not flip:
+        return el, au, af
+    dx, dy = target[0] - shoulder_[0], target[1] - shoulder_[1]
+    d0 = math.hypot(dx, dy) or 1.0
+    ux, uy = dx / d0, dy / d0
+    t = (el[0] - shoulder_[0]) * ux + (el[1] - shoulder_[1]) * uy
+    foot = (shoulder_[0] + ux * t, shoulder_[1] + uy * t)
+    el = (2 * foot[0] - el[0], 2 * foot[1] - el[1])                  # the elbow mirrored across the line shoulder - hand
+    d = min(max(d0, 3.0), lsw.ARM_U + lsw.ARM_F + lsw.HAND - 0.3)
+    wr = (shoulder_[0] + ux * d, shoulder_[1] + uy * d)
+    return el, math.atan2(-(el[0] - shoulder_[0]), el[1] - shoulder_[1]), math.atan2(-(wr[0] - el[0]), wr[1] - el[1])
+
+
+def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60)):
+    """One pose as the game shows it: the weapon sits on her hand (where the arm really ends, not where the pose asked if
+    that is out of reach), the near arm over it."""
     px, grip, tip = weapon_parts(weapon)
     ox, oy = origin
     out = np.zeros((size[1], size[0], 4), dtype=np.uint8)
-    body = lsw.body_frame(pose["frame"], pouch)
-    s = lsw.shoulder(pose["frame"])
+    body = lsw.body_frame(p["frame"], pouch)
+    s = lsw.shoulder(p["frame"])
     sn, sf = (s[0] + ox, s[1] + oy), (s[0] + 0.5 + ox, s[1] + 0.5 + oy)
-    g = (pose["grip"][0] + ox, pose["grip"][1] + oy)
-    a = math.radians(pose["angle"])
+    a = math.radians(p["angle"])
+    want = (p["grip"][0] + ox, p["grip"][1] + oy)
+    el, au, af = two_bone(sn, want, p.get("flip", False))
+    reach = lsw.ARM_U + lsw.ARM_F + lsw.HAND - 0.3
+    d = math.hypot(want[0] - sn[0], want[1] - sn[1])
+    g = want if d <= reach else (sn[0] + (want[0] - sn[0]) * reach / d, sn[1] + (want[1] - sn[1]) * reach / d)
     back = lsw.rot((1.0, 0.0), a)                                    # along the grip, toward the pommel
-    far = (g[0] + back[0] * 3.0, g[1] + back[1] * 3.0) if pose["other"] == "grip" else (sf[0] + FREE[0], sf[1] + FREE[1])
+    free = p.get("free_at") or FREE
+    far = (g[0] + back[0] * BESIDE, g[1] + back[1] * BESIDE) if p["other"] == "grip" else (sf[0] + free[0], sf[1] + free[1])
     (nu, nup), (nf, nfp) = lbow.arm_parts("red")
     (fu, fup), (ff, ffp) = lbow.arm_parts("red_far")
-    el, au, af = lsw.two_bone(sf, far)
-    lsw.place(out, fu, fup, sf, au)
-    lsw.place(out, ff, ffp, el, af)
+    fel, fau, faf = lsw.two_bone(sf, far)
+    lsw.place(out, fu, fup, sf, fau)
+    lsw.place(out, ff, ffp, fel, faf)
     lf.over(out, body, ox, oy)
     lsw.place(out, px, grip, g, a)
     hang = lf.keychain(weapon)
@@ -170,40 +335,52 @@ def render(weapon, pose, pouch=False, size=(300, 200), origin=(150, 60)):
         at, ch, top = hang
         v = lsw.rot((at[0] + 0.5 - grip[0], at[1] + 0.5 - grip[1]), a)
         lf.over(out, ch, int(math.floor(g[0] + v[0])) - top[0], int(math.floor(g[1] + v[1])) - top[1])
-    el, au, af = lsw.two_bone(sn, g)
     lsw.place(out, nu, nup, sn, au)
     lsw.place(out, nf, nfp, el, af)
-    v = lsw.rot((tip[0] - grip[0], 0.0), a)
-    return out, (g[0] + v[0] - ox, g[1] + v[1] - oy)
+    fpic, fpiv = fist()
+    lsw.place(out, fpic, fpiv, g, a)
+    up, fwd, roll = p.get("up", 0.0), p.get("fwd", 0.0), p.get("roll", 0.0)
+    if up or fwd or roll % 360:                                     # off the ground: the whole figure turned about her middle and moved
+        im = Image.fromarray(out, "RGBA")
+        if roll % 360:
+            im = im.rotate(roll, resample=Image.NEAREST, center=(ox + ls.CX, oy + 80))
+        moved = Image.new("RGBA", im.size)
+        moved.paste(im, (-int(round(fwd)), -int(round(up))))
+        out = np.array(moved)
+    return out
 
 
 def frame_for(weapon):
     """Canvas size and where the body's canvas goes in it, so that the weapon fits wherever she swings it."""
     px, grip, _ = weapon_parts(weapon)
     reach = int(max(grip[0], px.shape[1] - grip[0]) + 27)
-    ox, oy = max(10, reach - 40), max(4, reach - 62)
+    ox, oy = max(10, reach - 40) + 44, max(4, reach - 62) + 44        # (with room for a leap up and forward)
     return (ox + 42 + reach, oy + 132), (ox, oy)
 
 
 def strip(path, weapons, ground=lsw.GROUND, zoom=2):
+    """One row per weapon: its stance, then the keys of each of its attacks."""
     rows = []
     for weapon in weapons:
-        cls = class_of(weapon)
-        data = solved(weapon, cls, ground)
-        poses = [data["hold"]] + [k for keys in data["swings"].values() for k in keys]
+        st = style_of(weapon)
+        poses = [pose(weapon, STANCES[st["carry"]], ground), pose(weapon, STANCES[st["stance"]], ground)]
+        for name in st["attacks"]:
+            keys = [pose(weapon, k, ground) for k in ATTACKS[name]]
+            keys[0] = dict(keys[0], name=f"{name}: {keys[0]['name']}")
+            poses += keys
         size, origin = frame_for(weapon)
-        rows.append((weapon, cls, poses, [render(weapon, p, size=size, origin=origin)[0] for p in poses], size, origin))
+        rows.append((weapon, st, poses, [render(weapon, p, size=size, origin=origin) for p in poses], size, origin))
     width = max(r[4][0] * len(r[2]) for r in rows) * zoom
     img = np.zeros((sum(r[4][1] + 22 for r in rows) * zoom, width, 4), dtype=np.uint8)
     img[...] = (*lf.rgb("3b4354"), 255)
     labels, y0 = [], 0
-    for weapon, cls, poses, cells, size, origin in rows:
+    for weapon, st, poses, cells, size, origin in rows:
         gy = y0 + (ground + 1 + origin[1]) * zoom
         img[gy:gy + 2, :size[0] * len(poses) * zoom] = (*lf.rgb("7d869a"), 255)
         for i, c in enumerate(cells):
             lf.over(img, lf.big(c, zoom), i * size[0] * zoom, y0)
             labels.append((i * size[0] * zoom + 8, y0 + size[1] * zoom + 6, f"{poses[i]['name']}  ({poses[i]['seconds']} s)"))
-        labels.append((8, y0 + 6, f"{weapon}: {cls}"))
+        labels.append((8, y0 + 6, f"{weapon}: {st['cls']}, carried {st['carry']}, ready {st['stance']}, attacks {', '.join(st['attacks'])}"))
         y0 += (size[1] + 22) * zoom
     im = Image.fromarray(img, "RGBA")
     d = ImageDraw.Draw(im)
@@ -215,6 +392,6 @@ def strip(path, weapons, ground=lsw.GROUND, zoom=2):
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    which = sys.argv[2:] or ["w_key_gold", "w_light_on", "w_slab_sword"]
+    which = sys.argv[2:] or ["w_key_gold", "w_light_on", "w_slab_sword", "w_long_katana"]
     strip(os.path.join(out, "wield_strip.png"), which)
     print("wrote", os.path.join(out, "wield_strip.png"), which)

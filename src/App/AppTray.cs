@@ -13,7 +13,7 @@ namespace Lily.App;
 /// </summary>
 public partial class AppTray : Node
 {
-    public const int HideItem = 1, StayItem = 2, QuitItem = 3, ContractItem = 4, DebugItem = 5, FollowItem = 6, TalkItem = 7, SettingsItem = 8;
+    public const int HideItem = 1, StayItem = 2, QuitItem = 3, ContractItem = 4, DebugItem = 5, FollowItem = 6, TalkItem = 7, SettingsItem = 8, StreamerItem = 9;
 
     /// <summary>The user asked for the note to talk with her (the same as right-clicking her).</summary>
     public event System.Action? TalkRequested;
@@ -29,6 +29,9 @@ public partial class AppTray : Node
 
     /// <summary>The user asked for the settings sheet (the extra choices that are not on the contract).</summary>
     public event System.Action? SettingsRequested;
+
+    /// <summary>The user ticked or unticked "Streamer mode" (the app switches it and answers with <see cref="ShowStreamer"/>).</summary>
+    public event System.Action<bool>? StreamerRequested;
 
     /// <summary>Debug mode was switched on or off.</summary>
     public event System.Action<bool>? DebugToggled;
@@ -66,6 +69,7 @@ public partial class AppTray : Node
         Menu.AddItem("Hide Lily", HideItem);
         Menu.AddCheckItem("Visit the window in front", FollowItem);
         Menu.AddCheckItem("Stay put", StayItem);
+        Menu.AddCheckItem("Streamer mode", StreamerItem);
         Menu.AddItem("Contract...", ContractItem);
         Menu.AddItem("Settings...", SettingsItem);
         Menu.SetItemChecked(Menu.GetItemIndex(FollowItem), body.FollowActiveWindows);
@@ -80,12 +84,15 @@ public partial class AppTray : Node
         AddChild(Menu);
 
         if (!DisplayServer.HasFeature(DisplayServer.Feature.StatusIndicator)) return;   // no tray here (headless test)
+        _plainIcon = GD.Load<Texture2D>("res://assets/ui/tray_icon.png");
         var icon = new StatusIndicator
         {
-            Icon = GD.Load<Texture2D>("res://assets/ui/tray_icon.png"),
+            Icon = _plainIcon,
             Tooltip = "Lily",
         };
         AddChild(icon);
+        _icon = icon;
+        ShowStreamer(Streamer);
         icon.Pressed += (_, at) => ShowMenu(at);   // left or right click
     }
 
@@ -110,12 +117,52 @@ public partial class AppTray : Node
 
     ulong _shownAt;
 
+    StatusIndicator? _icon;
+    Texture2D? _plainIcon, _markedIcon;
+
+    /// <summary>Whether the menu shows streamer mode as on.</summary>
+    public bool Streamer { get; private set; }
+
+    /// <summary>
+    /// Streamer mode went on or off (by itself or by hand): the menu's tick follows, and the tray icon gets a red dot and says so
+    /// in its tooltip, so it can be seen at a glance.
+    /// </summary>
+    public void ShowStreamer(bool on)
+    {
+        Streamer = on;
+        Menu.SetItemChecked(Menu.GetItemIndex(StreamerItem), on);
+        if (_icon == null) return;
+        _icon.Tooltip = on ? "Lily (streamer mode)" : "Lily";
+        if (on) _markedIcon ??= Marked(_plainIcon);
+        _icon.Icon = on && _markedIcon != null ? _markedIcon : _plainIcon;
+    }
+
+    /// <summary>The tray picture with a red dot in its lower right corner (null if the picture cannot be read).</summary>
+    static Texture2D? Marked(Texture2D? plain)
+    {
+        var image = plain?.GetImage();
+        if (image == null || image.IsEmpty()) return null;
+        if (image.IsCompressed() && image.Decompress() != Error.Ok) return null;
+        image.Convert(Image.Format.Rgba8);
+        int w = image.GetWidth(), h = image.GetHeight();
+        var r = Mathf.Max(2f, Mathf.Min(w, h) * 0.24f);
+        var c = new Vector2(w - r - 0.5f, h - r - 0.5f);
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                var d = new Vector2(x, y).DistanceTo(c);
+                if (d <= r) image.SetPixel(x, y, d > r - Mathf.Max(1f, r * 0.28f) ? Colors.White : new Color("e02828"));
+            }
+        return ImageTexture.CreateFromImage(image);
+    }
+
     void OnMenu(long id)
     {
         switch (id)
         {
             case HideItem: SetHidden(!Hidden); break;
             case StayItem: SetStayPut(!StayPut); break;
+            case StreamerItem: StreamerRequested?.Invoke(!Streamer); break;
             case FollowItem: SetFollowActive(!_body.FollowActiveWindows); break;
             case ContractItem: ContractRequested?.Invoke(); break;
             case SettingsItem: SettingsRequested?.Invoke(); break;

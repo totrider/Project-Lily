@@ -5,20 +5,20 @@
     { "match": ["word", ".docx", "notepad", "writer"], "say": ["writing something? I will be very quiet. (I will not.)", "words! so many words."] },
     { "match": ["steam", "steamwebhelper", "epic games", "gog galaxy"], "say": ["the shiny-things shop! do not buy anything. ...buy something small.", "ooh, the game place. what are we playing?", "is there a sale? there is always a sale."] },
     { "match": ["youtube", "netflix", "twitch", "vlc"], "say": ["are we watching something? can I sit and watch too?", "who is that {other} in the box? do they know they are in a box?"] },
-    { "match": ["discord", "slack", "teams", "telegram"], "say": ["talking to the {others} again, hm?", "tell them I said hi. do not tell them I said hi.", "are the {others} saying anything good? read it to me.", "so many {others} out there. and only one {you}. good."] },
+    { "match": ["discord", "slack", "teams", "telegram"], "say": ["talking to the {others} again, hm?", "say hi to them from me. ...actually no. they do not need to know about me.", "are the {others} saying anything good? read it to me.", "so many {others} out there. and only one {you}. good."] },
     { "match": ["blender", "krita", "photoshop", "godot", "material maker"], "say": ["you are making things. I approve.", "is that a shiny new thing? can I have it?"] },
-    { "match": ["code", "visual studio", "terminal", "powershell", "cmd"], "say": ["ooh, the green-letters place.", "I will not touch anything. probably."] },
+    { "match": ["code", "visual studio", "terminal", "powershell", "cmd"], "say": ["ooh, the place with all the tiny letters.", "I will not touch anything. probably."] },
     { "match": ["chrome", "firefox", "edge", "browser"], "say": ["the big window of everything.", "do not fall into a rabbit hole. I will not come to get you."] }
   ],
   "ignore_windows_comment": "Windows she never remarks on: system windows that are no program of yours. Same match words as the rules above (a word with a space or dot is looked for inside the title or program name).",
   "ignore_windows": ["program manager", "task switching", "task view", "jump list", "new notification", "windows input experience", "system tray overflow", "windows shell experience", "shellexperiencehost", "searchapp", "searchhost", "startmenuexperiencehost", "lockapp", "textinputhost"],
   "generic_window": ["ooh, {title}.", "{title}, huh."],
   "game_programs": ["steam", "steamwebhelper", "epicgameslauncher", "battle.net", "gog galaxy", "riotclientservices", "minecraft", "javaw", "sims4", "ts4_x64", "factorio", "rimworldwin64", "terraria", "stardew valley"],
-  "game_say": ["a game! can I watch? I will cheer.", "go, {you}, go! ...what are we doing?", "you are playing again. I will sit here and judge your choices.", "demand: one gem, for luck."],
-  "ignored_say": ["hello? still here.", "I am sitting. very quietly. you may notice me.", "you forgot me. it is fine. I am fine.", "pick me up. or do not. but pick me up.", "{you}? {You}! ...{you}.", "psst. {you}. down here.", "I know you can see me, {you}."],
-  "poke_say": ["bullseye.", "got it. sorry, little arrow.", "that flew nicely.", "off you go."],
-  "poke_miss_say": ["...the wind moved it.", "I was aiming for the other one.", "practice shot.", "it moved! it was cheating."],
-  "steal_say": ["mine now.", "I will just borrow this.", "come along, little arrow.", "you were not using it, right?", "finders keepers, {you}."],
+  "game_say": ["a game! can I watch? I will cheer.", "go, {you}, go! ...what are we doing?", "you are playing again. I will sit here and judge your choices.", "win me a gem, {you}. for luck."],
+  "ignored_say": ["hello? still here.", "I am sitting. very quietly. you may notice me.", "you forgot me. it is fine. I am fine.", "pick me up. or do not. ...no, do. pick me up.", "{you}? {You}! ...{you}.", "psst. {you}. down here.", "I know you can see me, {you}."],
+  "poke_say": ["bullseye.", "got it. sorry, little pointer.", "that flew nicely.", "off you go."],
+  "poke_miss_say": ["...the wind moved it.", "I was aiming next to it. on purpose.", "practice shot.", "it moved! it was cheating."],
+  "steal_say": ["mine now.", "I will just borrow this.", "come along, little pointer.", "you were not using it, right?", "finders keepers, {you}."],
   "steal_done_say": ["fine. have it back.", "there. good as new. mostly.", "that was fun.", "you can have it back now."],
   "steal_miss_say": ["too slow. it dodged.", "ugh. I almost had it.", "it is faster than it looks.", "...I meant to do that."],
   "steal_lost_say": ["hey, I was not done!", "spoilsport.", "fine, fine, take it."],
@@ -28,7 +28,7 @@
   "handled_say": {
     "spun": ["wheeee... the room is going round...", "round and round and round... I am getting dizzy!", "I am not a spinning top!", "ooh. ooh. everything is swirly."],
     "spun_hard": ["I... am going to be... sick. stop. STOP.", "the floor... where is the floor...", "that is enough turning for one lifetime!", "I can see three of you. all of you are holding me."],
-    "upside_down": ["all the blood is going to my horns!", "I am upside down. this is fine. this is not fine.", "my scarf is in my face!", "the world is the wrong way up."],
+    "upside_down": ["all the blood is going to my horns!", "I am upside down. this is fine. this is not fine.", "my tail is in my face!", "the world is the wrong way up."],
     "shaken": ["I am not a snow globe!", "stop shaking me! my teeth are rattling!", "ow ow ow ow ow!", "I am NOT a cocktail!"],
     "release_dizzy": ["the floor is moving... who moved the floor?", "give me a moment. everything is still spinning.", "oof. do not do that again. ...do it again, a little."]
   },
@@ -38,17 +38,17 @@
   "weather_say": {
     "storm": ["THUNDER in {title}! I am not hiding. you are hiding.", "the sky is angry in {title}. I support it."],
     "snow": ["it is snowing in {title}! can I go out? can I? ...I will stay in. it is cold.", "snow! white fluff! do not tell me it is just water."],
-    "rain": ["it is raining in {title}. I will sit under your window like a sensible kobold.", "rain! take an umbrella. I will not be bringing mine.", "{temp} degrees and wet. very moody."],
+    "rain": ["it is raining in {title}. I will stay inside like a sensible kobold.", "rain! take an umbrella. I am staying in here where it is dry.", "{temp} degrees and wet. very moody."],
     "fog": ["fog in {title}. mysterious. I like it. I cannot see my own tail.", "the sky is a blanket today."],
     "hot": ["{temp} degrees in {title}! I am a red lizard. I am melting. help.", "it is hot. kobolds like hot. this is too hot."],
-    "cold": ["{temp} degrees in {title}. brrr. I am wearing a scarf. a very small one.", "it is freezing. keep warm. keep me warm. ...the computer is warm."],
+    "cold": ["{temp} degrees in {title}. brrr. my tail is cold. all of it.", "it is freezing. keep warm. keep me warm. ...the computer is warm."],
     "clear": ["a clear sky in {title}! go outside. I will watch from the window.", "the sun is out. shiny! can I have it?"]
   },
   "contract_tick_on": {
-    "windows": ["I can see your window names! only the names. I promise. (I promised.)", "ooh, nosy mode. my favourite mode."],
+    "windows": ["I can see your window names! only the names. I promise.", "ooh, nosy mode. my favourite mode."],
     "games": ["games! I will cheer. loudly. you may regret this.", "I will watch you play. very supportively."],
     "typing": ["I will listen to your clicking. not the words. the rhythm. like a tiny drum.", "I will learn when you are tired. I am very good at tired."],
-    "weather": ["I will ask the sky. like a very small bird.", "rain or shine, I will know. first. before you."],
+    "weather": ["I will ask the sky every hour. it always answers.", "rain or shine, I will know. first. before you."],
     "grownup": ["oh. oh! ...I will be on my best behaviour. mostly."]
   },
   "contract_tick_off": {
@@ -73,7 +73,7 @@
   "contract_signed_all": ["Oh! You trust me! ...Why? Are you well? Binding! Legally!"],
   "contract_closed_early": ["Hey, I wasn't done being legal. Unsigned, so none of it counts. Back to a blank scroll."],
   "typing_streak_say": ["you have been typing for ages. water? stretch? a gem?", "so much clicking. your fingers are very brave.", "{you}. {you}. you have not blinked in a while.", "still going! I am impressed. also a little worried."],
-  "typing_late_say": ["it is very late. the crystal says bed. I say bed. bed!", "up past your bedtime again. I am not judging. (I am judging.)", "even kobolds sleep. mostly.", "{you}. it is the middle of the night. the {others} are all asleep. be like the {others}."],
+  "typing_late_say": ["it is very late. I say bed. bed!", "up past your bedtime again. I am not judging. (I am judging.)", "even kobolds sleep. mostly.", "{you}. it is the middle of the night. the {others} are all asleep. be like the {others}."],
   "typing_fast_say": ["clatter clatter! are you angry or just fast?", "those keys are going to file a complaint."],
-  "typing_break_say": ["finally. stretch. I will count to ten.", "a pause! good. rest your claws."]
+  "typing_break_say": ["finally. stretch. I will count to ten. slowly.", "a pause! good. rest your claws."]
 }

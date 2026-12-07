@@ -62,6 +62,21 @@ public interface IDesktopSensor : IDisposable
 
     void Start();
 
+    /// <summary>
+    /// One of the watched recording or streaming programs was started, or the last of them was closed (see <see cref="Recorder"/>).
+    /// Raised only while <see cref="SetRecorderWatch"/> is on.
+    /// </summary>
+    event Action? RecorderChanged;
+
+    /// <summary>The program name (no folder, no ".exe") of a watched recording program that is open now, or "" if none is.</summary>
+    string Recorder { get; }
+
+    /// <summary>
+    /// Watches for these programs (names without folder or ".exe", case ignored) being open: once at once, then as windows appear and
+    /// as the programs end. Names are only compared with the list, never kept or handed out. Null or empty: the watch is off.
+    /// </summary>
+    void SetRecorderWatch(IReadOnlyCollection<string>? programs);
+
     /// <summary>Makes Lily's own window skip the taskbar and never take focus.</summary>
     void ConfigureOverlayWindow(long nativeHandle);
 
@@ -87,6 +102,9 @@ public interface IDesktopSensor : IDisposable
 
     /// <summary>True for the desktop itself and the taskbar (they are "in front" when the user clicks the desktop, but are not programs).</summary>
     bool IsShellWindow(WindowId id);
+
+    /// <summary>The taskbar that covers this point of the desktop, or none. (Each monitor may have a taskbar of its own.)</summary>
+    WindowId TaskbarAt(int x, int y);
 
     /// <summary>
     /// True for a program's own window, the kind the user sees on the taskbar: showing, with a title, and not the desktop, the taskbar,

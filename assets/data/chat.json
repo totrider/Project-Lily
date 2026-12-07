@@ -1,5 +1,5 @@
 {
-  "_about": "Settings of talking with Lily. 'window': the words on the note (the name before the user's lines and hers, what stands there while she thinks; 'greetings' = what an empty note says, one picked each time ('greeting' is used when the list is empty); 'open_say' = what she says in her speech bubble when the note is opened: while it is open she makes no other remarks). 'reply': how long an answer may get (tokens are word pieces), how free the wording is (temperature), how many earlier question-and-answer pairs she keeps in mind, and after how many seconds a silent model is given up on. 'helper': the hidden program that runs the language model on this computer (llama.cpp's server): the size of its working memory (context), extra arguments, the text in its output that means it is ready, how long a start may take, and after how many idle minutes it is stopped (the user's own setting wins).",
+  "_about": "Settings of talking with Lily. 'window': the words on the note (the name before the user's lines and hers, what stands there while she thinks; 'greetings' = what an empty note says, one picked each time ('greeting' is used when the list is empty); 'open_say' = what she says in her speech bubble when the note is opened: while it is open she makes no other remarks). 'reply': how long an answer may get (tokens are word pieces), how free the wording is (temperature), how many earlier question-and-answer pairs she keeps in mind, and after how many seconds a silent model is given up on. 'helper': the hidden program that runs the language model on this computer (llama.cpp's server): the size of its working memory (context), extra arguments, the text in its output that means it is ready, how long a start may take, and after how many idle minutes it is stopped (the user's own setting wins). 'lookup': looking things up before she answers, only when the user has ticked it on the settings sheet (then the search words, never the conversation, go to the encyclopedia): 'chooser' = what the model is told when it picks the search words or NONE (lines), 'intro' = what stands before the passages she is given, 'api' = the encyclopedia's address, 'articles' = how many found articles are read, 'budget' = about how many characters of them she gets. 'window' 'looking_up' = what the note shows while she looks, 'looked_up' = the small line under such an answer ({source}).",
 
   "window": {
     "title": "Talk to Lily",
@@ -15,6 +15,8 @@
       "(she tilts her head.) I am listening.",
       "(she hops closer.) hello! what do you want to know?"
     ],
+    "looking_up": "(looking it up...)",
+    "looked_up": "looked up: {source}",
     "open_say": [
       "ooh, a note!",
       "yes? I am listening.",
@@ -31,8 +33,31 @@
     "timeout_seconds": 120
   },
 
+  "lookup": {
+    "chooser": [
+      "You decide whether something should be looked up in an encyclopedia before the user's NEW message is answered.",
+      "If the answer depends on facts about the world (a person, place, animal, thing, event, science, history, how to cook or make something, a game, film, book, song or one of its characters), reply with ONLY the best Wikipedia search words: the name of the thing, plus the game, film or book it belongs to if it is part of one. 1 to 5 words, no sentence, nothing else.",
+      "If the new message is a follow-up ('is he a villain?', 'and for how long?'), take the subject from the conversation so far.",
+      "Reply NONE when looking up does not help: greetings, thanks, yes or no, feelings, how the user's day is, questions about the assistant herself (how she is, what she likes to do, where she lives), sums, wishes to write or rephrase something, and today's news or weather.",
+      "Examples:",
+      "how long do I boil an egg? -> Boiled egg",
+      "how many people live in Paris? -> Paris population",
+      "who is the villain in The Lion King? -> The Lion King characters",
+      "(after talking about The Lion King) and who is his brother? -> Scar The Lion King",
+      "what is your favourite Zelda game? -> The Legend of Zelda games",
+      "how are you today? -> NONE",
+      "I am so tired -> NONE",
+      "what is 17 times 23? -> NONE",
+      "no, I do not want to talk -> NONE"
+    ],
+    "intro": "You looked this up in Wikipedia just now for the user's message below. Answer from it in your own small voice, keeping names exactly as written there and copying numbers as digits (2,047,602, never spelled out in words). If it does not hold the answer, say what you are fairly sure of and that you are not certain. Do not read it out whole and do not mention brackets.",
+    "api": "https://en.wikipedia.org/w/api.php",
+    "articles": 1,
+    "budget": 1600
+  },
+
   "helper": {
-    "context": 4096,
+    "context": 8192,
     "extra_args": ["--no-webui", "-np", "1"],
     "ready_text": "listening on",
     "start_timeout_seconds": 90,

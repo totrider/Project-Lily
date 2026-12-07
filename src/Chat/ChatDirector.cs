@@ -10,6 +10,8 @@ namespace Lily.Chat;
 /// <summary>One finished exchange: what she answered, or what she says about the problem and the plain hint for the user.</summary>
 public sealed record ChatTurn(string Question, string Answer, string Problem = ChatProblem.None, string Hint = "")
 {
+    /// <summary>Where the facts of this answer were looked up ("Wikipedia: Boiled egg"), or "".</summary>
+    public string Source { get; init; } = "";
     public bool Ok => Problem.Length == 0;
 }
 
@@ -40,6 +42,20 @@ public sealed class ChatDirector
     /// <summary>Longest question taken (characters); the rest is cut off.</summary>
     public int MaxQuestion { get; set; } = 600;
 
+    /// <summary>Where she may look facts up before answering (null = nowhere), and whether the user lets her (their setting).</summary>
+    public ILookup? Lookup { get; set; }
+    public Func<bool> MayLookUp { get; set; } = () => false;
+    /// <summary>What the model is told when it chooses the search words, and the words put before the passages it is given (chat.json, "lookup").</summary>
+    public string LookupChooser { get; set; } = "";
+    public string LookupIntro { get; set; } = "Looked up just now for this question:";
+    /// <summary>The search words of the last question ("" = she looked nothing up), and what came back (null = nothing).</summary>
+    public string LastLookupQuery { get; private set; } = "";
+    public LookupFacts? LastLookup { get; private set; }
+    /// <summary>Why the last look-up failed (no connection, the source refused), or "".</summary>
+    public string LastLookupTrouble { get; private set; } = "";
+
+    /// <summary>She is looking something up before she answers (the search words).</summary>
+    public event Action<string>? LookingUp;
     /// <summary>A question was taken (the question).</summary>
     public event Action<string>? Asked;
     /// <summary>Her answer so far, while it is being written.</summary>
@@ -57,12 +73,48 @@ public sealed class ChatDirector
     }
 
     /// <summary>What the model is given for this question: who she is now, the remembered exchanges, the question.</summary>
-    public List<ChatMessage> Compose(string question)
+    public List<ChatMessage> Compose(string question, LookupFacts? found = null)
     {
         var list = new List<ChatMessage> { new("system", _persona.System(Mood(), You(), Now(), Facts?.Invoke())) };
         list.AddRange(_history);
+        if (found is { Pieces.Count: > 0 })
+        {
+            // what was looked up goes right before the question (a small model heeds what is nearest); it is not remembered with it
+            var b = new StringBuilder(LookupIntro).Append('\n');
+            foreach (var p in found.Pieces)
+                b.Append('[').Append(p.Title).Append(p.Section.Length > 0 ? ", " + p.Section : "").Append("] ").Append(p.Text).Append('\n');
+            question = b.Append('\n').Append(question).ToString();
+        }
         list.Add(new ChatMessage("user", question));
         return list;
+    }
+
+    /// <summary>
+    /// The search words for this question, chosen by the model itself from the question and the last of the conversation
+    /// (so "is he a villain?" finds the right he), or null when nothing needs looking up or looking up is off.
+    /// </summary>
+    async Task<string?> ChooseLookup(string question, CancellationToken cancel)
+    {
+        if (Lookup == null || !MayLookUp() || LookupChooser.Length == 0) return null;
+        if (question.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 3 && _history.Count == 0) return null;      // "hi", "thank you"
+        var talk = new StringBuilder();
+        foreach (var m in _history.Skip(Math.Max(0, _history.Count - 4)))
+            talk.Append(m.Role == "user" ? "user: " : "assistant: ").Append(m.Text.Length > 300 ? m.Text[..300] : m.Text).Append('\n');
+        var ask = (talk.Length > 0 ? "The conversation so far:\n" + talk + "\n" : "") + "The user's NEW message: " + question + "\n\nSearch words, or NONE:";
+        var answer = await _brain.AskAsync(new[] { new ChatMessage("system", LookupChooser), new ChatMessage("user", ask) }, null, cancel);
+        return answer.Ok ? SearchWords(answer.Text) : null;
+    }
+
+    /// <summary>The search words in what the model answered, or null: it said NONE, nothing, or rambled.</summary>
+    public static string? SearchWords(string answer)
+    {
+        var line = answer.Replace("\r", "").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
+        var arrow = line.LastIndexOf("->", StringComparison.Ordinal);
+        if (arrow >= 0) line = line[(arrow + 2)..];
+        line = line.Trim().Trim('"', '\'', '`', '*', '.', ':', ' ');
+        if (line.StartsWith("search words", StringComparison.OrdinalIgnoreCase)) line = line["search words".Length..].Trim(' ', ':');
+        if (line.Length < 2 || line.Length > 60 || line.Split(' ').Length > 7) return null;
+        return line.Contains("none", StringComparison.OrdinalIgnoreCase) ? null : line;
     }
 
     /// <summary>Asks her. Null if nothing was asked: an empty question, or she is still answering the last one.</summary>
@@ -77,14 +129,34 @@ public sealed class ChatDirector
         Face?.Invoke("chat_thinking");
         var soFar = new StringBuilder();
         ChatAnswer answer;
+        LookupFacts? found = null;
+        LastLookupQuery = "";
+        LastLookupTrouble = "";
+        LastLookup = null;
         try
         {
-            answer = await _brain.AskAsync(Compose(question), piece =>
+            // first, if the user lets her: does this need looking up, and what does the shelf say? Any trouble there = she answers from her own head
+            try
+            {
+                if (await ChooseLookup(question, cancel.Token) is { } words && turn == _turn && !cancel.IsCancellationRequested)
+                {
+                    LastLookupQuery = words;
+                    LookingUp?.Invoke(words);
+                    found = LastLookup = await Lookup!.FindAsync(words, question, cancel.Token);
+                }
+            }
+            catch (Exception e) when (!cancel.IsCancellationRequested) { found = null; LastLookupTrouble = e.Message; }
+            if (turn != _turn || cancel.IsCancellationRequested) throw new OperationCanceledException();
+            answer = await _brain.AskAsync(Compose(question, found), piece =>
             {
                 if (turn != _turn || cancel.IsCancellationRequested) return;      // a piece of an answer nobody waits for
                 soFar.Append(piece);
                 Writing?.Invoke(soFar.ToString().TrimStart());
             }, cancel.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            answer = new ChatAnswer("", ChatProblem.Cancelled);
         }
         catch (Exception e)
         {
@@ -102,7 +174,7 @@ public sealed class ChatDirector
             _history.Add(new ChatMessage("user", question));
             _history.Add(new ChatMessage("assistant", text));
             while (_history.Count > Math.Max(0, HistoryTurns) * 2) _history.RemoveRange(0, 2);
-            result = new ChatTurn(question, text);
+            result = new ChatTurn(question, text) { Source = found != null && Lookup != null ? Lookup.Name + ": " + string.Join("; ", found.Titles) : "" };
             Face?.Invoke("chat_answer");
         }
         else
@@ -163,7 +235,50 @@ public sealed class ChatDirector
             var cut = t.LastIndexOfAny(ends.ToCharArray());
             if (cut > 0) t = t[..(cut + 1)];
         }
-        return t;
+        return NoClosingOffer(NoGrovelling(t));
+    }
+
+    static readonly string[] Grovels = { "so sorry", "very sorry", "really sorry", "terribly sorry", "forgive me", "i apologize", "i apologise", "my apologies",
+        "sorry i ", "sorry for ", "should have remembered", "be mad at me", "be cross with me", "so embarrassed", "embarrassing", "more careful", "little brain", "kobold brain", "my memory is", "my memory isn",
+        "confused", "head is spinning", "mixed up", "glad you corrected", "carried away" };
+
+    /// <summary>
+    /// Leaves out short sentences that only beg pardon ("i am so, so sorry.", "please forgive me."): a small model piles them up
+    /// when it is corrected, instead of answering. A plain "sorry, let me try again" stays, and so does an answer that is nothing else.
+    /// </summary>
+    static string NoGrovelling(string t)
+    {
+        var kept = new StringBuilder(t.Length);
+        var from = 0;
+        for (var i = 0; i <= t.Length; i++)
+        {
+            var end = i == t.Length || (".!?".IndexOf(t[i]) >= 0 && (i + 1 == t.Length || char.IsWhiteSpace(t[i + 1]))) || t[i] == '\n';
+            if (!end) continue;
+            var to = Math.Min(t.Length, i + 1);
+            var sentence = t[from..to];
+            var plain = sentence.ToLowerInvariant().Replace(",", "").Replace("so so ", "so ").Replace("\u2019", "'");
+            var words = plain.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+            if (!(words <= 14 && Grovels.Any(plain.Contains))) kept.Append(sentence);
+            from = to;
+        }
+        var result = kept.ToString().Replace("  ", " ").Trim();
+        return result.Length > 0 ? result : t;
+    }
+
+    static readonly string[] Offers = { "do you want", "would you like", "shall i", "should i", "want me to", "do you need", "can i tell you", "is there anything" };
+
+    /// <summary>
+    /// Leaves off a last sentence that only offers more or asks the user on ("would you like me to...?"): a small model adds
+    /// one to nearly every answer whatever it is told, and it makes her pushy. An answer that is nothing but such a question stays.
+    /// </summary>
+    static string NoClosingOffer(string t)
+    {
+        if (t.Length == 0 || t[^1] != '?') return t;
+        var start = t.LastIndexOfAny(new[] { '.', '!', '?', '\n' }, t.Length - 2) + 1;
+        if (start <= 0) return t;                                  // the whole answer is the question
+        var last = t[start..].TrimStart().ToLowerInvariant();
+        foreach (var o in new[] { "or ", "and ", "so, ", "so ", "but " }) if (last.StartsWith(o)) last = last[o.Length..];
+        return Offers.Any(last.StartsWith) ? t[..start].TrimEnd() : t;
     }
 }
 
@@ -172,5 +287,5 @@ public sealed class ChatDebug
 {
     /// <summary>Opens the note and asks her this.</summary>
     public Func<string, string>? Ask;
-    public Func<string>? Status, Start, Stop, SwitchUse, Forget;
+    public Func<string>? Status, Start, Stop, SwitchUse, Forget, SwitchLookup, LastLookup;
 }

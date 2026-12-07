@@ -58,6 +58,7 @@ public sealed class LedgeSensor : IDesktopSensor
         _inner.PointerMoved += () => PointerMoved?.Invoke();
         _inner.KeyActivity += () => KeyActivity?.Invoke();
         _inner.CursorGrabEnded += () => CursorGrabEnded?.Invoke();
+        _inner.RecorderChanged += () => RecorderChanged?.Invoke();
     }
 
     /// <summary>The platform's own sensor underneath.</summary>
@@ -265,6 +266,9 @@ public sealed class LedgeSensor : IDesktopSensor
     // ---- passed straight on ----
 
     public void SetKeyWatch(bool on) => _inner.SetKeyWatch(on);
+    public event Action? RecorderChanged;
+    public string Recorder => _inner.Recorder;
+    public void SetRecorderWatch(IReadOnlyCollection<string>? programs) => _inner.SetRecorderWatch(programs);
     public void MoveCursor(int x, int y) => _inner.MoveCursor(x, y);
     public void SetCursorGrab(bool on) => _inner.SetCursorGrab(on);
     public void Start() => _inner.Start();
@@ -275,5 +279,6 @@ public sealed class LedgeSensor : IDesktopSensor
     public WindowId GetForeground() => _inner.GetForeground();
     public bool IsCoveredByFullscreen(int x, int y) => _inner.IsCoveredByFullscreen(x, y);
     public string GetWallpaperPath() => _inner.GetWallpaperPath();
+    public WindowId TaskbarAt(int x, int y) => _inner.TaskbarAt(x, y);
     public void Dispose() => _inner.Dispose();
 }

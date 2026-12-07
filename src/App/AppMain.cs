@@ -90,6 +90,13 @@ public partial class AppMain : Node
         TreeExiting += helper.Dispose;
         var brain = new Lily.Chat.ChatBrainOpenAi(helper) { MaxTokens = config.MaxTokens, Temperature = config.Temperature, ReplyTimeoutSeconds = config.ReplyTimeoutSeconds };
         var director = new Lily.Chat.ChatDirector(brain, Lily.Chat.Persona.Load()) { Mood = () => mood, HistoryTurns = config.HistoryTurns };
+        if (args.Contains("--chatlookup"))      // with real look-ups (the search words go to the encyclopedia)
+        {
+            director.Lookup = new Lily.Chat.LookupWikipedia { Api = config.LookupApi, Articles = config.LookupArticles, Budget = config.LookupBudget };
+            director.MayLookUp = () => true;
+            director.LookupChooser = config.LookupChooser;
+            director.LookupIntro = config.LookupIntro;
+        }
         var failed = false;
         // several questions, one conversation: separated by |
         foreach (var question in questions.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -103,6 +110,8 @@ public partial class AppMain : Node
             var total = (Time.GetTicksMsec() - started) / 1000.0;
             GD.Print($"CHAT you: {question}");
             if (turn == null) { GD.Print("CHAT (nothing was asked)"); failed = true; continue; }
+            if (director.LastLookupQuery.Length > 0) GD.Print($"CHAT looked up: \"{director.LastLookupQuery}\" -> {(turn.Source.Length > 0 ? turn.Source : director.LastLookupTrouble.Length > 0 ? "failed: " + director.LastLookupTrouble : "nothing found")}");
+            if (args.Contains("--chatfacts") && director.LastLookup != null) foreach (var p in director.LastLookup.Pieces) GD.Print($"CHAT fact: [{p.Title}, {p.Section}] {p.Text}");
             GD.Print($"CHAT lily: {turn.Answer.Replace('\n', '/')}");
             if (!turn.Ok) { GD.Print($"CHAT problem: {turn.Problem}: {turn.Hint}"); failed = true; }
             GD.Print($"CHAT time: first words after {(first == 0 ? total : (first - started) / 1000.0):0.0} s, done after {total:0.0} s; {helper.Status}");
@@ -200,6 +209,21 @@ public partial class AppMain : Node
         if (args.Contains("--fastwander")) _body.WanderPause = (0.3, 0.6);   // for screenshots: she wanders again almost at once
         AddChild(_body);
         _body.Setup(win, _sensor, sprite);
+        if (_lookup is { } lookup)
+        {
+            // where the taskbar's buttons and icons are (rectangles only), so she sits down between them and not on them
+            var sensor = _sensor;
+            var body = _body;
+            body.TaskbarBusy = (x, y) =>
+            {
+                var bar = sensor.TaskbarAt(x, y);
+                if (bar.IsNone || !lookup.Usable || !sensor.TryGetBounds(bar, out var b)) return Array.Empty<(int, int)>();
+                var known = lookup.TryGet(bar, b, out var parts);
+                lookup.Touch(bar);                              // and looked at again for next time (a change comes back through Changed)
+                return known ? TaskbarLayout.Busy(parts) : null;
+            };
+            lookup.Changed += id => { if (sensor.IsShellWindow(id)) body.TaskbarChanged(); };
+        }
 
         // "Visit the window in front" is off by default and remembered between runs (user://settings.cfg); --follow turns it on for this run
         const string settingsPath = "user://settings.cfg";
@@ -271,6 +295,11 @@ public partial class AppMain : Node
                 _contract.RevisedEvent += brain.Refresh;
                 _contract.ClosedEarly += brain.Refresh;
                 brain.Refresh();                  // a contract signed earlier takes effect at start
+                // streamer mode: on by itself while a recording program is open, and from the tray; it hides what could give the user away
+                _contract.Names.Discreet = () => brain.StreamerOn;
+                brain.StreamerChanged += () => tray.ShowStreamer(brain.StreamerOn);
+                tray.StreamerRequested += brain.SetStreamerMode;
+                if (!args.Contains("--stealdemo")) brain.StartStreamer(settingsPath);      // (the demo's made-up steal may be recorded)
                 // what she wears: by the calendar and the sky, or the user's pick on the settings sheet; she is dressed before she appears
                 var wardrobe = Outfits.Load();
                 brain.StartOutfits(wardrobe, settingsPath);
@@ -321,6 +350,13 @@ public partial class AppMain : Node
                 _body.AskedToTalk += () => Talk();
                 tray.TalkRequested += () => Talk();
                 // she stays put and listens while the note is open, says something about the note, and remarks on nothing else meanwhile
+                // looking things up before she answers: only with the user's tick on the settings sheet (the search words go to the encyclopedia)
+                chatDirector.Lookup = new Lily.Chat.LookupWikipedia { Api = chatConfig.LookupApi, Articles = chatConfig.LookupArticles, Budget = chatConfig.LookupBudget };
+                chatDirector.MayLookUp = () => chatSettings.Lookup;
+                chatDirector.LookupChooser = chatConfig.LookupChooser;
+                chatDirector.LookupIntro = chatConfig.LookupIntro;
+                settings.LookupOn = () => chatSettings.Lookup;
+                settings.SetLookup = on => { chatSettings.Lookup = on; chatSettings.Save(); };
                 chat.Opened += () => { _body!.Listen(true); brain.ChatOpened(chatConfig.OpenSay); };
                 chat.Closed += () => { _body!.Listen(false); brain.ChatClosed(); };
                 tray.HiddenChanged += hidden => { if (hidden) chat.Close(); };
@@ -338,6 +374,16 @@ public partial class AppMain : Node
                         return $"she now thinks on the {(chatSettings.Use == Lily.Chat.ChatSettings.Processor ? "processor" : "graphics card")} (saved)";
                     },
                     Forget = () => { chatDirector.Forget(); chat.Clear(); return "the conversation is forgotten and the note wiped"; },
+                    SwitchLookup = () =>
+                    {
+                        chatSettings.Lookup = !chatSettings.Lookup;
+                        chatSettings.Save();
+                        return chatSettings.Lookup ? "she may now look things up in Wikipedia before answering (saved; the search words are sent there)" : "she no longer looks anything up (saved)";
+                    },
+                    LastLookup = () => !chatSettings.Lookup ? "looking up is off (settings sheet, or the switch here)"
+                        : chatDirector.LastLookupQuery.Length == 0 ? "the last question needed no look-up (or none was asked yet)"
+                        : chatDirector.LastLookup is { } f ? $"searched \"{f.Query}\"; read: {string.Join("; ", f.Pieces.Select(p => p.Title + (p.Section.Length > 0 ? ", " + p.Section : "") + $" ({p.Text.Length} characters)"))}"
+                        : $"searched \"{chatDirector.LastLookupQuery}\": {(chatDirector.LastLookupTrouble.Length > 0 ? "failed: " + chatDirector.LastLookupTrouble : "nothing found")}",
                 };
                 // debug mode (tray, or --debug): a window with buttons that trigger her behaviour; it never counts as a window she reacts to
                 var debugWin = new DebugWindow(brain, _sensor) { Ledges = _ledges, LedgeTest = _ledgeDebug, LedgeStatus = () => _lookup?.Status ?? "", Body = _body, Sprite = _lilySprite, Transit = _transit, Tray = tray, BeforeSteal = () => RecordMotion(40), ClearContract = ClearContract, ReplayIntro = () => StartIntro(true), ResetAll = ResetEverything, Chat = chatDebug };

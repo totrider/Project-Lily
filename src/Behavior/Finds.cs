@@ -575,6 +575,10 @@ public sealed class Collection
     readonly string _path;
     readonly Dictionary<string, int> _counts = new();
 
+    /// <summary>Find ids that are no longer finds of their own -> the find they are part of now (the sleeping sword of light
+    /// is the sword of light, asleep). A saved collection is brought over when it is read.</summary>
+    static readonly Dictionary<string, string> Renamed = new() { ["w_light_off"] = "w_light_on" };
+
     public Collection(string path = "user://collection.json")
     {
         _path = path;
@@ -584,6 +588,8 @@ public sealed class Collection
         var d = parsed.AsGodotDictionary();
         if (!d.ContainsKey("found") || d["found"].VariantType != Variant.Type.Dictionary) return;
         foreach (var (k, v) in d["found"].AsGodotDictionary()) _counts[k.AsString()] = (int)v.AsDouble();
+        foreach (var (old, now) in Renamed)                              // a thing that used to be two finds and is one now
+            if (_counts.Remove(old, out var n) && n > 0) _counts[now] = Math.Max(_counts.GetValueOrDefault(now), 1);
         if (d.ContainsKey("xp")) { Xp = d["xp"].AsDouble(); HasXp = true; }
     }
 

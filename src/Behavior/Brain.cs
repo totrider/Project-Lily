@@ -200,6 +200,7 @@ public partial class Brain : Node
         ExitCube();
         ExitWield();
         ExitOutfits();
+        ExitStreamer();
         _sensor.SetKeyWatch(false);
         _sensor.KeyActivity -= OnKey;
         _sensor.ForegroundChanged -= OnForeground;
@@ -234,9 +235,9 @@ public partial class Brain : Node
                 _pretend.Signed = true;
                 foreach (var k in new[] { "windows", "games", "typing", "weather", "grownup" }) _pretend.Ticks[k] = true;
                 _pretend.Choices["mischief"] = "gremlin";
-                return _pretend;
+                return Veiled(_pretend);
             }
-            return _contract() is { Signed: true } s ? s : null;
+            return _contract() is { Signed: true } s ? Veiled(s) : null;      // (streamer mode hides some clauses from her)
         }
     }
 

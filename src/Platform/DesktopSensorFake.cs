@@ -38,6 +38,34 @@ public sealed class DesktopSensorFake : IDesktopSensor
     public void UserTakesCursorBack() { if (CursorGrab) CursorGrabEnded?.Invoke(); }
 
     public void Start() { }
+
+    public event Action? RecorderChanged;
+    public string Recorder { get; private set; } = "";
+    /// <summary>What the last <see cref="SetRecorderWatch"/> asked for (null: the watch is off).</summary>
+    public IReadOnlyCollection<string>? RecorderWatch { get; private set; }
+    readonly List<string> _running = new();
+
+    public void SetRecorderWatch(IReadOnlyCollection<string>? programs)
+    {
+        RecorderWatch = programs is { Count: > 0 } ? programs : null;
+        SeeRecorders();
+    }
+
+    /// <summary>A test starts or closes a program; like the real watch, only programs on the watched list are noticed.</summary>
+    public void StartProgram(string name) { _running.Add(name); SeeRecorders(); }
+    public void StopProgram(string name) { _running.Remove(name); SeeRecorders(); }
+
+    void SeeRecorders()
+    {
+        var now = "";
+        if (RecorderWatch != null)
+            foreach (var p in _running)
+                foreach (var w in RecorderWatch)
+                    if (now.Length == 0 && string.Equals(p, w, StringComparison.OrdinalIgnoreCase)) now = p;
+        if (now == Recorder) return;
+        Recorder = now;
+        RecorderChanged?.Invoke();
+    }
     public void ConfigureOverlayWindow(long nativeHandle) { }
     public void RaiseOverlay(long nativeHandle) { }
 
@@ -60,6 +88,13 @@ public sealed class DesktopSensorFake : IDesktopSensor
     /// <summary>Windows a test marks as the desktop shell.</summary>
     public HashSet<long> Shell { get; } = new();
     public bool IsShellWindow(WindowId id) => Shell.Contains(id.Value);
+
+    public WindowId TaskbarAt(int x, int y)
+    {
+        foreach (var id in Shell)
+            if (_windows.TryGetValue(id, out var r) && x >= r.X && x < r.Right && y >= r.Y && y < r.Bottom) return new WindowId(id);
+        return default;
+    }
 
     /// <summary>Windows a test marks as a system pop-up or a helper window: in front, but no program of the user's.</summary>
     public HashSet<long> NotPrograms { get; } = new();

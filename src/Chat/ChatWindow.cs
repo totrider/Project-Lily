@@ -25,7 +25,7 @@ public partial class ChatWindow : Window
     Vector2I _art = new(200, 150);
     int _margin = 3;
 
-    enum Kind { You, Her, Hint }
+    enum Kind { You, Her, Hint, Source }
     readonly List<(Kind Kind, string Text)> _entries = new();
     int _pending = -1;                                 // her line that is still being written
     Control _root = null!;
@@ -69,6 +69,7 @@ public partial class ChatWindow : Window
         Size = _art * _s;
         CloseRequested += Close;
         _director.Asked += OnAsked;
+        _director.LookingUp += OnLookingUp;
         _director.Writing += OnWriting;
         _director.Answered += OnAnswered;
     }
@@ -266,6 +267,13 @@ public partial class ChatWindow : Window
         Render();
     }
 
+    void OnLookingUp(string words)
+    {
+        if (_pending < 0) return;
+        _entries[_pending] = (Kind.Her, _config.LookingUp);
+        Render();
+    }
+
     void OnWriting(string soFar)
     {
         if (_pending < 0 || soFar.Length == 0) return;
@@ -279,6 +287,7 @@ public partial class ChatWindow : Window
         else _entries.Add((Kind.Her, turn.Answer));
         _pending = -1;
         if (turn.Hint.Length > 0) _entries.Add((Kind.Hint, turn.Hint));
+        if (turn.Source.Length > 0) _entries.Add((Kind.Source, _config.LookedUp.Replace("{source}", turn.Source)));
         Render();
     }
 
@@ -309,6 +318,9 @@ public partial class ChatWindow : Window
                     break;
                 case Kind.Her:
                     b.Append("[b]").Append(Plain(_config.HerLabel)).Append(":[/b] ").Append(Plain(text));
+                    break;
+                case Kind.Source:      // small and faint: where the facts of the answer above came from
+                    b.Append("[font_size=").Append(F(13)).Append("][color=#8a7355][i]").Append(Plain(text)).Append("[/i][/color][/font_size]");
                     break;
                 default:
                     b.Append("[font_size=").Append(F(14)).Append("][color=#8a2f2f][i]").Append(Plain(text)).Append("[/i][/color][/font_size]");

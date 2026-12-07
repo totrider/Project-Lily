@@ -26,6 +26,12 @@ public sealed class Names
         _others = text.Clauses.Find(c => c.SelectId == OthersSelect);
     }
 
+    /// <summary>
+    /// While this says yes (streamer mode), she uses her default word for the user instead of what is written on the scroll:
+    /// a written name may be a real one, and what she says can end up in a recording.
+    /// </summary>
+    public Func<bool>? Discreet { get; set; }
+
     string DefaultYou => _you is { FieldDefault.Length: > 0 } c ? c.FieldDefault : "big one";
 
     /// <summary>What she calls the user: what is written on the scroll, tidied; her own default while the line is empty.</summary>
@@ -33,6 +39,7 @@ public sealed class Names
     {
         get
         {
+            if (Discreet?.Invoke() == true) return DefaultYou;
             var written = Tidy(_state()?.Field(YouField) ?? "", _you?.FieldMax ?? 24);
             return written.Length > 0 ? written : DefaultYou;
         }

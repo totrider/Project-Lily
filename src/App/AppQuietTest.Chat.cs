@@ -100,6 +100,10 @@ public partial class AppQuietTest
         Check(ChatDirector.Tidy("\"hello there.\"") == "hello there." && ChatDirector.Tidy("one.\n\n two.") == "one.\ntwo."
             && ChatDirector.Tidy("I like boxes. They are very good and I thi", cutShort: true) == "I like boxes." && ChatDirector.Tidy("hmm, ok") == "hmm, ok"
             && ChatDirector.Tidy("hmm, ok", cutShort: true) == "hmm, ok"
+            && ChatDirector.Tidy("paris is the capital. would you like to hear more?") == "paris is the capital."
+            && ChatDirector.Tidy("do you want tea?") == "do you want tea?" && ChatDirector.Tidy("it is red. why do you ask?") == "it is red. why do you ask?"
+            && ChatDirector.Tidy("you are right. i am so, so sorry. it is jupiter.") == "you are right. it is jupiter." && ChatDirector.Tidy("oh no. i am so sorry! it is red.") == "oh no. it is red."
+            && ChatDirector.Tidy("i am so sorry.") == "i am so sorry." && ChatDirector.Tidy("sorry, let me try again. it is a box.") == "sorry, let me try again. it is a box."
             && ChatDirector.Tidy("a kobold hug! \U0001F60A") == "a kobold hug!"
             && ChatDirector.Tidy("like *this*:\n```python\nfor i in range(5):\n```\n`done`.") == "like this:\nfor i in range(5):\ndone.",
             "chat: an answer is tidied (no wrapping quotes, no blank lines, no half sentence when the model ran out of room)");

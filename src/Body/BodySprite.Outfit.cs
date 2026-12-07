@@ -86,6 +86,7 @@ public partial class BodySprite
             if (!lids.ContainsKey(n)) lids[n] = GD.Load<Texture2D>(Worn(file));
         }
         _eyeCentres = null;
+        DressHang();
 
         Godot.Collections.Dictionary? faces = null;
         if (id != "") faces = Json.ParseString(FileAccess.GetFileAsString($"{OutfitRoot}/{id}/faces.json")).AsGodotDictionary();

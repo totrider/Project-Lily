@@ -1,72 +1,128 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Lily.Body;
 
 /// <summary>
 /// How she holds and swings the weapons she forges (art and numbers by Art/Pipeline/lily_wield.py, animations.json "wield_rig").
-/// Data only: a weapon belongs to a class (one hand / two hands / great), and a class has the pose she holds it in and its
-/// swings as key poses. The arms are the swing rig's (<see cref="SwingRig"/>, the same as for the pickaxe); the weapon itself
-/// is drawn in its own window (<see cref="WeaponWindow"/>), because a great sword's arc is far bigger than her window.
+/// Data only, in three separate lists: stances (how she stands with a weapon), attacks (key poses, usable from any stance) and
+/// weapons (each names its stance, the attacks it can do, how long the way back to the stance takes and how heavy it lands).
+/// The arms are the swing rig's (<see cref="SwingRig"/>, the same as for the pickaxe); the weapon itself is drawn in its own
+/// window (<see cref="WeaponWindow"/>), because a great sword's arc is far bigger than her window.
 /// </summary>
 public sealed class WieldRig
 {
     /// <summary>
     /// A key pose: the body still, the gripping hand from the near shoulder of that still (frame px, facing left), the weapon's
-    /// angle in degrees (0 = pointing ahead of her, 90 = straight up; null = the weapon's own <see cref="Weapon.Slam"/>), the
-    /// seconds the move to it takes, how it eases, whether the weapon strikes on arriving, and whether the far hand hangs free.
+    /// angle in degrees (0 = pointing ahead of her, 90 = straight up, 180 = back), or <see cref="Of"/> = "slam" / "trail" (the
+    /// weapon's own angle of that name) plus <see cref="Plus"/> degrees; the seconds the move to it takes, how it eases, whether
+    /// the weapon strikes on arriving, and whether the far hand is off the grip (then at <see cref="FreeAt"/> from the far shoulder).
     /// </summary>
-    public sealed record Key(int Frame, Vector2 At, float? Angle, float Seconds, string Ease, bool Hit, bool Free);
-    public sealed record Class(Key Hold, IReadOnlyDictionary<string, Key[]> Swings);
-    /// <summary>A weapon: its class, where her fist closes round it (its picture's pixels), and the angle that puts its
-    /// lowest pixel on the ground when it is slammed down.</summary>
-    public sealed record Weapon(string Class, Vector2 Grip, float Slam);
+    public sealed record Key(int Frame, Vector2 At, float Angle, string? Of, float Plus, float Seconds, string Ease, bool Hit, bool Free, Vector2 FreeAt, bool Flip, bool Arc,
+        float Up = 0f, float Fwd = 0f, float Roll = 0f);
+    /// <summary>
+    /// A weapon: its class ("one", "two", "great": how many hands and how big), the stance she carries it in and the one she
+    /// is ready in (attacks start from and return to that one), its attacks by name, the seconds back to the ready stance
+    /// after an attack, how hard it lands (0 = no thump), where her fist closes round it (its picture's pixels), its own
+    /// angles by name ("slam" = its lowest pixel on the ground in front of her, "trail" = just off the ground behind her,
+    /// "rest" = hanging at her side), and, for a weapon that sleeps, the find id of its sleeping picture and the grip in that picture.
+    /// </summary>
+    public sealed record Weapon(string Class, string Carry, string Stance, string[] Attacks, float Recover, float Weight, Vector2 Grip,
+        IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip);
+    /// <summary>What the rig is asked to show: a key made whole for one weapon (angle in degrees), and blendable.</summary>
+    /// <summary>Step = how far she has stepped forward of where she stood (art px; from the body still: a lunge is a step).
+    /// Up = how high her feet are off the ground, Fwd = how far she has travelled since the move began (art px), Roll = how
+    /// far her whole body has rolled forward (degrees): moves that leave the ground.</summary>
+    public readonly record struct Hold(int Frame, Vector2 At, float Angle, bool Free, Vector2 FreeAt, bool Flip = false, float Step = 0f,
+        float Up = 0f, float Fwd = 0f, float Roll = 0f);
 
-    public IReadOnlyDictionary<string, Class> Classes { get; }
+    public IReadOnlyDictionary<string, Key> Stances { get; }
+    public IReadOnlyDictionary<string, Key[]> Attacks { get; }
     public IReadOnlyDictionary<string, Weapon> Weapons { get; }
     /// <summary>Where a weapon comes from and goes back to: behind her back.</summary>
     public Key Sheath { get; }
     /// <summary>The free far hand, from the far shoulder; and how far behind the near hand the far one holds the grip.</summary>
     public Vector2 FreeHand { get; }
     public float Beside { get; }
+    /// <summary>How far forward of her standing place each body still is (art px): the lunge still is a step ahead.</summary>
+    public float[] Steps { get; } = Array.Empty<float>();
+    /// <summary>Her fist as its own small picture (file in the sprite folder, its middle): laid over the grip, turned with the weapon.</summary>
+    public string? FistFile { get; }
+    public Vector2 FistPivot { get; }
 
     public WieldRig(Godot.Collections.Dictionary cfg)
     {
         static Vector2 V(Variant v) { var a = v.AsGodotArray(); return new Vector2((float)a[0].AsDouble(), (float)a[1].AsDouble()); }
-        static Key K(Variant v)
-        {
-            var d = v.AsGodotDictionary();
-            return new Key((int)d["frame"].AsDouble(), V(d["at"]), d["angle"].VariantType == Variant.Type.Nil ? null : (float)d["angle"].AsDouble(),
-                (float)d["seconds"].AsDouble(), d["ease"].AsString(), d["hit"].AsBool(), d["free"].AsBool());
-        }
+        static bool Nil(Godot.Collections.Dictionary d, string k) => !d.ContainsKey(k) || d[k].VariantType == Variant.Type.Nil;
         FreeHand = V(cfg["free"]);
         Beside = (float)cfg["beside"].AsDouble();
-        Sheath = K(cfg["sheath"]);
-        var classes = new Dictionary<string, Class>();
-        foreach (var (name, v) in cfg["classes"].AsGodotDictionary())
+        Key K(Variant v)
         {
-            var c = v.AsGodotDictionary();
-            var swings = new Dictionary<string, Key[]>();
-            foreach (var (swing, keys) in c["swings"].AsGodotDictionary())
-            {
-                var list = new List<Key>();
-                foreach (var k in keys.AsGodotArray()) list.Add(K(k));
-                swings[swing.AsString()] = list.ToArray();
-            }
-            classes[name.AsString()] = new Class(K(c["hold"]), swings);
+            var d = v.AsGodotDictionary();
+            return new Key((int)d["frame"].AsDouble(), V(d["at"]), Nil(d, "angle") ? 0f : (float)d["angle"].AsDouble(), Nil(d, "of") ? null : d["of"].AsString(),
+                Nil(d, "plus") ? 0f : (float)d["plus"].AsDouble(), (float)d["seconds"].AsDouble(), d["ease"].AsString(), d["hit"].AsBool(), d["free"].AsBool(),
+                Nil(d, "free_at") ? FreeHand : V(d["free_at"]), !Nil(d, "flip") && d["flip"].AsBool(), !Nil(d, "arc") && d["arc"].AsBool(),
+                Nil(d, "up") ? 0f : (float)d["up"].AsDouble(), Nil(d, "fwd") ? 0f : (float)d["fwd"].AsDouble(), Nil(d, "roll") ? 0f : (float)d["roll"].AsDouble());
         }
-        Classes = classes;
+        if (cfg.ContainsKey("steps")) Steps = cfg["steps"].AsGodotArray().Select(v => (float)v.AsDouble()).ToArray();
+        Sheath = K(cfg["sheath"]);
+        if (cfg.ContainsKey("fist"))
+        {
+            var f = cfg["fist"].AsGodotDictionary();
+            FistFile = f["file"].AsString();
+            FistPivot = V(f["pivot"]);
+        }
+        var stances = new Dictionary<string, Key>();
+        foreach (var (name, v) in cfg["stances"].AsGodotDictionary()) stances[name.AsString()] = K(v);
+        Stances = stances;
+        var attacks = new Dictionary<string, Key[]>();
+        foreach (var (name, keys) in cfg["attacks"].AsGodotDictionary()) attacks[name.AsString()] = keys.AsGodotArray().Select(K).ToArray();
+        Attacks = attacks;
         var weapons = new Dictionary<string, Weapon>();
         foreach (var (name, v) in cfg["weapons"].AsGodotDictionary())
         {
             var w = v.AsGodotDictionary();
-            if (classes.ContainsKey(w["class"].AsString())) weapons[name.AsString()] = new Weapon(w["class"].AsString(), V(w["grip"]), (float)w["slam"].AsDouble());
+            var stance = w["stance"].AsString();
+            var list = w["attacks"].AsGodotArray().Select(a => a.AsString()).Where(attacks.ContainsKey).ToArray();
+            var carry = Nil(w, "carry") ? stance : w["carry"].AsString();
+            if (!stances.ContainsKey(stance) || !stances.ContainsKey(carry) || list.Length == 0) continue;
+            var angles = new Dictionary<string, float>();
+            foreach (var (a, deg) in w["angles"].AsGodotDictionary()) angles[a.AsString()] = (float)deg.AsDouble();
+            var asleep = Nil(w, "asleep") ? null : w["asleep"].AsGodotDictionary();
+            weapons[name.AsString()] = new Weapon(w["class"].AsString(), carry, stance, list, (float)w["recover"].AsDouble(), (float)w["weight"].AsDouble(),
+                V(w["grip"]), angles,
+                asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero);
         }
         Weapons = weapons;
     }
 
-    /// <summary>A key as a pose of the swing rig, for this weapon.</summary>
-    public SwingRig.Pose PoseOf(SwingRig rig, Weapon weapon, Key key) =>
-        new(key.Frame, rig.Shoulder(key.Frame) + key.At, Mathf.DegToRad(key.Angle ?? weapon.Slam), -Beside, key.Free);
+    /// <summary>A key made whole for one weapon.</summary>
+    public Hold HoldOf(Weapon weapon, Key key) =>
+        new(key.Frame, key.At, key.Of != null && weapon.Angles.TryGetValue(key.Of, out var own) ? own + key.Plus : key.Angle, key.Free, key.FreeAt, key.Flip,
+            key.Frame >= 0 && key.Frame < Steps.Length ? Steps[key.Frame] : 0f, key.Up, key.Fwd, key.Roll);
+
+    /// <summary>
+    /// The hold between two: <paramref name="f"/> 0..1, eased "in" (starts slowly), "out" (ends slowly) or evenly. The hand is
+    /// blended as an offset from her shoulder, never as a place in the frame: when the body still changes half-way (she
+    /// crouches), the hand goes down with her shoulder instead of sliding along her arm. arc = the hand goes round the
+    /// shoulder (a swing) instead of straight across (which would fold her elbow in the middle of a cut).
+    /// </summary>
+    public static Hold Blend(Hold a, Hold b, float f, string ease = "linear", bool arc = false)
+    {
+        f = Mathf.Clamp(f, 0f, 1f);
+        var e = ease == "in" ? f * f : ease == "out" ? 1f - (1f - f) * (1f - f) : f;
+        var half = f >= 0.5f;
+        var at = a.At.Lerp(b.At, e);
+        if (arc && a.At.Length() > 4f && b.At.Length() > 4f)             // a swing: round the shoulder, the arm staying as long as the keys have it
+            at = Vector2.FromAngle(Mathf.LerpAngle(a.At.Angle(), b.At.Angle(), e)) * Mathf.Lerp(a.At.Length(), b.At.Length(), e);
+        return new Hold(half ? b.Frame : a.Frame, at, Mathf.Lerp(a.Angle, b.Angle, e), half ? b.Free : a.Free,
+            a.Free && b.Free ? a.FreeAt.Lerp(b.FreeAt, e) : half ? b.FreeAt : a.FreeAt, half ? b.Flip : a.Flip, Mathf.Lerp(a.Step, b.Step, e),
+            Mathf.Lerp(a.Up, b.Up, e), Mathf.Lerp(a.Fwd, b.Fwd, e), Mathf.Lerp(a.Roll, b.Roll, e));
+    }
+
+    /// <summary>A hold as a pose of the swing rig.</summary>
+    public SwingRig.Pose PoseOf(SwingRig rig, Hold h) =>
+        new(h.Frame, rig.Shoulder(h.Frame) + h.At, Mathf.DegToRad(h.Angle), -Beside, h.Free, h.FreeAt, h.Flip);
 }

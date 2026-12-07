@@ -141,7 +141,7 @@ TAILS = {
 }
 
 
-def arm_parts(c1, c2, wrist, curl, hs=1.0, claw_len=3):
+def arm_parts(c1, c2, wrist, curl, hs=1.0, claw_len=3, deltoid=True, tube=True):
     """One arm (in left-side coordinates) as part of the body silhouette: deltoid merging into the shoulder, then ONE
     smooth curve down to the wrist (bowed outward by `bow` pixels, no separate elbow kink), then a hand in SIDE
     PROFILE (as in the reference's front view). The hand is built along the arm's own direction so it continues the arm
@@ -151,7 +151,11 @@ def arm_parts(c1, c2, wrist, curl, hs=1.0, claw_len=3):
     path = cubic(sh, c1, c2, wrist, 26)
     n = len(path)
     arm = stamp([(x, y, 1.5 + 2.2 * (1 - i / (n - 1)) ** 1.4) for i, (x, y) in enumerate(path)])
-    arm |= ell(21.5, 43.5, 29.5, 51.5)
+    if not tube:          # the arm is drawn elsewhere as a part of its own (see draw_arm): only the shoulder stays on the body
+        blank = np.zeros_like(arm)
+        return dict(mask=ell(21.5, 43.5, 29.5, 51.5), hand=blank, claws=[], cream=[])
+    if deltoid:
+        arm |= ell(21.5, 43.5, 29.5, 51.5)
     # local frame at the wrist: d points down the arm, nrm points toward the body
     dx, dy = wrist[0] - path[-4][0], wrist[1] - path[-4][1]
     ln = math.hypot(dx, dy)
@@ -185,6 +189,35 @@ def arm_details(A, arm):
     for x, y in arm["claws"]:
         A.px[y, x] = (*rgb(MAT["claw"][1]), 255)
     A.px[poly((22, 46), (25, 45), (26, 49), (23, 50))] = (*rgb(MAT["patch"][1]), 255)   # shoulder scale patch
+
+
+SHOULDER = (25.5, 47.5)     # design coords (left side): the middle of the shoulder, where a separate arm part turns
+
+
+def draw_arm(pose, side="L", front=False):
+    """One arm alone on a canvas of its own (no shoulder cap: that stays on the body, which is drawn with
+    hide_arms): for the hanging rig, where the game turns the arms and the body separately. Its root lies inside the
+    body's shoulder, so drawn behind the body the joint is hidden. Shifted like the body (BODY_SHIFT); "R" = mirrored.
+    front=True is for an arm drawn in FRONT of the body (one that hangs down beside it): it has no outline round its root,
+    so it runs on from the shoulder under it, and it carries the shoulder's scale patch, which it covers."""
+    A = Canvas()
+    arm = arm_parts(**pose, deltoid=False)
+    A.paint(arm["mask"], "red", rim=2)
+    if front:
+        yy, xx = np.mgrid[0:H, 0:W]
+        near = (xx - 26.0) ** 2 + (yy - 47.0) ** 2 <= 5.0 ** 2
+        A.px[near & ~arm["mask"]] = 0
+        A.px[near & arm["mask"]] = (*rgb(MAT["red"][1]), 255)
+        A.px[poly((22, 46), (25, 45), (26, 49), (23, 50)) & arm["mask"]] = (*rgb(MAT["patch"][1]), 255)
+    for x, y in arm["cream"]:
+        if arm["hand"][y, x]:
+            A.px[y, x] = (*rgb(MAT["cream"][1]), 255)
+    for x, y in arm["claws"]:
+        A.px[y, x] = (*rgb(MAT["claw"][1]), 255)
+    A.px[:] = np.roll(A.px, BODY_SHIFT, axis=0)
+    if side == "R":
+        A.px[:] = A.px[:, ::-1]
+    return A
 
 
 def paint_pouch(cv, variant, drop=-4, dx=1):
@@ -283,7 +316,8 @@ def lift_px(px, y0, lift):
 
 
 def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", feet_dx=-2.0, seam=False,
-              arm_pose=None, tail_pts=None, lift_l=0, lift_r=0, hands_front=False, legs_override=None, arms_front_from=None):
+              arm_pose=None, tail_pts=None, lift_l=0, lift_r=0, hands_front=False, legs_override=None, arms_front_from=None,
+              hide_arms=()):
     cv = Canvas()
     # tail: out to her left (viewer's right) and down, long and tapered
     tpath = cubic(*(tail_pts or TAILS[tail_style]), n=30)   # the root is hidden behind the hips and thigh
@@ -308,8 +342,8 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
     torso = profile_poly([(43, 5.5), (45, 11), (52, 11.8), (56, 11), (63, 6.6), (70, 12), (75, 15.5), (82, 14.5)])
     # the two arms are posed a little differently so she does not look like a mirrored puppet
     poses = arm_pose or ARM_POSES[arms]
-    arm_l = arm_parts(**poses["L"])
-    arm_r = arm_parts(**poses["R"])
+    arm_l = arm_parts(**poses["L"], tube="L" not in hide_arms)     # hide_arms: those arms are separate parts (draw_arm); the shoulder stays
+    arm_r = arm_parts(**poses["R"], tube="R" not in hide_arms)
     u_l, u_r = lift_rows(union, 98, lift_l), lift_rows(union, 98, lift_r)     # a raised foot: the rows from the shin down move up
     sit = None
     if legs_override is not None:      # other legs (sitting): their silhouette joins the body's, so there is no hem line across the thighs

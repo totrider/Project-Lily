@@ -42,6 +42,8 @@ public sealed partial class LedgeLayouts : ILedgeSource
         public bool Quiet;
         public Find? Find;                        // instead of a fixed line: the top edge of the part this describes
         public int Raise;                         // a found part's ledge lies this many pixels above the part's own top edge
+        public bool Span, SpanFromRight;          // a found part's ledge is only a stretch of its top edge:
+        public Measure SpanInset, SpanWidth;      // so far in from that end of the part, so wide (a share = of the part's width)
     }
 
     /// <summary>Describes a part of the interface by kind and by limits on its place and size within the window.</summary>
@@ -105,8 +107,16 @@ public sealed partial class LedgeLayouts : ILedgeSource
                             if (fd.ContainsKey("min_" + what)) find.Limits.Add((what, false, Read(fd["min_" + what])));
                             if (fd.ContainsKey("max_" + what)) find.Limits.Add((what, true, Read(fd["max_" + what])));
                         }
-                        if (find.Kind.Length > 0)
-                            app.Lines.Add(new Line { Id = ld["id"].AsString(), Find = find, Raise = ld.ContainsKey("raise") ? ld["raise"].AsInt32() : 0, Quiet = ld.ContainsKey("quiet") && ld["quiet"].AsBool() });
+                        if (find.Kind.Length == 0) continue;
+                        var found = new Line { Id = ld["id"].AsString(), Find = find, Raise = ld.ContainsKey("raise") ? ld["raise"].AsInt32() : 0, Quiet = ld.ContainsKey("quiet") && ld["quiet"].AsBool() };
+                        if (ld.ContainsKey("span") && ld["span"].AsGodotDictionary() is { } sd && sd.ContainsKey("width"))
+                        {
+                            found.Span = true;
+                            found.SpanFromRight = sd.ContainsKey("right");
+                            found.SpanInset = sd.ContainsKey("right") ? Read(sd["right"]) : sd.ContainsKey("left") ? Read(sd["left"]) : default;
+                            found.SpanWidth = Read(sd["width"]);
+                        }
+                        app.Lines.Add(found);
                         continue;
                     }
                     if (!ld.ContainsKey("id") || !(fromBottom || ld.ContainsKey("top"))) continue;
@@ -153,7 +163,15 @@ public sealed partial class LedgeLayouts : ILedgeSource
                 {
                     if (Lookup == null) continue;
                     if (parts == null && !Lookup.TryGet(window, bounds, out parts)) break;      // not known yet: the lookup tells us when it is
-                    if (Match(line.Find, parts!, bounds) is { } part) into.Add(new LedgeSpot(line.Id, part.Left, part.Top - line.Raise, part.Width, line.Quiet));
+                    if (Match(line.Find, parts!, bounds) is not { } part) continue;
+                    var (left, width) = (part.Left, part.Width);
+                    if (line.Span)
+                    {
+                        width = Math.Min(line.SpanWidth.Of(part.Width), part.Width);
+                        var inset = Math.Clamp(line.SpanInset.Of(part.Width), 0, part.Width - width);
+                        left = line.SpanFromRight ? part.Left + part.Width - inset - width : part.Left + inset;
+                    }
+                    into.Add(new LedgeSpot(line.Id, left, part.Top - line.Raise, width, line.Quiet));
                     continue;
                 }
                 var x1 = bounds.X + line.Left.Of(bounds.Width);

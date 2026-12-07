@@ -356,13 +356,9 @@
       "the blade is water. it has bubbles in it! how does it stay?",
       "a water sword, from an older brother to a younger one. that is what it feels like."
     ] },
-    { "id": "w_light_off", "category": "weapon", "rarity": "epic", "name": "sleeping sword of light", "a": "a", "recipe": {"garnet": 2, "gear": 1, "tin_can": 1}, "say": [
-      "a red sword with a glass ring in it. it is asleep. shh.",
-      "it does nothing yet. I can tell it is thinking about it."
-    ] },
     { "id": "w_light_on", "category": "weapon", "rarity": "epic", "name": "sword of light", "a": "a", "recipe": {"garnet": 2, "gear": 1, "topaz": 2}, "say": [
-      "it is awake! the blade is all light! I am really feeling it!",
-      "a sword of light. it shows you what happens next. I can see me keeping it."
+      "a red sword with a glass ring in it. it sleeps until I hold it. then the blade is all light! I am really feeling it!",
+      "a sword of light. asleep it does nothing. awake it shows you what happens next. I can see me keeping it."
     ] },
     { "id": "w_bone_blade", "category": "weapon", "great": true, "rarity": "epic", "name": "bone blade", "a": "a", "recipe": {"bone": 3, "skull": 1, "fish_bone": 1}, "say": [
       "made of something very big that somebody hunted. I only had small bones. it worked anyway.",

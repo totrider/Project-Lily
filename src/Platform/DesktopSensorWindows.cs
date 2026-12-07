@@ -9,7 +9,7 @@ namespace Lily.Platform;
 /// Windows implementation: window events come from SetWinEventHook (event-driven, no polling).
 /// The hook is out-of-context, so callbacks arrive through the main thread's message pump.
 /// </summary>
-public sealed class DesktopSensorWindows : IDesktopSensor
+public sealed partial class DesktopSensorWindows : IDesktopSensor
 {
     public event Action<WindowId>? WindowMoved;
     public event Action<WindowId>? WindowGone;
@@ -35,6 +35,7 @@ public sealed class DesktopSensorWindows : IDesktopSensor
         _keyProc = OnKey;
         _grabMouseProc = OnGrabMouse;
         _grabKeyProc = OnGrabKey;
+        _recorderProc = OnRecorderEvent;
     }
 
     /// <summary>For demo runs that must not touch the real mouse: when set, pointer moves go here and no hooks are installed.</summary>
@@ -178,8 +179,14 @@ public sealed class DesktopSensorWindows : IDesktopSensor
         if (!IsWindow(hwnd)) return new WindowInfo("", "");
         var title = new StringBuilder(256);
         GetWindowTextW(hwnd, title, title.Capacity);
-        var program = "";
         GetWindowThreadProcessId(hwnd, out var pid);
+        return new WindowInfo(title.ToString(), ProgramOf(pid));
+    }
+
+    /// <summary>The file name (no folder, no ".exe") of a running program, or "".</summary>
+    static string ProgramOf(uint pid)
+    {
+        var program = "";
         var proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
         if (proc != IntPtr.Zero)
         {
@@ -188,7 +195,7 @@ public sealed class DesktopSensorWindows : IDesktopSensor
             if (QueryFullProcessImageNameW(proc, 0, path, ref size)) program = System.IO.Path.GetFileNameWithoutExtension(path.ToString());
             CloseHandle(proc);
         }
-        return new WindowInfo(title.ToString(), program);
+        return program;
     }
 
     public bool TryGetBounds(WindowId id, out DesktopRect bounds)
@@ -209,6 +216,23 @@ public sealed class DesktopSensorWindows : IDesktopSensor
         var cls = new StringBuilder(64);
         GetClassNameW(hwnd, cls, cls.Capacity);
         return IgnoredClasses.Contains(cls.ToString());
+    }
+
+    public WindowId TaskbarAt(int x, int y)
+    {
+        var found = default(WindowId);
+        EnumWindows((hwnd, _) =>
+        {
+            if (!IsWindowVisible(hwnd)) return true;
+            var cls = new StringBuilder(64);
+            GetClassNameW(hwnd, cls, cls.Capacity);
+            if (cls.ToString() is not ("Shell_TrayWnd" or "Shell_SecondaryTrayWnd")) return true;
+            var id = new WindowId(hwnd.ToInt64());
+            if (!TryGetBounds(id, out var b) || x < b.X || x >= b.Right || y < b.Y || y >= b.Bottom) return true;
+            found = id;
+            return false;
+        }, IntPtr.Zero);
+        return found;
     }
 
     public bool IsProgramWindow(WindowId id)
@@ -333,6 +357,7 @@ public sealed class DesktopSensorWindows : IDesktopSensor
     {
         SetKeyWatch(false);
         SetCursorGrab(false);
+        StopRecorderWatch();
         foreach (var h in _hooks) UnhookWinEvent(h);
         _hooks.Clear();
     }

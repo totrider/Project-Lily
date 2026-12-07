@@ -45,6 +45,10 @@ public interface IChatBrain
 public sealed class ChatBrainFake : IChatBrain
 {
     public string Reply = "hello. I am small.";
+    /// <summary>When set and it gives an answer for these messages, that is the reply (to answer the look-up question differently).</summary>
+    public Func<IReadOnlyList<ChatMessage>, string?>? ReplyFor;
+    /// <summary>Every request, in order.</summary>
+    public List<List<ChatMessage>> All = new();
     public string Problem = ChatProblem.None;
     public string Detail = "";
     public bool CutShort;
@@ -58,10 +62,13 @@ public sealed class ChatBrainFake : IChatBrain
     {
         Asked++;
         LastMessages = messages.ToList();
+        All.Add(LastMessages);
+        var special = ReplyFor?.Invoke(messages);
         if (Hold != null) await Hold.Task;
         if (cancel.IsCancellationRequested) return new ChatAnswer("", ChatProblem.Cancelled);
         if (Problem.Length > 0) return new ChatAnswer("", Problem, Detail);
-        foreach (var word in Reply.Split(' ')) onPiece?.Invoke(word + " ");
-        return new ChatAnswer(Reply) { CutShort = CutShort };
+        var reply = special ?? Reply;
+        foreach (var word in reply.Split(' ')) onPiece?.Invoke(word + " ");
+        return new ChatAnswer(reply) { CutShort = CutShort };
     }
 }

@@ -53,6 +53,9 @@ public sealed class ElementLookupWindows : IElementLookup, IDisposable
         : _helper == null ? "the helper program has not been needed yet"
         : $"the helper program runs; {_entries.Count} window(s) looked at";
 
+    /// <summary>False if nothing can be found out here (the helper program is missing or does not start).</summary>
+    public bool Usable => !_broken && System.IO.File.Exists(_helperPath);
+
     public bool TryGet(WindowId window, DesktopRect bounds, out IReadOnlyList<UiElement> elements)
     {
         if (!_entries.TryGetValue(window.Value, out var e)) _entries[window.Value] = e = new Entry();
