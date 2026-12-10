@@ -32,3 +32,10 @@ Art/Work/
 .vscode/
 Thumbs.db
 *.vbs
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Godot import-step leftovers
+*~RF*.TMP
