@@ -153,6 +153,77 @@ public partial class AppQuietTest
         brain.MoodLean("urge");
         Check(brain.Naughtiness < shaken * 0.2, $"mood: and it wears off ({brain.Naughtiness:0.00})");
 
+        // napping: only a tired Lily lies down by herself; asleep she does nothing else, and it fills her up fast
+        _body.StartOnGround();
+        _body.WanderEnabled = false;
+        await WaitUntil(() => _body.IdleOnGround, 4);
+        brain.DebugMood("see", 0, "");
+        brain.DebugMood("energy", 1);
+        var napRested = brain.MoodLean("nap");
+        brain.DebugMood("energy", 0.02);
+        var napTired = brain.MoodLean("nap");
+        Check(napRested <= 1.01 && napTired > 50, $"nap: rested she hardly ever naps, worn out she is far likelier to (x{napRested:0.0} against x{napTired:0.0})");
+        _body.NapSpeed = 4f;
+        brain.DebugMood("energy", 0.2);
+        await WaitUntil(() => _body.Nap(600), 8);          // (a walk from the checks before may still be ending)
+        var napSaid = _body.Napping ? "she lies down" : _body.DebugNap(600);
+        Check(_body.Napping && !_body.CanAct && !_body.IdleOnGround, $"nap: told to, she lies down and starts nothing else meanwhile ({napSaid})");
+        await WaitUntil(() => _body.NapAsleep, 4);
+        await Delay(1.2);
+        Check(_body.NapAsleep && _sprite.Current == "nap" && _sprite.ZzzShowing && _sprite.ZzzRisen > 0,
+            $"nap: asleep under her blanket, Zzz rising ({_sprite.Current}, {_sprite.ZzzRisen} so far)");
+        Pass(5);
+        brain.MoodLean("nap");
+        Check(brain.Energy > 1.05, $"nap: five minutes asleep fill her up, reserve included (energy 0.20 -> {brain.Energy:0.00})");
+        _body.DebugNap();
+        Check(!_sprite.ZzzShowing && _body.Napping && !_body.NapAsleep, "nap: woken, the Zzz stop and she gets up");
+        await WaitUntil(() => !_body.Napping, 4);
+        await Delay(0.1);
+        Check(!_body.Napping && _sprite.Current == "idle" && _body.IdleOnGround, $"nap: and stands again ({_sprite.Current})");
+        await Delay(brain.NapWakeDelay + 0.3);
+        Check(brain.LastNapMoment == "nap_wake" && brain.LastFaceMoment.StartsWith("nap_wake") && _body.FaceName is "yawn" or "sleepy",
+            $"nap: awake by herself she yawns ({brain.LastNapMoment}, face moment {brain.LastFaceMoment}, face '{_body.FaceName}')");
+        var restingAwake = brain.Energy;
+        Pass(1);
+        brain.MoodLean("nap");
+        Check(brain.Energy <= restingAwake + 0.02, "nap: awake again she no longer rests at the nap's pace");
+
+        // picked up in her sleep: the nap is over at once
+        _body.Nap(600);
+        await WaitUntil(() => _body.NapAsleep, 4);
+        var cut = false;
+        void OnNapEnded(bool cutShort) => cut = cutShort;
+        _body.NapEnded += OnNapEnded;
+        _pointer = _win.Position + new Vector2I(100, 150);
+        _body.BeginCarry();
+        Check(!_body.Napping && cut && !_sprite.ZzzShowing && _body.State == BodyController.BodyState.Carried, "nap: picked up asleep, she is awake and hanging on at once");
+        _body.NapEnded -= OnNapEnded;
+        Check(brain.LastNapMoment == "nap_woken" && brain.LastFaceMoment.StartsWith("nap_woken") && _body.FaceName is "angry" or "startled" or "pout",
+            $"nap: disturbed in her sleep she is not pleased ({brain.LastNapMoment}, face moment {brain.LastFaceMoment}, face '{_body.FaceName}')");
+        Check(Remarks.Load().NapSay.TryGetValue("woken", out var wokenLines) && wokenLines.Length > 3 && Remarks.Load().NapSay.ContainsKey("woken_angelic") && Remarks.Load().NapSay.ContainsKey("wake"),
+            "nap: lines for being woken and for waking are in the data");
+        _body.EndCarry();
+        await WaitUntil(() => _body.IdleOnGround && !_body.Tumbling, 6);
+
+        // by her own choice: worn out, a pause on the ground becomes a nap
+        _body.StartOnGround();
+        brain.DebugMood("energy", 0.02);
+        brain.DebugMood("boredom", 0);
+        _body.NapChance = 0.05;
+        _body.NapCooldown = 0;
+        _body.NapSeconds = (600, 600);
+        _body.SetWandering(true);
+        await WaitUntil(() => _body.Napping, 8);
+        _body.SetWandering(false);
+        Check(_body.Napping, "nap: worn out, she lies down by herself at a pause");
+        await WaitUntil(() => _body.NapAsleep, 4);
+        _body.WakeUp();
+        await WaitUntil(() => !_body.Napping, 4);
+        _body.SetWandering(false);
+        _body.NapChance = 0.002;
+        _body.NapCooldown = 600;
+        _body.NapSpeed = 1f;
+
         // off: everything as written
         brain.DebugMood("boredom", 1);
         brain.DebugMood("off");

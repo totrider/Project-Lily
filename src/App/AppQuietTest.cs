@@ -937,7 +937,7 @@ public partial class AppQuietTest : Node
         var yours = data.Pages.Where(p => p.Yours || p.Owned).SelectMany(p => p.Say).ToList();
         Check(!wanted.Intersect(yours).Any() && data.Of("game")!.Yours == false && data.Of("cart_game")!.Yours == false && data.Of("library_game")!.Yours && data.Of("game_owned")!.Yours,
             "no line about a game in the shop or the cart is also a line about a game of yours");
-        Check(!wanted.Exists(l => l.Contains("{title} again") || l.Contains("You've got") || l.Contains("you own", StringComparison.OrdinalIgnoreCase)),
+        Check(!wanted.Exists(l => l.Contains("{title} again") || l.Contains("you have got", StringComparison.OrdinalIgnoreCase) || l.Contains("you own", StringComparison.OrdinalIgnoreCase)),
             "the shop and cart lines do not speak of the game as yours");
 
         // the same through her: the fake Steam says what is whose
@@ -1557,10 +1557,10 @@ public partial class AppQuietTest : Node
         state.Fields["you"] = "Pip";
         brain.ReactToField("you");
         Check(bubble.Text.Contains("Pip", StringComparison.OrdinalIgnoreCase) && !bubble.Text.Contains('{'), $"names: the bubble fills the name in ({bubble.Text})");
-        state.Choices["others"] = "stomper";
+        state.Choices["others"] = "lord";
         brain.ReactToClause("others");
-        Check(bubble.Text.Contains("stomper", StringComparison.OrdinalIgnoreCase) && !bubble.Text.Contains('{'), $"names: a new word for other people gets a remark ({bubble.Text})");
-        state.Fields["you"] = "stomper";
+        Check(bubble.Text.Contains("lord", StringComparison.OrdinalIgnoreCase) && !bubble.Text.Contains('{'), $"names: a new word for other people gets a remark ({bubble.Text})");
+        state.Fields["you"] = "lord";
         brain.ReactToField("you");
         Check(remarks.ContractNameSame.Select(brainNames.Fill).Contains(bubble.Text), $"names: the same word for the user and everybody else gets its own remark ({bubble.Text})");
         state.Fields.Remove("you");
@@ -2510,6 +2510,19 @@ public partial class AppQuietTest : Node
         AddChild(intro);
         var finished = false;
         intro.Finished += () => finished = true;
+        _body.WanderEnabled = true;
+        _body.WanderPause = (0.2, 0.4);
+        var strayed = 0;                                   // how far from the crystal's spot she got on her own feet while the intro ran
+        var places = new HashSet<int>();
+        var carriedAway = false;                           // (the test puts her down far away on purpose and watches her come back)
+        void Watch()
+        {
+            if (carriedAway) return;
+            if (!_body.StayingNear || _body.State != BodyController.BodyState.Ground) return;
+            strayed = Math.Max(strayed, Math.Abs(_body.CentreX - intro.SpotX));
+            places.Add(_body.CentreX / 20);
+        }
+        GetTree().ProcessFrame += Watch;
         intro.Start();
         var crystal = intro.Crystal!;
         Check(_body.Asleep, "while she rests in the crystal she is off");
@@ -2534,12 +2547,43 @@ public partial class AppQuietTest : Node
         Check(bubble.Showing && text.Landing.Contains(bubble.Text), "she comments on the rough landing");
         await WaitUntil(() => text.Script.Contains(bubble.Text), 6);
         Check(text.Script.Contains(bubble.Text), "and then she starts to talk");
+        var interrupted = bubble.Text;
         _body.BeginCarry();
         Check(text.Poked.Contains(bubble.Text), "picked up while she talks: she says it is rude");
+        carriedAway = true;
+        _win.Position = new Vector2I(Math.Min(Screen.End.X - _win.Size.X, intro.SpotX + 500), _win.Position.Y);      // put down away from the crystal
         _body.EndCarry();
         await WaitUntil(() => _body.State == BodyController.BodyState.Ground, 4);
+        await WaitUntil(() => text.Resume.Contains(bubble.Text), 30);
+        Check(text.Resume.Contains(bubble.Text) && Math.Abs(_body.CentreX - intro.SpotX) <= 120, $"back at the crystal she says 'as I was saying' ({bubble.Text}; {Math.Abs(_body.CentreX - intro.SpotX)} px from the spot)");
+        carriedAway = false;
+        await WaitUntil(() => bubble.Text == interrupted, 10);
+        Check(bubble.Text == interrupted, "and then she says the interrupted line again");
+        Check(_body.StayingNear && _body.NearX == intro.SpotX, "while she talks she keeps to the spot under the crystal");
         await WaitUntil(() => finished, 30);
         Check(finished && intro.Done, "the intro ends after her last line");
+        GetTree().ProcessFrame -= Watch;
+        Check(strayed <= BodyController.NearRadiusDefault + 2, $"she never went further than her stretch from the crystal's spot ({strayed} px)");
+        Check(places.Count >= 2, $"but she did not stand rooted either ({places.Count} places)");
+        Check(!_body.StayingNear, "with nothing following the intro she roams again");
+
+        // the contract follows: she goes on keeping to the spot, comes back when put down elsewhere, and climbs nothing
+        _body.StayNear(intro.SpotX);
+        var far = Math.Min(Screen.End.X - _win.Size.X, intro.SpotX + 700);
+        _win.Position = new Vector2I(far, GroundY);
+        _body.StartOnGround();
+        await WaitUntil(() => Math.Abs(_body.CentreX - intro.SpotX) <= BodyController.NearRadiusDefault && _body.State == BodyController.BodyState.Ground, 30);
+        Check(Math.Abs(_body.CentreX - intro.SpotX) <= BodyController.NearRadiusDefault, "put down far away, she walks back to her spot");
+        var up = _desk.Open(new DesktopRect(intro.SpotX - 300, GroundY + BodySprite.FeetY - 300, 600, 250));
+        for (var i = 0; i < 12; i++) { _body.DebugWander(); await Delay(0.3); }
+        Check(_body.State == BodyController.BodyState.Ground && _body.Perch.IsNone, "a window right above her is not climbed while she keeps to her spot");
+        _desk.Close(up);
+        Check(_body.DebugStayNear().Contains("roams") && !_body.StayingNear, "the debug switch lets her roam again");
+        _body.WanderPause = (3.0, 7.0);
+        _body.SetWandering(false);
+        _body.Sleep();                                     // (ends a walk in progress)
+        _win.Position = new Vector2I(intro.SpotX - _win.Size.X / 2, GroundY);
+        _body.Wake();
         var saved = new ConfigFile();
         saved.Load(cfgPath);
         Check((bool)saved.GetValue("intro", "done", false) && !(bool)saved.GetValue("intro", "in_progress", true) && !IntroDirector.IsNeeded(cfgPath), "a finished intro is remembered and not shown again");
@@ -2942,21 +2986,21 @@ public partial class AppQuietTest : Node
         bubble.Fade();
 
         // she judges for herself what is worth keeping
-        var crowbar = finds.ById("crowbar")!;
+        var crate = finds.ById("crate")!;
         var bone = finds.ById("bone")!;
-        Check(finds.KeepChance(ruby, 5) == 1 && finds.KeepChance(finds.ById("ore_block")!) is > 0.5 and < 1 && finds.KeepChance(finds.ById("dragon_toy")!) == 1 && finds.KeepChance(crowbar) < 0.5
+        Check(finds.KeepChance(ruby, 5) == 1 && finds.KeepChance(finds.ById("ore_block")!) is > 0.5 and < 1 && finds.KeepChance(finds.ById("dragon_toy")!) == 1 && finds.KeepChance(crate) < 0.5
             && finds.KeepChance(bone, 3) < finds.KeepChance(bone) && finds.KeepChance(finds.ById("boot")!, 0, "gremlin") > finds.KeepChance(finds.ById("boot")!),
-            $"gems are always kept, a crowbar seldom, she tires of duplicates and a gremlin hoards (bone {finds.KeepChance(bone):0.##}, with three {finds.KeepChance(bone, 3):0.##})");
-        Check(finds.VerdictLine(crowbar, false, 0, () => 0f) == crowbar.Tossed[0] && finds.VerdictLine(bone, false, 3, () => 0f).Contains("3")
+            $"gems are always kept, a crate seldom, she tires of duplicates and a gremlin hoards (bone {finds.KeepChance(bone):0.##}, with three {finds.KeepChance(bone, 3):0.##})");
+        Check(finds.VerdictLine(crate, false, 0, () => 0f) == crate.Tossed[0] && finds.VerdictLine(bone, false, 3, () => 0f).Contains("3")
             && finds.VerdictLine(finds.ById("skull")!, true, 0, () => 0f).Length > 0, "her verdict has its own words, and 'enough' for the third of a kind");
-        brain.DebugDig("crowbar", true);
-        await WaitUntil(() => brain.LastFind?.Id == "crowbar", 30);
-        Check(brain.LastVerdict == null && collection.Count("crowbar") == 0, "a crowbar: she shows it and has not decided yet");
+        brain.DebugDig("crate", true);
+        await WaitUntil(() => brain.LastFind?.Id == "crate", 30);
+        Check(brain.LastVerdict == null && collection.Count("crate") == 0, "a crate: she shows it and has not decided yet");
         await WaitUntil(() => _body.FaceName.Length > 0 && brain.Faces.FacesFor("dig_ponder", "angelic").Contains(_body.FaceName) && brain.LastFaceMoment.StartsWith("dig_ponder"), 20);
         Check(brain.LastFaceMoment.StartsWith("dig_ponder") && _sprite.FindShowing && bubble.Text.Length > 0 && brain.LastVerdict == null,
             $"then she looks it over ({bubble.Text}; {_body.FaceName})");
         await WaitUntil(() => brain.LastVerdict != null, 20);
-        Check(brain.LastVerdict == true && bubble.Text == brain.LastVerdictLine && crowbar.Kept.Contains(bubble.Text) && collection.Count("crowbar") == 1
+        Check(brain.LastVerdict == true && bubble.Text == brain.LastVerdictLine && crate.Kept.Contains(bubble.Text) && collection.Count("crate") == 1
             && brain.LastFaceMoment.StartsWith("dig_keep") && _sprite.FindShowing, $"and says she keeps it ({bubble.Text})");
         await WaitUntil(() => !_body.Digging, 30);
         bubble.Fade();
@@ -3239,8 +3283,8 @@ public partial class AppQuietTest : Node
         Check(!_body.Propping, "a weapon is never the thing she takes out of her pouch to look at");
         await Delay(0.2);
         var inventory = string.Join(" | ", brain.CollectionSummary().Split((char)10));
-        Check(weapons.Count(w => w.Great) == 7 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
-            $"the summary lists what she has by category, and seven weapons are of the great size ({inventory})");
+        Check(weapons.Count(w => w.Great) == 9 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
+            $"the summary lists what she has by category, and nine weapons are of the great size ({inventory})");
         var greatSaid = brain.DebugForge("great");
         Check(_body.Cubing && weapons.Any(w => w.Great && greatSaid.Contains(w.Name)), $"the debug window can forge a random great weapon ({greatSaid})");
         _body.AbortWalk();
@@ -3248,6 +3292,21 @@ public partial class AppQuietTest : Node
         var smallHang = brain.DebugForge("small", true);
         Check(_body.Cubing && weapons.Any(w => !w.Great && _body.HangingFinds.Contains(w.Id) && smallHang.Contains(w.Name)), $"or a small one with something hanging from it ({smallHang})");
         _body.AbortWalk();
+        await Delay(0.2);
+
+        // a weapon wider than her own window is held up in the weapon's window instead
+        var wideSaid = brain.DebugForge("w_key_cross");
+        await WaitUntil(() => _body.AloftWide, 30);
+        await Delay(0.3);
+        var wideWin = _body.WeaponLine;
+        var wideBox = wideWin == null ? default : new Rect2(wideWin.Position, wideWin.Size);
+        Check(_body.AloftWide && wideWin is { Active: true } && wideWin.Corners().Length == 4 && wideWin.Corners().All(c => wideBox.Grow(1).HasPoint(c))
+            && !_sprite.FindShowing && BodySprite.FindPicture("w_key_cross")!.GetSize().X * BodySprite.ArtScale > BodySprite.WindowSize.X - 24
+            && _body.WieldClass("w_key_cross") == "great" && _body.WieldClass("w_evil_sword") == "great",
+            $"the crossed key sword is too wide for her window: forged, it floats over her hands in the weapon's own window, all of it inside ({wideSaid})");
+        await WaitUntil(() => !_body.Cubing, 40);
+        Check(!_body.AloftWide && wideWin is { Active: false } && collection.Count("w_key_cross") == 1, "and afterwards the weapon's window is put away and she has the sword");
+        collection.Take("w_key_cross", 1);
         await Delay(0.2);
 
         // what hangs from a weapon swings (HangChain): at rest nothing runs
@@ -3312,6 +3371,9 @@ public partial class AppQuietTest : Node
         bool Shown() => !blade.Ready || blade.Corners().All(c => blade.Showing.Grow(1).HasPoint(c));
         var fits = true;
         var (shown, low, high, swung2) = (true, 9f, -9f, false);
+        Check(finds.ById("w_key_gold")!.Spar!.Contains(brain.LastWieldLine)
+            && weapons.Where(w => _body.WieldClass(w.Id) != null).All(w => w.Spar is { Length: > 0 } && w.SparAfter is { Length: > 0 } && !w.Spar.Concat(w.SparAfter).Any(l => l.Contains("{name}"))),
+            $"what she says while practising is the weapon's own line, and every weapon she can swing has its own ('{brain.LastWieldLine}')");
         var (carried, readied) = (!_body.WieldReady, false);
         var (stepped, wieldHomeX) = (0f, _win.Position.X);
         for (var i = 0; i < 400 && _body.WieldHeld; i++)
@@ -3716,12 +3778,13 @@ public partial class AppQuietTest : Node
         var names = new Names(text, () => named);
         Check(names.You == "big one" && names.Other == "big one" && names.Others == "big ones" && names.YouIsDefault,
             $"names: nothing chosen, she says 'big one' and 'big ones' ({names.You} / {names.Others})");
-        Check(names.Fill("{The_You} signs, says {the_You}. hey, {you}! {You}. one {other}, two {others}. {Others}!") == "The Big One signs, says the Big One. hey, big one! Big one. one big one, two big ones. Big ones!",
+        Check(names.Fill("{The_You} signs, says {the_You}. hey, {you}! {You}. one {other}, two {others}. {Others}!") == "The Big One signs, says the Big One. hey, big one! Big one. one other big one, two other big ones. Other big ones!",
             $"names: the tokens are filled in, the scroll's form with 'the' and capitals ({names.Fill("{The_You} / {the_You}")})");
+        Check(names.Fill("{plain_other}/{plain_others}") == "big one/big ones", "names: the plain tokens never get 'other' in front");
         Check(names.SameWord, "names: by default the user and everybody else share a word (she remarks on it only when it is chosen)");
         named.Fields["you"] = "  ember {x}\n the   great ";
-        named.Choices["others"] = "stomper";
-        Check(names.You == "ember x the great" && names.Fill("{The_You} signs. hi {you}. {others}!") == "Ember X The Great signs. hi ember x the great. stompers!" && !names.SameWord && !names.YouIsDefault,
+        named.Choices["others"] = "lord";
+        Check(names.You == "ember x the great" && names.Fill("{The_You} signs. hi {you}. {others}!") == "Ember X The Great signs. hi ember x the great. lords!" && !names.SameWord && !names.YouIsDefault,
             $"names: a written name is tidied, gets no 'the', and the drop-down changes the others ({names.Fill("{The_You} / {others}")})");
         named.Fields["you"] = new string('a', 80);
         Check(names.You.Length == 24, $"names: an over-long name is cut ({names.You.Length})");
@@ -3730,7 +3793,7 @@ public partial class AppQuietTest : Node
         named.Fields["you"] = "Mira";
         named.Save("user://contract_names_selftest.json");
         var namedBack = ContractState.LoadOrNew(text, "user://contract_names_selftest.json");
-        Check(namedBack.Field("you") == "Mira" && namedBack.Choices["others"] == "stomper", "names: both survive saving and loading");
+        Check(namedBack.Field("you") == "Mira" && namedBack.Choices["others"] == "lord", "names: both survive saving and loading");
         namedBack.Choices["others"] = "no such word";
         namedBack.Save("user://contract_names_selftest.json");
         Check(ContractState.LoadOrNew(text, "user://contract_names_selftest.json").Choices["others"] == "big", "names: an unknown saved word for the others falls back to the default");
@@ -3758,8 +3821,8 @@ public partial class AppQuietTest : Node
         win.SetField("you", "Mira");
         Check(fieldDone == "you" && win.Names.You == "Mira" && ContractState.LoadOrNew(text, path).Field("you") == "Mira", "a name written on the scroll is saved");
         Check(Written("Mira signs below") && Written("(\"Mira\")") && !Written("Big One"), "... and the scroll's text follows it");
-        win.SetSelect("others", "giant");
-        Check(changed == "others" && win.Names.Others == "giants" && ContractState.LoadOrNew(text, path).Choices["others"] == "giant", "the drop-down's word for other people is saved");
+        win.SetSelect("others", "master");
+        Check(changed == "others" && win.Names.Others == "masters" && ContractState.LoadOrNew(text, path).Choices["others"] == "master", "the drop-down's word for other people is saved");
         win.Sign();
         Check(!signed, "she cannot sign an empty signature line");
         win.Pad.SetStrokes(new[] { new List<Vector2> { new(0.1f, 0.6f), new(0.3f, 0.3f), new(0.6f, 0.7f) } });

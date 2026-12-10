@@ -140,6 +140,8 @@ public partial class DebugWindow : Window
         Button(box, "Complain about being ignored", () => _brain.SayNow("ignored"));
         Button(box, "Gremlin complaint", () => _brain.SayNow("gremlin"));
         Button(box, "Grabbed protest", () => _brain.SayNow("grabbed"));
+        Button(box, "Nap: disturbed in her sleep", () => _brain.SayNow("nap_woken"));
+        Button(box, "Nap: waking by herself", () => _brain.SayNow("nap_wake"));
         Button(box, "Tumble scream", () => _brain.SayNow("tumble"));
         Button(box, "Dizzy from spinning (spun)", () => _brain.SayNow("spun"));
         Button(box, "Very dizzy (spun hard)", () => _brain.SayNow("spun_hard"));
@@ -436,8 +438,11 @@ public partial class DebugWindow : Window
             box = Section("body", "Body: do it now");
             var group = Group(box, "Getting about");
             Button(group, "Wander now", () => Run(body.DebugWander));
+            Button(group, "Stay around this spot (on / off)", () => Run(body.DebugStayNear));
             Button(group, "Jump to the other screen", () => Run(body.DebugJumpToOtherScreen));
             Button(group, "Sit down (on a window or the taskbar)", () => Run(body.DebugSit));
+            Button(group, "Nap: lie down and sleep (press again to wake her)", () => Run(() => body.DebugNap()));
+            Button(group, "Nap: a short one (20 seconds)", () => Run(() => body.DebugNap(20)));
             Button(group, "Taskbar: where are the icons, where would she sit?", () => Run(body.DebugTaskbar));
             Button(group, "Taskbar hidden / showing: hop to the screen bottom and back", () => Run(body.DebugSinkGround));
 
