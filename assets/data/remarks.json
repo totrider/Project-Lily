@@ -15,7 +15,7 @@
   "generic_window": ["ooh, {title}.", "{title}, huh."],
   "game_programs": ["steam", "steamwebhelper", "epicgameslauncher", "battle.net", "gog galaxy", "riotclientservices", "minecraft", "javaw", "sims4", "ts4_x64", "factorio", "rimworldwin64", "terraria", "stardew valley"],
   "game_say": ["a game! can I watch? I will cheer.", "go, {you}, go! ...what are we doing?", "you are playing again. I will sit here and judge your choices.", "win me a gem, {you}. for luck."],
-  "ignored_say": ["hello? still here.", "I am sitting. very quietly. you may notice me.", "you forgot me. it is fine. I am fine.", "pick me up. or do not. ...no, do. pick me up.", "{you}? {You}! ...{you}.", "psst. {you}. down here.", "I know you can see me, {you}."],
+  "ignored_say": ["hello? still here.", "I am sitting. very quietly. you may pick me up.", "you forgot me. it is fine. I am fine.", "pick me up. or do not. ...no, do. pick me up.", "{you}? {You}! ...{you}.", "psst. {you}. down here.", "you could poke me, {you}. I would allow it."],
   "poke_say": ["bullseye.", "got it. sorry, little pointer.", "that flew nicely.", "off you go."],
   "poke_miss_say": ["...the wind moved it.", "I was aiming next to it. on purpose.", "practice shot.", "it moved! it was cheating."],
   "steal_say": ["mine now.", "I will just borrow this.", "come along, little pointer.", "you were not using it, right?", "finders keepers, {you}."],
@@ -50,36 +50,36 @@
     "clear": ["a clear sky in {title}! go outside. I will watch from the window.", "the sun is out. shiny! can I have it?"]
   },
   "contract_tick_on": {
-    "windows": ["I can see your window names! only the names. I promise.", "ooh, nosy mode. my favourite mode."],
-    "games": ["games! I will cheer. loudly. you may regret this.", "I will watch you play. very supportively."],
-    "typing": ["I will listen to your clicking. not the words. the rhythm. like a tiny drum.", "I will learn when you are tired. I am very good at tired."],
-    "weather": ["I will ask the sky every hour. it always answers.", "rain or shine, I will know. first. before you."],
-    "grownup": ["oh. oh! ...I will be on my best behaviour. mostly."]
+    "windows": ["Window titles, yes. So if you open a spreadsheet, I will know it is a spreadsheet. I will not see inside it.", "I may read what your windows are called. Only the name on the bar, never what is in them. Nosy, but polite."],
+    "games": ["I will notice when you start a game, and cheer, sulk or ask for a gem. I only see which game it is, nothing about you.", "Games: I will know which one is running. I will be very supportive. Loudly."],
+    "typing": ["I will listen to HOW you type: the rhythm and the hours, never the letters. I will know when you have been at it too long, or too late.", "I will pay attention to when you are typing and for how long. Not what. I will nag you about breaks."],
+    "weather": ["I will check the weather for your town now and then, and mention it. You need to write the town on the scroll.", "Weather on. I will ask a weather service about your town once in a while. That is the only time I will ever talk to the internet."],
+    "grownup": ["Oh. Grown-up mode. I will be a little suggestive, now and then. Flirting only, nothing more. Mostly.", "Grown-up clause on: a bit of flirting, and nothing beyond that."]
   },
   "contract_tick_off": {
-    "windows": ["I will simply not look at your windows. I will be looking at the wall. *Intensely.*", "no windows. fine. the wall is very interesting."],
-    "games": ["no games. I will sit on my hands. my tiny sulking hands.", "fine. no cheering. I will cheer silently."],
-    "typing": ["fine. your clicking is a mystery to me now.", "no listening. I will stare at the ceiling."],
-    "weather": ["no sky. I will guess. I will be wrong. confidently.", "fine. I will never know it is raining. until I am wet."],
-    "grownup": ["very wise. very proper. very boring."]
+    "windows": ["Then I will not read your window names at all. I will not comment on what you have open.", "No window names, then. I will have no idea what you are working on, and I will keep quiet about it."],
+    "games": ["No game watching, then. I will not know what you play, so no cheering from me.", "Fine, no games. I will not notice them and I will not comment on them."],
+    "typing": ["I will not pay attention to your typing. No nagging about breaks or late hours.", "No typing watch, then. I will not know when you are tired. You will have to know it yourself."],
+    "weather": ["No weather, then. I will not look at the sky, and I will not know your town.", "Weather off. I will not ask anyone about the sky, so no weather talk from me."],
+    "grownup": ["Staying proper, then. No flirting from me.", "Grown-up mode off. I will keep it clean."]
   },
   "contract_mischief": {
-    "angelic": ["angelic. I will be a very good kobold. you will hardly know I am here.", "a halo. I am wearing a tiny halo. do not look at the horns."],
-    "cheeky": ["cheeky. a little trouble. only the fun kind.", "cheeky! I accept. I will poke things."],
-    "gremlin": ["Oh, YES. Excellent. You will not regret this. You will absolutely regret this.", "gremlin. you have made a choice. a loud choice."]
+    "angelic": ["Angelic. I will stay out of your way: no poking your cursor, no stealing, no complaining. Only the nice little things.", "Angelic it is. I will behave. I will not touch your cursor and I will not nag. Do not look at the horns."],
+    "cheeky": ["Cheeky. I may poke at your cursor and grumble when you ignore me. I will not steal it.", "Cheeky: some pokes at the cursor, some complaints when I am ignored. Only the fun kind of trouble."],
+    "gremlin": ["Gremlin! I may steal your cursor, run off with it and drag myself across your screen. I will not apologise. You can click to get it back.", "Gremlin. Cursor theft, chasing, chaos. You can always take the cursor back with a click. I will not say sorry."]
   },
   "contract_all_on": ["Oh! You trust me! ...Why? Are you well?"],
   "contract_signed": ["Binding! Legally! According to me!", "signed! I have never been so official.", "It is done, {you}. No take-backs."],
   "contract_name": ["{You}. {You}! ...yes. I can shout that across a desktop.", "so that is what you are. {you}. I will remember. I have written it on my hand.", "{you}. hm. it suits you. mostly.", "noted: {you}. if it turns out to be a joke, I will find out."],
   "contract_name_default": ["back to {you}. a classic. I chose it myself.", "{you} it is. I liked that one."],
-  "contract_name_same": ["wait. you are {you}, and they are all {others}? how will I tell you apart? ...you are the one with the snacks.", "so everyone is the same word. fine. you are MY {other}. the others are just {others}."],
+  "contract_name_same": ["wait. you are {you}, and they are all {plain_others}? how will I tell you apart? ...you are the one with the snacks.", "so everyone is the same word. fine. you are MY {plain_other}. the rest are just {plain_others}."],
   "contract_others": ["{others}. yes. that is what they are. I have always thought so.", "one {other}, many {others}. out there. past the glass. I will keep an eye on them.", "{Others}! good word. they will not like it. they will never know."],
+  "contract_wrapup": ["Right. That is everything on the scroll, {you}.", "I will keep to what you ticked. You can change it any time from the tray.", "Now, I think I will go and have a look around. See you on the desktop!"],
   "contract_signed_none": ["Fine. I will be a very polite statue. A very bored statue."],
   "contract_signed_all": ["Oh! You trust me! ...Why? Are you well? Binding! Legally!"],
   "contract_closed_early": ["Hey, I wasn't done being legal. Unsigned, so none of it counts. Back to a blank scroll."],
   "typing_streak_say": ["you have been typing for ages. water? stretch? a gem?", "so much clicking. your fingers are very brave.", "{you}. {you}. you have not blinked in a while.", "still going! I am impressed. also a little worried."],
   "typing_late_say": ["it is very late. I say bed. bed!", "up past your bedtime again. I am not judging. (I am judging.)", "even kobolds sleep. mostly.", "{you}. it is the middle of the night. the {others} are all asleep. be like the {others}."],
-  "contract_wrapup": ["Right. That is everything on the scroll, {you}.", "I will keep to what you ticked. You can change it any time from the tray.", "Now, I think I will go and have a look around. See you on the desktop!"],
   "typing_fast_say": ["clatter clatter! are you angry or just fast?", "those keys are going to file a complaint."],
   "typing_break_say": ["finally. stretch. I will count to ten. slowly.", "a pause! good. rest your claws."]
 }

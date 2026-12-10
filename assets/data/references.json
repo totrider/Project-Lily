@@ -66,7 +66,7 @@
     { "id": "wc_treasure", "franchise": "Warcraft", "subtlety": "overt", "on": ["window", "idle"], "theme": "treasure",
       "say": ["more gold is required. it always is."] },
     { "id": "dragon_treasure", "franchise": "Dragons", "subtlety": "subtle", "on": ["window", "idle"], "theme": "treasure",
-      "say": ["that belongs in a hoard. my hoard.", "I will guard it. no charge. small charge."] },
+      "say": ["that belongs in a hoard. my hoard.", "I will guard it. no charge. ...small charge."] },
 
     { "id": "dragon_kin", "franchise": "Dragons", "subtlety": "subtle", "on": ["window", "idle"], "theme": "dragons",
       "say": ["a dragon! cousin! ...distant cousin.", "one day I will be that big. that is how it works. do not look it up.", "tell the dragon I said hi. we are related."] },
@@ -274,7 +274,7 @@
     { "id": "python_idle", "franchise": "Monty Python", "subtlety": "overt", "on": "idle", "say": ["and now for something completely different. ...nothing. that was it."] },
     { "id": "portal_idle", "franchise": "Portal", "subtlety": "overt", "on": "idle", "say": ["the cake is a lie. the gems are real."] },
     { "id": "drg_idle", "franchise": "Deep Rock Galactic", "subtlety": "overt", "on": "idle", "say": ["rock and stone. just felt like saying it."] },
-    { "id": "ds_idle", "franchise": "Dark Souls", "subtlety": "subtle", "on": "idle", "say": ["try finger. but hole. ...I found it written on the floor."] },
+    { "id": "ds_idle", "franchise": "Dark Souls", "subtlety": "subtle", "on": "idle", "say": ["try jumping. ...I found it written on the floor. I did not try."] },
 
     { "id": "duck_idle", "franchise": "The Duck Song", "subtlety": "subtle", "on": "idle",
       "say": ["do you have any grapes? ...no? I will ask again tomorrow.", "I asked the taskbar for grapes. it only has icons. so I waddled away.", "one more question. do you have any gems? ...worth a try."] },
@@ -286,7 +286,7 @@
     { "id": "dk80_idle", "franchise": "80 years left (Danish parody)", "subtlety": "subtle", "on": "idle",
       "say": ["what would I do with only eighty years left? ...panic. very slowly.", "only eighty years left. no time to waste. I will sit down first."] },
     { "id": "dk80_typing_late", "franchise": "80 years left (Danish parody)", "subtlety": "subtle", "on": "typing_late",
-      "say": ["you only have about eighty years left, {you}. and you spend them typing at night."] },
+      "say": ["eighty years left, {you}. plenty. so the typing can wait until morning."] },
 
     { "id": "lotr_idle", "franchise": "Lord of the Rings", "subtlety": "overt", "on": "idle",
       "say": ["my precious. ...I was talking to a gem. mind your own business.", "you shall not pass! ...you may pass. it is your desktop."] },
@@ -294,11 +294,13 @@
       "say": ["thief! it stole it back from us! we hates it. ...we are over it."] },
 
     { "id": "metalo_window", "franchise": "Metalocalypse", "subtlety": "overt", "on": "window", "match": ["metalocalypse", "dethklok"],
-      "say": ["brutal.", "I brought your favourite thing. disappointment. and also me.", "I am a rock and roll kobold. I do... gems."] },
+      "say": ["brutal.", "we got your favourite thing: disappointment!", "I am a rock and roll kobold. I do... gems."] },
     { "id": "metalo_landed", "franchise": "Metalocalypse", "subtlety": "overt", "on": "landed_hard",
       "say": ["that was brutal.", "ow. ...brutal. but ow."] },
-    { "id": "metalo_ignored", "franchise": "Metalocalypse", "subtlety": "overt", "on": "ignored",
-      "say": ["I have your favourite thing here. it is disappointment. you are not even looking."] },
+    { "id": "lotr_aim", "franchise": "Lord of the Rings", "subtlety": "subtle", "on": "aim", "mischief": ["cheeky", "gremlin"],
+      "say": ["I see you."] },
+    { "id": "metalo_dig_junk", "franchise": "Metalocalypse", "subtlety": "overt", "on": "dig_junk",
+      "say": ["we got your favourite thing: disappointment!"] },
     { "id": "metalo_metal", "franchise": "Metalocalypse", "subtlety": "subtle", "on": ["window", "idle"], "theme": "metal",
       "say": ["is that the most brutal band in the world? it sounds like the most brutal band in the world."] },
 
@@ -335,7 +337,7 @@
       "say": ["pirates on sailing ships. in space would be better. everything is better in space."] },
 
     { "id": "eldorado_window", "franchise": "The Road to El Dorado", "subtlety": "overt", "on": "window", "match": ["el dorado"],
-      "say": ["both? both. both is good.", "the city of gold! ...I would also take the village of silver.", "are we gods now? no. one kobold. still good."] },
+      "say": ["both? both. both is good.", "the city of gold! ...I would also take the village of silver.", "are we gods now? ...no. just one kobold. still good."] },
     { "id": "eldorado_treasure", "franchise": "The Road to El Dorado", "subtlety": "subtle", "on": ["window", "idle"], "theme": "treasure",
       "say": ["gold or gems? both. both is good."] },
     { "id": "eldorado_steal_done", "franchise": "The Road to El Dorado", "subtlety": "subtle", "on": "steal_done", "say": ["that was the plan all along. there was no plan."] },
@@ -460,7 +462,7 @@
     { "id": "diablo_cube", "franchise": "Diablo", "subtlety": "overt", "on": "cube", "say": ["everything goes in the cube. something better comes out.", "three in. press the button. hope."] },
     { "id": "mc_cube", "franchise": "Minecraft", "subtlety": "subtle", "on": "cube", "say": ["crafting. three in a row. I know the recipe."] },
     { "id": "pkmn_cube", "franchise": "Pokemon", "subtlety": "overt", "on": "cube", "say": ["what? the three of them are evolving!"] },
-    { "id": "rs_cube", "franchise": "RuneScape", "subtlety": "subtle", "on": "cube", "say": ["this is not how you train a skill. it is how you get rich. different goal."] },
+    { "id": "rs_cube", "franchise": "RuneScape", "subtlety": "subtle", "on": "cube", "say": ["three of the same in, one better out. best money maker there is."] },
 
     { "id": "mgs_hide", "franchise": "Metal Gear", "subtlety": "overt", "on": "hide", "say": ["nobody will see me back here.", "this window is my cardboard box."] },
     { "id": "hp_hide", "franchise": "Harry Potter", "subtlety": "subtle", "on": "hide", "say": ["cloak on. I am invisible now."] },
@@ -481,7 +483,6 @@
     { "id": "pkmn_suck", "franchise": "Pokemon", "subtlety": "overt", "on": "suck", "say": ["return! ...I do not like the baaall!"] },
     { "id": "pkmn_pop", "franchise": "Pokemon", "subtlety": "overt", "on": "pop", "say": ["go! Lily! ...I chose myself."] },
     { "id": "pkmn_steal_miss", "franchise": "Pokemon", "subtlety": "overt", "on": "steal_miss", "say": ["the wild pointer fled!"] },
-    { "id": "pkmn_ignored", "franchise": "Pokemon", "subtlety": "subtle", "on": "ignored", "say": ["Lily used splash. nothing happened. you did not even look."] },
 
     { "id": "ygo_window", "franchise": "Yu-Gi-Oh!", "subtlety": "overt", "on": "window", "game": true, "match": ["yu-gi-oh", "yugioh", "master duel", "duel links"],
       "say": ["it is time to d-d-d-dig!", "believe in the heart of the cards. or stack the deck. I stack the deck.", "I summon myself. in defence mode. I am small."] },

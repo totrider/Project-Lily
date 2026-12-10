@@ -16,11 +16,14 @@
         "max": 24,
         "suggestions": [
           { "text": "big one", "the": true },
-          { "text": "boss", "the": true },
-          { "text": "tall one", "the": true },
-          { "text": "giant", "the": true },
+          { "text": "friend", "the": true },
           { "text": "hoard-keeper", "the": true },
-          { "text": "landlord", "the": true }
+          { "text": "lord", "the": true },
+          { "text": "sire", "the": false },
+          { "text": "master", "the": true },
+          { "text": "boss", "the": true },
+          { "text": "senpai", "the": false },
+          { "text": "sensei", "the": false }
         ]
       },
       "select": {
@@ -29,10 +32,12 @@
         "default": "big",
         "options": [
           { "id": "big", "one": "big one", "many": "big ones" },
-          { "id": "giant", "one": "giant", "many": "giants" },
-          { "id": "tall", "one": "tall one", "many": "tall ones" },
-          { "id": "outsider", "one": "outsider", "many": "outsiders" },
-          { "id": "stomper", "one": "stomper", "many": "stompers" }
+          { "id": "friend", "one": "friend", "many": "friends" },
+          { "id": "acquaintance", "one": "acquaintance", "many": "acquaintances" },
+          { "id": "hoard", "one": "hoard-keeper", "many": "hoard-keepers" },
+          { "id": "lord", "one": "lord", "many": "lords" },
+          { "id": "master", "one": "master", "many": "masters" },
+          { "id": "outsider", "one": "outsider", "many": "outsiders" }
         ]
       },
       "meaning": "What she calls you and other people. Kept in the saved contract on this machine; never sent anywhere."

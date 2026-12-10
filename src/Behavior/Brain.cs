@@ -48,12 +48,13 @@ public partial class Brain : Node
         }
         if (clauseId == "mischief")
         {
-            if (_remarks.ContractMischief.TryGetValue(c.Choices.GetValueOrDefault("mischief") ?? "", out var m)) { Say(m); Face("contract_mischief"); }
+            var pick = c.Choices.GetValueOrDefault("mischief") ?? "";
+            if (_remarks.ContractMischief.TryGetValue(pick, out var m)) { Say(m); if (!Face($"contract_mischief_{pick}")) Face("contract_mischief"); }
             return;
         }
         var on = c.Allows(clauseId);
         if (on && Array.TrueForAll(OptionalTicks, c.Allows) && _remarks.ContractAllOn.Length > 0) { Say(_remarks.ContractAllOn); Face("contract_all_on"); return; }
-        if ((on ? _remarks.ContractTickOn : _remarks.ContractTickOff).TryGetValue(clauseId, out var lines)) { Say(lines); Face(on ? "contract_on" : "contract_off"); }
+        if ((on ? _remarks.ContractTickOn : _remarks.ContractTickOff).TryGetValue(clauseId, out var lines)) { Say(lines); if (!Face($"contract_{(on ? "on" : "off")}_{clauseId}")) Face(on ? "contract_on" : "contract_off"); }
     }
 
     /// <summary>What she calls people (set by the app; without it she never remarks on the naming clause).</summary>
@@ -80,7 +81,6 @@ public partial class Brain : Node
         if (Array.TrueForAll(OptionalTicks, k => !c.Allows(k))) { Say(_remarks.ContractSignedNone); Face("signed_none"); }
         else if (Array.TrueForAll(OptionalTicks, c.Allows)) { Say(_remarks.ContractSignedAll); Face("signed_all"); }
         else { Say(_remarks.ContractSigned); Face("signed"); }
-    }
         WrapUp();
     }
 
@@ -108,6 +108,7 @@ public partial class Brain : Node
             }
         }
         if (IsInsideTree()) AfterSigned?.Invoke();
+    }
 
     /// <summary>The scroll was closed without signing.</summary>
     public void ReactToClosedEarly() { Say(_remarks.ContractClosedEarly); Face("closed_early"); }
@@ -208,8 +209,8 @@ public partial class Brain : Node
         _sensor.ForegroundChanged += OnForeground;
         _sensor.KeyActivity += OnKey;
         _body.Grabbed += OnGrabbed;
-        _body.Released += OnReleased;
         _body.NapEnded += OnNapEnded;
+        _body.Released += OnReleased;
         _body.TumbleBegan += OnTumbleBegan;
         ScheduleIgnored();
         RefreshKeyWatch();
@@ -233,8 +234,8 @@ public partial class Brain : Node
         _sensor.KeyActivity -= OnKey;
         _sensor.ForegroundChanged -= OnForeground;
         _body.Grabbed -= OnGrabbed;
-        _body.Released -= OnReleased;
         _body.NapEnded -= OnNapEnded;
+        _body.Released -= OnReleased;
         _body.TumbleBegan -= OnTumbleBegan;
     }
 
@@ -367,9 +368,9 @@ public partial class Brain : Node
             "gremlin" => _remarks.GremlinIgnoredSay,
             "grabbed" => _remarks.GrabbedSay,
             "released" => _remarks.ReleasedSay,
-            "tumble" => _remarks.TumbleSay,
             "nap_woken" => NapLines(Mischief == "angelic" ? "woken_angelic" : "woken"),
             "nap_wake" => NapLines("wake"),
+            "tumble" => _remarks.TumbleSay,
             "spun" or "spun_hard" or "upside_down" or "shaken" or "release_dizzy" => _remarks.HandledSay.GetValueOrDefault(group) ?? Array.Empty<string>(),
             "suck" => _remarks.SuckSay,
             "pop" => _remarks.PopSay,

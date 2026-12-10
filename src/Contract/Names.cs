@@ -10,7 +10,9 @@ namespace Lily.Contract;
 /// the drop-down "others" of the naming clause in contract.json), kept in the saved contract and nowhere else. Lines anywhere in
 /// her data may use the tokens <see cref="Fill"/> replaces:
 /// {you} {You} = the word as written / with a capital; {the_You} {The_You} = for the scroll's formal voice ("the Big One", or just
-/// "Mira" for a name); {other} {Other} {others} {Others} = one / several other people.
+/// "Mira" for a name); {other} {Other} {others} {Others} = one / several other people (when the user's own word is the same,
+/// "other lord" / "other lords", so a line still tells them apart); {plain_other} {plain_others} = the word as chosen, never
+/// prefixed (for lines that are about the two words being the same).
 /// </summary>
 public sealed class Names
 {
@@ -76,11 +78,16 @@ public sealed class Names
         var you = You;
         var formal = TitleCase(you);
         var the = TakesThe;
+        // the user's word and everybody else's are the same: the others become "other lords", so a line still tells them apart
+        var same = SameWord;
+        var others = same ? "other " + Others : Others;
+        var other = same ? "other " + Other : Other;
         return line
             .Replace("{the_You}", the ? "the " + formal : formal).Replace("{The_You}", the ? "The " + formal : formal)
             .Replace("{you}", you).Replace("{You}", Capital(you))
-            .Replace("{others}", Others).Replace("{Others}", Capital(Others))
-            .Replace("{other}", Other).Replace("{Other}", Capital(Other));
+            .Replace("{plain_others}", Others).Replace("{plain_other}", Other)
+            .Replace("{others}", others).Replace("{Others}", Capital(others))
+            .Replace("{other}", other).Replace("{Other}", Capital(other));
     }
 
     /// <summary>What was typed, made safe to put into a line: one row, single spaces, no braces (they would read as tokens), not too long.</summary>

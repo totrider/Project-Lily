@@ -25,6 +25,8 @@ public partial class Brain
     public double DigSayChance { get; set; } = 0.3;
     public double HideSayChance { get; set; } = 0.3;
     public double PeekSayChance { get; set; } = 0.3;
+    /// <summary>The chance that a reference is said as she begins to draw the bow (moment "aim"; arrows with lines of their own say those instead).</summary>
+    public double AimSayChance { get; set; } = 0.25;
 
     Timer _musing = null!;
     WindowInfo? _frontInfo;                       // the window in front, kept only while Clause 3 lets her read titles (themes look at it)

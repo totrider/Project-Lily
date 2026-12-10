@@ -355,6 +355,7 @@ public partial class Brain
         _body.AimHoldSeconds = _rng.RandfRange(0.12f, 0.7f);
         _body.ArrowKind = _kind.Id;
         if (_kind.Flight == "sucker") BeginCord(_kind);                 // the cord's window gets ready while she draws
+        if (_kind.Lines.Length == 0 && !_bubble.Showing) SayReference("aim", AimSayChance, seconds: 1.6);       // a nod as she draws the bow
         var arrows = 1;
         var ok = _body.Shoot(() => { var q = _body.Pointer(); return new Vector2(q.X, q.Y); }, FireArrow, () => { _busy = false; EndForce(); },
             again: () =>

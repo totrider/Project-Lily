@@ -17,13 +17,13 @@
   "hide_clauses": ["windows"],
   "on_say": [
     "ooh. are we being watched? best behaviour, then.",
-    "the recording thing is open. i saw nothing, i say nothing.",
+    "the recording thing is open. I will keep quiet about your windows.",
     "an audience? your secrets are safe in my pouch, {you}.",
     "cameras! paws off the pointer. mostly. no, fully. fully."
   ],
   "off_say": [
     "nobody watching any more? good. back to normal.",
-    "the recording thing is gone. i can be nosy again.",
+    "the recording thing is gone. I can be nosy again.",
     "phew. being discreet is hard work."
   ]
 }

@@ -27,11 +27,11 @@
       "name": "app",
       "chance": 0.6,
       "say": [
-        "{title}? You've got that one already.",
-        "Checking the price of {title}? It's yours. It's free now.",
-        "{title} is in the hoard already. Good pick, past you.",
-        "Looking at {title} in the shop? It's at home, on the shelf.",
-        "You can't buy {title} twice. ...Can you?"
+        "{title}? you have got that one already.",
+        "checking the price of {title}? it is yours. it is free now.",
+        "{title} is in the hoard already. good pick, past you.",
+        "looking at {title} in the shop? it is at home, on the shelf.",
+        "you cannot buy {title} twice. ...can you?"
       ]
     },
     {
@@ -41,11 +41,11 @@
       ],
       "chance": 0.6,
       "say": [
-        "Ooh, the shop. We're only looking. Right?",
-        "The front page again? It knows you're weak.",
-        "So many shinies. Pick one for me.",
-        "Window shopping! My favourite kind. Costs nothing.",
-        "They put the tempting ones on top. Clever."
+        "ooh, the shop. we are only looking. right?",
+        "the front page again? it knows you are weak.",
+        "so many shinies. pick one for me.",
+        "window shopping! my favourite kind. costs nothing.",
+        "they put the tempting ones on top. clever."
       ],
       "address": [
         "store.steampowered.com/$"
@@ -58,13 +58,13 @@
       ],
       "chance": 0.8,
       "say": [
-        "A discount! That's basically free gold.",
-        "It's on sale. You're doomed and we both know it.",
-        "Cheaper than yesterday. Dearer than not buying it.",
-        "A bargain is still a spend. ...Buy it anyway?",
-        "My hoard senses are tingling.",
-        "{title}, cheaper than yesterday. Dangerous.",
-        "{title} isn't ours yet and it's on sale. Just saying."
+        "a discount! that is basically free gold.",
+        "it is on sale. you are doomed and we both know it.",
+        "cheaper than yesterday. dearer than not buying it.",
+        "a bargain is still a spend. ...buy it anyway?",
+        "my hoard senses are tingling.",
+        "{title}, cheaper than yesterday. dangerous.",
+        "{title} is not ours yet and it is on sale. just saying."
       ],
       "address": [
         "store.steampowered.com/app/*"
@@ -78,9 +78,9 @@
       ],
       "chance": 0.5,
       "say": [
-        "Hunting for something? I'll help. I'm good at digging.",
-        "What are we looking for? Is it shiny?",
-        "Search long enough and something finds you."
+        "hunting for something? I will help. I am good at digging.",
+        "what are we looking for? is it shiny?",
+        "search long enough and something finds you."
       ],
       "address": [
         "store.steampowered.com/search"
@@ -98,11 +98,11 @@
       "name": "from",
       "chance": 1,
       "say": [
-        "{title} goes in the cart? Ooh. Not yours yet, though.",
-        "Into the cart with {title}! Now the hard part: paying.",
-        "{title}, in the cart. So close to being ours.",
-        "You put {title} in! ...You did, didn't you? I saw that.",
-        "A cart with {title} in it. I can wait. I'm very patient. Buy it."
+        "{title} goes in the cart? ooh. not yours yet, though.",
+        "into the cart with {title}! now the hard part: paying.",
+        "{title}, in the cart. so close to being ours.",
+        "you put {title} in! ...you did, did you not? I saw that.",
+        "a cart with {title} in it. I can wait. I am very patient. buy it."
       ]
     },
     {
@@ -114,13 +114,13 @@
       "name": "cart",
       "chance": 1,
       "say": [
-        "The cart! It's happening. It's really happening.",
-        "Checking out? Bold. I respect it.",
-        "There goes the hoard...",
-        "Quick, before your good sense catches up.",
-        "Is {title} still in there? Still not bought?",
-        "The cart again. {title} is getting lonely in it.",
-        "Still thinking about {title}? It won't buy itself."
+        "the cart! it is happening. it is really happening.",
+        "checking out? bold. I respect it.",
+        "there goes the gold...",
+        "quick, before your good sense catches up.",
+        "is {title} still in there? still not bought?",
+        "the cart again. {title} is getting lonely in it.",
+        "still thinking about {title}? it will not buy itself."
       ],
       "address": [
         "store.steampowered.com/cart",
@@ -134,9 +134,9 @@
       ],
       "chance": 0.6,
       "say": [
-        "The wishlist. A hoard of things you don't have yet.",
-        "So many wishes. Which one first?",
-        "You keep a list of wants? I keep mine in my head. It's long."
+        "the wishlist. a hoard of things you do not have yet.",
+        "so many wishes. which one first?",
+        "you keep a list of wants? I keep mine in my head. it is long."
       ]
     },
     {
@@ -146,8 +146,8 @@
       ],
       "chance": 0.5,
       "say": [
-        "Points? Can you bite them? Then they're not treasure.",
-        "Pretend money for pretend stickers. I want some."
+        "points? can you bite them? then they are not treasure.",
+        "pretend money for pretend stickers. I want some."
       ],
       "address": [
         "store.steampowered.com/points"
@@ -160,7 +160,7 @@
       ],
       "chance": 0.3,
       "say": [
-        "Letting strangers pick for you? I pick better."
+        "letting strangers pick for you? I pick better."
       ],
       "address": [
         "store.steampowered.com/curators",
@@ -174,9 +174,9 @@
       ],
       "chance": 0.4,
       "say": [
-        "Other people. Lots of them. Hmm.",
-        "Checking on your reputation?",
-        "Is this where the screenshots live?"
+        "other people. lots of them. hmm.",
+        "seeing what the others are up to?",
+        "is this where the screenshots live?"
       ],
       "address": [
         "steamcommunity.com/$",
@@ -190,9 +190,9 @@
       ],
       "chance": 0.5,
       "say": [
-        "Mods! Other people's tinkering. I approve.",
-        "One more mod can't hurt. Famous last words.",
-        "A workshop with no hammers. Strange place."
+        "mods! other people's tinkering. I approve.",
+        "one more mod cannot hurt. famous last words.",
+        "a workshop with no hammers. strange place."
       ],
       "address": [
         "steamcommunity.com/workshop",
@@ -207,9 +207,9 @@
       "name": "app",
       "chance": 0.5,
       "say": [
-        "What do the others say about {title}?",
-        "The {title} crowd. Loud bunch?",
-        "Reading up on {title} before you dig in? Sensible."
+        "what do the others say about {title}?",
+        "the {title} crowd. loud bunch?",
+        "reading up on {title} before you dig in? sensible."
       ]
     },
     {
@@ -221,9 +221,9 @@
       ],
       "chance": 0.5,
       "say": [
-        "That's you! Nice page. Needs more red.",
-        "Your own profile. Checking you're still there?",
-        "Admiring yourself? Fair. I do it too."
+        "that is you! nice page. needs more red.",
+        "your own profile. checking you are still there?",
+        "admiring yourself? fair. I do it too."
       ]
     },
     {
@@ -235,9 +235,9 @@
       "name": "after_colons",
       "chance": 0.4,
       "say": [
-        "Who's {title}? Friend or rival?",
-        "Snooping on {title}? I approve.",
-        "{title}. Hm. Do they have a bigger hoard than you?"
+        "who is {title}? friend or rival?",
+        "snooping on {title}? I approve.",
+        "{title}. hm. do they have a bigger hoard than you?"
       ]
     },
     {
@@ -245,9 +245,9 @@
       "persona": true,
       "chance": 0.4,
       "say": [
-        "Admiring your own page? Fair. It's a nice page.",
-        "That's you! I'd know that name anywhere.",
-        "Counting your own hoard. Good habit."
+        "admiring your own page? fair. it is a nice page.",
+        "that is you! I would know that name anywhere.",
+        "counting your own hoard. good habit."
       ]
     },
     {
@@ -258,8 +258,8 @@
       "name": "app",
       "chance": 0.5,
       "say": [
-        "Counting your {title} trophies?",
-        "Little badges for {title}. I want one."
+        "counting your {title} trophies?",
+        "little badges for {title}. I want one."
       ]
     },
     {
@@ -272,9 +272,9 @@
       "chance": 0.5,
       "say": [
         "{title} is still running, you know.",
-        "Taking a breather from {title}?",
+        "taking a breather from {title}?",
         "{title} is waiting for you. I can hear it humming.",
-        "Paused {title}? Good. Look at me instead."
+        "paused {title}? good. look at me instead."
       ]
     },
     {
@@ -286,10 +286,10 @@
       "name": "app",
       "chance": 0.5,
       "say": [
-        "{title} again? You like that one.",
-        "Back to {title}? You were just in there.",
-        "More {title}! Where did we leave off?",
-        "{title}. Your favourite of the moment, hm?"
+        "{title} again? you like that one.",
+        "back to {title}? you were just in there.",
+        "more {title}! where did we leave off?",
+        "{title}. your favourite of the moment, hm?"
       ]
     },
     {
@@ -301,10 +301,10 @@
       "name": "app",
       "chance": 0.5,
       "say": [
-        "{title}! You haven't touched that in ages.",
-        "Dusting off {title}? It missed you.",
-        "{title}... I'd forgotten you had that one.",
-        "An old one. {title} still remembers you, probably."
+        "{title}! you have not touched that in ages.",
+        "dusting off {title}? it missed you.",
+        "{title}... I had forgotten you had that one.",
+        "an old one. {title} still remembers you, probably."
       ]
     },
     {
@@ -316,9 +316,9 @@
       "name": "app",
       "chance": 0.5,
       "say": [
-        "{title}. Yours, and never even opened?",
-        "You own {title} and haven't played it? Scandalous.",
-        "{title} is still in its wrapping. Go on."
+        "{title}. yours, and never even opened?",
+        "you own {title} and have not played it? scandalous.",
+        "{title} is still in its wrapping. go on."
       ]
     },
     {
@@ -329,10 +329,10 @@
       "name": "app",
       "chance": 0.5,
       "say": [
-        "{title}? Are we playing that one?",
-        "Ooh, {title}. Go on, start it.",
-        "One of yours. {title}. Good hoard.",
-        "Looking at {title}. Just looking, or playing?"
+        "{title}? are we playing that one?",
+        "ooh, {title}. go on, start it.",
+        "one of yours. {title}. good hoard.",
+        "looking at {title}. just looking, or playing?"
       ]
     },
     {
@@ -342,8 +342,8 @@
       ],
       "chance": 0.4,
       "say": [
-        "Watching the bar fill up? Me too. Riveting.",
-        "Is it done yet? ...Now? ...Now?"
+        "watching the bar fill up? me too. riveting.",
+        "is it done yet? ...now? ...now?"
       ]
     },
     {
@@ -352,12 +352,12 @@
       "name": "recent",
       "chance": 0.3,
       "say": [
-        "More {title} tonight? Or something new?",
-        "The hoard. {title} is right there, you played it last.",
-        "Back to the pile you already own. Sensible.",
-        "All these games and nothing to play, hm?",
-        "The hoard! Look at it. Don't play it, just look.",
-        "Pick one already. I'll watch."
+        "more {title} tonight? or something new?",
+        "the hoard. {title} is right there, you played it last.",
+        "back to the pile you already own. sensible.",
+        "all these games and nothing to play, hm?",
+        "the hoard! look at it. do not play it, just look.",
+        "pick one already. I will watch."
       ]
     },
     {
@@ -365,13 +365,13 @@
       "other": true,
       "chance": 0.6,
       "say": [
-        "{title}? What's that one?",
-        "Ooh, {title}. Are there dragons in it?",
-        "{title}... is it any good? Can I dig in it?",
-        "You've been eyeing {title}, haven't you.",
-        "{title}. Sounds expensive.",
-        "{title}. Not one of ours. Yet.",
-        "Wishlist it. Go on. {title} wants to be wishlisted."
+        "{title}? what is that one?",
+        "ooh, {title}. are there dragons in it?",
+        "{title}... is it any good? can I dig in it?",
+        "you have been eyeing {title}, have you not.",
+        "{title}. sounds expensive.",
+        "{title}. not one of ours. yet.",
+        "wishlist it. go on. {title} wants to be wishlisted."
       ],
       "address": [
         "store.steampowered.com/app/*"
@@ -383,15 +383,15 @@
   "playing": {
     "chance": 0.7,
     "start": [
-      "{title}! Off you go. I'll guard the desktop.",
-      "Starting {title}? Can I watch?",
-      "{title} time. Don't forget I'm here.",
-      "Ooh, {title}. Win something shiny."
+      "{title}! off you go. I will guard the desktop.",
+      "starting {title}? can I watch?",
+      "{title} time. do not forget I am here.",
+      "ooh, {title}. win something shiny."
     ],
     "end": [
-      "Done with {title}? Did you win?",
-      "Back from {title}. I kept everything safe. Mostly.",
-      "That's {title} over. Find any treasure?"
+      "done with {title}? did you win?",
+      "back from {title}. I kept everything safe. mostly.",
+      "that is {title} over. find any treasure?"
     ]
   }
 }
