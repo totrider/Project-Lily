@@ -76,11 +76,38 @@ public partial class Brain : Node
     public void ReactToSigned()
     {
         var c = _contract();
-        if (c == null) return;
+        if (c == null) { AfterSigned?.Invoke(); return; }
         if (Array.TrueForAll(OptionalTicks, k => !c.Allows(k))) { Say(_remarks.ContractSignedNone); Face("signed_none"); }
         else if (Array.TrueForAll(OptionalTicks, c.Allows)) { Say(_remarks.ContractSignedAll); Face("signed_all"); }
         else { Say(_remarks.ContractSigned); Face("signed"); }
     }
+        WrapUp();
+    }
+
+    /// <summary>Called when she has finished her closing words after the signing (the app lets her roam then).</summary>
+    public Action? AfterSigned { get; set; }
+    /// <summary>Seconds she lets the first reaction sit before the closing words begin.</summary>
+    public double WrapUpGap { get; set; } = 1.2;
+
+    /// <summary>A few closing words, one after the other, then she is let loose.</summary>
+    async void WrapUp()
+    {
+        var lines = _remarks.ContractWrapUp;
+        var count = Math.Min(lines.Length, 3);
+        if (count > 0)
+        {
+            // the first reaction was just said; give it time to be read
+            await ToSignal(GetTree().CreateTimer(WrapUpGap + 2.4), SceneTreeTimer.SignalName.Timeout);
+            for (var i = 0; i < count; i++)
+            {
+                if (!IsInsideTree()) return;
+                var line = lines[i];
+                var seconds = 1.8 + line.Length * 0.05;
+                _bubble.Say(line, seconds);
+                await ToSignal(GetTree().CreateTimer(seconds + 0.5), SceneTreeTimer.SignalName.Timeout);
+            }
+        }
+        if (IsInsideTree()) AfterSigned?.Invoke();
 
     /// <summary>The scroll was closed without signing.</summary>
     public void ReactToClosedEarly() { Say(_remarks.ContractClosedEarly); Face("closed_early"); }

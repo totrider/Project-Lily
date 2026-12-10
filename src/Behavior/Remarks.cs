@@ -29,6 +29,8 @@ public sealed class Remarks
     public string[] StealLostSay { get; private set; } = Array.Empty<string>();
     public string[] GrabbedSay { get; private set; } = Array.Empty<string>();
     public string[] ReleasedSay { get; private set; } = Array.Empty<string>();
+    /// <summary>When a nap ends: "woken" (disturbed), "woken_angelic", "wake" (by herself).</summary>
+    public Dictionary<string, string[]> NapSay { get; private set; } = new();
     /// <summary>What she cries while she is thrown about, sucked into the crystal and shot out of it.</summary>
     public string[] TumbleSay { get; private set; } = Array.Empty<string>();
     public string[] SuckSay { get; private set; } = Array.Empty<string>();
@@ -41,6 +43,8 @@ public sealed class Remarks
     public Dictionary<string, string[]> ContractMischief { get; private set; } = new();
     public string[] ContractAllOn { get; private set; } = Array.Empty<string>();
     public string[] ContractSigned { get; private set; } = Array.Empty<string>();
+    /// <summary>Closing words after the signing, said in order (at most three).</summary>
+    public string[] ContractWrapUp { get; private set; } = Array.Empty<string>();
     public string[] ContractSignedNone { get; private set; } = Array.Empty<string>();
     public string[] ContractSignedAll { get; private set; } = Array.Empty<string>();
     public string[] ContractClosedEarly { get; private set; } = Array.Empty<string>();
@@ -99,12 +103,14 @@ public sealed class Remarks
         r.PopSay = Strings(d, "pop_say");
         r.WeatherSay = Group(d, "weather_say");
         r.HandledSay = Group(d, "handled_say");
+        r.NapSay = Group(d, "nap_say");
         r.ContractTickOn =Group(d, "contract_tick_on");
         r.ContractTickOff = Group(d, "contract_tick_off");
         r.ContractMischief = Group(d, "contract_mischief");
         r.ContractAllOn = Strings(d, "contract_all_on");
         r.ContractSigned = Strings(d, "contract_signed");
         r.ContractSignedNone = Strings(d, "contract_signed_none");
+        r.ContractWrapUp = Strings(d, "contract_wrapup");
         r.ContractSignedAll = Strings(d, "contract_signed_all");
         r.ContractClosedEarly = Strings(d, "contract_closed_early");
         r.ContractName = Strings(d, "contract_name");

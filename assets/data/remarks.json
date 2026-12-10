@@ -74,6 +74,7 @@
   "contract_closed_early": ["Hey, I wasn't done being legal. Unsigned, so none of it counts. Back to a blank scroll."],
   "typing_streak_say": ["you have been typing for ages. water? stretch? a gem?", "so much clicking. your fingers are very brave.", "{you}. {you}. you have not blinked in a while.", "still going! I am impressed. also a little worried."],
   "typing_late_say": ["it is very late. I say bed. bed!", "up past your bedtime again. I am not judging. (I am judging.)", "even kobolds sleep. mostly.", "{you}. it is the middle of the night. the {others} are all asleep. be like the {others}."],
+  "contract_wrapup": ["Right. That is everything on the scroll, {you}.", "I will keep to what you ticked. You can change it any time from the tray.", "Now, I think I will go and have a look around. See you on the desktop!"],
   "typing_fast_say": ["clatter clatter! are you angry or just fast?", "those keys are going to file a complaint."],
   "typing_break_say": ["finally. stretch. I will count to ten. slowly.", "a pause! good. rest your claws."]
 }

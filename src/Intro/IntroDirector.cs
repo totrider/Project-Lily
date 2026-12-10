@@ -12,7 +12,7 @@ namespace Lily.Intro;
 public sealed class IntroText
 {
     public string[] Script = Array.Empty<string>(), Poked = Array.Empty<string>(), Miffed = Array.Empty<string>();
-    public string[] BackDisappointed = Array.Empty<string>(), BackMiffed = Array.Empty<string>(), Landing = Array.Empty<string>();
+    public string[] BackDisappointed = Array.Empty<string>(), BackMiffed = Array.Empty<string>(), Resume = Array.Empty<string>(), Landing = Array.Empty<string>();
 
     static string[] Strings(Godot.Collections.Dictionary d, string key) =>
         d.ContainsKey(key) ? d[key].AsGodotArray().Select(v => v.AsString()).ToArray() : Array.Empty<string>();
@@ -27,6 +27,7 @@ public sealed class IntroText
         t.Miffed = Strings(d, "miffed");
         t.BackDisappointed = Strings(d, "back_disappointed");
         t.BackMiffed = Strings(d, "back_miffed");
+        t.Resume = Strings(d, "resume");
         t.Landing = Strings(d, "landing");
         return t;
     }
@@ -55,7 +56,9 @@ public partial class IntroDirector : Node
     readonly bool _preview;
     readonly RandomNumberGenerator _rng = new();
 
-    bool _talking, _wasFollowing;
+    bool _talking, _wasFollowing, _wasWandering;
+    /// <summary>Where the crystal hung (screen x): the spot she keeps to while she talks.</summary>
+    public int SpotX { get; private set; }
     double _extra;                       // seconds added to the current wait (an interruption was answered)
     int _closes;                         // how many earlier runs were closed before the intro was finished
 
@@ -103,6 +106,7 @@ public partial class IntroDirector : Node
 
         // she rests in the crystal: nothing of her is on the screen, and she does not wander or hop onto windows until she is out
         _wasFollowing = _body.FollowActiveWindows;
+        _wasWandering = _body.WanderEnabled;
         _body.Sleep();
         _sprite.Pause();
         _sensor.SetOverlayVisible(_lilyHandle, false);
@@ -121,6 +125,7 @@ public partial class IntroDirector : Node
     {
         // she drops out of the crystal in the middle of the screen and falls to the bottom of it
         var foot = Crystal!.FootPoint;
+        SpotX = foot.X;
         _sensor.SetOverlayVisible(_lilyHandle, true);
         _sprite.Resume();
         _body.Wake();
@@ -140,6 +145,9 @@ public partial class IntroDirector : Node
         if (_landed) return;
         _landed = true;
         _body.Landed -= OnLanded;
+        // while she talks she keeps to the ground under the crystal: a few steps to and fro, a sit, never off across the desktop
+        _body.StayNear(SpotX);
+        _body.SetWandering(_wasWandering);
         RunScript();
     }
 
@@ -168,12 +176,97 @@ public partial class IntroDirector : Node
 
     string Pick(string[] lines) => lines[_rng.RandiRange(0, lines.Length - 1)];
 
+    double _lineEnds;                    // when the line being said has been on show long enough (seconds on her clock)
+    bool _cutOff;                        // she was picked up before the line was done
+
+    static double Now() => Time.GetTicksMsec() / 1000.0;
+
+    /// <summary>
+    /// Says one line of her talk. If she is picked up before it has been read, she answers (OnGrabbed), makes her way back to the
+    /// crystal's spot (the claw line when it is far) and starts the line again after an "as I was saying", so no part of it is lost.
+    /// </summary>
     async Task Speak(string line)
     {
-        var seconds = (1.8 + line.Length * 0.05) * Pace;
-        _bubble.Say(line, seconds);
-        await Wait(seconds + 0.5 * Pace);
+        for (var round = 0; round < 6; round++)
+        {
+            var seconds = (1.8 + line.Length * 0.05) * Pace;
+            _cutOff = false;
+            _lineEnds = Now() + seconds;
+            _bubble.Say(line, seconds);
+            await Wait(seconds + 0.5 * Pace);
+            if (!_cutOff || !IsInsideTree()) return;
+            await ReturnToSpot();
+            if (!IsInsideTree()) return;
+            if (_text.Resume.Length > 0)
+            {
+                var back = Pick(_text.Resume);
+                var backSeconds = (1.4 + back.Length * 0.05) * Pace;
+                _bubble.Say(back, backSeconds);
+                await Wait(backSeconds + 0.3 * Pace);
+            }
+        }
     }
+
+    /// <summary>Waits until the body is free (put down, landed, not tumbling), then goes back to the crystal's spot and stands there.</summary>
+    async Task ReturnToSpot()
+    {
+        // picked up again on the way: wait for her to be put down and set out once more
+        for (var attempt = 0; attempt < 4 && IsInsideTree(); attempt++)
+        {
+            await ReturnOnce();
+            if (IsInsideTree() && _body.State == BodyController.BodyState.Ground && Math.Abs(_body.CentreX - SpotX) <= ArrivedWithin) return;
+        }
+    }
+
+    async Task ReturnOnce()
+    {
+        // let the answer to the poke be read and wait for her to be put down and settled
+        var limit = Now() + 40 * Pace + 10;
+        while (IsInsideTree() && Now() < limit && !(_body.State is BodyController.BodyState.Ground or BodyController.BodyState.Perched && !_body.Tumbling && _body.CanAct))
+            await Wait(0.15 * Pace);
+        if (!IsInsideTree()) return;
+        if (_body.State == BodyController.BodyState.Perched)
+        {
+            var dropped = new TaskCompletionSource<bool>();
+            if (_body.DropDown(ok => dropped.TrySetResult(ok)))
+            {
+                var guard = GetTree().CreateTimer(8 * Pace + 4);
+                guard.Timeout += () => dropped.TrySetResult(false);
+                await dropped.Task;
+            }
+        }
+        while (IsInsideTree() && Now() < limit && !(_body.State == BodyController.BodyState.Ground && _body.CanAct)) await Wait(0.15 * Pace);
+        if (!IsInsideTree() || Math.Abs(_body.CentreX - SpotX) <= ArrivedWithin) return;
+        // far away (another monitor, across the screen): the claw line; otherwise she hurries along the ground
+        var arrived = new TaskCompletionSource<bool>();
+        Action onGrab = () => arrived.TrySetResult(false);
+        _body.Grabbed += onGrab;
+        var trip = Math.Abs(_body.CentreX - SpotX);
+        var started = trip >= FarTrip && _body.HookSwingTo(SpotX, () => arrived.TrySetResult(true));
+        if (!started)
+            started = _body.WalkOnGround(SpotX, null, () => arrived.TrySetResult(true), endInSide: false, speed: Math.Max(2f, trip / 200f));
+        if (!started) { _body.Grabbed -= onGrab; return; }
+        var walkGuard = GetTree().CreateTimer(25 * Pace + 8);
+        walkGuard.Timeout += () => arrived.TrySetResult(false);
+        await arrived.Task;
+        _body.Grabbed -= onGrab;
+        // a swing lands roughly: a last step to the spot itself
+        if (IsInsideTree() && _body.State == BodyController.BodyState.Ground && _body.CanAct && Math.Abs(_body.CentreX - SpotX) > ArrivedWithin)
+        {
+            var finish = new TaskCompletionSource<bool>();
+            if (_body.WalkOnGround(SpotX, null, () => finish.TrySetResult(true), speed: 2f))
+            {
+                var g = GetTree().CreateTimer(12 * Pace + 4);
+                g.Timeout += () => finish.TrySetResult(false);
+                await finish.Task;
+            }
+        }
+    }
+
+    /// <summary>How close to the spot (px) counts as being back at the crystal.</summary>
+    public int ArrivedWithin { get; set; } = 90;
+    /// <summary>From this far away she takes the claw line back instead of walking.</summary>
+    public int FarTrip { get; set; } = 900;
 
     /// <summary>Waits, plus any time an interruption added meanwhile.</summary>
     async Task Wait(double seconds)
@@ -191,6 +284,7 @@ public partial class IntroDirector : Node
     {
         if (!_talking) return;
         Pokes++;
+        if (Now() < _lineEnds) _cutOff = true;           // the line she was saying has to be said again
         var group = Pokes >= 3 ? _text.Miffed : _text.Poked;
         Face(Pokes >= 3 ? "intro_miffed" : "intro_poked");
         if (group.Length == 0) return;
@@ -206,7 +300,8 @@ public partial class IntroDirector : Node
         Done = true;
         Remember(c => { c.SetValue("intro", "done", true); c.SetValue("intro", "in_progress", false); c.SetValue("intro", "early_closes", 0); });
         _body.FollowActiveWindows = _wasFollowing;
-        _body.SetWandering(true);
+        _body.RoamFreely();                                   // (whoever goes on with the introduction says so in Finished: StayNear(SpotX))
+        _body.SetWandering(_wasWandering);
         Finished?.Invoke();
     }
 

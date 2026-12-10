@@ -20,6 +20,7 @@ public partial class AppMain : Node
     SpeechBubble? _bubble;
     IntroDirector? _intro;
     Brain? _brain;
+    bool _wrapUpHandled;      // the Brain says the closing words after signing and then lets her roam
     CrystalTransit? _transit;
     AppTray? _tray;
     Window? _lilyWin;
@@ -56,7 +57,13 @@ public partial class AppMain : Node
         _bubble.Fade();
         _intro = new IntroDirector(_lilyWin, _lilyHandle, _sensor, _body, _lilySprite, _bubble, () => _body!.UsableRect(), IntroText.Load(), preview: preview);
         AddChild(_intro);
-        _intro.Finished += () => { if (!ContractState.Exists()) OpenContract(); };
+        var intro = _intro;
+        _intro.Finished += () =>
+        {
+            if (ContractState.Exists()) return;
+            _body.StayNear(intro.SpotX);                      // she stays by while the scroll is read: roaming begins when it is signed or put away
+            OpenContract();
+        };
         _intro.Start();
         return preview ? "intro started (preview: nothing is saved)" : "intro started";
     }
@@ -262,6 +269,9 @@ public partial class AppMain : Node
             AddChild(_contract);
             _contract.Raise = h => _sensor!.RaiseOverlay(h);
             tray.ContractRequested += OpenContract;
+            // signed: she stays by her spot while she says her closing words (the Brain's AfterSigned lets her roam); without a Brain at once
+            _contract.SignedEvent += () => { if (!_wrapUpHandled) _body?.RoamFreely(); };
+            _contract.ClosedEarly += () => _body?.RoamFreely();
             if (!idle)
             {
                 // what she says and does by herself, within what the signed contract allows
@@ -281,6 +291,8 @@ public partial class AppMain : Node
                 if (brain.Steam is { } steamWatch) TreeExiting += steamWatch.Dispose;
                 bubble.Fill = line => _contract.Names.Fill(brain.FillLevel(line));            // {dig_level} = her digging level; {you}, {others} ... in any line she says: the words chosen on the scroll
                 _brain = brain;
+                _wrapUpHandled = true;
+                brain.AfterSigned = () => _body?.RoamFreely();                    // the introduction is over after her closing words
                 // --typingfast: for playtesting, a streak counts after 20 s, every hour counts as late, fast typing from 3 keys/s
                 if (args.Contains("--typingfast")) { brain.LongStreakSeconds = 20; brain.LateHours = (0, 24); brain.LateCooldown = 30; brain.FastKeysPerSecond = 3; brain.FastMinSeconds = 8; }
                 AddChild(brain);
@@ -603,6 +615,7 @@ public partial class AppMain : Node
     async void FirstRunContract()
     {
         await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);
+        if (_body is { Asleep: false }) _body.StayNear(_body.CentreX);      // she stays by while the scroll is read
         OpenContract();
     }
 

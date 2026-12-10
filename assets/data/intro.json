@@ -14,6 +14,7 @@
   ],
   "poked": ["Hey! I was talking!", "Do you mind? Mid-speech!", "Hands off the kobold."],
   "miffed": ["That is the THIRD time. I am noting this down.", "You keep doing that. I have a very long memory. And a very short temper."],
+  "resume": ["Right. As I was saying...", "Where was I? Ah. As I was saying...", "Ahem. As I was saying, before I was so rudely lifted...", "Now. As I was saying..."],
   "back_disappointed": ["Oh. You came back. You closed me before I was finished. ...Let us try that again."],
   "back_miffed": ["You closed me AGAIN. Twice! I am miffed. Sit down and listen this time."]
 }

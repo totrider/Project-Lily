@@ -424,6 +424,7 @@ public partial class BodyController : Node
         if (id == Perch) return;
         var now = Time.GetTicksMsec() / 1000.0;
         if (FollowActiveWindows && now - _lastFollow >= FollowCooldown && GD.Randf() < FollowChance && PerchOn(id)) { _lastFollow = now; return; }
+        if (StayingNear) { if (State == BodyState.Perched) CheckPerchCovered(id); return; }
         if (State == BodyState.Perched) CheckPerchCovered(id);   // a window that came to the front may now cover hers
         else ClearTheFrontWindow();
     }
@@ -480,6 +481,7 @@ public partial class BodyController : Node
     void OnWanderTimeout()
     {
         if (State == BodyState.Ground) { WanderOnGround(); return; }
+        if (StayingNear) { WanderNear(); return; }
         if (State != BodyState.Perched || _sit != null || _hiding) return;
         if (GD.Randf() < Odds("leave", LeaveChance)) { Took("leave"); Fall(); return; }
         if (GD.Randf() < Odds("hide", HideChance) && HideReady() && BeginHide() && Took("hide")) return;      // she does not stay on a window for ever
@@ -745,7 +747,7 @@ public partial class BodyController : Node
     /// her centre x on every step; <paramref name="arrived"/> comes when she stops, unless <see cref="AbortWalk"/> cut it short.
     /// She stays in her side view (no turn to the front) so what she carries stays in front of her.
     /// </summary>
-    public bool WalkOnGround(int centreX, Action<int>? each, Action? arrived, bool endInSide = false)
+    public bool WalkOnGround(int centreX, Action<int>? each, Action? arrived, bool endInSide = false, float speed = 1f)
     {
         if (State != BodyState.Ground || Asleep) return false;
         var usable = UsableRect();
@@ -760,7 +762,7 @@ public partial class BodyController : Node
             if (State != BodyState.Ground) return;
             _win.Position = new Vector2I(x, _win.Position.Y);
             each?.Invoke(x + half);
-        }, arrived, endInSide);
+        }, arrived, endInSide, speed);
         return true;
     }
 
