@@ -25,7 +25,7 @@ public partial class WeaponWindow : Window
     readonly Sprite2D _weapon, _upper, _fore;
     readonly HangChain _chain;
     int _generation;
-    bool _hasPose, _hangs;
+    bool _hasPose, _hangs, _floating;
     Vector2 _grip, _hangAt;
     Rect2 _box, _before;
 
@@ -194,6 +194,8 @@ public partial class WeaponWindow : Window
     public void Set(Vector2 origin, Vector2 scale, SwingRig rig, float alpha = 1f, float size = 1f, float rotation = 0f)
     {
         if (!Active) return;
+        _floating = false;
+        _armFrame.Visible = true;
         _frame.Position = _armFrame.Position = origin - (Vector2)Position;
         _frame.Scale = _armFrame.Scale = scale;
         _frame.Rotation = _armFrame.Rotation = rotation;          // her whole figure is turned (a roll in the air)
@@ -224,6 +226,36 @@ public partial class WeaponWindow : Window
         ApplyRegion();
     }
 
+    /// <summary>
+    /// Shows the weapon by itself, lying level with its picture's middle at <paramref name="middle"/> (desktop px), no arm:
+    /// a weapon too wide for her own window, held up over her hands when it comes out of the cube. <paramref name="pixel"/> =
+    /// desktop px per art px.
+    /// </summary>
+    public void Float(Vector2 middle, float pixel, float size = 1f, float alpha = 1f)
+    {
+        if (!Active || _weapon.Texture == null) return;
+        _floating = true;
+        _armFrame.Visible = false;
+        _frame.Position = middle - (Vector2)Position;
+        _frame.Scale = Vector2.One * pixel;
+        _frame.Rotation = 0f;
+        _weapon.Position = -(_weapon.Texture.GetSize() / 2f - _grip) * size;
+        _weapon.Rotation = 0f;
+        _weapon.Scale = Vector2.One * size;
+        _weapon.Modulate = new Color(1, 1, 1, alpha);
+        if (_hangs)
+        {
+            var anchor = _frame.Transform * (_weapon.Position + (_hangAt - _grip) * size);
+            if (!_hasPose) _chain.Hang2(anchor);
+            _chain.Visible = true;
+            _chain.Follow(anchor, size, alpha);
+        }
+        _trail.Break();
+        _hasPose = true;
+        _content.Visible = Ready;
+        ApplyRegion();
+    }
+
     static void Copy(Sprite2D to, Sprite2D from)
     {
         to.Texture = from.Texture;
@@ -240,7 +272,7 @@ public partial class WeaponWindow : Window
         var o = (Vector2)Position;
         var box = new Rect2(_frame.Transform * _weapon.Position, Vector2.Zero);
         foreach (var c in Corners()) box = box.Expand(c - o);
-        box = box.Expand(_frame.Transform * _upper.Position);
+        if (!_floating) box = box.Expand(_frame.Transform * _upper.Position);
         if (_hangs)
         {
             var reach = _chain.Reach + 8;
@@ -264,6 +296,8 @@ public partial class WeaponWindow : Window
         Active = false;
         Ready = false;
         _hasPose = false;
+        _floating = false;
+        _armFrame.Visible = true;
         _before = default;
         _chain.Clear();
         _dust.Clear();

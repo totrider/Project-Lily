@@ -378,7 +378,6 @@ DUDS = [    # id, name, drawing
     ("bone", "Bone", bone),
     ("skull", "Small skull", skull),
     ("ammonite", "Ammonite fossil", ammonite),
-    ("crowbar", "Red crowbar", crowbar),
     ("ore_block", "Blocky ore", ore_block),
     ("crate", "Wooden crate", crate),
     ("coin_gem", "Green coin gem", coin_gem),
@@ -408,8 +407,8 @@ def write_finds(out_dir):
         Image.fromarray(dud(i), "RGBA").save(os.path.join(out_dir, f"find_{d[0]}_00.png"))
     for id_, _, fn in PLUSH:
         Image.fromarray(draw25(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
-    for id_, _, fn in TREASURE + JUNK2:
-        Image.fromarray(draw21(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
+    for id_, _, fn in TREASURE + JUNK2 + QUEST + BANJO:
+        Image.fromarray(draw_find(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
     # the loot boxes: find_<chest|coffer>_<rarity>_00.png closed, find_<...>_<rarity>_open_00.png open
     for kind, fn in (("chest", chest), ("coffer", coffer)):
         for rarity, trim in RARITY_TRIM:
@@ -848,6 +847,470 @@ JUNK2 = [
 ]
 
 
+# ---- keepsakes after a well-loved adventure game (21 x 21, original pixel art, nothing traced): three stones, six medallions
+# and the things found in its dungeons. Names in the game stay neutral; see Docs/References - Finds.md (private) -------------
+def mirror_pts(pts):
+    return [(20 - x, y) for x, y in pts]
+
+
+def shade_gem(a, cx, cy, r, mat, hl=True):
+    E(a, [cx - r, cy - r, cx + r, cy + r], mat)
+    for y in range(int(cy - r) - 1, int(cy + r) + 2):
+        for x in range(int(cx - r) - 1, int(cx + r) + 2):
+            if 0 <= x < 21 and 0 <= y < 21 and a.mat[y, x] == mat:
+                d = (x - cx) + (y - cy)
+                a.tone[y, x] = 0 if d < -r * 0.9 else (2 if d > r * 0.3 else 1)
+    if hl:
+        hx, hy = int(round(cx - r * 0.45)), int(round(cy - r * 0.45))
+        a.put(hx, hy, "white", 0), a.put(hx + 1, hy, "white", 0), a.put(hx, hy + 1, "white", 0)
+
+def arc(a, cx, cy, r, a0, a1, mat, width=1, tone=None):
+    """Pixels on a circle from angle a0 to a1 (degrees, y down)."""
+    n = int(abs(a1 - a0) * 2)
+    for i in range(n + 1):
+        t = math.radians(a0 + (a1 - a0) * i / max(n, 1))
+        for w in range(width):
+            x, y = int(round(cx + (r + w) * math.cos(t))), int(round(cy + (r + w) * math.sin(t)))
+            tn = tone if tone is not None else (0 if (x - cx) + (y - cy) < -r * 0.5 else (2 if (x - cx) + (y - cy) > r * 0.5 else 1))
+            a.put(x, y, mat, tn)
+
+
+def stone_forest(a):
+    """A round emerald in a gold band that runs round its left, bottom and right, hooks over the top right and trails off in a tail."""
+    shade_gem(a, 9, 8, 7, "emerald")
+    arc(a, 9, 8, 7.6, 80, 250, "gold", 2)                                     # left and bottom, thick
+    arc(a, 9, 8, 7.6, -60, 80, "gold", 2)                                     # up the right side
+    arc(a, 9, 8, 7.6, 250, 300, "gold", 1)                                    # a thin lip along the top
+    for p in ((15, 3), (14, 2), (13, 2), (12, 3), (12, 4), (13, 5), (14, 5)):  # the hook curling over the gem
+        a.put(p[0], p[1], "gold", 0 if p[1] < 4 else 1)
+    a.put(15, 4, "gold", 1), a.put(15, 5, "gold", 2)
+    P(a, [(8, 14), (3, 15), (0, 20), (6, 18), (12, 16)], "gold", 1)           # the tail
+    P(a, [(8, 14), (3, 15), (1, 18)], "gold", 0)
+    P(a, [(3, 18), (0, 20), (6, 18), (12, 16), (8, 17)], "gold", 2)
+    a.put(5, 16, "gold", 0)
+
+
+def stone_fire(a):
+    """A pentagon ruby, the lower part of it held in a V-shaped gold cradle whose wings flare up at the sides."""
+    P(a, [(0, 3), (4, 8), (7, 10), (13, 10), (16, 8), (20, 3), (16, 15), (10, 20), (4, 15)], "gold", 1)
+    P(a, [(0, 3), (4, 8), (7, 10), (7, 12), (3, 11)], "gold", 0)
+    P(a, [(20, 3), (16, 8), (13, 10), (13, 12), (17, 11)], "gold", 2)
+    pent = [(10, 0), (15, 3), (14, 12), (6, 12), (5, 3)]
+    P(a, pent, "ruby", 1)
+    P(a, [(10, 0), (15, 3), (10, 5), (5, 3)], "ruby", 0)
+    P(a, [(10, 5), (15, 3), (14, 12), (10, 12)], "ruby", 2)
+    P(a, [(10, 5), (5, 3), (6, 12), (10, 12)], "ruby", 1)
+    P(a, [(4, 11), (10, 14), (16, 11), (15, 15), (10, 19), (5, 15)], "gold", 1)  # the cradle's front
+    P(a, [(4, 11), (10, 14), (10, 19), (5, 15)], "gold", 0)
+    P(a, [(16, 11), (10, 14), (10, 19), (15, 15)], "gold", 2)
+    a.put(10, 14, "gold", 0)
+    a.put(7, 3, "white", 0), a.put(8, 2, "white", 0), a.put(7, 4, "white", 0)
+
+
+def stone_water(a):
+    """Three round sapphires in gold rings, with a gold hub and a spike between each pair."""
+    gems = ((10, 5), (5, 14.5), (15, 14.5))
+    for cx, cy in gems:
+        E(a, [cx - 5, cy - 5, cx + 5, cy + 5], "gold")
+    P(a, [(10, 10), (0, 4), (6, 11)], "gold", 0)
+    P(a, [(10, 10), (20, 4), (14, 11)], "gold", 2)
+    P(a, [(7, 13), (13, 13), (10, 20)], "gold", 1)
+    for cx, cy in gems:
+        shade_gem(a, cx, cy, 3.6, "sapphire")
+    P(a, [(10, 8), (13, 12), (7, 12)], "gold", 1)
+    P(a, [(10, 8), (11, 10), (9, 10)], "gold", 0)
+
+
+def disc(a, face, r=8):
+    """A round medal: gold rim lit from above, a dark seam, then the face."""
+    E(a, [10 - r, 10 - r, 10 + r, 10 + r], "gold", 1)
+    for i in range(96):
+        t = i / 96 * 2 * math.pi
+        x, y = int(round(10 + r * math.cos(t))), int(round(10 + r * math.sin(t)))
+        a.put(x, y, "gold", 0 if y < 9 else 2)
+        a.put(int(round(10 + (r - 2) * math.cos(t))), int(round(10 + (r - 2) * math.sin(t))), "gold", 2 if y < 10 else 0)
+    E(a, [10 - r + 3, 10 - r + 3, 10 + r - 3, 10 + r - 3], face)
+
+
+def medal_forest(a):
+    disc(a, "emerald")
+    P(a, [(10, 6), (14, 10), (10, 14), (6, 10)], "cream")
+    for y in range(7, 14):
+        a.put(10, y, "emerald", 2)
+    a.put(10, 14, "emerald", 1), a.put(10, 15, "emerald", 1)
+
+
+def medal_fire(a):
+    disc(a, "ruby")
+    P(a, [(10, 5), (13, 8), (14, 11), (12, 14), (8, 14), (6, 11), (7, 8), (9, 9)], "orange")
+    P(a, [(10, 9), (12, 11), (11, 13), (9, 13), (8, 11)], "citrine")
+
+
+def medal_water(a):
+    disc(a, "sapphire")
+    P(a, [(10, 5), (13, 10), (13, 12), (11, 14), (9, 14), (7, 12), (7, 10)], "ice")
+    a.put(9, 11, "white", 0), a.put(9, 12, "white", 0)
+
+
+def medal_spirit(a):
+    disc(a, "orange")
+    E(a, [6, 6, 14, 14], "cream")
+    E(a, [8, 8, 12, 12], "orange")
+    R(a, [9, 9, 11, 11], "cream", 1)
+
+
+def medal_shadow(a):
+    disc(a, "violet")
+    P(a, [(5, 10), (8, 7), (12, 7), (15, 10), (12, 13), (8, 13)], "cream")
+    E(a, [8, 8, 12, 12], "black")
+    R(a, [9, 9, 10, 11], "ink", 3)
+    a.put(9, 9, "white", 0)
+
+
+def medal_light(a):
+    disc(a, "citrine")
+    P(a, [(10, 4), (11, 9), (16, 10), (11, 11), (10, 16), (9, 11), (4, 10), (9, 9)], "white")
+    a.put(10, 10, "citrine", 0)
+
+
+def heart_polys(k=1.0, cx=10.0, cy=9.0):
+    """A low-poly heart (outer shell, inner heart), scaled about (10, 9) and moved to (cx, cy)."""
+    outer = [(10, 19), (1, 10), (1, 5), (4, 1), (8, 1), (10, 4), (12, 1), (16, 1), (19, 5), (19, 10)]
+    inner = [(10, 15), (4, 9), (4, 6), (6, 4), (8, 4), (10, 6), (12, 4), (14, 4), (16, 6), (16, 9)]
+    f = lambda pts: [(cx + (x - 10) * k, cy + (y - 9) * k) for x, y in pts]
+    return f(outer), f(inner)
+
+
+BIG_INNER = [(10, 16), (3, 9), (3, 6), (5, 3), (8, 3), (10, 5), (12, 3), (15, 3), (17, 6), (17, 9)]
+
+
+def crystal_heart(a, inner=None):
+    """A faceted crystal shell with a red heart in it (inner = the red heart's corners; default: the small one of the heart piece).
+    Both masks are mirrored so everything is exactly centred."""
+    outer, small = heart_polys()
+    inn = inner or [(10 + (x - 10) * 0.55, 9.5 + (y - 9.5) * 0.55) for x, y in small]
+    sym = lambda m: m & m[:, ::-1]
+    mo, mi = sym(a.mask("poly", outer)), sym(a.mask("poly", inn))
+    a.fill(mo, "ice", 1)
+    for y, x in zip(*np.nonzero(mo & ~mi)):                      # the shell's facets: lit from the upper left
+        d = (x - 10) + (y - 9)
+        a.put(x, y, "ice", 0 if d < -4 else (2 if d > 4 else 1))
+    for y, x in zip(*np.nonzero(mi)):                            # the red heart: left half lit, right half in shade, a pale ridge between
+        a.put(x, y, "ruby", 1 if x < 10 else (0 if x == 10 else 2))
+    a.put(4, 3, "white", 0), a.put(3, 4, "white", 0), a.put(5, 3, "white", 0)
+
+
+def heart_container(a):
+    crystal_heart(a, BIG_INNER)
+
+
+def heart_piece(a):
+    """The same crystal heart with only a small red heart in it: a quarter of the way to a container."""
+    crystal_heart(a)
+
+
+def spider_token(a):
+    disc(a, "gold")
+    legs = [(9, 9, 6, 6), (9, 10, 5, 10), (9, 12, 6, 14), (10, 13, 7, 16)]
+    for x0, y0, x1, y1 in legs:
+        for sx in (1, -1):
+            xa, xb = (x0, x1) if sx == 1 else (20 - x0, 20 - x1)
+            a.fill(a.mask("line", [(xa, y0), (xb, y1)], 1), "ink", 1)
+    E(a, [8, 10, 12, 16], "ink", 1)
+    E(a, [9, 7, 11, 10], "ink", 1)
+    a.put(9, 8, "red", 0), a.put(11, 8, "red", 0), a.put(10, 12, "red", 1)
+
+
+def boss_key(a):
+    P(a, [(3, 6), (5, 0), (8, 3)], "gold", 1)                                        # the horns
+    P(a, [(17, 6), (15, 0), (12, 3)], "gold", 1)
+    E(a, [4, 2, 16, 10], "gold")
+    P(a, [(10, 3), (13, 6), (10, 9), (7, 6)], "ruby", 1)
+    a.put(9, 5, "ruby", 0), a.put(10, 4, "white", 0)
+    R(a, [9, 10, 11, 19], "gold", 1)
+    for y in range(11, 19):
+        a.put(9, y, "gold", 0), a.put(11, y, "gold", 2)
+    R(a, [8, 12, 12, 13], "bronze", 1)
+    R(a, [11, 15, 14, 16], "gold", 1), R(a, [11, 18, 13, 19], "gold", 2)
+
+
+def small_key(a):
+    E(a, [6, 1, 14, 9], "tin")
+    a.mat[a.mask("ellipse", [8, 3, 12, 7])] = ""
+    R(a, [9, 9, 11, 18], "tin", 1)
+    for y in range(10, 18):
+        a.put(9, y, "tin", 0), a.put(11, y, "tin", 2)
+    R(a, [11, 13, 13, 14], "tin", 1), R(a, [11, 16, 13, 17], "tin", 2)
+    a.put(8, 3, "white", 0)
+
+
+def compass(a):
+    E(a, [8, 0, 12, 4], "bronze")
+    a.mat[a.mask("ellipse", [9, 1, 11, 3])] = ""
+    E(a, [2, 3, 18, 19], "bronze")
+    E(a, [4, 5, 16, 17], "cream")
+    for x, y in ((10, 6), (10, 16), (5, 11), (15, 11)):
+        a.put(x, y, "ink", 1)
+    P(a, [(9, 10), (14, 6), (11, 12)], "red", 1)
+    P(a, [(9, 10), (6, 15), (11, 12)], "slate", 1)
+    a.put(10, 11, "gold", 0)
+
+
+def dungeon_map(a):
+    R(a, [3, 4, 17, 16], "cream", 1)
+    E(a, [1, 2, 19, 5], "shell")
+    E(a, [1, 15, 19, 18], "shell")
+    a.put(2, 3, "shell", 3), a.put(18, 16, "shell", 3)
+    for x0, y0, x1, y1 in ((5, 7, 8, 10), (11, 6, 15, 9), (11, 11, 15, 14)):
+        for x in range(x0, x1 + 1):
+            a.put(x, y0, "brown", 1), a.put(x, y1, "brown", 1)
+        for y in range(y0, y1 + 1):
+            a.put(x0, y, "brown", 1), a.put(x1, y, "brown", 1)
+    for x in (9, 10):
+        a.put(x, 8, "brown", 2)
+    for x, y in ((5, 12), (7, 12), (6, 13), (5, 14), (7, 14)):
+        a.put(x, y, "red", 1)
+
+
+QUEST = [    # id, label, drawing
+    ("stone_forest", "Forest stone", stone_forest),
+    ("stone_fire", "Ember stone", stone_fire),
+    ("stone_water", "Tide stone", stone_water),
+    ("medal_forest", "Leaf medallion", medal_forest),
+    ("medal_fire", "Flame medallion", medal_fire),
+    ("medal_water", "Drop medallion", medal_water),
+    ("medal_spirit", "Sun-ring medallion", medal_spirit),
+    ("medal_shadow", "Eye medallion", medal_shadow),
+    ("medal_light", "Star medallion", medal_light),
+    ("heart_container", "Heart container", heart_container),
+    ("heart_piece", "Heart quarter", heart_piece),
+    ("spider_token", "Spider token", spider_token),
+    ("boss_key", "Horned key", boss_key),
+    ("small_key", "Small key", small_key),
+    ("compass", "Compass", compass),
+    ("dungeon_map", "Dungeon map", dungeon_map),
+]
+
+
+# ---- collectibles of a bear-and-bird platformer (original pixel art, 21 x 21; origins in Docs/References - Finds.md) ----------
+M.update({
+    "honey": ("ffe08a", "f6a823", "c26a0e", "6a3406"),
+    "sky": ("d6f4ff", "7cd0f2", "3f9ad0", "1c5688"),
+    "bonegrey": ("d8dce6", "a4aab8", "6c7282", "30343e"),
+})
+
+
+def note_gold(a):
+    """A double eighth note: two heads, two stems, one beam."""
+    for x0, y0, y1 in ((6, 5, 15), (15, 3, 13)):
+        R(a, [x0, y0, x0 + 1, y1], "gold", 1)
+        for y in range(y0, y1 + 1):
+            a.put(x0, y, "gold", 0), a.put(x0 + 1, y, "gold", 2)
+    P(a, [(6, 3), (16, 0), (16, 4), (6, 8)], "gold", 1)
+    for x in range(6, 17):
+        a.put(x, 3 - round((x - 6) * 0.3), "gold", 0)
+    E(a, [1, 12, 8, 18], "gold")
+    E(a, [10, 10, 17, 16], "gold")
+    a.put(3, 13, "white", 0), a.put(12, 11, "white", 0)
+
+
+JIG = {    # after the user's reference picture; drawn on a 25 px canvas (the hollows need room to read as round bites). name: half = half the body's width, rk = knob radius, rh = hollow radius, edge = how far in from the body's edge a hollow's middle lies
+    "A": dict(half=9, rk=3.3, rh=3.2, edge=2.2),
+    "B": dict(half=9, rk=3.0, rh=3.0, edge=2.0),
+    "C": dict(half=9, rk=3.5, rh=3.4, edge=2.4),
+    "D": dict(half=8, rk=3.2, rh=3.0, edge=2.0),
+}
+JIG_CHOSEN = "A"
+
+
+def puzzle_piece(a, variant=None):
+    """A jigsaw piece after the classic shape: round knobs on narrow necks (top, left) and matching round bites with narrower mouths (right, bottom),
+    all in the middle of their edges. 25 x 25 (puzzle_piece.size)."""
+    v = JIG[variant or JIG_CHOSEN]
+    half, rk, rh = v["half"], v["rk"], v["rh"]
+    inset = half - v["edge"]
+    sx = sy = 0
+    kc, x0 = 3, 6                                                    # a knob's middle and the body's first column and row, from the piece's outer edge
+    cx = x0 + half                                                   # the body's middle
+    ox = oy = (a.w - (x0 + 2 * half + 1)) // 2
+    solid = np.zeros((a.h, a.w), dtype=bool)
+    for y in range(a.h):
+        for x in range(a.w):
+            X, Y = x - ox, y - oy
+            body = x0 <= X <= x0 + 2 * half and x0 <= Y <= x0 + 2 * half
+            top = (X - cx - sx) ** 2 + (Y - kc) ** 2 <= rk ** 2 or (abs(X - cx - sx) <= 1.5 and kc <= Y <= x0)
+            left = (X - kc) ** 2 + (Y - cx - sy) ** 2 <= rk ** 2 or (abs(Y - cx - sy) <= 1.5 and kc <= X <= x0)
+            hc = cx + inset
+            hollow_r = (X - hc) ** 2 + (Y - cx - sy) ** 2 <= rh ** 2
+            hollow_b = (X - cx - sx) ** 2 + (Y - hc) ** 2 <= rh ** 2
+            solid[y, x] = (body or top or left) and not (hollow_r or hollow_b)
+    a.fill(solid, "citrine", 1)
+    for y, x in zip(*np.nonzero(a.mat != "")):
+        up = a.mat[y - 1, x] == "" if y > 0 else True
+        dn = a.mat[y + 1, x] == "" if y < a.h - 1 else True
+        lf_ = a.mat[y, x - 1] == "" if x > 0 else True
+        rt = a.mat[y, x + 1] == "" if x < a.w - 1 else True
+        a.tone[y, x] = 0 if (up or lf_) and not (dn or rt) else (2 if (dn or rt) else 1)
+    for gx, gy in ((x0 + 1, x0 + 1), (round(cx + sx) - 1, round(kc)), (round(kc), round(cx + sy) - 1)):   # glints: body corner, top knob, left knob
+        if a.mat[gy + oy, gx + ox]:
+            a.put(gx + ox, gy + oy, "white", 0)
+
+
+def hexagon(r, cx=10, cy=10):
+    return [(cx, cy - r), (cx + r * 0.87, cy - r / 2), (cx + r * 0.87, cy + r / 2), (cx, cy + r), (cx - r * 0.87, cy + r / 2), (cx - r * 0.87, cy - r / 2)]
+
+
+def comb(a, full):
+    """A honeycomb cell: a wax hexagon with its hollow, empty (dark) or brimming with honey."""
+    P(a, hexagon(9.6), "citrine", 1)
+    m = a.mask("poly", hexagon(9.6))
+    for y, x in zip(*np.nonzero(m)):
+        a.tone[y, x] = 0 if (y < 7 and x < 10) else (2 if (y > 12 or x > 15) else 1)
+    inner = a.mask("poly", hexagon(6.4))
+    if full:
+        a.fill(inner, "honey", 1)
+        for y, x in zip(*np.nonzero(inner)):
+            a.tone[y, x] = 0 if (x + y) < 15 else (2 if (x + y) > 24 else 1)
+        a.put(7, 8, "white", 0), a.put(7, 9, "white", 0), a.put(8, 7, "white", 0)
+        for x, y in ((13, 13), (12, 14)):
+            a.put(x, y, "honey", 2)
+    else:
+        a.fill(inner, "brown", 3)
+        for y, x in zip(*np.nonzero(inner)):
+            a.tone[y, x] = 3 if (x + y) < 17 else 2
+        a.put(7, 12, "brown", 1), a.put(8, 14, "brown", 1)
+
+
+def comb_empty(a):
+    comb(a, False)
+
+
+def comb_full(a):
+    comb(a, True)
+
+
+def skull_token(a):
+    """A skull cut from grey crystal: facets lit from the upper left, a brow ridge, cheek planes, hollow sockets, a row of teeth."""
+    half = [(10, 0), (6, 1), (3, 4), (2, 8), (4, 12), (6, 14), (6, 17), (8, 19), (10, 20)]
+    outline = half + [(20 - x, y) for x, y in reversed(half[:-1])]
+    P(a, outline, "bonegrey", 1)
+    for poly, tone in (
+        ([(10, 1), (6, 2), (4, 5), (7, 5), (10, 3)], 0),                  # forehead, left
+        ([(10, 1), (10, 3), (13, 5), (16, 4), (14, 2)], 1),
+        ([(14, 2), (16, 4), (18, 8), (17, 11), (15, 7)], 2),             # right temple in shade
+        ([(3, 6), (4, 5), (5, 9), (4, 11), (3, 9)], 0),                  # left temple glint
+        ([(4, 12), (7, 11), (8, 14), (6, 14)], 0),                       # left cheek plane
+        ([(16, 12), (13, 11), (12, 14), (14, 14)], 2),                   # right cheek plane
+        ([(6, 14), (14, 14), (14, 17), (6, 17)], 1),                     # the upper jaw
+        ([(6, 17), (14, 17), (12, 19), (8, 19)], 2),                     # lower jaw plane
+    ):
+        P(a, poly, "bonegrey", tone)
+    for x in range(5, 16):                                               # the brow ridge: a light edge over a shaded row
+        a.put(x, 5, "bonegrey", 0 if x < 10 else 1), a.put(x, 6, "bonegrey", 2)
+    for x0 in (5, 11):                                                   # the sockets, faceted: dark with a lit lower rim
+        E(a, [x0, 6, x0 + 4, 11], "ink", 1)
+        for x in range(x0 + 1, x0 + 4):
+            a.put(x, 11, "bonegrey", 0)
+        a.put(x0 + 1, 7, "bonegrey", 3), a.put(x0 + 3, 9, "bonegrey", 3)
+    P(a, [(10, 11), (8, 13), (12, 13)], "ink", 1)                        # the nose
+    a.put(10, 12, "bonegrey", 3)
+    for x in range(7, 14):                                               # the teeth: a bright row split by dark gaps
+        a.put(x, 15, "bonegrey", 0), a.put(x, 16, "bonegrey", 1)
+    for x in (8, 10, 12):
+        a.put(x, 15, "bonegrey", 3), a.put(x, 16, "bonegrey", 3)
+    for x in range(7, 14):
+        a.put(x, 17, "bonegrey", 3)
+    for x, y in ((9, 2), (5, 4), (3, 7), (5, 12)):                       # glints where the crystal catches the light
+        a.put(x, y, "white", 0)
+    a.put(9, 3, "white", 0)
+
+
+def feather(a, mat):
+    """A slanted quill feather: lit above its spine, in shade below, a few barbs notched into the edge."""
+    spine = [(3, 19), (18, 0)]
+    shape = [(18, 0), (17, 5), (14, 10), (9, 15), (3, 19), (5, 13), (8, 8), (12, 3), (15, 1)]
+    m = a.mask("poly", shape)
+    a.fill(m, mat, 1)
+    (x0, y0), (x1, y1) = spine
+    for y, x in zip(*np.nonzero(m)):
+        side = (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0)     # > 0 below / right of the spine
+        a.tone[y, x] = 2 if side > 6 else (1 if side > 0 else (0 if side < -5 else 1))
+    for t in range(0, 20):
+        f = t / 19
+        a.put(round(x0 + (x1 - x0) * f), round(y0 + (y1 - y0) * f), mat, 0)    # the quill, a lit line
+    for x, y in ((14, 6), (11, 10), (7, 14)):                  # notches in the lower edge
+        if a.mat[y, x]:
+            a.mat[y, x] = ""
+    for x, y in ((11, 4), (8, 9)):                             # and the upper one
+        if a.mat[y, x]:
+            a.mat[y, x] = ""
+    L(a, [(3, 19), (2, 20)], mat, 2)
+
+
+def feather_gold(a):
+    feather(a, "gold")
+
+
+def feather_red(a):
+    feather(a, "red")
+
+
+def blue_egg(a):
+    """A pale blue egg with darker speckles."""
+    E(a, [4, 5, 16, 19], "sky")
+    E(a, [5, 1, 15, 12], "sky")
+    m = a.mat != ""
+    for y, x in zip(*np.nonzero(m)):
+        a.tone[y, x] = 0 if (x + y) < 12 else (2 if (x + y) > 25 or y > 16 else 1)
+    for x, y in ((9, 5), (13, 8), (7, 10), (11, 12), (14, 14), (6, 15), (10, 16), (12, 3)):
+        a.put(x, y, "sky", 2), a.put(x + 1, y, "sky", 2)
+    a.put(7, 4, "white", 0), a.put(6, 5, "white", 0), a.put(6, 6, "white", 0)
+
+
+def gold_statue(a):
+    """A golden statuette of a round-eared figure with a small bird peeking out of its backpack, on a plinth."""
+    R(a, [2, 17, 18, 19], "gold", 1)
+    for x in range(2, 19):
+        a.put(x, 17, "gold", 0), a.put(x, 19, "gold", 2)
+    R(a, [4, 15, 16, 16], "gold", 2)
+    E(a, [10, 10, 18, 17], "gold", 2)                             # the backpack
+    E(a, [13, 6, 18, 11], "gold", 1)                              # the bird's head over its rim
+    P(a, [(18, 8), (20, 9), (18, 10)], "gold", 0)
+    P(a, [(14, 6), (15, 3), (17, 6)], "gold", 0)                  # its crest
+    a.put(16, 8, "ink", 1)
+    P(a, [(17, 14), (20, 13), (20, 17), (17, 16)], "gold", 1)      # tail feathers
+    E(a, [3, 9, 13, 17], "gold")                                  # the figure's body
+    E(a, [4, 2, 12, 10], "gold")                                  # head
+    E(a, [2, 1, 6, 5], "gold", 1)                                 # ears
+    E(a, [10, 1, 14, 5], "gold", 1)
+    E(a, [6, 6, 10, 9], "gold", 0)                                # snout
+    a.put(8, 7, "ink", 1), a.put(5, 5, "ink", 1), a.put(11, 5, "ink", 1)
+    a.put(4, 3, "gold", 0), a.put(6, 4, "white", 0), a.put(5, 11, "white", 0)
+
+
+puzzle_piece.size = 25                                           # the jigsaw piece is drawn on a bigger canvas than the rest
+
+
+def draw_find(fn):
+    n = getattr(fn, "size", 21)
+    a = Art(n, n)
+    fn(a)
+    return a.render()
+
+
+BANJO = [    # id, label, drawing
+    ("gold_note", "Golden note", note_gold),
+    ("puzzle_piece", "Golden puzzle piece", puzzle_piece),
+    ("comb_empty", "Empty honeycomb", comb_empty),
+    ("comb_full", "Full honeycomb", comb_full),
+    ("skull_token", "Skull token", skull_token),
+    ("feather_gold", "Gold feather", feather_gold),
+    ("feather_red", "Red feather", feather_red),
+    ("blue_egg", "Blue egg", blue_egg),
+    ("gold_statue", "Golden statuette", gold_statue),
+]
+
+
 # ---- the loot box (25 x 25): two designs, and how the rarity shows on it --------------------------------------------------------
 RARITY_TRIM = [("common", "tin"), ("uncommon", "green"), ("rare", "blue"), ("epic", "purple"), ("legendary", "gold")]
 
@@ -990,6 +1453,8 @@ def sheet2(path):
     row("PLUSHIES   (large, and at her size)", [(n, draw25(f)) for _, n, f in PLUSH], 4)
     row("TREASURE", [(n, draw21(f)) for _, n, f in TREASURE], 6)
     row("MORE JUNK", [(n, draw21(f)) for _, n, f in JUNK2], 6)
+    row("KEEPSAKES: stones, medallions, dungeon things", [(n, draw21(f)) for _, n, f in QUEST], 5)
+    row("KEEPSAKES: platformer collectibles", [(n, draw_find(f)) for _, n, f in BANJO], 5)
     row("LOOT BOXES: closed and open", [(f"{n}{s}", draw25(f, open_=o)) for n, f in BOXES.items() for s, o in (("", False), (", open", True))], 4)
     for n, f in BOXES.items():
         row(f"{n}: the rarity shows on its trim", [(r, draw25(f, trim=m)) for r, m in RARITY_TRIM], 5)
@@ -2473,8 +2938,8 @@ def with_chain(px, sword):
     return out
 
 
-# Not in the game: the crowbar (she already digs one up as a keepsake) and the two widest, which do not fit her window yet.
-NOT_IN_GAME = {"w_crowbar", "w_key_cross", "w_evil_sword"}
+# Weapons on the sheet that the game does not get (none now).
+NOT_IN_GAME = set()
 GREAT = {"w_deity_sword", "w_wave_sword", "w_hunter_hammer", "w_key_cross", "w_slab_sword", "w_evil_sword", "w_fairy_sword", "w_bone_blade", "w_long_katana"}      # the great size class
 
 

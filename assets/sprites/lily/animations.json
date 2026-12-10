@@ -3885,6 +3885,24 @@
         "24272f"
       ]
     },
+    "w_key_cross": {
+      "at": [
+        142,
+        25
+      ],
+      "top": [
+        4,
+        0
+      ],
+      "links": 8,
+      "kind": "chain",
+      "tones": [
+        "e4e8ea",
+        "aab2b8",
+        "747e86",
+        "3a4248"
+      ]
+    },
     "w_water_sword": {
       "at": [
         87,
@@ -4172,8 +4190,8 @@
       "trail": {
         "frame": 0,
         "at": [
-          1,
-          13
+          8,
+          20
         ],
         "angle": null,
         "of": "trail",
@@ -4358,17 +4376,20 @@
       "level": {
         "frame": 3,
         "at": [
-          6,
-          3
+          -19,
+          2
         ],
-        "angle": 3.0,
+        "angle": 5.0,
         "of": null,
         "plus": 0.0,
         "seconds": 0.0,
         "ease": "linear",
         "hit": false,
         "free": true,
-        "free_at": null,
+        "free_at": [
+          10,
+          9
+        ],
         "flip": false,
         "arc": false,
         "up": 0.0,
@@ -4620,6 +4641,242 @@
           "hit": false,
           "free": false,
           "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "bonk": [
+        {
+          "frame": 5,
+          "at": [
+            6,
+            -17
+          ],
+          "angle": 132.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -20,
+            -9
+          ],
+          "angle": 44.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            0
+          ],
+          "angle": -6.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.04,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -20,
+            -5
+          ],
+          "angle": 22.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "swat": [
+        {
+          "frame": 3,
+          "at": [
+            -6,
+            15
+          ],
+          "angle": -40.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            2
+          ],
+          "angle": -4.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -19,
+            -8
+          ],
+          "angle": 38.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.1,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "jab": [
+        {
+          "frame": 5,
+          "at": [
+            4,
+            4
+          ],
+          "angle": 8.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            0
+          ],
+          "angle": 3.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            8,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            0
+          ],
+          "angle": 3.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.1,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            13
+          ],
           "flip": false,
           "arc": false,
           "up": 0.0,
@@ -5357,12 +5614,83 @@
           "roll": 360.0
         }
       ],
+      "long_thrust": [
+        {
+          "frame": 5,
+          "at": [
+            17,
+            -12
+          ],
+          "angle": -3.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.24,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -9,
+            10
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -1
+          ],
+          "angle": 2.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            8,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -1
+          ],
+          "angle": 2.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
       "sweep": [
         {
           "frame": 5,
           "at": [
-            4,
-            12
+            15,
+            16
           ],
           "angle": null,
           "of": "trail",
@@ -5373,7 +5701,7 @@
           "free": false,
           "free_at": null,
           "flip": false,
-          "arc": false,
+          "arc": true,
           "up": 0.0,
           "fwd": 0.0,
           "roll": 0.0
@@ -5381,8 +5709,8 @@
         {
           "frame": 5,
           "at": [
-            4,
-            -17
+            6,
+            -21
           ],
           "angle": 150.0,
           "of": null,
@@ -5481,6 +5809,31 @@
       ]
     },
     "weapons": {
+      "w_crowbar": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "bonk",
+          "swat",
+          "jab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          46.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -71.0,
+          "trail": 228.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
       "w_gunblade": {
         "class": "two",
         "carry": "shoulder_one",
@@ -5501,7 +5854,7 @@
         ],
         "angles": {
           "slam": -52.5,
-          "trail": 217.0,
+          "trail": 208.0,
           "rest": -51.0,
           "ease": -22.0
         }
@@ -5526,7 +5879,7 @@
         ],
         "angles": {
           "slam": -54.5,
-          "trail": 255.0,
+          "trail": 239.5,
           "rest": -52.0,
           "ease": -22.0
         }
@@ -5551,7 +5904,7 @@
         ],
         "angles": {
           "slam": -60.0,
-          "trail": 255.0,
+          "trail": 236.5,
           "rest": -52.0,
           "ease": -22.0
         }
@@ -5576,9 +5929,32 @@
         ],
         "angles": {
           "slam": -17.5,
-          "trail": 223.5,
+          "trail": 214.5,
           "rest": -16.5,
           "ease": -16.5
+        }
+      },
+      "w_key_cross": {
+        "class": "great",
+        "carry": "shoulder_one",
+        "stance": "low_guard",
+        "attacks": [
+          "heavy",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.7,
+        "weight": 1.0,
+        "grip": [
+          131.5,
+          23.5
+        ],
+        "angles": {
+          "slam": -15.5,
+          "trail": 194.5,
+          "rest": -15.0,
+          "ease": -15.0
         }
       },
       "w_slab_sword": {
@@ -5599,7 +5975,7 @@
         ],
         "angles": {
           "slam": -18.5,
-          "trail": 198.5,
+          "trail": 194.5,
           "rest": -17.5,
           "ease": -17.5
         }
@@ -5625,7 +6001,7 @@
         ],
         "angles": {
           "slam": -54.5,
-          "trail": 247.5,
+          "trail": 232.0,
           "rest": -52.0,
           "ease": -22.0
         }
@@ -5675,7 +6051,7 @@
         ],
         "angles": {
           "slam": -62.5,
-          "trail": 255.0,
+          "trail": 238.5,
           "rest": -52.0,
           "ease": -22.0
         }
@@ -5698,7 +6074,7 @@
         ],
         "angles": {
           "slam": -27.5,
-          "trail": 212.0,
+          "trail": 206.5,
           "rest": -27.0,
           "ease": -22.0
         }
@@ -5709,7 +6085,7 @@
         "stance": "level",
         "attacks": [
           "sweep",
-          "thrust",
+          "long_thrust",
           "jump_slash",
           "rising_cut",
           "jump_circle"
@@ -5722,9 +6098,32 @@
         ],
         "angles": {
           "slam": -31.5,
-          "trail": 202.0,
+          "trail": 197.5,
           "rest": -30.5,
           "ease": -22.0
+        }
+      },
+      "w_evil_sword": {
+        "class": "great",
+        "carry": "shoulder_one",
+        "stance": "low_guard",
+        "attacks": [
+          "heavy",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.7,
+        "weight": 1.0,
+        "grip": [
+          126.5,
+          25.5
+        ],
+        "angles": {
+          "slam": -18.5,
+          "trail": 199.5,
+          "rest": -17.5,
+          "ease": -17.5
         }
       },
       "w_spirit_sword": {
@@ -5747,7 +6146,7 @@
         ],
         "angles": {
           "slam": -53.0,
-          "trail": 245.0,
+          "trail": 230.5,
           "rest": -52.0,
           "ease": -22.0
         }
@@ -5772,7 +6171,7 @@
         ],
         "angles": {
           "slam": -30.0,
-          "trail": 220.5,
+          "trail": 214.0,
           "rest": -29.0,
           "ease": -22.0
         }
@@ -5796,7 +6195,7 @@
         ],
         "angles": {
           "slam": -19.5,
-          "trail": 208.0,
+          "trail": 204.0,
           "rest": -19.0,
           "ease": -19.0
         },
@@ -5826,7 +6225,7 @@
         ],
         "angles": {
           "slam": -14.0,
-          "trail": 197.5,
+          "trail": 193.0,
           "rest": -13.0,
           "ease": -13.0
         }
@@ -5849,7 +6248,7 @@
         ],
         "angles": {
           "slam": -23.0,
-          "trail": 207.5,
+          "trail": 201.5,
           "rest": -22.0,
           "ease": -22.0
         }
@@ -5873,7 +6272,7 @@
         ],
         "angles": {
           "slam": -29.5,
-          "trail": 214.5,
+          "trail": 208.0,
           "rest": -28.5,
           "ease": -22.0
         }
@@ -5897,7 +6296,7 @@
         ],
         "angles": {
           "slam": -31.0,
-          "trail": 213.5,
+          "trail": 207.5,
           "rest": -30.0,
           "ease": -22.0
         }
@@ -5922,7 +6321,7 @@
         ],
         "angles": {
           "slam": -56.5,
-          "trail": 255.0,
+          "trail": 231.0,
           "rest": -52.0,
           "ease": -22.0
         }
@@ -5947,7 +6346,7 @@
         ],
         "angles": {
           "slam": -56.5,
-          "trail": 251.5,
+          "trail": 231.5,
           "rest": -52.0,
           "ease": -22.0
         }
@@ -5972,7 +6371,7 @@
         ],
         "angles": {
           "slam": -48.0,
-          "trail": 242.0,
+          "trail": 224.5,
           "rest": -46.0,
           "ease": -22.0
         }
@@ -5997,7 +6396,7 @@
         ],
         "angles": {
           "slam": -30.5,
-          "trail": 218.5,
+          "trail": 209.0,
           "rest": -29.0,
           "ease": -22.0
         }
@@ -6021,7 +6420,7 @@
         ],
         "angles": {
           "slam": -34.0,
-          "trail": 214.5,
+          "trail": 207.0,
           "rest": -33.0,
           "ease": -22.0
         }
@@ -6046,7 +6445,7 @@
         ],
         "angles": {
           "slam": -43.0,
-          "trail": 220.5,
+          "trail": 209.0,
           "rest": -42.0,
           "ease": -22.0
         }
@@ -6071,7 +6470,7 @@
         ],
         "angles": {
           "slam": -59.0,
-          "trail": 245.5,
+          "trail": 227.5,
           "rest": -52.0,
           "ease": -22.0
         }
@@ -6096,7 +6495,7 @@
         ],
         "angles": {
           "slam": -54.5,
-          "trail": 255.0,
+          "trail": 239.5,
           "rest": -52.0,
           "ease": -22.0
         }
@@ -6120,7 +6519,7 @@
         ],
         "angles": {
           "slam": -26.0,
-          "trail": 221.0,
+          "trail": 215.0,
           "rest": -25.0,
           "ease": -22.0
         }
@@ -6144,7 +6543,7 @@
         ],
         "angles": {
           "slam": -34.5,
-          "trail": 220.0,
+          "trail": 213.0,
           "rest": -33.5,
           "ease": -22.0
         }
@@ -6168,7 +6567,7 @@
         ],
         "angles": {
           "slam": -24.5,
-          "trail": 209.0,
+          "trail": 203.5,
           "rest": -23.5,
           "ease": -22.0
         }
@@ -6192,7 +6591,7 @@
         ],
         "angles": {
           "slam": -33.0,
-          "trail": 220.0,
+          "trail": 211.5,
           "rest": -32.0,
           "ease": -22.0
         }
@@ -6217,7 +6616,7 @@
         ],
         "angles": {
           "slam": -32.5,
-          "trail": 214.0,
+          "trail": 207.0,
           "rest": -31.5,
           "ease": -22.0
         }
@@ -6242,7 +6641,7 @@
         ],
         "angles": {
           "slam": -33.5,
-          "trail": 219.0,
+          "trail": 212.0,
           "rest": -32.5,
           "ease": -22.0
         }
@@ -6266,7 +6665,7 @@
         ],
         "angles": {
           "slam": -34.0,
-          "trail": 219.5,
+          "trail": 212.5,
           "rest": -33.0,
           "ease": -22.0
         }
@@ -6290,7 +6689,7 @@
         ],
         "angles": {
           "slam": -34.5,
-          "trail": 211.5,
+          "trail": 204.5,
           "rest": -33.5,
           "ease": -22.0
         }

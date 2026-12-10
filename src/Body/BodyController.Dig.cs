@@ -269,6 +269,49 @@ public partial class BodyController
             {
                 var it = item;
                 var seconds = Math.Max(0.2, it.HoldSeconds);
+                if (it.Aloft && arms && it.Picture.GetSize().X * BodySprite.ArtScale > BodySprite.WindowSize.X - WideMargin)
+                {
+                    // too wide for her own window: it floats over her raised hands in the weapon's window
+                    var size = it.Picture.GetSize() * BodySprite.ArtScale;
+                    var over = new Vector2(hands.X, hands.Y - size.Y / 2f - 6f);          // its middle, in her window's px
+                    var into = new Vector2(centre, BodySprite.FeetY - 84f);
+                    var hang = BodySprite.FindIdOf(it.Picture) is { } id ? _sprite.HangOf(id) : null;
+                    var drop = hang is { } h ? (h.Links * 2 + h.Charm.GetSize().Y) * BodySprite.ArtScale + 16f : 0f;
+                    void Place(Vector2 at, float scale, float alpha) => _weaponWin?.Float((Vector2)_win.Position + at, BodySprite.ArtScale, scale, alpha);
+                    _tween.TweenCallback(Callable.From(() =>
+                    {
+                        if (!Live()) return;
+                        _sprite.HideFind();                                             // the cube's picture goes; the weapon is in its own window
+                        var window = WeaponWin();
+                        var corner = (Vector2)_win.Position + over - size / 2f - new Vector2(40, 40 + bob);
+                        window.Begin(new Rect2I((Vector2I)corner.Floor(), (Vector2I)(new Vector2(size.X + 80, into.Y - (over.Y - size.Y / 2f) + 80 + bob + drop)).Ceil()),
+                            it.Picture, it.Picture.GetSize() / 2f, hang);
+                        _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId()));
+                        AloftWide = true;
+                        Place(over, 0.3f, 1f);
+                        window.Chain.Kick(new Vector2(310f, -160f));                // its chain flicks as it comes out
+                        _sprite.SetFindFx(it.Glow, it.Excitement);
+                        _sprite.Fx.Burst(new Vector2(hands.X, Math.Max(8f, hands.Y - 8f)), it.Glow, Math.Max(1, it.Excitement));
+                        FindLift = Math.Max(0, Mathf.CeilToInt(BodySprite.FeetY - BodySprite.Headroom - (over.Y - size.Y / 2f - bob)) + 8);
+                        DigLooted++;
+                        it.Shown?.Invoke();
+                        LandSquash(0.6f);
+                    }));
+                    _tween.TweenMethod(Callable.From<float>(f => Place(over, Mathf.Lerp(0.3f, 1f, f), 1f)), 0f, 1f, 0.22 / speed)
+                        .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+                    _tween.TweenMethod(Callable.From<float>(t => Place(over + new Vector2(0, Mathf.Sin(t * Mathf.Tau * 0.6f) * bob), 1f, 1f)), 0f, (float)seconds, seconds / speed);
+                    // down to her, growing smaller and fading
+                    _tween.TweenMethod(Callable.From<float>(f => Place(over.Lerp(into, f), Mathf.Lerp(1f, 0.4f, f), Mathf.Clamp(2f * (1f - f), 0f, 1f))), 0f, 1f, 0.36 / speed)
+                        .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+                    _tween.TweenCallback(Callable.From(() =>
+                    {
+                        if (!Live()) return;
+                        _weaponWin?.End();
+                        AloftWide = false;
+                        LandSquash(0.25f);
+                    }));
+                    continue;
+                }
                 if (it.Aloft && arms)
                 {
                     // held up behind her hands: its middle on the line of her hands, as high as the window allows
@@ -469,6 +512,11 @@ public partial class BodyController
     }
 
     /// <summary>Ends a dig at once (called for every interruption, through StopTween): the find is gone, the pickaxe forgotten.</summary>
+    /// <summary>A forged weapon is wider than her window less this margin: it is held up in the weapon's own window.</summary>
+    const float WideMargin = 24f;
+    /// <summary>True while such a weapon floats over her hands in the weapon's window.</summary>
+    public bool AloftWide { get; private set; }
+
     void EndDig()
     {
         if (!_digging) return;
@@ -480,6 +528,7 @@ public partial class BodyController
         _findTween?.Kill();
         _findTween = null;
         _sprite.HideFind();
+        if (AloftWide) { _weaponWin?.End(); AloftWide = false; }
         plan?.Ended?.Invoke(false);
     }
 

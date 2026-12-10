@@ -52,7 +52,7 @@ def K(frame, dx, dy, angle, seconds=0.0, ease="linear", hit=False, other="grip",
 
 
 SLAM_AT = (6, -17, 10)         # where her hands are when a weapon's point is in the ground (body still, offset)
-TRAIL_AT = (0, 1, 13)          # and where they are when it trails behind her
+TRAIL_AT = (0, 8, 20)          # and where they are when it trails behind her (the arm stretched down and back, not tucked at the hip)
 REST_AT = (0, -3, 19)          # and when it hangs from one hand at her side
 
 # How she stands with a weapon. A weapon names two: the one she carries it in and the one she is ready in (every attack starts
@@ -72,7 +72,7 @@ STANCES = {
     "fool": K(3, -11, 15, "rest", name="fool"),                                 # both hands low, the point down ahead of her: open on purpose
     "roof": K(5, 0, -19, 118, name="roof"),                                     # both hands over her head, the blade up and back: ready to cut down
     "ox": K(3, 3, -11, -4, name="ox"),                                          # hands up by her head, the blade level, pointing at the foe
-    "level": K(3, 6, 3, 3, other="free", name="level"),                         # one hand drawn back by her chest, a long blade level ahead
+    "level": K(3, -19, 2, 5, other="free", free_at=(10, 9), name="level"),      # one arm out at shoulder height, a long blade level ahead, the free hand back for balance
 }
 
 # What she can do with one. Keys only; the game adds the way back to the ready stance ('recover' seconds, by class).
@@ -93,6 +93,25 @@ ATTACKS = {
         K(5, 7, 3, 6, 0.22, "out", name="draws back"),
         K(4, -22, -1, 2, 0.05, "in", hit=True, name="THRUST"),
         K(4, -22, -1, 2, 0.14, name="held"),
+    ],
+    # A club's blow: one hand, a short overhand knock that stops on the thing hit and bounces back off it.
+    "bonk": [
+        K(5, 6, -17, 132, 0.18, "out", other="free", free_at=(-7, 11), name="wind up"),
+        K(4, -20, -9, 44, 0.05, "in", other="free", free_at=(6, 14), name="down", arc=True),
+        K(4, -21, 0, -6, 0.04, hit=True, other="free", free_at=(9, 13), name="BONK", arc=True),
+        K(4, -20, -5, 22, 0.08, "out", other="free", free_at=(8, 13), name="bounces off"),
+    ],
+    # A sideways knock from low at the far side, back across in front of her.
+    "swat": [
+        K(3, -6, 15, -40, 0.14, "out", other="free", free_at=(-6, 13), name="low"),
+        K(4, -22, 2, -4, 0.05, "in", hit=True, other="free", free_at=(6, 14), name="SWAT", arc=True),
+        K(4, -19, -8, 38, 0.1, "out", other="free", free_at=(8, 12), name="follows up", arc=True),
+    ],
+    # A short poke with the end, one hand.
+    "jab": [
+        K(5, 4, 4, 8, 0.16, "out", other="free", free_at=(-6, 12), name="draws back"),
+        K(4, -21, 0, 3, 0.05, "in", hit=True, other="free", free_at=(8, 13), name="JAB"),
+        K(4, -21, 0, 3, 0.1, other="free", free_at=(8, 13), name="held"),
     ],
     "chop": [
         K(5, 1, -20, 122, 0.22, "out", name="raise"),
@@ -145,10 +164,17 @@ ATTACKS = {
         K(*SLAM_AT, ("slam", 6), 0.08, "in", fwd=40, roll=360, name="lands", arc=True),
         K(*SLAM_AT, ("slam", 6), 0.24, fwd=40, roll=360, name="held"),
     ],
-    # A long blade from low behind her: up and over in one great arc, down in front, and through.
+    # A long blade thrust: the arm drawn straight back behind her head, the blade level over her shoulder, then out.
+    "long_thrust": [
+        K(5, 17, -12, -3, 0.24, "out", other="free", free_at=(-9, 10), name="draws back", arc=True),
+        K(4, -22, -1, 2, 0.05, "in", hit=True, other="free", free_at=(8, 13), name="THRUST"),
+        K(4, -22, -1, 2, 0.16, other="free", free_at=(8, 13), name="held"),
+    ],
+    # A long blade from low behind her: up and over in one great arc, down in front, and through. The arm stays long all
+    # the way round.
     "sweep": [
-        K(5, 4, 12, ("trail", -12), 0.3, "out", name="winds back"),
-        K(5, 4, -17, 150, 0.14, "in", name="up", arc=True),
+        K(5, 15, 16, ("trail", -12), 0.3, "out", name="winds back", arc=True),
+        K(5, 6, -21, 150, 0.14, "in", name="up", arc=True),
         K(3, -9, -19, 96, 0.05, name="over", arc=True),
         K(4, -21, -3, 22, 0.05, name="down", arc=True),
         K(*SLAM_AT, ("slam", 8), 0.04, hit=True, name="CUT", arc=True),
@@ -169,7 +195,8 @@ BY_CLASS = {
 }
 # weapons that are held or used differently from their class
 BY_WEAPON = {
-    "w_long_katana": dict(carry="trail", stance="level", attacks=["sweep", "thrust", "jump_slash"], recover=0.8),
+    "w_crowbar": dict(attacks=["bonk", "swat", "jab", "jump_slash"], recover=0.2),          # a club, not a blade
+    "w_long_katana": dict(carry="trail", stance="level", attacks=["sweep", "long_thrust", "jump_slash"], recover=0.8),
     "w_wave_sword": dict(carry="trail", attacks=["sweep", "heavy", "jump_slash"], recover=0.8),
     "w_deity_sword": dict(stance="guard", attacks=["heavy", "thrust", "jump_slash"], recover=0.6),
     "w_hero_sword": dict(stance="upright", attacks=["slash", "backslash", "thrust", "chop", "jump_slash", "rising_cut", "jump_circle"]),

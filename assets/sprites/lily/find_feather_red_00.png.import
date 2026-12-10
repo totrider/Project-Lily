@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnk0u2ep0xjxa"
-path="res://.godot/imported/find_crowbar_00.png-773963ba62c47cc356e17051ee9d23f9.ctex"
+uid="uid://br87sahhk0ott"
+path="res://.godot/imported/find_feather_red_00.png-93ea334eb4b420fa8597e36435be4c55.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/lily/find_crowbar_00.png"
-dest_files=["res://.godot/imported/find_crowbar_00.png-773963ba62c47cc356e17051ee9d23f9.ctex"]
+source_file="res://assets/sprites/lily/find_feather_red_00.png"
+dest_files=["res://.godot/imported/find_feather_red_00.png-93ea334eb4b420fa8597e36435be4c55.ctex"]
 
 [params]
 

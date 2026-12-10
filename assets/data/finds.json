@@ -48,7 +48,7 @@
     "done": ["made it myself. well. the cube did. I watched very hard.", "one of a kind. there will not be another.", "the cube is tired now. so am I."]
   },
   "wield": {
-    "_about": "Practice: on a pause on the ground she now and then ('chance' per pause, 'cooldown' seconds between) takes a weapon she has forged from behind her back, holds it, swings it a few times and puts it away. How it is held and swung is its class (animations.json 'wield_rig', from Art/Pipeline/lily_wield.py): 'one' hand, 'two' hands, or 'great' (the ones marked 'great' here). 'say' = with it in her hands, 'after' = when it is away again; {name}, {a} = the weapon.",
+    "_about": "Practice: on a pause on the ground she now and then ('chance' per pause, 'cooldown' seconds between) takes a weapon she has forged from behind her back, holds it, swings it a few times and puts it away. How it is held and swung is its class (animations.json 'wield_rig', from Art/Pipeline/lily_wield.py): 'one' hand, 'two' hands, or 'great' (the ones marked 'great' here). 'say' = with it in her hands, 'after' = when it is away again ({name}, {a} = the weapon): only for a weapon without lines of its own. A weapon's own 'spar' and 'spar_after' lines (on the find) are used instead: they are about where that weapon comes from, never naming it.",
     "chance": 0.05,
     "cooldown": 360,
     "say": {
@@ -176,11 +176,6 @@
       "an ammonite. a cousin of the squid, turned to stone long ago.",
       "a fossil! older than every gem collector there ever was."
     ] },
-    { "id": "crowbar", "category": "keepsake", "rarity": "rare", "name": "red crowbar", "appeal": 0.25, "say": [
-      "a crowbar? somebody has been waiting a very long time for part three.",
-      "a red crowbar. it looks important.",
-      "a crowbar. wrong tool. I have a pickaxe."
-    ], "kept": ["...it might open something one day. mine."], "tossed": ["I will leave it for the man with the glasses.", "the right man in the wrong place can keep it."] },
     { "id": "ore_block", "category": "keepsake", "rarity": "rare", "name": "square rock", "say": [
       "a rock. a perfectly square rock. who makes rocks square?",
       "it is a cube. with bits in it. I need a better pickaxe for this, I think.",
@@ -195,6 +190,131 @@
       "a green one! worth exactly one. it is always worth exactly one.",
       "it was not even under a bush or in a pot. strange place for it.",
       "a green gem. now I only need a wallet big enough."
+    ] },
+    { "id": "stone_forest", "category": "keepsake", "rarity": "rare", "name": "forest stone", "appeal": 1, "say": [
+      "a green stone in a gold cradle. it smells like moss and old promises.",
+      "a forest stone! one of three, I bet. where are my other two?",
+      "it hums very quietly. like a tree thinking."
+    ] },
+    { "id": "stone_fire", "category": "keepsake", "rarity": "rare", "name": "ember stone", "appeal": 1, "say": [
+      "a red stone, warm as a hearth. somebody who eats rocks would pay a fortune for this.",
+      "an ember stone! it is warm in my hand. I will not lick it.",
+      "ruby red in gold. it is practically glowing. two more and I have a set."
+    ] },
+    { "id": "stone_water", "category": "keepsake", "rarity": "rare", "name": "tide stone", "appeal": 1, "say": [
+      "a blue stone, cool and heavy. it feels like a lake at night.",
+      "a tide stone! I can hear a faint splash. no lake nearby. odd.",
+      "blue in gold. the third of a set, if I have the story right."
+    ] },
+    { "id": "medal_forest", "category": "keepsake", "rarity": "epic", "name": "leaf medallion", "appeal": 1, "say": [
+      "a medallion with a leaf on it. a quiet little tune starts up in my head.",
+      "a green medallion. somebody wise and very old made this.",
+      "a leaf in gold. I hear a flute, far away. nobody is playing."
+    ] },
+    { "id": "medal_fire", "category": "keepsake", "rarity": "epic", "name": "flame medallion", "appeal": 1, "say": [
+      "a flame medallion. it drums. I felt it in my feet.",
+      "a medallion with a fire in it. it is warm, and it knows it.",
+      "flame in gold. one of six, surely. where are the other five?"
+    ] },
+    { "id": "medal_water", "category": "keepsake", "rarity": "epic", "name": "drop medallion", "appeal": 1, "say": [
+      "a medallion with a single drop. it rings like a bell under water.",
+      "blue and gold. it is cool, and a little wet. somehow.",
+      "a drop medallion. there is no lake down here. I checked."
+    ] },
+    { "id": "medal_spirit", "category": "keepsake", "rarity": "epic", "name": "sun-ring medallion", "appeal": 1, "say": [
+      "a golden ring in a golden ring. it feels like sand and old stone.",
+      "a medallion for a place with giant statues. I can tell. I do not know how.",
+      "a sun-ring! it has a very long shadow, and I am not even holding it up."
+    ] },
+    { "id": "medal_shadow", "category": "keepsake", "rarity": "epic", "name": "eye medallion", "appeal": 1, "say": [
+      "an eye on a medallion. it watched me dig. it is still watching.",
+      "purple, with an eye. it looks like it knows my name.",
+      "it blinked. no. it did not. ...I will keep it facing the wall."
+    ] },
+    { "id": "medal_light", "category": "keepsake", "rarity": "legendary", "name": "star medallion", "appeal": 1, "say": [
+      "a star medallion. it is the last one. I can feel it clicking into the set.",
+      "gold, with a little white star. every other medallion would bow to this one.",
+      "a star in a golden ring. the whole set is smiling at me now. I am sure of it."
+    ] },
+    { "id": "heart_container", "category": "keepsake", "rarity": "epic", "name": "heart container", "appeal": 1, "say": [
+      "a whole crystal heart, with a red one beating inside. I feel sturdier just holding it.",
+      "a heart container! the extra bit of heart everybody wants. mine now.",
+      "a crystal heart. it is warm. is it supposed to be warm?"
+    ] },
+    { "id": "heart_piece", "category": "keepsake", "rarity": "rare", "name": "heart quarter", "appeal": 1, "say": [
+      "a piece of a crystal heart! one quarter. I need three more to make a whole one.",
+      "a quarter of a heart. it beats a very little bit.",
+      "a heart piece! I would never put it back together wrong. never."
+    ] },
+    { "id": "spider_token", "category": "keepsake", "rarity": "uncommon", "name": "spider token", "appeal": 0.9, "say": [
+      "a gold token with a spider on it. somewhere a very unlucky family is missing this.",
+      "a spider token! a hundred of them and I get a prize, I think.",
+      "a little gold spider. it is flat. that is the best kind of spider."
+    ], "kept": ["a hundred of these and someone owes me a prize. mine."], "tossed": ["I will leave it for the people with the curse."] },
+    { "id": "boss_key", "category": "keepsake", "rarity": "epic", "name": "horned key", "appeal": 1, "say": [
+      "a big gold key with horns and a ruby. this opens something horrible. I want to see.",
+      "a key. a BIG key. with a face. it is the key to the last room, and I know it.",
+      "a horned key. somebody guarded this with a very large door."
+    ] },
+    { "id": "small_key", "category": "keepsake", "rarity": "common", "name": "small key", "appeal": 0.5, "say": [
+      "a small key. there is a door for it somewhere. there is always exactly one door for it.",
+      "a little iron key. it will vanish the moment I use it, I just know.",
+      "a key! one door's worth of key."
+    ], "kept": ["one door in the world is waiting for this. mine."], "tossed": ["no door, no key."] },
+    { "id": "compass", "category": "keepsake", "rarity": "uncommon", "name": "compass", "appeal": 0.7, "say": [
+      "a compass! it points at the thing I want most. ...the nearest gem. fair enough.",
+      "a brass compass. the needle is shaking. I think it likes treasure too.",
+      "a compass. in a dungeon it tells you where the big chest is. I will trust it."
+    ], "kept": ["it will find me the chests. mine."], "tossed": ["I know where the gems are. I have a nose."] },
+    { "id": "dungeon_map", "category": "keepsake", "rarity": "uncommon", "name": "dungeon map", "appeal": 0.7, "say": [
+      "a map! rooms, corridors and a little red cross. the cross always means something.",
+      "a dungeon map. a tiny red x. I will follow it. later.",
+      "a rolled-up map. three rooms drawn in. the fourth one is a lie."
+    ], "kept": ["a map with a cross on it. obviously mine."], "tossed": ["I already know my way around under here."] },
+    { "id": "gold_note", "category": "keepsake", "rarity": "common", "name": "golden note", "appeal": 0.6, "say": [
+      "a golden music note! it is a little out of tune. I think it is the shape.",
+      "two notes tied together. it hums when I tilt it. quietly. rude not to listen.",
+      "a note! there are hundreds of these somewhere. I am only holding one of them."
+    ], "kept": ["I will keep the tune. just the one note of it."], "tossed": ["I cannot hold a tune. I would only ruin it."] },
+    { "id": "puzzle_piece", "category": "keepsake", "rarity": "epic", "name": "golden puzzle piece", "appeal": 1, "say": [
+      "a golden puzzle piece! one of the big shiny ones. a whole world is missing it.",
+      "it fits. I have not tried it anywhere and I know it fits.",
+      "a gold jigsaw piece. somewhere there is a picture with a hole in it. I feel responsible."
+    ] },
+    { "id": "comb_empty", "category": "keepsake", "rarity": "uncommon", "name": "empty honeycomb", "appeal": 0.7, "say": [
+      "an empty honeycomb. a whole cell and nothing in it. who ate it? who. ate. it.",
+      "a honeycomb piece! six of these and I would be a little tougher. I am told.",
+      "a hexagon with a hole in it. perfectly made. whoever built it was very good at maths."
+    ], "kept": ["six of these and I am sturdier. mine.", "I will find the honey for it. later."], "tossed": ["empty. I am not carrying the sadness."] },
+    { "id": "comb_full", "category": "keepsake", "rarity": "rare", "name": "full honeycomb", "appeal": 1, "say": [
+      "a honeycomb with honey in it! full to the top! this is a good day.",
+      "it is sticky. I am sticky. I am not sorry.",
+      "a whole cell of honey. I am a little bit better now, somehow. I feel mended."
+    ] },
+    { "id": "skull_token", "category": "keepsake", "rarity": "uncommon", "name": "skull token", "appeal": 0.8, "say": [
+      "a grey skull on a token. a very nice shaman would trade me something for this.",
+      "a skull! it is looking at me with nothing at all. that is polite.",
+      "a skull token. somebody magic wants these. I would like to find out what for."
+    ], "kept": ["somebody spooky will pay me for it. mine.", "a skull, and it does not have anything to say. I like it."], "tossed": ["no. I do not want to make that trade."] },
+    { "id": "feather_gold", "category": "keepsake", "rarity": "rare", "name": "gold feather", "appeal": 1, "say": [
+      "a golden feather! a whole bird's worth of wishes in one quill. it lets you fly. a little.",
+      "gold feather. it is almost weightless. I want to wear it in my hair. I will.",
+      "a gold feather! it tickles. it tingles. it is a little bit magic."
+    ] },
+    { "id": "feather_red", "category": "keepsake", "rarity": "uncommon", "name": "red feather", "appeal": 0.8, "say": [
+      "a red feather! it makes you go very fast. in a very particular direction. mostly forward.",
+      "a red feather. there are a hundred of them somewhere and I have only found this one. so far.",
+      "red feather. it is warm. like it was in a hurry."
+    ], "kept": ["fast feet in a feather. mine."], "tossed": ["I am fast enough. I think."] },
+    { "id": "blue_egg", "category": "keepsake", "rarity": "common", "name": "blue egg", "appeal": 0.6, "say": [
+      "a pale blue egg with speckles. a very tidy one. it rattles. it is full of something that wants to leave.",
+      "an egg! I will not eat it. I will throw it very, very far. at someone.",
+      "a blue egg. it is perfect. it is so perfect I am worried about it."
+    ], "kept": ["ammunition. I mean a pet. I mean a snack."], "tossed": ["I do not have room for the eggs."] },
+    { "id": "gold_statue", "category": "keepsake", "rarity": "epic", "name": "golden statuette", "appeal": 1, "say": [
+      "a golden statue of a bear with a bird in his backpack! an extra life, shaped like a trophy.",
+      "a golden statuette! it is looking at me. both of them are. I will give it a good shelf.",
+      "oh! a statue of two best friends. one is a backpack. I know that kind of friendship."
     ] },
     { "id": "plush_creeper", "category": "plush", "rarity": "uncommon", "name": "green plushie", "say": [
       "a plushie! green, square, and it looks so sad. I will not let it near anything I built.",
@@ -228,7 +348,7 @@
     ] },
     { "id": "plush_night_dragon", "category": "plush", "rarity": "legendary", "name": "black dragon plushie", "say": [
       "a black dragon with purple eyes. this is the end. of my search for the best plushie.",
-      "the big one! soft! somebody already won, then. free the pouch, he is moving in.",
+      "the big one! soft! somebody already beat him, then. make room in the pouch, he is moving in.",
       "a dragon of the far place. in plush. I am not sleeping in a bed near him. just in case."
     ] },
     { "id": "gold_coin", "category": "treasure", "rarity": "common", "name": "gold coin", "say": [
@@ -283,7 +403,7 @@
     { "id": "sock", "category": "junk", "rarity": "common", "name": "old sock", "say": [
       "a sock. so THIS is where they go.",
       "one sock, with a hole. I do not even have the right feet.",
-      "a sock. it is free now. no. wrong story."
+      "a sock! does this make me free? ...no. wrong story."
     ], "kept": ["...it would make a good gem bag. mine."] },
     { "id": "apple_core", "category": "junk", "rarity": "common", "name": "apple core", "say": [
       "an apple core. somebody ate the good part.",
@@ -308,137 +428,416 @@
       "it picks things up and throws them. finally a use for all that junk.",
       "a junk flinger. the boots have been waiting for this day."
     ] },
+    { "id": "w_crowbar", "category": "weapon", "rarity": "rare", "name": "red crowbar", "a": "a", "recipe": {"gear": 1, "tin_can": 2, "garnet": 1}, "say": [
+      "a red crowbar. it opens crates, doors and arguments.",
+      "a crowbar! somebody has been waiting a very long time for part three. I made my own.",
+      "the right kobold in the wrong place, with a crowbar."
+    ], "spar": [
+      "first the crates. always the crates. something good is inside one of them.",
+      "if anything small jumps at my head, it gets this.",
+      "I will not say a word the whole time. the man with the glasses never does.",
+      "rise and shine, crowbar. rise and shine."
+    ], "spar_after": [
+      "no crate left whole. no fruit in any of them, either.",
+      "...",
+      "unforeseen consequences: my arm is tired."
+    ] },
     { "id": "w_gunblade", "category": "weapon", "rarity": "rare", "name": "gun sword", "a": "a", "recipe": {"fork": 1, "tin_can": 2, "quartz": 2}, "say": [
       "half sword, half gun. whoever thought of this could not choose, and neither can I.",
-      "a gun sword. you pull the trigger when it hits. I think. whatever."
+      "a gun sword. you pull the trigger when it hits. I think. ...whatever."
+    ], "spar": [
+      "pull the trigger just as it lands. that is the whole trick.",
+      "all it needs now is a scar across my nose.",
+      "lesson one: do not be late to class. lesson two: this."
+    ], "spar_after": [
+      "...whatever. it went fine.",
+      "if you have notes, go and tell a wall."
     ] },
     { "id": "w_key_gold", "category": "weapon", "rarity": "rare", "name": "key sword", "a": "a", "recipe": {"gold_coin": 2, "tin_can": 1, "quartz": 1}, "say": [
       "a key as long as my arm. what kind of door is that for?",
       "a key sword! simple and clean."
+    ], "spar": [
+      "my friends are my power. the pointer is not my friend today.",
+      "hold still. I am looking for your keyhole.",
+      "big yellow shoes would help. I only have claws."
+    ], "spar_after": [
+      "locked. or unlocked. one of the two.",
+      "the door is safe for another day."
     ] },
     { "id": "w_key_white", "category": "weapon", "rarity": "rare", "name": "star key sword", "a": "a", "recipe": {"quartz": 3, "gold_coin": 1, "topaz": 1}, "say": [
       "a white key sword with a star on it. it feels like a promise.",
       "this one is all wings and stars. very pretty. still pointy."
+    ], "spar": [
+      "I made a promise to come back with this. hyah.",
+      "this one hits harder when I think of somebody nice.",
+      "for a friend. a faraway one."
+    ], "spar_after": [
+      "promise kept.",
+      "back in the pouch, lucky charm and all."
     ] },
     { "id": "w_key_black", "category": "weapon", "rarity": "rare", "name": "black key sword", "a": "a", "recipe": {"amethyst": 2, "tin_can": 1, "gear": 1}, "say": [
       "black, with a chain right through it. it feels like something somebody forgot.",
       "a black key sword. it goes well with the white one, people say."
+    ], "spar": [
+      "it swings like a memory somebody lost.",
+      "this one wants the white one in my other hand.",
+      "dark, heavy, a bit sad. good reach though."
+    ], "spar_after": [
+      "...what was I practising? never mind.",
+      "forgotten already. that is its job."
     ] },
     { "id": "w_slab_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "slab sword", "a": "a", "recipe": {"tin_can": 3, "gear": 1, "ore_block": 1}, "say": [
       "this is not a sword. this is a door with a handle.",
       "a sword as big as me. bigger. I am going to need a moment."
+    ], "spar": [
+      "a sword for a mercenary. I take my pay in gems.",
+      "spiky hair helps with this one, they say. I have horns.",
+      "somebody carried this as a promise. I carry it as a problem.",
+      "embrace your dreams. mine is lifting this.",
+      "squats first. a lot of squats. then the sword."
+    ], "spar_after": [
+      "not interested. ...you say that afterwards and walk off.",
+      "my honour is fine. my arms are not.",
+      "you do not really hit things with it. wear, tear and rust. so: air only.",
+      "am I a hero yet? no? tomorrow, then."
     ] },
     { "id": "w_hero_sword", "category": "weapon", "rarity": "rare", "name": "hero's sword", "a": "a", "recipe": {"amethyst": 2, "quartz": 2, "fork": 1}, "say": [
       "it wants to be pulled out of a stone in a forest. I made it in a box instead.",
       "a hero's sword! it is dangerous to go alone, so I made this."
+    ], "spar": [
+      "hyah! hah! hyaaah!",
+      "it sends evil away. pointer, are you evil? be honest.",
+      "I should cut some grass first. there is always something in the grass."
+    ], "spar_after": [
+      "back in the stone. I mean the pouch.",
+      "no pots were broken. I looked. there were no pots."
     ] },
     { "id": "w_forest_sword", "category": "weapon", "rarity": "uncommon", "name": "forest sword", "a": "a", "recipe": {"fork": 1, "peridot": 1, "apple_core": 1}, "say": [
       "a little sword, just my size. a good first one.",
       "small sword, small me. it fits."
+    ], "spar": [
+      "a first sword for a first quest. hyah!",
+      "small sword, big spin. watch.",
+      "hey! listen! ...nobody? fine. I will practise alone."
+    ], "spar_after": [
+      "good enough to leave the forest with.",
+      "next I need a shield. a wooden one."
     ] },
     { "id": "w_gilded_sword", "category": "weapon", "rarity": "rare", "name": "gilded sword", "a": "a", "recipe": {"gold_coin": 3, "quartz": 1, "fork": 1}, "say": [
       "gold and white diamonds all down the blade. somebody tempered this three times.",
       "a gilded sword. almost too shiny to hit things with. almost."
+    ], "spar": [
+      "three days to make it this good. I had the time.",
+      "folded with gold dust. it cuts and it sparkles.",
+      "sharp for ever, the smith said. let us see."
+    ], "spar_after": [
+      "still sharp. it does not go dull, this one.",
+      "and done before the moon comes down."
     ] },
     { "id": "w_fairy_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "great fairy sword", "a": "a", "recipe": {"fork": 1, "peridot": 2, "garnet": 1, "gold_coin": 1}, "say": [
       "it has roses on it. roses! and it is twice as long as I am.",
       "a great fairy sword. you need both hands. I only have two, so that works."
+    ], "spar": [
+      "a great fairy gave this away for finding all her bits. I found a cube.",
+      "no hand free for a shield. I never had a shield.",
+      "roses and reach. stand back."
+    ], "spar_after": [
+      "thank you, big laughing fairy lady, wherever you are.",
+      "too long for the pouch. it goes in anyway."
     ] },
     { "id": "w_long_katana", "category": "weapon", "great": true, "rarity": "epic", "name": "very long sword", "a": "a", "recipe": {"fork": 2, "quartz": 2, "bone": 1}, "say": [
       "it just keeps going. where does it end? over there somewhere.",
       "the longest sword there is. you cannot draw it, you walk away from it."
+    ], "spar": [
+      "one wing would help with the balance.",
+      "I will walk slowly out of some flames afterwards. for effect.",
+      "seven steps back, pointer. no. more.",
+      "this needs a choir. a loud one."
+    ], "spar_after": [
+      "I will not be a memory. I will be in the pouch.",
+      "...and the long hair stays perfect the whole time. how?"
     ] },
     { "id": "w_spirit_sword", "category": "weapon", "rarity": "rare", "name": "crystal sword", "a": "a", "recipe": {"quartz": 3, "turquoise": 2}, "say": [
       "a sword of clear crystal. it hums. the good kind of hum.",
       "crystal all the way through. I could dig for a year and not find this."
+    ], "spar": [
+      "a tale of souls and swords. this is the nice sword.",
+      "my soul still burns! a little. a warm amount.",
+      "somewhere there is an evil sword with an eye. this one was made to stop it.",
+      "round one. no ring-outs, pointer. stay on the screen."
+    ], "spar_after": [
+      "not a chip on it. phew.",
+      "it wants order. everything frozen and tidy. I said no.",
+      "the tale goes on. it always does. they keep retelling it."
     ] },
     { "id": "w_water_sword", "category": "weapon", "rarity": "epic", "name": "water sword", "a": "a", "recipe": {"turquoise": 2, "topaz": 1, "bottle": 2}, "say": [
       "the blade is water. it has bubbles in it! how does it stay?",
       "a water sword, from an older brother to a younger one. that is what it feels like."
+    ], "spar": [
+      "a gift from a big man with a ball. it was his brother's. I will be careful with it, ya?",
+      "you swing it like the ball game. underwater. holding your breath.",
+      "it gets stronger the longer the journey goes. so do I.",
+      "swing like a river. turn like a wave. splash."
+    ], "spar_after": [
+      "calm again. not a ripple.",
+      "back to the island with you. the pouch is the island.",
+      "I will bring it home in one piece. that was the deal."
     ] },
     { "id": "w_light_on", "category": "weapon", "rarity": "epic", "name": "sword of light", "a": "a", "recipe": {"garnet": 2, "gear": 1, "topaz": 2}, "say": [
       "a red sword with a glass ring in it. it sleeps until I hold it. then the blade is all light! I am really feeling it!",
       "a sword of light. asleep it does nothing. awake it shows you what happens next. I can see me keeping it."
+    ], "spar": [
+      "now it is my time! I think. it is somebody's time.",
+      "wait. I just saw this swing before I did it.",
+      "this is a good result! I have not swung yet, but I can tell."
+    ], "spar_after": [
+      "I saw that going well. and it did.",
+      "back to sleep, red sword. good work."
     ] },
     { "id": "w_bone_blade", "category": "weapon", "great": true, "rarity": "epic", "name": "bone blade", "a": "a", "recipe": {"bone": 3, "skull": 1, "fish_bone": 1}, "say": [
       "made of something very big that somebody hunted. I only had small bones. it worked anyway.",
       "a bone blade. you carve it, you do not buy it."
+    ], "spar": [
+      "sharpen first. always sharpen first. ...there. now.",
+      "so slow to swing. you start now and it lands on thursday.",
+      "I ate before this. you always eat before a hunt."
+    ], "spar_after": [
+      "nothing to carve. I checked three times anyway.",
+      "hunt done. back to camp. the camp is the pouch."
     ] },
     { "id": "w_hunter_hammer", "category": "weapon", "great": true, "rarity": "epic", "name": "hunter's hammer", "a": "a", "recipe": {"gear": 2, "bone": 1, "gold_coin": 2}, "say": [
       "a hammer for hitting monsters on the head until they see stars.",
       "so heavy. so good. bonk."
+    ], "spar": [
+      "charge. charge. chaaarge. bonk.",
+      "aim for the head. always the head. pointer, where is your head?",
+      "spin, spin, spin, and up!"
+    ], "spar_after": [
+      "I saw stars. they were meant to be yours.",
+      "bonk delivered. no reward screen. rude."
     ] },
     { "id": "w_deity_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "twin-bladed sword", "a": "a", "recipe": {"peridot": 2, "turquoise": 2, "fork": 1}, "say": [
       "two blades wound round each other like a rope. it makes me feel very tall and very angry.",
       "a twisted sword. put on the right mask and it is yours. I skipped the mask."
+    ], "spar": [
+      "I skipped the mask and I am still a bit scary. look.",
+      "two blades in a twist. it shoots light if I am healthy enough.",
+      "who is the bad one here, pointer? me? oh. fair."
+    ], "spar_after": [
+      "a terrible fate, met. by the air.",
+      "mask off. it was never on."
     ] },
     { "id": "w_wave_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "wave sword", "a": "a", "recipe": {"topaz": 2, "turquoise": 1, "gold_coin": 1, "fish_bone": 1}, "say": [
       "the blade bends like a wave. the best one there is, if you win enough races first.",
       "a wave sword! it only works when you are at your very best. so, always."
+    ], "spar": [
+      "zero seconds. I dodged every bird. nobody believes me.",
+      "this is my story. and my sword.",
+      "it hits hardest when nothing has hit me yet. so. now."
+    ], "spar_after": [
+      "I am never racing that big bird again.",
+      "listen to my story later. arms first."
     ] },
     { "id": "w_key_flame", "category": "weapon", "rarity": "rare", "name": "flame key sword", "a": "a", "recipe": {"garnet": 2, "tin_can": 1, "citrine": 1}, "say": [
       "a key sword with a wheel of flames. got it memorized?",
       "it is warm. it is a bit sad, too. I do not know why."
+    ], "spar": [
+      "flames out. got that memorized, pointer?",
+      "this wants to be thrown and spin back. I will just swing it.",
+      "it burns a bit sad. it misses its friends."
+    ], "spar_after": [
+      "now I want ice cream. the salty blue kind. on a tower.",
+      "nobody would miss me, it says. I would, I say."
     ] },
     { "id": "w_key_pumpkin", "category": "weapon", "rarity": "rare", "name": "pumpkin key sword", "a": "a", "recipe": {"citrine": 2, "apple_core": 1, "bone": 1}, "say": [
       "a pumpkin on a key. it is the wrong season, or exactly the right one.",
       "this one grins at me. I grin back."
+    ], "spar": [
+      "this is practice. this is practice. practice, practice.",
+      "boo. hyah. boo again.",
+      "the king of scares swings like this. long legs, big grin."
+    ], "spar_after": [
+      "scary enough? I thought so.",
+      "back in the pouch until the right season. or the other right season."
     ] },
     { "id": "w_key_twin", "category": "weapon", "rarity": "rare", "name": "black and white key sword", "a": "a", "recipe": {"quartz": 2, "amethyst": 2}, "say": [
       "one wing dark, one wing light. it cannot decide and it does not want to.",
       "black and white checks. two become one."
+    ], "spar": [
+      "one side wants to hit and one side wants to go home.",
+      "I am me. nobody else. hyah.",
+      "it swings best with its twin. I only have the one."
+    ], "spar_after": [
+      "looks like my summer holiday is over.",
+      "both halves agree: that was fine."
     ] },
     { "id": "w_key_eye", "category": "weapon", "rarity": "legendary", "name": "watching key sword", "a": "a", "recipe": {"sapphire": 1, "amethyst": 3, "skull": 1, "gear": 1}, "say": [
       "it has an eye. the eye is looking at me. I did not put an eye in the cube.",
       "a key sword that watches everything that happens, forever. I will keep it in the pouch. eye down."
+    ], "spar": [
+      "do not look at me while I swing you.",
+      "it sees what happens next. I wish it would tell me.",
+      "an old, old key. older than the doors."
+    ], "spar_after": [
+      "it watched the whole thing. I feel marked.",
+      "eye down. pouch shut."
     ] },
     { "id": "w_key_ultima", "category": "weapon", "rarity": "legendary", "name": "last key sword", "a": "a", "recipe": {"opal": 1, "gold_coin": 3, "turquoise": 2, "goblet": 1}, "say": [
       "the last one and the best one. it took every rare thing I had, and it was worth it.",
       "gold all over, a crown on the point. you do not find this. you earn it."
+    ], "spar": [
+      "every rare thing I owned went into this. it had better swing well.",
+      "the last one you get. so the fight is nearly over.",
+      "a crown on the point. I am aiming it at you, pointer."
+    ], "spar_after": [
+      "worth every gem.",
+      "nothing left to forge after this. so I practise."
     ] },
     { "id": "w_key_dawn", "category": "weapon", "rarity": "epic", "name": "dawn key sword", "a": "a", "recipe": {"garnet": 2, "amethyst": 1, "bone": 1, "quartz": 1}, "say": [
       "a bat's wing for a blade and a bird's wing on the point. halfway between dark and light.",
       "it walks the road to the dawn. I walk along the taskbar. close enough."
+    ], "spar": [
+      "I am not afraid of the dark. I walk through it. hyah.",
+      "a blindfold would help. no. it would not.",
+      "the road to the dawn goes that way. through the pointer."
+    ], "spar_after": [
+      "still on the road. halfway is fine.",
+      "a bit of dark never hurt. much."
     ] },
     { "id": "w_key_honey", "category": "weapon", "rarity": "rare", "name": "honey key sword", "a": "a", "recipe": {"citrine": 2, "bottle": 1, "gold_coin": 1}, "say": [
       "a key sword with a honey pot on it. it is sticky. why is it sticky?",
-      "sweet. really. it smells of honey."
+      "it smells of honey. all of it. even the handle."
+    ], "spar": [
+      "oh bother. it stuck to my hands again.",
+      "think, think, think. ...swing.",
+      "one small smackerel of practice."
+    ], "spar_after": [
+      "now I am hungry. and sticky.",
+      "the pouch is going to smell of honey for a week."
     ] },
     { "id": "w_key_gold_d", "category": "weapon", "rarity": "rare", "name": "plain key sword, the other one", "a": "a", "recipe": {"tin_can": 2, "gold_coin": 1, "quartz": 1}, "say": [
       "like the first key sword, but the colours are the wrong way round. a king's one.",
       "silver where the other is gold. a pair!"
+    ], "spar": [
+      "the king's one. he is small with big ears. I feel seen.",
+      "this side of the door, or the other side? hyah.",
+      "same key, other colours. swings the same. I checked."
+    ], "spar_after": [
+      "ha-ha! ...that is how he laughs. I think.",
+      "the door is shut. from both sides."
     ] },
     { "id": "w_light_two", "category": "weapon", "rarity": "epic", "name": "sword of light, second shape", "a": "a", "recipe": {"garnet": 2, "topaz": 2, "gear": 1}, "say": [
       "the same sword, grown up a bit. broader. pointier. it knows more now.",
       "it changed. swords can do that?"
+    ], "spar": [
+      "it grew, so I swing bigger.",
+      "now I can cut the things it would not cut before.",
+      "second shape, second wind. I am really feeling this one too."
+    ], "spar_after": [
+      "it learns faster than I do.",
+      "what will the third shape be? I should not peek."
     ] },
     { "id": "w_light_dark", "category": "weapon", "rarity": "epic", "name": "sword of light, the copy", "a": "a", "recipe": {"amethyst": 2, "gear": 1, "bottle": 1}, "say": [
       "somebody made a copy of the sword of light. it is nearly right.",
       "a copy. it tries very hard."
+    ], "spar": [
+      "a god carried this. I am borrowing the feeling.",
+      "it wants to decide everything for everyone. I decide: one swing.",
+      "the copy swings nearly right. nearly."
+    ], "spar_after": [
+      "no gods needed today. back you go.",
+      "it sulks when I put it away."
     ] },
     { "id": "w_light_true", "category": "weapon", "rarity": "legendary", "name": "true sword of light", "a": "a", "recipe": {"opal": 1, "topaz": 2, "quartz": 3, "gear": 1}, "say": [
       "no red left in it. only light. this one does not show you the future, it lets you pick.",
       "the true one! I could change the whole world with it. I will start with the pointer."
+    ], "spar": [
+      "today I pick my own future. it has a swing in it.",
+      "a world with no gods. plenty of kobolds though.",
+      "no more seeing ahead. I just choose. hyah."
+    ], "spar_after": [
+      "I chose well.",
+      "the future is fine. I looked. no I did not. I picked."
     ] },
     { "id": "w_light_twin", "category": "weapon", "rarity": "epic", "name": "joined twin swords", "a": "a", "recipe": {"turquoise": 2, "peridot": 1, "gear": 1, "garnet": 1}, "say": [
       "two swords locked into one, teeth down both sides. made by a machine goddess, or by my cube.",
       "twin swords. they come apart, I think. I am not going to try."
+    ], "spar": [
+      "two swords, one handle, twice the teeth.",
+      "a machine made it. you can tell. it clicks.",
+      "they come apart for the fast bits. I do the slow bits."
+    ], "spar_after": [
+      "both still joined. good.",
+      "click. clack. away."
     ] },
     { "id": "w_core_fire", "category": "weapon", "rarity": "epic", "name": "fire core blade", "a": "a", "recipe": {"garnet": 3, "gold_coin": 1, "turquoise": 1}, "say": [
       "a red blade that opens along a golden seam. it is hot! it likes cooking, I can tell.",
       "a blade of fire with a crystal heart. it would burn the whole lawn if I asked. I will not ask."
+    ], "spar": [
+      "burning sword! ...I wanted to shout that once.",
+      "it would rather be making dinner. one swing, then dinner.",
+      "careful. it is warm, and it is kind, and it bites."
+    ], "spar_after": [
+      "well done. I mean the swing. not well done as in burnt.",
+      "now I want something with a lot of pepper in it."
     ] },
     { "id": "w_core_light", "category": "weapon", "rarity": "epic", "name": "light core blade", "a": "a", "recipe": {"citrine": 3, "gold_coin": 2, "turquoise": 1}, "say": [
       "white and gold and very sharp. it thinks it is better than the red one. it is its sister.",
       "a blade of light. it calls things down from the sky. small things, I hope."
+    ], "spar": [
+      "do not call it sleepy. it hates that.",
+      "it knows where I will be before I get there.",
+      "a bit of light from very high up. duck, pointer."
+    ], "spar_after": [
+      "it says that was acceptable. high praise.",
+      "no, you may not have a go at cooking. away."
     ] },
     { "id": "w_core_true", "category": "weapon", "rarity": "legendary", "name": "core blade, the two as one", "a": "a", "recipe": {"emerald": 1, "turquoise": 3, "quartz": 2, "gold_ring": 1}, "say": [
       "the red one and the gold one are halves. this is the whole. it is very quiet and very sure.",
       "white and green light, a crown of spikes. the two as one. I should not have this. I have this."
+    ], "spar": [
+      "the red one and the gold one, together. so I behave.",
+      "green light and a very long way up. I can almost see a tree.",
+      "this is the one that ends it. I am only practising."
+    ], "spar_after": [
+      "thank you, both of you.",
+      "too much sword for a small kobold. I loved it."
     ] },
     { "id": "w_core_dark", "category": "weapon", "rarity": "epic", "name": "dark core blade", "a": "a", "recipe": {"amethyst": 3, "gold_coin": 1, "gear": 1}, "say": [
       "a black blade with a ring that glows pink. it is the other three's opposite, and it knows it.",
       "dark and curved and a bit smug. we will get along."
+    ], "spar": [
+      "it wants to rub out everything. I said one swing. we agreed on one swing.",
+      "smug sword. smug kobold. watch.",
+      "the dark one. it frowns at the other three."
+    ], "spar_after": [
+      "there. nothing got erased. we talked about this.",
+      "it liked that. I can tell by the glow."
+    ] },
+    { "id": "w_key_cross", "category": "weapon", "great": true, "rarity": "legendary", "name": "crossed key sword", "a": "a", "recipe": {"gold_coin": 3, "quartz": 3, "amethyst": 3, "diamond": 1}, "say": [
+      "two key swords crossed into one. it took light things and dark things and they did not want to mix.",
+      "the crossed one! you say it like 'key'. I checked. I do not know why."
+    ], "spar": [
+      "seven bits of light, thirteen of dark. I counted while I swung.",
+      "this opens the one door at the end of everything. I am only practising. the door stays shut.",
+      "two keys, one blade, and it is still not finished, they say. it swings fine."
+    ], "spar_after": [
+      "no great war started. good practice.",
+      "the door is still shut. I checked twice.",
+      "light and dark are both tired now. so am I."
+    ] },
+    { "id": "w_evil_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "living sword", "a": "a", "recipe": {"garnet": 3, "skull": 2, "bone": 2}, "say": [
+      "it has an eye. it has a mouth, nearly. it is breathing. I made a sword that breathes.",
+      "a living sword. it is hungry and it is not saying for what. I can guess."
+    ], "spar": [
+      "it wants souls. it gets air. be quiet, sword.",
+      "the eye is rolling about. stop looking at the pointer like that.",
+      "a tale of souls and swords. this is the bad sword.",
+      "who is holding who? me. I am holding you. mostly."
+    ], "spar_after": [
+      "no souls today. it is sulking.",
+      "in you go. next to the crystal one. behave.",
+      "it whispered something. I am not going to repeat it."
     ] }
   ]
 }

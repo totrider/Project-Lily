@@ -17,10 +17,11 @@ public sealed class Finds
     /// <summary>
     /// One find. With <see cref="Trivia"/> she names it and tells one fact (in turn, one per find); otherwise she says one of
     /// <see cref="Say"/>. Rarity = the index into <see cref="Rarities"/>. Appeal = the chance that she keeps it (1 = always;
-    /// see <see cref="KeepChance"/>). Great = a weapon of the great size class. Junk = from a junk category. Kept / Tossed = its own lines for her verdict.
+    /// see <see cref="KeepChance"/>). Great = a weapon of the great size class. Spar / SparAfter = a weapon's own lines for practising with it. Junk = from a junk category. Kept / Tossed = its own lines for her verdict.
     /// </summary>
     public sealed record Find(string Id, string Name, string A, string Category, int Rarity, double Appeal, bool Junk, double Weight, string[] Trivia, string[] Say,
-        string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false)
+        string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false,
+        string[]? Spar = null, string[]? SparAfter = null)
     {
         public bool Gem => Category == "gem";
     }
@@ -133,11 +134,13 @@ public sealed class Finds
     public double WieldChance { get; private set; } = 0.05;
     public double WieldCooldown { get; private set; } = 360;
 
-    /// <summary>What she says with a weapon of a class ("one", "two", "great") in her hands, and after she has put it away ({name}, {a}).</summary>
-    public string WieldLine(Find find, string cls, Func<float> roll) =>
-        OneOf(_wieldLines.GetValueOrDefault(cls) ?? Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
-    public string WieldAfterLine(Find find, string cls, Func<float> roll) =>
-        OneOf(_wieldAfter.GetValueOrDefault(cls) ?? Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
+    /// <summary>What she says with a weapon in her hands, and after she has put it away: the weapon's own lines (about where
+    /// it comes from) when it has them, else those of its class ("one", "two", "great"; {name}, {a}).</summary>
+    public string WieldLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.Spar, _wieldLines, find, cls, roll);
+    public string WieldAfterLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.SparAfter, _wieldAfter, find, cls, roll);
+
+    string WieldOneOf(string[]? own, Dictionary<string, string[]> byClass, Find find, string cls, Func<float> roll) =>
+        OneOf(own is { Length: > 0 } ? own : byClass.GetValueOrDefault(cls) ?? Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
 
     // ---- her digging level: experience for every dig, levels on a curve (finds.json: rarities[].xp and 'levels') ----
 
@@ -446,7 +449,7 @@ public sealed class Finds
                 }
                 list.Add(new Find(e["id"].AsString(), e["name"].AsString(), e.ContainsKey("a") ? e["a"].AsString() : "a", category, rarity,
                     Math.Clamp(Num(e, "appeal", kind?.Appeal ?? 1), 0, 1), junk, Num(e, "weight", 1), Strings(e, "trivia"), Strings(e, "say"),
-                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool()));
+                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after")));
             }
         f.All = list;
         if (d.ContainsKey("boxes"))
@@ -578,6 +581,8 @@ public sealed class Collection
     /// <summary>Find ids that are no longer finds of their own -> the find they are part of now (the sleeping sword of light
     /// is the sword of light, asleep). A saved collection is brought over when it is read.</summary>
     static readonly Dictionary<string, string> Renamed = new() { ["w_light_off"] = "w_light_on" };
+    /// <summary>Find ids that are gone: a saved collection drops them (the crowbar she used to dig up is a weapon she forges now).</summary>
+    static readonly string[] Gone = { "crowbar" };
 
     public Collection(string path = "user://collection.json")
     {
@@ -590,6 +595,7 @@ public sealed class Collection
         foreach (var (k, v) in d["found"].AsGodotDictionary()) _counts[k.AsString()] = (int)v.AsDouble();
         foreach (var (old, now) in Renamed)                              // a thing that used to be two finds and is one now
             if (_counts.Remove(old, out var n) && n > 0) _counts[now] = Math.Max(_counts.GetValueOrDefault(now), 1);
+        foreach (var id in Gone) _counts.Remove(id);
         if (d.ContainsKey("xp")) { Xp = d["xp"].AsDouble(); HasXp = true; }
     }
 

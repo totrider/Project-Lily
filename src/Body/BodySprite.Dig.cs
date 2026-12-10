@@ -91,6 +91,13 @@ public partial class BodySprite
         return (GD.Load<Texture2D>(path), h.At, h.Top, h.Links, h.Kind, h.Tones);
     }
 
+    /// <summary>The id of the find a picture shows (find_&lt;id&gt;_00.png); null for any other picture.</summary>
+    public static string? FindIdOf(Texture2D picture)
+    {
+        var file = picture.ResourcePath.GetFile();
+        return file.StartsWith("find_") && file.EndsWith("_00.png") ? file.Substring(5, file.Length - 5 - 7) : null;
+    }
+
     /// <summary>True while something hangs from the find that is showing (a chain, a cord, a strip of cloth).</summary>
     public bool FindHangShowing => _find.Visible && _hang.Hanging;
     /// <summary>What hangs from the find (for the self-test and the debug window).</summary>
