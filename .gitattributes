@@ -1,0 +1,5 @@
+# Let git decide text vs binary and keep LF in the repository
+* text=auto
+*.png binary
+*.ctex binary
+*.ico binary
