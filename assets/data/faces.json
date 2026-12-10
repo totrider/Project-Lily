@@ -14,6 +14,10 @@
   "spun": { "faces": ["dizzy"], "seconds": 0 },
   "spun_hard": { "faces": ["dizzy", "scream"], "seconds": 0 },
   "release_dizzy": { "faces": ["dizzy"], "seconds": 4 },
+  "nap_woken": { "faces": ["startled", "gasp", "flinch"], "seconds": 1.6 },
+  "nap_woken.cheeky": { "faces": ["startled", "pout", "flinch"], "seconds": 1.6 },
+  "nap_woken.gremlin": { "faces": ["angry", "startled", "pout"], "seconds": 1.6 },
+  "nap_wake": { "faces": ["yawn", "sleepy"], "seconds": 2.5 },
   "upside_down": { "faces": ["startled", "blush", "pout"], "seconds": 0 },
   "shaken": { "faces": ["scream", "startled"], "seconds": 0 },
 

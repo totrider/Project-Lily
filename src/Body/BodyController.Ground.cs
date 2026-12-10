@@ -90,6 +90,7 @@ public partial class BodyController
     void OnGroundMoved()
     {
         if (Asleep) return;                                   // waking up puts her on the ground anyway
+        if (Napping) { CutNap(); UpdateAnimation(); }         // the ground went from under her: she is up at once
         if (IdleOnGround && !_chaseActive && !_leapActive && !_tumbleActive)
         {
             if (_win.Position.Y != GroundY()) HopToGround();

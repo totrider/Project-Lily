@@ -510,6 +510,22 @@
     { "id": "newyear_idle", "franchise": "New Year", "subtlety": "overt", "on": "idle", "season": "new_year", "say": ["new year, same kobold.", "my resolution: more gems."] },
     { "id": "aprilfools_idle", "franchise": "April Fools", "subtlety": "overt", "on": "idle", "season": "april_fools", "say": ["I did not move your icons. do not look."] },
     { "id": "mayfourth_idle", "franchise": "Star Wars", "subtlety": "overt", "on": "idle", "season": "may_fourth", "say": ["may the fourth be with you. I waited all year to say that."] },
-    { "id": "pirateday_idle", "franchise": "Pirates of the Caribbean", "subtlety": "overt", "on": "idle", "season": "pirate_day", "say": ["arr. it is the pirate day. I am the captain now."] }
+    { "id": "pirateday_idle", "franchise": "Pirates of the Caribbean", "subtlety": "overt", "on": "idle", "season": "pirate_day", "say": ["arr. it is the pirate day. I am the captain now."] },
+    {"id": "hobbit_nap_woken", "franchise": "Lord of the Rings", "subtlety": "overt", "on": "nap_woken", "mischief": ["cheeky", "gremlin"], "say": ["well, thief. I smell you. I feel your air. ...and you interrupted my nap.", "my blanket is like tenfold shields! my yawn... yaaawn... where was I.", "I am fire. I am... tired. put the dragon back on her hoard."]},
+    {"id": "hobbit_nap_woken_soft", "franchise": "Lord of the Rings", "subtlety": "subtle", "on": "nap_woken", "say": ["never laugh at live dragons. or wake sleeping ones.", "one eye was open the whole time. dragons do that. ...it was not, really."]},
+    {"id": "hp_nap_woken", "franchise": "Harry Potter", "subtlety": "subtle", "on": "nap_woken", "say": ["there is a school motto about never tickling a sleeping dragon. it has a point."]},
+    {"id": "skyrim_nap_woken", "franchise": "Skyrim", "subtlety": "overt", "on": ["nap_woken", "nap_wake"], "say": ["hey, me. I am finally awake.", "...finally awake. was I trying to cross a border?"]},
+    {"id": "pkmn_nap_woken", "franchise": "Pokemon", "subtlety": "overt", "on": "nap_woken", "say": ["Lily woke up! Lily is not amused.", "you needed a flute for that, you know. you just grabbed me."]},
+    {"id": "pkmn_nap_wake", "franchise": "Pokemon", "subtlety": "overt", "on": "nap_wake", "say": ["Lily used Rest. Lily is fully healed!"]},
+    {"id": "wc_nap_woken", "franchise": "Warcraft", "subtlety": "overt", "on": "nap_woken", "say": ["I am awake! I am awake!", "zzz... work, work... huh? no. no work."]},
+    {"id": "shrek_nap_woken", "franchise": "Shrek", "subtlety": "overt", "on": "nap_woken", "mischief": ["cheeky", "gremlin"], "say": ["what are you doing in my blanket?!"]},
+    {"id": "mc_nap_woken", "franchise": "Minecraft", "subtlety": "overt", "on": "nap_woken", "say": ["you may not rest now. there is a {other} nearby."]},
+    {"id": "mc_nap_wake", "franchise": "Minecraft", "subtlety": "subtle", "on": "nap_wake", "say": ["slept through the night. spawn point set."]},
+    {"id": "zelda_nap_wake", "franchise": "The Legend of Zelda", "subtlety": "subtle", "on": "nap_wake", "say": ["open your eyes... wake up, Lily. ...I always wanted someone to say that to me."]},
+    {"id": "ds_nap_wake", "franchise": "Dark Souls", "subtlety": "subtle", "on": "nap_wake", "say": ["rested at the blanket. everything is back. so are the enemies, probably."]},
+    {"id": "ff_nap_woken", "franchise": "Final Fantasy", "subtlety": "subtle", "on": "nap_woken", "say": ["status: sleep. cured by: being grabbed. rude, but it works."]},
+    {"id": "dragons_nap_woken", "franchise": "Dragons", "subtlety": "subtle", "on": "nap_woken", "say": ["let sleeping dragons lie. it is the oldest rule there is.", "a dragon woken on her hoard is a dangerous thing. ...my hoard is a blanket. still counts."]},
+    {"id": "python_nap_woken", "franchise": "Monty Python", "subtlety": "overt", "on": "nap_woken", "say": ["I was not dead. I was resting. pining for the hoard."]},
+    {"id": "matrix_nap_wake", "franchise": "The Matrix", "subtlety": "overt", "on": "nap_wake", "say": ["wake up, Lily... ...I followed the white rabbit. it was a dream about gems."]}
   ]
 }

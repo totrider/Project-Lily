@@ -209,6 +209,7 @@ public partial class Brain : Node
         _sensor.KeyActivity += OnKey;
         _body.Grabbed += OnGrabbed;
         _body.Released += OnReleased;
+        _body.NapEnded += OnNapEnded;
         _body.TumbleBegan += OnTumbleBegan;
         ScheduleIgnored();
         RefreshKeyWatch();
@@ -233,6 +234,7 @@ public partial class Brain : Node
         _sensor.ForegroundChanged -= OnForeground;
         _body.Grabbed -= OnGrabbed;
         _body.Released -= OnReleased;
+        _body.NapEnded -= OnNapEnded;
         _body.TumbleBegan -= OnTumbleBegan;
     }
 
@@ -283,7 +285,7 @@ public partial class Brain : Node
     /// <summary>Says one of the lines. <paramref name="on"/> names the moment: now and then a reference for it takes the line's place.</summary>
     void Say(IReadOnlyList<string> lines, string? title = null, string? temp = null, double? seconds = null, string? on = null)
     {
-        if (_body.Asleep || _body.Listening) return;      // while the note is open the conversation has her attention
+        if (_body.Asleep || _body.Listening || _body.Napping) return;      // while the note is open the conversation has her attention; asleep she says nothing
         if (on != null && Reference(on, Refs.Chance) is { } reference) lines = reference.Say;
         if (lines.Count == 0) return;
         var line = lines[_rng.RandiRange(0, lines.Count - 1)];
@@ -366,6 +368,8 @@ public partial class Brain : Node
             "grabbed" => _remarks.GrabbedSay,
             "released" => _remarks.ReleasedSay,
             "tumble" => _remarks.TumbleSay,
+            "nap_woken" => NapLines(Mischief == "angelic" ? "woken_angelic" : "woken"),
+            "nap_wake" => NapLines("wake"),
             "spun" or "spun_hard" or "upside_down" or "shaken" or "release_dizzy" => _remarks.HandledSay.GetValueOrDefault(group) ?? Array.Empty<string>(),
             "suck" => _remarks.SuckSay,
             "pop" => _remarks.PopSay,
@@ -391,7 +395,7 @@ public partial class Brain : Node
     {
         Bump("steal", 0.2);                         // being ignored makes the gremlin restless
         Bump("poke", 0.1);
-        if (_body.Listening) { ScheduleIgnored(); return; }      // being talked to is not being ignored
+        if (_body.Listening || _body.Napping) { ScheduleIgnored(); return; }      // being talked to is not being ignored; asleep she does not mind
         if (_body.State != BodyController.BodyState.Carried && !_busy && !_body.Tumbling) Face("ignored");     // the face needs no contract: even the angelic one gets bored
         if (Pesters && _body.State != BodyController.BodyState.Carried)
             Say(Mischief == "gremlin" && _rng.Randf() < 0.5 ? _remarks.GremlinIgnoredSay : _remarks.IgnoredSay, on: "ignored");
@@ -404,8 +408,10 @@ public partial class Brain : Node
         CancelShot();
         _busy = false;
         ScheduleIgnored();                       // being held is not being ignored
-        Face("grabbed");
-        GetTree().CreateTimer(GrabFaceSeconds * (Pace > 0 ? Pace : 1)).Timeout += () => { if (_body.State == BodyController.BodyState.Carried) Face("carried"); };
+        var asleep = GrabbedAsleep();            // picked up in her sleep: the woken face and line, not the usual protest
+        if (!asleep) Face("grabbed");
+        GetTree().CreateTimer((asleep ? 1.6 : GrabFaceSeconds) * (Pace > 0 ? Pace : 1)).Timeout += () => { if (_body.State == BodyController.BodyState.Carried) Face("carried"); };
+        if (asleep) return;
         if (!Pesters || _rng.Randf() >= GrabChance) return;
         // she leaps up to the pointer first: a bubble shown at once would flash at the spot she just left
         GetTree().CreateTimer(GrabSayDelay * (Pace > 0 ? Pace : 1)).Timeout += () => { if (_body.State == Lily.Body.BodyController.BodyState.Carried) Say(_remarks.GrabbedSay, on: "grabbed"); };

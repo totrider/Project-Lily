@@ -17,7 +17,7 @@ public sealed class MoodRules
     public sealed record LeanRule(double Relaxed, double Bored, double Tired, double Naughty, double Fresh, double Floor, double Top);
 
     public double StartInterest, StartBoredom = 0.15, StartEnergy = 1, StartNaughtiness;
-    public double InterestRise = 0.3, InterestFall = 0.15, Soothe = 0.12, Calm = 0.035, RestStanding = 0.012, RestSitting = 0.05;
+    public double InterestRise = 0.3, InterestFall = 0.15, Soothe = 0.12, Calm = 0.035, RestStanding = 0.012, RestSitting = 0.05, RestNapping = 0.2;
     public double Reserve = 1.3, TiredBelow = 0.4, IdleSeconds = 180, TypingLingerSeconds = 45, BreakMinutes = 6;
     public readonly Dictionary<string, Context> Contexts = new();
     public readonly Dictionary<string, Act> Acts = new();
@@ -48,6 +48,7 @@ public sealed class MoodRules
         m.Calm = Num(d, "calm", m.Calm);
         m.RestStanding = Num(d, "rest_standing", m.RestStanding);
         m.RestSitting = Num(d, "rest_sitting", m.RestSitting);
+        m.RestNapping = Num(d, "rest_napping", m.RestNapping);
         m.Reserve = Math.Max(1, Num(d, "reserve", m.Reserve));
         m.TiredBelow = Math.Max(0.01, Num(d, "tired_below", m.TiredBelow));
         m.IdleSeconds = Num(d, "idle_seconds", m.IdleSeconds);
@@ -107,7 +108,7 @@ public partial class Brain
     string _moodFront = "", _stretchOf = "";
     string? _moodPretend;
     double _moodAt = -1, _stretch, _breakLeft, _lastUserAct;
-    bool _moodSitting;
+    bool _moodSitting, _moodNapping;
 
     void InitMood()
     {
@@ -119,6 +120,8 @@ public partial class Brain
         _moodAt = _lastUserAct = Seconds();
         _body.SatDown += MoodSat;
         _body.SitEnded += MoodStood;
+        _body.NapBegan += MoodSlept;
+        _body.NapEnded += MoodWoke;
         _body.Handled += MoodHandled;
         _body.TumbleBegan += MoodThrown;
         _body.Grabbed += MoodUserActs;
@@ -131,6 +134,8 @@ public partial class Brain
     {
         _body.SatDown -= MoodSat;
         _body.SitEnded -= MoodStood;
+        _body.NapBegan -= MoodSlept;
+        _body.NapEnded -= MoodWoke;
         _body.Handled -= MoodHandled;
         _body.TumbleBegan -= MoodThrown;
         _body.Grabbed -= MoodUserActs;
@@ -141,6 +146,8 @@ public partial class Brain
 
     void MoodSat() { MoodTick(); _moodSitting = true; }
     void MoodStood() { MoodTick(); _moodSitting = false; }
+    void MoodSlept() { MoodTick(); _moodNapping = true; }
+    void MoodWoke(bool cutShort) { MoodTick(); _moodNapping = false; Changed?.Invoke(); }
     void MoodUserActs() => _lastUserAct = Seconds();
 
     /// <summary>
@@ -201,8 +208,8 @@ public partial class Brain
             }
             Interest = target > Interest ? Math.Min(target, Interest + r.InterestRise * h) : Math.Max(target, Interest - r.InterestFall * h);
             Boredom = Math.Clamp(Boredom + (rule.Bore * (1 - Interest) - r.Soothe * Interest) * h, 0, 1);
-            var cap = _moodSitting && Interest >= 0.5 ? r.Reserve : 1.0;      // chilling out with something to watch stores extra
-            if (Energy < cap) Energy = Math.Min(cap, Energy + (_moodSitting ? r.RestSitting : r.RestStanding) * h);
+            var cap = _moodNapping || _moodSitting && Interest >= 0.5 ? r.Reserve : 1.0;      // a nap, or chilling out with something to watch, stores extra
+            if (Energy < cap) Energy = Math.Min(cap, Energy + (_moodNapping ? r.RestNapping : _moodSitting ? r.RestSitting : r.RestStanding) * h);
             Naughtiness = Math.Max(0, Naughtiness - r.Calm * h);
         }
     }
@@ -254,9 +261,9 @@ public partial class Brain
         var patience = MoodRules.Contexts.TryGetValue(MoodContext, out var rule) && rule.Patience > 0
             ? Restless ? $"; restless for another {_breakLeft:0.#} min" : $"; {_stretch:0.#} of {rule.Patience:0} min patience"
             : "";
-        return $"mood: interest {Interest:P0}, boredom {Boredom:P0}, energy {Energy:P0}, naughtiness {Naughtiness:P0}{(_moodSitting ? ", sitting" : "")}\n"
+        return $"mood: interest {Interest:P0}, boredom {Boredom:P0}, energy {Energy:P0}, naughtiness {Naughtiness:P0}{(_moodNapping ? ", napping" : _moodSitting ? ", sitting" : "")}\n"
             + $"she sees: {what}{patience}\n"
-            + $"leans: pause x{MoodLean("pause"):0.0}, sit x{MoodLean("sit"):0.0}, stroll x{MoodLean("stroll"):0.00}, climb x{MoodLean("climb"):0.0}, dig x{MoodLean("dig"):0.0}, mischief x{MoodLean("urge"):0.0}, remarks x{MoodLean("talk"):0.00}";
+            + $"leans: pause x{MoodLean("pause"):0.0}, sit x{MoodLean("sit"):0.0}, nap x{MoodLean("nap"):0.0}, stroll x{MoodLean("stroll"):0.00}, climb x{MoodLean("climb"):0.0}, dig x{MoodLean("dig"):0.0}, mischief x{MoodLean("urge"):0.0}, remarks x{MoodLean("talk"):0.00}";
     }
 
     /// <summary>

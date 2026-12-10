@@ -487,6 +487,11 @@ void fragment() {
                 for (var i = 0; i < hs.Count; i++) { var a = hs[i].AsGodotArray(); arr[i] = new Vector2((float)a[0].AsDouble(), (float)a[1].AsDouble()); }
                 _hands[anim] = arr;
             }
+            if (cfg.ContainsKey("zzz"))
+            {
+                var a = cfg["zzz"].AsGodotArray();
+                _zzzAt[anim] = new Vector2((float)a[0].AsDouble(), (float)a[1].AsDouble());
+            }
             if (cfg.ContainsKey("hold"))
             {
                 var a = cfg["hold"].AsGodotArray();
@@ -568,6 +573,7 @@ void fragment() {
         if (Rig != null) AddChild(Rig.Front);                              // ...the near arm and the bow in front of it
         if (Swinger != null) AddChild(Swinger.Front);
         LoadDig();                                                         // what she digs up goes over everything
+        LoadNap();
         ReadHangs(config);
         if (config.ContainsKey("wield_rig")) Wielder = new WieldRig(config["wield_rig"].AsGodotDictionary());
         if (Swinger != null && Wielder != null) Swinger.FreeHand = Wielder.FreeHand;
@@ -1092,6 +1098,12 @@ void fragment() {
         {
             var all = new List<Vector2>(hull);                              // what she dug up, beside her (window px, never mirrored)
             all.AddRange(_findRegion);
+            hull = Geometry2D.ConvexHull(all.ToArray());
+        }
+        if (_zzzRegion.Length > 0)
+        {
+            var all = new List<Vector2>(hull);                              // the Zzz over her head while she naps
+            all.AddRange(_zzzRegion);
             hull = Geometry2D.ConvexHull(all.ToArray());
         }
         _lastRegion = hull;

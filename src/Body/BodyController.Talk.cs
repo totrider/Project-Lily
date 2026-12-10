@@ -29,7 +29,7 @@ public partial class BodyController
     {
         if (Listening == on) return;
         Listening = on;
-        if (on) _wander.Stop();
+        if (on) { _wander.Stop(); WakeUp(); }           // talked to in her sleep: she gets up
         else if (!Asleep && State is BodyState.Ground or BodyState.Perched && !_walking) ScheduleWander();
     }
 

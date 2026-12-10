@@ -15,6 +15,7 @@ from PIL import Image
 import lily_base2 as lb
 import lily_side as ls
 import lily_sit as ss
+import lily_nap as nap
 import lily_bow as lbow
 import lily_swing as lswing
 import side_lighting as sl
@@ -379,6 +380,12 @@ if __name__ == "__main__":
     for v in ("A", "B"):
         sets[f"sit{v}"] = ss.idle_loop(v, bake)
         sets[f"sit{v}_down"] = ss.sit_down(v, bake, sets["idle"][0], hop)
+    # Napping under her blanket (lily_nap.py): lying down (played backwards to wake up) and the breathing loop. The blanket
+    # hides her body, so the frames from the third on are the same in every outfit.
+    centre_col = lb.CX + 0.5 + PAD
+    sleepy = drop(frame(head_dy=2, state="half"), drops["idle"])
+    sets["nap_down"] = nap.down_frames(ground_low, centre_col, sets["idle"][0], sleepy)
+    sets["nap"] = nap.loop_frames(ground_low, centre_col)
     # Eye overlays: for every animation that blinks, each frame again with the lids half and fully closed, keeping only the
     # pixels that differ from the open-eyed frame. The game lays them over the body at random moments.
     lidded = {"idle": idle, "present": lambda e: present_set(e)[1], "walk_side": lambda e: walk_side(e), "walkp_side": lambda e: walk_side(e, True), "grab1": lambda e: grab_set(1, e)[1], "grab2": lambda e: grab_set(2, e)[1],
@@ -574,6 +581,10 @@ if __name__ == "__main__":
             cfg[f"sit{v}"] = {"fps": 6, "loop": True, "eyes": {"rest": "open", "min": 1.4, "max": 3.4, "double": 0.2, "slow": 0.2}}
         for v in (1, 2):
             cfg[f"grab{v}"]["eyes"] = {"rest": "half", "min": 0.9, "max": 2.4, "double": 0.3, "peek": 0.35}
+        zc = nap.head_corner()
+        cfg["nap_down"] = {"fps": 12, "loop": False, "durations": nap.DOWN_DURATIONS}
+        cfg["nap"] = {"fps": nap.LOOP_FPS, "loop": True,          # "zzz": where the Zzz rise from, in frame pixels
+                      "zzz": [int(round(zc[0] + centre_col - nap.CENTRE)) - x0, zc[1] + ground_low - nap.GR - y0]}
         cfg["faces"] = faces_cfg
         cfg["fall_plain"] = dict(cfg["fall"])
         json.dump(cfg, open(path, "w"), indent=2)
