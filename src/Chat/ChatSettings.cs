@@ -29,6 +29,9 @@ public sealed class ChatConfig
     public string LookupChooser = "", LookupIntro = "Looked up just now for this question:", LookupApi = "https://en.wikipedia.org/w/api.php", LookingUp = "(looking it up...)", LookedUp = "looked up: {source}";
     public int LookupArticles = 1, LookupBudget = 1600;
 
+    /// <summary>What the setup wizard may fetch (chat.json, "setup"): empty until the helper program and a model are pinned down.</summary>
+    public SetupItem[] SetupItems = System.Array.Empty<SetupItem>();
+
     /// <summary>One of the greetings, or the single old one.</summary>
     public string PickGreeting() => Greetings.Length > 0 ? Greetings[(int)(GD.Randi() % (uint)Greetings.Length)] : Greeting;
 
@@ -69,6 +72,17 @@ public sealed class ChatConfig
             if (l.ContainsKey("api")) c.LookupApi = l["api"].AsString();
             if (l.ContainsKey("articles")) c.LookupArticles = l["articles"].AsInt32();
             if (l.ContainsKey("budget")) c.LookupBudget = l["budget"].AsInt32();
+        }
+        if (d.ContainsKey("setup"))
+        {
+            var items = new System.Collections.Generic.List<SetupItem>();
+            foreach (var x in d["setup"].AsGodotDictionary().TryGetValue("items", out var list) ? list.AsGodotArray() : new Godot.Collections.Array())
+            {
+                var e = x.AsGodotDictionary();
+                string Text(string key) => e.ContainsKey(key) ? e[key].AsString() : "";
+                items.Add(new SetupItem(Text("id"), Text("kind"), Text("name"), Text("folder"), Text("file"), Text("url"), Text("sha256"), e.ContainsKey("size") ? (long)e["size"].AsDouble() : 0));
+            }
+            c.SetupItems = items.ToArray();
         }
         if (d.ContainsKey("helper"))
         {

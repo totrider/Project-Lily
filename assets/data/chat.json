@@ -56,6 +56,11 @@
     "budget": 1600
   },
 
+  "setup": {
+    "_about": "What the setup wizard may download. Each item: id, kind ('helper' = a zip with llama-server, unpacked flat into 'folder'; 'model' = one .gguf file), name (shown to the user), folder (vulkan / cpu / models, below the chat folder), file (the model's file name, or the program the zip must contain), url (https), sha256 (of the downloaded file), size (bytes of the download). An item missing its url, size or checksum is never fetched. Empty until the files are chosen and checked by hand.",
+    "items": []
+  },
+
   "helper": {
     "context": 8192,
     "extra_args": ["--no-webui", "-np", "1"],

@@ -165,9 +165,16 @@ public partial class AppQuietTest
         await Delay(0.4);
         Check(sheet.Showing && sheet.Wears.Count == wardrobe.All.Count + 2 && sheet.Mays.Count == wardrobe.All.Count && sheet.Wears[Outfits.Auto].Checked && sheet.Mays.Values.All(t => t.Checked),
             $"settings: the sheet opens with her own picking marked and every outfit ticked ({sheet.Wears.Count} marks, {sheet.Mays.Count} ticks)");
+        Check(sheet.Tab == SettingsWindow.GeneralTab && sheet.HasTab(SettingsWindow.ChatTab) && sheet.LookupTick is { } hidden && !hidden.IsVisibleInTree() &&sheet.Wears[Outfits.Auto].IsVisibleInTree(),
+            "settings: the sheet opens on the General tab, the chat settings wait on their own tab");
+        sheet.ShowTab(SettingsWindow.ChatTab);
+        Check(sheet.Tab == SettingsWindow.ChatTab && sheet.LookupTick!.IsVisibleInTree() && !sheet.Wears[Outfits.Auto].IsVisibleInTree(), "settings: the Chat tab shows the chat settings and puts the clothes away");
+        sheet.ShowTab("nonsense");
+        Check(sheet.Tab == SettingsWindow.ChatTab, "settings: an unknown tab changes nothing");
         var tickedOff = sheet.LookupTick is { Checked: false };
         sheet.LookupTick?.Press();
         Check(tickedOff && looksUp && sheet.LookupTick!.Checked, "settings: 'she may look things up' is unticked at first, and ticking it switches looking-up on");
+        sheet.ShowTab(SettingsWindow.GeneralTab);
         sheet.Wears["frost"].Press();
         Check(_body.Outfit == "frost" && sheet.Wears["frost"].Checked && !sheet.Wears[Outfits.Auto].Checked && sheet.Wears.Values.Count(t => t.Checked) == 1, "settings: marking an outfit puts it on, and only it is marked");
         sheet.Mays["rain"].Press();

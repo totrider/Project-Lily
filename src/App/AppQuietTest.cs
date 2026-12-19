@@ -94,6 +94,7 @@ public partial class AppQuietTest : Node
             await TestIntro();
             await TestChat();
             await TestLookup();
+            await TestSetup();
             await TestMood();
         }
         catch (Exception e)

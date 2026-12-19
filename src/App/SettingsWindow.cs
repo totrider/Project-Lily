@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Lily.Behavior;
 using Lily.Contract;
@@ -128,6 +129,9 @@ public partial class SettingsWindow : Window
         _root.AddChild(page);
         page.AddChild(Text(Word(_words, "title", "Lily's Settings"), 30, true, false, HorizontalAlignment.Center));
         page.AddChild(Text(Word(_words, "subtitle", ""), 15, false, true, HorizontalAlignment.Center, true, 0.75f));
+        var tabStrip = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        tabStrip.AddThemeConstantOverride("separation", F(6));
+        page.AddChild(tabStrip);
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, MouseFilter = Control.MouseFilterEnum.Pass };
         var bar = scroll.GetVScrollBar();
         bar.CustomMinimumSize = new Vector2(F(12), 0);
@@ -140,11 +144,48 @@ public partial class SettingsWindow : Window
         var inset = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
         inset.AddThemeConstantOverride("margin_right", F(16));
         scroll.AddChild(inset);
-        var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
-        list.AddThemeConstantOverride("separation", F(6));
-        inset.AddChild(list);
-        BuildTalking(list);
-        BuildOutfits(list);
+        var pages = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
+        inset.AddChild(pages);
+        VBoxContainer NewPage()
+        {
+            var p = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
+            p.AddThemeConstantOverride("separation", F(6));
+            pages.AddChild(p);
+            return p;
+        }
+        var general = NewPage();
+        BuildSize(general);
+        BuildOutfits(general);
+        _tabs.Clear();
+        _tabs[GeneralTab] = (general, null!);
+        var chat = NewPage();
+        BuildTalking(chat);
+        if (chat.GetChildCount() > 0) _tabs[ChatTab] = (chat, null!);
+        else chat.QueueFree();
+        // one tab needs no strip; with two the strip says which page is showing
+        if (_tabs.Count > 1)
+        {
+            var words = _words.ContainsKey("tabs") ? _words["tabs"].AsGodotDictionary() : new Godot.Collections.Dictionary();
+            foreach (var key in _tabs.Keys.ToList())
+            {
+                var id = key;
+                var button = new Button
+                {
+                    Text = Word(words, id, id == ChatTab ? "Chat" : "General"), Flat = true, ToggleMode = false,
+                    FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                };
+                button.AddThemeFontOverride("font", Face(true));
+                button.AddThemeFontSizeOverride("font_size", F(20));
+                foreach (var color in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" })
+                    button.AddThemeColorOverride(color, TickBox.Ink);
+                button.Pressed += () => ShowTab(id);
+                tabStrip.AddChild(button);
+                _tabs[id] = (_tabs[id].Page, button);
+            }
+        }
+        else tabStrip.Visible = false;
+        ShowTab(GeneralTab);
 
         var cross = Scaled(_closeBox.Grow(2));
         var close = new Button { Position = cross.Position, Size = cross.Size, Flat = true, FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
@@ -156,12 +197,82 @@ public partial class SettingsWindow : Window
         TreeExiting += () => _brain.OutfitChoiceChanged -= Mark;
     }
 
+    public const string GeneralTab = "general", ChatTab = "chat";
+    readonly Dictionary<string, (Control Page, Button Button)> _tabs = new();
+
+    /// <summary>The tab showing now ("general" or "chat").</summary>
+    public string Tab { get; private set; } = GeneralTab;
+
+    /// <summary>Whether the sheet has this tab (the chat tab only when the app gave it something to hold).</summary>
+    public bool HasTab(string id) => _tabs.ContainsKey(id);
+
+    /// <summary>Shows one page of the sheet. An unknown tab leaves things as they are.</summary>
+    public void ShowTab(string id)
+    {
+        if (!_built || !_tabs.ContainsKey(id)) return;
+        Tab = id;
+        foreach (var (key, (page, button)) in _tabs)
+        {
+            page.Visible = key == id;
+            if (button == null) continue;
+            var on = key == id;
+            var style = new StyleBoxFlat
+            {
+                BgColor = new Color(TickBox.Ink, on ? 0.12f : 0f), BorderColor = new Color(TickBox.Ink, on ? 0.9f : 0.25f),
+                BorderWidthBottom = Math.Max(1, F(on ? 3 : 1)),
+                ContentMarginTop = F(2), ContentMarginBottom = F(2),
+            };
+            foreach (var name in new[] { "normal", "hover", "pressed", "focus" }) button.AddThemeStyleboxOverride(name, style);
+            button.Modulate = new Color(1, 1, 1, on ? 1f : 0.65f);
+        }
+        _scroll.ScrollVertical = 0;
+    }
+
     /// <summary>A heading with a thin ink rule under it: the start of a group of settings.</summary>
     void Heading(Container list, string text)
     {
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(8)), MouseFilter = Control.MouseFilterEnum.Ignore });
         list.AddChild(Text(text, 23, true));
         list.AddChild(new ColorRect { Color = new Color(TickBox.Ink, 0.45f), CustomMinimumSize = new Vector2(0, Math.Max(1, F(2))), MouseFilter = Control.MouseFilterEnum.Ignore });
+    }
+
+    // ---- her size ----
+
+    /// <summary>The group "How big she is": a tick for fitting her to the screen, else a slider. Saved at once; read when she starts.</summary>
+    void BuildSize(Container list)
+    {
+        var words = _words.ContainsKey("size") ? _words["size"].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        Heading(list, Word(words, "heading", "How big she is"));
+        var saved = Lily.Body.BodySprite.SavedSize;
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        row.AddThemeConstantOverride("separation", F(10));
+        list.AddChild(row);
+        var auto = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        var cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
+        cell.AddChild(auto);
+        row.AddChild(cell);
+        row.AddChild(Text(Word(words, "auto", "Fit her to my screen"), 19, true, false, HorizontalAlignment.Left, false));
+        var value = Text("", 17, false, true, HorizontalAlignment.Center, false, 0.8f);
+        var slider = new HSlider
+        {
+            MinValue = (int)(Lily.Body.BodySprite.MinSize * 100), MaxValue = (int)(Lily.Body.BodySprite.MaxSize * 100), Step = 5,
+            Value = Math.Round((saved ?? Lily.Body.BodySprite.UiFactor) * 100 / 5) * 5,
+            CustomMinimumSize = new Vector2(0, F(24)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FocusMode = Control.FocusModeEnum.None,
+            Editable = saved != null,
+        };
+        void Show() => value.Text = auto.Checked ? Word(words, "auto_value", "fitted to the screen") : $"{slider.Value:0}%";
+        slider.ValueChanged += _ => { Show(); if (!auto.Checked) Lily.Body.BodySprite.SaveSize((float)slider.Value / 100f); };
+        auto.Toggled += on =>
+        {
+            slider.Editable = !on;
+            Lily.Body.BodySprite.SaveSize(on ? null : (float)slider.Value / 100f);
+            Show();
+        };
+        auto.Set(saved == null);
+        Show();
+        list.AddChild(slider);
+        list.AddChild(value);
+        list.AddChild(Text(Word(words, "note", "Takes effect the next time she starts."), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
     }
 
     // ---- talking with her ----
