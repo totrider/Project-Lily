@@ -91,6 +91,7 @@
     { "id": "fossil", "name": "fossils and bones", "weight": 12, "appeal": 0.85, "xp": 1.1 },
     { "id": "keepsake", "name": "keepsakes", "weight": 8, "appeal": 0.8, "xp": 1.1 },
     { "id": "plush", "name": "plushies", "weight": 10, "appeal": 1 },
+    { "id": "resource", "name": "odds and ends", "weight": 22, "appeal": 1, "xp": 0.7 },
     { "id": "junk", "name": "junk", "weight": 20, "junk": true, "appeal": 0.06, "xp": 0.5 },
     { "id": "weapon", "name": "weapons", "weight": 0, "appeal": 1, "made": true }
   ],
@@ -632,15 +633,23 @@
       "a rusty wheel with teeth. I respect the teeth.",
       "a cog! somewhere a machine is missing this. good."
     ], "kept": ["it might be part of something. keeping it."], "tossed": ["too rusty. no."] },
-    { "id": "w_portal_gun", "category": "weapon", "rarity": "epic", "name": "hole gun", "a": "a", "recipe": {"tin_can": 1, "plush_turret": 1, "gear": 1, "topaz": 1, "citrine": 1}, "say": [
+    { "id": "stick", "category": "resource", "rarity": "common", "name": "good stick", "a": "a", "say": ["a stick! a really good one.", "a stick. sturdy. it could be a lot of things.", "a stick! every adventurer starts with one."], "kept": ["sticks are always useful. keeping it.", "it is a very good stick."] },
+    { "id": "flint", "category": "resource", "rarity": "common", "name": "piece of flint", "a": "a", "say": ["flint! hit it on iron and you get sparks.", "a lump of flint. old as dirt, sharp as a thought.", "flint! people made knives from this for ten thousand years."], "kept": ["sparks, one day. keeping it.", "I will find something to hit it with."] },
+    { "id": "scrap", "category": "resource", "rarity": "common", "name": "scrap of metal", "a": "a", "say": ["a scrap of metal. it used to be part of something.", "some bent metal. someone will want that.", "scrap! good scrap."], "kept": ["scrap is just a thing waiting to be a different thing.", "it goes in the pile."] },
+    { "id": "twine", "category": "resource", "rarity": "common", "name": "ball of twine", "a": "a", "say": ["twine! everything needs a bit of string.", "a ball of twine. the answer to many problems.", "string. gloriously, gloriously useful."], "kept": ["I can tie things with it. anything. everything.", "the pouch needs more string."] },
+    { "id": "grey_feather", "category": "resource", "rarity": "common", "name": "grey feather", "a": "a", "say": ["a feather. a pigeon's, probably. still a feather.", "a grey feather! it is very light.", "a feather. somebody had a bad day."], "kept": ["light and useful. it fits.", "it goes on an arrow, maybe."] },
+    { "id": "clay", "category": "resource", "rarity": "uncommon", "name": "lump of clay", "a": "a", "say": ["clay! you can make anything out of clay.", "a lump of clay. it still has a thumbprint in it. not mine.", "clay! soft now. hard if you bake it."], "kept": ["I will make something. a pot. a smaller pot.", "good and squishy. keeping it."] },
+    { "id": "wire", "category": "resource", "rarity": "uncommon", "name": "coil of copper wire", "a": "a", "say": ["wire! it bends and it stays bent.", "a coil of copper wire. very springy.", "copper wire! it carries lightning, if you are clever."], "kept": ["wire is how things get connected.", "I will find a use for this."] },
+    { "id": "nail", "category": "resource", "rarity": "uncommon", "name": "bent nail", "a": "a", "say": ["a nail. bent. somebody hit it the wrong way.", "a nail! it holds the world together.", "a rusty nail. I will not step on it."], "kept": ["a bent nail is a hook, if you try.", "it is still a good nail."] },
+    { "id": "w_portal_gun", "category": "weapon", "rarity": "epic", "name": "hole gun", "a": "a", "recipe": {"tin_can": 1, "plush_turret": 1, "gear": 1, "topaz": 1, "citrine": 1, "wire": 1}, "say": [
       "it makes two holes. you go in one and come out the other. I have not dared yet.",
       "a hole gun! now I am thinking with holes."
     ] },
-    { "id": "w_gravity_gun", "category": "weapon", "rarity": "epic", "name": "junk flinger", "a": "a", "recipe": {"gear": 2, "tin_can": 1, "citrine": 2, "crate": 1}, "say": [
+    { "id": "w_gravity_gun", "category": "weapon", "rarity": "epic", "name": "junk flinger", "a": "a", "recipe": {"gear": 2, "tin_can": 1, "citrine": 2, "crate": 1, "wire": 1, "scrap": 1}, "say": [
       "it picks things up and throws them. finally a use for all that junk.",
       "a junk flinger. the boots have been waiting for this day."
     ] },
-    { "id": "w_crowbar", "category": "weapon", "rarity": "rare", "name": "red crowbar", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "iron_ore": 1, "garnet": 1}, "say": [
+    { "id": "w_crowbar", "category": "weapon", "rarity": "rare", "name": "red crowbar", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "iron_ore": 1, "garnet": 1, "scrap": 1}, "say": [
       "a red crowbar. it opens crates, doors and arguments.",
       "a crowbar! somebody has been waiting a very long time for part three. I made my own.",
       "the right kobold in the wrong place, with a crowbar."
@@ -654,7 +663,7 @@
       "...",
       "unforeseen consequences: my arm is tired."
     ] },
-    { "id": "w_foam_pistol", "category": "weapon", "rarity": "uncommon", "name": "foam revolver", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "topaz": 1, "amber": 1}, "say": [
+    { "id": "w_foam_pistol", "category": "weapon", "rarity": "uncommon", "name": "foam revolver", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "topaz": 1, "amber": 1, "nail": 1}, "say": [
       "a big orange drum and a short blue barrel. it shoots foam. I checked, and it is real foam.",
       "a foam revolver! six darts, one hand, no real danger."
     ], "spar": [
@@ -665,7 +674,7 @@
       "six darts. I counted them going out. I will count them coming back.",
       "the drum is empty. the fun is not."
     ] },
-    { "id": "w_foam_burst", "category": "weapon", "rarity": "rare", "name": "foam burst rifle", "a": "a", "recipe": {"gear": 2, "tin_can": 2, "topaz": 1, "amber": 1}, "say": [
+    { "id": "w_foam_burst", "category": "weapon", "rarity": "rare", "name": "foam burst rifle", "a": "a", "recipe": {"gear": 2, "tin_can": 2, "topaz": 1, "amber": 1, "wire": 1}, "say": [
       "pull once and three darts come out. a dart each time would be too slow for me.",
       "a foam burst rifle. it has a stock, a clear magazine and a very long list of rules I made up."
     ], "spar": [
@@ -676,7 +685,7 @@
       "one magazine. gone in no time. so many darts.",
       "all my darts went away somewhere. I will find them under the sofa."
     ] },
-    { "id": "w_foam_dmr", "category": "weapon", "rarity": "epic", "name": "foam marksman rifle", "a": "a", "recipe": {"gear": 1, "fork": 1, "lapis": 1, "citrine": 1, "quartz": 1}, "say": [
+    { "id": "w_foam_dmr", "category": "weapon", "rarity": "epic", "name": "foam marksman rifle", "a": "a", "recipe": {"gear": 1, "fork": 1, "lapis": 1, "citrine": 1, "quartz": 1, "wire": 1}, "say": [
       "a long, long barrel and a little peep sight on top. I could hit a gem from across the cave.",
       "a foam marksman rifle. one dart at a time. you have to be patient. I am not, but I will try."
     ], "spar": [
@@ -687,7 +696,7 @@
       "one dart. fired with great respect.",
       "hit or miss, it looked good."
     ] },
-    { "id": "w_foam_shotgun", "category": "weapon", "rarity": "rare", "name": "foam pump shotgun", "a": "a", "recipe": {"gear": 1, "tin_can": 2, "sapphire": 1, "amber": 1, "sock": 1}, "say": [
+    { "id": "w_foam_shotgun", "category": "weapon", "rarity": "rare", "name": "foam pump shotgun", "a": "a", "recipe": {"gear": 1, "tin_can": 2, "sapphire": 1, "amber": 1, "sock": 1, "stick": 1}, "say": [
       "a foam pump shotgun. chk-chk, and everything gets a bit startled.",
       "pump, aim, boom. foam, I mean. a soft boom."
     ], "spar": [
@@ -698,7 +707,7 @@
       "chk-chk. that sound alone is worth the trip.",
       "empty. and I am very pleased with myself."
     ] },
-    { "id": "w_gunblade", "category": "weapon", "rarity": "rare", "name": "gun sword", "a": "a", "recipe": {"fork": 1, "tin_can": 1, "copper": 1, "quartz": 2}, "say": [
+    { "id": "w_gunblade", "category": "weapon", "rarity": "rare", "name": "gun sword", "a": "a", "recipe": {"fork": 1, "tin_can": 1, "copper": 1, "quartz": 2, "scrap": 1}, "say": [
       "half sword, half gun. whoever thought of this could not choose, and neither can I.",
       "a gun sword. you pull the trigger when it hits. I think. ...whatever."
     ], "spar": [
@@ -742,7 +751,7 @@
       "...what was I practising? never mind.",
       "forgotten already. that is its job."
     ] },
-    { "id": "w_slab_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "slab sword", "a": "a", "recipe": {"tin_can": 2, "iron_ore": 1, "gear": 1, "ore_block": 1}, "say": [
+    { "id": "w_slab_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "slab sword", "a": "a", "recipe": {"tin_can": 2, "iron_ore": 1, "gear": 1, "ore_block": 1, "scrap": 1}, "say": [
       "this is not a sword. this is a door with a handle.",
       "a sword as big as me. bigger. I am going to need a moment."
     ], "spar": [
@@ -768,7 +777,7 @@
       "back in the stone. I mean the pouch.",
       "no pots were broken. I looked. there were no pots."
     ] },
-    { "id": "w_forest_sword", "category": "weapon", "rarity": "uncommon", "name": "forest sword", "a": "a", "recipe": {"fork": 1, "peridot": 1, "apple_core": 1}, "say": [
+    { "id": "w_forest_sword", "category": "weapon", "rarity": "uncommon", "name": "forest sword", "a": "a", "recipe": {"fork": 1, "peridot": 1, "apple_core": 1, "stick": 1, "twine": 1}, "say": [
       "a little sword, just my size. a good first one.",
       "small sword, small me. it fits."
     ], "spar": [
@@ -801,7 +810,7 @@
       "thank you, big laughing fairy lady, wherever you are.",
       "too long for the pouch. it goes in anyway."
     ] },
-    { "id": "w_long_katana", "category": "weapon", "great": true, "rarity": "epic", "name": "very long sword", "a": "a", "recipe": {"fork": 2, "quartz": 1, "silver": 1, "bone": 1}, "say": [
+    { "id": "w_long_katana", "category": "weapon", "great": true, "rarity": "epic", "name": "very long sword", "a": "a", "recipe": {"fork": 2, "quartz": 1, "silver": 1, "bone": 1, "twine": 1}, "say": [
       "it just keeps going. where does it end? over there somewhere.",
       "the longest sword there is. you cannot draw it, you walk away from it."
     ], "spar": [
@@ -850,7 +859,7 @@
       "I saw that going well. and it did.",
       "back to sleep, red sword. good work."
     ] },
-    { "id": "w_bone_blade", "category": "weapon", "great": true, "rarity": "epic", "name": "bone blade", "a": "a", "recipe": {"bone": 3, "skull": 1, "fish_bone": 1}, "say": [
+    { "id": "w_bone_blade", "category": "weapon", "great": true, "rarity": "epic", "name": "bone blade", "a": "a", "recipe": {"bone": 3, "skull": 1, "fish_bone": 1, "twine": 1}, "say": [
       "made of something very big that somebody hunted. I only had small bones. it worked anyway.",
       "a bone blade. you carve it, you do not buy it."
     ], "spar": [
@@ -861,7 +870,7 @@
       "nothing to carve. I checked three times anyway.",
       "hunt done. back to camp. the camp is the pouch."
     ] },
-    { "id": "w_hunter_hammer", "category": "weapon", "great": true, "rarity": "epic", "name": "hunter's hammer", "a": "a", "recipe": {"gear": 2, "bone": 1, "gold_coin": 1, "iron_ore": 1}, "say": [
+    { "id": "w_hunter_hammer", "category": "weapon", "great": true, "rarity": "epic", "name": "hunter's hammer", "a": "a", "recipe": {"gear": 2, "bone": 1, "gold_coin": 1, "iron_ore": 1, "stick": 1}, "say": [
       "a hammer for hitting monsters on the head until they see stars.",
       "so heavy. so good. bonk."
     ], "spar": [
@@ -894,7 +903,7 @@
       "I am never racing that big bird again.",
       "listen to my story later. arms first."
     ] },
-    { "id": "w_key_flame", "category": "weapon", "rarity": "rare", "name": "flame key sword", "a": "a", "recipe": {"garnet": 2, "coal": 1, "citrine": 1}, "say": [
+    { "id": "w_key_flame", "category": "weapon", "rarity": "rare", "name": "flame key sword", "a": "a", "recipe": {"garnet": 2, "coal": 1, "citrine": 1, "flint": 1}, "say": [
       "a key sword with a wheel of flames. got it memorized?",
       "it is warm. it is a bit sad, too. I do not know why."
     ], "spar": [
@@ -1026,7 +1035,7 @@
       "both still joined. good.",
       "click. clack. away."
     ] },
-    { "id": "w_core_fire", "category": "weapon", "rarity": "epic", "name": "fire core blade", "a": "a", "recipe": {"garnet": 3, "sulfur": 1, "turquoise": 1}, "say": [
+    { "id": "w_core_fire", "category": "weapon", "rarity": "epic", "name": "fire core blade", "a": "a", "recipe": {"garnet": 3, "sulfur": 1, "turquoise": 1, "flint": 1}, "say": [
       "a red blade that opens along a golden seam. it is hot! it likes cooking, I can tell.",
       "a blade of fire with a crystal heart. it would burn the whole lawn if I asked. I will not ask."
     ], "spar": [

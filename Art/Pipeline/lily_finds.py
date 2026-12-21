@@ -703,7 +703,7 @@ def write_finds(out_dir):
         Image.fromarray(dud(i), "RGBA").save(os.path.join(out_dir, f"find_{d[0]}_00.png"))
     for id_, _, fn in PLUSH:
         Image.fromarray(draw25(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
-    for id_, _, fn in TREASURE + DICE + JUNK2 + QUEST + BANJO:
+    for id_, _, fn in TREASURE + DICE + JUNK2 + RESOURCES + QUEST + BANJO:
         Image.fromarray(draw_find(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
     # the loot boxes: find_<chest|coffer>_<rarity>_00.png closed, find_<...>_<rarity>_open_00.png open
     for kind, fn in (("chest", chest), ("coffer", coffer)):
@@ -1780,6 +1780,192 @@ def draw21(fn):
     return a.render()
 
 
+# ---- resources: the plain stuff she picks up for making things (21 x 21, original pixel art) ------------------------------------
+M.update({
+    "wood": ("e6c48e", "b88a52", "7e5430", "3a2210"),
+    "flint": ("dfe8ee", "8d9aa6", "55606c", "1c2229"),
+    "scrap": ("eef1f3", "a3adb4", "69737a", "262b30"),
+    "twine": ("f6e8bc", "d9bc7c", "a07f44", "5a4420"),
+    "grey_feather": ("f7f7f9", "cfd2da", "9499a8", "4a4f5e"),
+    "clay": ("f0b898", "cf7c58", "94492f", "47200f"),
+    "wire": ("ffdcb4", "e8964f", "ac5a2c", "5c260c"),
+})
+
+
+def lit(a, m, mat, cx, cy, r, soft=True):
+    """Paints a mask like a lump lit from the upper left: highlight on that side, shade on the other, base between."""
+    for y, x in zip(*np.nonzero(m)):
+        d = ((x - cx) + (y - cy)) / (1.41 * r)
+        a.mat[y, x] = mat
+        a.tone[y, x] = 0 if d < -0.5 else (2 if d > 0.3 else 1)
+
+
+def poly_tone(a, pts, mat, tone):
+    a.fill(a.mask("poly", pts), mat, tone)
+
+
+def stick(a):
+    m = a.mask("line", [(3, 18), (16, 5)], 3) | a.mask("line", [(9, 12), (14, 17)], 2)
+    for y, x in zip(*np.nonzero(a.mask("line", [(3, 18), (16, 5)], 3))):
+        off = (x + y) - 21
+        a.mat[y, x] = "wood"
+        a.tone[y, x] = 0 if off < -1 else (1 if off < 1 else 2)
+    for y, x in zip(*np.nonzero(a.mask("line", [(9, 12), (14, 17)], 2))):
+        if not a.mat[y, x]:
+            a.mat[y, x] = "wood"
+            a.tone[y, x] = 1 if (x - y) < -3 else 2
+    for x, y in ((6, 13), (10, 9), (13, 6), (8, 15), (11, 12)):                   # cracks along the bark
+        if a.mat[y, x]:
+            a.tone[y, x] = 2
+    for x, y in ((5, 14), (9, 10), (12, 7), (4, 17)):
+        if a.mat[y, x]:
+            a.tone[y, x] = 0
+    a.put(17, 4, "wood", 0), a.put(16, 4, "wood", 0), a.put(17, 5, "wood", 1)      # the cut end, pale wood with a ring
+    a.put(16, 5, "wood", 2), a.put(15, 5, "wood", 0)
+    a.put(15, 18, "wood", 1), a.put(14, 18, "wood", 2)                             # the twig's snapped end
+    a.put(3, 19, "wood", 2), a.put(2, 18, "wood", 2)
+
+
+def flint(a):
+    P(a, [(2, 13), (5, 6), (11, 2), (17, 5), (19, 12), (15, 18), (8, 19), (4, 17)], "flint", 1)
+    poly_tone(a, [(5, 6), (11, 2), (13, 7), (8, 10), (4, 11)], "flint", 0)         # the big chipped face, lit
+    poly_tone(a, [(11, 2), (17, 5), (15, 9), (13, 7)], "flint", 1)
+    poly_tone(a, [(8, 10), (13, 7), (15, 9), (19, 12), (15, 18), (9, 14)], "flint", 1)
+    poly_tone(a, [(9, 14), (15, 18), (8, 19), (4, 17), (5, 13)], "flint", 2)       # the underside
+    poly_tone(a, [(15, 9), (19, 12), (15, 18), (14, 13)], "flint", 2)
+    for x, y in ((8, 10), (9, 9), (10, 8), (11, 7), (12, 6)):                      # the sharp edge between two chips
+        a.put(x, y, "flint", 0)
+    for x, y in ((8, 11), (9, 10), (10, 9), (11, 8), (12, 7), (13, 8)):
+        a.put(x, y, "flint", 2)
+    for x, y in ((9, 14), (10, 15), (11, 16)):
+        a.put(x, y, "flint", 3)
+    a.put(7, 5, "flint", 0), a.put(6, 6, "flint", 0), a.put(16, 6, "flint", 0)
+    a.put(12, 12, "flint", 0), a.put(7, 15, "flint", 1)
+
+
+def scrap(a):
+    P(a, [(2, 6), (13, 2), (18, 7), (16, 10), (19, 13), (15, 18), (4, 17)], "scrap", 1)
+    poly_tone(a, [(2, 6), (13, 2), (18, 7), (12, 8), (3, 10)], "scrap", 0)          # the flat plate, lit
+    poly_tone(a, [(3, 10), (12, 8), (18, 7), (16, 10), (19, 13), (15, 18), (4, 17), (3, 13)], "scrap", 1)
+    poly_tone(a, [(3, 13), (4, 17), (15, 18), (19, 13), (12, 13), (7, 12)], "scrap", 2)   # the corner folded over
+    for x, y in ((3, 10), (4, 10), (5, 10), (6, 10), (7, 10), (8, 9), (9, 9), (10, 9), (11, 8), (12, 8), (13, 8)):
+        a.put(x, y, "scrap", 3)                                                      # the fold
+    for x, y in ((14, 3), (13, 3), (9, 3), (8, 4), (4, 6)):
+        a.put(x, y, "scrap", 0)
+    a.put(5, 6, "scrap", 3), a.put(6, 6, "scrap", 3), a.put(6, 7, "scrap", 2)        # a punched hole, with its lit lip
+    a.put(5, 7, "scrap", 3), a.put(7, 7, "scrap", 0)
+    for x, y in ((10, 5), (11, 4), (12, 6)):                                         # scratches
+        a.put(x, y, "scrap", 2)
+    for x, y in ((17, 8), (18, 8), (17, 9), (6, 16), (7, 16), (8, 15), (8, 16), (16, 15), (15, 16), (16, 16), (14, 17)):   # rust
+        a.put(x, y, "rust", 1)
+    for x, y in ((7, 17), (15, 17), (9, 16), (17, 10)):
+        a.put(x, y, "rust", 2)
+    for x, y in ((12, 14), (13, 15)):
+        a.put(x, y, "scrap", 0)                                                      # a lit edge of the fold
+
+
+def twine(a):
+    m = a.mask("ellipse", [2, 3, 16, 17])
+    lit(a, m, "twine", 9, 10, 7)
+    for y, x in zip(*np.nonzero(m)):                                                # the turns of the string, a slanted weave
+        k = (x * 2 + y) % 6
+        if k in (0, 1) and a.tone[y, x] != 0:
+            a.tone[y, x] = 2
+        elif k == 3 and a.tone[y, x] == 1:
+            a.tone[y, x] = 0
+    for x, y in ((6, 6), (7, 5), (5, 8)):
+        a.put(x, y, "twine", 0)
+    for x, y in ((14, 14), (13, 15), (15, 11)):
+        a.put(x, y, "twine", 2)
+    for x, y in ((14, 15), (15, 16), (16, 16), (17, 17), (17, 18), (16, 19), (15, 19)):   # the loose end, curling
+        a.put(x, y, "twine", 1)
+    a.put(15, 19, "twine", 2), a.put(14, 16, "twine", 2)
+
+
+def grey_feather(a):
+    spine = [(3, 19), (6, 14), (10, 9), (14, 5), (18, 1)]
+    vane = [(3, 19), (4, 12), (7, 7), (11, 3), (16, 1), (19, 0), (18, 4), (16, 9), (12, 14), (7, 18)]
+    m = a.mask("poly", vane)
+    for y, x in zip(*np.nonzero(m)):
+        a.mat[y, x] = "grey_feather"
+        side = (x - 3) * 18 - (y - 19) * 15                                          # < 0 left of the spine
+        if side < 0:
+            a.tone[y, x] = 0 if x % 3 else 1                                         # barbs slant up from the spine on this side
+        else:
+            a.tone[y, x] = 1 if y % 3 else 2                                         # and across on the other
+    for y, x in zip(*np.nonzero(m)):                                                 # the outer rim is darker
+        if any(not (0 <= x + dx < 21 and 0 <= y + dy < 21) or not m[y + dy, x + dx] for dx, dy in ((1, 0), (0, 1))) and a.tone[y, x] < 2:
+            a.tone[y, x] += 1
+    for (x0, y0), (x1, y1) in zip(spine, spine[1:]):
+        for t in range(0, 6):
+            f = t / 5
+            a.put(round(x0 + (x1 - x0) * f), round(y0 + (y1 - y0) * f), "grey_feather", 3)   # the shaft
+    for x, y in ((9, 12), (13, 8)):                                                  # a split in the vane
+        if a.mat[y, x]:
+            a.mat[y, x] = ""
+    a.put(2, 20, "grey_feather", 3), a.put(3, 20, "grey_feather", 2)
+
+
+def clay(a):
+    m = a.mask("ellipse", [2, 7, 13, 18]) | a.mask("ellipse", [8, 4, 18, 14]) | a.mask("ellipse", [9, 11, 19, 18])
+    lit(a, m, "clay", 10, 11, 8)
+    for x, y in ((7, 12), (8, 13), (9, 13), (10, 13)):                              # a thumb dent
+        a.put(x, y, "clay", 2)
+    a.put(7, 11, "clay", 2)
+    for x, y in ((6, 11), (7, 10)):
+        a.put(x, y, "clay", 0)
+    for x, y in ((14, 8), (15, 9), (13, 6)):
+        a.put(x, y, "clay", 0)
+    for x, y in ((15, 15), (13, 17), (12, 16), (17, 14)):
+        a.put(x, y, "clay", 2)
+    a.put(11, 7, "white", 0)                                                         # wet shine
+    a.put(5, 14, "clay", 0)
+
+
+def wire(a):
+    cx, cy = 9.5, 10
+    for k, (rx, ry) in enumerate(((8.6, 7.4), (6.2, 5.2), (3.8, 3.0))):             # three turns, one inside the other
+        for t in range(0, 360, 4):
+            r = math.radians(t)
+            x, y = round(cx + rx * math.cos(r)), round(cy + ry * math.sin(r))
+            light = -(math.cos(r) + math.sin(r))                                      # > 0 on the upper left
+            a.put(x, y, "wire", 0 if light > 0.7 else (2 if light < -0.7 else 1))
+    a.fill(a.mask("ellipse", [8, 8, 12, 12]), "ink", 1)                              # the hole in the middle
+    for x, y in ((17, 16), (18, 17), (18, 18), (19, 18), (19, 19)):                  # the end, left sticking out
+        a.put(x, y, "wire", 1)
+    a.put(19, 19, "wire", 0)
+    for x, y in ((4, 6), (5, 5), (7, 3)):
+        a.put(x, y, "wire", 0)
+
+
+def nail(a):
+    for y in range(6, 12):                                                           # the shaft, straight then kinked
+        a.put(8, y, "scrap", 1), a.put(9, y, "scrap", 2)
+    for i, y in enumerate(range(12, 19)):
+        a.put(9 + i // 2, y, "scrap", 1), a.put(10 + i // 2, y, "scrap", 2)
+    a.put(12, 19, "scrap", 2)
+    for x in range(4, 14):                                                           # the flat head
+        a.put(x, 3, "scrap", 0), a.put(x, 4, "scrap", 1), a.put(x, 5, "scrap", 2)
+    a.put(4, 4, "scrap", 0), a.put(13, 4, "scrap", 2), a.put(5, 3, "scrap", 0)
+    for x, y in ((8, 7), (8, 8), (9, 10), (9, 12), (10, 13), (11, 15), (10, 14)):    # rust, thickest at the bend
+        a.put(x, y, "rust", 1)
+    for x, y in ((9, 11), (10, 15), (12, 17)):
+        a.put(x, y, "rust", 2)
+    a.put(11, 4, "rust", 1), a.put(6, 5, "rust", 2)
+
+
+RESOURCES = [
+    ("stick", "Stick", stick),
+    ("flint", "Flint", flint),
+    ("scrap", "Scrap metal", scrap),
+    ("twine", "Twine", twine),
+    ("grey_feather", "Grey feather", grey_feather),
+    ("clay", "Clay", clay),
+    ("wire", "Copper wire", wire),
+    ("nail", "Bent nail", nail),
+]
+
+
 def sheet2(path):
     """The second review sheet: each thing large and at her size."""
     K, gap, label = 8, 28, 22
@@ -1805,6 +1991,7 @@ def sheet2(path):
     row("PLUSHIES   (large, and at her size)", [(n, draw25(f)) for _, n, f in PLUSH], 4)
     row("TREASURE", [(n, draw21(f)) for _, n, f in TREASURE], 6)
     row("MORE JUNK", [(n, draw21(f)) for _, n, f in JUNK2], 6)
+    row("RESOURCES", [(n, draw21(f)) for _, n, f in RESOURCES], 8)
     row("KEEPSAKES: stones, medallions, dungeon things", [(n, draw21(f)) for _, n, f in QUEST], 5)
     row("KEEPSAKES: platformer collectibles", [(n, draw_find(f)) for _, n, f in BANJO], 5)
     row("LOOT BOXES: closed and open", [(f"{n}{s}", draw25(f, open_=o)) for n, f in BOXES.items() for s, o in (("", False), (", open", True))], 4)
