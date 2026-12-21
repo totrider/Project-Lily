@@ -16,6 +16,9 @@ public partial class Brain
     public string LastPropLine { get; private set; } = "";
     /// <summary>Chance that, on the ground, she throws the thing after looking at it (and fetches it again).</summary>
     public double ThrowChance { get; set; } = 0.35;
+    /// <summary>The last number she rolled with one of her dice (0 = none yet), and which die it was.</summary>
+    public int LastRoll { get; private set; }
+    public Finds.Find? LastDie { get; private set; }
 
     void InitProps() => _body.PropOnWander = () => BeginProp(null, _body.ShowProp);
 
@@ -30,12 +33,15 @@ public partial class Brain
         if (find == null)
         {
             var kept = Finds.All.Where(f => !f.Made && Collection.Count(f.Id) > 0).ToList();        // not the weapons: far too big for a hand
+            var dice = kept.Where(f => f.Sides > 0).ToList();
+            if (dice.Count > 0 && _body.State == BodyController.BodyState.Ground && _rng.Randf() < Finds.DiceChance) kept = dice;   // now and then she wants a number
             if (kept.Count > 1) kept.RemoveAll(f => f.Id == LastProp?.Id);              // not the same one twice running
             if (kept.Count == 0) return false;                                         // nothing in her pouch yet
             find = kept[_rng.RandiRange(0, kept.Count - 1)];
         }
         if (BodySprite.FindPicture(find.Id) is not { } picture) return false;
-        var line = Finds.AdmireLine(find, Math.Max(1, Collection.Count(find.Id)), _rng.Randf);
+        var die = find.Sides > 0 && _body.State == BodyController.BodyState.Ground;                  // a die is thrown, not admired
+        var line = die ? Finds.DiceThrowLine(find, _rng.Randf) : Finds.AdmireLine(find, Math.Max(1, Collection.Count(find.Id)), _rng.Randf);
         var seconds = 2.2 + line.Length * 0.06;
         var count = Math.Max(1, Collection.Count(find.Id));
         return start(new BodyController.PropPlan(picture, seconds,
@@ -46,15 +52,34 @@ public partial class Brain
                 if (line.Length > 0) _bubble.Say(line, seconds);
                 Changed?.Invoke();
             },
-            Throw: toss ?? _rng.Randf() < ThrowChance,
-            Thrown: () => SayProp(Finds.TossLine(find, count, _rng.Randf)),
-            Fetched: () => SayProp(Finds.FetchedLine(find, count, _rng.Randf))));
+            Throw: die || (toss ?? _rng.Randf() < ThrowChance),
+            Thrown: () => { if (!die) SayProp(Finds.TossLine(find, count, _rng.Randf)); },
+            Fetched: () => SayProp(die ? Finds.DiceFetchedLine(find, _rng.Randf) : Finds.FetchedLine(find, count, _rng.Randf)),
+            Landed: !die ? null : () =>
+            {
+                LastDie = find;
+                LastRoll = _rng.RandiRange(1, find.Sides);                         // the number comes up when it lands
+                SayProp(Finds.DiceRollLine(find, LastRoll, _rng.Randf));
+                Changed?.Invoke();
+            }));
     }
 
     void SayProp(string line)
     {
         LastPropLine = line;
         if (line.Length > 0 && !_body.Asleep) _bubble.Say(line, 1.6 + line.Length * 0.05);
+    }
+
+    /// <summary>Debug: she throws one of her dice now (a random one of any kind, owned or not) and reads out the number.</summary>
+    public string DebugDice()
+    {
+        var all = Finds.All.Where(f => f.Sides > 0).ToList();
+        if (all.Count == 0) return "there are no dice in finds.json";
+        var die = all[_rng.RandiRange(0, all.Count - 1)];
+        if (_body.State != BodyController.BodyState.Ground) return "she must be on the ground to throw a die";
+        var said = "she has nothing to show";
+        BeginProp(die, plan => { said = _body.DebugShowProp(plan); return true; }, true);
+        return $"{die.Name}: {said}";
     }
 
     /// <summary>Debug: she takes a thing out of her pouch now. <paramref name="what"/>: a find's id, or "" for one she has kept;

@@ -18,10 +18,10 @@ public partial class BodyController
     /// One look at a thing from her pouch: its picture, how long she holds it up (seconds); <see cref="Shown"/> is called when it is
     /// out and held up, <see cref="Ended"/> when it is back in the pouch and she faces the front (true) or she was cut short (false).
     /// With <see cref="Throw"/> (on the ground only) she throws it after the look: <see cref="Thrown"/> when it leaves her hand,
-    /// <see cref="Fetched"/> when she has walked over and it is in her pouch again.
+    /// <see cref="Fetched"/> when she has walked over and it is in her pouch again; <see cref="Landed"/> when it comes to rest.
     /// </summary>
     public sealed record PropPlan(Texture2D Picture, double HoldSeconds, Action? Shown = null, Action<bool>? Ended = null,
-        bool Throw = false, Action? Thrown = null, Action? Fetched = null);
+        bool Throw = false, Action? Thrown = null, Action? Fetched = null, Action? Landed = null);
 
     bool _propping;
     PropPlan? _prop;
@@ -142,9 +142,9 @@ public partial class BodyController
         // the window for the flight: this screen's width around her, from well above her head down to the ground
         var hand = (Vector2)_win.Position + _sprite.RigPointInWindow(let.Near);
         var ground = usable.End.Y;
-        var x0 = Math.Max(usable.Position.X, (int)(hand.X - (right ? 120 : 700)));
-        var x1 = Math.Min(usable.End.X, (int)(hand.X + (right ? 700 : 120)));
-        var top = Math.Max(usable.Position.Y, (int)(hand.Y - 340));
+        var x0 = Math.Max(usable.Position.X, (int)(hand.X - (right ? 120 : 700) * K));
+        var x1 = Math.Min(usable.End.X, (int)(hand.X + (right ? 700 : 120) * K));
+        var top = Math.Max(usable.Position.Y, (int)(hand.Y - 340 * K));
         if (x1 - x0 < 200 || ground - top < 120) return false;           // no room to throw here
         var flight = PropFlightWindow();
         flight.Begin(new Rect2I(x0, top, x1 - x0, ground - top + 4));
@@ -159,11 +159,12 @@ public partial class BodyController
         {
             if (!_propping || _prop != plan) return;
             var from = (Vector2)_win.Position + _sprite.RigPointInWindow(let.Near) + new Vector2(0, -size.Y / 2f + 2 * BodySprite.ArtScale);
-            var velocity = new Vector2(side * (float)GD.RandRange(ThrowSideSpeed.Min, ThrowSideSpeed.Max), -(float)GD.RandRange(ThrowUpSpeed.Min, ThrowUpSpeed.Max));
+            var velocity = new Vector2(side * (float)GD.RandRange(ThrowSideSpeed.Min, ThrowSideSpeed.Max) * K, -(float)GD.RandRange(ThrowUpSpeed.Min, ThrowUpSpeed.Max) * K);
             flight.Throw(plan.Picture, from, velocity, ground, at =>
             {
                 if (!_propping || _prop != plan) return;
                 _propRested = true;
+                plan.Landed?.Invoke();                                   // (a die has come to rest: read the number)
                 if (_propArmsDone) FetchProp(plan);
             });
             plan.Thrown?.Invoke();
@@ -202,7 +203,7 @@ public partial class BodyController
                 if (!_propping || _prop != plan) return;
                 _wander.Stop();                                          // (the walk set her roaming timer going again)
                 // into the pouch on her right hip (the viewer's left when she faces the front), as a find does after a dig
-                var hip = (Vector2)_win.Position + new Vector2(BodySprite.WindowSize.X / 2f - 22f, BodySprite.FeetY - 76f);
+                var hip = (Vector2)_win.Position + new Vector2(BodySprite.WindowSize.X / 2f - 22f * K, BodySprite.FeetY - 76f * K);
                 flight.PickUp(hip, 0.3 / Math.Max(0.1f, PropSpeed), () =>
                 {
                     if (!_propping || _prop != plan) return;

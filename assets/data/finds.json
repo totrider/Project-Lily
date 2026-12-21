@@ -1,6 +1,8 @@
 {
   "_about": "What she digs up with her pickaxe. Every dig first draws a rarity (rarities: 'chance' = its share; a digging game in front multiplies the shares above the first by its 'luck'), then a category that has something of that rarity (categories: by 'weight'), then one of its finds (all alike, unless a find has a 'weight'). A category or rarity with nothing in it is skipped (the nearest rarity below, then above). Pictures: assets/sprites/lily/find_<id>_00.png (drawn by the art script). A find with 'trivia' says 'found' (the first of its kind) or 'again' ({count} = how many she has now) and then one of its facts, taken in turn; a find with 'say' says one of those lines. {a} {name} = the thing with its article. From a rarity's 'exclaim' one line is put in front. The rarity also sets her reaction: 'excitement' 0-4 (a pause before the last swing from 2, a bounce, hops on the spot from 3; the face moments dig_<rarity> and dig_junk in faces.json), 'hold' = extra seconds she holds it up, 'swings' = extra swings, 'colour' = the colour of its effects. A category with 'junk' never excites her, whatever the rarity. She judges every find herself: 'appeal' (on the find, else its category's) is the chance that she keeps it; 1 = always, and so is anything of the highest excitement. Below 1 the chance drops by settings.duplicate_tire for each one of it she already has (not for gems) and rises by settings.lean for her mischief choice. When the outcome is open she first looks it over (a 'ponder' line, settings.ponder_seconds), then says the verdict: one of the find's own 'kept' / 'tossed' lines, else the general ones; 'enough' when she throws away something she has two or more of ({count}). What she keeps is counted (her user data folder, collection.json). boxes: with 'chance' a dig turns up a loot box instead of a find (a digging game's luck multiplies it); its rarity is drawn like a find's and shows on its trim (pictures find_<kind>_<rarity>_00.png and ..._open_00.png). She holds it up ('found', {name}), opens it ('opening') and takes out 'count' things (one more for every second rarity step), all from the kind's 'categories': the first of the box's own rarity, the others drawn with luck 1 + the box's rarity step. Everything from a box is kept. games: while a window whose title or program has one of the words is in front (Clause 4 only), she digs 'boost' times as often, rarer things are 'luck' times likelier and the finds in 'favours' are 'favour_weight' times as likely; any other known game program gives game_boost.",
 
+  "dice": {"chance": 0.35, "throw": ["shake, shake, shake... go!", "let the {name} decide.", "roll for it.", "okay {name}. do not let me down.", "no peeking. I am rolling."], "roll": ["a {n}.", "{n}. that is a number.", "it says {n}.", "{n}! I will take it.", "a {n}. out of {sides}. fine.", "{n}. very average. very good."], "low": ["a ONE. of course.", "one. the dice and I are no longer speaking.", "a one! the lowest! I rolled it right at the bottom."], "high": ["{n}!! THE BEST ONE!", "a {n}! the top! write it down!", "{n}! natural {n}! I am invincible."], "fetched": ["back in the pouch. the number stays here with me.", "I will roll again later. the dice owe me.", "good die."]},
+
   "settings": { "swings": [3, 6], "game_boost": 3, "favour_weight": 6, "duplicate_tire": 0.12, "ponder_seconds": 1.3, "lean": { "cheeky": 0.05, "gremlin": 0.2 } },
 
   "rarities": [
@@ -54,16 +56,37 @@
     "say": {
       "one": ["en garde, pointer.", "a bit of practice with the {name}.", "swish. swish. I am very dangerous.", "watch this. no, really watch."],
       "two": ["both hands for this one.", "the {name} wants to be swung. who am I to say no.", "stand back. further. I do not know how far it goes.", "one good chop. for practice."],
+      "gun": ["a bit of target practice with the {name}.", "this one shoots. it is foam. do not tell the pointer.", "steady hands. steady hands. ...oh, they are steady."],
       "great": ["hnnngh. it is. not. heavy.", "the {name}. it is bigger than me and we both know it.", "give me a moment. and room. a lot of room.", "one swing. I only have one swing in me."]
+    },
+    "fight": {
+      "one": ["hold still, pointer.", "en garde. you. the little arrow.", "I will be quick. you will be quicker. ...no, you will not.", "stay right there."],
+      "two": ["both hands. one pointer. fair odds.", "do not move. I am going to be dramatic about this.", "the {name} and I have a word for you."],
+      "gun": ["I have the sights on you, pointer.", "foam. soft. a warning shot. and then another warning shot.", "stand still. I am lining it up."],
+      "great": ["this is going to be so much bigger than you.", "stand still. it takes a while to get here.", "hnnngh. okay. okay. HOLD STILL."]
+    },
+    "hit": {
+      "one": ["tag.", "got you. ha.", "that is what you get.", "thwack. tiny thwack."],
+      "two": ["clean cut.", "and that is how it is done.", "off you go."],
+      "gun": ["pop. got you.", "bullseye. a foam bullseye.", "and that one was a good one."],
+      "great": ["BONK. oh, that went far.", "...did you see that? it flew.", "it was meant to be a warning. it was a big warning."]
+    },
+    "miss": {
+      "one": ["it ducked.", "...the air again.", "you are quick. I will allow that."],
+      "two": ["I meant to miss. dramatically.", "it moved! again!", "that was a warm-up. obviously."],
+      "gun": ["it flew right past. so many darts, so little pointer.", "I was aiming. a little to the left. ...the other left.", "the darts are on the carpet now."],
+      "great": ["it is hard to aim something this big.", "I hit the ground. the ground is fine.", "you got lucky. so lucky."]
     },
     "after": {
       "one": ["still got it.", "nothing was harmed. this time.", ""],
       "two": ["good chop. the air never saw it coming.", "that is enough for today.", ""],
+      "gun": ["pew. all done.", "that is enough shooting for today.", ""],
       "great": ["...I meant to hit the ground.", "phew. back you go.", "my arms. my poor arms.", "that left a dent. probably."]
     }
   },
   "categories": [
     { "id": "gem", "name": "crystals and gems", "weight": 60, "appeal": 1 },
+    { "id": "ore", "name": "ores and minerals", "weight": 28, "appeal": 0.85 },
     { "id": "treasure", "name": "treasure", "weight": 15, "appeal": 1, "xp": 1.2 },
     { "id": "fossil", "name": "fossils and bones", "weight": 12, "appeal": 0.85, "xp": 1.1 },
     { "id": "keepsake", "name": "keepsakes", "weight": 8, "appeal": 0.8, "xp": 1.1 },
@@ -86,7 +109,7 @@
     "chance": 0.05,
     "count": [2, 3],
     "kinds": [
-      { "id": "chest", "name": "banded chest", "a": "a", "weight": 2, "categories": ["treasure", "fossil", "keepsake", "plush"] },
+      { "id": "chest", "name": "banded chest", "a": "a", "weight": 2, "categories": ["treasure", "ore", "fossil", "keepsake", "plush"] },
       { "id": "coffer", "name": "crystal coffer", "a": "a", "weight": 1, "categories": ["gem"] }
     ],
     "found": ["{a} {name}! a whole box of things!", "a box! {a} {name}! what is in it? what is IN it?", "{a} {name}. somebody hid this. from me. it did not work."],
@@ -95,8 +118,18 @@
   },
 
   "games": [
-    { "match": ["minecraft"], "boost": 6, "luck": 1.5, "favours": ["ore_block", "diamond", "emerald", "plush_creeper", "plush_night_dragon"] },
-    { "match": ["terraria", "deep rock galactic", "dwarf fortress", "core keeper", "steamworld dig", "spelunky", "stardew valley"], "boost": 5, "luck": 1.5, "favours": [] }
+    { "match": ["minecraft"], "boost": 6, "luck": 1.5, "favours": ["ore_block", "diamond", "emerald", "coal", "iron_ore", "copper", "lapis", "gold_nugget", "plush_creeper", "plush_night_dragon"] },
+    { "match": ["terraria", "deep rock galactic", "dwarf fortress", "core keeper", "steamworld dig", "spelunky", "stardew valley"], "boost": 5, "luck": 1.5, "favours": ["coal", "iron_ore", "copper", "silver", "gold_nugget", "meteorite"] },
+    { "match": ["factorio"], "boost": 4, "luck": 1.3, "favours": ["coal", "iron_ore", "copper", "uraninite", "rock_salt"] },
+    { "match": ["satisfactory"], "boost": 4, "luck": 1.3, "favours": ["coal", "iron_ore", "copper", "sulfur", "quartz", "uraninite"] },
+    { "match": ["valheim", "starbound", "don't starve", "subnautica", "no man's sky"], "boost": 4, "luck": 1.3, "favours": ["copper", "iron_ore", "coal", "silver", "obsidian", "malachite", "lapis", "amber"] },
+    { "match": ["zelda", "hyrule warriors"], "boost": 4, "luck": 1.3, "favours": ["heart_container", "heart_piece", "stone_forest", "stone_fire", "stone_water", "medal_forest", "medal_fire", "medal_water", "medal_spirit", "medal_shadow", "medal_light", "small_key", "boss_key", "compass", "dungeon_map", "coin_gem", "spider_token"] },
+    { "match": ["banjo"], "boost": 4, "luck": 1.3, "favours": ["gold_note", "puzzle_piece", "comb_empty", "comb_full", "skull_token", "feather_gold", "feather_red", "blue_egg", "gold_statue"] },
+    { "match": ["portal 2", "portal with rtx", "portal reloaded"], "boost": 4, "luck": 1.3, "favours": ["plush_cube", "plush_turret", "tin_can", "gear"] },
+    { "match": ["crash bandicoot"], "boost": 4, "luck": 1.3, "favours": ["plush_bandicoot", "crate", "coin_gem"] },
+    { "match": ["monster hunter"], "boost": 4, "luck": 1.3, "favours": ["plush_cat", "bone", "skull", "fish_bone", "meteorite", "gear", "gold_coin"] },
+    { "match": ["skyrim", "spyro", "dragon age"], "boost": 4, "luck": 1.3, "favours": ["plush_night_dragon", "dragon_toy", "gold_coin", "coin_pile", "crown", "goblet", "gold_ring"] },
+    { "match": ["kingdom hearts"], "boost": 4, "luck": 1.3, "favours": ["quartz", "amethyst", "gold_coin", "tin_can", "citrine", "gear", "topaz"] }
   ],
 
   "finds": [
@@ -160,6 +193,150 @@
       "most diamonds are over a billion years old, and were made more than a hundred kilometres down.",
       "the hardest natural thing there is. and still, it burns if you make it hot enough.",
       "volcanoes carried the diamonds up. I only had to dig the last bit."
+    ] },
+    { "id": "rose_quartz", "category": "gem", "rarity": "common", "name": "piece of rose quartz", "a": "a", "trivia": [
+      "rose quartz almost never grows as a clear crystal. it is nearly always a cloudy lump, like this one.",
+      "the pink was a mystery for ages. now people think it is tiny fibres of another mineral, too small to see.",
+      "the oldest rose quartz beads are about nine thousand years old. people have loved it for a long time."
+    ] },
+    { "id": "smoky_quartz", "category": "gem", "rarity": "common", "name": "smoky quartz", "a": "a", "trivia": [
+      "it is plain quartz that went dark. a little natural radiation underground did that, very slowly.",
+      "in Scotland it is called cairngorm, after the mountains, and it is the national gem.",
+      "heat it enough and the smoke fades away. it remembers the radiation, but not the fire."
+    ] },
+    { "id": "fluorite", "category": "gem", "rarity": "uncommon", "name": "piece of fluorite", "a": "a", "trivia": [
+      "the word 'fluorescent' comes from fluorite. under an ultraviolet lamp it glows blue and violet.",
+      "it is soft. a steel knife scratches it. nobody should wear it on a finger.",
+      "it comes in almost every colour, and some pieces have stripes of two or three. I like the stripes.",
+      "the name comes from the Latin for 'to flow'. smiths added it to molten metal to make it run better."
+    ] },
+    { "id": "aquamarine", "category": "gem", "rarity": "uncommon", "name": "aquamarine", "a": "an", "trivia": [
+      "the name is Latin for 'sea water'. sailors carried it for luck on the waves.",
+      "it is a beryl, just like emerald. the colour is iron instead of chromium.",
+      "the crystals grow long and very clear. a famous cut one, the Dom Pedro, is a tower as tall as a toddler."
+    ] },
+    { "id": "tourmaline", "category": "gem", "rarity": "uncommon", "name": "tourmaline", "a": "a", "trivia": [
+      "no other gem comes in as many colours. some crystals are pink at one end and green at the other.",
+      "the name comes from an old Sinhalese word, toramalli, that meant 'mixed stones'.",
+      "warm it or rub it and it picks up a little electric charge, and grabs dust. Dutch traders used it to pull ash out of their pipes."
+    ] },
+    { "id": "moonstone", "category": "gem", "rarity": "rare", "name": "moonstone", "a": "a", "trivia": [
+      "it has a floating blue glow, called adularescence. light bounces between thin layers inside the stone.",
+      "it is a feldspar. that is the most common kind of mineral in the Earth's crust, and most of it is dull. this is not.",
+      "old stories said the glow grew and shrank with the moon. it does not. I watched it all night."
+    ] },
+    { "id": "lapis", "category": "gem", "rarity": "rare", "name": "piece of lapis lazuli", "a": "a", "trivia": [
+      "lapis is a rock, not one mineral. the blue is lazurite, the gold specks are pyrite and the white veins are calcite.",
+      "painters ground it up for ultramarine, a blue that once cost more than gold.",
+      "nearly all the best lapis comes from the same mountains in Afghanistan. people have mined it there for six thousand years."
+    ] },
+    { "id": "amber", "category": "gem", "rarity": "rare", "name": "piece of amber", "a": "a", "trivia": [
+      "amber is not a stone. it is tree resin that hardened over tens of millions of years.",
+      "sometimes a bug got stuck in the sticky resin and stayed there. that is how we know what old insects looked like.",
+      "rub it on cloth and it picks up bits of paper. the Greek word for amber, elektron, gave us 'electricity'.",
+      "it floats in salt water. the sea throws it up on Baltic beaches, so people there just pick it up. I am jealous."
+    ] },
+    { "id": "tanzanite", "category": "gem", "rarity": "epic", "name": "tanzanite", "a": "a", "trivia": [
+      "tanzanite comes from one small patch of hills in Tanzania, in the shadow of Kilimanjaro. nowhere else.",
+      "it was found in 1967. no kobold anywhere dug one up before that.",
+      "turn it and it shows blue, violet or a reddish brown, depending on how you look. it cannot make up its mind."
+    ] },
+    { "id": "alexandrite", "category": "gem", "rarity": "epic", "name": "alexandrite", "a": "an", "trivia": [
+      "it changes colour with the light: green in daylight, red under a lamp or a candle.",
+      "it was found in Russia in 1834, around the day the future tsar Alexander turned sixteen. so they named it after him.",
+      "red and green were the colours of the Russian army, so people took it as a sign.",
+      "a fine one can be worth more than a diamond of the same size. I will not tell the diamond."
+    ] },
+    { "id": "painite", "category": "gem", "rarity": "legendary", "name": "painite", "a": "a", "trivia": [
+      "painite was once the rarest mineral on Earth. for decades only a couple of crystals were known.",
+      "a British collector, Arthur Pain, found the first one in Myanmar in the 1950s. so it has his name.",
+      "then more was found in Myanmar, and now there are thousands. still rare. still mine.",
+      "for years the Guinness book called it the rarest gem in the world. I am holding the rarest gem in the world."
+    ] },
+    { "id": "coal", "category": "ore", "rarity": "common", "name": "lump of coal", "a": "a", "appeal": 0.6, "trivia": [
+      "coal is what is left of forests that sank into swamps more than three hundred million years ago.",
+      "the buried plants cook underground for ages. more heat and pressure, harder coal.",
+      "coal does not turn into diamonds, whatever people say. diamonds form far deeper than coal ever goes."
+    ], "kept": ["it burns. so it goes in the forge pile.", "a lump of old forest. fine. mine."], "tossed": ["I am not carrying a lump of old swamp."] },
+    { "id": "pyrite", "category": "ore", "rarity": "common", "name": "piece of pyrite", "a": "a", "appeal": 0.8, "trivia": [
+      "fool's gold! it fooled people for centuries. gold is heavier, and does not crumble when you hit it.",
+      "its name is Greek for 'of fire'. hit it with steel and it throws sparks, and people lit fires that way.",
+      "those cubes are real crystals, grown by themselves. nobody carved a thing."
+    ], "kept": ["fool's gold. a fool's treasure, but mine.", "it is very shiny. I do not care that it is not gold."], "tossed": ["not gold. not sorry."] },
+    { "id": "iron_ore", "category": "ore", "rarity": "common", "name": "piece of iron ore", "a": "a", "appeal": 0.6, "trivia": [
+      "most iron comes from stone like this. it is rust: the old seas rusted when tiny algae first made oxygen, billions of years ago.",
+      "hematite is grey, but scratch it on rough stone and the streak is red. that is how you know.",
+      "the name is Greek for 'blood', after that red streak.",
+      "my pickaxe started out as something like this. we are practically family."
+    ], "kept": ["it is what my pickaxe is made of. respect.", "good iron. it might come in handy."], "tossed": ["too much rust for me."] },
+    { "id": "rock_salt", "category": "ore", "rarity": "common", "name": "lump of rock salt", "a": "a", "appeal": 0.6, "trivia": [
+      "rock salt is what is left behind when an old sea dries up. this was a sea once.",
+      "it breaks into little cubes, always. the crystals are cubes, all the way down.",
+      "salt was once so precious that people may have been paid in it. some say that is where 'salary' comes from.",
+      "yes, I licked it. it is salt. it is food. do not look at me like that."
+    ], "kept": ["I will keep it. dinner might need it.", "an old sea in my pouch. nice."], "tossed": ["I have enough salt in my life."] },
+    { "id": "copper", "category": "ore", "rarity": "uncommon", "name": "piece of native copper", "a": "a", "appeal": 0.9, "trivia": [
+      "copper is one of very few metals found as a metal, not locked up in rock. that is why it was the first one people used.",
+      "mix copper with tin and you get bronze, and a whole age was named after it.",
+      "left in the damp it turns green. the Statue of Liberty is copper, and it was shiny brown once.",
+      "only silver carries electricity better. nearly every wire you see is copper."
+    ] },
+    { "id": "malachite", "category": "ore", "rarity": "uncommon", "name": "piece of malachite", "a": "a", "appeal": 0.9, "trivia": [
+      "it is a copper mineral, so it grows near copper. miners followed the green to find the metal.",
+      "the rings grow slowly, as dripping water leaves one thin layer after another, over thousands of years.",
+      "the Egyptians ground it up for green eye paint. I would try that, but the dust is a bit poisonous.",
+      "people used to carve it into bowls and boxes. a tabletop of it once stood in a palace in Russia."
+    ] },
+    { "id": "sulfur", "category": "ore", "rarity": "uncommon", "name": "lump of sulfur", "a": "a", "appeal": 0.85, "trivia": [
+      "volcanoes make it. it piles up round the vents in yellow crystals, and burns with a blue flame at night.",
+      "pure sulfur hardly smells at all. the rotten egg smell is a gas it makes with other things.",
+      "gunpowder is sulfur, charcoal and saltpetre. I will not be making any. my pointer has been warned.",
+      "it is so soft that the heat of your hand can make it crackle. listen. there. it is cracking."
+    ] },
+    { "id": "obsidian", "category": "ore", "rarity": "uncommon", "name": "piece of obsidian", "a": "a", "appeal": 0.9, "trivia": [
+      "obsidian is volcanic glass. the lava cooled so fast that crystals never had time to grow.",
+      "a freshly broken edge can be sharper than a steel scalpel. careful. I am being careful.",
+      "people made knives and arrowheads from it for thousands of years, and traded it over very long distances.",
+      "strictly it is not a mineral at all, because it has no crystals. it is just glass that was once a mountain."
+    ] },
+    { "id": "magnetite", "category": "ore", "rarity": "rare", "name": "piece of magnetite", "a": "a", "trivia": [
+      "magnetite is the most magnetic mineral there is. little iron bits stick to it, see?",
+      "a piece that lightning has struck can become a lodestone, a natural magnet. the first compasses were made of them.",
+      "some bacteria make tiny crystals of it inside themselves, to find north."
+    ] },
+    { "id": "cinnabar", "category": "ore", "rarity": "rare", "name": "piece of cinnabar", "a": "a", "trivia": [
+      "this is the ore of mercury, the silver metal that is a liquid. heat cinnabar and the mercury drips out.",
+      "ground up, it made the red of old lacquer boxes and the walls of Roman villas.",
+      "it is poisonous. I will look, and wash my paws afterwards. I am being very sensible about this."
+    ] },
+    { "id": "bismuth", "category": "ore", "rarity": "rare", "name": "bismuth crystal", "a": "a", "trivia": [
+      "the rainbow is not in the metal. a thin skin of rust on the outside splits the light into colours.",
+      "the steps are real. the crystal grows faster along its edges than in the middle, so it builds a staircase going down.",
+      "bismuth is heavy, but almost harmless. it is in the pink medicine for upset stomachs.",
+      "it melts on a kitchen stove, and people grow these at home. I have thought about this a lot."
+    ] },
+    { "id": "silver", "category": "ore", "rarity": "rare", "name": "lump of silver", "a": "a", "trivia": [
+      "no metal carries electricity or heat better than silver.",
+      "the black that creeps over old silver is sulfur from the air. eggs do it faster.",
+      "silver can grow in curls like wire, and old miners called that wire silver.",
+      "old stories say it hurts werewolves. I have not met one to check."
+    ] },
+    { "id": "meteorite", "category": "ore", "rarity": "epic", "name": "meteorite", "a": "a", "trivia": [
+      "it fell from space. most meteorites are about as old as the Earth itself, or a little older.",
+      "the dark skin is a crust that melted as it burned through the air on the way down.",
+      "cut one open of iron and nickel, and a criss-cross pattern shows. it takes millions of years to cool that slowly, so no furnace can fake it.",
+      "Tutankhamun was buried with a dagger made of meteorite iron. I could make one of these, if I had a forge."
+    ] },
+    { "id": "uraninite", "category": "ore", "rarity": "epic", "name": "piece of uraninite", "a": "a", "trivia": [
+      "this is the ore of uranium. it is black, very heavy and a little bit radioactive. I will not keep it near my bed.",
+      "Marie Curie found two new elements, polonium and radium, by sifting tons of the stuff like this. in a shed.",
+      "uranium very slowly turns into lead. scientists count the lead to work out how old a rock is."
+    ] },
+    { "id": "gold_nugget", "category": "ore", "rarity": "legendary", "name": "gold nugget", "a": "a", "trivia": [
+      "gold is soft enough to bite. I did. just a little. there is a mark. that is how you know.",
+      "all the gold on Earth came from space, made when dead stars crashed together long before the sun.",
+      "gold never rusts or tarnishes. a coin from the bottom of the sea shines like new.",
+      "all the gold ever dug up would fit in a cube about twenty-two metres wide. and I have a piece of it."
     ] },
     { "id": "bone", "category": "fossil", "rarity": "common", "name": "bone", "say": [
       "a bone! not a gem.",
@@ -381,6 +558,41 @@
       "solid gold, and it looks like me. nothing rolled after me when I took it.",
       "a little golden kobold with emerald eyes. the handsomest thing in the ground."
     ] },
+    { "id": "die_d4", "category": "keepsake", "rarity": "uncommon", "name": "d4", "sides": 4, "say": [
+      "a pyramid! a tiny one. it is the one you step on in the dark. I am told.",
+      "four sides, and whichever point is up, that is the number. clever little spike.",
+      "a d4. it rolls like a stone and lands like a thorn."
+    ] },
+    { "id": "die_d6", "category": "keepsake", "rarity": "common", "name": "d6", "sides": 6, "say": [
+      "a cube with dots on! the plain kind. the kind everybody has.",
+      "a d6. one to six. nothing fancy. I like it.",
+      "six sides, green as pond water. I will roll it later. for luck."
+    ] },
+    { "id": "die_d8", "category": "keepsake", "rarity": "uncommon", "name": "d8", "sides": 8, "say": [
+      "two pyramids stuck together at the bottom. who does that? a dice maker, that is who.",
+      "a d8. eight sides and not one of them is a one I like.",
+      "an eight! with eight faces. very symmetrical. very pleased."
+    ] },
+    { "id": "die_d10", "category": "keepsake", "rarity": "uncommon", "name": "d10", "sides": 10, "say": [
+      "ten sides, and it is shaped like a kite and a spinning top made a baby.",
+      "a d10. it counts from zero. like a sensible thing.",
+      "a d10. green with a purple swirl. somebody liked it enough to lose it."
+    ] },
+    { "id": "die_d12", "category": "keepsake", "rarity": "rare", "name": "d12", "sides": 12, "say": [
+      "twelve sides, all pentagons! this is the one that nobody ever remembers to use.",
+      "a d12! it looks like a little green planet with corners.",
+      "a d12. I rolled it once to see. it said twelve. it is a show-off."
+    ] },
+    { "id": "die_d20", "category": "keepsake", "rarity": "rare", "name": "d20", "sides": 20, "say": [
+      "the big one! twenty sides! one of them is the best number there is.",
+      "a d20. now I need an adventure to go with it. I have the pickaxe.",
+      "twenty sides. I rolled it for luck and it said one. I rolled it again. much better."
+    ] },
+    { "id": "die_d100", "category": "keepsake", "rarity": "rare", "name": "d100", "sides": 100, "say": [
+      "a d100! a tens die, all zeros. alone it is not much. it wants its friend.",
+      "double zeros. it either means nothing or it means everything. it is a die, it means both.",
+      "a hundred-sided die in spirit. really it is a d10 pretending, and I respect that."
+    ] },
     { "id": "boot", "category": "junk", "rarity": "common", "name": "old boot", "say": [
       "...a boot. just the one. who buries one boot?",
       "a boot. it does not fit. I have claws.",
@@ -420,7 +632,7 @@
       "a rusty wheel with teeth. I respect the teeth.",
       "a cog! somewhere a machine is missing this. good."
     ], "kept": ["it might be part of something. keeping it."], "tossed": ["too rusty. no."] },
-    { "id": "w_portal_gun", "category": "weapon", "rarity": "epic", "name": "hole gun", "a": "a", "recipe": {"tin_can": 2, "gear": 1, "topaz": 1, "citrine": 1}, "say": [
+    { "id": "w_portal_gun", "category": "weapon", "rarity": "epic", "name": "hole gun", "a": "a", "recipe": {"tin_can": 1, "plush_turret": 1, "gear": 1, "topaz": 1, "citrine": 1}, "say": [
       "it makes two holes. you go in one and come out the other. I have not dared yet.",
       "a hole gun! now I am thinking with holes."
     ] },
@@ -428,7 +640,7 @@
       "it picks things up and throws them. finally a use for all that junk.",
       "a junk flinger. the boots have been waiting for this day."
     ] },
-    { "id": "w_crowbar", "category": "weapon", "rarity": "rare", "name": "red crowbar", "a": "a", "recipe": {"gear": 1, "tin_can": 2, "garnet": 1}, "say": [
+    { "id": "w_crowbar", "category": "weapon", "rarity": "rare", "name": "red crowbar", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "iron_ore": 1, "garnet": 1}, "say": [
       "a red crowbar. it opens crates, doors and arguments.",
       "a crowbar! somebody has been waiting a very long time for part three. I made my own.",
       "the right kobold in the wrong place, with a crowbar."
@@ -442,7 +654,51 @@
       "...",
       "unforeseen consequences: my arm is tired."
     ] },
-    { "id": "w_gunblade", "category": "weapon", "rarity": "rare", "name": "gun sword", "a": "a", "recipe": {"fork": 1, "tin_can": 2, "quartz": 2}, "say": [
+    { "id": "w_foam_pistol", "category": "weapon", "rarity": "uncommon", "name": "foam revolver", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "topaz": 1, "amber": 1}, "say": [
+      "a big orange drum and a short blue barrel. it shoots foam. I checked, and it is real foam.",
+      "a foam revolver! six darts, one hand, no real danger."
+    ], "spar": [
+      "six darts. no reloading until the drum is empty. count them with me.",
+      "quick draw, pointer. no, you are not allowed one too.",
+      "the trick is to hold it like you mean it. I mean it."
+    ], "spar_after": [
+      "six darts. I counted them going out. I will count them coming back.",
+      "the drum is empty. the fun is not."
+    ] },
+    { "id": "w_foam_burst", "category": "weapon", "rarity": "rare", "name": "foam burst rifle", "a": "a", "recipe": {"gear": 2, "tin_can": 2, "topaz": 1, "amber": 1}, "say": [
+      "pull once and three darts come out. a dart each time would be too slow for me.",
+      "a foam burst rifle. it has a stock, a clear magazine and a very long list of rules I made up."
+    ], "spar": [
+      "three at a time. that is how you win an argument.",
+      "I keep a safe distance and a long stock. in that order.",
+      "tap, tap, tap. like knocking on a door. a bouncy door."
+    ], "spar_after": [
+      "one magazine. gone in no time. so many darts.",
+      "all my darts went away somewhere. I will find them under the sofa."
+    ] },
+    { "id": "w_foam_dmr", "category": "weapon", "rarity": "epic", "name": "foam marksman rifle", "a": "a", "recipe": {"gear": 1, "fork": 1, "lapis": 1, "citrine": 1, "quartz": 1}, "say": [
+      "a long, long barrel and a little peep sight on top. I could hit a gem from across the cave.",
+      "a foam marksman rifle. one dart at a time. you have to be patient. I am not, but I will try."
+    ], "spar": [
+      "breathe in. breathe out. squeeze. do not blink. ...I blinked.",
+      "one dart, one chance, one very small pointer.",
+      "patience. patience. ...pointer, hold still please."
+    ], "spar_after": [
+      "one dart. fired with great respect.",
+      "hit or miss, it looked good."
+    ] },
+    { "id": "w_foam_shotgun", "category": "weapon", "rarity": "rare", "name": "foam pump shotgun", "a": "a", "recipe": {"gear": 1, "tin_can": 2, "sapphire": 1, "amber": 1, "sock": 1}, "say": [
+      "a foam pump shotgun. chk-chk, and everything gets a bit startled.",
+      "pump, aim, boom. foam, I mean. a soft boom."
+    ], "spar": [
+      "you have to rack it. chk-chk. that part is the best part.",
+      "all the darts at once, all in one direction. it is a plan.",
+      "close range only. I wish the pointer would come closer."
+    ], "spar_after": [
+      "chk-chk. that sound alone is worth the trip.",
+      "empty. and I am very pleased with myself."
+    ] },
+    { "id": "w_gunblade", "category": "weapon", "rarity": "rare", "name": "gun sword", "a": "a", "recipe": {"fork": 1, "tin_can": 1, "copper": 1, "quartz": 2}, "say": [
       "half sword, half gun. whoever thought of this could not choose, and neither can I.",
       "a gun sword. you pull the trigger when it hits. I think. ...whatever."
     ], "spar": [
@@ -453,7 +709,7 @@
       "...whatever. it went fine.",
       "if you have notes, go and tell a wall."
     ] },
-    { "id": "w_key_gold", "category": "weapon", "rarity": "rare", "name": "key sword", "a": "a", "recipe": {"gold_coin": 2, "tin_can": 1, "quartz": 1}, "say": [
+    { "id": "w_key_gold", "category": "weapon", "rarity": "rare", "name": "key sword", "a": "a", "recipe": {"gold_coin": 2, "small_key": 1, "quartz": 1}, "say": [
       "a key as long as my arm. what kind of door is that for?",
       "a key sword! simple and clean."
     ], "spar": [
@@ -464,7 +720,7 @@
       "locked. or unlocked. one of the two.",
       "the door is safe for another day."
     ] },
-    { "id": "w_key_white", "category": "weapon", "rarity": "rare", "name": "star key sword", "a": "a", "recipe": {"quartz": 3, "gold_coin": 1, "topaz": 1}, "say": [
+    { "id": "w_key_white", "category": "weapon", "rarity": "rare", "name": "star key sword", "a": "a", "recipe": {"quartz": 2, "moonstone": 1, "gold_coin": 1, "topaz": 1}, "say": [
       "a white key sword with a star on it. it feels like a promise.",
       "this one is all wings and stars. very pretty. still pointy."
     ], "spar": [
@@ -475,7 +731,7 @@
       "promise kept.",
       "back in the pouch, lucky charm and all."
     ] },
-    { "id": "w_key_black", "category": "weapon", "rarity": "rare", "name": "black key sword", "a": "a", "recipe": {"amethyst": 2, "tin_can": 1, "gear": 1}, "say": [
+    { "id": "w_key_black", "category": "weapon", "rarity": "rare", "name": "black key sword", "a": "a", "recipe": {"amethyst": 2, "obsidian": 1, "gear": 1}, "say": [
       "black, with a chain right through it. it feels like something somebody forgot.",
       "a black key sword. it goes well with the white one, people say."
     ], "spar": [
@@ -486,7 +742,7 @@
       "...what was I practising? never mind.",
       "forgotten already. that is its job."
     ] },
-    { "id": "w_slab_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "slab sword", "a": "a", "recipe": {"tin_can": 3, "gear": 1, "ore_block": 1}, "say": [
+    { "id": "w_slab_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "slab sword", "a": "a", "recipe": {"tin_can": 2, "iron_ore": 1, "gear": 1, "ore_block": 1}, "say": [
       "this is not a sword. this is a door with a handle.",
       "a sword as big as me. bigger. I am going to need a moment."
     ], "spar": [
@@ -501,7 +757,7 @@
       "you do not really hit things with it. wear, tear and rust. so: air only.",
       "am I a hero yet? no? tomorrow, then."
     ] },
-    { "id": "w_hero_sword", "category": "weapon", "rarity": "rare", "name": "hero's sword", "a": "a", "recipe": {"amethyst": 2, "quartz": 2, "fork": 1}, "say": [
+    { "id": "w_hero_sword", "category": "weapon", "rarity": "rare", "name": "hero's sword", "a": "a", "recipe": {"amethyst": 2, "quartz": 1, "small_key": 1, "fork": 1}, "say": [
       "it wants to be pulled out of a stone in a forest. I made it in a box instead.",
       "a hero's sword! it is dangerous to go alone, so I made this."
     ], "spar": [
@@ -523,7 +779,7 @@
       "good enough to leave the forest with.",
       "next I need a shield. a wooden one."
     ] },
-    { "id": "w_gilded_sword", "category": "weapon", "rarity": "rare", "name": "gilded sword", "a": "a", "recipe": {"gold_coin": 3, "quartz": 1, "fork": 1}, "say": [
+    { "id": "w_gilded_sword", "category": "weapon", "rarity": "rare", "name": "gilded sword", "a": "a", "recipe": {"gold_coin": 2, "coin_pile": 1, "quartz": 1, "fork": 1}, "say": [
       "gold and white diamonds all down the blade. somebody tempered this three times.",
       "a gilded sword. almost too shiny to hit things with. almost."
     ], "spar": [
@@ -534,7 +790,7 @@
       "still sharp. it does not go dull, this one.",
       "and done before the moon comes down."
     ] },
-    { "id": "w_fairy_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "great fairy sword", "a": "a", "recipe": {"fork": 1, "peridot": 2, "garnet": 1, "gold_coin": 1}, "say": [
+    { "id": "w_fairy_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "great fairy sword", "a": "a", "recipe": {"fork": 1, "peridot": 1, "heart_piece": 1, "garnet": 1, "gold_coin": 1}, "say": [
       "it has roses on it. roses! and it is twice as long as I am.",
       "a great fairy sword. you need both hands. I only have two, so that works."
     ], "spar": [
@@ -545,7 +801,7 @@
       "thank you, big laughing fairy lady, wherever you are.",
       "too long for the pouch. it goes in anyway."
     ] },
-    { "id": "w_long_katana", "category": "weapon", "great": true, "rarity": "epic", "name": "very long sword", "a": "a", "recipe": {"fork": 2, "quartz": 2, "bone": 1}, "say": [
+    { "id": "w_long_katana", "category": "weapon", "great": true, "rarity": "epic", "name": "very long sword", "a": "a", "recipe": {"fork": 2, "quartz": 1, "silver": 1, "bone": 1}, "say": [
       "it just keeps going. where does it end? over there somewhere.",
       "the longest sword there is. you cannot draw it, you walk away from it."
     ], "spar": [
@@ -557,7 +813,7 @@
       "I will not be a memory. I will be in the pouch.",
       "...and the long hair stays perfect the whole time. how?"
     ] },
-    { "id": "w_spirit_sword", "category": "weapon", "rarity": "rare", "name": "crystal sword", "a": "a", "recipe": {"quartz": 3, "turquoise": 2}, "say": [
+    { "id": "w_spirit_sword", "category": "weapon", "rarity": "rare", "name": "crystal sword", "a": "a", "recipe": {"quartz": 2, "stone_water": 1, "turquoise": 2}, "say": [
       "a sword of clear crystal. it hums. the good kind of hum.",
       "crystal all the way through. I could dig for a year and not find this."
     ], "spar": [
@@ -570,7 +826,7 @@
       "it wants order. everything frozen and tidy. I said no.",
       "the tale goes on. it always does. they keep retelling it."
     ] },
-    { "id": "w_water_sword", "category": "weapon", "rarity": "epic", "name": "water sword", "a": "a", "recipe": {"turquoise": 2, "topaz": 1, "bottle": 2}, "say": [
+    { "id": "w_water_sword", "category": "weapon", "rarity": "epic", "name": "water sword", "a": "a", "recipe": {"turquoise": 2, "topaz": 1, "aquamarine": 1, "bottle": 1}, "say": [
       "the blade is water. it has bubbles in it! how does it stay?",
       "a water sword, from an older brother to a younger one. that is what it feels like."
     ], "spar": [
@@ -605,7 +861,7 @@
       "nothing to carve. I checked three times anyway.",
       "hunt done. back to camp. the camp is the pouch."
     ] },
-    { "id": "w_hunter_hammer", "category": "weapon", "great": true, "rarity": "epic", "name": "hunter's hammer", "a": "a", "recipe": {"gear": 2, "bone": 1, "gold_coin": 2}, "say": [
+    { "id": "w_hunter_hammer", "category": "weapon", "great": true, "rarity": "epic", "name": "hunter's hammer", "a": "a", "recipe": {"gear": 2, "bone": 1, "gold_coin": 1, "iron_ore": 1}, "say": [
       "a hammer for hitting monsters on the head until they see stars.",
       "so heavy. so good. bonk."
     ], "spar": [
@@ -627,7 +883,7 @@
       "a terrible fate, met. by the air.",
       "mask off. it was never on."
     ] },
-    { "id": "w_wave_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "wave sword", "a": "a", "recipe": {"topaz": 2, "turquoise": 1, "gold_coin": 1, "fish_bone": 1}, "say": [
+    { "id": "w_wave_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "wave sword", "a": "a", "recipe": {"topaz": 1, "ammonite": 1, "turquoise": 1, "gold_coin": 1, "fish_bone": 1}, "say": [
       "the blade bends like a wave. the best one there is, if you win enough races first.",
       "a wave sword! it only works when you are at your very best. so, always."
     ], "spar": [
@@ -638,7 +894,7 @@
       "I am never racing that big bird again.",
       "listen to my story later. arms first."
     ] },
-    { "id": "w_key_flame", "category": "weapon", "rarity": "rare", "name": "flame key sword", "a": "a", "recipe": {"garnet": 2, "tin_can": 1, "citrine": 1}, "say": [
+    { "id": "w_key_flame", "category": "weapon", "rarity": "rare", "name": "flame key sword", "a": "a", "recipe": {"garnet": 2, "coal": 1, "citrine": 1}, "say": [
       "a key sword with a wheel of flames. got it memorized?",
       "it is warm. it is a bit sad, too. I do not know why."
     ], "spar": [
@@ -660,7 +916,7 @@
       "scary enough? I thought so.",
       "back in the pouch until the right season. or the other right season."
     ] },
-    { "id": "w_key_twin", "category": "weapon", "rarity": "rare", "name": "black and white key sword", "a": "a", "recipe": {"quartz": 2, "amethyst": 2}, "say": [
+    { "id": "w_key_twin", "category": "weapon", "rarity": "rare", "name": "black and white key sword", "a": "a", "recipe": {"w_key_white": 1, "w_key_black": 1, "quartz": 1}, "say": [
       "one wing dark, one wing light. it cannot decide and it does not want to.",
       "black and white checks. two become one."
     ], "spar": [
@@ -671,7 +927,7 @@
       "looks like my summer holiday is over.",
       "both halves agree: that was fine."
     ] },
-    { "id": "w_key_eye", "category": "weapon", "rarity": "legendary", "name": "watching key sword", "a": "a", "recipe": {"sapphire": 1, "amethyst": 3, "skull": 1, "gear": 1}, "say": [
+    { "id": "w_key_eye", "category": "weapon", "rarity": "legendary", "name": "watching key sword", "a": "a", "recipe": {"sapphire": 1, "amethyst": 2, "medal_shadow": 1, "skull": 1, "gear": 1}, "say": [
       "it has an eye. the eye is looking at me. I did not put an eye in the cube.",
       "a key sword that watches everything that happens, forever. I will keep it in the pouch. eye down."
     ], "spar": [
@@ -682,7 +938,7 @@
       "it watched the whole thing. I feel marked.",
       "eye down. pouch shut."
     ] },
-    { "id": "w_key_ultima", "category": "weapon", "rarity": "legendary", "name": "last key sword", "a": "a", "recipe": {"opal": 1, "gold_coin": 3, "turquoise": 2, "goblet": 1}, "say": [
+    { "id": "w_key_ultima", "category": "weapon", "rarity": "legendary", "name": "last key sword", "a": "a", "recipe": {"opal": 1, "gold_coin": 2, "gold_statue": 1, "turquoise": 2, "goblet": 1}, "say": [
       "the last one and the best one. it took every rare thing I had, and it was worth it.",
       "gold all over, a crown on the point. you do not find this. you earn it."
     ], "spar": [
@@ -693,7 +949,7 @@
       "worth every gem.",
       "nothing left to forge after this. so I practise."
     ] },
-    { "id": "w_key_dawn", "category": "weapon", "rarity": "epic", "name": "dawn key sword", "a": "a", "recipe": {"garnet": 2, "amethyst": 1, "bone": 1, "quartz": 1}, "say": [
+    { "id": "w_key_dawn", "category": "weapon", "rarity": "epic", "name": "dawn key sword", "a": "a", "recipe": {"garnet": 2, "amethyst": 1, "bone": 1, "amber": 1}, "say": [
       "a bat's wing for a blade and a bird's wing on the point. halfway between dark and light.",
       "it walks the road to the dawn. I walk along the taskbar. close enough."
     ], "spar": [
@@ -704,7 +960,7 @@
       "still on the road. halfway is fine.",
       "a bit of dark never hurt. much."
     ] },
-    { "id": "w_key_honey", "category": "weapon", "rarity": "rare", "name": "honey key sword", "a": "a", "recipe": {"citrine": 2, "bottle": 1, "gold_coin": 1}, "say": [
+    { "id": "w_key_honey", "category": "weapon", "rarity": "rare", "name": "honey key sword", "a": "a", "recipe": {"citrine": 2, "comb_empty": 1, "gold_coin": 1}, "say": [
       "a key sword with a honey pot on it. it is sticky. why is it sticky?",
       "it smells of honey. all of it. even the handle."
     ], "spar": [
@@ -715,7 +971,7 @@
       "now I am hungry. and sticky.",
       "the pouch is going to smell of honey for a week."
     ] },
-    { "id": "w_key_gold_d", "category": "weapon", "rarity": "rare", "name": "plain key sword, the other one", "a": "a", "recipe": {"tin_can": 2, "gold_coin": 1, "quartz": 1}, "say": [
+    { "id": "w_key_gold_d", "category": "weapon", "rarity": "rare", "name": "plain key sword, the other one", "a": "a", "recipe": {"tin_can": 1, "pyrite": 1, "gold_coin": 1, "quartz": 1}, "say": [
       "like the first key sword, but the colours are the wrong way round. a king's one.",
       "silver where the other is gold. a pair!"
     ], "spar": [
@@ -726,7 +982,7 @@
       "ha-ha! ...that is how he laughs. I think.",
       "the door is shut. from both sides."
     ] },
-    { "id": "w_light_two", "category": "weapon", "rarity": "epic", "name": "sword of light, second shape", "a": "a", "recipe": {"garnet": 2, "topaz": 2, "gear": 1}, "say": [
+    { "id": "w_light_two", "category": "weapon", "rarity": "epic", "name": "sword of light, second shape", "a": "a", "recipe": {"w_light_on": 1, "garnet": 1, "topaz": 1, "gear": 1}, "say": [
       "the same sword, grown up a bit. broader. pointier. it knows more now.",
       "it changed. swords can do that?"
     ], "spar": [
@@ -748,7 +1004,7 @@
       "no gods needed today. back you go.",
       "it sulks when I put it away."
     ] },
-    { "id": "w_light_true", "category": "weapon", "rarity": "legendary", "name": "true sword of light", "a": "a", "recipe": {"opal": 1, "topaz": 2, "quartz": 3, "gear": 1}, "say": [
+    { "id": "w_light_true", "category": "weapon", "rarity": "legendary", "name": "true sword of light", "a": "a", "recipe": {"w_light_two": 1, "opal": 1, "quartz": 3, "medal_spirit": 1}, "say": [
       "no red left in it. only light. this one does not show you the future, it lets you pick.",
       "the true one! I could change the whole world with it. I will start with the pointer."
     ], "spar": [
@@ -770,7 +1026,7 @@
       "both still joined. good.",
       "click. clack. away."
     ] },
-    { "id": "w_core_fire", "category": "weapon", "rarity": "epic", "name": "fire core blade", "a": "a", "recipe": {"garnet": 3, "gold_coin": 1, "turquoise": 1}, "say": [
+    { "id": "w_core_fire", "category": "weapon", "rarity": "epic", "name": "fire core blade", "a": "a", "recipe": {"garnet": 3, "sulfur": 1, "turquoise": 1}, "say": [
       "a red blade that opens along a golden seam. it is hot! it likes cooking, I can tell.",
       "a blade of fire with a crystal heart. it would burn the whole lawn if I asked. I will not ask."
     ], "spar": [
@@ -781,7 +1037,7 @@
       "well done. I mean the swing. not well done as in burnt.",
       "now I want something with a lot of pepper in it."
     ] },
-    { "id": "w_core_light", "category": "weapon", "rarity": "epic", "name": "light core blade", "a": "a", "recipe": {"citrine": 3, "gold_coin": 2, "turquoise": 1}, "say": [
+    { "id": "w_core_light", "category": "weapon", "rarity": "epic", "name": "light core blade", "a": "a", "recipe": {"citrine": 3, "gold_coin": 1, "fluorite": 1, "turquoise": 1}, "say": [
       "white and gold and very sharp. it thinks it is better than the red one. it is its sister.",
       "a blade of light. it calls things down from the sky. small things, I hope."
     ], "spar": [
@@ -792,7 +1048,7 @@
       "it says that was acceptable. high praise.",
       "no, you may not have a go at cooking. away."
     ] },
-    { "id": "w_core_true", "category": "weapon", "rarity": "legendary", "name": "core blade, the two as one", "a": "a", "recipe": {"emerald": 1, "turquoise": 3, "quartz": 2, "gold_ring": 1}, "say": [
+    { "id": "w_core_true", "category": "weapon", "rarity": "legendary", "name": "core blade, the two as one", "a": "a", "recipe": {"w_core_fire": 1, "w_core_light": 1, "emerald": 1, "gold_ring": 1}, "say": [
       "the red one and the gold one are halves. this is the whole. it is very quiet and very sure.",
       "white and green light, a crown of spikes. the two as one. I should not have this. I have this."
     ], "spar": [
@@ -803,7 +1059,7 @@
       "thank you, both of you.",
       "too much sword for a small kobold. I loved it."
     ] },
-    { "id": "w_core_dark", "category": "weapon", "rarity": "epic", "name": "dark core blade", "a": "a", "recipe": {"amethyst": 3, "gold_coin": 1, "gear": 1}, "say": [
+    { "id": "w_core_dark", "category": "weapon", "rarity": "epic", "name": "dark core blade", "a": "a", "recipe": {"amethyst": 3, "obsidian": 1, "gear": 1}, "say": [
       "a black blade with a ring that glows pink. it is the other three's opposite, and it knows it.",
       "dark and curved and a bit smug. we will get along."
     ], "spar": [
@@ -814,7 +1070,7 @@
       "there. nothing got erased. we talked about this.",
       "it liked that. I can tell by the glow."
     ] },
-    { "id": "w_key_cross", "category": "weapon", "great": true, "rarity": "legendary", "name": "crossed key sword", "a": "a", "recipe": {"gold_coin": 3, "quartz": 3, "amethyst": 3, "diamond": 1}, "say": [
+    { "id": "w_key_cross", "category": "weapon", "great": true, "rarity": "legendary", "name": "crossed key sword", "a": "a", "recipe": {"w_key_twin": 1, "w_key_gold": 1, "gold_coin": 2, "diamond": 1}, "say": [
       "two key swords crossed into one. it took light things and dark things and they did not want to mix.",
       "the crossed one! you say it like 'key'. I checked. I do not know why."
     ], "spar": [
@@ -826,7 +1082,7 @@
       "the door is still shut. I checked twice.",
       "light and dark are both tired now. so am I."
     ] },
-    { "id": "w_evil_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "living sword", "a": "a", "recipe": {"garnet": 3, "skull": 2, "bone": 2}, "say": [
+    { "id": "w_evil_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "living sword", "a": "a", "recipe": {"garnet": 3, "skull": 2, "cinnabar": 1, "bone": 1}, "say": [
       "it has an eye. it has a mouth, nearly. it is breathing. I made a sword that breathes.",
       "a living sword. it is hungry and it is not saying for what. I can guess."
     ], "spar": [

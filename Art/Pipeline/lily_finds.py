@@ -37,6 +37,37 @@ M.update({
     "purple": ("c69af0", "8a4fd0", "5c2f98", "2e1552"),
     "orange": ("ffd27a", "f59a2a", "c26a14", "6e3a08"),
     "shell": ("f3dcb0", "d6ac74", "a67a4a", "5a3c20"),
+    # more crystals and gems
+    "rose": ("fff0f4", "f4b3c8", "c97c9a", "7d4160"),
+    "smoky": ("d8cabb", "8f7b69", "5d4b3d", "2e231a"),
+    "fluorite": ("d9f8e8", "6bd6a4", "339a80", "14554a"),
+    "aqua": ("e3fcff", "9aeaf2", "54b6c8", "286c80"),
+    "tourm_p": ("ffc2dc", "e8639a", "a83468", "5c1638"),
+    "tourm_g": ("b8f5c8", "35b872", "1f7a4c", "0c4028"),
+    "moonstone": ("fafcff", "d6e0f4", "a2b4d8", "5a6a94"),
+    "lapis": ("7f9bff", "2a3fb5", "182a80", "0a1448"),
+    "amber": ("ffe9a0", "f2aa2e", "b96f12", "6b3a07"),
+    "tanzanite": ("d6ccff", "6e56dc", "412c9c", "1e1464"),
+    "alexandrite": ("c8f5e8", "35a08e", "1f6a66", "0b3034"),
+    "painite": ("ffb08a", "b8361c", "7c2012", "3e0b06"),
+    # ores and minerals
+    "coal": ("6c7079", "373a41", "1f2126", "0a0a0c"),
+    "pyrite": ("fff5b4", "e3c444", "a98c1e", "5e4a0a"),
+    "hematite": ("aaa2ac", "6c626c", "40383f", "1b161b"),
+    "salt": ("ffffff", "dedbe0", "aaa5b0", "6a6470"),
+    "copper": ("ffc89e", "dc8650", "a35429", "5a2610"),
+    "malachite": ("aaf2c8", "30ba74", "1b7c4c", "0b4128"),
+    "sulfur": ("fffda6", "f2e232", "c2aa1a", "6c5e0a"),
+    "obsidian": ("8d8fac", "2c2c3d", "15151f", "05050a"),
+    "magnetite": ("9c9ea6", "54565e", "30313a", "131318"),
+    "cinnabar": ("ff9e8c", "da3c2c", "92201a", "4c0a0a"),
+    "silver": ("ffffff", "e1e7ee", "a8b2be", "5c6674"),
+    "meteor": ("8c8078", "4c4642", "2c2724", "100d0c"),
+    "pitch": ("585b5d", "2d3032", "191b1c", "070808"),
+    "uranium": ("ccff80", "70e23a", "2c8c1e", "0e3c0a"),
+    "dgreen": ("a8f5c6", "27b070", "13795a", "06302a"),
+    "dpurple": ("e0a8f5", "9a46b0", "632478", "2e0f3a"),
+    "nugget": ("fff3a2", "ffd23f", "d39512", "7c4c08"),
 })
 
 
@@ -244,7 +275,246 @@ def opal(a, m):
         a.put(x, y, mat, 1), a.put(x + 1, y, mat, 0)
 
 
-GEMS = [    # id, name, shape, material
+def chunk(a, m):
+    """A massive lump of a crystal (rose quartz): cloudy, with no faces to speak of."""
+    P(a, [(4, 3), (10, 2), (14, 5), (15, 10), (12, 14), (6, 14), (2, 11), (2, 6)], m, 1)
+    P(a, [(4, 3), (10, 2), (8, 7), (2, 6)], m, 0)
+    P(a, [(15, 10), (12, 14), (6, 14), (9, 10)], m, 2)
+    a.put(5, 5, "white", 0), a.put(6, 5, "white", 0), a.put(11, 4, m, 0), a.put(7, 11, m, 2), a.put(12, 8, m, 0)
+
+
+def octa(a, m):
+    """An octahedron seen corner-on (fluorite, magnetite)."""
+    P(a, [(8, 1), (14, 8), (8, 15), (2, 8)], m, 1)
+    P(a, [(8, 1), (2, 8), (8, 8)], m, 0)
+    P(a, [(14, 8), (8, 15), (8, 8)], m, 2)
+    a.put(6, 5, "white", 0), a.put(7, 4, "white", 0)
+
+
+def fluorite(a, m):
+    octa(a, m)
+    for x in range(5, 12):                                                          # the colour bands fluorite is known for
+        a.put(x, 8, "amethyst", 1)
+        a.put(x, 9, "amethyst", 2)
+
+
+def prism(a, m):
+    """A six-sided crystal lying down, with a pointed end (aquamarine)."""
+    P(a, [(2, 5), (11, 5), (15, 8), (11, 11), (2, 11)], m, 1)
+    P(a, [(2, 5), (11, 5), (13, 7), (2, 7)], m, 0)
+    P(a, [(2, 10), (13, 9), (11, 11), (2, 11)], m, 2)
+    a.put(4, 6, "white", 0), a.put(5, 6, "white", 0)
+    for y in range(6, 11):
+        a.put(11, y, m, 3)                                                          # where the point begins
+
+
+def tourmaline(a, m):
+    """A crystal pink at the top and green below: the watermelon kind."""
+    point(a, "tourm_p", 8, 1, 15, 4)
+    for y in range(9, 16):
+        for x in range(a.w):
+            if a.mat[y, x] == "tourm_p":
+                a.mat[y, x] = "tourm_g"
+    for x in range(4, 13):
+        if a.mat[8, x]:
+            a.put(x, 8, "white", 2)                                                 # the thin pale band between
+
+
+def cabochon(a, m):
+    """A smooth domed stone with a blue sheen (moonstone)."""
+    a.fill(a.mask("ellipse", [1, 3, 15, 13]), m)
+    for x, y in ((4, 7), (5, 6), (6, 5), (7, 5), (8, 5), (4, 8), (5, 7)):
+        a.put(x, y, "topaz", 0)
+    a.put(7, 6, "white", 0), a.put(8, 6, "white", 0)
+    a.put(11, 10, "sapphire", 2), a.put(12, 9, "sapphire", 2)
+
+
+def lapis(a, m):
+    """Deep blue with flecks of gold pyrite and white calcite veins."""
+    a.fill(a.mask("poly", [(4, 3), (10, 2), (14, 5), (15, 10), (11, 14), (5, 14), (1, 10), (2, 5)]), m)
+    for x, y in ((5, 6), (6, 7), (7, 7), (11, 5), (10, 6), (4, 10), (5, 11), (6, 11), (12, 10)):
+        a.put(x, y, "quartz", 1)
+    for x, y in ((4, 5), (8, 4), (9, 9), (7, 10), (12, 8), (6, 12), (10, 12)):
+        a.put(x, y, "nugget", 0)
+
+
+def amber(a, m):
+    """A pebble of fossil resin with a little insect caught inside."""
+    a.fill(a.mask("ellipse", [2, 2, 14, 14]), m)
+    a.put(5, 4, "white", 0), a.put(6, 4, "white", 0), a.put(4, 5, "white", 0)
+    for x, y in ((8, 8), (9, 8), (10, 8)):
+        a.put(x, y, "ink", 1)
+    a.put(9, 7, "white", 2), a.put(10, 7, "white", 2)
+    a.put(8, 9, "ink", 1), a.put(10, 9, "ink", 1), a.put(7, 8, "ink", 1)
+
+
+def alexandrite(a, m):
+    """An emerald-green step cut that flashes red."""
+    step_cut(a, m)
+    for x, y in ((6, 8), (7, 9), (8, 10), (9, 6), (10, 7)):                         # a red flash running across the facets
+        a.put(x, y, "ruby", 1)
+    a.put(6, 7, "ruby", 0), a.put(9, 5, "ruby", 0)
+
+
+def stubby(a, m):
+    """Painite: a short, thick, six-sided crystal."""
+    point(a, m, 8, 2, 15, 5)
+
+
+def lump(a, m, pts):
+    """A rough, dark lump lit from the upper left."""
+    a.fill(a.mask("poly", pts), m, 1)
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+    mk = a.mask("poly", pts)
+    for y in range(a.h):
+        for x in range(a.w):
+            if mk[y, x]:
+                d = (x - cx) + (y - cy)
+                a.put(x, y, m, 0 if d < -3.5 else (2 if d > 3.5 else 1))
+
+
+def coal(a, m):
+    lump(a, m, [(3, 5), (8, 2), (13, 4), (15, 9), (12, 14), (5, 14), (2, 10)])
+    a.put(6, 4, "quartz", 0), a.put(7, 3, "quartz", 0), a.put(5, 6, "quartz", 0)
+    for x, y in ((8, 8), (9, 9), (10, 10), (6, 11), (11, 7)):
+        a.put(x, y, m, 3)
+
+
+def cube(a, m, cx, top, w, h, d):
+    """An isometric cube: (cx, top) is the top corner, w the half width, h the slope, d the height of its sides."""
+    P(a, [(cx, top), (cx + w, top + h), (cx, top + 2 * h), (cx - w, top + h)], m, 0)
+    P(a, [(cx - w, top + h), (cx, top + 2 * h), (cx, top + 2 * h + d), (cx - w, top + h + d)], m, 1)
+    P(a, [(cx + w, top + h), (cx, top + 2 * h), (cx, top + 2 * h + d), (cx + w, top + h + d)], m, 2)
+
+
+def pyrite(a, m):
+    """Fool's gold: a cube with the fine stripes across its faces that pyrite grows."""
+    cube(a, m, 8, 2, 6, 3, 7)
+    for off in (3, 6):
+        for x in range(3, 8):
+            a.put(x, 5 + (x - 2) // 2 + off, m, 3)
+        for x in range(9, 14):
+            a.put(x, 8 - (x - 8) // 2 + off, m, 3)
+    a.put(7, 3, "white", 0), a.put(8, 3, "white", 0)
+
+
+def hematite(a, m):
+    lump(a, m, [(2, 7), (6, 3), (12, 3), (15, 8), (13, 13), (7, 14), (3, 12)])
+    for x, y in ((5, 6), (6, 7), (10, 6), (11, 7), (8, 11), (9, 12), (4, 11)):
+        a.put(x, y, "rust", 1)
+    a.put(6, 5, "tin", 0), a.put(7, 5, "tin", 0), a.put(11, 5, "tin", 0)
+
+
+def salt(a, m):
+    """Rock salt: two clear cubes, one leaning on the other."""
+    cube(a, m, 12, 2, 3, 1, 4)
+    cube(a, m, 6, 5, 5, 2, 6)
+    for x in range(1, 12):                                                          # the edges of the big cube, so the two stay apart
+        a.put(x, 7 + (x - 1) // 2 if x < 6 else 9 - (x - 6) // 2, m, 3)
+    for y in range(9, 15):
+        a.put(6, y, m, 3)
+    a.put(5, 6, "white", 0), a.put(6, 6, "white", 0), a.put(12, 3, "white", 0)
+
+
+def native_copper(a, m):
+    a.fill(a.mask("poly", [(3, 5), (7, 2), (12, 3), (15, 8), (13, 13), (7, 14), (2, 11)]), m)
+    for x, y in ((6, 4), (7, 4), (5, 5)):
+        a.put(x, y, m, 0)
+    for x, y in ((9, 7), (10, 8), (10, 9), (5, 10), (6, 11), (12, 11), (11, 5)):
+        a.put(x, y, "malachite", 1)                                                 # the green it turns in the damp
+
+
+def malachite(a, m):
+    """Banded green: rings like a tree's, round a middle."""
+    mk = a.mask("poly", [(4, 3), (10, 2), (14, 5), (15, 10), (11, 14), (5, 14), (1, 10), (2, 5)])
+    for y in range(a.h):
+        for x in range(a.w):
+            if mk[y, x]:
+                d = math.hypot(x - 8.5, y - 8)
+                a.put(x, y, m, (0, 1, 2)[int(d * 0.9) % 3])
+    a.put(5, 5, "white", 0)
+
+
+def sulfur(a, m):
+    a.fill(a.mask("ellipse", [1, 11, 15, 15]), "stone")
+    point(a, m, 4, 6, 13, 2)
+    point(a, m, 12, 5, 13, 2)
+    point(a, m, 8, 2, 13, 3)
+
+
+def obsidian(a, m):
+    """Volcanic glass: black, with a curved fracture and a bright glint."""
+    P(a, [(6, 1), (11, 3), (14, 8), (12, 15), (7, 14), (3, 9), (4, 4)], m, 1)
+    P(a, [(6, 1), (11, 3), (8, 7), (4, 4)], m, 0)
+    P(a, [(14, 8), (12, 15), (7, 14), (9, 10)], m, 2)
+    a.put(7, 3, "white", 0), a.put(8, 3, "white", 0), a.put(6, 4, "white", 0)
+    for x, y in ((6, 9), (7, 10), (8, 11), (9, 12)):
+        a.put(x, y, m, 3)
+
+
+def magnetite(a, m):
+    """Lodestone: a dark octahedron with iron filings clinging to it."""
+    octa(a, m)
+    for x, y in ((1, 13), (2, 14), (3, 15), (14, 14), (15, 13), (13, 15), (8, 0)):
+        a.put(x, y, "tin", 1)
+
+
+def cinnabar(a, m):
+    a.fill(a.mask("ellipse", [1, 8, 15, 15]), "stone")
+    for box in ([3, 4, 8, 11], [7, 2, 13, 9], [9, 7, 14, 12]):
+        a.fill(a.mask("ellipse", box), m)
+    a.put(5, 6, "white", 0), a.put(9, 4, "white", 0), a.put(11, 9, "white", 0)
+
+
+def bismuth(a, m):
+    """A hopper crystal: square steps down into the middle, every step a different shimmer."""
+    for i, mat in enumerate(("amethyst", "sapphire", "emerald", "citrine")):
+        x0, x1 = 1 + 2 * i, 15 - 2 * i
+        a.fill(a.mask("rect", [x0, x0, x1, x1]), mat, 1)
+        for k in range(x0, x1 + 1):
+            a.put(k, x0, mat, 0), a.put(x0, k, mat, 0)
+            a.put(k, x1, mat, 2), a.put(x1, k, mat, 2)
+    a.put(8, 8, "ruby", 1)
+
+
+def silver(a, m):
+    """Native silver: a lump grown out in curls like wire."""
+    a.fill(a.mask("ellipse", [3, 6, 13, 14]), m)
+    a.fill(a.mask("line", [(4, 7), (2, 4), (5, 2)], 2), m, 1)
+    a.fill(a.mask("line", [(11, 7), (14, 5), (13, 2)], 2), m, 1)
+    a.fill(a.mask("line", [(7, 6), (8, 3), (10, 2)], 2), m, 0)
+    a.put(6, 8, "white", 0), a.put(7, 8, "white", 0)
+
+
+def meteorite(a, m):
+    """Pitted and dark outside, with a bright cut face of iron."""
+    lump(a, m, [(2, 8), (5, 3), (11, 2), (15, 7), (14, 13), (8, 15), (3, 13)])
+    for x, y in ((5, 6), (9, 5), (12, 8), (4, 11), (7, 12), (11, 12)):
+        a.put(x, y, m, 3), a.put(x + 1, y, m, 3)
+    P(a, [(8, 7), (12, 6), (13, 10), (9, 11)], "tin", 1)
+    a.put(9, 7, "white", 0), a.put(10, 7, "white", 0)
+
+
+def uraninite(a, m):
+    """Pitchblende: black and heavy, specked with a green glow. (Lily does not lick this one.)"""
+    lump(a, m, [(3, 6), (7, 2), (12, 3), (15, 8), (12, 14), (6, 14), (2, 11)])
+    for x, y in ((6, 5), (10, 5), (12, 9), (5, 10), (9, 11), (8, 8), (4, 8)):
+        a.put(x, y, "uranium", 0)
+    for x, y in ((6, 4), (13, 8), (3, 10), (9, 13)):
+        a.put(x, y, "uranium", 2)
+
+
+def gold_nugget(a, m):
+    a.fill(a.mask("poly", [(3, 6), (6, 3), (10, 3), (13, 5), (15, 9), (13, 13), (8, 14), (4, 12), (2, 9)]), m)
+    a.fill(a.mask("ellipse", [8, 4, 14, 10]), m, 0)
+    a.put(5, 6, "white", 0), a.put(6, 5, "white", 0), a.put(10, 5, "white", 0)
+    for x, y in ((14, 2), (13, 1), (15, 1), (13, 3), (15, 3)):
+        a.put(x, y, "white", 0)                                                      # a sparkle
+
+
+GEMS = [    # id, name, shape, material (the crystals and gems first, then the ores and minerals; all drawn alike, 17 x 17)
     ("quartz", "Quartz", point, "quartz"),
     ("amethyst", "Amethyst", cluster, "amethyst"),
     ("citrine", "Citrine", point, "citrine"),
@@ -257,6 +527,32 @@ GEMS = [    # id, name, shape, material
     ("sapphire", "Sapphire", oval_cut, "sapphire"),
     ("ruby", "Ruby", round_cut, "ruby"),
     ("diamond", "Diamond", brilliant, "diamond"),
+    ("rose_quartz", "Rose quartz", chunk, "rose"),
+    ("smoky_quartz", "Smoky quartz", point, "smoky"),
+    ("fluorite", "Fluorite", fluorite, "fluorite"),
+    ("aquamarine", "Aquamarine", prism, "aqua"),
+    ("tourmaline", "Tourmaline", tourmaline, "tourm_p"),
+    ("moonstone", "Moonstone", cabochon, "moonstone"),
+    ("lapis", "Lapis lazuli", lapis, "lapis"),
+    ("amber", "Amber", amber, "amber"),
+    ("tanzanite", "Tanzanite", trillion, "tanzanite"),
+    ("alexandrite", "Alexandrite", alexandrite, "alexandrite"),
+    ("painite", "Painite", stubby, "painite"),
+    ("coal", "Coal", coal, "coal"),
+    ("pyrite", "Pyrite", pyrite, "pyrite"),
+    ("iron_ore", "Iron ore", hematite, "hematite"),
+    ("rock_salt", "Rock salt", salt, "salt"),
+    ("copper", "Native copper", native_copper, "copper"),
+    ("malachite", "Malachite", malachite, "malachite"),
+    ("sulfur", "Sulfur", sulfur, "sulfur"),
+    ("obsidian", "Obsidian", obsidian, "obsidian"),
+    ("magnetite", "Magnetite", magnetite, "magnetite"),
+    ("cinnabar", "Cinnabar", cinnabar, "cinnabar"),
+    ("bismuth", "Bismuth", bismuth, "bismuth"),
+    ("silver", "Silver", silver, "silver"),
+    ("meteorite", "Meteorite", meteorite, "meteor"),
+    ("uraninite", "Uraninite", uraninite, "pitch"),
+    ("gold_nugget", "Gold nugget", gold_nugget, "nugget"),
 ]
 
 
@@ -407,7 +703,7 @@ def write_finds(out_dir):
         Image.fromarray(dud(i), "RGBA").save(os.path.join(out_dir, f"find_{d[0]}_00.png"))
     for id_, _, fn in PLUSH:
         Image.fromarray(draw25(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
-    for id_, _, fn in TREASURE + JUNK2 + QUEST + BANJO:
+    for id_, _, fn in TREASURE + DICE + JUNK2 + QUEST + BANJO:
         Image.fromarray(draw_find(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
     # the loot boxes: find_<chest|coffer>_<rarity>_00.png closed, find_<...>_<rarity>_open_00.png open
     for kind, fn in (("chest", chest), ("coffer", coffer)):
@@ -763,6 +1059,62 @@ def idol(a):
         a.put(x, 13, "gold", 2)
     a.put(10, 15, "ruby", 1), a.put(10, 14, "ruby", 0)
     a.put(6, 4, "white", 0)
+
+
+def _die(a, pts, shade, edges, marks):
+    """One polyhedral die, green swirled with purple like the ones in the shops: its outline, the part in purple shade, the
+    facet edges (dark lines) and the numbers as white specks."""
+    P(a, pts, "dgreen")
+    P(a, shade, "dpurple", 2)
+    for x0, y0, x1, y1 in edges:
+        a.fill(a.mask("line", [(x0, y0), (x1, y1)], 1), "dgreen", 3)
+    for x, y in marks:
+        a.put(x, y, "white", 0)
+
+
+def die_d4(a):
+    _die(a, [(10, 2), (19, 17), (1, 17)], [(10, 2), (19, 17), (10, 17)], [(10, 2, 10, 17)], [(7, 12), (7, 13), (13, 12), (13, 13), (13, 14)])
+
+
+def die_d6(a):
+    _die(a, [(3, 7), (7, 3), (17, 3), (17, 13), (13, 17), (3, 17)], [(13, 7), (17, 3), (17, 13), (13, 17)],
+         [(3, 7, 13, 7), (13, 7, 13, 17), (13, 7, 17, 3)], [(5, 9), (11, 9), (8, 12), (5, 15), (11, 15), (10, 5), (14, 5)])
+
+
+def die_d8(a):
+    _die(a, [(10, 1), (18, 10), (10, 19), (2, 10)], [(18, 10), (10, 19), (10, 10)], [(2, 10, 18, 10), (10, 1, 10, 19)], [(7, 6), (7, 7), (13, 13), (13, 14), (11, 15)])
+
+
+def die_d10(a, marks=((10, 13), (10, 14), (9, 6), (11, 6))):
+    _die(a, [(10, 1), (17, 7), (16, 15), (10, 19), (4, 15), (3, 7)], [(17, 7), (16, 15), (10, 19), (10, 10)],
+         [(3, 7, 10, 10), (17, 7, 10, 10), (10, 10, 10, 19), (10, 1, 10, 10)], marks)
+
+
+def die_d12(a):
+    _die(a, [(10, 1), (18, 7), (15, 17), (5, 17), (2, 7)], [(18, 7), (15, 17), (10, 17), (14, 9)],
+         [(10, 6, 14, 9), (14, 9, 12, 13), (12, 13, 8, 13), (8, 13, 6, 9), (6, 9, 10, 6), (10, 6, 10, 1), (14, 9, 18, 7), (12, 13, 15, 17), (8, 13, 5, 17), (6, 9, 2, 7)],
+         [(10, 9), (9, 10), (11, 10), (10, 11)])
+
+
+def die_d20(a):
+    _die(a, [(10, 1), (18, 5), (18, 15), (10, 19), (2, 15), (2, 5)], [(18, 5), (18, 15), (10, 19), (14, 13)],
+         [(10, 6, 14, 13), (14, 13, 6, 13), (6, 13, 10, 6), (10, 6, 10, 1), (14, 13, 18, 15), (6, 13, 2, 15), (10, 6, 18, 5), (10, 6, 2, 5), (14, 13, 10, 19), (6, 13, 10, 19)],
+         [(9, 9), (10, 9), (10, 10), (10, 11), (11, 11)])
+
+
+def die_d100(a):
+    die_d10(a, marks=((8, 8), (9, 8), (8, 9), (9, 9), (11, 8), (12, 8), (11, 9), (12, 9)))
+
+
+DICE = [    # id, label, drawing (all 21 x 21)
+    ("die_d4", "d4", die_d4),
+    ("die_d6", "d6", die_d6),
+    ("die_d8", "d8", die_d8),
+    ("die_d10", "d10", die_d10),
+    ("die_d12", "d12", die_d12),
+    ("die_d20", "d20", die_d20),
+    ("die_d100", "d100", die_d100),
+]
 
 
 TREASURE = [
@@ -1551,6 +1903,114 @@ def w_gravity_gun(a):
     L(a, [(16, CY), (9, CY)], "dgrey", 1, 2)                                           # and a short one
     for x, y in ((7, CY - 1), (6, CY + 1), (8, CY + 2), (4, CY)):
         a.put(x, y, "orange", 0)                                                       # sparks between them
+
+
+# ---- the foam guns: blue shells, orange tips, the grip below and the bore along the row GUN_BORE (the game fires along it) ----
+
+GUN_BORE = {"w_foam_pistol": 11, "w_foam_burst": 13, "w_foam_dmr": 15, "w_foam_shotgun": 14}
+
+
+def w_foam_pistol(a):
+    B = GUN_BORE["w_foam_pistol"]
+    R(a, [2, B - 3, 5, B + 2], "orange")                                               # the muzzle tip
+    R(a, [6, B - 3, 15, B + 2], "blue")                                                # the short barrel
+    R(a, [8, B + 3, 15, B + 4], "blue")                                                # and the lug under it
+    R(a, [15, B - 7, 28, B + 6], "orange")                                             # the drum
+    for x in (18, 22, 26):
+        for y in range(B - 6, B + 6):
+            a.put(x, y, "orange", 2)
+    for y in (B - 4, B - 1, B + 2):
+        a.put(16, y, "plush", 0), a.put(17, y, "orange", 3)                            # darts waiting in the chambers
+    R(a, [28, B - 5, 42, B + 4], "blue")                                               # the body
+    for x in range(29, 41):
+        a.put(x, B - 1, "plush", 1)                                                    # the white stripe
+    R(a, [40, B - 7, 44, B - 5], "blue")                                               # the hammer
+    L(a, [(30, B + 5), (33, B + 9), (37, B + 9), (37, B + 5)], "dgrey", 1, 1)          # trigger guard
+    P(a, [(36, B + 4), (44, B + 4), (46, B + 13), (38, B + 13)], "black", 1)           # the grip
+    for y in range(B + 6, B + 12):
+        a.put(41, y, "dgrey", 1), a.put(42, y, "dgrey", 1)
+    a.put(41, B + 5, "plush", 0), a.put(42, B + 5, "plush", 0)                         # the little crest on the grip
+
+
+def w_foam_burst(a):
+    B = GUN_BORE["w_foam_burst"]
+    R(a, [2, B - 5, 7, B + 3], "orange")                                               # the muzzle cap
+    R(a, [7, B - 4, 40, B + 3], "blue")                                                # the shroud
+    for x in range(12, 38, 5):
+        R(a, [x, B - 3, x + 2, B - 2], "blue", 3)                                      # vents
+    for x in range(9, 39):
+        a.put(x, B + 1, "plush", 1)                                                    # the white lower stripe
+    R(a, [27, B + 4, 31, B + 12], "orange")                                            # the foregrip
+    for y in range(B + 6, B + 12, 2):
+        for x in (28, 29, 30):
+            a.put(x, y, "orange", 2)
+    R(a, [40, B - 6, 64, B + 5], "blue")                                               # the body
+    R(a, [40, B - 8, 58, B - 7], "dgrey")                                              # the top rail
+    P(a, [(52, B - 3), (60, B - 3), (60, B + 2), (55, B + 2)], "plush", 1)             # the white panel
+    R(a, [45, B - 10, 48, B - 8], "orange")                                            # the charging knob
+    R(a, [46, B + 5, 53, B + 17], "orange", 0)                                         # the clear magazine
+    for y in range(B + 7, B + 16, 3):
+        R(a, [47, y, 52, y + 1], "plush", 1)                                           # darts stacked in it
+    L(a, [(55, B + 6), (57, B + 10), (60, B + 10), (60, B + 6)], "dgrey", 1, 1)        # trigger guard
+    P(a, [(58, B + 5), (65, B + 5), (68, B + 16), (60, B + 16)], "black", 1)           # the pistol grip
+    a.put(63, B + 6, "plush", 0), a.put(64, B + 6, "plush", 0)
+    R(a, [64, B - 4, 82, B - 2], "blue")                                               # the stock: a bar over
+    L(a, [(65, B + 4), (81, B + 11)], "orange", 1, 1)                                  # and a strut under
+    R(a, [81, B - 4, 83, B + 12], "dgrey")                                             # the butt pad
+
+
+def w_foam_dmr(a):
+    B = GUN_BORE["w_foam_dmr"]
+    R(a, [2, B - 4, 12, B + 3], "orange")                                              # the muzzle cap
+    for y in (B - 2, B + 1):
+        a.put(5, y, "orange", 3), a.put(8, y, "orange", 3)                             # its slots
+    R(a, [12, B - 3, 58, B + 2], "blue")                                               # the long barrel shroud
+    R(a, [20, B - 5, 34, B - 4], "orange")                                             # rail pieces
+    R(a, [40, B + 3, 52, B + 4], "orange")
+    for x in range(14, 56):
+        if x % 6 < 3:
+            a.put(x, B, "plush", 1)                                                    # a dashed white line
+    R(a, [56, B - 5, 86, B + 5], "blue")                                               # the receiver
+    P(a, [(60, B - 3), (68, B - 3), (72, B + 1), (64, B + 1)], "citrine", 1)           # the yellow chevron panel
+    R(a, [62, B - 9, 67, B - 6], "orange")                                             # the cocking knob
+    L(a, [(75, B - 6), (75, B - 10)], "orange", 1, 1)                                  # the peep sight
+    R(a, [73, B - 12, 77, B - 10], "orange")
+    R(a, [64, B + 5, 72, B + 13], "orange")                                            # the magazine
+    for y in range(B + 7, B + 13, 3):
+        R(a, [65, y, 71, y], "orange", 3)
+    L(a, [(77, B + 6), (79, B + 10), (83, B + 10), (83, B + 6)], "dgrey", 1, 1)        # trigger guard
+    P(a, [(78, B + 5), (85, B + 5), (88, B + 16), (80, B + 16)], "black", 1)           # the grip
+    P(a, [(86, B - 4), (112, B - 4), (112, B + 9), (104, B + 9), (94, B + 4), (86, B + 4)], "blue", 1)   # the thumbhole stock
+    for x in range(87, 112):
+        a.put(x, B - 4, "blue", 0)
+    clear(a, [92, B - 1, 100, B + 2])                                                  # the thumbhole
+    R(a, [110, B - 5, 112, B + 10], "dgrey")                                           # the butt pad
+
+
+def w_foam_shotgun(a):
+    B = GUN_BORE["w_foam_shotgun"]
+    R(a, [2, B - 4, 6, B + 2], "orange")                                               # the muzzle ring
+    a.put(7, B - 5, "orange", 0), a.put(8, B - 5, "orange", 1)                         # the bead sight
+    R(a, [6, B - 3, 60, B + 1], "blue")                                                # the barrel
+    R(a, [6, B + 2, 56, B + 4], "dgrey")                                               # the tube under it
+    R(a, [26, B + 2, 46, B + 8], "orange")                                             # the pump slide
+    for x in range(28, 46, 3):
+        for y in range(B + 3, B + 8):
+            a.put(x, y, "orange", 2)
+    R(a, [58, B - 5, 76, B + 5], "blue")                                               # the receiver
+    for x in range(59, 75):
+        if x % 4:
+            a.put(x, B - 1, "plush", 1)                                                # a white dashed stripe
+    R(a, [64, B - 4, 70, B - 3], "black", 1)                                           # the ejection port
+    R(a, [60, B + 6, 74, B + 9], "orange")                                             # the shell carrier
+    for x in (62, 66, 70):
+        a.put(x, B + 7, "garnet", 1), a.put(x + 1, B + 7, "plush", 0)                  # three red shells
+    L(a, [(66, B + 6), (68, B + 10), (71, B + 10), (71, B + 6)], "dgrey", 1, 1)        # trigger guard
+    P(a, [(70, B + 5), (77, B + 5), (79, B + 15), (72, B + 15)], "black", 1)           # the pistol grip
+    P(a, [(76, B - 4), (92, B - 3), (92, B + 9), (76, B + 3)], "blue", 1)              # the stock
+    for x in range(77, 92):
+        a.put(x, B - 3, "blue", 0)
+    R(a, [90, B - 4, 92, B + 10], "dgrey")                                             # the butt pad
 
 
 M.update({
@@ -2951,6 +3411,10 @@ WEAPONS = [
     ("w_portal_gun", "Portal gun", w_portal_gun, (PW, PH), (48, CY + 6), 0),
     ("w_gravity_gun", "Gravity gun", w_gravity_gun, (PW, PH), (48, CY + 6), 0),
     ("w_gunblade", "Gun sword", w_gunblade, (72, 33), (62, 16 + 6), 0),
+    ("w_foam_pistol", "Foam revolver", w_foam_pistol, (48, 27), (41, 11 + 9), 0),
+    ("w_foam_burst", "Foam burst rifle", w_foam_burst, (86, 34), (62, 13 + 10), 0),
+    ("w_foam_dmr", "Foam marksman rifle", w_foam_dmr, (114, 36), (82, 15 + 10), 0),
+    ("w_foam_shotgun", "Foam pump shotgun", w_foam_shotgun, (94, 32), (74, 14 + 10), 0),
     ("w_key_gold", "Key sword, the plain one", w_key_gold, (PW, PH), (50, CY), 35),
     ("w_key_white", "Key sword, white", w_key_white, (PW, PH), (50, CY), 35),
     ("w_key_black", "Key sword, black", w_key_black, (80, 47), (67, 23), 35),

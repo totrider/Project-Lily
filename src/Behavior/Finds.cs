@@ -21,7 +21,7 @@ public sealed class Finds
     /// </summary>
     public sealed record Find(string Id, string Name, string A, string Category, int Rarity, double Appeal, bool Junk, double Weight, string[] Trivia, string[] Say,
         string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false,
-        string[]? Spar = null, string[]? SparAfter = null)
+        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0)
     {
         public bool Gem => Category == "gem";
     }
@@ -103,11 +103,18 @@ public sealed class Finds
         var missing = new List<(Find, int)>();
         if (find.Recipe == null) return missing;
         foreach (var (id, n) in find.Recipe)
-            if (ById(id) is { } thing && has.Count(id) < n + ForgeKeeps) missing.Add((thing, n + ForgeKeeps - has.Count(id)));
+            if (ById(id) is { } thing && has.Count(id) < n + Spare(thing)) missing.Add((thing, n + Spare(thing) - has.Count(id)));
         return missing;
     }
 
-    /// <summary>Can she forge this now? It has a recipe, she owns none of it, and every ingredient is there with <see cref="ForgeKeeps"/> to spare.</summary>
+    /// <summary>How many of an ingredient she keeps back on top of the recipe: <see cref="ForgeKeeps"/> of a thing she digs up (so a kind never
+    /// leaves her collection), none of a weapon (an upgrade uses the weapon up: she only ever makes each weapon once).</summary>
+    int Spare(Find ingredient) => ingredient.Made ? 0 : ForgeKeeps;
+
+    /// <summary>
+    /// Can she forge this now? It has a recipe, she owns none of it (a weapon used up in an upgrade can be made again), and every
+    /// ingredient is there with <see cref="ForgeKeeps"/> to spare (a weapon ingredient: just the weapon).
+    /// </summary>
     public bool CanForge(Find find, Collection has) =>
         find.Recipe is { Count: > 0 } && has.Count(find.Id) == 0 && find.Recipe.Keys.All(id => ById(id) != null) && ForgeMissing(find, has).Count == 0;
 
@@ -119,7 +126,7 @@ public sealed class Finds
     /// junk included.
     /// </summary>
     public bool WantedForForge(Find find, Collection has) =>
-        All.Any(w => w.Recipe != null && has.Count(w.Id) == 0 && w.Recipe.TryGetValue(find.Id, out var n) && has.Count(find.Id) < n + ForgeKeeps);
+        All.Any(w => w.Recipe != null && has.Count(w.Id) == 0 && w.Recipe.TryGetValue(find.Id, out var n) && has.Count(find.Id) < n + Spare(find));
 
     /// <summary>Her lines around forging: taking the cube out ({name}, {a} = the weapon), as it rattles, and when it is done.</summary>
     public string ForgeStartLine(Find find, Func<float> roll) => OneOf(_forgeStart, roll).Replace("{name}", find.Name).Replace("{a}", find.A);
@@ -138,6 +145,13 @@ public sealed class Finds
     /// it comes from) when it has them, else those of its class ("one", "two", "great"; {name}, {a}).</summary>
     public string WieldLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.Spar, _wieldLines, find, cls, roll);
     public string WieldAfterLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.SparAfter, _wieldAfter, find, cls, roll);
+
+    // Sparring (Brain.Melee.cs): what she says going for the pointer, when the blade lands and when every swing missed. The first uses the
+    // weapon's own lines when it has them (they are about where it comes from); the other two are by class.
+    readonly Dictionary<string, string[]> _fightLines = new(), _hitLines = new(), _missLines = new();
+    public string FightLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.Spar, _fightLines, find, cls, roll);
+    public string HitLine(Find find, string cls, Func<float> roll) => WieldOneOf(null, _hitLines, find, cls, roll);
+    public string MissLine(Find find, string cls, Func<float> roll) => WieldOneOf(null, _missLines, find, cls, roll);
 
     string WieldOneOf(string[]? own, Dictionary<string, string[]> byClass, Find find, string cls, Func<float> roll) =>
         OneOf(own is { Length: > 0 } ? own : byClass.GetValueOrDefault(cls) ?? Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
@@ -347,6 +361,11 @@ public sealed class Finds
     }
     string[] _toss = Array.Empty<string>();
     string[] _fetched = Array.Empty<string>();
+    string[] _diceThrow = Array.Empty<string>(), _diceRoll = Array.Empty<string>(), _diceLow = Array.Empty<string>(),
+        _diceHigh = Array.Empty<string>(), _diceFetched = Array.Empty<string>();
+
+    /// <summary>Chance that, when she takes something out of her pouch, it is one of her dice (if she has any): she throws it and reads the number.</summary>
+    public double DiceChance { get; private set; } = 0.35;
 
     public static Finds Load(string path = Path)
     {
@@ -376,6 +395,16 @@ public sealed class Finds
         f._admire = Strings(d, "admire");
         f._toss = Strings(d, "toss");
         f._fetched = Strings(d, "fetched");
+        if (d.ContainsKey("dice"))
+        {
+            var dc = d["dice"].AsGodotDictionary();
+            f.DiceChance = Num(dc, "chance", f.DiceChance);
+            f._diceThrow = Strings(dc, "throw");
+            f._diceRoll = Strings(dc, "roll");
+            f._diceLow = Strings(dc, "low");
+            f._diceHigh = Strings(dc, "high");
+            f._diceFetched = Strings(dc, "fetched");
+        }
         if (d.ContainsKey("rarities"))
             f.Rarities = d["rarities"].AsGodotArray().Select(v => v.AsGodotDictionary())
                 .Select(e => new Rarity(e["id"].AsString(), Math.Max(0, Num(e, "chance", 1)), new Color(e.ContainsKey("colour") ? e["colour"].AsString() : "ffffff"),
@@ -407,7 +436,7 @@ public sealed class Finds
             var w = d["wield"].AsGodotDictionary();
             f.WieldChance = Num(w, "chance", f.WieldChance);
             f.WieldCooldown = Num(w, "cooldown", f.WieldCooldown);
-            foreach (var (key, into) in new[] { ("say", f._wieldLines), ("after", f._wieldAfter) })
+            foreach (var (key, into) in new[] { ("say", f._wieldLines), ("after", f._wieldAfter), ("fight", f._fightLines), ("hit", f._hitLines), ("miss", f._missLines) })
                 if (w.ContainsKey(key))
                     foreach (var (cls, lines) in w[key].AsGodotDictionary()) into[cls.AsString()] = lines.AsGodotArray().Select(x => x.AsString()).ToArray();
         }
@@ -449,7 +478,7 @@ public sealed class Finds
                 }
                 list.Add(new Find(e["id"].AsString(), e["name"].AsString(), e.ContainsKey("a") ? e["a"].AsString() : "a", category, rarity,
                     Math.Clamp(Num(e, "appeal", kind?.Appeal ?? 1), 0, 1), junk, Num(e, "weight", 1), Strings(e, "trivia"), Strings(e, "say"),
-                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after")));
+                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0)));
             }
         f.All = list;
         if (d.ContainsKey("boxes"))
@@ -476,6 +505,18 @@ public sealed class Finds
     /// <summary>What she says as she throws a kept thing, and when she has fetched it back.</summary>
     public string TossLine(Find find, int count, Func<float> roll) => PouchLine(_toss, find, count, roll);
     public string FetchedLine(Find find, int count, Func<float> roll) => PouchLine(_fetched, find, count, roll);
+
+    /// <summary>
+    /// Her dice: what she says as she shakes a die and lets go, and what she says when it has landed on <paramref name="number"/>
+    /// ({n} = the number, {sides}, {name}); a 1 and the highest number have lines of their own. Fetched: when it is back in her pouch.
+    /// </summary>
+    public string DiceThrowLine(Find find, Func<float> roll) => PouchLine(_diceThrow, find, 0, roll);
+    public string DiceFetchedLine(Find find, Func<float> roll) => PouchLine(_diceFetched.Length > 0 ? _diceFetched : _fetched, find, 1, roll);
+    public string DiceRollLine(Find find, int number, Func<float> roll)
+    {
+        var own = number == find.Sides && _diceHigh.Length > 0 ? _diceHigh : number == 1 && _diceLow.Length > 0 ? _diceLow : _diceRoll;
+        return PouchLine(own, find, 1, roll).Replace("{n}", number.ToString()).Replace("{sides}", find.Sides.ToString());
+    }
 
     static string PouchLine(string[] all, Find? find, int count, Func<float> roll)
     {
@@ -526,9 +567,16 @@ public sealed class Finds
         var options = pool.Where(x => x.Rarity == tier).ToList();
         if (category == null)
         {
-            // a category by its weight, among those with something of this rarity
+            // a category by its weight, among those with something of this rarity; a category with favoured finds in it weighs more,
+            // in proportion to how many of its finds of this rarity are favoured (so a game that favours keepsakes digs up more of them)
             var cats = options.Select(x => x.Category).Distinct().ToList();
-            double CW(string id) => Math.Max(0.0001, Categories.FirstOrDefault(c => c.Id == id)?.Weight ?? 1);
+            double Liked(string id)
+            {
+                if (favours == null || favours.Count == 0) return 0;
+                var all = options.Where(x => x.Category == id).ToList();
+                return all.Count(x => favours.Contains(x.Id)) / (double)all.Count;
+            }
+            double CW(string id) => Math.Max(0.0001, Categories.FirstOrDefault(c => c.Id == id)?.Weight ?? 1) * (1 + (FavourWeight - 1) * Liked(id));
             var c0 = roll() * cats.Sum(CW);
             var chosen = cats[^1];
             foreach (var id in cats)

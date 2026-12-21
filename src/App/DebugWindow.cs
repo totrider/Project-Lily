@@ -69,6 +69,9 @@ public partial class DebugWindow : Window
     /// <summary>The debug window was closed with its own close button.</summary>
     public event System.Action? ClosedByUser;
 
+    /// <summary>How big the window's text and buttons are against the default (1 = normal): a smaller screen gets a smaller window. Set before it is added.</summary>
+    public float TextScale { get; init; } = 1f;
+
     public DebugWindow(Brain brain, IDesktopSensor sensor)
     {
         _brain = brain;
@@ -84,6 +87,13 @@ public partial class DebugWindow : Window
 
     public override void _Ready()
     {
+        if (TextScale != 1f)
+        {
+            ContentScaleMode = ContentScaleModeEnum.CanvasItems;
+            ContentScaleFactor = TextScale;
+            MinSize = new Vector2I(Mathf.RoundToInt(360 * TextScale), Mathf.RoundToInt(320 * TextScale));
+            Size = new Vector2I(Mathf.RoundToInt(470 * TextScale), Mathf.RoundToInt(600 * TextScale));
+        }
         var bg = new ColorRect { Color = new Color(0.14f, 0.13f, 0.17f) };
         bg.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(bg);
@@ -174,10 +184,19 @@ public partial class DebugWindow : Window
                 Button(box, label, () => Run(() => run(this, kind)));
             }
         }
+        // the foam guns: aimed and fired, never swung; at the pointer she aims up or down at it and each dart that lines up knocks it a little
+        box = Group(mischief, "Foam guns (a random gun each press)");
+        foreach (var (label, doIt) in GunActs)
+        {
+            var run = doIt;
+            Button(box, label, () => Run(() => run(this)));
+        }
         box = Group(mischief, "Any weapon in her hands");
         Button(box, "Shake what hangs from it (chain, cord, cloth)", () => Run(() => Body?.DebugShakeChain() ?? "no body in this mode"));
         Button(box, "Which weapons has she made, and what can she forge?", () => Run(_brain.ForgeSummary));
         Button(box, "Practise with one of the weapons she has made (her pick)", () => Run(() => _brain.DebugWield()));
+        Button(box, "Spar: go up to the pointer and hit it with a small weapon", () => Run(() => _brain.DebugMelee("small")));
+        Button(box, "Spar: go up to the pointer and hit it with a great weapon", () => Run(() => _brain.DebugMelee("great")));
         Sub(box, "One weapon by name: section 'Finds', actions '...forges it' and '...takes it out and swings it'.");
 
         box = Section("references", "References (say one now; the answer names franchise and moment)");
@@ -304,10 +323,10 @@ public partial class DebugWindow : Window
                 Button(days, o.Name, () => Run(() => _brain.DebugOutfitDay(id)));
             }
             Button(days, "today again", () => Run(() => _brain.DebugOutfitDay(null)));
-            Heading(box, "Pretend the weather (the hold time is skipped)");
+            Heading(box, "Pretend the weather (the hold time is skipped; she says her weather remark too)");
             var skies = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             box.AddChild(skies);
-            foreach (var (sky, temp, sea) in new (string, double, double?)[] { ("rain", 12, null), ("storm", 18, null), ("snow", -1, null), ("cloudy", 1, null), ("cloudy", 4, null), ("cloudy", 8, null), ("clear", 20, 17),
+            foreach (var (sky, temp, sea) in new (string, double, double?)[] { ("rain", 12, null), ("storm", 18, null), ("snow", -1, null), ("cloudy", 1, null), ("cloudy", 4, null), ("cloudy", 8, null), ("cloudy", 13, null), ("cloudy", 18, null), ("cloudy", 24, null), ("clear", 20, 17),
                 ("clear", 26, 20), ("clear", 22, 20), ("clear", 26, 17), ("hot", 30, null), ("rain", 26, 20) })
                 Button(skies, $"{sky}, {temp:0} degrees{(sea is { } w ? $", sea {w:0}" : "")}", () => Run(() => _brain.DebugOutfitSky(sky, temp, sea)));
         }
@@ -409,6 +428,7 @@ public partial class DebugWindow : Window
         Button(box, "What is in her collection?", () => Run(_brain.CollectionSummary));
         Button(box, "Pouch: take a kept find out, look at it, put it back (her pick)", () => Run(() => _brain.DebugProp()));
         Button(box, "Pouch: take a kept find out, throw it, fetch it (her pick, on the ground)", () => Run(() => _brain.DebugProp("", true)));
+        Button(box, "Dice: throw a random die and read the number (on the ground)", () => Run(() => _brain.DebugDice()));
         box = Group(findsBox, "Pressing a find's name...");
         var act = new OptionButton();
         foreach (var (title, _) in FindActs) act.AddItem(title);
@@ -531,8 +551,8 @@ public partial class DebugWindow : Window
         if (!_sized && _root != null)
         {
             _sized = true;
-            var need = _root.GetCombinedMinimumSize();
-            var size = _savedSize.X > 0 ? _savedSize : new Vector2I((int)need.X + 16, 860);     // 16 = room for the scroll bar
+            var need = _root.GetCombinedMinimumSize() * TextScale;
+            var size = _savedSize.X > 0 ? _savedSize : new Vector2I((int)need.X + Mathf.RoundToInt(16 * TextScale), Mathf.RoundToInt(860 * TextScale));     // 16 = room for the scroll bar
             Size = new Vector2I(Mathf.Clamp(size.X, MinSize.X, Mathf.Max(MinSize.X, room.X)), Mathf.Clamp(size.Y, MinSize.Y, Mathf.Max(MinSize.Y, room.Y)));
         }
         Position = screen.Position + new Vector2I(Edge, Edge);
@@ -679,6 +699,19 @@ public partial class DebugWindow : Window
         ("Move: jump and circle cut", (w, size) => w._brain.DebugWield(size, "jump_circle")),
         ("Forge one and hold it up", (w, size) => w._brain.DebugForge(size)),
         ("Forge one with something hanging from it", (w, size) => w._brain.DebugForge(size, true)),
+    };
+
+    /// <summary>What she can do with the foam guns: each is tried with a random gun (the one that has the move). She is given what the action needs first.</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] GunActs =
+    {
+        ("Shoot at the pointer: go up to it, aim and fire (lent if she has not made it)", w => w._brain.DebugMelee("gun")),
+        ("Take one out and fire it straight ahead", w => w._brain.DebugWield("gun")),
+        ("Shots: one dart", w => w._brain.DebugWield("gun", "shoot")),
+        ("Shots: a quick double (the revolver)", w => w._brain.DebugWield("gun", "double")),
+        ("Shots: a burst of three (the burst rifle)", w => w._brain.DebugWield("gun", "burst")),
+        ("Shots: boom and rack the pump (the shotgun)", w => w._brain.DebugWield("gun", "pump")),
+        ("Shots: hold her breath, then one big shot (the marksman rifle)", w => w._brain.DebugWield("gun", "snipe")),
+        ("Forge one and hold it up", w => w._brain.DebugForge("gun")),
     };
 
     /// <summary>What pressing a find's name in the 'Finds' section can do (the switch above the names picks one).</summary>
