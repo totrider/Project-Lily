@@ -55,6 +55,12 @@ public sealed class Remarks
     public string[] ContractOthers { get; private set; } = Array.Empty<string>();
     /// <summary>By sky: storm, snow, rain, fog, hot, cold, clear. {title} = the town, {temp} = degrees.</summary>
     public Dictionary<string, string[]> WeatherSay { get; private set; } = new();
+    /// <summary>By how warm it is (freezing, cold, cool, mild, warm, hot): a line about the temperature for when the sky itself has nothing to say. {title} = the town, {temp} = degrees.</summary>
+    public Dictionary<string, string[]> WeatherTemp { get; private set; } = new();
+    /// <summary>What to wear, by rain / snow / storm (wet weather wins) or else by how warm it is. {temp} = degrees.</summary>
+    public Dictionary<string, string[]> WeatherWear { get; private set; } = new();
+    /// <summary>By part of the day (morning, midday, evening, night): the few words that open her scheduled sky update.</summary>
+    public Dictionary<string, string[]> WeatherSlot { get; private set; } = new();
     public string[] TypingStreakSay { get; private set; } = Array.Empty<string>();
     public string[] TypingLateSay { get; private set; } = Array.Empty<string>();
     public string[] TypingFastSay { get; private set; } = Array.Empty<string>();
@@ -102,6 +108,9 @@ public sealed class Remarks
         r.SuckSay = Strings(d, "suck_say");
         r.PopSay = Strings(d, "pop_say");
         r.WeatherSay = Group(d, "weather_say");
+        r.WeatherTemp = Group(d, "weather_temp");
+        r.WeatherWear = Group(d, "weather_wear");
+        r.WeatherSlot = Group(d, "weather_slot");
         r.HandledSay = Group(d, "handled_say");
         r.NapSay = Group(d, "nap_say");
         r.ContractTickOn =Group(d, "contract_tick_on");

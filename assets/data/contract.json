@@ -85,9 +85,9 @@
       "kind": "tick",
       "default": false,
       "title": "Clause 6. The Weather Clause.",
-      "text": "Lily may ask the sky what it is up to. For this she needs to know roughly where you live (a town, not a doorbell) and to speak to a weather service, once in a while, like a very small bird.",
-      "field": { "id": "town", "label": "Your town:", "hint": "a town, not a doorbell" },
-      "meaning": "A coarse location you type in, and a keyless weather request. The only clause that uses the network."
+      "text": "Lily may ask the sky what it is up to, and tell you how warm it is, whether it is raining, and what to put on. For this she needs to know roughly where you live (a town, not a doorbell) and to speak to a weather service, once in a while, like a very small bird. She can find your town herself from your network address (a free lookup service sees that address, and nothing else), or you can write it below.",
+      "field": { "id": "town", "label": "Your town:", "hint": "a town, not a doorbell", "auto": { "id": "town_auto", "label": "Find my town by itself", "default": true } },
+      "meaning": "A coarse location, found from your network address or typed in, and a keyless weather request. The only clause that uses the network."
     },
     {
       "id": "mischief",

@@ -344,7 +344,7 @@ public partial class BodyController
         var rect = _hideRect;
         var left = _hideLeft;
         var fromX = _win.Position.X;
-        var toX = SideOutX(rect, left) + (left ? -HopOutClear : HopOutClear);
+        var toX = SideOutX(rect, left) + (left ? -Mathf.RoundToInt(HopOutClear * BodySprite.UiFactor) : Mathf.RoundToInt(HopOutClear * BodySprite.UiFactor));
         var restored = false;
         bool Clear(int x) => left ? x + HitRight() <= rect.X - 2 : x + HitLeft() >= rect.Right + 2;
         _tween?.Kill();
@@ -356,7 +356,7 @@ public partial class BodyController
             if (gen != _hideGen || State != BodyState.Perched) return;
             var ease = Mathf.Sin(t * Mathf.Pi / 2);             // fast off the mark, slowing to the top of the hop
             _hideSlideX = (int)Mathf.Lerp(fromX, toX, ease);
-            _hideLift = (int)(HopOutHeight * ease);
+            _hideLift = (int)(HopOutHeight * BodySprite.UiFactor * ease);
             ApplyPerchPosition();
             _sprite.SetSquash(1f - 0.07f * (1f - t), 1f + 0.09f * (1f - t));
             if (!restored && Clear(_hideSlideX.Value)) { restored = true; _sensor.RestoreTopmost(OverlayHandle()); }

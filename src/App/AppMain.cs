@@ -157,6 +157,7 @@ public partial class AppMain : Node
             // ledges that sit on a part of a program's interface: a helper program finds the parts (kinds and rectangles only)
             var ledges = _ledges;
             _lookup = new ElementLookupWindows(id => platform.TryGetBounds(id, out var b) ? b : null);
+            _lookup.Foreground = () => platform.GetForeground();
             _lookup.Changed += ledges.Refresh;
             platform.ForegroundChanged += _lookup.Touch;
             platform.WindowGone += _lookup.Forget;
@@ -183,6 +184,17 @@ public partial class AppMain : Node
         win.AlwaysOnTop = true;
         win.Transparent = true;
         win.TransparentBg = true;
+        if (fake == null)
+        {
+            OverlayWindow.DesktopBounds = OverlayWindow.MonitorsBounds;      // no effect window ever hangs over the edge of the desktop
+            // Her size follows the screen she starts on (--pixel=1.5 forces one): on a laptop's smaller screen she would be too big at 2.
+            var sizeArg = args.FirstOrDefault(a => a.StartsWith("--pixel="));
+            float? forced = sizeArg != null && float.TryParse(sizeArg["--pixel=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var f) ? f : null;
+            var screenArg0 = args.FirstOrDefault(a => a.StartsWith("--screen="));
+            var startScreen = screenArg0 != null && int.TryParse(screenArg0["--screen=".Length..], out var s0) && s0 >= 0 && s0 < DisplayServer.GetScreenCount()
+                ? s0 : DisplayServer.GetPrimaryScreen();
+            BodySprite.ChooseScale(DisplayServer.ScreenGetUsableRect(startScreen).Size.Y, forced);
+        }
         var sprite = new BodySprite();
         sprite.Load();
         if (fake == null) sprite.HoldRegion();
@@ -319,6 +331,12 @@ public partial class AppMain : Node
                 var settings = new SettingsWindow(brain, screenHeight);
                 AddChild(settings);
                 settings.Raise = h => _sensor!.RaiseOverlay(h);
+                // what a game in front is like, from its tags (assets/data/game_tags.json); a Steam game's tags are looked up once, only with the user's tick
+                var gameSettings = GameSettings.Load();
+                var gameProfiles = new GameProfiles(GameTags.Load(), new GameProfileCache()) { Lookup = new GameLookupSteamSpy(), MayLookUp = () => gameSettings.Lookup };
+                brain.Games = gameProfiles;
+                settings.GameLookupOn = () => gameSettings.Lookup;
+                settings.SetGameLookup = on => { gameSettings.Lookup = on; gameSettings.Save(); };
                 tray.SettingsRequested += () => settings.Open(DisplayServer.ScreenGetUsableRect(_homeScreen));
                 _settings = settings;
                 tray.HiddenChanged += hidden => { if (hidden) brain.OutfitUnseen(); else brain.OutfitSeenAgain(); };     // hidden: a change that was waiting happens
@@ -398,7 +416,7 @@ public partial class AppMain : Node
                         : $"searched \"{chatDirector.LastLookupQuery}\": {(chatDirector.LastLookupTrouble.Length > 0 ? "failed: " + chatDirector.LastLookupTrouble : "nothing found")}",
                 };
                 // debug mode (tray, or --debug): a window with buttons that trigger her behaviour; it never counts as a window she reacts to
-                var debugWin = new DebugWindow(brain, _sensor) { Ledges = _ledges, LedgeTest = _ledgeDebug, LedgeStatus = () => _lookup?.Status ?? "", Body = _body, Sprite = _lilySprite, Transit = _transit, Tray = tray, BeforeSteal = () => RecordMotion(40), ClearContract = ClearContract, ReplayIntro = () => StartIntro(true), ResetAll = ResetEverything, Chat = chatDebug };
+                var debugWin = new DebugWindow(brain, _sensor) { TextScale = Math.Clamp(screenHeight / 1080f, 0.75f, 1f), Ledges = _ledges, LedgeTest = _ledgeDebug, LedgeStatus = () => _lookup?.Status ?? "", Body = _body, Sprite = _lilySprite, Transit = _transit, Tray = tray, BeforeSteal = () => RecordMotion(40), ClearContract = ClearContract, ReplayIntro = () => StartIntro(true), ResetAll = ResetEverything, Chat = chatDebug };
                 AddChild(debugWin);
                 tray.DebugToggled += on => { if (on) debugWin.Open(DisplayServer.ScreenGetUsableRect(_homeScreen)); else debugWin.Close(); };
                 debugWin.ClosedByUser += () => tray.SetDebug(false);

@@ -49,11 +49,37 @@
     "cold": ["{temp} degrees in {title}. brrr. my tail is cold. all of it.", "it is freezing. keep warm. keep me warm. ...the computer is warm."],
     "clear": ["a clear sky in {title}! go outside. I will watch from the window.", "the sun is out. shiny! can I have it?"]
   },
+  "weather_temp": {
+    "freezing": ["it is {temp} degrees in {title}. that is ice weather."],
+    "cold": ["it is {temp} degrees in {title}. proper cold.", "{temp} degrees out there. my scales are shivering."],
+    "cool": ["it is {temp} degrees in {title}. a bit chilly.", "{temp} degrees. cool, not cold."],
+    "mild": ["it is {temp} degrees in {title}. a nice, mild day.", "{temp} degrees. not bad at all."],
+    "warm": ["it is {temp} degrees in {title}. warm! kobold weather.", "{temp} degrees. properly warm out there."],
+    "hot": ["it is {temp} degrees in {title}. that is hot.", "{temp} degrees. the air is soup."]
+  },
+  "weather_slot": {
+    "morning": ["good morning! sky report:", "morning! here is the sky:"],
+    "midday": ["midday sky check:", "it is midday. the sky says:"],
+    "evening": ["evening sky report:", "the day is winding down. the sky says:"],
+    "night": ["last sky report before bed:", "night sky check:"]
+  },
+  "weather_wear": {
+    "freezing": ["wear your thickest coat, a hat and gloves.", "coat, scarf, gloves. all of them. do not argue with me."],
+    "cold": ["wear a warm coat, and a scarf if you have one.", "take a proper jacket. layers are your friend."],
+    "cool": ["a jacket or a jumper will do.", "take a light jacket, just in case."],
+    "mild": ["a light layer is plenty. maybe a thin jumper for later.", "you will be fine in a long sleeve."],
+    "warm": ["a t-shirt is plenty. drink some water.", "light clothes today. do not forget a drink."],
+    "hot": ["wear something light and airy, and drink lots of water. sunscreen too!", "shorts, a hat, water. keep it cool out there."],
+    "rain": ["take an umbrella or a rain jacket, and shoes that can get wet.", "wear a waterproof jacket. wet socks are the worst."],
+    "snow": ["wear boots, a warm coat, a hat and gloves. watch your step on the ice.", "boots and layers. snow gets everywhere."],
+    "storm": ["maybe stay in if you can. if not, a waterproof jacket, and keep away from tall trees.", "take a proper rain jacket, and do not be out in it longer than you must."]
+  },
   "contract_tick_on": {
     "windows": ["Window titles, yes. So if you open a spreadsheet, I will know it is a spreadsheet. I will not see inside it.", "I may read what your windows are called. Only the name on the bar, never what is in them. Nosy, but polite."],
     "games": ["I will notice when you start a game, and cheer, sulk or ask for a gem. I only see which game it is, nothing about you.", "Games: I will know which one is running. I will be very supportive. Loudly."],
     "typing": ["I will listen to HOW you type: the rhythm and the hours, never the letters. I will know when you have been at it too long, or too late.", "I will pay attention to when you are typing and for how long. Not what. I will nag you about breaks."],
-    "weather": ["I will check the weather for your town now and then, and mention it. You need to write the town on the scroll.", "Weather on. I will ask a weather service about your town once in a while. That is the only time I will ever talk to the internet."],
+    "weather": ["I will check the weather for your town now and then, and mention it, and tell you what to wear. I can find your town myself, or you can write it on the scroll.", "Weather on. I will ask a weather service about your town once in a while. That is the only time I will ever talk to the internet."],
+    "town_auto": ["I will find your town myself, from your network address. Just the town, roughly. Not your door.", "Automatic town, then. A lookup service will see your network address, and tell me roughly where you are."],
     "grownup": ["Oh. Grown-up mode. I will be a little suggestive, now and then. Flirting only, nothing more. Mostly.", "Grown-up clause on: a bit of flirting, and nothing beyond that."]
   },
   "contract_tick_off": {
@@ -61,6 +87,7 @@
     "games": ["No game watching, then. I will not know what you play, so no cheering from me.", "Fine, no games. I will not notice them and I will not comment on them."],
     "typing": ["I will not pay attention to your typing. No nagging about breaks or late hours.", "No typing watch, then. I will not know when you are tired. You will have to know it yourself."],
     "weather": ["No weather, then. I will not look at the sky, and I will not know your town.", "Weather off. I will not ask anyone about the sky, so no weather talk from me."],
+    "town_auto": ["Fine, no automatic town. Write it on the scroll, and I will only know what you write.", "I will stop looking you up by your network address. Write your town on the scroll instead."],
     "grownup": ["Staying proper, then. No flirting from me.", "Grown-up mode off. I will keep it clean."]
   },
   "contract_mischief": {

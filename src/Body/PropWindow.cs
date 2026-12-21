@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Lily.Platform;
 
 namespace Lily.Body;
 
@@ -10,16 +11,12 @@ namespace Lily.Body;
 /// moved or resized; drawn empty a few frames after that; and only a small box around the thing is ever let through.
 /// Frame callback only while the thing is in the air.
 /// </summary>
-public partial class PropWindow : Window
+public partial class PropWindow : OverlayWindow
 {
-    static readonly Vector2[] HeldRegion = { new(0, 0), new(2, 0), new(0, 2) };
-    static readonly Vector2I IdleSize = new(8, 8);
-    const int DrawnFrames = 3;
     const float Lead = 40f;                 // room around the thing for a frame of flight
 
     readonly Painter _painter;
-    readonly int _art;
-    int _generation;
+    readonly float _art;
     Vector2 _pos, _vel;                     // the thing's middle, desktop pixels
     float _spin, _groundY, _half;
     int _bounces;
@@ -31,29 +28,12 @@ public partial class PropWindow : Window
     public float Bounce { get; set; } = 0.45f;
     public float Friction { get; set; } = 0.7f;
 
-    public PropWindow(int artScale)
+    public PropWindow(float artScale)
     {
         _art = artScale;
-        Visible = false;
-        Borderless = true;
-        Transparent = true;
-        TransparentBg = true;
-        AlwaysOnTop = true;
-        Unfocusable = true;
-        MousePassthrough = true;
-        Size = IdleSize;
         _painter = new Painter { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Blank = true };
         AddChild(_painter);
         SetProcess(false);
-    }
-
-    /// <summary>Call once, after adding it to the tree: the window is shown (tiny, held) and stays shown for good.</summary>
-    public void Open(Vector2I at)
-    {
-        Position = at;
-        Size = IdleSize;
-        Visible = true;
-        Hold();
     }
 
     /// <summary>True from <see cref="Begin"/> to <see cref="End"/>.</summary>
@@ -67,15 +47,13 @@ public partial class PropWindow : Window
     public Vector2 Thing => _pos;
     public int Bounces => _bounces;
 
-    void Hold() => DisplayServer.WindowSetMousePassthrough(HeldRegion, GetWindowId());
-
     /// <summary>
-    /// Puts the window over <paramref name="box"/> (desktop pixels): the whole flight must lie inside it (the thing bounces off its
-    /// sides). The thing shows only a few drawn frames later, so call this when she winds up, not when she lets go.
+    /// Puts the window over <paramref name="box"/> (desktop pixels, cut to the desktop): the whole flight must lie inside it (the thing
+    /// bounces off its sides). The thing shows only a moment later, so call this when she winds up, not when she lets go.
     /// </summary>
     public async void Begin(Rect2I box)
     {
-        var generation = ++_generation;
+        var generation = Restart();
         _tween?.Kill();
         Active = true;
         Ready = false;
@@ -85,13 +63,10 @@ public partial class PropWindow : Window
         Hold();
         _painter.Blank = true;
         _painter.QueueRedraw();
+        box = Fit(box);
         Position = box.Position;
         Size = box.Size;
-        for (var i = 0; i < DrawnFrames; i++)
-        {
-            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-            if (generation != _generation || !IsInsideTree()) return;
-        }
+        if (!await Settle(generation)) return;
         Ready = true;
         ApplyRegion();
     }
@@ -124,7 +99,7 @@ public partial class PropWindow : Window
     {
         if (!Flying) { SetProcess(false); return; }
         var dt = (float)Math.Clamp(delta, 0.001, 0.05);
-        _vel.Y += Gravity * dt;
+        _vel.Y += Gravity * BodySprite.UiFactor * dt;
         _pos += _vel * dt;
         _painter.Turn += _spin * dt;
         float left = Position.X + _half + 4, right = Position.X + Size.X - _half - 4;
@@ -192,7 +167,7 @@ public partial class PropWindow : Window
     /// <summary>The thing is gone (picked up, or she was interrupted): the window is held and small again.</summary>
     public void End()
     {
-        _generation++;
+        Cancel();
         _tween?.Kill();
         _tween = null;
         Active = false;

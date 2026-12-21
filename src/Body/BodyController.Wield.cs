@@ -21,7 +21,13 @@ public partial class BodyController
     /// number), <see cref="Ended"/> when it is put away (true) or she was cut short (false).
     /// </summary>
     public sealed record WieldPlan(string Weapon, Texture2D Picture, IReadOnlyList<string> Swings, double HoldSeconds,
-        Action? Shown = null, Action<int>? Struck = null, Action<bool>? Ended = null, Texture2D? Asleep = null, Action? Woke = null);
+        Action? Shown = null, Action<int>? Struck = null, Action<bool>? Ended = null, Texture2D? Asleep = null, Action? Woke = null,
+        Func<Vector2I>? Toward = null, Action<WeaponWindow.Blade, WeaponWindow.Blade>? Swept = null, Action<WeaponWindow.Shot>? Shot = null,
+        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null);
+    // Toward = a place on the desktop she turns to face (else a random side); a gun is also aimed at it, up or down; Swept = told every frame the blade
+    // is swung fast: where it is now and where it was a frame before (for a hit on something in its way); Shot = told when a gun fires: where the dart
+    // leaves it and the way it flies. The dart flies on until it meets something and bounces off it and fades; DartTarget (a place on the desktop,
+    // with DartRadius) is something it can hit, DartHit = told where it hit it and the way it was flying.
 
     bool _wielding;
     WieldPlan? _wield;
@@ -35,6 +41,16 @@ public partial class BodyController
     /// <summary>How often the weapon has struck in the go going on (or the last one), and the swing being done ("" = none).</summary>
     public int WieldStrikes { get; private set; }
     public string WieldSwing { get; private set; } = "";
+    /// <summary>Counts the attacks she has begun, ever (a hit is told once per attack).</summary>
+    public int WieldSwingNo { get; private set; }
+    /// <summary>Where her near shoulder is on the desktop (px), for aiming a swing.</summary>
+    public Vector2 WieldShoulder => _sprite.Swinger is { } r ? (Vector2)_win.Position + r.Front.Position + r.Front.Scale * r.Shoulder(0) : new Vector2(CentreX, _win.Position.Y);
+    /// <summary>How far a weapon reaches from her shoulder (desktop px): its length and her arm.</summary>
+    public float WieldReachOf(string weapon) =>
+        _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? (w.Grip.X + WieldArmReach) * BodySprite.ArtScale : 0f;
+    /// <summary>How heavy a weapon lands (0 light, 1 great).</summary>
+    public float WieldWeight(string weapon) =>
+        _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? w.Weight : 0f;
     /// <summary>The weapon's window (null until she first takes one out), for the self-test.</summary>
     public WeaponWindow? WeaponLine => _weaponWin;
     /// <summary>Playback speed of it all (1 = as designed; the self-test speeds it up).</summary>
@@ -89,7 +105,7 @@ public partial class BodyController
         WieldSwing = "";
         _lastWield = Time.GetTicksMsec() / 1000.0;
         var speed = Math.Max(0.1f, WieldSpeed);
-        var right = GD.Randf() < 0.5f;
+        var right = plan.Toward is { } toward ? toward().X >= CentreX : GD.Randf() < 0.5f;
         // A move in which she rolls with the blade out needs the blade to clear the ground: with a long weapon the whole
         // leap is that much higher (and takes longer). 1 = as the keys have it.
         float Lift(WieldRig.Key[] ks)
@@ -113,12 +129,48 @@ public partial class BodyController
         var (roomLeft, roomRight) = (_win.Position.X - area.Position.X, area.End.X - (_win.Position.X + _win.Size.X));
         if (travel > 0 && (right ? roomRight : roomLeft) < need && (right ? roomLeft : roomRight) > (right ? roomRight : roomLeft)) right = !right;
         var window = WeaponWin();
+        if (weapon.Class == "gun") EnsureDarts(3);
         var sleeps = plan.Asleep != null && weapon.Asleep != null;
         double thumpAt = -1e9;
         var thump = 0f;                                                  // how hard the last landing was (0-1)
+        // A gun is aimed: while she is ready with it, it is turned up or down toward the place she faces (<see cref="WieldPlan.Toward"/>), eased in
+        // when she comes ready and out again when she lowers it. Elsewhere (practice) it points straight ahead.
+        var gun = weapon.Class == "gun";
+        double readyAt = -1e9, loweredAt = -1e9;
+        var aim = 0f;                                                    // how far it is turned now (degrees, up is more)
+        float AimNow()
+        {
+            if (!gun) return 0f;
+            var now = Time.GetTicksMsec() / 1000.0;
+            var mix = WieldReady ? Math.Clamp((now - readyAt) / 0.3, 0.0, 1.0) : Math.Clamp(1.0 - (now - loweredAt) / 0.25, 0.0, 1.0);
+            var want = 0f;
+            if (plan.Toward is { } at && _sprite.Swinger != null)
+            {
+                var (target, shoulder) = ((Vector2)at(), WieldShoulder);
+                want = Mathf.Clamp(Mathf.RadToDeg(DartWindow.LaunchAngle(shoulder, target)), -45f, 80f);        // up or down, with the drop of the dart allowed for
+            }
+            aim = Mathf.Lerp(aim, want, 0.2f);
+            return aim * (float)mix;
+        }
         var home = _win.Position;                                        // where she stands; a lunge steps forward of it and comes back
         _wieldHome = home;
         bool Live() => _wielding && _wield == plan;
+
+        // A gun follows what she aims at: if that is now on the other side of her (it moved, or she came to a stop past it), she turns round (at once,
+        // and not more than a few times a second, so a pointer right above her does not make her flicker).
+        double lastTurn = -1e9;
+        void TurnToAim()
+        {
+            if (!gun || plan.Toward is not { } where) return;
+            var now = Time.GetTicksMsec() / 1000.0;
+            var x = where().X;
+            if (now - lastTurn < 0.3 || Math.Abs(x - CentreX) <= 24 || (x >= CentreX) == right) return;
+            lastTurn = now;
+            right = !right;
+            FacingRight = right;
+            _sprite.Face(right);
+            _sprite.Play(SwingBody(right));
+        }
 
         // One pose: her body and arms in her own window, the weapon on her hand in its window. Her near arm is drawn by the
         // weapon's window once that shows (over the grip), and then not by her own: one arm, in one place.
@@ -131,10 +183,13 @@ public partial class BodyController
                 -Mathf.RoundToInt(hold.Up * BodySprite.ArtScale));
             WieldUp = hold.Up;
             WieldStep = hold.Step;
+            if (gun && WieldReady) TurnToAim();
+            if (gun) hold = hold with { Angle = hold.Angle + AimNow() };
             _sprite.ShowSwing(data.PoseOf(rig, hold));
             _sprite.SetRoll(Mathf.DegToRad(hold.Roll % 360f) * (right ? 1f : -1f));     // a forward roll: her head goes the way she faces
             rig.NearArmShown = !window.Ready;
             window.Set((Vector2)_win.Position + rig.Front.Position, rig.Front.Scale, rig, alpha, size, rig.Front.Rotation);
+            if (window.TrailOn && alpha > 0.99f) plan.Swept?.Invoke(window.Edge, window.Before);
         }
 
         void Begin()
@@ -200,7 +255,7 @@ public partial class BodyController
             }
             Rest(Math.Max(0.1, plan.HoldSeconds));
             var shift = 0.26 + 0.3 * weapon.Weight;                      // from carrying it to ready, and back afterwards
-            _tween.TweenCallback(Callable.From(() => { if (Live()) WieldReady = true; }));
+            _tween.TweenCallback(Callable.From(() => { if (Live()) { WieldReady = true; readyAt = Time.GetTicksMsec() / 1000.0; } }));
             Move(stance, shift, "out");
             Rest(0.2 + 0.2 * weapon.Weight);
             var strikes = 0;
@@ -208,13 +263,19 @@ public partial class BodyController
             {
                 if (!data.Attacks.TryGetValue(name, out var keys)) continue;
                 var swing = name;
-                _tween.TweenCallback(Callable.From(() => { if (Live()) WieldSwing = swing; }));
+                _tween.TweenCallback(Callable.From(() =>
+                {
+                    if (!Live()) return;
+                    TurnToAim();
+                    WieldSwing = swing;
+                    WieldSwingNo++;
+                }));
                 var air = 0f;
                 var lift = Lift(keys);
                 foreach (var key in keys)
                 {
                     var fast = key.Arc || key.Hit;
-                    _tween.TweenCallback(Callable.From(() => { if (Live()) window.TrailOn = fast; }));
+                    _tween.TweenCallback(Callable.From(() => { if (Live()) window.TrailOn = fast && !gun; }));        // (a gun leaves no smear)
                     var hold = data.HoldOf(weapon, key);
                     var longer = key.Up > 0 || air > 0 ? Mathf.Sqrt(lift) : 1f;      // a higher leap takes longer
                     Move(hold with { Up = hold.Up * lift }, key.Seconds * longer, key.Ease, arc: key.Arc);
@@ -235,6 +296,13 @@ public partial class BodyController
                         }
                         if (number == 0) return;
                         WieldStrikes = number;
+                        if (gun && weapon.Muzzle is { } muzzle)
+                        {
+                            var shot = window.Fire(muzzle, BodySprite.ArtScale);
+                            LaunchDart(shot, plan);
+                            window.Chain.Kick(new Vector2(right ? 140f : -140f, -60f));
+                            plan.Shot?.Invoke(shot);
+                        }
                         plan.Struck?.Invoke(number);
                     }));
                 }
@@ -252,7 +320,7 @@ public partial class BodyController
                 _tween.TweenCallback(Callable.From(() => { if (Live()) WieldSwing = ""; }));
                 Rest(GD.RandRange(0.25, 0.5) + 0.3 * weapon.Weight);
             }
-            _tween.TweenCallback(Callable.From(() => { if (Live()) WieldReady = false; }));
+            _tween.TweenCallback(Callable.From(() => { if (Live()) { WieldReady = false; loweredAt = Time.GetTicksMsec() / 1000.0; } }));
             Move(carry, shift, "out");
             Rest(0.3);
             if (sleeps)
@@ -273,6 +341,44 @@ public partial class BodyController
 
         Turn(right, false, Begin);
         return true;
+    }
+
+    // The darts: each flies in a small window of its own (DartWindow); a few are made when she takes a gun out and are used in turn.
+    readonly List<DartWindow> _darts = new();
+    /// <summary>How many darts are in the air or fading (for the self-test).</summary>
+    public int DartsInFlight => _darts.Count(d => d.Busy);
+    /// <summary>How many darts have hit something (floor, wall or pointer) since she began (for the self-test).</summary>
+    public int DartsLanded { get; private set; }
+
+    /// <summary>Makes ready the windows the darts fly in (they take a moment to be ready): call it before a gun comes out.</summary>
+    public void EnsureDarts(int count = 3)
+    {
+        while (_darts.Count < count)
+        {
+            var d = new DartWindow();
+            AddChild(d);
+            d.Prepare(_win.Position);
+            _darts.Add(d);
+        }
+    }
+
+    void LaunchDart(WeaponWindow.Shot shot, WieldPlan plan)
+    {
+        var dart = _darts.FirstOrDefault(d => !d.Busy && d.Prepared);
+        if (dart == null) { EnsureDarts(_darts.Count + 1); return; }                  // (one more for the next shot)
+        var area = UsableRect();
+        var dir = shot.Dir;
+        if (plan.DartTarget is { } where)                                              // aimed: not the way the barrel kicks, but the way that lands on it
+        {
+            var target = where();
+            var angle = DartWindow.LaunchAngle(shot.At, target);
+            dir = new Vector2((target.X >= shot.At.X ? 1f : -1f) * Mathf.Cos(angle), -Mathf.Sin(angle));
+        }
+        dart.Launch(shot.At, dir, new Rect2(area.Position, area.Size), plan.DartTarget, plan.DartRadius, (at, dir) =>
+        {
+            DartsLanded++;
+            plan.DartHit?.Invoke(at, dir);
+        });
     }
 
     Vector2I? _wieldHome;

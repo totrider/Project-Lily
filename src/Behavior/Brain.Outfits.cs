@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Lily.Weather;
 using Lily.Body;
 
 namespace Lily.Behavior;
@@ -258,7 +259,11 @@ public partial class Brain
         LastSeaC = sea;
         _weatherAsked = true;
         if (skipHold) _outfitRun.Since = default;          // (the hold time would make the button do nothing for an hour)
+        LastBand = SkyKind.TempBand(temp);
         CheckOutfit();
+        // she also says what she would say about it: the sky or the temperature, then what to wear (no quiet time, and the town is a stand-in)
+        var line = WeatherLine(sky, LastBand, new WeatherReport("your town", 0, temp, true, sea));
+        if (line != null) Say(new[] { line }, "your town", $"{temp:0}");
         return $"pretending the sky is '{sky}' at {temp:0} degrees{(sea is { } w ? $", sea {w:0}" : ", no sea")} (until the weather is asked again); " + OutfitSummary();
     }
 

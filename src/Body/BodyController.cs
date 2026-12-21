@@ -14,9 +14,11 @@ public partial class BodyController : Node
     public enum BodyState { Ground, Hopping, Perched, Falling, Carried }
 
     const double HopSeconds = 0.35;
-    const float HopHeight = 40f;
-    const float FallGravity = 3000f;  // px/s^2
-    const float WalkSpeed = 70f;      // px/s
+    // Her motion is tuned for 2 screen pixels per art pixel; at another size (BodySprite.UiFactor) distances and speeds follow it.
+    static float K => BodySprite.UiFactor;
+    static float HopHeight => 40f * K;
+    static float FallGravity => 3000f * K;  // px/s^2
+    static float WalkSpeed => 70f * K;      // px/s
 
     /// <summary>
     /// Lowest top-edge position she can stand on: she must fit above the edge inside the usable screen, or she would walk
@@ -142,7 +144,21 @@ public partial class BodyController : Node
     int PerchOffset(int wanted, DesktopRect rect) =>
         rect.Width >= _win.Size.X ? Math.Clamp(wanted, 0, rect.Width - _win.Size.X) : (rect.Width - _win.Size.X) / 2;
 
-    Vector2I PerchPosition() => new(_hideSlideX ?? _perchRect.X + _offsetX, _perchRect.Y - BodySprite.FeetY + _hideDy - _hideLift);
+    Vector2I PerchPosition() => new((_hideSlideX ?? _perchRect.X + _offsetX) + (int)MathF.Round(_glide.X), _perchRect.Y - BodySprite.FeetY + _hideDy - _hideLift + (int)MathF.Round(_glide.Y));
+
+    /// <summary>
+    /// How far her window still lags behind where her perch now is: when the edge she stands on moves (a panel was resized, a
+    /// window was moved), she eases over instead of snapping. Eased to nothing in <see cref="GlideStep"/>.
+    /// </summary>
+    Vector2 _glide;
+    const float GlideSeconds = 0.12f;             // time constant of the ease: most of a jump is covered in about a third of a second
+
+    void GlideStep(double delta)
+    {
+        _glide *= MathF.Exp(-(float)delta / GlideSeconds);
+        if (_glide.LengthSquared() < 0.25f || State != BodyState.Perched) _glide = Vector2.Zero;
+        if (State == BodyState.Perched && !Perch.IsNone) ApplyPerchPosition();
+    }
 
     void ApplyPerchPosition() => _win.Position = PerchPosition();
 
@@ -286,7 +302,7 @@ public partial class BodyController : Node
     public Vector2I EyePoint => _win.Position + new Vector2I(_win.Size.X / 2, BodySprite.FeetY - EyeHeight);
 
     /// <summary>Her eyes above her soles, in screen pixels (eye row 40, ground row 126, pixel size 2).</summary>
-    public const int EyeHeight = 172;
+    public static int EyeHeight => Mathf.RoundToInt(172 * K);
 
     void CancelSit()
     {
@@ -382,10 +398,20 @@ public partial class BodyController : Node
         if (Asleep || Perch.IsNone) return;
         if (id != Perch) { CheckPerchCovered(id); return; }
         if (!_sensor.IsStandable(id, PerchMinTopY) || !_sensor.TryGetBounds(id, out var rect)) { Fall(); return; }
+        var before = PerchPosition();
         _perchRect = rect;
         _offsetX = PerchOffset(_offsetX, rect);
         if (_hiding && !HideFits(rect)) { AbortHide(); return; }   // shrunk: it no longer hides her
-        if (State == BodyState.Perched) ApplyPerchPosition();
+        if (State == BodyState.Perched)
+        {
+            if (!_hiding)
+            {
+                _glide += before - PerchPosition();            // she stays where she was drawn and eases over from there
+                if (_glide.LengthSquared() > 400f * 400f) _glide = Vector2.Zero;   // a far jump (another screen) is not eased
+                if (_glide != Vector2.Zero) SetProcess(true);
+            }
+            ApplyPerchPosition();
+        }
     }
 
     /// <summary>The window she stands on is hidden behind another one at her feet: she would wander underneath it, so she drops.</summary>
@@ -935,11 +961,11 @@ public partial class BodyController : Node
             _leapT += dt;
             var d = (Vector2)_leapPointer() - (_leapPos + (Vector2)_leapHand);
             var dist = d.Length();
-            if (dist <= GrabRadius) { _leapPhase = LeapPhase.Hang; _leapVel *= 0.25f; grabbed = true; }
+            if (dist <= GrabRadius * K) { _leapPhase = LeapPhase.Hang; _leapVel *= 0.25f; grabbed = true; }
             else if (_leapT > LeapSteerSeconds || dist > _leapStartDist + 300f) _leapPhase = LeapPhase.Fly;     // it got away: no more steering
             else
             {
-                var desired = d / dist * LeapSpeed;
+                var desired = d / dist * LeapSpeed * K;
                 _leapVel = _leapVel.Lerp(desired, 1f - Mathf.Exp(-dt * 9f));
                 _leapPos += _leapVel * dt;
             }
@@ -947,7 +973,7 @@ public partial class BodyController : Node
         if (_leapPhase is LeapPhase.Fly or LeapPhase.Hang)
         {
             var prevFeet = _leapPos.Y + BodySprite.FeetY;
-            _leapVel.Y += LeapGravity * dt;
+            _leapVel.Y += LeapGravity * K * dt;
             if (_leapPhase == LeapPhase.Hang) _leapVel.X *= Mathf.Exp(-dt * 3f);
             _leapPos += _leapVel * dt;
             // the edge of the monitors stops her sideways and upward
@@ -1395,8 +1421,12 @@ public partial class BodyController : Node
 
     void PlaceTumble()
     {
-        _win.Position = new Vector2I(Mathf.RoundToInt(_tPos.X - _win.Size.X / 2f), Mathf.RoundToInt(_tPos.Y - _win.Size.Y / 2f));
-        _sprite.SetTumble(_tAngle, _tScale, _tGlow);
+        // Her window never hangs over the edge of the monitors (the part outside is not composed, and shows an unpainted strip when it
+        // comes back into view: the white she flashed when she was thrown against the floor): it is slid back, and she is drawn off its middle.
+        var want = new Vector2I(Mathf.RoundToInt(_tPos.X - _win.Size.X / 2f), Mathf.RoundToInt(_tPos.Y - _win.Size.Y / 2f));
+        var actual = Lily.Platform.OverlayWindow.Keep(new Rect2I(want, _win.Size));
+        _win.Position = actual;
+        _sprite.SetTumble(_tAngle, _tScale, _tGlow, want - actual);
     }
 
     void TumbleStep(double delta)
@@ -1412,7 +1442,7 @@ public partial class BodyController : Node
             _tGlow = 1f - k;
             if (k >= 1f && _tumbleDone != null) { var d = _tumbleDone; _tumbleDone = null; d(); }
         }
-        _tVel.Y += TumbleGravity * dt;
+        _tVel.Y += TumbleGravity * K * dt;
         _tPos += _tVel * dt;
         _tAngle += _tOmega * dt;
         _tOmega *= Mathf.Exp(-0.15f * dt);
@@ -1531,7 +1561,7 @@ public partial class BodyController : Node
         var to = _tTarget - _tPos;
         var dist = to.Length();
         var dir = dist > 0.001f ? to / dist : Vector2.Zero;
-        _tVel += dir * SuckPull * dt;
+        _tVel += dir * SuckPull * K * dt;
         var along = dir * _tVel.Dot(dir);
         _tVel = along + (_tVel - along) * Mathf.Exp(-2.5f * dt);                    // the sideways speed dies away: she homes in
         if (_tVel.Length() > 2200f) _tVel = _tVel.Normalized() * 2200f;
@@ -1540,8 +1570,8 @@ public partial class BodyController : Node
         _tOmega = Mathf.MoveToward(_tOmega, Math.Sign(_tOmega == 0 ? 1 : _tOmega) * 14f, 10f * dt);
         // Shrinking and whitening only ever go forward: once she is within reach of the crystal, overshooting it must not fade the
         // glow back out. They also advance with time spent inside the reach, so she goes in even if she keeps slinging past it.
-        if (dist < SuckShrinkDistance) _suckInside += dt;
-        var k = Mathf.Max(_suckProgress, Mathf.Max(Mathf.Clamp(1f - dist / SuckShrinkDistance, 0f, 1f), Mathf.Clamp(_suckInside / 0.7f, 0f, 1f)));
+        if (dist < SuckShrinkDistance * K) _suckInside += dt;
+        var k = Mathf.Max(_suckProgress, Mathf.Max(Mathf.Clamp(1f - dist / (SuckShrinkDistance * K), 0f, 1f), Mathf.Clamp(_suckInside / 0.7f, 0f, 1f)));
         _suckProgress = k;
         _tScale = 1f - 0.95f * k;
         _tGlow = k;
@@ -1644,10 +1674,23 @@ public partial class BodyController : Node
     void PlaceCarried()
     {
         // the whole of her swings about the grip; under her arms the body dangles, and a limp arm swings (BodyController.Dangle.cs)
-        _sprite.SetHang(-_carrySwing, _dangle, _limp);
+        _sprite.SetHang(-_carrySwing, _dangle, _limp, Vector2.Zero, true);
         var centre = new Vector2(_win.Size.X / 2f, _win.Size.Y / 2f);
         var hand = (centre + ((Vector2)_grab - centre).Rotated(_sprite.HangBodyAngle)).Lerp(_sprite.HangGrip, _grabT);
-        _win.Position = new Vector2I(Mathf.RoundToInt(Pointer().X - hand.X), Mathf.RoundToInt(Pointer().Y - hand.Y));
+        var at = new Vector2I(Mathf.RoundToInt(Pointer().X - hand.X), Mathf.RoundToInt(Pointer().Y - hand.Y));
+        _win.Position = SlideOntoMonitors(at, shift => _sprite.SetHang(-_carrySwing, _dangle, _limp, shift));
+    }
+
+    /// <summary>
+    /// Where the window really goes when it would hang over the edge of the monitors: slid back onto them (a window half outside is not
+    /// composed, and shows unpainted white when it comes back). <paramref name="redraw"/> then draws the picture that far from the middle,
+    /// so she stays where she was meant to be.
+    /// </summary>
+    Vector2I SlideOntoMonitors(Vector2I want, Action<Vector2> redraw)
+    {
+        var actual = Lily.Platform.OverlayWindow.Keep(new Rect2I(want, _win.Size));
+        redraw(want - actual);
+        return actual;
     }
 
     void CarryStep(float dt)
@@ -1713,11 +1756,12 @@ public partial class BodyController : Node
     public override void _Process(double delta)
     {
         _carryUpdate?.Invoke((float)delta);
+        if (_glide != Vector2.Zero) GlideStep(delta);
         if (_tumbleActive) { TumbleStep(delta); return; }
         if (_leapActive) { LeapStep(delta); return; }
         if (_hookActive) { HookStep(delta); return; }
         if (_chaseActive) { ChaseStep(delta); return; }
-        if (State != BodyState.Carried) { if (_carryUpdate == null && !_chaseActive && !_leapActive) SetProcess(false); return; }
+        if (State != BodyState.Carried) { if (_carryUpdate == null && !_chaseActive && !_leapActive && _glide == Vector2.Zero) SetProcess(false); return; }
         CarryStep((float)Math.Clamp(delta, 0.001, 0.05));
     }
 

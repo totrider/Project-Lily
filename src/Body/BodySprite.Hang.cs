@@ -138,18 +138,24 @@ public partial class BodySprite
     /// <paramref name="limp"/>. Like <see cref="SetTumble"/> (which it uses) this turns the body about the window's middle; ask
     /// <see cref="HangGrip"/> afterwards and move the window. <see cref="EndTumble"/> ends it.
     /// </summary>
-    public void SetHang(float swing, float dangle, float limp)
+    public void SetHang(float swing, float dangle, float limp, Vector2 shift = default, bool measure = false)
     {
         var name = _sprite.Animation.ToString();
         _hangSwing = swing;
         _hangLimp = limp;
         if (HangPoseOf(name) is not { } pose)
         {
-            SetTumble(swing, 1f, 0f);
+            SetTumble(swing, 1f, 0f, shift);
             return;
         }
         _hangDangle = Math.Clamp(dangle, pose.Lo, pose.Hi);
+        _tumbleShift = shift;                               // the window was slid back onto the monitors: the picture is drawn that far from the middle
         TurnBody(swing + pose.Rest * HangRestShare(pose, name) + _hangDangle, 1f, 0f);
+        if (!measure && shift != _shiftSeen)                // "measure": only to learn where the grip lands; the circle follows the final placement
+        {
+            _shiftSeen = shift;
+            if (Tumbling && !_regionDeferred) ApplyHitbox();
+        }
         _hangOn = true;
         LayoutHang();
     }

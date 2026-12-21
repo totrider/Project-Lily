@@ -83,9 +83,37 @@ public sealed class ElementLookupWindows : IElementLookup, IDisposable
     /// <summary>A window is gone: forget it.</summary>
     public void Forget(WindowId window) => _entries.Remove(window.Value);
 
+    /// <summary>
+    /// The window in front now. While one is known, the window in front is looked at again about once a second: the user can
+    /// move a panel's edge inside it without the window itself changing size, and a ledge on that panel must follow. Only
+    /// windows already looked at are asked, and only the one in front (the one the user can be changing).
+    /// </summary>
+    public Func<WindowId>? Foreground { get; set; }
+
+    /// <summary>How often the window in front is looked at again (seconds).</summary>
+    public double WatchInterval { get; set; } = 1.0;
+
+    bool _watching;
+
+    void StartWatch()
+    {
+        if (_watching || Engine.GetMainLoop() is not SceneTree tree) return;
+        _watching = true;
+        void Tick()
+        {
+            if (Foreground?.Invoke() is { IsNone: false } fg && _entries.TryGetValue(fg.Value, out var e) && e.Known
+                && Time.GetTicksMsec() / 1000.0 - e.AskedAt >= WatchInterval * 0.9)
+                Ask(fg, e);
+            if (!_broken && _helper is not null && Engine.GetMainLoop() is SceneTree t) t.CreateTimer(WatchInterval).Timeout += Tick;
+            else _watching = false;
+        }
+        tree.CreateTimer(WatchInterval).Timeout += Tick;
+    }
+
     void Ask(WindowId window, Entry e)
     {
         if (e.Pending || _broken || !EnsureHelper()) return;
+        StartWatch();
         try
         {
             _helper!.StandardInput.WriteLine(window.Value.ToString(CultureInfo.InvariantCulture));

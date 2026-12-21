@@ -13,4 +13,11 @@
     <!-- so is the helper that reads where the parts of a program's window are -->
     <Compile Remove="UiaHelper/**" />
   </ItemGroup>
+  <!-- The window-parts helper is built along with the game, so a plain build (or running from the editor) always has it:
+       it lands in build/LilyUia.exe, where the game looks. Skipped while it is up to date. -->
+  <Target Name="BuildUiaHelper" AfterTargets="Build"
+          Inputs="UiaHelper/Program.cs;UiaHelper/UiaHelper.csproj" Outputs="build/LilyUia.exe">
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)/UiaHelper/UiaHelper.csproj&quot; -c Release -o &quot;$(MSBuildProjectDirectory)/build&quot; --nologo -v q"
+          ContinueOnError="true" />
+  </Target>
 </Project>

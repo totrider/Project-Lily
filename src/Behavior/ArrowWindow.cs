@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Lily.Body;
+using Lily.Platform;
 
 namespace Lily.Behavior;
 
@@ -15,15 +16,20 @@ namespace Lily.Behavior;
 /// than the arrow; a sparkle that drifts to its edge has faded out by then.
 /// Frame callback only while it flies or sparkles are alive.
 /// </summary>
-public partial class ArrowWindow : Window
+public partial class ArrowWindow : OverlayWindow
 {
-    const int Scale = 2;                    // the body's pixel size: the arrow leaves the string without changing size
+    static float Scale => Body.BodySprite.ArtScale;       // the body's pixel size: the arrow leaves the string without changing size
     const float FrameFps = 10f;
     const int FxBox = 560;                  // the window's side: sparkles live within half of it of the arrow's tip
     const float WobbleRate = Mathf.Tau * 2.4f;
     readonly IReadOnlyDictionary<string, BowRig.ArrowArt> _art;
     BowRig.ArrowArt? _now;
     readonly Vector2 _centre;
+    readonly int _box;                      // the window's side
+    Vector2 _shift;                         // how far the window had to be slid back onto the desktop: what it draws moves the other way
+    Vector2 _picBase;
+    bool _awake, _ready;                    // an arrow or sparkles are showing / the window has grown to its size and drawn itself empty
+    int _wakeGen;
     double _age;
     int _frame;
     readonly TextureRect _pic;
@@ -45,17 +51,10 @@ public partial class ArrowWindow : Window
     public ArrowWindow(IReadOnlyDictionary<string, BowRig.ArrowArt> art)
     {
         _art = art;
-        Visible = false;
-        Borderless = true;
-        Transparent = true;
-        TransparentBg = true;
-        AlwaysOnTop = true;
-        Unfocusable = true;
-        MousePassthrough = true;
         var longest = 1;
         foreach (var a in art.Values) foreach (var f in a.Frames) longest = Math.Max(longest, f.GetWidth());
         var box = Math.Max(FxBox, (int)Math.Ceiling(longest * Scale * 2.1f));        // the tip is in the middle and the shaft may point any way from it
-        Size = new Vector2I(box, box);
+        _box = box;
         _centre = new Vector2(box, box) / 2;
         _pic = new TextureRect
         {
@@ -65,11 +64,74 @@ public partial class ArrowWindow : Window
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         _fx.Draw += DrawFx;
+        _fx.Visible = false;
+        _pic.Visible = false;
         AddChild(_fx);                                               // under the arrow
         AddChild(_pic);
         _rng.Randomize();
         Show(art.GetValueOrDefault("plain"));
         SetProcess(false);
+    }
+
+    /// <summary>
+    /// Call once, after adding it to the tree. The window is shown for good (tiny and held, like the other effect windows), then grows to
+    /// its full size and draws itself empty; it is never hidden again. It used to be hidden and shown for every arrow, and each showing
+    /// flashed a white box the size of the whole window until the first picture arrived.
+    /// </summary>
+    public async void Prepare(Vector2I at)
+    {
+        Open(at);
+        var generation = Restart();
+        var want = new Rect2I(Keep(new Rect2I(at, new Vector2I(_box, _box))), new Vector2I(_box, _box));
+        Position = want.Position;
+        Size = want.Size;
+        if (!await Settle(generation)) return;
+        _ready = true;
+        if (_awake) ApplyRegion();
+    }
+
+    /// <summary>True while an arrow, its sparkles or its note are showing. (The window itself is shown for good and never hidden, so
+    /// the engine's own <c>Visible</c> would always say yes.)</summary>
+    public new bool Visible => _awake;
+
+    /// <summary>An arrow or sparkles are about to show: the picture is let back in, and the window's region opens one drawn frame later.</summary>
+    async void Wake()
+    {
+        if (_awake) return;
+        _awake = true;
+        _pic.Visible = true;
+        _fx.Visible = true;
+        var generation = ++_wakeGen;
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (generation != _wakeGen || !_awake || !_ready || !IsInsideTree()) return;
+        ApplyRegion();
+    }
+
+    /// <summary>Nothing shows any more: the window stays where it is, held (a tiny region) and drawn empty.</summary>
+    void Park()
+    {
+        _awake = false;
+        _wakeGen++;
+        if (_ready) Hold();
+        _pic.Visible = false;
+        _fx.Visible = false;
+        _fx.QueueRedraw();
+    }
+
+    void ApplyRegion()
+    {
+        var s = (Vector2)Size;
+        DisplayServer.WindowSetMousePassthrough(new[] { new Vector2(0, 0), new Vector2(s.X, 0), s, new Vector2(0, s.Y) }, GetWindowId());
+    }
+
+    /// <summary>The window over the tip at <paramref name="at"/> (desktop pixels), slid back onto the desktop where it would hang over the edge.</summary>
+    void Put(Vector2 at)
+    {
+        var want = new Vector2I(Mathf.RoundToInt(at.X - _box / 2f), Mathf.RoundToInt(at.Y - _box / 2f));
+        var actual = Keep(new Rect2I(want, new Vector2I(_box, _box)));
+        _shift = want - actual;
+        Position = actual;
+        _pic.Position = _picBase + _shift;
     }
 
     void Show(BowRig.ArrowArt? art)
@@ -81,7 +143,8 @@ public partial class ArrowWindow : Window
         _pic.Size = new Vector2(tex.GetWidth() * Scale, tex.GetHeight() * Scale);
         var pivot = Spin != 0 ? new Vector2(tex.GetWidth(), tex.GetHeight()) / 2 : art.Tip;      // a spinning arrow turns about its middle
         _pic.PivotOffset = pivot * Scale;
-        _pic.Position = _centre - pivot * Scale;
+        _picBase = _centre - pivot * Scale;
+        _pic.Position = _picBase + _shift;
     }
 
     /// <summary>The flying arrow changes its picture (the bundle that came apart).</summary>
@@ -175,7 +238,7 @@ public partial class ArrowWindow : Window
         _arrived = null;
         _heldAt = at; _heldFrom = from;
         _pic.Modulate = Colors.White;
-        Visible = true;
+        Wake();
         StepHeld();
         SetProcess(true);
     }
@@ -235,7 +298,7 @@ public partial class ArrowWindow : Window
             var v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * _rng.RandfRange(160f, 460f) + dir * 140f;
             _sparks.Add(new Spark { At = _pos, Vel = v, Life = _rng.RandfRange(0.35f, 0.65f), Drag = 4f, Size = _rng.RandiRange(1, 2), Fx = fx });
         }
-        Visible = true;
+        Wake();
         SetProcess(true);
     }
 
@@ -248,7 +311,8 @@ public partial class ArrowWindow : Window
         _arrived = null;
         HideNote();
         _pos = at;
-        Position = new Vector2I(Mathf.RoundToInt(at.X - Size.X / 2f), Mathf.RoundToInt(at.Y - Size.Y / 2f));
+        Wake();
+        Put(at);
         BurstFx = fx;
         Burst(dir);
     }
@@ -281,19 +345,19 @@ public partial class ArrowWindow : Window
         _note.CustomMinimumSize = new Vector2(width, 0);
         _note.ResetSize();
         var size = _note.GetCombinedMinimumSize();
-        var tail = _centre - _dir * (_now?.Length ?? 0f) * Scale;                 // it hangs from the tail, above the shaft where there is room
+        var tail = _centre + _shift - _dir * (_now?.Length ?? 0f) * Scale;       // it hangs from the tail, above the shaft where there is room
         var at = tail + new Vector2(-size.X / 2f, _dir.Y > 0.3f ? 8f : -size.Y - 8f);
-        _note.Position = new Vector2(Mathf.Clamp(at.X, 4f, Size.X - size.X - 4f), Mathf.Clamp(at.Y, 4f, Size.Y - size.Y - 4f));
+        _note.Position = new Vector2(Mathf.Clamp(at.X, 4f, _box - size.X - 4f), Mathf.Clamp(at.Y, 4f, _box - size.Y - 4f));
         _note.Modulate = Colors.White;
         _note.Visible = true;
         _pic.Modulate = Colors.White;
-        Visible = true;
+        Wake();
         _fade?.Kill();
         _fade = CreateTween();
         _fade.TweenInterval(seconds);
         _fade.TweenProperty(_pic, "modulate:a", 0f, 0.3);
         _fade.Parallel().TweenProperty(_note, "modulate:a", 0f, 0.3);
-        _fade.TweenCallback(Callable.From(() => { HideNote(); Visible = false; }));
+        _fade.TweenCallback(Callable.From(() => { HideNote(); Park(); }));
     }
 
     void HideNote() { if (_note != null) _note.Visible = false; }
@@ -309,7 +373,7 @@ public partial class ArrowWindow : Window
         _pic.Modulate = new Color(1, 1, 1, 0);
         _target = at;
         _lingerLeft = (float)seconds; _lingerDrip = 0;
-        Visible = true;
+        Wake();
         SetProcess(true);
     }
 
@@ -333,7 +397,7 @@ public partial class ArrowWindow : Window
             var to = _target();
             var moved = to.DistanceTo(_pos);
             _pos = to;
-            Position = new Vector2I(Mathf.RoundToInt(_pos.X - Size.X / 2f), Mathf.RoundToInt(_pos.Y - Size.Y / 2f));
+            Put(_pos);
             _lingerDrip += dt * 9f + moved / fx.Every;               // a few a second at rest, more when the pointer moves
             while (_lingerDrip >= 1f)
             {
@@ -369,7 +433,8 @@ public partial class ArrowWindow : Window
     void DrawFx()
     {
         var origin = (Vector2)Position;
-        var reach = Size.X / 2f - 2 * Scale;
+        var reach = _box / 2f - 2 * Scale;
+        var middle = _centre + _shift;                               // the tip's own place in the window (the window may have been slid)
         void Dot(Vector2 at, Color c, int w = 1, int h = 1)          // whole art pixels, on the art's grid
         {
             var q = (at / Scale).Floor() * Scale;
@@ -415,7 +480,7 @@ public partial class ArrowWindow : Window
         foreach (var p in _sparks)
         {
             var at = p.At - origin;
-            var far = (at - _centre).Length() / reach;
+            var far = (at - middle).Length() / reach;
             if (far >= 1f) continue;
             var t = p.Age / p.Life;
             var alpha = Mathf.Min(1f, (1f - t) * 2.5f) * Mathf.Min(1f, (1f - far) * 3f);
@@ -442,10 +507,10 @@ public partial class ArrowWindow : Window
         _pos = from; _target = target; _speed = speed; _arrived = arrived;
         Flying = true;
         _age = 0; _frame = 0;
+        Wake();
         Show(_art.GetValueOrDefault(Kind) ?? _art.GetValueOrDefault("plain"));
         _pic.Modulate = Colors.White;
         Place(Vector2.Right);
-        Visible = true;
         SetProcess(true);
     }
 
@@ -484,7 +549,7 @@ public partial class ArrowWindow : Window
     {
         var at = Tip(out var tilt);
         _pic.Rotation = Spin != 0 ? _spun : dir.Angle() + tilt;
-        Position = new Vector2I(Mathf.RoundToInt(at.X - Size.X / 2f), Mathf.RoundToInt(at.Y - Size.Y / 2f));
+        Put(at);
     }
 
     public override void _Process(double delta)
@@ -495,7 +560,7 @@ public partial class ArrowWindow : Window
             if (Held) { StepHeld(); return; }
             if (alive) return;
             SetProcess(false);
-            if (_pic.Modulate.A <= 0f) Visible = false;              // only sparkles were left
+            if (_pic.Modulate.A <= 0f) Park();                       // only sparkles were left
             return;
         }
         var was = _pos;
@@ -626,7 +691,7 @@ public partial class ArrowWindow : Window
         _fade = CreateTween();
         _fade.TweenInterval(after);
         _fade.TweenProperty(_pic, "modulate:a", 0f, 0.25);
-        _fade.TweenCallback(Callable.From(() => Visible = false));
+        _fade.TweenCallback(Callable.From(Park));
     }
 
     /// <summary>Gone at once (she was interrupted).</summary>
@@ -640,6 +705,6 @@ public partial class ArrowWindow : Window
         _sparks.Clear(); _bursting = false; _lingerLeft = 0;
         _fx.QueueRedraw();
         SetProcess(false);
-        Visible = false;
+        Park();
     }
 }

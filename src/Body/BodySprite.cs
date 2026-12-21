@@ -13,7 +13,43 @@ namespace Lily.Body;
 public partial class BodySprite : Control
 {
     const string SpriteDir = "res://assets/sprites/lily";
-    const int PixelScale = 2;
+    static float PixelScale = 2f;
+
+    /// <summary>
+    /// Picks her size for a screen of this usable height (pixels): 2 screen pixels per art pixel from full HD up, then smaller in steps
+    /// of a half on smaller screens (a laptop's 768 rows get 1.5). <paramref name="forced"/> (--pixel=) overrides it. Call before <see cref="Load"/>.
+    /// </summary>
+    public static void ChooseScale(int screenHeight, float? forced = null)
+    {
+        var scale = forced ?? (SavedSize is { } saved ? saved * 2f : Mathf.Round(Math.Clamp(screenHeight / 1080f * 2f, 1f, 2f) * 2f) / 2f);
+        PixelScale = Math.Clamp(scale, 1f, 3f);
+    }
+
+    const string SizeFile = "user://settings.cfg";
+    public const float MinSize = 0.5f, MaxSize = 1.5f;
+
+    /// <summary>The size she was set to in the settings (1 = the default of 2 screen pixels per art pixel), or null: fit it to the screen.</summary>
+    public static float? SavedSize
+    {
+        get
+        {
+            var cfg = new ConfigFile();
+            return cfg.Load(SizeFile) == Error.Ok && cfg.HasSectionKey("display", "size") ? Math.Clamp((float)cfg.GetValue("display", "size").AsDouble(), MinSize, MaxSize) : null;
+        }
+    }
+
+    /// <summary>Remembers her size (null: fit it to the screen). It is read when she starts.</summary>
+    public static void SaveSize(float? size)
+    {
+        var cfg = new ConfigFile();
+        cfg.Load(SizeFile);
+        if (size is { } s) cfg.SetValue("display", "size", Math.Clamp(s, MinSize, MaxSize));
+        else if (cfg.HasSectionKey("display", "size")) cfg.EraseSectionKey("display", "size");
+        cfg.Save(SizeFile);
+    }
+
+    /// <summary>Her size against the default (1 at 2 screen pixels per art pixel): text boxes and the like follow it.</summary>
+    public static float UiFactor => PixelScale / 2f;
     const int Margin = 36;      // transparent room around the frame (a stretched jump grows past the art)
 
     /// <summary>Window y of the soles. Set by <see cref="Load"/>.</summary>
@@ -184,11 +220,18 @@ void fragment() {
     float _tumbleGlow, _tumbleScale = 1f;
 
     /// <summary>Turns the body about the window's middle by <paramref name="angle"/> (radians, clockwise), at <paramref name="scale"/> of its size, whitened by <paramref name="glow"/> (0..1).</summary>
-    public void SetTumble(float angle, float scale, float glow)
+    public void SetTumble(float angle, float scale, float glow, Vector2 shift = default)
     {
         _hangOn = false;                                    // a plain turn: the arms of a hanging pose go with the body (see SetHang)
+        var moved = shift != _tumbleShift;
+        _tumbleShift = shift;
         TurnBody(angle, scale, glow);
+        if (moved && Tumbling && !_regionDeferred) ApplyHitbox();      // the circle follows the body (the window itself has not been redrawn, only moved)
     }
+
+    /// <summary>How far the window had to be slid back onto the monitors while she tumbles: the body is drawn that far from the window's middle.</summary>
+    Vector2 _tumbleShift;
+    Vector2 _shiftSeen;                                     // the shift the click-through circle was last made for
 
     void TurnBody(float angle, float scale, float glow)
     {
@@ -200,9 +243,10 @@ void fragment() {
             _faceSprite.Centered = true;
             ApplyHitboxAfterDraw();                         // the circle replaces the region once the picture has had time to follow
         }
-        var centre = new Vector2(WindowSize.X / 2f, WindowSize.Y / 2f);
+        var centre = new Vector2(WindowSize.X / 2f, WindowSize.Y / 2f) + _tumbleShift;
         var s = new Vector2(PixelScale * scale, PixelScale * scale);
         foreach (var n in new Node2D[] { _sprite, _eyes, _faceSprite }) { n.Position = centre; n.Rotation = angle; n.Scale = s; }
+        _halo.Position = centre;
         _tumbleGlow = glow;
         _tumbleScale = scale;
         foreach (var m in new[] { _swingMaterial, _swingMaterialEyes }) m.SetShaderParameter("glow", glow);
@@ -225,6 +269,8 @@ void fragment() {
         _hangOn = false;
         if (!Tumbling) return;
         Tumbling = false;
+        _tumbleShift = Vector2.Zero;
+        _shiftSeen = Vector2.Zero;
         _sprite.Centered = false;
         _eyes.Centered = false;
         _faceSprite.Centered = false;
@@ -282,7 +328,7 @@ void fragment() {
 
     Vector2[] TumbleCircle()
     {
-        var c = new Vector2(WindowSize.X / 2f, WindowSize.Y / 2f);
+        var c = new Vector2(WindowSize.X / 2f, WindowSize.Y / 2f) + (Tumbling ? _tumbleShift : Vector2.Zero);
         var r = Mathf.Min(Mathf.Min(WindowSize.X, WindowSize.Y) / 2f - 2f,
             Mathf.Max(TumbleRegionRadius, (_reach.TryGetValue(_sprite.Animation.ToString(), out var reach) ? reach : 0f) + RegionPad));
         var pts = new Vector2[28];
@@ -358,7 +404,7 @@ void fragment() {
     public Vector2 RigPointInWindow(Vector2 framePoint) => Rig == null ? Vector2.Zero : Rig.Front.Position + Rig.Front.Scale * framePoint;
 
     /// <summary>Screen pixels per art pixel, and where the art lives, for windows that draw her things beside her (the claw line).</summary>
-    public static int ArtScale => PixelScale;
+    public static float ArtScale => PixelScale;
     public static string ArtDir => SpriteDir;
 
     static Vector2 Turned(Vector2 p, Vector2 pivot, float angle)
@@ -516,10 +562,10 @@ void fragment() {
         _config = config;
         _frameSize = size;
 
-        WindowSize = new Vector2I(size.X * PixelScale + 2 * Margin, size.Y * PixelScale + 2 * Margin);
+        WindowSize = new Vector2I(Mathf.RoundToInt(size.X * PixelScale) + 2 * Margin, Mathf.RoundToInt(size.Y * PixelScale) + 2 * Margin);
         // The row that touches the ground or a window's top edge: the last pixel row (the outline under the soles), unless the
         // art says otherwise ("feet_row": sitting frames hang their legs below it).
-        FeetY = Margin + (config.ContainsKey("feet_row") ? (int)config["feet_row"].AsDouble() : size.Y - 1) * PixelScale;
+        FeetY = Margin + Mathf.RoundToInt((config.ContainsKey("feet_row") ? (int)config["feet_row"].AsDouble() : size.Y - 1) * PixelScale);
         ReadHang(config);
         Measure();
 
@@ -738,7 +784,7 @@ void fragment() {
             if (HitboxAnimations.Contains(anim)) points.AddRange(animPoints);
         }
 
-        Headroom = FeetY - (Margin + Math.Min(topRow, size.Y) * PixelScale);
+        Headroom = FeetY - (Margin + Mathf.RoundToInt(Math.Min(topRow, size.Y) * PixelScale));
         Hitbox = Geometry2D.ConvexHull(points.ToArray());
         ComputeTumbleHull(frames, size);
     }
@@ -773,7 +819,7 @@ void fragment() {
             if (name.EndsWith("_start") && !_backwards) Play(name[..^"_start".Length]);   // the reach finishes, then she hangs on
         };
         _sprite.FrameChanged += ShowEyes;
-        _sprite.FrameChanged += () => { if (_hangOn) SetHang(_hangSwing, _hangDangle, _hangLimp); else LayoutHang(); };
+        _sprite.FrameChanged += () => { if (_hangOn) SetHang(_hangSwing, _hangDangle, _hangLimp, _tumbleShift, true); else LayoutHang(); };
         _sprite.FrameChanged += () => { if (_regionDeferred) ApplyHitbox(); };
         _eyeTimer.Timeout += NextEyeStep;
         Play("idle");

@@ -117,7 +117,7 @@ public partial class Brain
     public string GazeToward(Vector2 d, string now)
     {
         var far = d.Length();
-        if (far < (now == "" ? GazeNear * 1.3f : GazeNear)) return "";
+        if (far < (now == "" ? GazeNear * Lily.Body.BodySprite.UiFactor * 1.3f : GazeNear * Lily.Body.BodySprite.UiFactor)) return "";
         var angle = Mathf.RadToDeg(Mathf.Atan2(-d.Y, d.X));                        // 0 = right, 90 = up
         var at = Array.IndexOf(GazeNames, now);
         if (at >= 0 && Math.Abs(Mathf.Wrap(angle - at * 45f, -180f, 180f)) <= 22.5f + GazeSlack) return now;

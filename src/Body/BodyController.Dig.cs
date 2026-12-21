@@ -168,7 +168,7 @@ public partial class BodyController
         if (!last || plan.Find == null) return;
         var half = plan.Find.GetSize() * BodySprite.ArtScale / 2f;
         var rest = new Vector2(Mathf.Clamp(at.X, half.X + 4, BodySprite.WindowSize.X - half.X - 4), BodySprite.FeetY - half.Y);
-        var top = rest + new Vector2(0, -34);
+        var top = rest + new Vector2(0, -34f * K);
         _sprite.SetFindFx(plan.Glow, plan.Excitement);
         _sprite.ShowFind(plan.Find, rest + new Vector2(0, half.Y), 0.3f);
         if (plan.Dust) _sprite.Fx.Dust(at);
@@ -201,7 +201,7 @@ public partial class BodyController
         var centre = BodySprite.WindowSize.X / 2f;
         var from = _sprite.FindPosition;
         var half = _sprite.FindHalf;
-        const float bob = 3f;
+        float bob = 3f * K;
         var show = arms
             ? new Vector2(hands.X, Math.Max(half.Y + bob + 4, hands.Y - half.Y - 4))                     // floating just above her hands
             : new Vector2(Mathf.Clamp(centre + side * 98f, half.X + 10, BodySprite.WindowSize.X - half.X - 10),
@@ -229,7 +229,7 @@ public partial class BodyController
         {
             // a loot box: it rattles, flies open, and what is in it comes out one thing at a time, each straight into her pouch
             bool Live() => _digging && _dig == plan;
-            var pocket = new Vector2(centre - 22f, BodySprite.FeetY - 76f);
+            var pocket = new Vector2(centre - 22f * K, BodySprite.FeetY - 76f * K);
             if (plan.Feed is { Count: > 0 } feed)
             {
                 // her cube: the things come out of the pouch and drop into it, one after the other
@@ -273,10 +273,10 @@ public partial class BodyController
                 {
                     // too wide for her own window: it floats over her raised hands in the weapon's window
                     var size = it.Picture.GetSize() * BodySprite.ArtScale;
-                    var over = new Vector2(hands.X, hands.Y - size.Y / 2f - 6f);          // its middle, in her window's px
-                    var into = new Vector2(centre, BodySprite.FeetY - 84f);
+                    var over = new Vector2(hands.X, hands.Y - size.Y / 2f - 6f * K);          // its middle, in her window's px
+                    var into = new Vector2(centre, BodySprite.FeetY - 84f * K);
                     var hang = BodySprite.FindIdOf(it.Picture) is { } id ? _sprite.HangOf(id) : null;
-                    var drop = hang is { } h ? (h.Links * 2 + h.Charm.GetSize().Y) * BodySprite.ArtScale + 16f : 0f;
+                    var drop = hang is { } h ? (h.Links * 2 + h.Charm.GetSize().Y) * BodySprite.ArtScale + 16f * K : 0f;
                     void Place(Vector2 at, float scale, float alpha) => _weaponWin?.Float((Vector2)_win.Position + at, BodySprite.ArtScale, scale, alpha);
                     _tween.TweenCallback(Callable.From(() =>
                     {
@@ -291,7 +291,7 @@ public partial class BodyController
                         Place(over, 0.3f, 1f);
                         window.Chain.Kick(new Vector2(310f, -160f));                // its chain flicks as it comes out
                         _sprite.SetFindFx(it.Glow, it.Excitement);
-                        _sprite.Fx.Burst(new Vector2(hands.X, Math.Max(8f, hands.Y - 8f)), it.Glow, Math.Max(1, it.Excitement));
+                        _sprite.Fx.Burst(new Vector2(hands.X, Math.Max(8f, hands.Y - 8f * K)), it.Glow, Math.Max(1, it.Excitement));
                         FindLift = Math.Max(0, Mathf.CeilToInt(BodySprite.FeetY - BodySprite.Headroom - (over.Y - size.Y / 2f - bob)) + 8);
                         DigLooted++;
                         it.Shown?.Invoke();
@@ -316,8 +316,8 @@ public partial class BodyController
                 {
                     // held up behind her hands: its middle on the line of her hands, as high as the window allows
                     var itHalf = it.Picture.GetSize() * BodySprite.ArtScale / 2f;
-                    var up = new Vector2(hands.X, Math.Max(itHalf.Y + bob + 2, hands.Y - 8));
-                    var back = new Vector2(centre, BodySprite.FeetY - 84f);
+                    var up = new Vector2(hands.X, Math.Max(itHalf.Y + bob + 2, hands.Y - 8f * K));
+                    var back = new Vector2(centre, BodySprite.FeetY - 84f * K);
                     _tween.TweenCallback(Callable.From(() =>
                     {
                         if (!Live()) return;
@@ -377,7 +377,7 @@ public partial class BodyController
         if (plan.Keep)
         {
             // into the pouch on her right hip (the viewer's left when she faces the front)
-            var hip = new Vector2(centre - 22f, BodySprite.FeetY - 76f);
+            var hip = new Vector2(centre - 22f * K, BodySprite.FeetY - 76f * K);
             _tween.TweenCallback(Callable.From(() => { _sprite.FindRegion(show, hip); ArmsDown(); }));
             _tween.TweenMethod(Callable.From<float>(f => _sprite.MoveFind(show.Lerp(hip, f) + new Vector2(0, -Mathf.Sin(f * Mathf.Pi) * 14f), Mathf.Lerp(1f, 0.2f, f))), 0f, 1f, 0.38 / speed)
                 .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
@@ -452,7 +452,7 @@ public partial class BodyController
         DigLooted = 0;
         DigFed = 0;
         _lastCube = Time.GetTicksMsec() / 1000.0;
-        var hip = new Vector2(BodySprite.WindowSize.X / 2f - 22f, BodySprite.FeetY - 76f);
+        var hip = new Vector2(BodySprite.WindowSize.X / 2f - 22f * K, BodySprite.FeetY - 76f * K);
         _sprite.SetFindFx(plan.Glow, plan.Excitement);
         _sprite.ShowFind(plan.Find, hip, 0.25f);
         _sprite.FindRegion(hip, hip);

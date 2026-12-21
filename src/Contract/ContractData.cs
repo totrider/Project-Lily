@@ -23,6 +23,10 @@ public sealed class ContractClause
     public string FieldHint = "";
     public string FieldDefault = "";      // what the line holds until something is written on it
     public int FieldMax = 60;
+    /// <summary>A tick box beside the line that hands the line's job to the computer (the town found from the network address). Kept in <see cref="ContractState.Ticks"/> under this id; empty = none.</summary>
+    public string FieldAutoId = "";
+    public string FieldAutoLabel = "";
+    public bool FieldAutoDefault;
     /// <summary>Words offered under the line; a click writes one. <c>The</c>: the scroll says "the Big One" for it (a name gets no "the").</summary>
     public List<(string Text, bool The)> FieldSuggestions = new();
     public string SelectId = "";          // a drop-down under the clause (what she calls other people); empty = none
@@ -63,6 +67,13 @@ public sealed class ContractText
                 clause.FieldHint = Str(fd, "hint");
                 clause.FieldDefault = Str(fd, "default");
                 if (fd.ContainsKey("max")) clause.FieldMax = fd["max"].AsInt32();
+                if (fd.ContainsKey("auto"))
+                {
+                    var ad = fd["auto"].AsGodotDictionary();
+                    clause.FieldAutoId = Str(ad, "id");
+                    clause.FieldAutoLabel = Str(ad, "label");
+                    clause.FieldAutoDefault = ad.ContainsKey("default") && ad["default"].AsBool();
+                }
                 if (fd.ContainsKey("suggestions"))
                     foreach (var sg in fd["suggestions"].AsGodotArray())
                     {
@@ -138,6 +149,8 @@ public sealed class ContractState
         foreach (var c in text.Clauses)
         {
             if (c.Kind == "tick" && !s.Ticks.ContainsKey(c.Id)) s.Ticks[c.Id] = c.Default;
+            // a town someone already wrote stays what they chose: the automatic lookup is never switched on behind an older contract's back
+            if (c.FieldAutoId != "" && !s.Ticks.ContainsKey(c.FieldAutoId)) s.Ticks[c.FieldAutoId] = c.FieldAutoDefault && s.Field(c.FieldId).Length == 0;
             if (c.Kind == "choice" && !s.Choices.ContainsKey(c.Id)) s.Choices[c.Id] = c.DefaultOption;
             if (c.SelectId != "" && !c.SelectOptions.Exists(o => o.Id == s.Choices.GetValueOrDefault(c.SelectId))) s.Choices[c.SelectId] = c.SelectDefault;
         }

@@ -30,7 +30,8 @@ public sealed class WieldRig
     /// "rest" = hanging at her side), and, for a weapon that sleeps, the find id of its sleeping picture and the grip in that picture.
     /// </summary>
     public sealed record Weapon(string Class, string Carry, string Stance, string[] Attacks, float Recover, float Weight, Vector2 Grip,
-        IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip);
+        IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null);
+    // Muzzle = a gun's (class "gun") bore end in its picture: where a shot leaves it (the picture's pixels, like Grip).
     /// <summary>What the rig is asked to show: a key made whole for one weapon (angle in degrees), and blendable.</summary>
     /// <summary>Step = how far she has stepped forward of where she stood (art px; from the body still: a lunge is a step).
     /// Up = how high her feet are off the ground, Fwd = how far she has travelled since the move began (art px), Roll = how
@@ -93,7 +94,7 @@ public sealed class WieldRig
             var asleep = Nil(w, "asleep") ? null : w["asleep"].AsGodotDictionary();
             weapons[name.AsString()] = new Weapon(w["class"].AsString(), carry, stance, list, (float)w["recover"].AsDouble(), (float)w["weight"].AsDouble(),
                 V(w["grip"]), angles,
-                asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero);
+                asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero, Nil(w, "muzzle") ? null : V(w["muzzle"]));
         }
         Weapons = weapons;
     }

@@ -117,14 +117,43 @@ public partial class Brain
     {
         _digFavours = null;
         _digLuck = 1;
+        FrontGame = null;
         var boost = 1.0;
         if (Active is { } c && c.Allows("games") && !id.IsNone)
         {
             var info = _sensor.GetInfo(id);
+            // a hand-written entry (finds.json 'games') first, then what she works out from the game's tags (game_tags.json)
             if (Finds.GameFor(info.Title, info.Program) is { } game) { boost = game.Boost; _digFavours = game.Favours; _digLuck = game.Luck; }
+            else if (Games?.Resolve(info, Finds) is { } profile) { FrontGame = profile; boost = profile.Boost; _digFavours = profile.Favours; _digLuck = profile.Luck; }
             else if (_remarks.IsGame(info.Program)) boost = Finds.GameBoost;
         }
         _body.DigBoost = boost;
+    }
+
+    GameProfiles? _games;
+
+    /// <summary>
+    /// What kind of game is in front, from its tags (null = she does not use them). A game's Steam tags are looked up once, in the
+    /// background, if the user allows it; when that is done the game in front is looked at again.
+    /// </summary>
+    public GameProfiles? Games
+    {
+        get => _games;
+        set
+        {
+            if (_games != null) _games.Learned -= OnGameLearned;
+            _games = value;
+            if (_games != null) _games.Learned += OnGameLearned;
+        }
+    }
+
+    /// <summary>What she worked out about the game in front by its tags (null: none, or a game of finds.json's own list).</summary>
+    public GameProfile? FrontGame { get; private set; }
+
+    void OnGameLearned(string key)
+    {
+        var front = _sensor.GetForeground();
+        if (!front.IsNone) RefreshDigMood(front);
     }
 
     /// <summary>

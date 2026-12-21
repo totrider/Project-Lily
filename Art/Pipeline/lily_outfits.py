@@ -753,8 +753,11 @@ def side_clothes(px, masks, info):
             px[base & (((xx - dx) + 2 * (yy - dy)) % 5 == 0) & ((yy - dy) % 2 == 0)] = col(dots, 0)
     if c and c["trim"]:                         # the top's upper edge: the two rows under its outline
         part = tealish & ~flap
+        top = int(np.nonzero(part.any(axis=1))[0].min())
         for x in np.nonzero(part.any(axis=0))[0]:
             y = int(np.nonzero(part[:, x])[0].min())
+            if y > top + 1:     # sleeveless: only the flat top edge is a hem; the shoulder curve and where the arm cuts across get no fur
+                continue
             for k in (1, 2):
                 if part[y + k, x]:
                     px[y + k, x] = col(c["trim"], 1 if k == 1 else 2)

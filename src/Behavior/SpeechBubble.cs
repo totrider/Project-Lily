@@ -9,11 +9,13 @@ namespace Lily.Behavior;
 /// </summary>
 public partial class SpeechBubble : Window
 {
-    const int FontSize = 18;
-    const int MaxTextWidth = 260;
-    const int Pad = 12;
-    const int Tail = 12;
-    const int TailInset = 14;       // the tail's tip keeps this far from the bubble's corners
+    // All of these follow her size (a smaller screen gets a smaller her and a smaller bubble).
+    static int Sized(int px) => Math.Max(1, Mathf.RoundToInt(px * Lily.Body.BodySprite.UiFactor));
+    static int FontSize => Math.Max(11, Sized(18));
+    static int MaxTextWidth => Sized(260);
+    static int Pad => Sized(12);
+    static int Tail => Sized(12);
+    static int TailInset => Sized(14);       // the tail's tip keeps this far from the bubble's corners
 
     readonly Window _lily;
     readonly Func<Rect2I> _usable;
@@ -147,7 +149,7 @@ public partial class SpeechBubble : Window
     /// <summary>The tail is out and points at her (false: she has left, the bubble is a caption on its own), for tests.</summary>
     public bool TailOut => _tailOut;
     /// <summary>What the bubble belongs to: the top of her head, or the point she is held at.</summary>
-    Vector2 Target => Holder?.Invoke() is { } held ? held - new Vector2I(0, HolderGap) : _lily.Position + _headOffset;
+    Vector2 Target => Holder?.Invoke() is { } held ? held - new Vector2(0, HolderGap * Lily.Body.BodySprite.UiFactor) : _lily.Position + _headOffset;
 
     public override void _Process(double delta)
     {
@@ -176,8 +178,9 @@ public partial class SpeechBubble : Window
                 if (_slide.Length() < 8) _slide = Vector2.Zero;
             }
             var d = target - _anchor;
-            var margin = _tailOut ? 0 : ReachBack;
-            var near = Math.Abs(d.X) <= HoldSide - margin && d.Y >= -(HoldUp - margin) && d.Y <= HoldDown - margin;
+            var k = Lily.Body.BodySprite.UiFactor;
+            var margin = _tailOut ? 0 : ReachBack * k;
+            var near = Math.Abs(d.X) <= HoldSide * k - margin && d.Y >= -(HoldUp * k - margin) && d.Y <= HoldDown * k - margin;
             if (near != _tailOut) ShowTail(near);
         }
         Place();

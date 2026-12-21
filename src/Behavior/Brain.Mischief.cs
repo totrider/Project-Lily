@@ -79,6 +79,7 @@ public partial class Brain
     {
         NewUrge("poke", 0.14);
         NewUrge("steal", 0.08);
+        NewUrge("spar", 0.05);
         _lastUrgeCheck = Seconds();
         _mischief = new Timer { OneShot = true };
         AddChild(_mischief);
@@ -112,6 +113,7 @@ public partial class Brain
         foreach (var (name, u) in _urges)
         {
             if (name == "steal" && (Mischief != "gremlin" || StreamerOn)) continue;
+            if (name == "spar" && (!Pesters || StreamerOn)) continue;
             u.Value += u.PerMinute * minutes * UrgeScale * MoodLean("urge") * mood * _rng.RandfRange(0.5f, 1.6f);
         }
         if (now - _lastAttempt < MinGapSeconds) return;
@@ -121,11 +123,12 @@ public partial class Brain
         foreach (var (name, u) in _urges)
         {
             if (name == "steal" && (Mischief != "gremlin" || StreamerOn)) continue;
+            if (name == "spar" && (!Pesters || StreamerOn || MeleeWeapons(false).Count == 0)) continue;
             var over = u.Value / u.Threshold * _rng.RandfRange(0.85f, 1.15f);
             if (over >= 1 && over > best) { best = over; pick = name; }
         }
         if (pick == null) return;
-        var started = TryMischief(pick == "steal");
+        var started = pick == "spar" ? TryMelee() : TryMischief(pick == "steal");
         if (started.StartsWith("she does not") || started.StartsWith("she cannot")) return;      // not now: the urge stays and she tries again next time
         _lastAttempt = now;
         MoodDid(pick);                              // her own idea: it costs her, and it was fun
@@ -206,7 +209,7 @@ public partial class Brain
         {
             // standing or sitting on a window: she shoots from right there, and leaps off it at a pointer within her leap's range.
             // Farther away than that a leap would be a flight across the desktop: she takes the claw line toward it, or climbs down first.
-            if (!steal || away <= LeapRange || hops >= 4) { Arrived(steal); return true; }
+            if (!steal || away <= LeapRange * Lily.Body.BodySprite.UiFactor || hops >= 4) { Arrived(steal); return true; }
             if (_body.HookSwingTo(_body.Pointer().X, Next)) return true;
             if (_body.DropDown(landed => { if (landed) Next(); else if (attempt == _attempt) _busy = false; })) return true;
             _busy = false;
@@ -226,7 +229,7 @@ public partial class Brain
         // however far the pointer is, even on another monitor.
         var spot = steal ? 0 : FiringSpot();
         Func<int> goal = steal ? () => _body.Pointer().X : () => spot;
-        if (!_body.Chase(goal, steal ? ReachPixels : 6, ChaseMaxSeconds, null, ok => { if (ok) Arrived(steal); else _busy = false; }, endInSide: true, speed: steal ? StealApproachSpeed : 1f))
+        if (!_body.Chase(goal, steal ? ReachPixels * Lily.Body.BodySprite.UiFactor : 6, ChaseMaxSeconds, null, ok => { if (ok) Arrived(steal); else _busy = false; }, endInSide: true, speed: steal ? StealApproachSpeed : 1f))
         { _busy = false; return false; }
         return true;
     }
@@ -235,7 +238,7 @@ public partial class Brain
     {
         if (!_busy) return;
         var p = _body.Pointer();
-        if (steal && _body.State != BodyController.BodyState.Perched && Math.Abs(p.X - _body.CentreX) > ReachPixels * 2) { _busy = false; _body.AbortWalk(); return; }    // it slipped out of reach (the screen's edge)
+        if (steal && _body.State != BodyController.BodyState.Perched && Math.Abs(p.X - _body.CentreX) > ReachPixels * Lily.Body.BodySprite.UiFactor * 2) { _busy = false; _body.AbortWalk(); return; }    // it slipped out of reach (the screen's edge)
         if (!steal)
         {
             ShootAtPointer(0);
@@ -249,7 +252,7 @@ public partial class Brain
         {
             var far = (double)Math.Abs(p.X - _body.CentreX);
             _body.LeapSpeed = Math.Max(_body.LeapSpeed, 1500f);
-            _body.LeapSteerSeconds = Math.Max(_body.LeapSteerSeconds, far / _body.LeapSpeed * 1.5 + 0.3);
+            _body.LeapSteerSeconds = Math.Max(_body.LeapSteerSeconds, far / (_body.LeapSpeed * Lily.Body.BodySprite.UiFactor) * 1.5 + 0.3);
         }
         // she springs at the pointer and steers at it; if she gets hold she drags it down as she falls, then runs off with it
         var leaped = _body.Leap(() => _body.Pointer(), g => _sensor.MoveCursor(g.X, g.Y), (grabbed, onGround) =>
@@ -596,6 +599,7 @@ public partial class Brain
     {
         var w = new ArrowWindow(_body.Bow!.Arrows);       // she only shoots with the bow's art loaded
         AddChild(w);
+        w.Prepare(Vector2I.Zero);         // shown once, never hidden again (see ArrowWindow)
         return w;
     }
 
@@ -604,7 +608,7 @@ public partial class Brain
     {
         var p = _body.Pointer();
         var from = new Vector2(p.X, p.Y);
-        var to = from + dir * FlickPixels * factor;
+        var to = from + dir * FlickPixels * Lily.Body.BodySprite.UiFactor * factor;
         var rect = _body.UsableRect();
         foreach (var sc in _body.Screens()) if (sc.HasPoint(p)) rect = sc;                    // the screen the pointer is on (maybe not hers)
         to = new Vector2(Mathf.Clamp(to.X, rect.Position.X + 4, rect.End.X - 5), Mathf.Clamp(to.Y, rect.Position.Y + 4, rect.End.Y - 5));

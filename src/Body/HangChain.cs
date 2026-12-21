@@ -14,7 +14,7 @@ namespace Lily.Body;
 public partial class HangChain : Node2D
 {
     /// <summary>Screen pixels per art pixel.</summary>
-    public int Pixel { get; set; } = 2;
+    public float Pixel { get; set; } = 2;
     /// <summary>Pull, px/s² of the window; how much speed is left after a second; the fixed step.</summary>
     public float Gravity { get; set; } = 1500f;
     public float KeptPerSecond { get; set; } = 0.22f;
@@ -174,7 +174,7 @@ public partial class HangChain : Node2D
         {
             var v = (_p[i] - _old[i]) * keep;
             _old[i] = _p[i];
-            _p[i] += v + new Vector2(0, Gravity * Step * Step);
+            _p[i] += v + new Vector2(0, Gravity * (Pixel / 2f) * Step * Step);
         }
         for (var round = 0; round < 8; round++)
         {

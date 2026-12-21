@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Lily.Platform;
 
 namespace Lily.Body;
 
@@ -13,32 +14,20 @@ namespace Lily.Body;
 /// held (a tiny region) while unused and after every move or resize; drawn empty a few frames before anything is let through;
 /// and what is let through is a box around the weapon as it is now and as it was a frame ago, never the whole window.
 /// </summary>
-public partial class WeaponWindow : Window
+public partial class WeaponWindow : OverlayWindow
 {
-    static readonly Vector2[] HeldRegion = { new(0, 0), new(2, 0), new(0, 2) };
-    static readonly Vector2I IdleSize = new(8, 8);
-    const int DrawnFrames = 3;
     const float Pad = 28f;
 
     readonly Node2D _content = new() { Visible = false };
     readonly Node2D _frame = new();               // her frame's pixels (as drawn facing left), mirrored with her
     readonly Sprite2D _weapon, _upper, _fore;
     readonly HangChain _chain;
-    int _generation;
     bool _hasPose, _hangs, _floating;
     Vector2 _grip, _hangAt;
     Rect2 _box, _before;
 
-    public WeaponWindow(int pixel)
+    public WeaponWindow(float pixel)
     {
-        Visible = false;
-        Borderless = true;
-        Transparent = true;
-        TransparentBg = true;
-        AlwaysOnTop = true;
-        Unfocusable = true;
-        MousePassthrough = true;
-        Size = IdleSize;
         AddChild(_content);
         _content.AddChild(_frame);
         Sprite2D Part() { var s = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest }; _frame.AddChild(s); return s; }
@@ -51,6 +40,8 @@ public partial class WeaponWindow : Window
         _dust.Moved = ApplyRegion;
         _content.AddChild(_dust);
         _trail.Moved = ApplyRegion;
+        _shots.Moved = ApplyRegion;
+        _content.AddChild(_shots);
         _content.AddChild(_trail);
         _content.MoveChild(_trail, 0);            // under the weapon
         _armFrame = new Node2D();
@@ -74,6 +65,32 @@ public partial class WeaponWindow : Window
     }
     readonly DustPuffs _dust = new();
     readonly SlashTrail _trail = new();
+    readonly FoamShots _shots = new();
+
+    /// <summary>A shot: where it leaves the gun and the way it goes (desktop px; the direction is a unit vector).</summary>
+    public readonly record struct Shot(Vector2 At, Vector2 Dir);
+
+    /// <summary>
+    /// A gun's muzzle, where <paramref name="muzzle"/> is its place in the weapon's picture: the point and the way it points, as the weapon is
+    /// held now. A flash shows at it (<paramref name="pixel"/> = desktop px per art px); the dart is the caller's.
+    /// </summary>
+    public Shot Fire(Vector2 muzzle, float pixel)
+    {
+        var shot = MuzzleNow(muzzle);
+        if (!Active) return shot;
+        var o = (Vector2)Position;
+        _shots.Fire(shot.At - o, shot.Dir, pixel);
+        ApplyRegion();
+        return shot;
+    }
+
+    /// <summary>The muzzle's place and direction now.</summary>
+    public Shot MuzzleNow(Vector2 muzzle)
+    {
+        var at = (Vector2)Position + _frame.Transform * (_weapon.Position + (muzzle - _grip).Rotated(_weapon.Rotation) * _weapon.Scale.X);
+        var dir = (_frame.Transform.BasisXform(Vector2.Left.Rotated(_weapon.Rotation))).Normalized();
+        return new Shot(at, dir);
+    }
 
     /// <summary>True while the weapon leaves a fading smear behind its point (a fast cut).</summary>
     public bool TrailOn { get; set; }
@@ -112,14 +129,12 @@ public partial class WeaponWindow : Window
         ApplyRegion();
     }
 
-    /// <summary>Call once, after adding it to the tree: the window is shown (tiny, held) and stays shown for good.</summary>
-    public void Open(Vector2I at)
-    {
-        Position = at;
-        Size = IdleSize;
-        Visible = true;
-        Hold();
-    }
+    /// <summary>The weapon as a line from her fist to its point (desktop px).</summary>
+    public readonly record struct Blade(Vector2 Fist, Vector2 Tip);
+    /// <summary>Where the blade is now and where it was a frame ago (the same while it is not swung fast): what a hit is tested against.</summary>
+    public Blade Edge { get; private set; }
+    public Blade Before { get; private set; }
+    bool _hasBlade;
 
     /// <summary>True from <see cref="Begin"/> to <see cref="End"/>.</summary>
     public bool Active { get; private set; }
@@ -143,10 +158,10 @@ public partial class WeaponWindow : Window
         return new[] { o + t * (-_grip), o + t * (new Vector2(size.X, 0) - _grip), o + t * (size - _grip), o + t * (new Vector2(0, size.Y) - _grip) };
     }
 
-    void Hold()
+    protected override void Hold()
     {
         Showing = default;
-        DisplayServer.WindowSetMousePassthrough(HeldRegion, GetWindowId());
+        base.Hold();
     }
 
     /// <summary>
@@ -156,10 +171,11 @@ public partial class WeaponWindow : Window
     /// </summary>
     public async void Begin(Rect2I box, Texture2D picture, Vector2 grip, (Texture2D Charm, Vector2 At, Vector2 Top, int Links, string Kind, Color[] Tones)? hang)
     {
-        var generation = ++_generation;
+        var generation = Restart();
         Active = true;
         Ready = false;
         _hasPose = false;
+        _hasBlade = false;
         Hold();
         _content.Visible = false;
         _weapon.Texture = picture;
@@ -167,6 +183,7 @@ public partial class WeaponWindow : Window
         _grip = grip;
         _chain.Clear();
         _hangs = hang != null;
+        box = Fit(box);
         if (hang is { } h)
         {
             _hangAt = h.At + new Vector2(0.5f, 0.5f);
@@ -176,11 +193,7 @@ public partial class WeaponWindow : Window
         }
         Position = box.Position;
         Size = box.Size;
-        for (var i = 0; i < DrawnFrames; i++)
-        {
-            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-            if (generation != _generation || !IsInsideTree()) return;
-        }
+        if (!await Settle(generation)) return;
         Ready = true;
         _content.Visible = _hasPose;
         ApplyRegion();
@@ -214,6 +227,13 @@ public partial class WeaponWindow : Window
             if (!_hasPose) _chain.Hang2(anchor);
             _chain.Visible = true;
             _chain.Follow(anchor, size, alpha);
+        }
+        {
+            var along = new Vector2(-_grip.X, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
+            var now = new Blade((Vector2)Position + _frame.Transform * pose.Grip, (Vector2)Position + _frame.Transform * (pose.Grip + along));
+            Before = _hasBlade && TrailOn ? Edge : now;                           // the blade's last place: a fast swing is swept from there
+            Edge = now;
+            _hasBlade = true;
         }
         if (TrailOn && alpha > 0.99f)
         {
@@ -280,6 +300,7 @@ public partial class WeaponWindow : Window
         }
         if (_dust.Alive) box = box.Merge(_dust.Box);
         if (_trail.Alive) box = box.Merge(_trail.Box);
+        if (_shots.Alive) box = box.Merge(_shots.Box);
         box = box.Grow(Pad);
         var both = _before.Size.X > 0 ? box.Merge(_before) : box;
         _before = box;
@@ -292,7 +313,7 @@ public partial class WeaponWindow : Window
     /// <summary>The weapon is put away: held again, drawn empty, and small (it stays shown).</summary>
     public void End()
     {
-        _generation++;
+        Cancel();
         Active = false;
         Ready = false;
         _hasPose = false;
@@ -302,6 +323,7 @@ public partial class WeaponWindow : Window
         _chain.Clear();
         _dust.Clear();
         _trail.Clear();
+        _shots.Clear();
         TrailOn = false;
         _flash?.Kill();
         _weapon.SelfModulate = Colors.White;
@@ -322,7 +344,7 @@ public partial class DustPuffs : Node2D
     static readonly Color[] Tones = { new("d9c7a3"), new("b8a27c"), new("8f7c5e"), new("efe4c8") };
     readonly List<Puff> _puffs = new();
 
-    public int Pixel { get; set; } = 2;
+    public float Pixel { get; set; } = 2;
     public Action? Moved { get; set; }
     public bool Alive => _puffs.Count > 0;
     public int Count => _puffs.Count;
@@ -390,6 +412,74 @@ public partial class DustPuffs : Node2D
             var s = p.Size * Pixel;
             var at = (p.At / Pixel).Floor() * Pixel;
             DrawRect(new Rect2(at, new Vector2(s, s)), new Color(p.Tone, Mathf.Clamp(1.4f * (1f - p.Age / p.Life), 0f, 1f)));
+        }
+    }
+}
+
+/// <summary>
+/// The flash at a foam gun's muzzle when it fires (in the weapon's window, drawn in code as art pixels). The dart itself is a window of
+/// its own (<see cref="DartWindow"/>). A frame step runs only while a flash is alive.
+/// </summary>
+public partial class FoamShots : Node2D
+{
+    const float FlashLife = 0.09f;
+    struct Flash { public Vector2 At, Dir; public float Age, Px; }
+    readonly List<Flash> _flashes = new();
+
+    public Action? Moved { get; set; }
+    public bool Alive => _flashes.Count > 0;
+    public Rect2 Box { get; private set; }
+
+    public FoamShots() => SetProcess(false);
+
+    /// <summary>A flash at <paramref name="at"/> (window px) the way <paramref name="dir"/> points; <paramref name="pixel"/> = desktop px per art px.</summary>
+    public void Fire(Vector2 at, Vector2 dir, float pixel)
+    {
+        _flashes.Add(new Flash { At = at, Dir = dir, Px = pixel });
+        Measure();
+        SetProcess(true);
+        QueueRedraw();
+    }
+
+    public void Clear()
+    {
+        _flashes.Clear();
+        Box = default;
+        SetProcess(false);
+        QueueRedraw();
+    }
+
+    void Measure()
+    {
+        Rect2? box = null;
+        foreach (var f in _flashes) { var r = new Rect2(f.At, Vector2.Zero).Grow(10 * f.Px); box = box?.Merge(r) ?? r; }
+        Box = box ?? default;
+    }
+
+    public override void _Process(double delta)
+    {
+        for (var i = _flashes.Count - 1; i >= 0; i--)
+        {
+            var f = _flashes[i];
+            f.Age += (float)delta;
+            if (f.Age >= FlashLife) _flashes.RemoveAt(i);
+            else _flashes[i] = f;
+        }
+        Measure();
+        if (!Alive) SetProcess(false);
+        Moved?.Invoke();
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        foreach (var f in _flashes)
+        {
+            var k = 1f - f.Age / FlashLife;
+            var side = new Vector2(-f.Dir.Y, f.Dir.X);
+            var tip = f.At + f.Dir * (7f + 6f * k) * f.Px;
+            DrawColoredPolygon(new[] { f.At + side * 3.5f * f.Px, tip, f.At - side * 3.5f * f.Px, f.At - f.Dir * 2f * f.Px }, new Color(1f, 0.86f, 0.4f, 0.9f * k));
+            DrawColoredPolygon(new[] { f.At + side * 1.6f * f.Px, f.At + f.Dir * (4f + 3f * k) * f.Px, f.At - side * 1.6f * f.Px }, new Color(1f, 1f, 0.9f, k));
         }
     }
 }

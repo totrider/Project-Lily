@@ -46,6 +46,11 @@ public partial class SettingsWindow : Window
     /// <summary>The tick "she may look things up" (for the quiet test; null until the sheet is built with the group).</summary>
     public TickBox? LookupTick { get; private set; }
 
+    /// <summary>The games: whether she may look up a game's Steam tags (once per game; only its app id leaves), and the switch for it (null = the group is left out).</summary>
+    public Func<bool>? GameLookupOn { get; set; }
+    public Action<bool>? SetGameLookup { get; set; }
+    public TickBox? GameLookupTick { get; private set; }
+
     public SettingsWindow(Brain brain, int screenHeight = 1080)
     {
         _brain = brain;
@@ -156,6 +161,7 @@ public partial class SettingsWindow : Window
         var general = NewPage();
         BuildSize(general);
         BuildOutfits(general);
+        BuildGames(general);
         _tabs.Clear();
         _tabs[GeneralTab] = (general, null!);
         var chat = NewPage();
@@ -298,6 +304,30 @@ public partial class SettingsWindow : Window
         row.AddChild(names);
     }
 
+    // ---- the games she sees ----
+
+    void BuildGames(Container list)
+    {
+        if (GameLookupOn == null || SetGameLookup == null) return;
+        var words = _words.ContainsKey("games") ? _words["games"].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        Heading(list, Word(words, "heading", "The games you play"));
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        row.AddThemeConstantOverride("separation", F(10));
+        list.AddChild(row);
+        var tick = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        tick.Toggled += on => SetGameLookup?.Invoke(on);
+        GameLookupTick = tick;
+        var cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
+        cell.AddChild(tick);
+        row.AddChild(cell);
+        var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+        names.AddThemeConstantOverride("separation", -F(2));
+        names.AddChild(Text(Word(words, "lookup", "She may look up a game's tags"), 19, true));
+        names.AddChild(Text(Word(words, "lookup_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
+        row.AddChild(names);
+        list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
+    }
+
     // ---- what she wears ----
 
     void BuildOutfits(Container list)
@@ -373,6 +403,7 @@ public partial class SettingsWindow : Window
         foreach (var (choice, radio) in Wears) radio.Set(choice == _brain.OutfitChoice);
         foreach (var (id, tick) in Mays) tick.Set(_brain.OutfitAllowed(id));
         if (LookupOn != null) LookupTick?.Set(LookupOn());
+        if (GameLookupOn != null) GameLookupTick?.Set(GameLookupOn());
     }
 
     // ---- opening and closing ----

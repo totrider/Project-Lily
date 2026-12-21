@@ -154,6 +154,7 @@ public partial class IntroDirector : Node
     async void RunScript()
     {
         _talking = true;
+        _talkStarted = Now();
         Face("intro_landing");
         if (_text.Landing.Length > 0) await Speak(Pick(_text.Landing));
         if (_closes == 1 && _text.BackDisappointed.Length > 0) await Speak(Pick(_text.BackDisappointed));
@@ -176,7 +177,8 @@ public partial class IntroDirector : Node
 
     string Pick(string[] lines) => lines[_rng.RandiRange(0, lines.Length - 1)];
 
-    double _lineEnds;                    // when the line being said has been on show long enough (seconds on her clock)
+    double _talkStarted;                 // when she started to talk (seconds on her clock)
+    double _lineEnds;                  // when the line being said has been on show long enough (seconds on her clock)
     bool _cutOff;                        // she was picked up before the line was done
 
     static double Now() => Time.GetTicksMsec() / 1000.0;
@@ -280,11 +282,25 @@ public partial class IntroDirector : Node
         }
     }
 
+    /// <summary>A grab only counts as a poke once she has settled after landing (the click that broke the crystal may still be coming up under her)...</summary>
+    public double SettleSeconds { get; set; } = 1.5;
+    /// <summary>...and only if she is still held after this long (a stray tap or a click that was not meant for her is let go at once).</summary>
+    public double PokeHoldSeconds { get; set; } = 0.3;
+
     void OnGrabbed()
     {
-        if (!_talking) return;
+        if (!_talking || Now() < _talkStarted + SettleSeconds * Pace) return;
+        var pickedAt = Now();
+        GetTree().CreateTimer(PokeHoldSeconds * Pace).Timeout += () =>
+        {
+            if (_talking && _body.State == BodyController.BodyState.Carried) Poke(pickedAt);
+        };
+    }
+
+    void Poke(double pickedAt)
+    {
         Pokes++;
-        if (Now() < _lineEnds) _cutOff = true;           // the line she was saying has to be said again
+        if (pickedAt < _lineEnds) _cutOff = true;        // the line she was saying has to be said again
         var group = Pokes >= 3 ? _text.Miffed : _text.Poked;
         Face(Pokes >= 3 ? "intro_miffed" : "intro_poked");
         if (group.Length == 0) return;

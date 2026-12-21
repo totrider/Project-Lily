@@ -19,7 +19,8 @@ import lily_finds as lf
 import lily_side as ls
 import lily_swing as lsw
 
-GUNS = {"w_portal_gun", "w_gravity_gun"}                       # aimed, not swung: not in any class here
+GUNS = {"w_portal_gun", "w_gravity_gun"}                       # aimed, not swung, and not built yet: not in any class here
+FOAM = set(lf.GUN_BORE)                                         # the foam guns: the "gun" class, aimed along the bore and fired, never swung
 TWO = {"w_gunblade", "w_water_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
        "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima"}
 
@@ -32,6 +33,8 @@ ASLEEP = {"w_light_on": "w_light_off"}
 def class_of(weapon):
     if weapon in GUNS or weapon in ASLEEP.values():
         return None
+    if weapon in FOAM:
+        return "gun"
     return "great" if weapon in lf.GREAT else "two" if weapon in TWO else "one"
 
 
@@ -73,6 +76,7 @@ STANCES = {
     "roof": K(5, 0, -19, 118, name="roof"),                                     # both hands over her head, the blade up and back: ready to cut down
     "ox": K(3, 3, -11, -4, name="ox"),                                          # hands up by her head, the blade level, pointing at the foe
     "level": K(3, -19, 2, 5, other="free", free_at=(10, 9), name="level"),      # one arm out at shoulder height, a long blade level ahead, the free hand back for balance
+    "aim": K(3, -18, 7, 2, name="aim"),                                         # a gun: arms out, both hands on it, the bore level at the foe
 }
 
 # What she can do with one. Keys only; the game adds the way back to the ready stance ('recover' seconds, by class).
@@ -120,6 +124,41 @@ ATTACKS = {
         K(4, -21, -3, 14, 0.05, name="down", arc=True),
         K(6, -17, 10, -16, 0.04, hit=True, name="CHOP", arc=True),
         K(6, -17, 10, -19, 0.12, "out", name="held"),
+    ],
+    # A gun's shots (class "gun"): the kick of a shot lifts the muzzle and pulls the hands back; 'hit' marks the shot. The game turns
+    # every angle of a gun's keys up or down by the pitch to the target.
+    "shoot": [
+        K(3, -18, 7, 2, 0.12, "out", name="sights"),
+        K(3, -16, 7, 13, 0.035, "in", hit=True, name="BANG"),
+        K(3, -18, 7, 2, 0.16, "out", name="settles"),
+    ],
+    "double": [
+        K(3, -18, 7, 2, 0.1, "out", name="sights"),
+        K(3, -16, 7, 12, 0.035, "in", hit=True, name="BANG"),
+        K(3, -18, 7, 3, 0.09, "out", name="back down"),
+        K(3, -16, 7, 12, 0.035, "in", hit=True, name="BANG again"),
+        K(3, -18, 7, 2, 0.16, "out", name="settles"),
+    ],
+    "burst": [
+        K(3, -18, 7, 2, 0.1, "out", name="sights"),
+        K(3, -16, 7, 6, 0.03, "in", hit=True, name="BANG"),
+        K(3, -16, 7, 9, 0.05, hit=True, name="BANG"),
+        K(3, -15, 7, 14, 0.05, hit=True, name="BANG"),
+        K(3, -18, 7, 2, 0.24, "out", name="settles"),
+    ],
+    "pump": [
+        K(3, -18, 7, 2, 0.1, "out", name="sights"),
+        K(3, -15, 7, 15, 0.035, "in", hit=True, name="BOOM"),
+        K(3, -17, 8, 28, 0.13, "out", name="racks it"),
+        K(3, -17, 8, 6, 0.08, "in", name="clack"),
+        K(3, -18, 7, 2, 0.14, "out", name="settles"),
+    ],
+    "snipe": [
+        K(3, -18, 7, 4, 0.14, "out", name="sights"),
+        K(3, -18, 7, 3, 0.5, name="holds its breath"),
+        K(3, -14, 8, 20, 0.04, "in", hit=True, name="CRACK"),
+        K(3, -16, 7, 12, 0.14, "out", name="lets it fall"),
+        K(3, -18, 7, 2, 0.24, "out", name="settles"),
     ],
     # A great weapon: slow up, a breath at the top, the hands go first and the weight follows, into the ground, stuck, two
     # tugs to get it out.
@@ -192,9 +231,14 @@ BY_CLASS = {
     "one": dict(carry="relaxed", stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut", "jump_circle"], recover=0.24, weight=0.0),
     "two": dict(carry="side_low", stance="low_guard", attacks=["chop", "thrust", "jump_slash", "rising_cut"], recover=0.32, weight=0.3),
     "great": dict(carry="shoulder_one", stance="low_guard", attacks=["heavy", "jump_slash"], recover=0.7, weight=1.0),
+    "gun": dict(carry="relaxed", stance="aim", attacks=["shoot"], recover=0.2, weight=0.0),
 }
 # weapons that are held or used differently from their class
 BY_WEAPON = {
+    "w_foam_pistol": dict(attacks=["shoot", "double"]),
+    "w_foam_burst": dict(attacks=["burst", "shoot"]),
+    "w_foam_dmr": dict(attacks=["snipe", "shoot"], recover=0.3),
+    "w_foam_shotgun": dict(attacks=["pump", "shoot"], recover=0.3),
     "w_crowbar": dict(attacks=["bonk", "swat", "jab", "jump_slash"], recover=0.2),          # a club, not a blade
     "w_long_katana": dict(carry="trail", stance="level", attacks=["sweep", "long_thrust", "jump_slash"], recover=0.8),
     "w_wave_sword": dict(carry="trail", attacks=["sweep", "heavy", "jump_slash"], recover=0.8),
@@ -212,7 +256,8 @@ BY_WEAPON = {
 def style_of(weapon):
     cls = class_of(weapon)
     st = dict(BY_CLASS[cls], **BY_WEAPON.get(weapon, {}), cls=cls)
-    st["attacks"] = st["attacks"] + [a for a in AERIAL if a not in st["attacks"]]      # every weapon can leave the ground
+    if st["cls"] != "gun":                                                              # (a gun does not leap about with its aim)
+        st["attacks"] = st["attacks"] + [a for a in AERIAL if a not in st["attacks"]]      # every other weapon can leave the ground
     return st
 
 
@@ -224,6 +269,10 @@ def weapon_parts(weapon):
     grip = (at[0] + 0.5, at[1] + 0.5)
     row = px[int(at[1]), :, 3]
     tip = (float(np.nonzero(row)[0].min()) if row.any() else 0.0, grip[1])
+    if weapon in lf.GUN_BORE:                                         # a gun's point is its muzzle, on the bore row above the grip
+        bore = lf.GUN_BORE[weapon]
+        cols = np.nonzero(px[bore, :, 3])[0]
+        tip = (float(cols.min()) if len(cols) else 0.0, bore + 0.5)
     return px, grip, tip
 
 
@@ -284,8 +333,11 @@ def rig(ground=lsw.GROUND):
             continue
         st = style_of(w)
         _, grip, _ = weapon_parts(w)
+        _, _, tip = weapon_parts(w)
         d = {"class": st["cls"], "carry": st["carry"], "stance": st["stance"], "attacks": st["attacks"], "recover": st["recover"], "weight": st["weight"],
              "grip": [grip[0], grip[1]], "angles": angles_of(w, ground)}
+        if w in lf.GUN_BORE:
+            d["muzzle"] = [tip[0], tip[1]]                              # where a shot leaves it, in the weapon's picture
         if w in ASLEEP:
             _, g2, _ = weapon_parts(ASLEEP[w])
             d["asleep"] = {"id": ASLEEP[w], "grip": [g2[0], g2[1]]}

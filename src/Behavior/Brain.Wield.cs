@@ -61,6 +61,7 @@ public partial class Brain
             weapon = mine[_rng.RandiRange(0, mine.Count - 1)];
         }
         if (_body.WieldClass(weapon.Id) is not { } cls || BodySprite.FindPicture(weapon.Id) is not { } picture) return false;
+        if (cls == "gun") _body.EnsureDarts();
         var line = Finds.WieldLine(weapon, cls, _rng.Randf);
         var after = Finds.WieldAfterLine(weapon, cls, _rng.Randf);
         var seconds = 1.0 + line.Length * 0.045;
@@ -81,6 +82,10 @@ public partial class Brain
             }));
     }
 
+    /// <summary>Debug: is this weapon of that kind: "gun" (the foam guns), "great", or "small" (a swung weapon that is not great)?</summary>
+    bool SizeIs(Finds.Find f, string what) =>
+        what == "gun" ? _body.WieldClass(f.Id) == "gun" : _body.WieldClass(f.Id) != "gun" && f.Great == (what == "great");
+
     /// <summary>
     /// Debug: she takes a weapon out and swings it now. <paramref name="what"/>: a weapon's id (lent if she has not made it),
     /// "small" / "great" for a random weapon of that size, or "" for one of her own.
@@ -88,9 +93,9 @@ public partial class Brain
     public string DebugWield(string what = "", string move = "")
     {
         Finds.Find? forced = null;
-        if (what is "small" or "great")
+        if (what is "small" or "great" or "gun")
         {
-            var pool = Finds.All.Where(f => f.Made && f.Great == (what == "great") && _body.WieldClass(f.Id) != null
+            var pool = Finds.All.Where(f => f.Made && SizeIs(f, what) && _body.WieldClass(f.Id) != null
                 && (move.Length == 0 || _body.WieldAttacks(f.Id).Contains(move))).ToList();
             if (pool.Count == 0) return move.Length > 0 ? $"no {what} weapon can do that move ({move})" : $"there is no {what} weapon she can hold";
             forced = pool[_rng.RandiRange(0, pool.Count - 1)];
@@ -98,7 +103,7 @@ public partial class Brain
         else if (what.Length > 0)
         {
             if ((forced = Finds.ById(what)) == null) return $"no find called {what}";
-            if (_body.WieldClass(forced.Id) == null) return $"{forced.Name} is not something she can hold and swing (the two guns are aimed, not swung: not built yet)";
+            if (_body.WieldClass(forced.Id) == null) return $"{forced.Name} is not something she can hold and swing (the portal gun and the junk flinger are aimed, not swung: not built yet)";
         }
         else if (!Finds.All.Any(f => f.Made && Collection.Count(f.Id) > 0 && _body.WieldClass(f.Id) != null))
             return "she has not made a weapon she can swing yet: forge one, or use the small / great buttons";

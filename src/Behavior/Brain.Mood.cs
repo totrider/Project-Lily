@@ -164,7 +164,7 @@ public partial class Brain
         if (Active is { } c && (c.Allows("games") || c.Allows("windows")))
         {
             var info = _sensor.GetInfo(id);
-            if (c.Allows("games") && (_remarks.IsGame(info.Program) || Finds.GameFor(info.Title, info.Program) != null)) _moodFront = "game";
+            if (c.Allows("games") && (_remarks.IsGame(info.Program) || Finds.GameFor(info.Title, info.Program) != null || Games?.IsGame(info) == true)) _moodFront = "game";
             else if (c.Allows("windows") && MoodRules.IsVideo(info.Title, info.Program)) _moodFront = "video";
         }
         if (_moodFront.Length == 0 && _sensor.IsFullscreen(id) && !_sensor.IsShellWindow(id)) _moodFront = "fullscreen";

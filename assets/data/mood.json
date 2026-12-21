@@ -40,7 +40,8 @@
     "hop": { "cost": 0.06, "fun": 0.1 },
     "dig": { "cost": 0.08, "fun": 0.15 },
     "poke": { "cost": 0.06, "fun": 0.3 },
-    "steal": { "cost": 0.2, "fun": 0.5 }
+    "steal": { "cost": 0.2, "fun": 0.5 },
+    "spar": { "cost": 0.12, "fun": 0.4 }
   },
 
   "rough": { "thrown": 0.35, "shaken": 0.25, "spun": 0.12, "spun_hard": 0.3, "upside_down": 0.15 },

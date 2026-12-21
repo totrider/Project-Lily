@@ -22,8 +22,9 @@ public readonly record struct DesktopRect(int X, int Y, int Width, int Height)
 /// One implementation per platform; everything else stays platform neutral.
 /// All events are raised on the main thread.
 /// </summary>
-/// <summary>The title of a window and the program (file name without folder or ".exe") that owns it.</summary>
-public readonly record struct WindowInfo(string Title, string Program);
+/// <summary>A window's title, its program (file name without folder and ".exe") and, where the platform knows it, the program's full path
+/// (only used to tell which game folder it runs from; never shown or sent anywhere).</summary>
+public readonly record struct WindowInfo(string Title, string Program, string Path = "");
 
 public interface IDesktopSensor : IDisposable
 {

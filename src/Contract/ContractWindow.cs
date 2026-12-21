@@ -385,6 +385,55 @@ public partial class ContractWindow : Window
     /// </summary>
     Control BuildField(ContractClause clause)
     {
+        var line = BuildLine(clause);
+        if (clause.FieldAutoId == "") return line;
+        // a box above the line: ticked, the computer finds the town and the line greys out
+        var box = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddThemeConstantOverride("separation", F(6));
+        var pair = new HBoxContainer();
+        pair.AddThemeConstantOverride("separation", F(8));
+        var tick = new TickBox(F(30));
+        tick.Set(State.Allows(clause.FieldAutoId));
+        var cid = clause.Id;
+        tick.Toggled += on => SetFieldAuto(cid, on);
+        _fieldAuto[clause.Id] = tick;
+        var text = Text(clause.FieldAutoLabel, 18, true, false, HorizontalAlignment.Left, false);
+        text.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        pair.AddChild(tick);
+        pair.AddChild(text);
+        box.AddChild(pair);
+        box.AddChild(line);
+        SyncFieldEditable(clause);
+        return box;
+    }
+
+    readonly Dictionary<string, TickBox> _fieldAuto = new();     // by clause id
+
+    /// <summary>A line can be written on while its clause allows it and the computer is not filling it in.</summary>
+    void SyncFieldEditable(ContractClause clause)
+    {
+        if (!_fields.TryGetValue(clause.Id, out var f)) return;
+        var auto = clause.FieldAutoId != "" && State.Allows(clause.FieldAutoId);
+        f.Edit.Editable = FieldOpen(clause) && !auto;
+        f.Edit.MouseFilter = f.Edit.Editable ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
+        f.Edit.Modulate = auto ? new Color(1, 1, 1, 0.5f) : Colors.White;
+        if (auto && f.Edit.HasFocus()) f.Edit.ReleaseFocus();
+    }
+
+    /// <summary>Ticks or unticks a line's "by itself" box as the user would (tests, demo): saved and announced as a clause change.</summary>
+    public void SetFieldAuto(string clauseId, bool on)
+    {
+        var clause = _text.Clauses.Find(c => c.Id == clauseId);
+        if (clause == null || clause.FieldAutoId == "") return;
+        State.Ticks[clause.FieldAutoId] = on;
+        if (_fieldAuto.TryGetValue(clauseId, out var box)) box.Set(on);
+        SyncFieldEditable(clause);
+        State.Save(_statePath);
+        ClauseChanged?.Invoke(clause.FieldAutoId);
+    }
+
+    Control BuildLine(ContractClause clause)
+    {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", F(10));
         var label = Text(clause.FieldLabel, 18, true, false, HorizontalAlignment.Left, false);
@@ -595,7 +644,7 @@ public partial class ContractWindow : Window
     {
         State.Ticks[clauseId] = on;
         if (_ticks.TryGetValue(clauseId, out var box)) box.Set(on);
-        if (_fields.TryGetValue(clauseId, out var f)) f.Edit.Editable = on;
+        if (_text.Clauses.Find(c => c.Id == clauseId) is { FieldId: not "" } fc) SyncFieldEditable(fc);
         State.Save(_statePath);
         ClauseChanged?.Invoke(clauseId);
     }
@@ -660,7 +709,12 @@ public partial class ContractWindow : Window
         foreach (var c in _text.Clauses)            // back to a blank scroll: every choice returns to its default
         {
             if (c.Kind == "tick") { State.Ticks[c.Id] = c.Default; if (_ticks.TryGetValue(c.Id, out var t)) t.Set(c.Default); }
-            if (c.FieldId != "") { State.Fields.Remove(c.FieldId); if (_fields.TryGetValue(c.Id, out var f)) { f.Edit.Text = c.FieldDefault; f.Edit.Editable = c.Kind != "tick" || c.Default; } }
+            if (c.FieldId != "")
+            {
+                State.Fields.Remove(c.FieldId);
+                if (c.FieldAutoId != "") { State.Ticks[c.FieldAutoId] = c.FieldAutoDefault; if (_fieldAuto.TryGetValue(c.Id, out var at)) at.Set(c.FieldAutoDefault); }
+                if (_fields.TryGetValue(c.Id, out var f)) { f.Edit.Text = c.FieldDefault; SyncFieldEditable(c); }
+            }
             if (c.SelectId != "") { State.Choices[c.SelectId] = c.SelectDefault; ShowSelect(c.SelectId); }
             if (c.Kind == "choice") { State.Choices[c.Id] = c.DefaultOption; if (_choices.TryGetValue(c.Id, out var g)) foreach (var (id, r) in g) r.Set(id == c.DefaultOption); }
         }

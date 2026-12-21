@@ -48,7 +48,7 @@ public partial class Brain
         {
             // the forging itself, in one go: nothing is taken unless everything is there
             if (recipe.Any(r => Collection.Count(r.Key) < r.Value)) return;
-            foreach (var (id, n) in recipe) Collection.Take(id, n);
+            foreach (var (id, n) in recipe) Collection.Take(id, n);        // an upgrade uses its weapons up; she can make them again
             Collection.Add(weapon.Id);
             LastForge = weapon;
             LastFind = weapon;
@@ -111,9 +111,9 @@ public partial class Brain
     public string DebugForge(string what = "", bool hanging = false)
     {
         Finds.Find? forced = null;
-        if (what is "?" or "small" or "great")
+        if (what is "?" or "small" or "great" or "gun")
         {
-            var pool = Finds.All.Where(f => f.Recipe != null && (what == "?" || f.Great == (what == "great"))
+            var pool = Finds.All.Where(f => f.Recipe != null && (what == "?" || SizeIs(f, what))
                 && (!hanging || _body.HangingFinds.Contains(f.Id))).ToList();
             if (pool.Count == 0) return $"there is no such weapon ({what}{(hanging ? ", with something hanging" : "")})";
             var lacking = pool.Where(f => Collection.Count(f.Id) == 0).ToList();

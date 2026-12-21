@@ -191,7 +191,7 @@ public partial class BodyController
     {
         if (!TryGetTaskbarBusy(out var busy)) return null;
         var raw = _usableRaw();
-        var half = TaskbarSeatWidth / 2;
+        var half = Mathf.RoundToInt(TaskbarSeatWidth * BodySprite.UiFactor) / 2;
         var lo = raw.Position.X + _win.Size.X / 2;            // her window stays on her screen
         var hi = raw.End.X - _win.Size.X / 2;
         int? best = null;
@@ -256,7 +256,7 @@ public partial class BodyController
     {
         if (_sit == null || State != BodyState.Ground || Asleep) return;
         if (!TryGetTaskbarBusy(out var busy)) return;
-        var half = TaskbarSeatWidth / 2;
+        var half = Mathf.RoundToInt(TaskbarSeatWidth * BodySprite.UiFactor) / 2;
         var c = CentreX;
         foreach (var (from, to) in busy)
             if (c + half > from && c - half < to) { StandUp(); return; }

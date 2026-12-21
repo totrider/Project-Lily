@@ -96,6 +96,7 @@ public partial class AppQuietTest : Node
             await TestLookup();
             await TestSetup();
             await TestMood();
+            await TestGames();
         }
         catch (Exception e)
         {
@@ -1685,11 +1686,14 @@ public partial class AppQuietTest : Node
             && SkyKind.Category(new WeatherReport("x", 73, -3, true)) == "snow" && SkyKind.Category(new WeatherReport("x", 0, 31, true)) == "hot"
             && SkyKind.Category(new WeatherReport("x", 0, 15, true)) == "clear" && SkyKind.Category(new WeatherReport("x", 3, 15, true)) == "cloudy",
             "weather codes become storm, rain, snow, hot, clear, cloudy");
+        await WaitUntil(() => !brain.WrappingUp, 30);       // (the closing words after the signing above are not cut into, and nothing else is said until they are done)
+        await Quiet();
         var fake = new WeatherFake { Report = new WeatherReport("Testville", 63, 9, true) };
         brain.Weather = fake;
         brain.WeatherCooldown = 0;
         state.Signed = true;
         state.Ticks["weather"] = false;
+        state.Ticks["town_auto"] = false;            // (the scroll starts with the town left to her; these checks are about a written town)
         state.Fields["town"] = "Testville";
         brain.Refresh();
         Check(fake.Asked == 0, "Clause 6 not ticked: the weather service is never asked");
@@ -1714,6 +1718,62 @@ public partial class AppQuietTest : Node
         state.Fields["town"] = "Nowhere";
         brain.Refresh();
         Check(fake.Asked == 3 && bubble.Text == "", "an unknown town or no connection: she stays quiet");
+        await Quiet();
+
+        // the town left to her: the network address finds it, a written town is ignored while the box is ticked
+        Check(SkyKind.TempBand(-2) == "freezing" && SkyKind.TempBand(5) == "cold" && SkyKind.TempBand(12) == "cool" && SkyKind.TempBand(18) == "mild"
+            && SkyKind.TempBand(25) == "warm" && SkyKind.TempBand(30) == "hot", "temperatures become freezing, cold, cool, mild, warm, hot");
+        fake.Report = new WeatherReport("Autoville", 63, 9, true);
+        fake.Asked = 0; fake.AskedHere = 0;
+        state.Fields["town"] = "Testville";
+        state.Ticks["town_auto"] = true;
+        brain.Refresh();
+        Check(fake.AskedHere == 1 && fake.LastTown == "", "the town left to her: she asks about 'here', not the written town");
+        Check(bubble.Showing && bubble.Text.Length > 0 && !bubble.Text.Contains('{'), $"rain remark for the detected town ({bubble.Text})");
+        var wearRain = remarks.WeatherWear["rain"];
+        Check(Array.Exists(wearRain, w => bubble.Text.EndsWith(w)), "rain: the remark ends with what to wear for rain");
+        await Quiet();
+        state.Ticks["town_auto"] = false;
+        brain.Refresh();
+        Check(fake.AskedHere == 1 && fake.LastTown == "Testville", "the box unticked: the written town is asked about again");
+        await Quiet();
+        fake.Report = new WeatherReport("Autoville", 3, 30, true);
+        state.Ticks["town_auto"] = true;
+        brain.Refresh();
+        Check(brain.LastBand == "hot" && bubble.Showing && Array.Exists(remarks.WeatherWear["hot"], w => bubble.Text.EndsWith(w)), $"a hot cloudy day: she says the temperature and what to wear ({bubble.Text})");
+        await Quiet();
+        // a change during the quiet time is not lost: it is owed, and said the moment the quiet time is over
+        brain.WeatherCooldown = 2.5;
+        fake.Report = new WeatherReport("Autoville", 3, 5, true);
+        brain.AskWeatherNow();
+        await Delay(0.3);
+        Check(!bubble.Showing && brain.LastBand == "cold", "a change within the quiet time: nothing yet");
+        clock += 3;                                  // (her clock is the test's: the quiet time ends when it is moved on)
+        await WaitUntil(() => bubble.Showing, 5);
+        Check(bubble.Showing && Array.Exists(remarks.WeatherWear["cold"], w => bubble.Text.EndsWith(w)), $"the quiet time over: the owed remark about the cold is said ({bubble.Text})");
+        brain.WeatherCooldown = 0;
+        await Quiet();
+        // fixed times of the day: the first answer in a new part of the day brings its own sky update, once
+        var realNow = brain.Now;
+        brain.WeatherSlotGap = 0.1;
+        brain.Now = () => new DateTime(2030, 1, 1, 12, 5, 0);
+        clock += 5;
+        brain.AskWeatherNow();
+        await Delay(0.3);
+        Check(bubble.Showing && remarks.WeatherSlot["midday"].Any(p => bubble.Text.StartsWith(p)), $"midday: the scheduled update opens with the midday words ({bubble.Text})");
+        await Quiet();
+        brain.AskWeatherNow();
+        await Delay(0.3);
+        Check(!bubble.Showing, "the same part of the day again with nothing changed: nothing more is said");
+        brain.Now = () => new DateTime(2030, 1, 1, 3, 0, 0);
+        clock += 5;
+        brain.AskWeatherNow();
+        await Delay(0.3);
+        Check(bubble.Showing && remarks.WeatherSlot["night"].Any(p => bubble.Text.StartsWith(p)), $"3 in the morning is still the night's slot ({bubble.Text})");
+        brain.Now = realNow;
+        brain.WeatherSlotGap = 1200;
+        await Quiet();
+        state.Ticks["town_auto"] = false;
 
         brain.QueueFree();
         bubble.QueueFree();
@@ -2191,6 +2251,72 @@ public partial class AppQuietTest : Node
         await WaitUntil(() => _desk.Cursor != before, 20);
         Check(_desk.Cursor != before, "and gets there");
         await WaitUntil(() => _body.IdleOnGround, 5);
+
+        // spar: a weapon in her hands knocks the pointer away, once per attack
+        await WaitUntil(() => _body.IdleOnGround, 15);
+        await Delay(0.8);
+        bubble.Fade();
+        _body.AbortWalk();
+        _win.Position = new Vector2I(100, GroundY);
+        _body.StartOnGround();
+        _body.SetWandering(false);
+        _body.WieldSpeed = 2;
+        state.Choices["mischief"] = "cheeky";
+        _pointer = new Vector2I(380, (int)_body.WieldShoulder.Y + 12);
+        _desk.MoveCursor(_pointer.X, _pointer.Y);
+        before = _desk.Cursor;
+        var hitsBefore = brain.MeleeHits;
+        var sparSaid = brain.DebugMelee("w_key_gold", "slash");
+        Check(sparSaid.Contains("goes up to the pointer"), $"spar: she walks up to the pointer with a sword ({sparSaid})");
+        await WaitUntil(() => brain.LastMeleeEvent != "" && !_body.Wielding, 40);
+        await Delay(0.6);
+        Check(brain.LastMeleeEvent == "hit" && brain.MeleeHits == hitsBefore + 1 && _desk.Cursor != before && !_desk.CursorGrab,
+            $"spar: the blade meets the pointer and knocks it away, once ({brain.LastMeleeEvent}; closest {brain.MeleeClosest:0} px, pointer {_pointer}, shoulder {_body.WieldShoulder}, she at {_body.CentreX}; cursor {before} -> {_desk.Cursor}; \"{brain.LastMeleeLine}\")");
+        await WaitUntil(() => _body.IdleOnGround, 15);
+        await Delay(0.6);
+        bubble.Fade();
+        _body.AbortWalk();
+        _win.Position = new Vector2I(100, GroundY);
+        _body.StartOnGround();
+        _pointer = new Vector2I(380, 20);                  // far above anything she can reach
+        Check(brain.DebugMelee("w_key_gold", "slash").Contains("out of reach"), "spar: a pointer high above her is out of reach of a sword");
+        var farGun = brain.DebugMelee("w_foam_pistol", "shoot");
+        Check(farGun.Contains("goes up to the pointer"), $"spar with a gun: a pointer high above her is no problem, she stands further back ({farGun})");
+        await WaitUntil(() => _body.IdleOnGround, 30);
+        await Delay(1.5);
+        bubble.Fade();
+        _body.AbortWalk();
+        _win.Position = new Vector2I(100, GroundY);
+        _body.StartOnGround();
+        _pointer = new Vector2I(380, (int)_body.WieldShoulder.Y + 12);
+        // a gun: lent to her, she goes up to the pointer, aims at it and a dart knocks it
+        _pointer = new Vector2I(380, (int)_body.WieldShoulder.Y - 40);
+        _desk.MoveCursor(_pointer.X, _pointer.Y);
+        before = _desk.Cursor;
+        hitsBefore = brain.MeleeHits;
+        var gunSpar = brain.DebugMelee("w_foam_pistol", "shoot");
+        var dartsSeen = 0;
+        var gunDrawn = false;
+        for (var i = 0; i < 4000 && !(gunDrawn && !_body.Wielding); i++)
+        {
+            await Delay(0.01);
+            gunDrawn |= _body.Wielding;
+            dartsSeen = Math.Max(dartsSeen, _body.DartsInFlight);
+        }
+        await Delay(0.8);
+        Check(gunSpar.Contains("goes up to the pointer") && brain.LastMeleeEvent == "hit" && brain.MeleeHits == hitsBefore + 1 && dartsSeen > 0,
+            $"spar with a gun: she walks up, aims at the pointer and the dart knocks it ({gunSpar}; {brain.LastMeleeEvent}; closest {brain.MeleeClosest:0} px; darts {dartsSeen}; pointer {_pointer}, shoulder {_body.WieldShoulder})");
+        await WaitUntil(() => _body.IdleOnGround, 15);
+        await Delay(0.6);
+        bubble.Fade();
+        _body.AbortWalk();
+        _win.Position = new Vector2I(100, GroundY);
+        _body.StartOnGround();
+        _pointer = new Vector2I(380, (int)_body.WieldShoulder.Y + 12);
+        state.Choices["mischief"] = "angelic";
+        Check(brain.TryMelee().Contains("Angelic"), "spar: angelic never goes for the pointer");
+        state.Choices["mischief"] = "cheeky";
+        _body.WieldSpeed = 1;
 
         await WaitUntil(() => _body.IdleOnGround, 15);
         await Delay(0.8);
@@ -2913,7 +3039,7 @@ public partial class AppQuietTest : Node
             && drawn[4] > 10 && drawn[4] < 90, $"rarer things come up less often ({string.Join(" / ", drawn)} of 4000, common to legendary)");
         Check(lucky[0] < drawn[0] * 0.75 && lucky[4] > drawn[4], $"with luck the rare ones are likelier ({string.Join(" / ", lucky)})");
         Check(finds.Pick(dice.Randf, category: "junk", rarity: 4) is { Junk: true } && finds.Pick(dice.Randf, category: "no such thing") == null
-            && finds.Pick(dice.Randf, category: "gem", rarity: 4)!.Id == "diamond",
+            && finds.Pick(dice.Randf, category: "gem", rarity: 4) is { Gem: true, Rarity: 4 },
             "a rarity a category has nothing of falls back to the nearest it has; an empty category gives nothing");
         Check(favoured > blocks * 1.5, $"a game's own finds come up more often while it is in front ({favoured} against {blocks} of 1000)");
         var ruby = finds.ById("ruby")!;
@@ -3033,7 +3159,7 @@ public partial class AppQuietTest : Node
         Check(boxChance is > 0 and < 0.3 && gems.All(f => f.Gem) && things.All(f => !f.Gem && !f.Junk) && things.Select(f => f.Category).Distinct().Count() >= 3,
             $"a crystal coffer holds only gems, a banded chest anything else but junk ({string.Join(", ", things.Select(f => f.Category).Distinct())})");
         var one = finds.Loot(coffer, 4, lootDice.Randf);
-        Check(one.Count >= finds.BoxCount.Min + 2 && one.Count <= finds.BoxCount.Max + 2 && one[0].Id == "diamond" && finds.Loot(chest, 0, lootDice.Randf).Count <= finds.BoxCount.Max,
+        Check(one.Count >= finds.BoxCount.Min + 2 && one.Count <= finds.BoxCount.Max + 2 && one[0] is { Gem: true, Rarity: 4 } && finds.Loot(chest, 0, lootDice.Randf).Count <= finds.BoxCount.Max,
             $"a legendary box holds more, and one thing of its own rarity ({string.Join(", ", one.Select(f => f.Id))})");
         Check(finds.All.All(f => finds.BoxById(f.Id) == null) && finds.Rarities.All(r => finds.Boxes.All(b =>
                 BodySprite.FindPicture($"{b.Id}_{r.Id}") != null && BodySprite.FindPicture($"{b.Id}_{r.Id}_open") != null)),
@@ -3222,7 +3348,7 @@ public partial class AppQuietTest : Node
         brain.DebugSetLevel(finds.MaxLevel);
         var weapons = finds.All.Where(f => f.Made).ToList();
         var forest = finds.ById("w_forest_sword")!;
-        Check(weapons.Count >= 30 && finds.ForgeKeeps == 1 && weapons.All(w => w.Recipe is { Count: > 0 } && w.Recipe.Keys.All(k => finds.ById(k) is { Made: false })
+        Check(weapons.Count >= 30 && finds.ForgeKeeps == 1 && weapons.All(w => w.Recipe is { Count: > 0 } && w.Recipe.Keys.All(k => k != w.Id && finds.ById(k) != null)
                 && BodySprite.FindPicture(w.Id) != null && w.Say.Length > 0),
             $"the weapons load: each has a picture, a line and a recipe of things she can dig up ({weapons.Count})");
         var turn = 0;
@@ -3264,6 +3390,31 @@ public partial class AppQuietTest : Node
         Check(!finds.CanForge(forest, collection) && finds.Forgeable(collection).Count == 0 && brain.DebugForge().StartsWith("she has made 1") && !_body.Digging
             && !finds.WantedForForge(core, collection),
             "each weapon is made once: with the things for it again she does not make another, and no longer hoards for it");
+        // an upgrade uses its weapons up, and they stay made
+        var twin = finds.ById("w_key_twin")!;
+        var white = finds.ById("w_key_white")!;
+        var black = finds.ById("w_key_black")!;
+        Check(twin.Recipe!.ContainsKey(white.Id) && twin.Recipe.ContainsKey(black.Id) && finds.All.Count(f => f.Recipe?.Keys.Any(k => finds.ById(k)!.Made) == true) >= 4,
+            "some weapons are upgrades: their recipe takes other weapons");
+        bubble.Fade();
+        collection.Clear();
+        collection.Add(white.Id);
+        collection.Add(black.Id);
+        collection.Add("quartz");
+        Check(!finds.CanForge(twin, collection), "an upgrade still keeps one of the ordinary things back");
+        collection.Add("quartz");
+        Check(finds.CanForge(twin, collection) && finds.ForgeMissing(twin, collection).Count == 0, "but the weapons themselves she does not keep back: the upgrade takes them");
+        brain.DebugForge(twin.Id);
+        await WaitUntil(() => brain.LastForge?.Id == twin.Id, 40);
+        Check(collection.Count(twin.Id) == 1 && collection.Count(white.Id) == 0 && collection.Count(black.Id) == 0 && collection.Count("quartz") == 1,
+            "the upgrade is hers and the two weapons are gone");
+        foreach (var (id, n) in white.Recipe!) for (var i = 0; i < n + 1; i++) collection.Add(id);
+        Check(finds.CanForge(white, collection) && finds.Forgeable(collection).Any(f => f.Id == white.Id),
+            "a weapon that was used up in an upgrade can be made again");
+        collection.Add(white.Id);
+        Check(!finds.CanForge(white, collection) && finds.Forgeable(collection).All(f => f.Id != white.Id),
+            "but never a second one while she has it");
+        await WaitUntil(() => !_body.Digging, 40);
         bubble.Fade();
         brain.DebugForge("w_key_gold");
         await WaitUntil(() => brain.LastForge?.Id == "w_key_gold", 40);
@@ -3345,7 +3496,7 @@ public partial class AppQuietTest : Node
         collection.Clear();
         _body.WieldSpeed = 5;
         Check(_sprite.Wielder != null && weapons.Where(w => w.Great).All(w => _body.WieldClass(w.Id) == "great")
-            && weapons.Where(w => !w.Great && _body.WieldClass(w.Id) != null).All(w => _body.WieldClass(w.Id) is "one" or "two")
+            && weapons.Where(w => !w.Great && _body.WieldClass(w.Id) != null).All(w => _body.WieldClass(w.Id) is "one" or "two" or "gun")
             && _body.WieldClass("w_key_gold") == "one" && _body.WieldClass("w_light_on") == "two" && _body.WieldClass("w_portal_gun") == null
             && weapons.Count(w => _body.WieldClass(w.Id) == null) == 2,
             "every weapon but the two guns has a class: the great ones are great, a key sword is for one hand, the sword of light for two");
@@ -3450,8 +3601,27 @@ public partial class AppQuietTest : Node
         }
         Check(greatHigh > highest + 15 && greatRolled > 2.5f && greatFits && !_body.Wielding,
             $"a great weapon does it too, with a higher leap so the blade clears the ground, inside its window ({greatLeap}; up {greatHigh:0} against {highest:0})");
-        Check(_body.WieldAttacks("w_slab_sword").Contains("rising_cut") && weapons.Where(w => _body.WieldClass(w.Id) != null).All(w => _body.WieldAttacks(w.Id).Contains("jump_circle")),
-            "every weapon she can hold can do the moves that leave the ground");
+        Check(_body.WieldAttacks("w_slab_sword").Contains("rising_cut") && weapons.Where(w => _body.WieldClass(w.Id) is not (null or "gun")).All(w => _body.WieldAttacks(w.Id).Contains("jump_circle")),
+            "every weapon she can swing can do the moves that leave the ground (a gun is aimed, it does not leap)");
+        // the foam guns: a class of their own, aimed and fired: a dart leaves the muzzle on every shot
+        var foam = new[] { "w_foam_pistol", "w_foam_burst", "w_foam_dmr", "w_foam_shotgun" };
+        Check(foam.All(id => _body.WieldClass(id) == "gun" && _body.WieldStance(id) == "aim" && _body.WieldAttacks(id).Count == 2 && !_body.WieldAttacks(id).Contains("heavy")
+            && finds.ById(id) is { Made: true, Spar.Length: > 0 }),
+            "four foam guns (a revolver, a burst rifle, a marksman rifle and a pump shotgun) are forged weapons of the gun class, each with its own shots");
+        bubble.Fade();
+        _body.EnsureDarts();
+        await Delay(0.6);
+        var gunSaid = brain.DebugWield("w_foam_burst", "burst");
+        var (gunDarts, gunShots, gunFits) = (0, 0, true);
+        for (var i = 0; i < 1500 && _body.Wielding; i++)
+        {
+            await Delay(0.01);
+            gunDarts = Math.Max(gunDarts, _body.DartsInFlight);
+            gunShots = Math.Max(gunShots, _body.WieldStrikes);
+            if (blade.Active) gunFits &= Inside();
+        }
+        Check(gunDarts == 3 && gunShots == 3 && gunFits && !_body.Wielding,
+            $"a burst is three shots, a dart leaves the muzzle each time and stays inside the window ({gunSaid}; shots {gunShots}, most darts in the air {gunDarts})");
         await Delay(0.3);
         _body.WieldSpeed = 1;
 
@@ -3817,6 +3987,19 @@ public partial class AppQuietTest : Node
         win.SetTick("weather", true);
         win.SetField("town", "Bergen");
         Check(fieldDone == "town" && win.State.Field("town") == "Bergen" && ContractState.LoadOrNew(text, path).Field("town") == "Bergen", "the town written on the scroll is saved");
+        var townLine = win.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().First(e => e.PlaceholderText == "a town, not a doorbell");
+        win.SetFieldAuto("weather", false);
+        Check(townLine.Editable && townLine.MouseFilter == Control.MouseFilterEnum.Stop && !win.State.Allows("town_auto"), "the town left to her unticked: the line can be written on");
+        win.SetFieldAuto("weather", true);
+        Check(!townLine.Editable && townLine.MouseFilter == Control.MouseFilterEnum.Ignore && win.State.Allows("town_auto") && changed == "town_auto"
+            && ContractState.LoadOrNew(text, path).Allows("town_auto"), "the town left to her ticked: the line greys out, cannot be used, and the choice is saved");
+        win.SetTick("weather", false);
+        win.SetFieldAuto("weather", false);
+        Check(!townLine.Editable, "the weather clause unticked: the line stays shut whatever the box says");
+        win.SetTick("weather", true);
+        Check(townLine.Editable, "the weather clause ticked again with the box off: the line opens");
+        win.SetFieldAuto("weather", true);
+        win.SetTick("weather", true);
         bool Written(string part) => win.FindChildren("*", "Label", true, false).Any(n => n is Label l && l.Text.Contains(part));
         Check(Written("The Big One signs below") && Written("(\"the Big One\")"), "the scroll's own text starts with her default word for the user");
         win.SetField("you", "Mira");

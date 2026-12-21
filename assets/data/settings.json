@@ -15,6 +15,11 @@
     "wear": "wear\nnow",
     "weather_note": "Weather clothes need the weather clause of the contract."
   },
+  "games": {
+    "heading": "The games you play",
+    "lookup": "She may look up a game's tags",
+    "lookup_note": "When a Steam game you play is new to her, she asks SteamSpy once what kind of game it is (mining, dragons, farming...) so she digs up things that fit. Only the game's number leaves your computer, once per game; the answer is kept on your computer. Unticked, or with the games clause unticked, she only guesses from the game's name. Needs Clause 4."
+  },
   "talking": {
     "heading": "Talking with her",
     "lookup": "She may look things up",

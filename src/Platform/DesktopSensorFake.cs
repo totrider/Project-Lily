@@ -82,7 +82,7 @@ public sealed class DesktopSensorFake : IDesktopSensor
     public WindowId GetForeground() => _foreground;
 
     readonly Dictionary<long, WindowInfo> _info = new();
-    public void SetInfo(WindowId id, string title, string program) => _info[id.Value] = new WindowInfo(title, program);
+    public void SetInfo(WindowId id, string title, string program, string path = "") => _info[id.Value] = new WindowInfo(title, program, path);
     public WindowInfo GetInfo(WindowId id) => _info.TryGetValue(id.Value, out var i) ? i : new WindowInfo("", "");
 
     /// <summary>Windows a test marks as the desktop shell.</summary>

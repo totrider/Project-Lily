@@ -473,9 +473,10 @@ public partial class BodyController
         var handV = Mathf.Lerp(_hookHandV, (_hookHand.X - _hookLastHandX) / dt, 1f - Mathf.Exp(-dt / 0.05f));
         DangleStep(dt, (handV - _hookHandV) / dt, Mathf.AngleDifference(_hookLastAngle, _hookAngle) / dt, false);
         _hookHandV = handV; _hookLastHandX = _hookHand.X; _hookLastAngle = _hookAngle;
-        _sprite.SetHang(_hookAngle, _dangle, _limp);
+        _sprite.SetHang(_hookAngle, _dangle, _limp, Vector2.Zero, true);
         var hand = _sprite.HangGrip;
-        _win.Position = new Vector2I(Mathf.RoundToInt(_hookHand.X - hand.X), Mathf.RoundToInt(_hookHand.Y - hand.Y));
+        var at = new Vector2I(Mathf.RoundToInt(_hookHand.X - hand.X), Mathf.RoundToInt(_hookHand.Y - hand.Y));
+        _win.Position = SlideOntoMonitors(at, shift => _sprite.SetHang(_hookAngle, _dangle, _limp, shift));
     }
 
     float _hookHandV, _hookLastHandX, _hookLastAngle;

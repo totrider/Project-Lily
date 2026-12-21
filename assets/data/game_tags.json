@@ -1,0 +1,59 @@
+{
+  "_about": "How she tells what kind of game is in front (Clause 4 only) and what it makes her dig up. One shared vocabulary of tags: finds carry them ('categories' = every find of a category, 'finds' = a find's own on top) and a game ends up with some. A game's tags come from, in this order: a hand-written entry in finds.json 'games' (it wins); a manual or learned entry in her user data folder (game_profiles.json, keyed 'steam:<app id>' or 'prog:<program>'; edit it by hand if she got a game wrong, set 'source' to 'manual' and she never overwrites it); the Steam user tags of the game, looked up ONCE (only with the settings tick, and only the app id is sent) and kept; else a guess from the title and program words ('keywords'). Only a window she knows is a game gets a guess: a program in an 'emulators' list, one running from a 'folders' path (a Steam library folder also gives the app id, from Steam's own appmanifest files), or one of remarks.json 'game_programs'. 'steam' = a Steam user tag (lower case) -> our tags. 'boost'/'luck' = digging rate and rarity luck for a game whose tags are known; 'guess_boost'/'guess_luck' when she only guessed; 'favours' = at most so many finds, the ones that fit the tags best (weapons are never dug up, so they are never in it); a game keeps its 'tags' strongest ones, those with at least 'share' of the best one's weight. 'not_games' = programs that live in a game folder but are not games. 'software' = Steam genres that mean it is not a game.",
+
+  "settings": { "boost": 4, "luck": 1.3, "guess_boost": 3, "guess_luck": 1.1, "max_favours": 40, "tags": 4, "share": 0.2, "refresh_days": 30, "retry_minutes": 10 },
+
+  "emulators": ["project64", "project64d", "mupen64plus", "mupen64plus-gui", "rmg", "simple64", "retroarch", "dolphin", "ryujinx", "yuzu", "suyu", "sudachi", "eden", "citra", "citra-qt", "lime3ds", "azahar", "cemu", "bizhawk", "emuhawk", "snes9x", "snes9x-x64", "bsnes", "higan", "ares", "mesen", "fceux", "nestopia", "desmume", "melonds", "mgba", "visualboyadvance-m", "vba", "duckstation-qt-x64-releasefast", "duckstation", "pcsx2", "pcsx2-qt", "rpcs3", "ppsspp", "ppssppwindows64", "xemu", "mame", "kega fusion", "gens", "flycast", "redream"],
+  "folders": ["\\steamapps\\common\\", "\\epic games\\", "\\gog galaxy\\games\\", "\\gog games\\", "\\xboxgames\\", "\\riot games\\", "\\ubisoft game launcher\\games\\", "\\ea games\\", "\\origin games\\"],
+  "not_games": ["wallpaper32", "wallpaper64", "wallpaperengine", "wallpaperservice32", "wallpaperservice32_c", "ui32", "steamvr", "vrserver", "vrmonitor", "vrcompositor", "epicwebhelper", "unrealcefsubprocess", "crashreportclient", "unitycrashhandler64"],
+  "software": ["utilities", "design & illustration", "animation & modeling", "video production", "audio production", "photo editing", "software training", "web publishing", "education", "game development", "accounting"],
+
+  "categories": {
+    "gem": ["mining", "crystal"],
+    "ore": ["mining", "ore"],
+    "treasure": ["treasure"],
+    "fossil": ["undead", "hunt"],
+    "plush": ["cute"],
+    "junk": ["junk"]
+  },
+  "finds": {
+    "turquoise": ["adventure"], "opal": ["fantasy"], "emerald": ["fantasy", "treasure"], "sapphire": ["fantasy", "treasure"], "ruby": ["fantasy", "treasure"], "diamond": ["treasure"],
+    "amethyst": ["fantasy"], "moonstone": ["fantasy", "space"], "tanzanite": ["fantasy"], "alexandrite": ["fantasy"], "painite": ["treasure"], "aquamarine": ["sea"], "amber": ["undead", "cozy"],
+    "coal": ["scifi"], "iron_ore": ["scifi"], "copper": ["scifi"], "silver": ["fantasy", "scifi"], "gold_nugget": ["treasure"], "uraninite": ["scifi", "space"], "magnetite": ["scifi"], "meteorite": ["space", "scifi"],
+    "rock_salt": ["sea", "farm"], "sulfur": ["horror"], "obsidian": ["fantasy"], "cinnabar": ["fantasy"], "bismuth": ["scifi", "cozy"], "malachite": ["cozy"],
+    "bone": ["undead", "horror"], "skull": ["undead", "horror"], "ammonite": ["sea", "undead"],
+    "ore_block": ["mining", "platformer"], "crate": ["platformer", "adventure"], "coin_gem": ["platformer", "adventure", "collect"],
+    "stone_forest": ["fantasy", "adventure", "collect"], "stone_fire": ["fantasy", "adventure", "collect"], "stone_water": ["fantasy", "adventure", "collect"],
+    "medal_forest": ["fantasy", "adventure", "collect"], "medal_fire": ["fantasy", "adventure", "collect"], "medal_water": ["fantasy", "adventure", "collect"],
+    "medal_spirit": ["fantasy", "adventure", "collect"], "medal_shadow": ["fantasy", "adventure", "collect"], "medal_light": ["fantasy", "adventure", "collect"],
+    "heart_container": ["fantasy", "adventure", "collect"], "heart_piece": ["fantasy", "adventure", "collect"],
+    "spider_token": ["adventure", "horror", "collect"], "boss_key": ["adventure", "puzzle", "fantasy"], "small_key": ["adventure", "puzzle"], "compass": ["adventure", "sea", "puzzle"], "dungeon_map": ["adventure", "puzzle"],
+    "gold_note": ["platformer", "collect", "cute"], "puzzle_piece": ["platformer", "collect", "puzzle"], "comb_empty": ["platformer", "farm"], "comb_full": ["platformer", "farm", "cozy"],
+    "skull_token": ["platformer", "collect", "horror"], "feather_gold": ["platformer", "collect", "fantasy"], "feather_red": ["platformer", "collect"], "blue_egg": ["platformer", "farm", "cute"], "gold_statue": ["platformer", "collect", "treasure"],
+    "plush_creeper": ["mining", "platformer"], "plush_cube": ["scifi", "puzzle"], "plush_turret": ["scifi", "puzzle"], "plush_cat": ["hunt", "fantasy"], "dragon_toy": ["dragon", "fantasy"],
+    "plush_bandicoot": ["platformer"], "plush_night_dragon": ["dragon", "fantasy"],
+    "gold_coin": ["adventure", "platformer"], "coin_pile": ["fantasy"], "gold_ring": ["fantasy"], "goblet": ["fantasy"], "crown": ["fantasy"], "idol": ["adventure", "fantasy"],
+    "boot": ["adventure"], "tin_can": ["scifi"], "fish_bone": ["sea", "hunt"], "bottle": ["sea"], "sock": ["cozy"], "apple_core": ["farm", "cozy"], "fork": ["cozy"], "gear": ["scifi", "ore"]
+  },
+
+  "steam": {
+    "mining": ["mining"], "crafting": ["mining", "ore"], "survival": ["mining", "ore", "hunt"], "open world survival craft": ["mining", "ore", "hunt"], "sandbox": ["mining", "cozy"], "voxel": ["mining"],
+    "automation": ["ore", "scifi"], "factory": ["ore", "scifi"], "base building": ["ore"], "building": ["ore", "cozy"], "resource management": ["ore"], "colony sim": ["ore"], "city builder": ["ore"], "industrial": ["ore", "scifi"],
+    "space": ["space"], "sci-fi": ["space", "scifi"], "space sim": ["space"], "cyberpunk": ["scifi"], "futuristic": ["scifi"], "robots": ["scifi"], "mechs": ["scifi"], "aliens": ["space", "scifi"], "exploration": ["adventure"],
+    "metroidvania": ["adventure", "treasure"], "dungeon crawler": ["adventure", "treasure", "undead"], "action rpg": ["adventure", "fantasy", "treasure"], "rpg": ["fantasy", "treasure"], "jrpg": ["fantasy", "treasure"], "crpg": ["fantasy", "treasure"],
+    "fantasy": ["fantasy", "treasure"], "dark fantasy": ["fantasy", "undead"], "dragons": ["dragon"], "magic": ["fantasy", "crystal"], "hack and slash": ["adventure", "treasure"], "souls-like": ["adventure", "undead", "fantasy", "treasure"],
+    "loot": ["treasure"], "looter shooter": ["treasure"], "roguelike": ["treasure", "adventure"], "roguelite": ["treasure", "adventure"], "mythology": ["fantasy"], "medieval": ["fantasy", "treasure"], "adventure": ["adventure"],
+    "puzzle": ["puzzle"], "puzzle platformer": ["puzzle", "platformer"], "platformer": ["platformer", "cute"], "3d platformer": ["platformer", "collect", "cute"], "collectathon": ["collect", "platformer", "cute"], "precision platformer": ["platformer"],
+    "cute": ["cute"], "cozy": ["cute", "cozy"], "wholesome": ["cute", "cozy"], "relaxing": ["cozy"], "farming sim": ["farm", "cozy", "cute"], "life sim": ["cozy", "cute"], "agriculture": ["farm"], "pixel graphics": ["platformer"],
+    "horror": ["undead", "horror"], "survival horror": ["undead", "horror"], "psychological horror": ["horror"], "zombies": ["undead"], "post-apocalyptic": ["junk", "ore"], "dark": ["undead"], "gore": ["undead"],
+    "pirates": ["sea", "treasure"], "underwater": ["sea"], "naval": ["sea"], "fishing": ["sea"], "ocean": ["sea"], "hunting": ["hunt"], "monsters": ["hunt"], "boss rush": ["hunt"], "wildlife": ["hunt"],
+    "treasure hunt": ["treasure", "adventure"], "archaeology": ["mining", "undead", "treasure"], "geology": ["mining", "crystal"], "caves": ["mining"], "digging": ["mining"], "2d platformer": ["platformer"]
+  },
+  "keywords": {
+    "craft": ["mining"], "mine": ["mining"], "dig": ["mining"], "dwarf": ["mining", "ore"], "rock": ["mining"], "cave": ["mining"], "quarry": ["mining", "ore"], "factory": ["ore", "scifi"], "forge": ["ore"],
+    "dragon": ["dragon"], "quest": ["adventure", "treasure"], "legend": ["adventure", "fantasy"], "dungeon": ["adventure", "treasure"], "castle": ["fantasy", "treasure"], "kingdom": ["fantasy", "treasure"], "sword": ["fantasy"], "magic": ["fantasy", "crystal"], "wizard": ["fantasy", "crystal"],
+    "space": ["space"], "star": ["space"], "galaxy": ["space"], "planet": ["space"], "robot": ["scifi"], "cyber": ["scifi"], "farm": ["farm", "cozy"], "valley": ["farm", "cozy"], "garden": ["farm", "cozy"],
+    "pirate": ["sea", "treasure"], "sea": ["sea"], "ocean": ["sea"], "fish": ["sea"], "dive": ["sea"], "zombie": ["undead"], "dead": ["undead"], "horror": ["undead", "horror"], "hunt": ["hunt"],
+    "treasure": ["treasure"], "gold": ["treasure"], "gem": ["crystal", "treasure"], "crystal": ["crystal"], "cute": ["cute"], "kazooie": ["platformer", "collect", "cute"], "zelda": ["fantasy", "adventure", "collect"], "mario": ["platformer", "cute"], "sonic": ["platformer"], "kirby": ["platformer", "cute"], "pokemon": ["cute", "collect"], "metroid": ["adventure", "space"], "castlevania": ["adventure", "undead"], "dark souls": ["adventure", "undead", "fantasy"], "elden": ["adventure", "fantasy", "treasure"]
+  }
+}

@@ -53,6 +53,11 @@ public partial class Brain : Node
             return;
         }
         var on = c.Allows(clauseId);
+        if (clauseId == "town_auto")                   // a box under the weather clause: its own words, and it never counts toward "everything on"
+        {
+            if (c.Allows("weather") && (on ? _remarks.ContractTickOn : _remarks.ContractTickOff).TryGetValue(clauseId, out var autoLines)) Say(autoLines);
+            return;
+        }
         if (on && Array.TrueForAll(OptionalTicks, c.Allows) && _remarks.ContractAllOn.Length > 0) { Say(_remarks.ContractAllOn); Face("contract_all_on"); return; }
         if ((on ? _remarks.ContractTickOn : _remarks.ContractTickOff).TryGetValue(clauseId, out var lines)) { Say(lines); if (!Face($"contract_{(on ? "on" : "off")}_{clauseId}")) Face(on ? "contract_on" : "contract_off"); }
     }
@@ -96,19 +101,28 @@ public partial class Brain : Node
         var count = Math.Min(lines.Length, 3);
         if (count > 0)
         {
-            // the first reaction was just said; give it time to be read
-            await ToSignal(GetTree().CreateTimer(WrapUpGap + 2.4), SceneTreeTimer.SignalName.Timeout);
-            for (var i = 0; i < count; i++)
+            // her closing words are not interrupted: no remark on a window that comes to the front, no typing or boredom talk, until they are done
+            WrappingUp = true;
+            try
             {
-                if (!IsInsideTree()) return;
-                var line = lines[i];
-                var seconds = 1.8 + line.Length * 0.05;
-                _bubble.Say(line, seconds);
-                await ToSignal(GetTree().CreateTimer(seconds + 0.5), SceneTreeTimer.SignalName.Timeout);
+                // the first reaction was just said; give it time to be read
+                await ToSignal(GetTree().CreateTimer(WrapUpGap + 2.4), SceneTreeTimer.SignalName.Timeout);
+                for (var i = 0; i < count; i++)
+                {
+                    if (!IsInsideTree()) return;
+                    var line = lines[i];
+                    var seconds = 1.8 + line.Length * 0.05;
+                    _bubble.Say(line, seconds);
+                    await ToSignal(GetTree().CreateTimer(seconds + 0.5), SceneTreeTimer.SignalName.Timeout);
+                }
             }
+            finally { WrappingUp = false; }
         }
         if (IsInsideTree()) AfterSigned?.Invoke();
     }
+
+    /// <summary>True while she says her closing words after the signing; her other talk waits until they are done.</summary>
+    public bool WrappingUp { get; private set; }
 
     /// <summary>The scroll was closed without signing.</summary>
     public void ReactToClosedEarly() { Say(_remarks.ContractClosedEarly); Face("closed_early"); }
@@ -284,15 +298,18 @@ public partial class Brain : Node
     }
 
     /// <summary>Says one of the lines. <paramref name="on"/> names the moment: now and then a reference for it takes the line's place.</summary>
-    void Say(IReadOnlyList<string> lines, string? title = null, string? temp = null, double? seconds = null, string? on = null)
+    /// <returns>Whether she actually spoke (not while closing words are being said, asleep, napping or in a conversation).</returns>
+    bool Say(IReadOnlyList<string> lines, string? title = null, string? temp = null, double? seconds = null, string? on = null)
     {
-        if (_body.Asleep || _body.Listening || _body.Napping) return;      // while the note is open the conversation has her attention; asleep she says nothing
+        if (WrappingUp) return false;                                            // her closing words after the signing are not cut into
+        if (_body.Asleep || _body.Listening || _body.Napping) return false;      // while the note is open the conversation has her attention; asleep she says nothing
         if (on != null && Reference(on, Refs.Chance) is { } reference) lines = reference.Say;
-        if (lines.Count == 0) return;
+        if (lines.Count == 0) return false;
         var line = lines[_rng.RandiRange(0, lines.Count - 1)];
         if (title != null) line = line.Replace("{title}", title);
         if (temp != null) line = line.Replace("{temp}", temp);
         _bubble.Say(line, seconds);
+        return true;
     }
 
     // ---- looking at the screen (only when ticked) ----
@@ -304,6 +321,7 @@ public partial class Brain : Node
         RefreshDigMood(id);
         MoodForeground(id);
         Bump("poke", 0.02);                         // a new window stirs her up a little
+        if (WrappingUp) { Decide("she is saying her closing words after the signing"); return; }
         var c = Active;
         if (c == null) { Decide("contract not signed"); return; }
         if (!c.Allows("windows") && !c.Allows("games")) { Decide("neither Clause 3 (windows) nor Clause 4 (games) is ticked"); return; }

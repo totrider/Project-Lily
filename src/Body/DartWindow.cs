@@ -1,0 +1,173 @@
+using System;
+using Godot;
+using Lily.Platform;
+
+namespace Lily.Body;
+
+/// <summary>
+/// One foam dart in flight: a small click-through window that follows the dart across the desktop (the way the arrow's window follows
+/// the arrow), drawn in code as art pixels: a dark blue foam body with an orange tip. It flies the way the gun pointed, sags under
+/// gravity, and keeps going until it meets something: the pointer, the floor or a wall (the edges of the usable area). It bounces off
+/// that, spins a little and fades out. Shown once, tiny, and never hidden (see OverlayWindow); a pool of these serves a burst.
+/// </summary>
+public partial class DartWindow : OverlayWindow
+{
+    const int Box = 140;
+    public const float Speed = 1100f;
+    public const float Gravity = 900f;
+    const float Restitution = 0.45f, FadeSeconds = 0.7f, MaxSeconds = 6f;
+
+    /// <summary>
+    /// The angle (radians above level, 0 to pi/2) a dart must leave <paramref name="from"/> at to land on <paramref name="to"/>, allowing for
+    /// its drop (the flatter of the two arcs); 45 degrees, the longest throw, when the target is out of range. <paramref name="to"/> is ahead
+    /// of <paramref name="from"/> by <c>Math.Abs(to.X - from.X)</c>, whichever side it is on.
+    /// </summary>
+    public static float LaunchAngle(Vector2 from, Vector2 to)
+    {
+        var d = Math.Max(30f, Math.Abs(to.X - from.X));
+        var h = from.Y - to.Y;                                                           // up is more
+        var v2 = Speed * Speed;
+        var disc = v2 * v2 - Gravity * (Gravity * d * d + 2f * h * v2);
+        return disc < 0f ? Mathf.Pi / 4f : Mathf.Atan((v2 - Mathf.Sqrt(disc)) / (Gravity * d));
+    }
+
+    readonly Node2D _art = new();
+    Vector2 _pos, _vel, _shift;
+    float _age, _fadeFrom = -1f, _angle, _spin;
+    bool _awake, _prepared, _hitDone;
+    int _wake;
+    Rect2 _bounds;
+    Func<Vector2>? _pointer;
+    float _radius;
+    Action<Vector2, Vector2>? _hit;
+
+    public DartWindow()
+    {
+        AddChild(_art);
+        _art.Visible = false;
+        _art.Draw += Draw;
+        SetProcess(false);
+    }
+
+    /// <summary>True from <see cref="Launch"/> until the dart has faded out.</summary>
+    public bool Busy => _awake;
+    /// <summary>True once the window has grown to its size and drawn itself empty.</summary>
+    public bool Prepared => _prepared;
+    /// <summary>True once the dart has struck something and is fading.</summary>
+    public bool Bounced => _fadeFrom >= 0f;
+    public Vector2 Where => _pos;
+
+    /// <summary>Call once, after adding it to the tree.</summary>
+    public async void Prepare(Vector2I at)
+    {
+        Open(at);
+        var generation = Restart();
+        var want = new Rect2I(Keep(new Rect2I(at, new Vector2I(Box, Box))), new Vector2I(Box, Box));
+        Position = want.Position;
+        Size = want.Size;
+        if (DisplayServer.GetName() == "headless") { _prepared = true; return; }       // (nothing is drawn, so there is nothing to wait for)
+        if (!await Settle(generation)) return;
+        _prepared = true;
+    }
+
+    /// <summary>
+    /// The dart leaves <paramref name="from"/> (desktop px) the way <paramref name="dir"/> points. It stops at the edges of
+    /// <paramref name="bounds"/>; where it passes within <paramref name="radius"/> of <paramref name="pointer"/> it hits it:
+    /// <paramref name="hit"/> gets the place and the way it was flying.
+    /// </summary>
+    public bool Launch(Vector2 from, Vector2 dir, Rect2 bounds, Func<Vector2>? pointer, float radius, Action<Vector2, Vector2>? hit)
+    {
+        if (_awake || !_prepared) return false;
+        (_pos, _vel, _bounds, _pointer, _radius, _hit) = (from, dir.Normalized() * Speed, bounds, pointer, radius, hit);
+        (_age, _fadeFrom, _hitDone, _spin) = (0f, -1f, false, 0f);
+        _angle = _vel.Angle();
+        _awake = true;
+        Put();
+        _art.Visible = true;
+        _art.QueueRedraw();
+        SetProcess(true);
+        var wake = ++_wake;
+        Region(wake);
+        return true;
+    }
+
+    async void Region(int wake)
+    {
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (wake != _wake || !_awake || !IsInsideTree()) return;
+        var s = (Vector2)Size;
+        DisplayServer.WindowSetMousePassthrough(new[] { new Vector2(0, 0), new Vector2(s.X, 0), s, new Vector2(0, s.Y) }, GetWindowId());
+    }
+
+    void Put()
+    {
+        var want = new Vector2I(Mathf.RoundToInt(_pos.X - Box / 2f), Mathf.RoundToInt(_pos.Y - Box / 2f));
+        var actual = Keep(new Rect2I(want, new Vector2I(Box, Box)));
+        _shift = want - actual;
+        Position = actual;
+        _art.Position = new Vector2(Box, Box) / 2f + _shift;
+    }
+
+    void Park()
+    {
+        _awake = false;
+        _wake++;
+        SetProcess(false);
+        _art.Visible = false;
+        _art.QueueRedraw();
+        Hold();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_awake) return;
+        var dt = (float)delta;
+        _age += dt;
+        _vel.Y += Gravity * dt;
+        _pos += _vel * dt;
+        // the pointer
+        if (!_hitDone && _pointer != null && _radius > 0)
+        {
+            var p = _pointer();
+            var away = _pos - p;
+            if (away.Length() <= _radius)
+            {
+                _hitDone = true;
+                var flying = _vel.Normalized();
+                _hit?.Invoke(_pos, flying);
+                var normal = away.LengthSquared() > 1f ? away.Normalized() : -flying;
+                _vel = _vel.Bounce(normal) * Restitution + normal * 120f;
+                Struck();
+            }
+        }
+        // the floor, the walls and the ceiling
+        var b = _bounds;
+        if (_pos.Y > b.End.Y) { _pos.Y = b.End.Y; _vel = new Vector2(_vel.X * 0.8f, -Math.Abs(_vel.Y) * Restitution); Struck(); }
+        else if (_pos.Y < b.Position.Y) { _pos.Y = b.Position.Y; _vel = new Vector2(_vel.X * 0.8f, Math.Abs(_vel.Y) * Restitution); Struck(); }
+        if (_pos.X > b.End.X) { _pos.X = b.End.X; _vel = new Vector2(-Math.Abs(_vel.X) * Restitution, _vel.Y); Struck(); }
+        else if (_pos.X < b.Position.X) { _pos.X = b.Position.X; _vel = new Vector2(Math.Abs(_vel.X) * Restitution, _vel.Y); Struck(); }
+        if (Bounced) _angle += _spin * dt; else if (_vel.LengthSquared() > 100f) _angle = _vel.Angle();
+        if (Bounced && _age - _fadeFrom >= FadeSeconds || _age >= MaxSeconds) { Park(); return; }
+        Put();
+        _art.QueueRedraw();
+    }
+
+    void Struck()
+    {
+        if (Bounced) return;
+        _fadeFrom = _age;
+        _spin = (GD.Randf() < 0.5f ? -1f : 1f) * (8f + GD.Randf() * 8f);
+    }
+
+    void Draw()
+    {
+        if (!_awake) return;
+        var px = Body.BodySprite.ArtScale;
+        var fade = Bounced ? Mathf.Clamp(1f - (_age - _fadeFrom) / FadeSeconds, 0f, 1f) : 1f;
+        var dir = Vector2.FromAngle(_angle);
+        var head = dir * 2.5f * px;
+        var tail = -dir * 4f * px;
+        _art.DrawLine(tail, head, new Color(0.13f, 0.22f, 0.62f, fade), 2.4f * px);                                  // the dark blue foam body
+        _art.DrawLine(head - dir * 1.2f * px, head + dir * 0.4f * px, new Color(0.98f, 0.45f, 0.1f, fade), 2.8f * px);  // the orange tip
+    }
+}

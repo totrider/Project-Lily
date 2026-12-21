@@ -1,4 +1,5 @@
 using Godot;
+using Lily.Platform;
 
 namespace Lily.Body;
 
@@ -15,29 +16,17 @@ namespace Lily.Body;
 ///   4. What is let through is never the whole window, only a strip around the line as it is drawn now (with room for one
 ///      frame of movement), so even a wrong picture could only show in that strip.
 /// </summary>
-public partial class HookWindow : Window
+public partial class HookWindow : OverlayWindow
 {
     static readonly Color CordLight = new("e0a93b"), CordDark = new("6e4a14");
-    static readonly Vector2[] HeldRegion = { new(0, 0), new(2, 0), new(0, 2) };
-    static readonly Vector2I IdleSize = new(8, 8);
-    const int DrawnFrames = 3;
     const float StripHalfWidth = 64f;       // the device and the open head are about 40 px across; the rest is room for a frame of swing
     const float StripLead = 90f;            // ahead of the head: it flies up to about 45 px per frame
 
     readonly Painter _painter;
-    int _generation;
     bool _hasLine;
 
-    public HookWindow(Texture2D body, Texture2D head, Texture2D headOpen, Vector2 grip, Vector2 muzzle, Vector2 tip, Vector2 headBack, int scale)
+    public HookWindow(Texture2D body, Texture2D head, Texture2D headOpen, Vector2 grip, Vector2 muzzle, Vector2 tip, Vector2 headBack, float scale)
     {
-        Visible = false;
-        Borderless = true;
-        Transparent = true;
-        TransparentBg = true;
-        AlwaysOnTop = true;
-        Unfocusable = true;
-        MousePassthrough = true;
-        Size = IdleSize;
         _painter = new Painter
         {
             Body = body, Head = head, HeadOpen = headOpen, Grip = grip, Muzzle = muzzle, Tip = tip, HeadBack = headBack, Art = scale,
@@ -46,43 +35,29 @@ public partial class HookWindow : Window
         AddChild(_painter);
     }
 
-    /// <summary>Call once, after adding it to the tree: the window is shown (tiny, held) and stays shown for good.</summary>
-    public void Open(Vector2I at)
-    {
-        Position = at;
-        Size = IdleSize;
-        Visible = true;
-        Hold();
-    }
-
     /// <summary>True from <see cref="Begin"/> to <see cref="End"/>: a line is out (or about to be).</summary>
     public bool Active { get; private set; }
 
     /// <summary>True once the window has drawn itself empty at its new place and lets the line through.</summary>
     public bool Ready { get; private set; }
 
-    void Hold() => DisplayServer.WindowSetMousePassthrough(HeldRegion, GetWindowId());
-
     /// <summary>
-    /// Puts the window over <paramref name="box"/> (desktop pixels): everything drawn until <see cref="End"/> must lie inside it. The line
-    /// shows only a few drawn frames later, so call this when she starts to aim, not when the head flies.
+    /// Puts the window over <paramref name="box"/> (desktop pixels, cut to the desktop): everything drawn until <see cref="End"/> must lie
+    /// inside it. The line shows only a moment later, so call this when she starts to aim, not when the head flies.
     /// </summary>
     public async void Begin(Rect2I box)
     {
-        var generation = ++_generation;
+        var generation = Restart();
         Active = true;
         Ready = false;
         _hasLine = false;
         Hold();
         _painter.Blank = true;
         _painter.QueueRedraw();
+        box = Fit(box);
         Position = box.Position;
         Size = box.Size;
-        for (var i = 0; i < DrawnFrames; i++)
-        {
-            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-            if (generation != _generation || !IsInsideTree()) return;
-        }
+        if (!await Settle(generation)) return;
         Ready = true;
         ApplyRegion();
     }
@@ -123,7 +98,7 @@ public partial class HookWindow : Window
     /// <summary>The line is put away: held again, drawn empty, and small (it stays shown).</summary>
     public void End()
     {
-        _generation++;
+        Cancel();
         Active = false;
         Ready = false;
         _hasLine = false;
@@ -138,7 +113,7 @@ public partial class HookWindow : Window
     {
         public Texture2D Body = null!, Head = null!, HeadOpen = null!;
         public Vector2 Grip, Muzzle, Tip, HeadBack;      // in the pictures' own pixels (they point left)
-        public int Art = 2;
+        public float Art = 2;
         public Vector2 CordFrom, HeadTip, Dir = Vector2.Up;
         public Vector2? DeviceGrip;
         public bool Open;

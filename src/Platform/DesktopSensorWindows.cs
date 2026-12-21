@@ -133,7 +133,11 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
                 case EVENT_OBJECT_LOCATIONCHANGE: WindowMoved?.Invoke(id); break;
                 case EVENT_SYSTEM_MINIMIZESTART:
                 case EVENT_OBJECT_DESTROY: WindowGone?.Invoke(id); break;
-                case EVENT_SYSTEM_FOREGROUND: ForegroundChanged?.Invoke(id); break;
+                case EVENT_SYSTEM_FOREGROUND:
+                    if (IsIconic(hwnd)) break;                 // focus passing through a window that is being minimized: not a window she should react to
+                    _lastForeign = GetAncestor(hwnd, GA_ROOT).ToInt64();
+                    ForegroundChanged?.Invoke(id);
+                    break;
             }
         }
         catch (Exception e)
@@ -167,10 +171,22 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
         SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
 
+    long _lastForeign;
+
+    /// <summary>
+    /// The window in front, never one of her own (the debug window, a menu, herself): while one of those has focus this is the last
+    /// window of another program that had it, so what she looks at does not change when the debug window is clicked or minimized.
+    /// </summary>
     public WindowId GetForeground()
     {
         var root = GetAncestor(GetForegroundWindow(), GA_ROOT);
-        return new WindowId(root.ToInt64());
+        if (root != IntPtr.Zero)
+        {
+            GetWindowThreadProcessId(root, out var pid);
+            if (pid != _ownPid) _lastForeign = root.ToInt64();
+        }
+        var last = new IntPtr(_lastForeign);
+        return _lastForeign != 0 && IsWindow(last) && !IsIconic(last) ? new WindowId(_lastForeign) : WindowId.None;
     }
 
     public WindowInfo GetInfo(WindowId id)
@@ -180,23 +196,27 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
         var title = new StringBuilder(256);
         GetWindowTextW(hwnd, title, title.Capacity);
         GetWindowThreadProcessId(hwnd, out var pid);
-        return new WindowInfo(title.ToString(), ProgramOf(pid));
+        var exe = ImagePathOf(pid);
+        return new WindowInfo(title.ToString(), System.IO.Path.GetFileNameWithoutExtension(exe), exe);
     }
 
-    /// <summary>The file name (no folder, no ".exe") of a running program, or "".</summary>
-    static string ProgramOf(uint pid)
+    /// <summary>The full path of a running program's file, or "".</summary>
+    static string ImagePathOf(uint pid)
     {
-        var program = "";
+        var exe = "";
         var proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
         if (proc != IntPtr.Zero)
         {
             var path = new StringBuilder(520);
             var size = path.Capacity;
-            if (QueryFullProcessImageNameW(proc, 0, path, ref size)) program = System.IO.Path.GetFileNameWithoutExtension(path.ToString());
+            if (QueryFullProcessImageNameW(proc, 0, path, ref size)) exe = path.ToString();
             CloseHandle(proc);
         }
-        return program;
+        return exe;
     }
+
+    /// <summary>The file name (no folder, no ".exe") of a running program, or "".</summary>
+    static string ProgramOf(uint pid) => System.IO.Path.GetFileNameWithoutExtension(ImagePathOf(pid));
 
     public bool TryGetBounds(WindowId id, out DesktopRect bounds)
     {
