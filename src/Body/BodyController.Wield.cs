@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -23,7 +23,12 @@ public partial class BodyController
     public sealed record WieldPlan(string Weapon, Texture2D Picture, IReadOnlyList<string> Swings, double HoldSeconds,
         Action? Shown = null, Action<int>? Struck = null, Action<bool>? Ended = null, Texture2D? Asleep = null, Action? Woke = null,
         Func<Vector2I>? Toward = null, Action<WeaponWindow.Blade, WeaponWindow.Blade>? Swept = null, Action<WeaponWindow.Shot>? Shot = null,
-        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null);
+        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null, DuelPlan? Duel = null, Func<Rect2>? ShotBounds = null, bool DartFixed = false);
+    /// <summary>
+    /// A fight instead of the practice swings: for as many attacks (or seconds) as given she chases the place <see cref="WieldPlan.Toward"/> gives,
+    /// live (<see cref="Lily.Body.Duel"/>): she runs, lunges, turns round, leaps and cuts, thrusts or spins at it, and aims every one at where it is now.
+    /// </summary>
+    public sealed record DuelPlan(int Attacks, double Seconds);
     // Toward = a place on the desktop she turns to face (else a random side); a gun is also aimed at it, up or down; Swept = told every frame the blade
     // is swung fast: where it is now and where it was a frame before (for a hit on something in its way); Shot = told when a gun fires: where the dart
     // leaves it and the way it flies. The dart flies on until it meets something and bounces off it and fades; DartTarget (a place on the desktop,
@@ -48,6 +53,42 @@ public partial class BodyController
     /// <summary>How far a weapon reaches from her shoulder (desktop px): its length and her arm.</summary>
     public float WieldReachOf(string weapon) =>
         _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? (w.Grip.X + WieldArmReach) * BodySprite.ArtScale : 0f;
+    /// <summary>How high she can leap to fight (art px), at most; the screen's top is another limit.</summary>
+    public float DuelMaxUp { get; set; } = 110f;
+    /// <summary>How hard gravity pulls her in a fight's leaps (px/s²).</summary>
+    public float DuelGravity { get; set; } = 2600f;
+    /// <summary>How high (desktop px) she can get her feet off the ground right now: the leap's height, and not through the top of her screen.</summary>
+    public float DuelLiftPx => Math.Max(0f, Math.Min(DuelMaxUp * BodySprite.ArtScale, _win.Position.Y - UsableRect().Position.Y - 2f));
+    /// <summary>True if a fight with this weapon can get at <paramref name="pointer"/> from where she stands: along the ground, or by leaping up to it.</summary>
+    public bool DuelReaches(string weapon, Vector2 pointer)
+    {
+        if (WieldReachOf(weapon) <= 0f) return false;
+        var field = UsableRect();                                       // she gets about all of her screen: the air walk and the walls, ceiling and windows to kick off from
+        return pointer.X >= field.Position.X && pointer.X <= field.End.X && pointer.Y >= field.Position.Y && pointer.Y <= field.End.Y;
+    }
+    /// <summary>
+    /// The highest the pointer may be knocked to (a desktop y; smaller = higher): a little under what she can reach by leaping, so that a hit
+    /// never sends it where the next attack cannot follow. A pointer that was higher already stays where it was.
+    /// </summary>
+    public float DuelCeiling(string weapon, float pointerY)
+    {
+        return pointerY;                                                          // (nothing is out of her reach any more: she follows it up the walls and across the windows)
+    }
+    /// <summary>The fight going on: the kind of attack she is doing now ("" = between them), how many she has begun, and whether she is in the air (for the self-test).</summary>
+    public string DuelMove { get; private set; } = "";
+    public int DuelSwings { get; private set; }
+    public int DuelLeaps { get; private set; }
+    public int DuelSpins { get; private set; }
+    public int DuelTurns { get; private set; }
+    public float DuelPeakUp { get; private set; }
+    /// <summary>The air walk: how often she has pushed off the air itself in this fight, and how often she has come down.</summary>
+    public int DuelAirSteps { get; private set; }
+    public int DuelLandings { get; private set; }
+    /// <summary>The surfaces: how often she kicked off one, how often she lay against one, and how many windows' sides and tops she had to use.</summary>
+    public int DuelKicks { get; private set; }
+    public int DuelClings { get; private set; }
+    public int DuelSurfaces { get; private set; }
+
     /// <summary>How heavy a weapon lands (0 light, 1 great).</summary>
     public float WieldWeight(string weapon) =>
         _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? w.Weight : 0f;
@@ -118,7 +159,7 @@ public partial class BodyController
         // moves that travel (a leap) need room ahead: she faces the way that has it
         var travel = 0f;
         var rise = 0f;
-        foreach (var name in plan.Swings)
+        foreach (var name in plan.Duel != null ? Array.Empty<string>() : plan.Swings)         // (a fight is not played from keys: it goes where the pointer is)
             if (data.Attacks.TryGetValue(name, out var ks) && ks.Length > 0)
             {
                 travel += ks[^1].Fwd;
@@ -147,13 +188,16 @@ public partial class BodyController
             if (plan.Toward is { } at && _sprite.Swinger != null)
             {
                 var (target, shoulder) = ((Vector2)at(), WieldShoulder);
-                want = Mathf.Clamp(Mathf.RadToDeg(DartWindow.LaunchAngle(shoulder, target)), -45f, 80f);        // up or down, with the drop of the dart allowed for
+                want = Mathf.Clamp(Mathf.RadToDeg(DartWindow.LaunchAngle(shoulder, target, DartWindow.AmmoOf(plan.Weapon))), -45f, 80f);        // up or down, with the drop of a dart allowed for (an orb or a beam flies straight)
             }
             aim = Mathf.Lerp(aim, want, 0.2f);
             return aim * (float)mix;
         }
         var home = _win.Position;                                        // where she stands; a lunge steps forward of it and comes back
         _wieldHome = home;
+        var duelArena = new Rect2I();                                    // (a fight: the stretch of her screen the weapon's window covers)
+        Vector2I? duelAt = null;                                         // (a fight: where her window is, anywhere on her screen; null = by the keys)
+        var duelTilt = 0f;                                               // (a fight: how she is turned to lie against a wall or the ceiling, degrees clockwise)
         bool Live() => _wielding && _wield == plan;
 
         // A gun follows what she aims at: if that is now on the other side of her (it moved, or she came to a stop past it), she turns round (at once,
@@ -179,14 +223,14 @@ public partial class BodyController
             var k = thump * (float)Math.Clamp(1.0 - (Time.GetTicksMsec() / 1000.0 - thumpAt) / ThumpSeconds, 0.0, 1.0);
             _sprite.SetSquash(1f + 0.1f * k, 1f - 0.12f * k);            // a heavy weapon landing presses her down for a moment
             // where she is: a lunge's step and a leap's travel ahead of where she stands, and a leap's height
-            _win.Position = home + new Vector2I(Mathf.RoundToInt((hold.Step + hold.Fwd) * BodySprite.ArtScale) * (right ? 1 : -1),
+            _win.Position = duelAt ?? home + new Vector2I(Mathf.RoundToInt((hold.Step + hold.Fwd) * BodySprite.ArtScale) * (right ? 1 : -1),
                 -Mathf.RoundToInt(hold.Up * BodySprite.ArtScale));
             WieldUp = hold.Up;
             WieldStep = hold.Step;
             if (gun && WieldReady) TurnToAim();
             if (gun) hold = hold with { Angle = hold.Angle + AimNow() };
             _sprite.ShowSwing(data.PoseOf(rig, hold));
-            _sprite.SetRoll(Mathf.DegToRad(hold.Roll % 360f) * (right ? 1f : -1f));     // a forward roll: her head goes the way she faces
+            _sprite.SetRoll(Mathf.DegToRad(hold.Roll % 360f) * (right ? 1f : -1f) + Mathf.DegToRad(duelTilt));     // a forward roll: her head goes the way she faces (and the tilt is the screen's)
             rig.NearArmShown = !window.Ready;
             window.Set((Vector2)_win.Position + rig.Front.Position, rig.Front.Scale, rig, alpha, size, rig.Front.Rotation);
             if (window.TrailOn && alpha > 0.99f) plan.Swept?.Invoke(window.Edge, window.Before);
@@ -213,8 +257,17 @@ public partial class BodyController
             var shoulder = (Vector2)_win.Position + rig.Front.Position + rig.Front.Scale * rig.Shoulder(0);
             var half = Mathf.CeilToInt(reach + (data.Steps.Length > 0 ? data.Steps.Max(Math.Abs) : 0f) * BodySprite.ArtScale);
             var (ahead, above) = (Mathf.CeilToInt(travel * BodySprite.ArtScale), Mathf.CeilToInt(rise * BodySprite.ArtScale));   // room for a leap
-            window.Begin(new Rect2I((Vector2I)(shoulder.Round()) - new Vector2I(half + (right ? 0 : ahead), half + above), new Vector2I(half * 2 + ahead, half * 2 + above)),
-                sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
+            var box = new Rect2I((Vector2I)(shoulder.Round()) - new Vector2I(half + (right ? 0 : ahead), half + above), new Vector2I(half * 2 + ahead, half * 2 + above));
+            if (plan.Duel != null)
+            {
+                // a fight goes where the pointer goes: the window is the whole stretch of her screen about her (it only lets through what is drawn, and the weapon's window is never moved mid-fight)
+                var arena = UsableRect();
+                var x0 = Math.Max(arena.Position.X, (int)shoulder.X - 1300);
+                var x1 = Math.Min(arena.End.X, (int)shoulder.X + 1300);
+                box = new Rect2I(x0, arena.Position.Y, x1 - x0, arena.Size.Y);
+                duelArena = new Rect2I(x0, arena.Position.Y, x1 - x0, arena.Size.Y);
+            }
+            window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
             // in front of her own window, whatever has raised that since (being picked up, hiding): her near arm is drawn here
             _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId()));
             Show(sheath, 0f, 0.4f);
@@ -233,7 +286,8 @@ public partial class BodyController
             }
             void Rest(double seconds) => Move(from, seconds, "linear");  // standing in a pose: still shown every frame (the squash, the arm)
             _tween.TweenInterval(0.15);                                  // (real time: the weapon's window draws itself empty first)
-            Move(carry, 0.36 + 0.25 * weapon.Weight, "out", 0f, 1f, 0.4f, 1f);   // out from behind her back, growing as it comes round: carried
+            var fight = plan.Duel != null;
+            Move(carry, fight ? 0.2 + 0.1 * weapon.Weight : 0.36 + 0.25 * weapon.Weight, "out", 0f, 1f, 0.4f, 1f);   // out from behind her back, growing as it comes round: carried
             _tween.TweenCallback(Callable.From(() =>
             {
                 if (!Live()) return;
@@ -254,12 +308,12 @@ public partial class BodyController
                 }));
             }
             Rest(Math.Max(0.1, plan.HoldSeconds));
-            var shift = 0.26 + 0.3 * weapon.Weight;                      // from carrying it to ready, and back afterwards
+            var shift = fight ? 0.14 + 0.1 * weapon.Weight : 0.26 + 0.3 * weapon.Weight;    // from carrying it to ready, and back afterwards
             _tween.TweenCallback(Callable.From(() => { if (Live()) { WieldReady = true; readyAt = Time.GetTicksMsec() / 1000.0; } }));
             Move(stance, shift, "out");
-            Rest(0.2 + 0.2 * weapon.Weight);
+            if (!fight) Rest(0.2 + 0.2 * weapon.Weight);
             var strikes = 0;
-            foreach (var name in plan.Swings)
+            foreach (var name in fight ? (IEnumerable<string>)Array.Empty<string>() : plan.Swings)
             {
                 if (!data.Attacks.TryGetValue(name, out var keys)) continue;
                 var swing = name;
@@ -320,26 +374,172 @@ public partial class BodyController
                 _tween.TweenCallback(Callable.From(() => { if (Live()) WieldSwing = ""; }));
                 Rest(GD.RandRange(0.25, 0.5) + 0.3 * weapon.Weight);
             }
-            _tween.TweenCallback(Callable.From(() => { if (Live()) { WieldReady = false; loweredAt = Time.GetTicksMsec() / 1000.0; } }));
-            Move(carry, shift, "out");
-            Rest(0.3);
-            if (sleeps)
+
+            // the end of it: lowered to how she carries it, put away behind her back, and she turns to the front again
+            void Close()
             {
-                _tween.TweenCallback(Callable.From(() =>                 // and goes dark again before it is put away
+                _tween!.TweenCallback(Callable.From(() => { if (Live()) { WieldReady = false; loweredAt = Time.GetTicksMsec() / 1000.0; } }));
+                Move(carry, shift, "out");
+                Rest(0.3);
+                if (sleeps)
+                {
+                    _tween.TweenCallback(Callable.From(() =>                 // and goes dark again before it is put away
+                    {
+                        if (!Live()) return;
+                        window.Swap(plan.Asleep!, weapon.AsleepGrip);
+                        WieldAwake = false;
+                    }));
+                    Rest(0.35);
+                }
+                _tween.TweenCallback(Callable.From(() => { if (Live()) WieldHeld = false; }));
+                Move(sheath, 0.3 + 0.2 * weapon.Weight, "in", 1f, 1f, 1f, 0.4f);   // back behind her
+                _tween.TweenCallback(Callable.From(() => { if (Live()) { window.End(); rig.NearArmShown = true; } }));
+                _tween.Finished += () => { if (Live()) Turn(right, true, () => FinishWield(plan)); };
+            }
+
+            if (!fight) { Close(); return; }
+
+            // The fight: one long stretch driven every frame by <see cref="Duel"/>, which is told where she and the pointer are and
+            // answers with the pose and the way to run. When it is over the tween is replaced by the ordinary way out (Close).
+            var cfg = plan.Duel!;
+            var scale = BodySprite.ArtScale;
+            var screen = ScreenAtX(CentreX);                                // her screen: its floor, its walls and its ceiling are hers to use, and so are the windows on it
+            var maxUp = Math.Max(0f, DuelMaxUp * scale);
+            var clear = Math.Max(0f, (WieldArmReach + weapon.Grip.X - WieldMiddleHeight + 6f) * scale * 1.1f);
+            var canSpin = weapon.Attacks.Contains("jump_circle");
+            var canThrust = weapon.Attacks.Any(a => a is "thrust" or "jab" or "long_thrust");
+            var bodySize = _win.Size;
+            var middle0 = new Vector2(_win.Position.X + bodySize.X / 2f, _win.Position.Y + bodySize.Y / 2f);
+            var shoulder0 = WieldShoulder;
+            var floorWinY = home.Y;
+            var duel = new Duel(new Duel.Spec(WieldReachOf(plan.Weapon), WieldArmReach * scale, weapon.Weight, weapon.Class == "one", DuelGravity, maxUp,
+                WalkSpeed * 2.8f, canSpin ? clear : 0f, canThrust, canSpin, Math.Max(1, cfg.Attacks), (float)cfg.Seconds, stance.Angle,
+                BodySprite.FeetY - bodySize.Y / 2f, (shoulder0.X - middle0.X) * (right ? 1f : -1f), middle0.Y - shoulder0.Y,
+                Math.Max(screen.Position.X, duelArena.Position.X), screen.Position.Y, Math.Min(screen.End.X, duelArena.End.X), home.Y + BodySprite.FeetY),
+                new System.Numerics.Vector2(middle0.X, middle0.Y), right);
+            DuelMove = "";
+            DuelSwings = DuelLeaps = DuelSpins = DuelTurns = 0;
+            DuelPeakUp = 0f;
+            DuelAirSteps = DuelLandings = DuelKicks = DuelClings = 0;
+            var surfaces = new List<Surf>();
+            var surfacesAt = -1e9;
+            void LookAround(double now)
+            {
+                if (now - surfacesAt < 0.25) return;
+                surfacesAt = now;
+                surfaces.Clear();
+                foreach (var id in _sensor.StandableWindows(screen.Position.Y + 40))
+                {
+                    if (!_sensor.TryGetBounds(id, out var r) || r.Width < 100 || r.X > screen.End.X || r.Right < screen.Position.X) continue;
+                    var (x0, x1) = (Math.Max(r.X, screen.Position.X), Math.Min(r.Right, screen.End.X));
+                    if (_sensor.IsTopEdgeVisible(id, (x0 + x1) / 2)) surfaces.Add(new Surf(new(x0, r.Y), new(x1, r.Y), new(0f, -1f)));       // its top: a place to stand
+                    if (r.Height < 40 || r.Width >= screen.Size.X * 0.95f) continue;                                                       // (a thin ledge or a window as big as the screen has no sides of its own)
+                    if (r.X > screen.Position.X + 40) surfaces.Add(new Surf(new(r.X, r.Y), new(r.X, Math.Min(r.Bottom, screen.End.Y)), new(-1f, 0f)));
+                    if (r.Right < screen.End.X - 40) surfaces.Add(new Surf(new(r.Right, r.Y), new(r.Right, Math.Min(r.Bottom, screen.End.Y)), new(1f, 0f)));
+                    if (r.Bottom < screen.End.Y - 80) surfaces.Add(new Surf(new(x0, r.Bottom), new(x1, r.Bottom), new(0f, 1f)));            // its underside: a ceiling
+                    if (surfaces.Count > 36) break;
+                }
+                duel.Surfaces = surfaces;
+                DuelSurfaces = surfaces.Count;
+            }
+            var stepNow = (float)stance.Step;
+            var frameNow = stance.Frame;
+            var frameAt = 0.0;
+            var lastPose = stance;
+            var carryX = 0f;
+            var last = 0.0;
+            var closed = false;
+            void Over()
+            {
+                if (closed || !Live()) return;
+                closed = true;
+                Callable.From(() =>                                      // (not from inside the tween's own step)
                 {
                     if (!Live()) return;
-                    window.Swap(plan.Asleep!, weapon.AsleepGrip);
-                    WieldAwake = false;
-                }));
-                Rest(0.35);
+                    _tween!.Kill();
+                    _tween = CreateTween();
+                    window.TrailOn = false;
+                    home = new Vector2I(_win.Position.X - (int)Math.Round(stepNow * scale) * (right ? 1 : -1), floorWinY);       // down on the floor, where she came to a stop
+                    _wieldHome = home;
+                    duelAt = null;
+                    duelTilt = 0f;
+                    from = lastPose with { Roll = 0f, Fwd = 0f, Up = 0f };  // she settles from the pose she is in into how she carries it: no jump
+                    Move(stance, 0.18 + 0.12 * weapon.Weight, "out");
+                    Close();
+                }).CallDeferred();
             }
-            _tween.TweenCallback(Callable.From(() => { if (Live()) WieldHeld = false; }));
-            Move(sheath, 0.3 + 0.2 * weapon.Weight, "in", 1f, 1f, 1f, 0.4f);   // back behind her
-            _tween.TweenCallback(Callable.From(() => { if (Live()) { window.End(); rig.NearArmShown = true; } }));
-            _tween.Finished += () => { if (Live()) Turn(right, true, () => FinishWield(plan)); };
+            void Fight()
+            {
+                if (!Live() || closed) return;
+                var now = Time.GetTicksMsec() / 1000.0;
+                var dt = last <= 0.0 ? 0.016f : (float)Math.Clamp(now - last, 0.001, 0.05) * speed;
+                last = now;
+                var at = plan.Toward?.Invoke() ?? new Vector2I(CentreX, (int)WieldShoulder.Y);
+                LookAround(now);
+                duel.Step(dt, new System.Numerics.Vector2(at.X, at.Y));
+                if (duel.Turned)
+                {
+                    right = duel.Right;
+                    FacingRight = right;
+                    _sprite.Face(right);
+                    _sprite.Play(SwingBody(right));
+                    DuelTurns++;
+                }
+                if (duel.Started)
+                {
+                    WieldSwingNo++;
+                    WieldStrikes++;
+                    DuelSwings++;
+                    if (duel.Move == Duel.Kind.Spin) DuelSpins++;
+                    plan.Struck?.Invoke(WieldStrikes);
+                }
+                DuelLeaps = duel.Jumps;
+                DuelKicks = duel.Kicks;
+                DuelClings = duel.Clings;
+                var attacking = duel.Now is Duel.Phase.Windup or Duel.Phase.Strike or Duel.Phase.Follow;
+                WieldSwing = attacking ? duel.Move.ToString().ToLowerInvariant() : "";
+                DuelMove = WieldSwing;
+                DuelPeakUp = Math.Max(DuelPeakUp, duel.Up / scale);
+                duelTilt = duel.Tilt;
+                // a crouch and a landing press her down; a landing throws up dust
+                if (duel.Crouching) { thump = 0.6f; thumpAt = now; }
+                if (duel.Stepped)                                        // a push-off: a puff under her feet (or the wall), harder from the air (she kicks off nothing)
+                {
+                    window.Puff(new Vector2(duel.StepAt.X, duel.StepAt.Y), duel.KickedOff ? 0.5f : duel.SteppedInAir ? 0.55f : 0.3f);
+                    if (duel.SteppedInAir) DuelAirSteps++;
+                }
+                if (duel.Landed)
+                {
+                    DuelLandings++;
+                    thump = duel.LandHard;
+                    thumpAt = now;
+                    window.Thump(duel.LandHard);
+                    window.Chain.Kick(new Vector2(0, -200f * duel.LandHard));
+                }                // the pose: her own (the blade at the angle the duel says, the arm stretched toward it), blended in from the stance
+                // The body still follows the blade, but never flips back and forth: one stays for a moment (a body picture cannot be blended, so a
+                // change every frame would flicker), and the step it leans by eases.
+                var asked = duel.Frame >= 0 ? duel.Frame : duel.Blade >= 65f ? 5 : duel.Blade <= -20f ? 6 : 4;
+                if (duel.Mix < 0.5f) asked = stance.Frame;
+                if (asked != frameNow && (duel.Frame >= 0 || now - frameAt >= 0.1 + 0.05 * weapon.Weight)) { frameNow = asked; frameAt = now; }
+                var want = frameNow >= 0 && frameNow < data.Steps.Length ? data.Steps[frameNow] : 0f;
+                stepNow = Mathf.Lerp(stepNow, want, 1f - Mathf.Exp(-22f * dt));
+                var rad = Mathf.DegToRad(duel.Blade);
+                var own = new WieldRig.Hold(frameNow, new Vector2(-Mathf.Cos(rad), -Mathf.Sin(rad)) * WieldArmReach * duel.Arm, duel.Blade, weapon.Class == "one", data.FreeHand);
+                var pose = WieldRig.Blend(stance, own, duel.Mix, "linear");
+                window.TrailOn = duel.Trail;
+                lastPose = pose with { Up = 0f, Step = stepNow, Fwd = 0f, Roll = duel.Roll };
+                duelAt = new Vector2I(Mathf.RoundToInt(duel.C.X - bodySize.X / 2f + stepNow * scale * (right ? 1f : -1f)), Mathf.RoundToInt(duel.C.Y - bodySize.Y / 2f - duel.Bob));
+                _wieldHome = new Vector2I(duelAt.Value.X, floorWinY);
+                Show(lastPose, 1f, 1f);
+                if (duel.Done) Over();
+            }
+            _tween.TweenCallback(Callable.From(() => { last = 0.0; }));
+            _tween.TweenMethod(Callable.From<float>(_ => Fight()), 0f, 1f, cfg.Seconds + 12.0);
+            _tween.TweenCallback(Callable.From(Over));                   // (it never got that far: but if it did, it ends here)
         }
 
-        Turn(right, false, Begin);
+        if (plan.Duel != null && _sprite.IsSideAnimation) Begin();      // (she came up to the pointer in her side view: no turn first)
+        else Turn(right, false, Begin);
         return true;
     }
 
@@ -371,14 +571,16 @@ public partial class BodyController
         if (plan.DartTarget is { } where)                                              // aimed: not the way the barrel kicks, but the way that lands on it
         {
             var target = where();
-            var angle = DartWindow.LaunchAngle(shot.At, target);
+            var angle = DartWindow.LaunchAngle(shot.At, target, DartWindow.AmmoOf(plan.Weapon));
             dir = new Vector2((target.X >= shot.At.X ? 1f : -1f) * Mathf.Cos(angle), -Mathf.Sin(angle));
         }
-        dart.Launch(shot.At, dir, new Rect2(area.Position, area.Size), plan.DartTarget, plan.DartRadius, (at, dir) =>
+        var pointer = plan.DartTarget;
+        if (plan.DartFixed && pointer != null) { var spot = pointer(); pointer = () => spot; }      // (the place it was aimed at, and not where that is by the time it arrives)
+        dart.Launch(shot.At, dir, plan.ShotBounds?.Invoke() ?? new Rect2(area.Position, area.Size), pointer, plan.DartRadius, (at, dir) =>
         {
             DartsLanded++;
             plan.DartHit?.Invoke(at, dir);
-        });
+        }, DartWindow.AmmoOf(plan.Weapon));
     }
 
     Vector2I? _wieldHome;
@@ -401,6 +603,7 @@ public partial class BodyController
         WieldAwake = false;
         WieldReady = false;
         WieldSwing = "";
+        DuelMove = "";
         _weaponWin?.End();
         if (_sprite.Swinger != null) _sprite.Swinger.NearArmShown = true;
         _sprite.SetSquash(1f, 1f);

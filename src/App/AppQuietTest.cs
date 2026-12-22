@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -68,6 +68,7 @@ public partial class AppQuietTest : Node
             await TestGround();
             await TestLedges();
             TestSwingRig();
+            TestDuel();
             await TestHide();
             await TestHideSide();
             await TestHideInFront();
@@ -87,6 +88,9 @@ public partial class AppQuietTest : Node
             await TestHook();
             await TestPouch();
             await TestDig();
+            await TestPresents();
+            await TestInventory();
+            await TestTraps();
             await TestProps();
             await TestOutfits();
             await TestTumble();
@@ -486,6 +490,95 @@ public partial class AppQuietTest : Node
         _body.TurnSpeed = 1f;
     }
 
+    /// <summary>
+    /// The fight's own logic (<see cref="Duel"/>, no engine needed): against a pointer that stays where it is, that moves about, or that is
+    /// knocked away after every hit, every kind of attack finds it: the blade (a line from the fist, turned by her roll) passes within a few
+    /// pixels of it. Simple stand-in geometry: shoulder 120 px above her feet, the arm 66 px, the blade 138.
+    /// </summary>
+    void TestDuel()
+    {
+        const float groundY = 1000f, armPx = 66f, bladeLen = 138f, hitRadius = 40f, feetD = 70f, shoulderUp = 50f, shoulderFwd = 8f;
+        var scenes = new (string Name, Func<float, System.Numerics.Vector2> At, bool Windows)[]
+        {
+            ("ahead on the ground", _ => new(900f, groundY - 120f), false),
+            ("behind her", _ => new(200f, groundY - 120f), false),
+            ("low", _ => new(800f, groundY - 20f), false),
+            ("moving about", t => new(850f + MathF.Cos(t * 2.2f) * 120f, groundY - 120f + MathF.Sin(t * 2.2f) * 90f), false),
+            ("far above her (the top of her screen)", _ => new(650f, 60f), false),
+            ("in a top corner of her screen", _ => new(40f, 40f), true),
+            ("far across her screen", _ => new(1800f, 900f), true),
+            ("moving about high up", t => new(700f + MathF.Cos(t * 1.7f) * 260f, 300f + MathF.Sin(t * 1.7f) * 160f), true),
+            ("above a window", _ => new(1300f, 150f), true),
+        };
+        // three windows: their tops to stand on, their sides and undersides to kick off from
+        var windows = new List<Surf>();
+        void Window(float x, float y, float w, float h)
+        {
+            windows.Add(new Surf(new(x, y), new(x + w, y), new(0, -1)));
+            windows.Add(new Surf(new(x, y), new(x, y + h), new(-1, 0)));
+            windows.Add(new Surf(new(x + w, y), new(x + w, y + h), new(1, 0)));
+            windows.Add(new Surf(new(x, y + h), new(x + w, y + h), new(0, 1)));
+        }
+        Window(300, 520, 500, 300);
+        Window(1100, 300, 600, 400);
+        Window(850, 120, 300, 150);
+        foreach (var (name, at, withWindows) in scenes)
+        {
+            int swings = 0, hits = 0, spins = 0, landings = 0, airSteps = 0, kicks = 0, runs = 0, finished = 0, outside = 0, jumps = 0;
+            for (var seed = 0; seed < 12; seed++)
+            {
+                var rng = new Random(seed * 7 + 3);
+                var spec = new Duel.Spec(armPx + bladeLen, armPx, 0f, true, 2600f, 330f, 520f, 120f, true, true, 5, 14f, 15f, feetD, shoulderFwd, shoulderUp, 0f, 0f, 1920f, groundY);
+                var duel = new Duel(spec, new System.Numerics.Vector2(500f, groundY - feetD), true, () => (float)rng.NextDouble());
+                if (withWindows) duel.Surfaces = windows;
+                var dt = 1f / 90f;
+                var (lastHand, lastTip) = (System.Numerics.Vector2.Zero, System.Numerics.Vector2.Zero);
+                var hitOn = -1;
+                var first = true;
+                for (var t = 0f; !duel.Done && t < 20f; t += dt)
+                {
+                    var pointer = at(t);
+                    duel.Step(dt, pointer);
+                    if (duel.C.X < 0f || duel.C.X > 1920f || duel.C.Y < 0f || duel.C.Y > groundY) outside++;
+                    if (duel.Started && duel.Move == Duel.Kind.Spin) spins++;
+                    var dir = duel.Right ? 1f : -1f;
+                    var shoulder = duel.C + new System.Numerics.Vector2(dir * shoulderFwd, -shoulderUp);
+                    var a = duel.Blade * MathF.PI / 180f;
+                    var u = new System.Numerics.Vector2(dir * MathF.Cos(a), -MathF.Sin(a));
+                    var hand = shoulder + u * armPx * duel.Arm;
+                    var tip = hand + u * bladeLen;
+                    var r = (duel.Roll * dir + duel.Tilt) * MathF.PI / 180f;
+                    System.Numerics.Vector2 Turned(System.Numerics.Vector2 p)
+                    {
+                        var v = p - duel.C;
+                        return duel.C + new System.Numerics.Vector2(v.X * MathF.Cos(r) - v.Y * MathF.Sin(r), v.X * MathF.Sin(r) + v.Y * MathF.Cos(r));
+                    }
+                    (hand, tip) = (Turned(hand), Turned(tip));
+                    if (first) { (lastHand, lastTip) = (hand, tip); first = false; }
+                    if (duel.Trail && hitOn != duel.Swings)
+                        for (var i = 0; i <= 4 && hitOn != duel.Swings; i++)
+                        {
+                            var f = i / 4f;
+                            var (p, q) = (System.Numerics.Vector2.Lerp(lastHand, hand, f), System.Numerics.Vector2.Lerp(lastTip, tip, f));
+                            var pq = q - p;
+                            var along = Math.Clamp(System.Numerics.Vector2.Dot(pointer - p, pq) / Math.Max(1e-3f, pq.LengthSquared()), 0f, 1f);
+                            if ((p + pq * along - pointer).Length() <= hitRadius) { hitOn = duel.Swings; hits++; }
+                        }
+                    (lastHand, lastTip) = (hand, tip);
+                }
+                swings += duel.Swings;
+                landings += duel.Landings;
+                airSteps += duel.AirSteps;
+                kicks += duel.Kicks;
+                jumps += duel.Jumps;
+                if (duel.Done) finished++;
+                runs++;
+            }
+            Check(swings > 0 && hits >= swings * 0.8, $"fight logic, pointer {name}: {hits} of {swings} attacks find it ({spins} spins, {jumps} jumps, {airSteps} air steps, {kicks} kicks off a surface)");
+            Check(finished == runs && outside == 0, $"fight logic, pointer {name}: she always ends it back on the floor ({finished} of {runs}) and never leaves her screen ({outside} frames outside)");
+            if (name.StartsWith("far above") || name.StartsWith("in a top")) Check(landings <= runs * 2, $"the pointer is at the top of her screen: she gets up there and stays (the air walk: {airSteps} air steps, {landings} landings in {runs} fights)");
+        }
+    }
     // 5b: on a window's edge she sits down (legs over the front), idles seated, and stands up again; a window that goes away
     // or a grab ends the sit at once
     /// <summary>The swing rig's numbers: the tool is in her hands, every strike lands on the ground row in front of her, the window shows all of it.</summary>
@@ -1718,6 +1811,24 @@ public partial class AppQuietTest : Node
         state.Fields["town"] = "Nowhere";
         brain.Refresh();
         Check(fake.Asked == 3 && bubble.Text == "", "an unknown town or no connection: she stays quiet");
+        // the scroll is told how the look went: a name the service knows nothing of, against a service that did not answer
+        var places = new List<PlaceStatus>();
+        void Noted(PlaceStatus s) => places.Add(s);
+        brain.PlaceChecked += Noted;
+        fake.UnknownTowns.Add("Nowhereton");
+        state.Fields["town"] = "Nowhereton";
+        brain.Refresh();
+        Check(places.Count > 0 && places[^1].State == PlaceState.Unknown, "a name nobody knows: the scroll is told it cannot be found");
+        state.Fields["town"] = "Elsewhere";
+        brain.Refresh();
+        Check(places[^1].State == PlaceState.Offline, "no answer from the service: not reported as a wrong name");
+        fake.Report = new WeatherReport("Testville", 3, 15, true, Where: "Testville, Testland");
+        state.Fields["town"] = "Testville";
+        brain.Refresh();
+        Check(places[^1] is { State: PlaceState.Found, Where: "Testville, Testland" }, "a name that is found: the scroll is told where");
+        brain.PlaceChecked -= Noted;
+        fake.Report = null;
+        await Quiet();
         await Quiet();
 
         // the town left to her: the network address finds it, a written town is ignored while the box is ticked
@@ -2270,16 +2381,42 @@ public partial class AppQuietTest : Node
         Check(sparSaid.Contains("goes up to the pointer"), $"spar: she walks up to the pointer with a sword ({sparSaid})");
         await WaitUntil(() => brain.LastMeleeEvent != "" && !_body.Wielding, 40);
         await Delay(0.6);
-        Check(brain.LastMeleeEvent == "hit" && brain.MeleeHits == hitsBefore + 1 && _desk.Cursor != before && !_desk.CursorGrab,
-            $"spar: the blade meets the pointer and knocks it away, once ({brain.LastMeleeEvent}; closest {brain.MeleeClosest:0} px, pointer {_pointer}, shoulder {_body.WieldShoulder}, she at {_body.CentreX}; cursor {before} -> {_desk.Cursor}; \"{brain.LastMeleeLine}\")");
+        Check(brain.LastMeleeEvent == "hit" && brain.MeleeHits >= hitsBefore + 1 && brain.MeleeHits - hitsBefore <= _body.DuelSwings && _desk.Cursor != before && !_desk.CursorGrab,
+            $"spar: the blade meets the pointer and knocks it away, at most once an attack ({brain.LastMeleeEvent}; {brain.MeleeHits - hitsBefore} hits in {_body.DuelSwings} attacks; closest {brain.MeleeClosest:0} px, pointer {_pointer}, shoulder {_body.WieldShoulder}, she at {_body.CentreX}; cursor {before} -> {_desk.Cursor}; \"{brain.LastMeleeLine}\")");
         await WaitUntil(() => _body.IdleOnGround, 15);
         await Delay(0.6);
         bubble.Fade();
         _body.AbortWalk();
         _win.Position = new Vector2I(100, GroundY);
         _body.StartOnGround();
-        _pointer = new Vector2I(380, 20);                  // far above anything she can reach
-        Check(brain.DebugMelee("w_key_gold", "slash").Contains("out of reach"), "spar: a pointer high above her is out of reach of a sword");
+        // a pointer a leap up: she does not stand and wait, she jumps and cuts or spins at it in the air
+        var reachPx = _body.WieldReachOf("w_key_gold");
+        var jumpable = new Vector2I(380, (int)(_body.WieldShoulder.Y - 1.6f * reachPx));
+        _pointer = jumpable;
+        _desk.MoveCursor(_pointer.X, _pointer.Y);
+        before = _desk.Cursor;
+        hitsBefore = brain.MeleeHits;
+        var leapSaid = brain.DebugMelee("w_key_gold", "slash");
+        var peak = 0f;
+        var wasAirborne = false;
+        for (var i = 0; i < 4000 && !(wasAirborne && !_body.Wielding); i++)
+        {
+            await Delay(0.01);
+            wasAirborne |= _body.Wielding;
+            peak = Math.Max(peak, _body.DuelPeakUp);
+        }
+        await Delay(0.6);
+        Check(leapSaid.Contains("goes up to the pointer") && peak > 8f && _body.DuelLeaps + _body.DuelAirSteps > 0 && brain.MeleeHits >= hitsBefore + 1,
+            $"spar: a pointer far above her is met in the air (the air walk) ({leapSaid}; peak {peak:0} art px, {_body.DuelLeaps} jumps, {_body.DuelAirSteps} air steps, {_body.DuelKicks} kicks, {brain.MeleeHits - hitsBefore} hits; pointer {_pointer}, shoulder {_body.WieldShoulder})");
+        await WaitUntil(() => _body.IdleOnGround, 15);
+        await Delay(0.6);
+        bubble.Fade();
+        _body.AbortWalk();
+        _win.Position = new Vector2I(100, GroundY);
+        _body.StartOnGround();
+        _pointer = new Vector2I(380, -200);      // off the top of her screen: not even the air walk gets her there
+        Check(brain.DebugMelee("w_key_gold", "slash").Contains("out of reach"), "spar: a pointer off her screen is out of reach of a sword");
+        _pointer = new Vector2I(380, 20);
         var farGun = brain.DebugMelee("w_foam_pistol", "shoot");
         Check(farGun.Contains("goes up to the pointer"), $"spar with a gun: a pointer high above her is no problem, she stands further back ({farGun})");
         await WaitUntil(() => _body.IdleOnGround, 30);
@@ -2308,6 +2445,122 @@ public partial class AppQuietTest : Node
             $"spar with a gun: she walks up, aims at the pointer and the dart knocks it ({gunSpar}; {brain.LastMeleeEvent}; closest {brain.MeleeClosest:0} px; darts {dartsSeen}; pointer {_pointer}, shoulder {_body.WieldShoulder})");
         await WaitUntil(() => _body.IdleOnGround, 15);
         await Delay(0.6);
+        // the hole gun sends the pointer through a hole to somewhere else; the junk flinger lifts it, holds it and throws it
+        foreach (var gunId in new[] { "w_portal_gun", "w_gravity_gun" })
+        {
+            bubble.Fade();
+            _body.AbortWalk();
+            _win.Position = new Vector2I(100, GroundY);
+            _body.StartOnGround();
+            _pointer = new Vector2I(380, (int)_body.WieldShoulder.Y - 40);
+            _desk.MoveCursor(_pointer.X, _pointer.Y);
+            before = _desk.Cursor;
+            var (holes, grabs, landed) = (brain.HolesOpened, brain.GrabsDone, brain.MeleeHits);
+            var shotSaid = brain.DebugMelee(gunId, "shoot");
+            var (heldUp, drawn) = (false, false);
+            for (var i = 0; i < 4000 && !(drawn && !_body.Wielding); i++)
+            {
+                await Delay(0.01);
+                drawn |= _body.Wielding;
+                heldUp |= brain.PointerGrabbed;
+            }
+            await Delay(0.4);
+            for (var i = 0; i < 300 && brain.PointerGrabbed; i++) { await Delay(0.01); heldUp = true; }
+            await Delay(1.5);
+            var moved = new Vector2(_desk.Cursor.X - before.X, _desk.Cursor.Y - before.Y).Length();
+            var onScreen = Screen.HasPoint(new Vector2I(_desk.Cursor.X, _desk.Cursor.Y));
+            if (gunId == "w_portal_gun")
+                Check(shotSaid.Contains("goes up to the pointer") && brain.MeleeHits == landed + 1 && brain.HolesOpened == holes + 1 && moved > 250 && onScreen,
+                    $"hole gun: the orb finds the pointer and it comes out of another hole {moved:0} px away ({shotSaid}; {brain.LastMeleeEvent}; \"{brain.LastMeleeLine}\")");
+            else
+                Check(shotSaid.Contains("goes up to the pointer") && brain.MeleeHits == landed + 1 && brain.GrabsDone == grabs + 1 && heldUp && !brain.PointerGrabbed && moved > 150 && onScreen,
+                    $"junk flinger: the beam lifts the pointer, holds it and throws it {moved:0} px away ({shotSaid}; {brain.LastMeleeEvent}; held {heldUp}; \"{brain.LastMeleeLine}\")");
+            await WaitUntil(() => _body.IdleOnGround, 15);
+            await Delay(0.6);
+        }
+        // the hole gun as a way about: two holes, through the first and out of the second, onto a window's ledge and over to another monitor
+        {
+            bubble.Fade();
+            _body.AbortWalk();
+            _win.Position = new Vector2I(100, GroundY);
+            _body.StartOnGround();
+            var ledge = _desk.Open(new DesktopRect(800, 650, 500, 300));
+            await Delay(0.3);
+            var trips = _body.HoleTrips;
+            var orbsBefore = _body.DartsLanded;
+            var tripSaid = brain.HoleTripNow("ledge", true);
+            var (thin, shots, bothOpen) = (1f, 0, false);
+            for (var i = 0; i < 4000 && _body.HoleTrips == trips; i++)
+            {
+                await Delay(0.01);
+                thin = Math.Min(thin, _sprite.Squash.X);
+                shots = Math.Max(shots, _body.DartsInFlight);
+                bothOpen |= _body.HoleAOpen && _body.HoleBOpen;
+            }
+            await Delay(0.2);
+            Check(tripSaid.Contains("takes out") && _body.HoleTrips == trips + 1 && _body.HoleLast == "ledge" && _body.State == BodyController.BodyState.Perched && _body.Perch == ledge
+                && thin < 0.2f && shots > 0 && _sprite.Squash == Vector2.One && _body.DartsLanded == orbsBefore + 2 && bothOpen,
+                $"hole gun trip: two orbs open two holes, she goes in thin and comes out on the window's ledge ({tripSaid}; thinnest {thin:0.00}; orbs landed {_body.DartsLanded - orbsBefore}; holes open together {bothOpen}; state {_body.State})");
+            await WaitUntil(() => !_body.Holing, 5);
+            await WaitUntil(() => _body.HolesGone, 5);
+            Check(_body.HolesGone, "and both holes close behind her");
+            _desk.Close(ledge);
+            await WaitUntil(() => _body.State == BodyController.BodyState.Ground, 5);
+            await Delay(0.5);
+            var holeNear = Screen;
+            var holeFar = new Rect2I(1920, 100, 1920, 900);
+            _body.Screens = () => new[] { holeNear, holeFar };
+            _body.UsableRect = () => _win.Position.X + _win.Size.X / 2 >= holeFar.Position.X ? holeFar : holeNear;
+            bubble.Fade();
+            _body.AbortWalk();
+            _win.Position = new Vector2I(900, GroundY);
+            _body.StartOnGround();
+            trips = _body.HoleTrips;
+            tripSaid = brain.HoleTripNow("monitor", true);
+            await WaitUntil(() => _body.HoleTrips == trips + 1, 40);
+            await Delay(0.3);
+            Check(tripSaid.Contains("another monitor") && _body.HoleTrips == trips + 1 && _body.HoleLast == "monitor" && _body.CentreX >= holeFar.Position.X + 100
+                && _win.Position.Y == holeFar.End.Y - BodySprite.FeetY && _body.State == BodyController.BodyState.Ground,
+                $"hole gun trip: she shoots a hole ahead and one onto the other monitor's floor and walks out of it there ({tripSaid}; x {_body.CentreX}; window y {_win.Position.Y}, expected {holeFar.End.Y - BodySprite.FeetY})");
+            await WaitUntil(() => _body.IdleOnGround, 10);
+            _body.Screens = () => new[] { Screen };
+            _body.UsableRect = () => Screen;
+            // along her own floor, and out at the side of the screen (walking away from the wall)
+            foreach (var where in new[] { "floor", "wall" })
+            {
+                bubble.Fade();
+                _body.AbortWalk();
+                _win.Position = new Vector2I(100, GroundY);
+                _body.StartOnGround();
+                await Delay(0.3);
+                trips = _body.HoleTrips;
+                tripSaid = "";
+                for (var tries = 0; tries < 12 && !tripSaid.Contains("takes out"); tries++) tripSaid = brain.HoleTripNow(where, true);
+                await WaitUntil(() => _body.HoleTrips == trips + 1, 40);
+                await Delay(0.3);
+                Check(tripSaid.Contains("takes out") && _body.HoleTrips == trips + 1 && _body.HoleLast == where && _body.State == BodyController.BodyState.Ground
+                    && _win.Position.Y == GroundY && _body.CentreX > 100 + 400 && _sprite.Squash == Vector2.One,
+                    $"hole gun trip: out of a hole {where} ({tripSaid}; x {_body.CentreX}; squash {_sprite.Squash})");
+                await WaitUntil(() => _body.IdleOnGround && _body.HolesGone, 10);
+            }
+            // a second press after a ledge trip: she is up on the window then, and climbs down first
+            {
+                _body.AbortWalk();
+                _win.Position = new Vector2I(100, GroundY);
+                _body.StartOnGround();
+                var ledge2 = _desk.Open(new DesktopRect(800, 650, 500, 300));
+                await Delay(0.3);
+                trips = _body.HoleTrips;
+                brain.HoleTripNow("ledge", true);
+                await WaitUntil(() => _body.HoleTrips == trips + 1 && _body.State == BodyController.BodyState.Perched, 40);
+                await WaitUntil(() => !_body.Holing && _body.HolesGone, 5);
+                var again = brain.HoleTripNow("floor", true);
+                await WaitUntil(() => _body.HoleTrips == trips + 2, 60);
+                Check(_body.HoleTrips == trips + 2, $"hole gun trip: pressing again from up on the ledge works too ({again})");
+                _desk.Close(ledge2);
+                await WaitUntil(() => _body.IdleOnGround && _body.HolesGone, 10);
+            }
+        }
         bubble.Fade();
         _body.AbortWalk();
         _win.Position = new Vector2I(100, GroundY);
@@ -3497,9 +3750,9 @@ public partial class AppQuietTest : Node
         _body.WieldSpeed = 5;
         Check(_sprite.Wielder != null && weapons.Where(w => w.Great).All(w => _body.WieldClass(w.Id) == "great")
             && weapons.Where(w => !w.Great && _body.WieldClass(w.Id) != null).All(w => _body.WieldClass(w.Id) is "one" or "two" or "gun")
-            && _body.WieldClass("w_key_gold") == "one" && _body.WieldClass("w_light_on") == "two" && _body.WieldClass("w_portal_gun") == null
-            && weapons.Count(w => _body.WieldClass(w.Id) == null) == 2,
-            "every weapon but the two guns has a class: the great ones are great, a key sword is for one hand, the sword of light for two");
+            && _body.WieldClass("w_key_gold") == "one" && _body.WieldClass("w_light_on") == "two" && _body.WieldClass("w_portal_gun") == "gun"
+            && weapons.All(w => _body.WieldClass(w.Id) != null),
+            "every weapon has a class (the hole gun and the junk flinger are guns): the great ones are great, a key sword is for one hand, the sword of light for two");
         Check(_body.WieldCarry("w_key_gold") == "relaxed" && _body.WieldCarry("w_slab_sword") == "shoulder_one" && _body.WieldStance("w_key_gold") == "forward_one" && _body.WieldStance("w_slab_sword") == "low_guard"
             && _body.WieldCarry("w_long_katana") == "trail" && _body.WieldStance("w_long_katana") == "level" && _sprite.FrameCount("swingbody_side") == 7
             && _body.WieldAttacks("w_long_katana").Contains("sweep") && !_body.WieldAttacks("w_long_katana").Contains("heavy")
@@ -3509,8 +3762,8 @@ public partial class AppQuietTest : Node
         Check(finds.ById("w_light_off") == null && _body.WieldAsleep("w_light_on") == "w_light_off" && BodySprite.FindPicture("w_light_off") != null
             && _body.WieldAsleep("w_key_gold") == null,
             "the sleeping sword of light is no weapon of its own: it is the sword of light's sleeping picture");
-        Check(brain.DebugWield().StartsWith("she has not made") && !_body.Wielding && brain.DebugWield("w_portal_gun").Contains("not something"),
-            "with no weapon made she has nothing to practise with, and a gun is not swung");
+        Check(brain.DebugWield().StartsWith("she has not made") && !_body.Wielding,
+            "with no weapon made she has nothing to practise with");
         collection.Add("w_key_gold");
         var wieldSaid = brain.DebugWield("", "slash");
         Check(_body.Wielding && !_body.CanAct && !_body.IdleOnGround, $"with a key sword of her own she takes it out ({wieldSaid})");
@@ -3608,6 +3861,12 @@ public partial class AppQuietTest : Node
         Check(foam.All(id => _body.WieldClass(id) == "gun" && _body.WieldStance(id) == "aim" && _body.WieldAttacks(id).Count == 2 && !_body.WieldAttacks(id).Contains("heavy")
             && finds.ById(id) is { Made: true, Spar.Length: > 0 }),
             "four foam guns (a revolver, a burst rifle, a marksman rifle and a pump shotgun) are forged weapons of the gun class, each with its own shots");
+        // the hole gun and the junk flinger aim like the foam guns, but their shots fly straight and have their own ends
+        Check(_body.WieldClass("w_portal_gun") == "gun" && _body.WieldClass("w_gravity_gun") == "gun" && _body.WieldStance("w_portal_gun") == "aim" && _body.WieldStance("w_gravity_gun") == "aim"
+            && DartWindow.AmmoOf("w_portal_gun") == DartWindow.Ammo.Hole && DartWindow.AmmoOf("w_gravity_gun") == DartWindow.Ammo.Beam && DartWindow.AmmoOf("w_foam_pistol") == DartWindow.Ammo.Dart
+            && Math.Abs(DartWindow.LaunchAngle(new Vector2(0, 500), new Vector2(400, 100), DartWindow.Ammo.Beam) - Mathf.Atan2(400f, 400f)) < 0.001f
+            && DartWindow.LaunchAngle(new Vector2(0, 500), new Vector2(400, 100)) > Mathf.Atan2(400f, 400f),
+            "the hole gun and the junk flinger are guns, aimed the way the foam ones are; an orb and a beam are aimed straight at it, a dart above it for the drop");
         bubble.Fade();
         _body.EnsureDarts();
         await Delay(0.6);
@@ -3987,7 +4246,7 @@ public partial class AppQuietTest : Node
         win.SetTick("weather", true);
         win.SetField("town", "Bergen");
         Check(fieldDone == "town" && win.State.Field("town") == "Bergen" && ContractState.LoadOrNew(text, path).Field("town") == "Bergen", "the town written on the scroll is saved");
-        var townLine = win.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().First(e => e.PlaceholderText == "a town, not a doorbell");
+        var townLine = win.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().First(e => e.PlaceholderText == "a town is best, not a doorbell");
         win.SetFieldAuto("weather", false);
         Check(townLine.Editable && townLine.MouseFilter == Control.MouseFilterEnum.Stop && !win.State.Allows("town_auto"), "the town left to her unticked: the line can be written on");
         win.SetFieldAuto("weather", true);
@@ -4000,6 +4259,12 @@ public partial class AppQuietTest : Node
         Check(townLine.Editable, "the weather clause ticked again with the box off: the line opens");
         win.SetFieldAuto("weather", true);
         win.SetTick("weather", true);
+        bool FoundSays(string part) => win.FindChildren("*", "Label", true, false).Any(n => n is Label { Visible: true } l && l.Text.Contains(part));
+        win.ShowPlace("weather", new PlaceStatus(PlaceState.Found, "Autoville"));
+        Check(!win.State.Signed && FoundSays("once the scroll is sealed"), "before sealing: the scroll says when the town will be looked for");
+        win.SetFieldAuto("weather", false);
+        Check(!FoundSays("Found: Autoville"), "the box unticked: the found town is hidden");
+        win.SetFieldAuto("weather", true);
         bool Written(string part) => win.FindChildren("*", "Label", true, false).Any(n => n is Label l && l.Text.Contains(part));
         Check(Written("The Big One signs below") && Written("(\"the Big One\")"), "the scroll's own text starts with her default word for the user");
         win.SetField("you", "Mira");

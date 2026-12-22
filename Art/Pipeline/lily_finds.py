@@ -2052,49 +2052,72 @@ def w_crowbar(a):
 
 
 def w_portal_gun(a):
-    P(a, [(45, CY + 3), (51, CY + 3), (53, CY + 10), (48, CY + 10)], "black", 1)       # the hand grip
-    R(a, [44, CY - 5, 51, CY + 4], "black", 1)                                         # the dark rear
-    E(a, [25, CY - 8, 47, CY + 6], "plush")                                            # the white shell
-    R(a, [14, CY - 4, 28, CY + 3], "black", 1)                                         # the barrel
-    for x in range(14, 29):
-        a.put(x, CY - 4, "black", 0)
-    R(a, [29, CY - 9, 40, CY - 8], "glass", 0)                                         # the tube on top
-    for x in (31, 34, 37):
-        a.put(x, CY - 9, "blue", 0)
-    for pts in ([(15, CY - 4), (8, CY - 8), (5, CY - 5)], [(15, CY + 3), (8, CY + 7), (5, CY + 4)], [(14, CY), (6, CY)]):
-        L(a, pts, "plush", 1, 1)                                                       # the three prongs
-        a.put(pts[-1][0], pts[-1][1], "black", 1)
-    E(a, [9, CY - 3, 14, CY + 2], "blue", 0)                                           # the glow at the muzzle
-    a.put(11, CY - 1, "white", 0), a.put(12, CY, "white", 0)
-    a.put(38, CY - 3, "blue", 0), a.put(39, CY - 3, "blue", 1)                         # the little light
-    for x in range(30, 44):
-        a.put(x, CY + 5, "plush", 2)
+    """The hole gun, after the handheld portal device: a white egg of a shell behind, a glass tube glowing blue, a black stepped
+    barrel with two jointed black prongs hooked toward the front, a black cable looping over the top. The bore is the row CY."""
+    R(a, [24, CY - 3, 32, CY + 2], "glass")                                            # the tube between barrel and shell
+    R(a, [25, CY - 2, 32, CY + 1], "blue", 0)                                          # its blue glow
+    for x in range(25, 32):
+        a.put(x, CY, "white", 0)
+    P(a, [(44, CY + 4), (50, CY + 4), (52, CY + 11), (47, CY + 11)], "black", 1)       # the hand grip
+    E(a, [31, CY - 8, 55, CY + 7], "plush")                                            # the white egg of a shell
+    R(a, [31, CY - 4, 32, CY + 3], "black", 2)                                         # the dark socket the tube goes into
+    a.put(36, CY - 7, "white", 0), a.put(37, CY - 7, "white", 0)                       # a glint on the shell
+    P(a, [(18, CY + 4), (31, CY + 4), (32, CY + 9), (25, CY + 9)], "plush")            # the white plate under the barrel
+    a.put(25, CY + 6, "black", 1), a.put(26, CY + 6, "black", 2), a.put(25, CY + 7, "black", 2)   # its little ring mark
+    R(a, [19, CY - 6, 26, CY + 5], "black", 1)                                         # the wide ring of the barrel
+    R(a, [12, CY - 5, 18, CY + 4], "black", 1)                                         # the narrower front step
+    for x in range(12, 27):
+        a.put(x, CY - 5 if x < 19 else CY - 6, "black", 0)
+    for y in range(CY - 6, CY + 6):
+        a.put(19, y, "black", 2)                                                       # the seam between the steps
+    E(a, [11, CY - 3, 15, CY + 2], "blue", 0)                                          # the glow in the barrel's mouth
+    a.put(12, CY - 1, "white", 0), a.put(12, CY, "white", 0)
+    for pts, hook in (([(23, CY - 7), (20, CY - 12), (11, CY - 13)], [(11, CY - 13), (8, CY - 10)]),
+                      ([(23, CY + 6), (20, CY + 10), (10, CY + 11)], [(10, CY + 11), (7, CY + 8)])):
+        L(a, pts, "black", 1)                                                          # a jointed prong
+        L(a, hook, "black", 1)                                                         # and its hooked end
+        a.put(pts[0][0], pts[0][1], "black", 3)                                        # the pivot where it is fastened
+    L(a, [(27, CY - 7), (28, CY - 11), (33, CY - 12), (36, CY - 8)], "black", 2)       # the cable over the top
 
 
 def w_gravity_gun(a):
+    """The junk flinger, after the zero-point energy field manipulator: a ring with a glowing core at the front, three long
+    claws with brass tips splayed round it, the barred orange cell, the dark hex housing, the grey drum and black handle behind.
+    The bore is the row CY (the middle claw's tip is the muzzle)."""
     P(a, [(45, CY + 4), (51, CY + 4), (53, CY + 11), (48, CY + 11)], "black", 1)       # the hand grip
-    R(a, [32, CY - 6, 52, CY + 5], "dgrey", 1)                                         # the body
-    for x in range(32, 53):
-        a.put(x, CY - 6, "dgrey", 0), a.put(x, CY + 5, "dgrey", 2)
-    L(a, [(35, CY - 9), (48, CY - 9)], "black", 1, 2)                                  # the carrying handle
-    a.put(35, CY - 7, "black", 1), a.put(48, CY - 7, "black", 1)
-    for x in (37, 41, 45):
-        R(a, [x, CY - 3, x + 1, CY + 2], "black", 2)                                   # vents
-    E(a, [20, CY - 8, 33, CY + 7], "orange")                                           # the glowing cell
-    E(a, [23, CY - 5, 30, CY + 4], "gold", 0)
-    a.put(25, CY - 3, "white", 0), a.put(26, CY - 2, "white", 0)
-    R(a, [16, CY - 4, 22, CY + 3], "black", 1)                                         # the muzzle frame
-    for pts in ([(18, CY - 4), (10, CY - 11), (5, CY - 8)], [(18, CY + 3), (10, CY + 10), (5, CY + 7)]):
-        L(a, pts, "dgrey", 1, 2)                                                       # two long claws
-        a.put(pts[-1][0], pts[-1][1], "orange", 0)
-    L(a, [(16, CY), (9, CY)], "dgrey", 1, 2)                                           # and a short one
-    for x, y in ((7, CY - 1), (6, CY + 1), (8, CY + 2), (4, CY)):
-        a.put(x, y, "orange", 0)                                                       # sparks between them
+    R(a, [50, CY - 3, 56, CY + 2], "black", 1)                                         # the black barrel pointing back
+    for x in range(50, 57):
+        a.put(x, CY - 3, "black", 0)
+    R(a, [44, CY - 6, 51, CY + 5], "tin", 1)                                           # the grey drum
+    for y in range(CY - 6, CY + 6):
+        a.put(44, y, "tin", 2)
+    P(a, [(35, CY - 9), (45, CY - 9), (47, CY - 6), (47, CY + 6), (45, CY + 9), (35, CY + 9)], "dgrey", 1)   # the dark hex housing
+    for x in range(35, 46):
+        a.put(x, CY - 9, "dgrey", 0), a.put(x, CY + 9, "dgrey", 3)
+    R(a, [22, CY - 7, 37, CY + 7], "orange")                                           # the glowing cell
+    for y in (CY - 5, CY - 2, CY + 1, CY + 4):
+        R(a, [22, y, 37, y], "black", 1)                                               # its bars
+    for y in (CY - 4, CY - 1, CY + 2):
+        R(a, [23, y, 36, y], "gold", 0)                                                # the glow between them
+        R(a, [23, y + 1, 36, y + 1], "orange", 1)
+    R(a, [21, CY - 8, 22, CY + 8], "black", 1)                                         # the cell's end caps
+    R(a, [37, CY - 8, 38, CY + 8], "dgrey", 2)
+    E(a, [12, CY - 9, 25, CY + 9], "dgrey", 1)                                         # the front ring
+    E(a, [14, CY - 7, 23, CY + 7], "black", 1)
+    E(a, [15, CY - 5, 22, CY + 5], "orange")                                           # the glowing core
+    E(a, [16, CY - 3, 21, CY + 3], "gold", 0)
+    a.put(17, CY - 1, "white", 0), a.put(18, CY - 1, "white", 0)
+    for pts, tip in (([(17, CY - 9), (13, CY - 13), (6, CY - 11)], [(3, CY - 9), (4, CY - 10), (5, CY - 11)]),
+                     ([(17, CY + 9), (13, CY + 13), (6, CY + 11)], [(3, CY + 9), (4, CY + 10), (5, CY + 11)]),
+                     ([(14, CY), (8, CY)], [(5, CY), (6, CY), (7, CY)])):
+        L(a, pts, "dgrey", 1)                                                          # a long claw
+        for x, y in tip:
+            a.put(x, y, "gold", 1)                                                     # with its brass tip
 
 
 # ---- the foam guns: blue shells, orange tips, the grip below and the bore along the row GUN_BORE (the game fires along it) ----
 
-GUN_BORE = {"w_foam_pistol": 11, "w_foam_burst": 13, "w_foam_dmr": 15, "w_foam_shotgun": 14}
+GUN_BORE = {"w_portal_gun": CY, "w_gravity_gun": CY, "w_foam_pistol": 11, "w_foam_burst": 13, "w_foam_dmr": 15, "w_foam_shotgun": 14}
 
 
 def w_foam_pistol(a):

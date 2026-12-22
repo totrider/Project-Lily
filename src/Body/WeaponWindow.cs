@@ -129,6 +129,14 @@ public partial class WeaponWindow : OverlayWindow
         ApplyRegion();
     }
 
+    /// <summary>A puff of dust at a place on the desktop (her feet pushing off the air or the ground), thrown out to both sides. strength 0..1.</summary>
+    public void Puff(Vector2 at, float strength)
+    {
+        if (!Active || strength <= 0) return;
+        _dust.Burst(at - (Vector2)Position, strength, GD.Randf() < 0.5f ? 1f : -1f);
+        ApplyRegion();
+    }
+
     /// <summary>The weapon as a line from her fist to its point (desktop px).</summary>
     public readonly record struct Blade(Vector2 Fist, Vector2 Tip);
     /// <summary>Where the blade is now and where it was a frame ago (the same while it is not swung fast): what a hit is tested against.</summary>

@@ -565,6 +565,15 @@ public partial class Brain
     /// <summary>The portal arrow hit: the pointer is gone from here and comes out of a second hole somewhere else on its screen.</summary>
     void ThroughPortal(ArrowKind kind, Vector2 dir)
     {
+        HopPointer(kind.Teleport, kind.BurstOut ?? kind.Burst, dir);
+        if (kind.HitLines.Length > 0) Say(kind.HitLines);
+        if (Pesters) Face("poke_hit");
+        LastArrowEvent = "portal";
+    }
+
+    /// <summary>The pointer is gone from where it is and comes out about <paramref name="distance"/> px away on its screen, with sparkles <paramref name="fx"/> there (the hole gun does this as well).</summary>
+    Vector2 HopPointer(float distance, ArrowFx? fx, Vector2 dir)
+    {
         var q = _body.Pointer();
         var rect = _body.UsableRect();
         foreach (var sc in _body.Screens()) if (sc.HasPoint(q)) rect = sc;
@@ -573,18 +582,16 @@ public partial class Brain
         for (var tries = 0; tries < 12; tries++)                              // a spot about that far away that is still on the screen
         {
             var a = _rng.RandfRange(0f, Mathf.Tau);
-            var c = from + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * kind.Teleport * _rng.RandfRange(0.6f, 1.25f);
+            var c = from + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * distance * _rng.RandfRange(0.6f, 1.25f);
             to = new Vector2(Mathf.Clamp(c.X, rect.Position.X + 40, rect.End.X - 41), Mathf.Clamp(c.Y, rect.Position.Y + 40, rect.End.Y - 41));
-            if (to.DistanceTo(from) >= kind.Teleport * 0.45f) break;
+            if (to.DistanceTo(from) >= distance * 0.45f) break;
         }
         _flick?.Kill();
         _sensor.MoveCursor((int)to.X, (int)to.Y);
         var exit = MoreArrow(0);
         _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, exit.GetWindowId()));
-        if ((kind.BurstOut ?? kind.Burst) is { } fx) exit.BurstAt(to, -dir, fx);
-        if (kind.HitLines.Length > 0) Say(kind.HitLines);
-        if (Pesters) Face("poke_hit");
-        LastArrowEvent = "portal";
+        if (fx != null) exit.BurstAt(to, -dir, fx);
+        return to;
     }
 
     /// <summary>All the monitors together, as one rectangle.</summary>
@@ -604,7 +611,7 @@ public partial class Brain
     }
 
     /// <summary>The arrow knocks the pointer off its tip: it flies on in the arrow's direction and slows to a stop.</summary>
-    void Flick(Vector2 dir, float factor = 1f)
+    void Flick(Vector2 dir, float factor = 1f, float? highest = null)
     {
         var p = _body.Pointer();
         var from = new Vector2(p.X, p.Y);
@@ -612,6 +619,7 @@ public partial class Brain
         var rect = _body.UsableRect();
         foreach (var sc in _body.Screens()) if (sc.HasPoint(p)) rect = sc;                    // the screen the pointer is on (maybe not hers)
         to = new Vector2(Mathf.Clamp(to.X, rect.Position.X + 4, rect.End.X - 5), Mathf.Clamp(to.Y, rect.Position.Y + 4, rect.End.Y - 5));
+        if (highest is { } top && to.Y < top) to = new Vector2(to.X, top);                   // (not higher than whoever knocked it can follow)
         _flick?.Kill();
         _flick = CreateTween();
         _flick.TweenMethod(Callable.From<float>(t =>

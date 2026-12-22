@@ -13,10 +13,13 @@ namespace Lily.App;
 /// </summary>
 public partial class AppTray : Node
 {
-    public const int HideItem = 1, StayItem = 2, QuitItem = 3, ContractItem = 4, DebugItem = 5, FollowItem = 6, TalkItem = 7, SettingsItem = 8, StreamerItem = 9;
+    public const int HideItem = 1, StayItem = 2, QuitItem = 3, ContractItem = 4, DebugItem = 5, FollowItem = 6, TalkItem = 7, SettingsItem = 8, StreamerItem = 9, InventoryItem = 10;
 
     /// <summary>The user asked for the note to talk with her (the same as right-clicking her).</summary>
     public event System.Action? TalkRequested;
+
+    /// <summary>The user asked to see her inventory.</summary>
+    public event System.Action? InventoryRequested;
 
     /// <summary>She was hidden or shown again.</summary>
     public event System.Action<bool>? HiddenChanged;
@@ -67,6 +70,7 @@ public partial class AppTray : Node
         Menu = new PopupMenu { PreferNativeMenu = false, AlwaysOnTop = true };
         Menu.AddItem("Talk to Lily", TalkItem);
         Menu.AddItem("Hide Lily", HideItem);
+        Menu.AddItem("Inventory...", InventoryItem);
         Menu.AddCheckItem("Visit the window in front", FollowItem);
         Menu.AddCheckItem("Stay put", StayItem);
         Menu.AddCheckItem("Streamer mode", StreamerItem);
@@ -161,6 +165,7 @@ public partial class AppTray : Node
         switch (id)
         {
             case HideItem: SetHidden(!Hidden); break;
+            case InventoryItem: InventoryRequested?.Invoke(); break;
             case StayItem: SetStayPut(!StayPut); break;
             case StreamerItem: StreamerRequested?.Invoke(!Streamer); break;
             case FollowItem: SetFollowActive(!_body.FollowActiveWindows); break;

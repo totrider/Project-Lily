@@ -53,9 +53,9 @@ public partial class Brain
     }
 
     /// <summary>The weapon she takes for a pointer this far above or below her shoulder: one that reaches it (null = none does).</summary>
-    Finds.Find? MeleePick(List<Finds.Find> pool, float gap)
+    Finds.Find? MeleePick(List<Finds.Find> pool, Vector2 pointer)
     {
-        var fits = pool.Where(f => _body.WieldClass(f.Id) == "gun" || _body.WieldReachOf(f.Id) * 0.9f >= gap).ToList();     // (a gun stands back as far as it needs to)
+        var fits = pool.Where(f => _body.WieldClass(f.Id) == "gun" || _body.DuelReaches(f.Id, pointer)).ToList();     // (a gun stands back as far as it needs to; a blade may leap)
         if (fits.Count == 0) return null;
         if (fits.Count > 1 && LastMeleeWeapon != null) fits.RemoveAll(f => f.Id == LastMeleeWeapon.Id);
         return fits[_rng.RandiRange(0, fits.Count - 1)];
@@ -69,15 +69,16 @@ public partial class Brain
         if (why.Length > 0) return "she does not: " + why;
         var p = _body.Pointer();
         var gap = Math.Abs(p.Y - _body.WieldShoulder.Y);
-        var weapon = forced ?? MeleePick(MeleeWeapons(lend), gap);
+        var pointer = new Vector2(p.X, p.Y);
+        var weapon = forced ?? MeleePick(MeleeWeapons(lend), pointer);
         if (weapon == null) return "she does not: the pointer is out of reach of every weapon she has";
-        if (_body.WieldClass(weapon.Id) is not { } cls || cls != "gun" && gap > _body.WieldReachOf(weapon.Id) * 0.9f) return "she does not: the pointer is out of reach of that weapon";
+        if (_body.WieldClass(weapon.Id) is not { } cls || cls != "gun" && !_body.DuelReaches(weapon.Id, pointer)) return "she does not: the pointer is out of reach of that weapon";
         _melee = true;
         _busy = true;
         _meleeClass = cls;
         if (cls == "gun") _body.EnsureDarts();                                       // (the darts' windows get ready while she walks up)
         var attempt = ++_meleeAttempt;
-        var within = Math.Max(40.0, _body.WieldReachOf(weapon.Id) * (cls == "gun" ? 0.9 : 0.55));       // near enough that the blade reaches it when she cuts (a gun shoots from further off)
+        var within = Math.Max(40.0, _body.WieldReachOf(weapon.Id) * (cls == "gun" ? 0.9 : 1.1));       // near enough to start (a blade closes the rest with a lunge or a leap; a gun shoots from further off)
         if (cls == "gun") within = Math.Max(within, gap * 1.2);                  // and far enough back that she need not aim steeply
         void Over() { if (attempt == _meleeAttempt) { _melee = false; _busy = false; } }
         var started = _body.Chase(() => _body.Pointer().X, within, ChaseMaxSeconds, null, ok =>
@@ -94,14 +95,18 @@ public partial class Brain
         if (_body.Asleep) return false;
         if (_body.WieldClass(weapon.Id) is not { } cls || BodySprite.FindPicture(weapon.Id) is not { } picture) return false;
         var line = Finds.FightLine(weapon, cls, _rng.Randf);
-        var seconds = 0.8 + line.Length * 0.045;
+        var seconds = 0.8 + line.Length * 0.045;                          // (how long the line stays up)
         var swings = move.Length > 0 && _body.WieldAttacks(weapon.Id).Contains(move) ? new List<string> { move } : SwingsFor(weapon.Id);
+        // A blade is a fight, not practice: no long carrying while she talks, and the line is said as she fights. How many attacks: a great weapon
+        // fewer, a light one more; the seconds are only the limit.
+        var great = _body.WieldClass(weapon.Id) == "great";
+        var fight = cls == "gun" ? null : new BodyController.DuelPlan(great ? _rng.RandiRange(3, 5) : _rng.RandiRange(5, 8), 14.0);
         var asleep = _body.WieldAsleep(weapon.Id) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
         _meleeHitNo = -1;
         _meleeLanded = 0;
         MeleeClosest = float.MaxValue;
         LastMeleeEvent = "";
-        var plan = new BodyController.WieldPlan(weapon.Id, picture, swings, seconds, Asleep: asleep,
+        var plan = new BodyController.WieldPlan(weapon.Id, picture, swings, fight != null ? 0.05 : seconds, Asleep: asleep, Duel: fight,
             Toward: () => _body.Pointer(),
             Swept: cls == "gun" ? null : (now, before) => MeleeSweep(weapon, now, before),
             DartTarget: cls == "gun" ? () => { var p = _body.Pointer(); return new Vector2(p.X, p.Y); } : null,
@@ -155,7 +160,12 @@ public partial class Brain
         var ahead = new Vector2(_body.FacingRight ? 1 : -1, 0);
         var dir = (along.LengthSquared() > 1f ? along.Normalized() : Vector2.Zero) + (away.LengthSquared() > 1f ? away.Normalized() : ahead);
         dir = dir.LengthSquared() > 0.01f ? dir.Normalized() : ahead;
-        Flick(dir, MeleeFlick + MeleeFlickWeight * _body.WieldWeight(weapon.Id));
+        // A rising cut must not send the pointer up out of her reach: it goes along the ground (away from her) and, at most, a little up; down is fine.
+        // And wherever it goes, it stays within what she can follow with a leap.
+        var sideways = away.X != 0f ? Math.Sign(away.X) : (_body.FacingRight ? 1 : -1);
+        dir = new Vector2(Math.Abs(dir.X) < 0.25f ? sideways * 0.8f : dir.X, Math.Min(dir.Y, 0.15f));
+        dir = dir.Normalized();
+        Flick(dir, MeleeFlick + MeleeFlickWeight * _body.WieldWeight(weapon.Id), _body.DuelCeiling(weapon.Id, pointer.Y));
         LastMeleeEvent = "hit";
         var hit = Finds.HitLine(weapon, _meleeClass, _rng.Randf);
         if (hit.Length > 0) { LastMeleeLine = hit; _bubble.Say(hit, 1.6 + hit.Length * 0.05); }
@@ -170,7 +180,7 @@ public partial class Brain
     {
         _meleeLanded++;
         MeleeHits++;
-        Flick(dir, MeleeFlick * 0.6f + MeleeFlickWeight * _body.WieldWeight(weapon.Id));
+        GunHit(weapon, at, dir);
         LastMeleeEvent = "hit";
         if (_meleeHitNo == _body.WieldSwingNo) return;                  // (she says her line once an attack)
         _meleeHitNo = _body.WieldSwingNo;
@@ -201,7 +211,7 @@ public partial class Brain
         try
         {
             Finds.Find? forced = null;
-            if (what is "small" or "great" or "gun")
+            if (IsWeaponKind(what))
             {
                 var pool = Finds.All.Where(f => f.Made && SizeIs(f, what) && _body.WieldClass(f.Id) != null && BodySprite.FindPicture(f.Id) != null).ToList();
                 if (pool.Count == 0) return $"there is no {what} weapon she can hold";

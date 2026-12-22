@@ -17,11 +17,11 @@ public sealed class Finds
     /// <summary>
     /// One find. With <see cref="Trivia"/> she names it and tells one fact (in turn, one per find); otherwise she says one of
     /// <see cref="Say"/>. Rarity = the index into <see cref="Rarities"/>. Appeal = the chance that she keeps it (1 = always;
-    /// see <see cref="KeepChance"/>). Great = a weapon of the great size class. Spar / SparAfter = a weapon's own lines for practising with it. Junk = from a junk category. Kept / Tossed = its own lines for her verdict.
+    /// see <see cref="KeepChance"/>). Great = a weapon of the great size class. Spar / SparAfter = a weapon's own lines for practising with it (Hit / Miss: for landing and missing, else the class's). Junk = from a junk category. Kept / Tossed = its own lines for her verdict.
     /// </summary>
     public sealed record Find(string Id, string Name, string A, string Category, int Rarity, double Appeal, bool Junk, double Weight, string[] Trivia, string[] Say,
         string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false,
-        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0)
+        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null)
     {
         public bool Gem => Category == "gem";
     }
@@ -150,8 +150,11 @@ public sealed class Finds
     // weapon's own lines when it has them (they are about where it comes from); the other two are by class.
     readonly Dictionary<string, string[]> _fightLines = new(), _hitLines = new(), _missLines = new();
     public string FightLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.Spar, _fightLines, find, cls, roll);
-    public string HitLine(Find find, string cls, Func<float> roll) => WieldOneOf(null, _hitLines, find, cls, roll);
-    public string MissLine(Find find, string cls, Func<float> roll) => WieldOneOf(null, _missLines, find, cls, roll);
+    /// <summary>The hole gun as a way to get about: what she says taking it out for a trip, and what she says when she has come out of the other hole.</summary>
+    public string TripLine(Find find, Func<float> roll) => OneOf(find.Trip is { Length: > 0 } ? find.Trip : Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
+    public string TripAfterLine(Find find, Func<float> roll) => OneOf(find.TripAfter is { Length: > 0 } ? find.TripAfter : Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
+    public string HitLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.Hit, _hitLines, find, cls, roll);
+    public string MissLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.Miss, _missLines, find, cls, roll);
 
     string WieldOneOf(string[]? own, Dictionary<string, string[]> byClass, Find find, string cls, Func<float> roll) =>
         OneOf(own is { Length: > 0 } ? own : byClass.GetValueOrDefault(cls) ?? Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
@@ -478,7 +481,7 @@ public sealed class Finds
                 }
                 list.Add(new Find(e["id"].AsString(), e["name"].AsString(), e.ContainsKey("a") ? e["a"].AsString() : "a", category, rarity,
                     Math.Clamp(Num(e, "appeal", kind?.Appeal ?? 1), 0, 1), junk, Num(e, "weight", 1), Strings(e, "trivia"), Strings(e, "say"),
-                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0)));
+                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after")));
             }
         f.All = list;
         if (d.ContainsKey("boxes"))

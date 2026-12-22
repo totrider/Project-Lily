@@ -1,0 +1,51 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Lily.Behavior;
+
+namespace Lily.App;
+
+public partial class AppQuietTest
+{
+    // the inventory: a tab per category, a slot per find, shadows for what she lacks, a recipe for a weapon still to make
+    async Task TestInventory()
+    {
+        const string havePath = "user://inventory_selftest_collection.json";
+        if (FileAccess.FileExists(havePath)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(havePath));
+        var finds = Finds.Load();
+        var have = new Collection(havePath);
+        have.Add("ruby");
+        have.Add("ruby");
+        var inventory = new InventoryWindow(finds, have);
+        AddChild(inventory);
+        inventory.Open(Screen);
+        await Delay(0.2);
+        var used = finds.Categories.Where(c => finds.All.Any(f => f.Category == c.Id)).ToList();
+        Check(inventory.Visible && inventory.Tabs.Count == used.Count && inventory.Tab == used[0].Id, $"the inventory opens with a tab per category ({inventory.Tabs.Count})");
+        inventory.ShowTab("gem");
+        Check(inventory.Slots.Count == finds.All.Count(f => f.Category == "gem") && inventory.Slots.Single(s => s.Id == "ruby").Count == 2
+            && inventory.Selected == "ruby" && inventory.DetailName == "ruby" && inventory.DetailText.Contains(finds.ById("ruby")!.Trivia[0]),
+            $"a slot per gem, and the one she has is picked and told about ({inventory.DetailName}: {inventory.DetailText})");
+        inventory.Select("diamond");
+        Check(inventory.DetailName == "???", $"what she has not found keeps its secret ({inventory.DetailName})");
+        inventory.ShowTab("weapon");
+        var gun = finds.All.First(f => f.Category == "weapon" && f.Recipe is { Count: > 0 });
+        inventory.Select(gun.Id);
+        Check(inventory.DetailName == gun.Name && inventory.DetailText.Contains("to forge it:") && gun.Recipe!.Keys.All(k => inventory.DetailText.Contains(finds.ById(k)!.Name)),
+            $"a weapon still to make shows its recipe ({inventory.DetailText})");
+        inventory.ShowTab("gem");
+        have.Add("diamond");
+        inventory.Refresh();
+        Check(inventory.Slots.Single(s => s.Id == "diamond").Count == 1, "it follows her collection while open");
+        var asked = 0;
+        void Asked() => asked++;
+        _tray.InventoryRequested += Asked;
+        _tray.Menu.EmitSignal(PopupMenu.SignalName.IdPressed, AppTray.InventoryItem);
+        _tray.InventoryRequested -= Asked;
+        Check(asked == 1, "tray: 'Inventory...' asks for it");
+        inventory.Close();
+        Check(!inventory.Visible, "and it closes");
+        inventory.QueueFree();
+        have.Clear();
+    }
+}

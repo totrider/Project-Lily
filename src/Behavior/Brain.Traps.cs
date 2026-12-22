@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Lily.Body;
+using Lily.Platform;
+
+namespace Lily.Behavior;
+
+/// <summary>
+/// Window traps (assets/data/traps.json): while she stands on a window she now and then rigs a bucket or a party popper on its
+/// top edge. Moving, resizing, minimising or closing that window springs it. Still standing on it she is caught and thrown off;
+/// otherwise she is delighted. Mischief, so it needs the contract at Cheeky or Gremlin. It looks only at the window's rectangle.
+/// </summary>
+public partial class Brain
+{
+    sealed record TrapKind(string Id, string[] Rig, string[] Delighted, string[] Caught);
+
+    readonly List<TrapKind> _trapKinds = new();
+    string[] _trapPacked = Array.Empty<string>();
+    TrapWindow? _trap;
+    Timer? _trapTimer;
+    WindowId _trapOn = WindowId.None;
+    DesktopRect _trapRect;
+    int _trapOffset;                            // from the window's left edge
+    double _trapSince, _trapDone = -1e9, _trapCheck = 20;
+
+    /// <summary>The chance per check that she rigs one, the peace after one and how long she waits for it to spring (seconds).</summary>
+    public double TrapChance { get; set; } = 0.1;
+    public double TrapCooldown { get; set; } = 900;
+    public double TrapPatience { get; set; } = 600;
+    /// <summary>True while a trap stands armed, and what kind.</summary>
+    public bool TrapArmed => !_trapOn.IsNone;
+    public string TrapKindArmed => TrapArmed ? _trap?.Kind ?? "" : "";
+    /// <summary>The last one that sprang: whether she was caught in it. Null before any.</summary>
+    public bool? LastTrapCaughtHer { get; private set; }
+    public string LastTrapLine { get; private set; } = "";
+
+    /// <summary>Gives her somewhere to put traps; without this she sets none.</summary>
+    public void StartTraps(TrapWindow window, string path = "res://assets/data/traps.json")
+    {
+        _trap = window;
+        var parsed = Json.ParseString(FileAccess.GetFileAsString(path));
+        if (parsed.VariantType != Variant.Type.Dictionary) { GD.PushWarning($"Lily: cannot read {path}"); return; }
+        var d = parsed.AsGodotDictionary();
+        static string[] Lines(Godot.Collections.Dictionary from, string key) => from.ContainsKey(key) ? from[key].AsGodotArray().Select(v => v.AsString()).ToArray() : Array.Empty<string>();
+        double Num(string key, double fallback) => d.ContainsKey(key) ? d[key].AsDouble() : fallback;
+        _trapCheck = Num("check_seconds", _trapCheck);
+        TrapChance = Num("chance", TrapChance);
+        TrapCooldown = Num("cooldown", TrapCooldown);
+        TrapPatience = Num("patience", TrapPatience);
+        _trapPacked = Lines(d, "packed");
+        _trapKinds.Clear();
+        if (d.ContainsKey("kinds"))
+            foreach (var v in d["kinds"].AsGodotArray())
+            {
+                var k = v.AsGodotDictionary();
+                _trapKinds.Add(new TrapKind(k["id"].AsString(), Lines(k, "rig"), Lines(k, "delighted"), Lines(k, "caught")));
+            }
+        _trapTimer = new Timer { WaitTime = _trapCheck, Autostart = true };
+        _trapTimer.Timeout += OnTrapCheck;
+        AddChild(_trapTimer);
+        _sensor.WindowMoved += OnTrapWindowMoved;
+        _sensor.WindowGone += OnTrapWindowGone;
+        _sensor.ForegroundChanged += OnTrapForeground;       // something may now lie over it, or no longer
+        TreeExiting += () =>
+        {
+            _sensor.WindowMoved -= OnTrapWindowMoved;
+            _sensor.WindowGone -= OnTrapWindowGone;
+            _sensor.ForegroundChanged -= OnTrapForeground;
+        };
+    }
+
+    void OnTrapForeground(WindowId id)
+    {
+        if (TrapArmed) OnTrapCheck();
+    }
+
+    string TrapLine(string[] lines) => lines.Length == 0 ? "" : lines[_rng.RandiRange(0, lines.Length - 1)];
+
+    /// <summary>Why she may not rig one now, or "" if she may.</summary>
+    string TrapBlocked()
+    {
+        if (_trap == null || _trapKinds.Count == 0) return "no traps in this mode";
+        if (TrapArmed || _trap.Active) return "one is set already";
+        if (!Pesters) return "it needs mischief at Cheeky or Gremlin (or a signed contract)";
+        if (StreamerOn) return "streamer mode is on";
+        if (_busy || _body.Asleep || !_body.CanAct) return "she is busy";
+        if (_body.State != BodyController.BodyState.Perched || _body.Perch.IsNone) return "she has to be standing on a window";
+        if (_body.Sitting != null) return "she is sitting down";
+        if (_sensor.IsFullscreen(_sensor.GetForeground())) return "a fullscreen window is in front";
+        return "";
+    }
+
+    void OnTrapCheck()
+    {
+        if (_trap == null) return;
+        if (TrapArmed)
+        {
+            if (Seconds() - _trapSince > TrapPatience) PackTrap(true);
+            // covered by another window it is not drawn over that one; it shows again when the edge is in view
+            else if (!_sensor.IsTopEdgeVisible(_trapOn, _trapRect.X + _trapOffset) || _sensor.IsFullscreen(_sensor.GetForeground())) _trap.PutAway();
+            else if (!_trap.Active) _trap.Arm(_trapArmedKind, TrapFoot(_trapRect));
+            return;
+        }
+        if (Seconds() - _trapDone < TrapCooldown || _bubble.Showing || _rng.Randf() >= TrapChance || TrapBlocked().Length > 0) return;
+        RigTrap(_trapKinds[_rng.RandiRange(0, _trapKinds.Count - 1)]);
+    }
+
+    string _trapArmedKind = "";
+
+    Vector2I TrapFoot(DesktopRect r) => new(r.X + _trapOffset, r.Y);
+
+    bool RigTrap(TrapKind kind)
+    {
+        var on = _body.Perch;
+        if (!_sensor.TryGetBounds(on, out var rect)) return false;
+        // beside her, on whichever side has more of the window
+        var aside = (int)(56 * BodySprite.ArtScale);
+        var x = _body.CentreX - rect.X;
+        var offset = x > rect.Width / 2 ? x - aside : x + aside;
+        offset = Math.Clamp(offset, 24, Math.Max(24, rect.Width - 24));
+        var started = _body.Tinker(1.6, () =>
+        {
+            if (TrapArmed || !_sensor.TryGetBounds(on, out var now)) return;
+            (_trapOn, _trapRect, _trapOffset, _trapArmedKind, _trapSince) = (on, now, offset, kind.Id, Seconds());
+            _trap!.Arm(kind.Id, TrapFoot(now));
+            SayWithFace(TrapLine(kind.Rig), "dig_keep");
+            Changed?.Invoke();
+        });
+        return started;
+    }
+
+    void OnTrapWindowMoved(WindowId id)
+    {
+        if (id != _trapOn || !_sensor.TryGetBounds(id, out var now)) return;
+        // a nudge of a pixel or two is not "moving the window"
+        if (Math.Abs(now.X - _trapRect.X) + Math.Abs(now.Y - _trapRect.Y) + Math.Abs(now.Width - _trapRect.Width) < 12) return;
+        SpringTrap(now);
+    }
+
+    void OnTrapWindowGone(WindowId id)
+    {
+        if (id == _trapOn) SpringTrap(_trapRect);
+    }
+
+    void SpringTrap(DesktopRect rect)
+    {
+        if (_trap == null || !TrapArmed) return;
+        var kind = _trapKinds.First(k => k.Id == _trapArmedKind);
+        // on the window as it went, or (it closed under her) already on her way down from it
+        var caught = !_body.Asleep && (_body.Perch == _trapOn || _body.State == BodyController.BodyState.Falling);
+        _trapOn = WindowId.None;
+        _trapDone = Seconds();
+        _trapOffset = Math.Clamp(_trapOffset, 0, Math.Max(0, rect.Width));
+        var foot = TrapFoot(rect);
+        var ground = _body.UsableRect().End.Y;
+        var head = _body.HeadPoint;
+        var side = _rng.Randf() < 0.5f ? -1 : 1;
+        var target = caught ? (Vector2)head : new Vector2(foot.X + side * 70, foot.Y + 160);
+        if (!_trap.Active) _trap.Arm(kind.Id, foot);
+        _trap.Spring(foot, target, ground);
+        LastTrapCaughtHer = caught;
+        LastTrapLine = TrapLine(caught ? kind.Caught : kind.Delighted);
+        if (caught) _body.StartTumble(new Vector2(side * 260f, -420f), side * 7f);
+        SayWithFace(LastTrapLine, caught ? "dig_junk" : "dig_legendary");
+        if (!caught) _body.LevelUp(Finds.LevelColour, 3, 3);
+        Changed?.Invoke();
+    }
+
+    void PackTrap(bool say)
+    {
+        var was = TrapArmed;
+        _trapOn = WindowId.None;
+        _trapDone = Seconds();
+        _trap?.PutAway();
+        if (was && say) SayWithFace(TrapLine(_trapPacked), "dig_toss");
+        Changed?.Invoke();
+    }
+
+    // ---- debug ----
+
+    /// <summary>Debug: she rigs one now ("" = either). Standing on the ground she first hops onto the last window used.</summary>
+    public string DebugTrap(string id = "")
+    {
+        if (_trap == null || _trapKinds.Count == 0) return "no traps in this mode";
+        var kind = _trapKinds.FirstOrDefault(k => k.Id == id) ?? _trapKinds[_rng.RandiRange(0, _trapKinds.Count - 1)];
+        if (TrapArmed) PackTrap(false);
+        _trap.PutAway();
+        if (_body.State == BodyController.BodyState.Ground && !LastForeign.IsNone && _body.PerchOn(LastForeign, true))
+            return "she hops onto the last window you used: press again when she has landed";
+        var why = TrapBlocked();
+        if (why.Length > 0) return "she does not: " + why;
+        return RigTrap(kind) ? $"she rigs the {kind.Id}: now move or close that window" : "she cannot right now";
+    }
+
+    /// <summary>Debug: she takes the trap down.</summary>
+    public string DebugPackTrap()
+    {
+        if (!TrapArmed) return "no trap is set";
+        PackTrap(true);
+        return "she takes it down";
+    }
+}

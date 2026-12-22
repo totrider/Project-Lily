@@ -402,6 +402,10 @@ public partial class ContractWindow : Window
         pair.AddChild(tick);
         pair.AddChild(text);
         box.AddChild(pair);
+        // which town the lookup came up with: it guesses from the network address and can be a long way off, so it is shown to be checked
+        var found = Text("", 16, false, true, HorizontalAlignment.Left);
+        _foundLabels[clause.Id] = found;
+        box.AddChild(found);
         box.AddChild(line);
         SyncFieldEditable(clause);
         return box;
@@ -409,9 +413,42 @@ public partial class ContractWindow : Window
 
     readonly Dictionary<string, TickBox> _fieldAuto = new();     // by clause id
 
+    readonly Dictionary<string, Label> _foundLabels = new();     // by clause id
+    readonly Dictionary<string, Lily.Weather.PlaceStatus> _found = new();     // by clause id: how the look for its place went
+
+    /// <summary>How the look for a clause's place went, written under its line.</summary>
+    public void ShowPlace(string clauseId, Lily.Weather.PlaceStatus status)
+    {
+        _found[clauseId] = status;
+        if (_text.Clauses.Find(c => c.Id == clauseId) is { } clause) SyncFound(clause);
+    }
+
+    void SyncFound(ContractClause clause)
+    {
+        if (!_foundLabels.TryGetValue(clause.Id, out var label)) return;
+        var status = _found.GetValueOrDefault(clause.Id);
+        var auto = State.Allows(clause.FieldAutoId);
+        var text = status.State switch
+        {
+            Lily.Weather.PlaceState.Checking => "Looking...",
+            Lily.Weather.PlaceState.Found when auto => $"Found: {status.Where}. Not right? Untick the box and write yours.",
+            Lily.Weather.PlaceState.Found when status.Country => $"Found: {status.Where}. A whole country is one spot in its middle: a town is closer.",
+            Lily.Weather.PlaceState.Found => $"Found: {status.Where}.",
+            Lily.Weather.PlaceState.Unknown => "I cannot find that place. Write a town or a country.",
+            Lily.Weather.PlaceState.Offline => "I could not look just now. I will try again.",
+            _ => "",
+        };
+        // nothing is asked before the scroll is sealed, so say when the name will be checked
+        if (!State.Signed) text = auto ? "I will look for your town once the scroll is sealed."
+            : State.Field(clause.FieldId).Length > 0 ? "I will check the name once the scroll is sealed." : "";
+        label.Text = text;
+        label.Visible = FieldOpen(clause) && text.Length > 0;
+    }
+
     /// <summary>A line can be written on while its clause allows it and the computer is not filling it in.</summary>
     void SyncFieldEditable(ContractClause clause)
     {
+        SyncFound(clause);
         if (!_fields.TryGetValue(clause.Id, out var f)) return;
         var auto = clause.FieldAutoId != "" && State.Allows(clause.FieldAutoId);
         f.Edit.Editable = FieldOpen(clause) && !auto;
@@ -460,7 +497,7 @@ public partial class ContractWindow : Window
         edit.AddThemeStyleboxOverride("focus", Line(0.6f));
         edit.AddThemeStyleboxOverride("read_only", Line(0.12f));
         var id = clause.FieldId;
-        edit.TextChanged += t => { State.Fields[id] = t; State.Save(_statePath); };
+        edit.TextChanged += t => { State.Fields[id] = t; State.Save(_statePath); _found.Remove(clause.Id); SyncFound(clause); };
         void Finished()
         {
             if (edit.Text.Trim().Length == 0 && clause.FieldDefault != "") edit.Text = clause.FieldDefault;      // an emptied line goes back to its default
@@ -685,6 +722,7 @@ public partial class ContractWindow : Window
         _pad.Locked = true;
         UpdateButtons();
         ShowStamps();
+        foreach (var c in _text.Clauses) SyncFound(c);
         SignedEvent?.Invoke();
     }
 
@@ -735,6 +773,7 @@ public partial class ContractWindow : Window
         _pad.SetStrokes(new List<List<Vector2>>());
         foreach (var child in _stamps.GetChildren()) child.QueueFree();
         UpdateButtons();
+        foreach (var c in _text.Clauses) SyncFound(c);
         RevisedEvent?.Invoke();
     }
 

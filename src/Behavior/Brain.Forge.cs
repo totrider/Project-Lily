@@ -111,7 +111,7 @@ public partial class Brain
     public string DebugForge(string what = "", bool hanging = false)
     {
         Finds.Find? forced = null;
-        if (what is "?" or "small" or "great" or "gun")
+        if (what == "?" || IsWeaponKind(what))
         {
             var pool = Finds.All.Where(f => f.Recipe != null && (what == "?" || SizeIs(f, what))
                 && (!hanging || _body.HangingFinds.Contains(f.Id))).ToList();

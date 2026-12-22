@@ -19,8 +19,8 @@ import lily_finds as lf
 import lily_side as ls
 import lily_swing as lsw
 
-GUNS = {"w_portal_gun", "w_gravity_gun"}                       # aimed, not swung, and not built yet: not in any class here
-FOAM = set(lf.GUN_BORE)                                         # the foam guns: the "gun" class, aimed along the bore and fired, never swung
+GUNS = set()                                                   # (the hole gun and the junk flinger are guns now: see lily_finds.GUN_BORE)
+FOAM = set(lf.GUN_BORE)                                         # the guns (foam, hole, junk): the "gun" class, aimed along the bore and fired, never swung
 TWO = {"w_gunblade", "w_water_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
        "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima"}
 

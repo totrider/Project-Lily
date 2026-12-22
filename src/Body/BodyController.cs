@@ -746,10 +746,10 @@ public partial class BodyController : Node
 
     /// <summary>True when she stands on the ground doing nothing: the only time she may go after the pointer.</summary>
     /// <summary>On the ground and free to go: standing, or roaming (a roaming walk is simply cut short). Not while jumping or being carried.</summary>
-    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping;
+    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing;
 
     /// <summary>Free to do something to the pointer: on the ground or standing/sitting on a window (not jumping, falling, carried or hidden).</summary>
-    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping;
+    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing;
 
     /// <summary>The usable width of her screen, and her window's width, for choosing where to walk.</summary>
     public int WindowWidth => _win.Size.X;
@@ -1243,6 +1243,7 @@ public partial class BodyController : Node
         if (NapOnPause() && Took("nap")) return;
         if (DigDue && GD.Randf() < Odds("dig", DigChance * DigBoost) && DigOnWander!() && Took("dig")) return;
         if ((PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
+        if (HoleOnPause() && Took("climb")) return;
         if (GD.Randf() < Odds("climb", ClimbChance) && TryStartClimb() && Took("climb")) return;
         if (GD.Randf() < Odds("hide", HideChance) && HideReady() && TryStartClimb(1f, () => BeginHide(), HideFits) && Took("hide")) return;
         if (GD.Randf() < Odds("hide", SideHideChance) && HideReady() && TryStartSideHide() && Took("hide")) return;
@@ -1842,6 +1843,7 @@ public partial class BodyController : Node
         EndPouch();
         EndDig();
         EndWield();
+        EndHole();
         EndProp();
         cutLeap?.Invoke(false, false);      // a leap that was cut short: its caller hears that it is over (see CutLeap)
         cutDrop?.Invoke(false);

@@ -56,6 +56,13 @@ public partial class BodySprite
     /// <summary>How many frames an animation has (0 = no such animation).</summary>
     public int FrameCount(string animation) => _sprite.SpriteFrames.HasAnimation(animation) ? _sprite.SpriteFrames.GetFrameCount(animation) : 0;
 
+    /// <summary>A window trap's picture (trap_&lt;id&gt;_00.png), or null.</summary>
+    public static Texture2D? TrapPicture(string id)
+    {
+        var file = $"{SpriteDir}/trap_{id}_00.png";
+        return ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
+    }
+
     public static Texture2D? FindPicture(string id)
     {
         var file = $"{SpriteDir}/find_{id}_00.png";

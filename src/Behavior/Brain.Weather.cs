@@ -21,6 +21,9 @@ public partial class Brain
     /// <summary>The sea's temperature of the last answer (null: not asked, or the town is not by the sea).</summary>
     public double? LastSeaC { get; private set; }
 
+    /// <summary>How the look for the place is going (looking, found where, no such place, no answer), for the scroll to show.</summary>
+    public event Action<PlaceStatus>? PlaceChecked;
+
     Timer _weatherTimer = null!;
     double _lastWeatherRemark = -1e9;
     int _weatherRound;                 // a newer question makes older answers still on their way obsolete
@@ -52,6 +55,7 @@ public partial class Brain
             place = c.Allows("town_auto") ? AutoPlace : c.Field("town");
         if (place == _askedTown) return;             // nothing about the weather question changed (another box was ticked)
         _askedTown = place;
+        PlaceChecked?.Invoke(new PlaceStatus(PlaceState.None));
         _weatherRound++;
         _weatherTimer.Stop();
         _remarkTimer.Stop();
@@ -79,13 +83,20 @@ public partial class Brain
         var auto = c.Allows("town_auto");
         var town = auto ? "" : c.Field("town");
         if (!auto && town.Length == 0) return;
+        if (_lastReport == null) PlaceChecked?.Invoke(new PlaceStatus(PlaceState.Checking));
         var report = auto ? await Weather.GetHereAsync() : await Weather.GetAsync(town);
         if (!IsInsideTree() || round != _weatherRound) return;
         _weatherTimer.Start(report == null ? WeatherInterval / 2 : WeatherInterval);    // after a failure, try again sooner
-        if (report is not { } r) { Decide($"weather in {(auto ? "the detected area" : town)}: no answer"); return; }
+        if (report is not { } r)
+        {
+            if (_lastReport == null) PlaceChecked?.Invoke(new PlaceStatus(!auto && Weather.Unknown(town) ? PlaceState.Unknown : PlaceState.Offline));
+            Decide($"weather in {(auto ? "the detected area" : town)}: no answer");
+            return;
+        }
 
         var sky = SkyKind.Category(r);
         var band = SkyKind.TempBand(r.TempC);
+        PlaceChecked?.Invoke(new PlaceStatus(PlaceState.Found, r.Where.Length > 0 ? r.Where : r.Place, r.Country));
         LastSky = sky;
         LastBand = band;
         LastTempC = r.TempC;

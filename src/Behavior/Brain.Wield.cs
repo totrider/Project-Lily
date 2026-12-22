@@ -22,9 +22,14 @@ public partial class Brain
         _body.WieldChance = Finds.WieldChance;
         _body.WieldCooldown = Finds.WieldCooldown;
         _body.WieldOnWander = () => BeginWield(null, _body.Wield);
+        InitHoles();
     }
 
-    void ExitWield() => _body.WieldOnWander = null;
+    void ExitWield()
+    {
+        _body.WieldOnWander = null;
+        ExitHoles();
+    }
 
     /// <summary>
     /// The attacks she does with a weapon, in order: from the weapon's own list. A heavy weapon gets one or two (each takes
@@ -82,9 +87,17 @@ public partial class Brain
             }));
     }
 
-    /// <summary>Debug: is this weapon of that kind: "gun" (the foam guns), "great", or "small" (a swung weapon that is not great)?</summary>
-    bool SizeIs(Finds.Find f, string what) =>
-        what == "gun" ? _body.WieldClass(f.Id) == "gun" : _body.WieldClass(f.Id) != "gun" && f.Great == (what == "great");
+    /// <summary>The words the debug buttons use for a kind of weapon: "gun" (the foam guns only), "hole" (the hole gun), "flinger" (the junk flinger), "great" or "small".</summary>
+    static bool IsWeaponKind(string what) => what is "small" or "great" or "gun" or "hole" or "flinger";
+
+    /// <summary>Debug: is this weapon of that kind? The foam guns, the hole gun and the junk flinger are three kinds, never mixed in one pick.</summary>
+    bool SizeIs(Finds.Find f, string what) => what switch
+    {
+        "gun" => _body.WieldClass(f.Id) == "gun" && DartWindow.AmmoOf(f.Id) == DartWindow.Ammo.Dart,
+        "hole" => f.Id == "w_portal_gun",
+        "flinger" => f.Id == "w_gravity_gun",
+        _ => _body.WieldClass(f.Id) != "gun" && f.Great == (what == "great"),
+    };
 
     /// <summary>
     /// Debug: she takes a weapon out and swings it now. <paramref name="what"/>: a weapon's id (lent if she has not made it),
@@ -93,7 +106,7 @@ public partial class Brain
     public string DebugWield(string what = "", string move = "")
     {
         Finds.Find? forced = null;
-        if (what is "small" or "great" or "gun")
+        if (IsWeaponKind(what))
         {
             var pool = Finds.All.Where(f => f.Made && SizeIs(f, what) && _body.WieldClass(f.Id) != null
                 && (move.Length == 0 || _body.WieldAttacks(f.Id).Contains(move))).ToList();
@@ -103,7 +116,7 @@ public partial class Brain
         else if (what.Length > 0)
         {
             if ((forced = Finds.ById(what)) == null) return $"no find called {what}";
-            if (_body.WieldClass(forced.Id) == null) return $"{forced.Name} is not something she can hold and swing (the portal gun and the junk flinger are aimed, not swung: not built yet)";
+            if (_body.WieldClass(forced.Id) == null) return $"{forced.Name} is not something she can hold and swing (not a weapon she can hold)";
         }
         else if (!Finds.All.Any(f => f.Made && Collection.Count(f.Id) > 0 && _body.WieldClass(f.Id) != null))
             return "she has not made a weapon she can swing yet: forge one, or use the small / great buttons";

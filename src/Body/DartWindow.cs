@@ -17,15 +17,22 @@ public partial class DartWindow : OverlayWindow
     public const float Gravity = 900f;
     const float Restitution = 0.45f, FadeSeconds = 0.7f, MaxSeconds = 6f;
 
+    /// <summary>What a gun sends: a foam dart (sags under gravity), the hole gun's orb or the junk flinger's beam (both fly dead straight, and faster).</summary>
+    public enum Ammo { Dart, Hole, Beam }
+    public static Ammo AmmoOf(string weapon) => weapon switch { "w_portal_gun" => Ammo.Hole, "w_gravity_gun" => Ammo.Beam, _ => Ammo.Dart };
+    public static float SpeedOf(Ammo ammo) => ammo switch { Ammo.Hole => 1700f, Ammo.Beam => 2300f, _ => Speed };
+    public static float GravityOf(Ammo ammo) => ammo == Ammo.Dart ? Gravity : 0f;
+
     /// <summary>
     /// The angle (radians above level, 0 to pi/2) a dart must leave <paramref name="from"/> at to land on <paramref name="to"/>, allowing for
     /// its drop (the flatter of the two arcs); 45 degrees, the longest throw, when the target is out of range. <paramref name="to"/> is ahead
     /// of <paramref name="from"/> by <c>Math.Abs(to.X - from.X)</c>, whichever side it is on.
     /// </summary>
-    public static float LaunchAngle(Vector2 from, Vector2 to)
+    public static float LaunchAngle(Vector2 from, Vector2 to, Ammo ammo = Ammo.Dart)
     {
         var d = Math.Max(30f, Math.Abs(to.X - from.X));
         var h = from.Y - to.Y;                                                           // up is more
+        if (ammo != Ammo.Dart) return Mathf.Atan2(h, d);                                 // (no drop: straight at it)
         var v2 = Speed * Speed;
         var disc = v2 * v2 - Gravity * (Gravity * d * d + 2f * h * v2);
         return disc < 0f ? Mathf.Pi / 4f : Mathf.Atan((v2 - Mathf.Sqrt(disc)) / (Gravity * d));
@@ -35,7 +42,10 @@ public partial class DartWindow : OverlayWindow
     Vector2 _pos, _vel, _shift;
     float _age, _fadeFrom = -1f, _angle, _spin;
     bool _awake, _prepared, _hitDone;
-    int _wake;
+    int _wake, _shots;
+    Ammo _ammo;
+    float _speed = Speed, _gravity = Gravity;
+    bool _blue;
     Rect2 _bounds;
     Func<Vector2>? _pointer;
     float _radius;
@@ -75,10 +85,12 @@ public partial class DartWindow : OverlayWindow
     /// <paramref name="bounds"/>; where it passes within <paramref name="radius"/> of <paramref name="pointer"/> it hits it:
     /// <paramref name="hit"/> gets the place and the way it was flying.
     /// </summary>
-    public bool Launch(Vector2 from, Vector2 dir, Rect2 bounds, Func<Vector2>? pointer, float radius, Action<Vector2, Vector2>? hit)
+    public bool Launch(Vector2 from, Vector2 dir, Rect2 bounds, Func<Vector2>? pointer, float radius, Action<Vector2, Vector2>? hit, Ammo ammo = Ammo.Dart)
     {
         if (_awake || !_prepared) return false;
-        (_pos, _vel, _bounds, _pointer, _radius, _hit) = (from, dir.Normalized() * Speed, bounds, pointer, radius, hit);
+        (_ammo, _speed, _gravity) = (ammo, SpeedOf(ammo), GravityOf(ammo));
+        _blue = (++_shots & 1) == 0;                                                     // the hole gun's orbs come orange and blue in turn
+        (_pos, _vel, _bounds, _pointer, _radius, _hit) = (from, dir.Normalized() * _speed, bounds, pointer, radius, hit);
         (_age, _fadeFrom, _hitDone, _spin) = (0f, -1f, false, 0f);
         _angle = _vel.Angle();
         _awake = true;
@@ -123,21 +135,25 @@ public partial class DartWindow : OverlayWindow
         if (!_awake) return;
         var dt = (float)delta;
         _age += dt;
-        _vel.Y += Gravity * dt;
+        _vel.Y += _gravity * dt;
+        var before = _pos;
         _pos += _vel * dt;
-        // the pointer
+        // the pointer (the whole way it came this frame: a fast bolt would otherwise skip over it)
         if (!_hitDone && _pointer != null && _radius > 0)
         {
             var p = _pointer();
-            var away = _pos - p;
+            var nearest = Geometry2D.GetClosestPointToSegment(p, before, _pos);
+            var away = nearest - p;
             if (away.Length() <= _radius)
             {
                 _hitDone = true;
+                _pos = nearest;
                 var flying = _vel.Normalized();
                 _hit?.Invoke(_pos, flying);
                 var normal = away.LengthSquared() > 1f ? away.Normalized() : -flying;
                 _vel = _vel.Bounce(normal) * Restitution + normal * 120f;
                 Struck();
+                if (_ammo != Ammo.Dart) _pos = p;                                        // (a bolt ends where it found the pointer)
             }
         }
         // the floor, the walls and the ceiling
@@ -156,6 +172,7 @@ public partial class DartWindow : OverlayWindow
     {
         if (Bounced) return;
         _fadeFrom = _age;
+        if (_ammo != Ammo.Dart) { _vel = Vector2.Zero; _spin = 0f; return; }              // an orb or a beam just stops and fades
         _spin = (GD.Randf() < 0.5f ? -1f : 1f) * (8f + GD.Randf() * 8f);
     }
 
@@ -165,6 +182,27 @@ public partial class DartWindow : OverlayWindow
         var px = Body.BodySprite.ArtScale;
         var fade = Bounced ? Mathf.Clamp(1f - (_age - _fadeFrom) / FadeSeconds, 0f, 1f) : 1f;
         var dir = Vector2.FromAngle(_angle);
+        if (_ammo == Ammo.Hole)
+        {
+            // an orb with a short tail: orange or blue, a white heart
+            var (halo, core) = _blue ? (new Color(0.25f, 0.6f, 1f), new Color(0.55f, 0.85f, 1f)) : (new Color(1f, 0.55f, 0.1f), new Color(1f, 0.8f, 0.4f));
+            _art.DrawLine(-dir * 9f * px, Vector2.Zero, new Color(halo, 0.45f * fade), 3.2f * px);
+            _art.DrawCircle(Vector2.Zero, 4.2f * px, new Color(halo, 0.35f * fade));
+            _art.DrawCircle(Vector2.Zero, 2.8f * px, new Color(halo, fade));
+            _art.DrawCircle(Vector2.Zero, 1.9f * px, new Color(core, fade));
+            _art.DrawCircle(Vector2.Zero, 0.9f * px, new Color(1f, 1f, 1f, fade));
+            return;
+        }
+        if (_ammo == Ammo.Beam)
+        {
+            // a bright orange bolt with a gold heart and a glowing head
+            _art.DrawLine(-dir * 16f * px, dir * 2f * px, new Color(1f, 0.5f, 0.05f, 0.5f * fade), 4.4f * px);
+            _art.DrawLine(-dir * 14f * px, dir * 2f * px, new Color(1f, 0.82f, 0.3f, fade), 2.2f * px);
+            _art.DrawLine(-dir * 10f * px, dir * 2f * px, new Color(1f, 1f, 0.9f, fade), 0.9f * px);
+            _art.DrawCircle(dir * 2f * px, 2.6f * px, new Color(1f, 0.62f, 0.12f, fade));
+            _art.DrawCircle(dir * 2f * px, 1.3f * px, new Color(1f, 0.95f, 0.7f, fade));
+            return;
+        }
         var head = dir * 2.5f * px;
         var tail = -dir * 4f * px;
         _art.DrawLine(tail, head, new Color(0.13f, 0.22f, 0.62f, fade), 2.4f * px);                                  // the dark blue foam body

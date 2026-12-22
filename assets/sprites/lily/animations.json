@@ -7283,6 +7283,54 @@
           "rest": -33.5,
           "ease": -22.0
         }
+      },
+      "w_portal_gun": {
+        "class": "gun",
+        "carry": "relaxed",
+        "stance": "aim",
+        "attacks": [
+          "shoot"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          42.5,
+          21.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 224.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "muzzle": [
+          4.0,
+          15.5
+        ]
+      },
+      "w_gravity_gun": {
+        "class": "gun",
+        "carry": "relaxed",
+        "stance": "aim",
+        "attacks": [
+          "shoot"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          46.5,
+          21.5
+        ],
+        "angles": {
+          "slam": -60.5,
+          "trail": 216.5,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "muzzle": [
+          2.0,
+          15.5
+        ]
       }
     }
   },

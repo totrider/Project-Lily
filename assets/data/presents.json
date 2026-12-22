@@ -1,0 +1,24 @@
+{
+  "_about": "December presents. One for every day of December up to 'special_day' (one find each); the one of 'special_day' is the big box. A day not opened waits until the year is over; days before her birthday (the day the contract was signed) have none. 'tugs' = how many clicks on the present, once she is beside it, open it. {day} = the date it belongs to, {count} = how many are waiting. Art: find_present_<wrap>(_open)_00.png (Art/Pipeline/lily_presents.py).",
+  "month": 12,
+  "special_day": 24,
+  "wraps": ["red", "green", "blue"],
+  "special_wrap": "special",
+  "tugs": 1,
+  "special_tugs": 4,
+  "daily_luck": 2,
+  "special_count": 12,
+  "special_luck": 3,
+  "special_sure": [4, 3, 3],
+  "say": {
+    "come": ["a present! wait. wait for me!", "is that for us? I am coming.", "do not open it without me!"],
+    "ready": ["this is the one from the {day}. pull the ribbon with me. click it!", "december {day}! I have got my end. your turn. click!", "ready? you pull. click the present."],
+    "special_ready": ["THE big one. it is the 24th's. we have to pull and pull. click it!", "oh. oh it is enormous. together. keep clicking!"],
+    "tug": ["pull!", "harder!", "it is giving... I think.", "hnnngh. again!", "so much tape. who did this."],
+    "open": ["open, open, open...", "here it comes...", "I am not peeking. I am peeking."],
+    "done": ["that was a good one. same again tomorrow?", "thank you for opening it with me.", "mine. ours. mostly mine."],
+    "special_done": ["that was the best box there has ever been.", "happy christmas. I am keeping all of it, and you.", "so many. SO many. thank you for doing it with me."],
+    "next_one": ["there is still one waiting. click it!", "one more! we are not done."],
+    "next": ["there are still {count} waiting. click the next one!", "{count} more! we are not done."]
+  }
+}

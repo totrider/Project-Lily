@@ -644,10 +644,52 @@
     { "id": "w_portal_gun", "category": "weapon", "rarity": "epic", "name": "hole gun", "a": "a", "recipe": {"tin_can": 1, "plush_turret": 1, "gear": 1, "topaz": 1, "citrine": 1, "wire": 1}, "say": [
       "it makes two holes. you go in one and come out the other. I have not dared yet.",
       "a hole gun! now I am thinking with holes."
+    ], "spar": [
+      "two holes. one for the pointer to go in, one for it to come out. science.",
+      "this is for science. the pointer volunteered. in a way.",
+      "I am thinking with holes, pointer. you should try it."
+    ], "spar_after": [
+      "the cake is a lie. the holes were not.",
+      "that is enough science for one day.",
+      ""
+    ], "hit": [
+      "in one hole, out the other. thank you for your service.",
+      "and that is how it is done. the pointer is somewhere else now.",
+      "it came out over there. I think. it is a lot of holes."
+    ], "miss": [
+      "the hole went in the wall. the wall is not interested.",
+      "I was aiming for the pointer. I got a very nice floor.",
+      "no pointer, no portal. that is the whole rule."
+    ], "trip": [
+      "that ledge is a long way up. I know a shortcut.",
+      "the stairs are for people without holes.",
+      "one hole here, one hole there. that is all a shortcut is.",
+      "I could walk. but where is the science in that."
+    ], "trip_after": [
+      "see? no stairs. no walk. just holes.",
+      "I am here. I was there. it is fine. it is fine.",
+      "that never gets old.",
+      ""
     ] },
     { "id": "w_gravity_gun", "category": "weapon", "rarity": "epic", "name": "junk flinger", "a": "a", "recipe": {"gear": 2, "tin_can": 1, "citrine": 2, "crate": 1, "wire": 1, "scrap": 1}, "say": [
       "it picks things up and throws them. finally a use for all that junk.",
       "a junk flinger. the boots have been waiting for this day."
+    ], "spar": [
+      "hold still. I am going to pick you up and put you down somewhere else.",
+      "it is called a flinger. I did not name it. I have no notes.",
+      "the junk will have to wait. the pointer is lighter."
+    ], "spar_after": [
+      "up, over and away. very satisfying.",
+      "gravity is a suggestion. a rude one, usually.",
+      ""
+    ], "hit": [
+      "got you! and up you go... and away!",
+      "caught it. thrown it. no regrets.",
+      "whee! ...I mean, a calm and professional fling."
+    ], "miss": [
+      "it just pulled in some air. very tidy air.",
+      "I held on to nothing. impressively.",
+      "the pointer had other plans. so did the beam."
     ] },
     { "id": "w_crowbar", "category": "weapon", "rarity": "rare", "name": "red crowbar", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "iron_ore": 1, "garnet": 1, "scrap": 1}, "say": [
       "a red crowbar. it opens crates, doors and arguments.",

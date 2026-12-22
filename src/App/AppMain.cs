@@ -138,6 +138,13 @@ public partial class AppMain : Node
             ChatAsk(chatAsk["--chatask=".Length..], args);
             return;
         }
+        // --inventoryshot=<folder>: only her inventory, with made-up things, saved as pictures of two of its tabs; then quits
+        var inventoryShot = args.FirstOrDefault(a => a.StartsWith("--inventoryshot="));
+        if (inventoryShot != null)
+        {
+            InventoryShot(inventoryShot["--inventoryshot=".Length..]);
+            return;
+        }
         var quietTest = args.Contains("--selftest");        // everyday test: pretend desktop, run it with --headless
         // real windows and the real mouse, only when a change needs it: --desktoptest=clickthrough,carry,perch (or all)
         var desktopArg = args.FirstOrDefault(a => a.StartsWith("--desktoptest"));
@@ -303,16 +310,31 @@ public partial class AppMain : Node
                 if (brain.Steam is { } steamWatch) TreeExiting += steamWatch.Dispose;
                 bubble.Fill = line => _contract.Names.Fill(brain.FillLevel(line));            // {dig_level} = her digging level; {you}, {others} ... in any line she says: the words chosen on the scroll
                 _brain = brain;
+                // the December presents, waiting on the ground until she and the user open them
+                var presents = new PresentPile(brain, _body, _sensor) { Blocked = () => tray.Hidden || _intro is { Done: false }, Raise = h => _sensor!.RaiseOverlay(h) };
+                tray.HiddenChanged += _ => presents.Sync();
                 _wrapUpHandled = true;
+                // her inventory (tray 'Inventory...')
+                var inventory = new InventoryWindow(brain.Finds, brain.Collection, screenHeight) { Raise = h => _sensor!.RaiseOverlay(h) };
+                AddChild(inventory);
+                tray.InventoryRequested += () => inventory.Open(DisplayServer.ScreenGetUsableRect(_homeScreen));
                 brain.AfterSigned = () => _body?.RoamFreely();                    // the introduction is over after her closing words
                 // --typingfast: for playtesting, a streak counts after 20 s, every hour counts as late, fast typing from 3 keys/s
                 if (args.Contains("--typingfast")) { brain.LongStreakSeconds = 20; brain.LateHours = (0, 24); brain.LateCooldown = 30; brain.FastKeysPerSecond = 3; brain.FastMinSeconds = 8; }
                 AddChild(brain);
+                AddChild(presents);
+                // window traps: where the bucket or the popper is drawn
+                var trap = new TrapWindow();
+                AddChild(trap);
+                trap.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartTraps(trap);
+                tray.HiddenChanged += hidden => { if (hidden) trap.PutAway(); };
                 // the keyboard watch follows the contract: on only while Clause 5 is ticked and signed
                 // (and the weather question: only while Clause 6 is ticked and a town is written)
                 var weather = new Lily.Weather.OpenMeteoWeather();
                 AddChild(weather);
                 brain.Weather = weather;
+                brain.PlaceChecked += status => _contract.ShowPlace("weather", status);
                 _contract.ClauseChanged += _ => brain.Refresh();
                 _contract.FieldChanged += _ => brain.Refresh();
                 _contract.SignedEvent += brain.Refresh;
@@ -464,6 +486,28 @@ public partial class AppMain : Node
         var demoArg = args.FirstOrDefault(a => a.StartsWith("--contractdemo"));
         if (_contract != null && demoArg != null) _contract.Demo(DisplayServer.ScreenGetUsableRect(_homeScreen), demoArg.EndsWith("=signed"));
         else if (_contract != null && !idle && !args.Contains("--nocontract") && !introWanted && !ContractState.Exists()) FirstRunContract();
+    }
+
+    async void InventoryShot(string folder)
+    {
+        const string path = "user://inventory_shot.json";
+        var finds = Finds.Load();
+        var have = new Collection(path);
+        have.Clear();
+        for (var i = 0; i < finds.All.Count; i += 2)
+            if (!finds.All[i].Made) for (var n = 0; n <= i % 3; n++) have.Add(finds.All[i].Id);
+        have.AddXp(1500);
+        var inventory = new InventoryWindow(finds, have, DisplayServer.ScreenGetUsableRect().Size.Y);
+        AddChild(inventory);
+        inventory.Open(DisplayServer.ScreenGetUsableRect());
+        foreach (var tab in new[] { "gem", "weapon" })
+        {
+            inventory.ShowTab(tab);
+            await ToSignal(GetTree().CreateTimer(0.6), SceneTreeTimer.SignalName.Timeout);
+            inventory.GetTexture().GetImage().SavePng($"{folder}/inventory_{tab}.png");
+        }
+        have.Clear();
+        GetTree().Quit();
     }
 
     SettingsWindow? _settings;

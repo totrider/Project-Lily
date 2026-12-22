@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Lily.Behavior;
+using Lily.Body;
+
+namespace Lily.App;
+
+/// <summary>
+/// Her inventory, laid out like a game's: a tab per category of finds, a grid of slots, and a panel about the slot picked.
+/// Opened from the tray ('Inventory...'). A thing she does not have shows as a shadow without a name; a weapon still to be
+/// forged shows its recipe and how much of it she has. It only reads her collection; while open it follows it. Escape or the
+/// cross closes it; the top bar drags it.
+/// </summary>
+public partial class InventoryWindow : Window
+{
+    static readonly Color Back = new("1f1a2e"), Panel = new("2b2440"), Slot = new("453b62"), Empty = new("322b48"),
+        Gold = new("d8b365"), Ink = new("f2ecff"), Faint = new("a79fc2"), Lacking = new("e58b8b"), Enough = new("8fd18a");
+    const int Columns = 7;
+
+    readonly Finds _finds;
+    readonly Collection _have;
+    readonly float _u;                              // design units -> screen pixels
+    Label _summary = null!, _heading = null!, _name = null!, _kind = null!;
+    RichTextLabel _about = null!;
+    TextureRect _big = null!;
+    ProgressBar _xp = null!;
+    GridContainer _grid = null!;
+    ScrollContainer _scroll = null!;
+    bool _built;
+    string _state = "";
+
+    /// <summary>Raises the window above her other always-on-top windows (set by the app).</summary>
+    public Action<long>? Raise { get; set; }
+
+    /// <summary>The category showing (its id).</summary>
+    public string Tab { get; private set; } = "";
+    /// <summary>The find picked in the grid (its id; "" = none).</summary>
+    public string Selected { get; private set; } = "";
+    /// <summary>The tabs by category id, and the slots of the tab showing with how many she has of each (for the self-test).</summary>
+    public Dictionary<string, Button> Tabs { get; } = new();
+    public List<(string Id, int Count, Button Button)> Slots { get; } = new();
+    public string DetailName => _built ? _name.Text : "";
+    public string DetailText => _built ? _about.GetParsedText() : "";
+
+    public InventoryWindow(Finds finds, Collection have, int screenHeight = 1080)
+    {
+        _finds = finds;
+        _have = have;
+        _u = Math.Clamp(screenHeight / 1080f, 0.7f, 2f);
+        Visible = false;
+        Borderless = true;
+        Unresizable = true;
+        AlwaysOnTop = true;
+        Title = "Lily's Inventory";
+        Size = new Vector2I(U(600), U(690));
+        CloseRequested += Close;
+    }
+
+    int U(float design) => Mathf.RoundToInt(design * _u);
+
+    StyleBoxFlat Box(Color fill, Color border, float width = 2, float margin = 6, float radius = 6)
+    {
+        var style = new StyleBoxFlat { BgColor = fill, BorderColor = border };
+        style.SetBorderWidthAll(width <= 0 ? 0 : Math.Max(1, U(width)));
+        style.SetCornerRadiusAll(U(radius));
+        style.SetContentMarginAll(U(margin));
+        return style;
+    }
+
+    Label Text(string text, int size, Color colour, HorizontalAlignment align = HorizontalAlignment.Left)
+    {
+        var label = new Label { Text = text, HorizontalAlignment = align, VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        label.AddThemeFontSizeOverride("font_size", U(size));
+        label.AddThemeColorOverride("font_color", colour);
+        return label;
+    }
+
+    static TextureRect Picture(Texture2D? picture) => new()
+    {
+        Texture = picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
+    };
+
+    static void Plain(Button button, StyleBox normal, StyleBox hover)
+    {
+        button.FocusMode = Control.FocusModeEnum.None;
+        button.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+        button.AddThemeStyleboxOverride("normal", normal);
+        foreach (var name in new[] { "hover", "pressed", "hover_pressed", "focus" }) button.AddThemeStyleboxOverride(name, hover);
+    }
+
+    void Build()
+    {
+        _built = true;
+        var frame = new PanelContainer();
+        frame.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        frame.AddThemeStyleboxOverride("panel", Box(Back, Gold, 3, 14, 0));
+        AddChild(frame);
+        var page = new VBoxContainer();
+        page.AddThemeConstantOverride("separation", U(8));
+        frame.AddChild(page);
+
+        // the top bar: title and cross; it drags the window
+        var top = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Stop };
+        top.GuiInput += e => { if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) StartDrag(); };
+        var title = Text("Lily's Inventory", 24, Gold);
+        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        top.AddChild(title);
+        var close = new Button { Text = "X", CustomMinimumSize = new Vector2(U(34), U(30)) };
+        close.AddThemeFontSizeOverride("font_size", U(16));
+        Plain(close, Box(Panel, Gold, 1, 2), Box(Slot, Gold, 2, 2));
+        close.Pressed += Close;
+        top.AddChild(close);
+        page.AddChild(top);
+        _summary = Text("", 14, Faint);
+        page.AddChild(_summary);
+        _xp = new ProgressBar { ShowPercentage = false, CustomMinimumSize = new Vector2(0, U(8)), MaxValue = 1, Step = 0.001 };
+        _xp.AddThemeStyleboxOverride("background", Box(Panel, Panel, 0, 0, 3));
+        _xp.AddThemeStyleboxOverride("fill", Box(Gold, Gold, 0, 0, 3));
+        page.AddChild(_xp);
+
+        var tabs = new HBoxContainer();
+        tabs.AddThemeConstantOverride("separation", U(4));
+        page.AddChild(tabs);
+        foreach (var category in _finds.Categories)
+        {
+            var id = category.Id;
+            var finds = InCategory(id);
+            if (finds.Count == 0) continue;
+            var tab = new Button { TooltipText = category.Name, CustomMinimumSize = new Vector2(0, U(52)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            var icon = Picture(BodySprite.FindPicture(finds[finds.Count / 2].Id));
+            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(7));
+            tab.AddChild(icon);
+            tab.Pressed += () => ShowTab(id);
+            tabs.AddChild(tab);
+            Tabs[id] = tab;
+        }
+        _heading = Text("", 16, Ink);
+        page.AddChild(_heading);
+
+        _scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        page.AddChild(_scroll);
+        _grid = new GridContainer { Columns = Columns, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _grid.AddThemeConstantOverride("h_separation", U(6));
+        _grid.AddThemeConstantOverride("v_separation", U(6));
+        _scroll.AddChild(_grid);
+
+        var detail = new PanelContainer { CustomMinimumSize = new Vector2(0, U(200)) };
+        detail.AddThemeStyleboxOverride("panel", Box(Panel, Gold, 1, 10));
+        page.AddChild(detail);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", U(12));
+        detail.AddChild(row);
+        _big = Picture(null);
+        _big.CustomMinimumSize = new Vector2(U(120), U(120));
+        row.AddChild(_big);
+        var words = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        words.AddThemeConstantOverride("separation", U(2));
+        row.AddChild(words);
+        _name = Text("", 20, Ink);
+        words.AddChild(_name);
+        _kind = Text("", 13, Faint);
+        words.AddChild(_kind);
+        _about = new RichTextLabel { BbcodeEnabled = true, SizeFlagsVertical = Control.SizeFlags.ExpandFill, ScrollActive = true };
+        _about.AddThemeFontSizeOverride("normal_font_size", U(14));
+        _about.AddThemeColorOverride("default_color", Ink);
+        words.AddChild(_about);
+
+        var timer = new Timer { WaitTime = 1, Autostart = true };
+        timer.Timeout += () => { if (Visible) Refresh(); };
+        AddChild(timer);
+    }
+
+    /// <summary>A category's finds, the everyday ones first.</summary>
+    List<Finds.Find> InCategory(string id) => _finds.All.Where(f => f.Category == id && BodySprite.FindPicture(f.Id) != null).OrderBy(f => f.Rarity).ToList();
+
+    /// <summary>Shows a category. An unknown one leaves things as they are.</summary>
+    public void ShowTab(string id)
+    {
+        if (!_built || !Tabs.ContainsKey(id)) return;
+        var changed = Tab != id;
+        Tab = id;
+        foreach (var (key, tab) in Tabs) Plain(tab, Box(key == id ? Slot : Panel, key == id ? Gold : Panel, 2, 2), Box(Slot, Gold, 2, 2));
+        var finds = InCategory(id);
+        if (changed || finds.All(f => f.Id != Selected)) Selected = (finds.FirstOrDefault(f => _have.Count(f.Id) > 0) ?? finds[0]).Id;
+        Fill(finds);
+        if (changed) _scroll.ScrollVertical = 0;
+    }
+
+    void Fill(List<Finds.Find> finds)
+    {
+        foreach (var child in _grid.GetChildren()) { _grid.RemoveChild(child); child.QueueFree(); }
+        Slots.Clear();
+        var category = _finds.Categories.First(c => c.Id == Tab);
+        var found = finds.Count(f => _have.Count(f.Id) > 0);
+        _heading.Text = $"{char.ToUpper(category.Name[0])}{category.Name[1..]}   {found} of {finds.Count} {(category.Made ? "made" : "found")}";
+        foreach (var find in finds)
+        {
+            var id = find.Id;
+            var count = _have.Count(id);
+            var colour = _finds.RarityOf(find).Colour;
+            var slot = new Button { CustomMinimumSize = new Vector2(U(72), U(72)) };
+            var picked = id == Selected;
+            Plain(slot, Box(count > 0 ? Slot : Empty, picked ? Ink : count > 0 ? colour : Empty.Lightened(0.15f), picked ? 3 : 2, 4),
+                Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
+            var icon = Picture(BodySprite.FindPicture(id));
+            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
+            if (count == 0) icon.Modulate = new Color(0, 0, 0, 0.55f);
+            slot.AddChild(icon);
+            if (count > 1)
+            {
+                var number = Text(count.ToString(), 14, Ink, HorizontalAlignment.Right);
+                number.VerticalAlignment = VerticalAlignment.Bottom;
+                number.AddThemeColorOverride("font_outline_color", Back);
+                number.AddThemeConstantOverride("outline_size", U(5));
+                number.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(4));
+                slot.AddChild(number);
+            }
+            slot.Pressed += () => Select(id);
+            _grid.AddChild(slot);
+            Slots.Add((id, count, slot));
+        }
+        ShowDetail();
+    }
+
+    /// <summary>Picks a slot of the tab showing.</summary>
+    public void Select(string id)
+    {
+        if (!_built || Slots.All(s => s.Id != id)) return;
+        Selected = id;
+        var scrolled = _scroll.ScrollVertical;
+        Fill(InCategory(Tab));
+        _scroll.ScrollVertical = scrolled;
+    }
+
+    static string Hex(Color c) => "#" + c.ToHtml(false);
+
+    void ShowDetail()
+    {
+        if (_finds.ById(Selected) is not { } find) return;
+        var count = _have.Count(find.Id);
+        var rarity = _finds.RarityOf(find);
+        var made = _finds.Categories.First(c => c.Id == find.Category).Made;
+        _big.Texture = BodySprite.FindPicture(find.Id);
+        _big.Modulate = count > 0 ? Colors.White : new Color(0, 0, 0, 0.55f);
+        // a weapon to make is named (it is something to aim for); anything else she has not got is a mystery
+        _name.Text = count > 0 || made ? find.Name : "???";
+        _name.AddThemeColorOverride("font_color", rarity.Colour);
+        _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : made ? "not made yet" : "not found yet")}";
+        var lines = new List<string>();
+        if (count > 0 && find.Trivia.Concat(find.Say).FirstOrDefault() is { } fact) lines.Add(fact.Replace("[", "[lb]"));
+        if (find.Recipe is { Count: > 0 } recipe && count == 0)
+        {
+            var parts = recipe.Select(r =>
+            {
+                var thing = _finds.ById(r.Key);
+                var need = r.Value + (thing is { Made: false } ? _finds.ForgeKeeps : 0);
+                var got = Math.Min(_have.Count(r.Key), need);
+                return $"[color={Hex(got >= need ? Enough : Lacking)}]{thing?.Name ?? r.Key} {got}/{need}[/color]";
+            });
+            lines.Add("to forge it: " + string.Join(",  ", parts));
+        }
+        var uses = _finds.All.Where(w => w.Recipe != null && w.Recipe.ContainsKey(find.Id)).Select(w => w.Name).ToList();
+        if (count > 0 && uses.Count > 0) lines.Add($"[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]");
+        _about.Text = string.Join("\n\n", lines);
+    }
+
+    /// <summary>Brings the window up to date if her collection has changed since it was last drawn.</summary>
+    public void Refresh()
+    {
+        if (!_built) return;
+        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + $";{_have.Xp:0.##}";
+        if (state == _state) return;
+        _state = state;
+        var level = _finds.LevelFor(_have.Xp);
+        var from = _finds.XpFor(level);
+        _xp.Value = level >= _finds.MaxLevel ? 1 : Math.Clamp((_have.Xp - from) / Math.Max(1, _finds.XpFor(level + 1) - from), 0, 1);
+        _summary.Text = $"Digging level {level}   ·   {_have.Total} things   ·   {_have.Kinds} of {_finds.All.Count} kinds";
+        var scrolled = _scroll.ScrollVertical;
+        ShowTab(Tab.Length > 0 ? Tab : Tabs.Keys.First());
+        _scroll.ScrollVertical = scrolled;
+    }
+
+    /// <summary>Opens it in the middle of <paramref name="screen"/> (or brings it to the front).</summary>
+    public void Open(Rect2I screen)
+    {
+        if (!_built) Build();
+        if (Visible) { Refresh(); GrabFocus(); return; }
+        Size = new Vector2I(Math.Min(Size.X, screen.Size.X), Math.Min(U(690), screen.Size.Y));
+        Position = new Vector2I(screen.Position.X + Math.Max(0, (screen.Size.X - Size.X) / 2), screen.Position.Y + Math.Max(0, (screen.Size.Y - Size.Y) / 2));
+        _state = "";
+        Visible = true;
+        Refresh();
+        GrabFocus();
+        Raise?.Invoke(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, GetWindowId()));
+    }
+
+    public void Close() => Visible = false;
+
+    public override void _Input(InputEvent e)
+    {
+        if (Visible && e is InputEventKey { Pressed: true, Keycode: Key.Escape }) Close();
+    }
+}

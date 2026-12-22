@@ -185,8 +185,20 @@ public partial class DebugWindow : Window
             }
         }
         // the foam guns: aimed and fired, never swung; at the pointer she aims up or down at it and each dart that lines up knocks it a little
-        box = Group(mischief, "Foam guns (a random gun each press)");
+        box = Group(mischief, "Foam guns (a random foam gun each press)");
         foreach (var (label, doIt) in GunActs)
+        {
+            var run = doIt;
+            Button(box, label, () => Run(() => run(this)));
+        }
+        box = Group(mischief, "Hole gun (its own: never mixed in with the foam guns; as a weapon and as a way about)");
+        foreach (var (label, doIt) in HoleActs)
+        {
+            var run = doIt;
+            Button(box, label, () => Run(() => run(this)));
+        }
+        box = Group(mischief, "Junk flinger (its own: never mixed in with the foam guns)");
+        foreach (var (label, doIt) in FlingerActs)
         {
             var run = doIt;
             Button(box, label, () => Run(() => run(this)));
@@ -198,6 +210,9 @@ public partial class DebugWindow : Window
         Button(box, "Spar: go up to the pointer and hit it with a small weapon", () => Run(() => _brain.DebugMelee("small")));
         Button(box, "Spar: go up to the pointer and hit it with a great weapon", () => Run(() => _brain.DebugMelee("great")));
         Sub(box, "One weapon by name: section 'Finds', actions '...forges it' and '...takes it out and swings it'.");
+
+        BuildPresents();
+        BuildTraps();
 
         box = Section("references", "References (say one now; the answer names franchise and moment)");
         var season = new OptionButton();
@@ -712,6 +727,27 @@ public partial class DebugWindow : Window
         ("Shots: boom and rack the pump (the shotgun)", w => w._brain.DebugWield("gun", "pump")),
         ("Shots: hold her breath, then one big shot (the marksman rifle)", w => w._brain.DebugWield("gun", "snipe")),
         ("Forge one and hold it up", w => w._brain.DebugForge("gun")),
+    };
+
+    /// <summary>The hole gun on its own: aimed like the foam guns, but the orb opens a hole under the pointer and it comes out of another.</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] HoleActs =
+    {
+        ("Shoot at the pointer: go up to it, aim, and send it through a hole (lent if she has not made it)", w => w._brain.DebugMelee("hole")),
+        ("Trip: shoot two holes and go up onto a window ledge", w => w._brain.HoleTripNow("ledge", true)),
+        ("Trip: shoot two holes and go across to another monitor", w => w._brain.HoleTripNow("monitor", true)),
+        ("Trip: shoot two holes and come out further along the floor", w => w._brain.HoleTripNow("floor", true)),
+        ("Trip: shoot two holes and come out at the side of the screen", w => w._brain.HoleTripNow("wall", true)),
+        ("Trip: wherever she picks", w => w._brain.HoleTripNow("", true)),
+        ("Take it out and fire it straight ahead", w => w._brain.DebugWield("hole", "shoot")),
+        ("Forge one and hold it up", w => w._brain.DebugForge("hole")),
+    };
+
+    /// <summary>The junk flinger on its own: the beam lifts the pointer, holds it in the air ahead of her and throws it away from her.</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] FlingerActs =
+    {
+        ("Shoot at the pointer: go up to it, aim, lift it and throw it (lent if she has not made it)", w => w._brain.DebugMelee("flinger")),
+        ("Take it out and fire it straight ahead", w => w._brain.DebugWield("flinger", "shoot")),
+        ("Forge one and hold it up", w => w._brain.DebugForge("flinger")),
     };
 
     /// <summary>What pressing a find's name in the 'Finds' section can do (the switch above the names picks one).</summary>

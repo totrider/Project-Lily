@@ -1,0 +1,22 @@
+{
+  "_about": "Window traps (Brain.Traps.cs): while she stands on a window she now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) rigs one on its top edge. It springs when that window is moved, resized, minimised or closed. 'caught' = she was still on the window. Left alone for 'patience' seconds she takes it down. Needs mischief at Cheeky or Gremlin. Art: trap_<id>_00.png (Art/Pipeline/lily_traps.py).",
+  "check_seconds": 20,
+  "chance": 0.1,
+  "cooldown": 900,
+  "patience": 600,
+  "kinds": [
+    {
+      "id": "bucket",
+      "rig": ["a bucket. up here. do not touch this window.", "shh. you saw nothing. no bucket.", "careful with this window now. very careful. heh."],
+      "delighted": ["SPLASH! it worked! it worked!", "you moved it! you moved it! water everywhere!", "best bucket. best trap. best me."],
+      "caught": ["blblbl. that was MY bucket!", "cold! cold cold cold. this was meant for you.", "I forgot I was standing here."]
+    },
+    {
+      "id": "popper",
+      "rig": ["just a little string. nothing to worry about.", "tripwire, set. you move it, you get it.", "one party, loaded. waiting for you."],
+      "delighted": ["SURPRISE!", "pop! did you jump? you jumped.", "happy moving-your-window day!"],
+      "caught": ["AAH. who put that there. ...me.", "my own ears! ringing!", "confetti in places confetti should not be."]
+    }
+  ],
+  "packed": ["you never touched it. I am taking my trap home.", "boring window. trap goes back in the pouch."]
+}

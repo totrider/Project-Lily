@@ -7,7 +7,13 @@ namespace Lily.Weather;
 
 /// <summary>What the sky is doing right now, as a WMO weather code (what the weather service reports) and a temperature.</summary>
 /// <summary><c>SeaC</c>: the sea's surface temperature at the town, null when it is not by the sea (or the sea was not answered for).</summary>
-public readonly record struct WeatherReport(string Place, int Code, double TempC, bool IsDay, double? SeaC = null);
+public readonly record struct WeatherReport(string Place, int Code, double TempC, bool IsDay, double? SeaC = null, string Where = "", bool Country = false);
+
+/// <summary>How the look for the user's place went, for the scroll to say.</summary>
+public enum PlaceState { None, Checking, Found, Unknown, Offline }
+
+/// <summary><c>Where</c>: the place as found, with its region and country. <c>Country</c>: a whole country was written (one spot in its middle is asked about).</summary>
+public readonly record struct PlaceStatus(PlaceState State, string Where = "", bool Country = false);
 
 /// <summary>
 /// Asks about the weather in a town. The only thing in Lily that uses the network, and only when Clause 6 is ticked and a town is
@@ -18,6 +24,8 @@ public interface IWeatherService
     Task<WeatherReport?> GetAsync(string town);
     /// <summary>The weather where the user is, found from their network address (no town written). Null if the place or the sky could not be found out.</summary>
     Task<WeatherReport?> GetHereAsync();
+    /// <summary>Whether the service answered that it knows no place of this name (not the same as it not answering).</summary>
+    bool Unknown(string town);
 }
 
 /// <summary>
@@ -36,6 +44,11 @@ public partial class OpenMeteoWeather : Node, IWeatherService
     const string IpLookupB = "https://ipapi.co/json/";
     const double HereCacheSeconds = 3 * 3600;      // where the network address is does not change by the minute: ask again after a few hours
 
+    readonly Dictionary<string, (string Where, bool Country)> _where = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> _unknown = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool Unknown(string town) => _unknown.Contains(town.Trim());
+
     (string Place, double Lat, double Lon)? _here;
     double _hereAt;
 
@@ -50,14 +63,22 @@ public partial class OpenMeteoWeather : Node, IWeatherService
             if (!_places.TryGetValue(town, out var p))
             {
                 var g = await GetJson($"{Geocoding}?name={Uri.EscapeDataString(town)}&count=1&language=en&format=json");
-                if (g?.ContainsKey("results") != true) return null;
+                if (g == null) return null;                                  // no answer at all: not the same as no such place
+                if (!g.ContainsKey("results")) { _unknown.Add(town); return null; }
                 var results = g["results"].AsGodotArray();
-                if (results.Count == 0) return null;
+                if (results.Count == 0) { _unknown.Add(town); return null; }
+                _unknown.Remove(town);
                 var r = results[0].AsGodotDictionary();
                 p = (r["name"].AsString(), r["latitude"].AsDouble(), r["longitude"].AsDouble());
                 _places[town] = p;
+                string Part(string key) => r.ContainsKey(key) ? r[key].AsString() : "";
+                var parts = new List<string> { p.Place };
+                foreach (var more in new[] { Part("admin1"), Part("country") })
+                    if (more.Length > 0 && !parts.Contains(more)) parts.Add(more);
+                _where[town] = (string.Join(", ", parts), Part("feature_code").StartsWith("PCL"));
             }
-            return await Report(p);
+            var report = await Report(p);
+            return report is { } found && _where.TryGetValue(town, out var w) ? found with { Where = w.Where, Country = w.Country } : report;
         }
         catch (Exception e)
         {
@@ -148,6 +169,10 @@ public sealed class WeatherFake : IWeatherService
     public string LastTown = "";
     /// <summary>How often she asked for the weather "here" (the town left to her); those count in <see cref="Asked"/> too.</summary>
     public int AskedHere;
+    /// <summary>Names this pretend service knows no place for.</summary>
+    public readonly HashSet<string> UnknownTowns = new();
+
+    public bool Unknown(string town) => UnknownTowns.Contains(town);
 
     public Task<WeatherReport?> GetAsync(string town)
     {
