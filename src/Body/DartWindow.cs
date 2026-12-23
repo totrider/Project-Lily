@@ -85,11 +85,11 @@ public partial class DartWindow : OverlayWindow
     /// <paramref name="bounds"/>; where it passes within <paramref name="radius"/> of <paramref name="pointer"/> it hits it:
     /// <paramref name="hit"/> gets the place and the way it was flying.
     /// </summary>
-    public bool Launch(Vector2 from, Vector2 dir, Rect2 bounds, Func<Vector2>? pointer, float radius, Action<Vector2, Vector2>? hit, Ammo ammo = Ammo.Dart)
+    public bool Launch(Vector2 from, Vector2 dir, Rect2 bounds, Func<Vector2>? pointer, float radius, Action<Vector2, Vector2>? hit, Ammo ammo = Ammo.Dart, bool? blue = null)
     {
         if (_awake || !_prepared) return false;
         (_ammo, _speed, _gravity) = (ammo, SpeedOf(ammo), GravityOf(ammo));
-        _blue = (++_shots & 1) == 0;                                                     // the hole gun's orbs come orange and blue in turn
+        _blue = blue ?? (++_shots & 1) == 0;                                                     // the hole gun's orbs come orange and blue in turn
         (_pos, _vel, _bounds, _pointer, _radius, _hit) = (from, dir.Normalized() * _speed, bounds, pointer, radius, hit);
         (_age, _fadeFrom, _hitDone, _spin) = (0f, -1f, false, 0f);
         _angle = _vel.Angle();

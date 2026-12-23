@@ -213,6 +213,8 @@ public partial class DebugWindow : Window
 
         BuildPresents();
         BuildTraps();
+        BuildThief();
+        BuildExpeditions();
 
         box = Section("references", "References (say one now; the answer names franchise and moment)");
         var season = new OptionButton();

@@ -329,6 +329,24 @@ public partial class AppMain : Node
                 trap.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.StartTraps(trap);
                 tray.HiddenChanged += hidden => { if (hidden) trap.PutAway(); };
+                // the hoard thief
+                var bird = new CritterWindow();
+                AddChild(bird);
+                bird.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartThief(bird);
+                tray.HiddenChanged += hidden => { if (hidden) bird.PutAway(); };
+                // expeditions: off she goes while the user is away
+                var sign = new SignWindow();
+                AddChild(sign);
+                sign.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.IdleFor = NativeWindows.SecondsSinceInput;
+                brain.Vanish = gone =>
+                {
+                    _sensor.SetOverlayVisible(handle, !gone);
+                    if (gone) sprite.Pause(); else sprite.Resume();
+                };
+                brain.StartExpeditions(sign);
+                tray.HiddenChanged += _ => brain.CancelExpedition();
                 // the keyboard watch follows the contract: on only while Clause 5 is ticked and signed
                 // (and the weather question: only while Clause 6 is ticked and a town is written)
                 var weather = new Lily.Weather.OpenMeteoWeather();

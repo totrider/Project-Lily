@@ -1,0 +1,205 @@
+using System;
+using Godot;
+using Lily.Platform;
+
+namespace Lily.Body;
+
+/// <summary>
+/// A small animal about on her screen: it flies in, lands, pecks, runs along the ground with something in its beak and flies off.
+/// Only how it moves and looks; why is the caller's (the hoard thief, Brain.Thief.cs; a seagull later: other pictures,
+/// critter_&lt;kind&gt;_&lt;stand|peck|fly1|fly2&gt;_00.png, facing left). One wide window along the ground under the rules of
+/// <see cref="OverlayWindow"/>, of which only a box around the animal is let through, so only that catches clicks. It moves from
+/// the moment it is called; it is seen once the window has settled.
+/// </summary>
+public partial class CritterWindow : OverlayWindow
+{
+    public enum Doing { Away, Arriving, Pecking, Waiting, Running, Leaving }
+
+    readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
+    Texture2D? _stand, _peck, _fly1, _fly2;
+    Vector2 _pos, _from, _to;                   // the feet, desktop px
+    float _t, _seconds, _ground, _runSpeed;
+    Vector2 _lootAt, _lootVel;
+    float _lootAge = -1;
+
+    public Doing Now { get; private set; } = Doing.Away;
+    public Vector2 Feet => _pos;
+    public bool Carrying => _painter.Loot != null && _lootAge < 0;
+    public event Action? Landed, Reached, Gone, Clicked;
+
+    static float Art => BodySprite.ArtScale;
+
+    public CritterWindow()
+    {
+        AddChild(_painter);
+        SetProcess(false);
+    }
+
+    static Texture2D? Picture(string kind, string pose) => BodySprite.CritterPicture(kind, pose);
+
+    /// <summary>It flies in from <paramref name="from"/> and lands at (<paramref name="x"/>, <paramref name="ground"/>); the room is <paramref name="room"/>.</summary>
+    public bool Enter(string kind, Rect2I room, Vector2 from, float x, float ground)
+    {
+        (_stand, _peck, _fly1, _fly2) = (Picture(kind, "stand"), Picture(kind, "peck"), Picture(kind, "fly1"), Picture(kind, "fly2"));
+        if (_stand == null || _peck == null || _fly1 == null || _fly2 == null) return false;
+        var generation = Restart();
+        Hold();
+        _painter.Visible = false;
+        _painter.Loot = null;
+        _lootAge = -1;
+        var high = (int)(130 * Art);
+        var box = Fit(new Rect2I(room.Position.X, (int)ground - high, room.Size.X, high + 2));
+        Position = box.Position;
+        Size = box.Size;
+        _ground = ground;
+        _pos = from;
+        Go(Doing.Arriving, new Vector2(x, ground), 1.6f);
+        SetProcess(true);
+        Reveal(generation);
+        return true;
+    }
+
+    public void Peck() { if (Now != Doing.Away) Now = Doing.Pecking; }
+    public void Carry(Texture2D loot) { _painter.Loot = loot; _lootAge = -1; }
+
+    /// <summary>Hops along the ground to <paramref name="x"/> at <paramref name="speed"/> px/s.</summary>
+    public void Run(float x, float speed)
+    {
+        if (Now == Doing.Away) return;
+        (_to, _runSpeed, Now) = (new Vector2(x, _ground), speed, Doing.Running);
+    }
+
+    /// <summary>It lets go of what it carries, which falls to the ground and fades.</summary>
+    public void Drop()
+    {
+        if (!Carrying) return;
+        _lootAt = Beak();
+        _lootVel = new Vector2(0, -220);
+        _lootAge = 0;
+    }
+
+    /// <summary>Away over the edge it is facing, climbing.</summary>
+    public void FlyOff()
+    {
+        if (Now is Doing.Away or Doing.Leaving) return;
+        var side = _painter.FacingRight ? 1 : -1;
+        Go(Doing.Leaving, _pos + new Vector2(side * 320, -120 * Art), 1.1f);
+    }
+
+    public void PutAway()
+    {
+        Cancel();
+        Now = Doing.Away;
+        SetProcess(false);
+        Hold();
+        _painter.Visible = false;
+        _painter.Loot = null;
+        Size = IdleSize;
+    }
+
+    void Go(Doing what, Vector2 to, float seconds)
+    {
+        (Now, _from, _to, _t, _seconds) = (what, _pos, to, 0, seconds);
+        _painter.FacingRight = to.X > _pos.X;
+    }
+
+    Vector2 Beak() => _pos + new Vector2((_painter.FacingRight ? 1 : -1) * 12 * Art, -10 * Art);
+
+    async void Reveal(int generation)
+    {
+        if (!await Settle(generation)) return;
+        _painter.Visible = true;
+        MousePassthrough = false;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (Now == Doing.Away) { SetProcess(false); return; }
+        var dt = (float)Math.Clamp(delta, 0.001, 0.1);
+        _t += dt;
+        var flap = (int)(_t * 9) % 2 == 0 ? _fly1 : _fly2;
+        var picture = Now == Doing.Pecking ? ((int)(_t * 4) % 2 == 0 ? _peck : _stand) : _stand;
+        var lift = 0f;
+        switch (Now)
+        {
+            case Doing.Arriving or Doing.Leaving:
+            {
+                var f = Math.Min(1, _t / _seconds);
+                _pos = _from.Lerp(_to, Now == Doing.Arriving ? Mathf.Sin(f * Mathf.Pi / 2) : f * f);
+                picture = flap;
+                if (f >= 1)
+                {
+                    if (Now == Doing.Leaving) { PutAway(); Gone?.Invoke(); return; }
+                    Now = Doing.Waiting;
+                    _t = 0;
+                    Landed?.Invoke();
+                }
+                break;
+            }
+            case Doing.Running:
+            {
+                var dx = _to.X - _pos.X;
+                _painter.FacingRight = dx > 0;
+                _pos.X += Math.Sign(dx) * Math.Min(Math.Abs(dx), _runSpeed * dt);
+                lift = Math.Abs(Mathf.Sin(_t * 11)) * 7 * Art;
+                if (lift > 3 * Art) picture = flap;
+                if (Math.Abs(_to.X - _pos.X) < 1) { Now = Doing.Waiting; Reached?.Invoke(); }
+                break;
+            }
+        }
+        if (Now == Doing.Away) return;
+        if (_lootAge >= 0)
+        {
+            _lootAge += dt;
+            _lootVel.Y += 1400 * dt;
+            _lootAt += _lootVel * dt;
+            _lootAt.Y = Math.Min(_lootAt.Y, _ground - 8 * Art);
+            if (_lootAge > 0.9f) { _painter.Loot = null; _lootAge = -1; }
+        }
+        var origin = (Vector2)Position;
+        _painter.Critter = picture;
+        _painter.At = _pos - new Vector2(0, lift) - origin;
+        _painter.LootAt = (_lootAge >= 0 ? _lootAt : Beak() - new Vector2(0, lift)) - origin;
+        _painter.QueueRedraw();
+        if (_painter.Visible) Region();
+    }
+
+    /// <summary>Only a box around the animal (and what it drops) is let through.</summary>
+    void Region()
+    {
+        var box = new Rect2(_painter.At - new Vector2(20, 30) * Art, new Vector2(40, 32) * Art);
+        if (_painter.Loot != null) box = box.Merge(new Rect2(_painter.LootAt - new Vector2(16, 16) * Art, new Vector2(32, 32) * Art));
+        DisplayServer.WindowSetMousePassthrough(new[] { box.Position, new Vector2(box.End.X, box.Position.Y), box.End, new Vector2(box.Position.X, box.End.Y) }, GetWindowId());
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) Click();
+    }
+
+    /// <summary>One click on it (the mouse, or a test).</summary>
+    public void Click()
+    {
+        if (Now is not (Doing.Away or Doing.Leaving)) Clicked?.Invoke();
+    }
+
+    sealed partial class Painter : Node2D
+    {
+        public Texture2D? Critter, Loot;
+        public Vector2 At, LootAt;
+        public bool FacingRight;
+
+        public override void _Draw()
+        {
+            if (Critter == null) return;
+            var s = Art;
+            DrawSetTransform(At.Round(), 0, new Vector2(FacingRight ? -s : s, s));
+            DrawTexture(Critter, new Vector2(-Critter.GetWidth() / 2f, -Critter.GetHeight()).Round());
+            if (Loot == null) return;
+            // what it carries is shown small, whatever its own size
+            var fit = Math.Min(1f, 16f / Math.Max(Loot.GetWidth(), Loot.GetHeight())) * s;
+            DrawSetTransform(LootAt.Round(), 0, new Vector2(fit, fit));
+            DrawTexture(Loot, -Loot.GetSize() / 2f);
+        }
+    }
+}

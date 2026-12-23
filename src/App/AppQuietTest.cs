@@ -91,6 +91,8 @@ public partial class AppQuietTest : Node
             await TestPresents();
             await TestInventory();
             await TestTraps();
+            await TestThief();
+            await TestExpedition();
             await TestProps();
             await TestOutfits();
             await TestTumble();

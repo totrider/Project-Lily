@@ -62,6 +62,16 @@ internal static class NativeWindows
     [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr hmod, WinEventProc proc, uint pid, uint tid, uint flags);
     [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr hook);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+
+    [StructLayout(LayoutKind.Sequential)] struct LastInput { public uint Size, Tick; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LastInput info);
+
+    /// <summary>How long since the last mouse or keyboard input anywhere (only when, never what).</summary>
+    public static double SecondsSinceInput()
+    {
+        var info = new LastInput { Size = 8 };
+        return GetLastInputInfo(ref info) ? unchecked((uint)Environment.TickCount - info.Tick) / 1000.0 : 0;
+    }
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);

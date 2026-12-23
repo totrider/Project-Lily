@@ -1,0 +1,22 @@
+{
+  "_about": "Expeditions (Brain.Expedition.cs): after 'away_seconds' without any mouse or keyboard input (looked at every 'check_seconds', 'cooldown' seconds apart) she walks to the edge of the screen and is gone, leaving a signpost (a click on it calls her back). 'return_seconds' after the user is back she walks in with a sack: one find, plus one for every 'per_item_seconds' the user was away, at most 'max_items'. {place} = one of 'places'.",
+  "check_seconds": 5,
+  "away_seconds": 1200,
+  "cooldown": 7200,
+  "return_seconds": 4,
+  "per_item_seconds": 1800,
+  "max_items": 5,
+  "places": ["the Great Couch Cavern", "the land behind the taskbar", "the Recycle Bin Ruins", "a very big folder", "the dust kingdom under your desk", "the other side of the screen"],
+  "say": {
+    "leave": ["nobody is watching. expedition time.", "you're away, so I'm off to {place}. back soon.", "packing snacks. guard the desktop."],
+    "back": ["I'M BACK. you will not believe where I have been.", "made it home from {place}. barely.", "did you miss me? I went to {place}."],
+    "tale": [
+      "in {place} there was a dragon. a small one. I won.",
+      "I crossed {place} on the back of a very polite beetle.",
+      "the natives of {place} made me their queen. I declined. too much paperwork.",
+      "I fought off eleven magpies in {place}. maybe twelve.",
+      "I got lost in {place} and survived on one crumb for a whole minute."
+    ],
+    "done": ["not bad for one trip. same time next break?", "all true. every word. mostly.", "the haul is real, at least."]
+  }
+}

@@ -23,7 +23,7 @@ public partial class BodyController
     public sealed record WieldPlan(string Weapon, Texture2D Picture, IReadOnlyList<string> Swings, double HoldSeconds,
         Action? Shown = null, Action<int>? Struck = null, Action<bool>? Ended = null, Texture2D? Asleep = null, Action? Woke = null,
         Func<Vector2I>? Toward = null, Action<WeaponWindow.Blade, WeaponWindow.Blade>? Swept = null, Action<WeaponWindow.Shot>? Shot = null,
-        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null, DuelPlan? Duel = null, Func<Rect2>? ShotBounds = null, bool DartFixed = false);
+        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null, DuelPlan? Duel = null, Func<Rect2>? ShotBounds = null, bool DartFixed = false, Func<bool>? ShotBlue = null);
     /// <summary>
     /// A fight instead of the practice swings: for as many attacks (or seconds) as given she chases the place <see cref="WieldPlan.Toward"/> gives,
     /// live (<see cref="Lily.Body.Duel"/>): she runs, lunges, turns round, leaps and cuts, thrusts or spins at it, and aims every one at where it is now.
@@ -580,7 +580,7 @@ public partial class BodyController
         {
             DartsLanded++;
             plan.DartHit?.Invoke(at, dir);
-        }, DartWindow.AmmoOf(plan.Weapon));
+        }, DartWindow.AmmoOf(plan.Weapon), plan.ShotBlue?.Invoke());
     }
 
     Vector2I? _wieldHome;

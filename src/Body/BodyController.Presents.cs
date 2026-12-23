@@ -9,6 +9,9 @@ public partial class BodyController
     /// <summary>The middle of her window (desktop x).</summary>
     public int MiddleX => CentreX;
 
+    /// <summary>How fast she walks (px/s), for what has to race her.</summary>
+    public float WalkPixelsPerSecond => _sprite.SpeedOf("walk_side", WalkSpeed);
+
     /// <summary>
     /// She takes up a box (<see cref="DigPlan.Find"/> = closed), it rattles and opens (<see cref="DigPlan.Opened"/>) and what is in
     /// it (<see cref="DigPlan.Loot"/>) comes out. On the ground, standing idle only; anything that ends a dig ends this too.

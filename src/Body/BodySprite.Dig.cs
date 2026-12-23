@@ -63,6 +63,20 @@ public partial class BodySprite
         return ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
     }
 
+    /// <summary>One pose of an animal about on her screen (critter_&lt;kind&gt;_&lt;pose&gt;_00.png), or null.</summary>
+    public static Texture2D? CritterPicture(string kind, string pose)
+    {
+        var file = $"{SpriteDir}/critter_{kind}_{pose}_00.png";
+        return ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
+    }
+
+    /// <summary>A picture of her expeditions (expedition_&lt;what&gt;_00.png: the sign, the sack), or null.</summary>
+    public static Texture2D? ExpeditionPicture(string what)
+    {
+        var file = $"{SpriteDir}/expedition_{what}_00.png";
+        return ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
+    }
+
     public static Texture2D? FindPicture(string id)
     {
         var file = $"{SpriteDir}/find_{id}_00.png";

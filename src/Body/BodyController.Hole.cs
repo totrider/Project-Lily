@@ -20,6 +20,8 @@ public partial class BodyController
 
     /// <summary>The Brain's go at a wander: true if she set off on a trip (it asks whether she has the gun, and takes it out).</summary>
     public Func<bool>? HoleOnWander { get; set; }
+    /// <summary>How far apart (desktop px) the two holes must be at least.</summary>
+    public float HoleMinGap { get; set; } = 450f;
     /// <summary>Chance per pause on the ground, and the seconds between trips.</summary>
     public double HoleChance { get; set; } = 0.06;
     public double HoleCooldown { get; set; } = 300;
@@ -77,13 +79,20 @@ public partial class BodyController
         var surface = usable.End.Y;
         var options = new List<HoleTrip>();
 
-        HoleTrip Make(bool ledge, WindowId id, Vector2 exit, string where = "", bool? outRight = null)
+        // the first hole is a step or two ahead of her, towards the place (or the other way if that is too near the edge), and the two
+        // must be well apart: no point in a hole right beside the one she comes out of (a window's ledge just above her, say)
+        HoleTrip? Make(bool ledge, WindowId id, Vector2 exit, string where = "", bool? outRight = null)
         {
-            var side = exit.X >= CentreX ? 1 : -1;
-            var wanted = Math.Clamp(CentreX + side * 170, usable.Position.X + half + 30, usable.End.X - half - 30);
-            if (Math.Abs(wanted - CentreX) < 100) { side = -side; wanted = Math.Clamp(CentreX + side * 170, usable.Position.X + half + 30, usable.End.X - half - 30); }
-            return new HoleTrip(ledge, id, new Vector2(wanted, surface), exit, exit.X >= wanted, where, outRight);
+            var toward = exit.X >= CentreX ? 1 : -1;
+            foreach (var side in new[] { toward, -toward })
+            {
+                var wanted = Math.Clamp(CentreX + side * 170, usable.Position.X + half + 30, usable.End.X - half - 30);
+                if (Math.Abs(wanted - CentreX) < 100 || exit.DistanceTo(new Vector2(wanted, surface)) < HoleMinGap) continue;
+                return new HoleTrip(ledge, id, new Vector2(wanted, surface), exit, exit.X >= wanted, where, outRight);
+            }
+            return null;
         }
+        void Offer(HoleTrip? t) { if (t != null) options.Add(t); }
 
         if (want is "" or "monitor")
             foreach (var s in Screens())
@@ -91,7 +100,7 @@ public partial class BodyController
                 if (s.Position.X == usable.Position.X || s.Size.X <= _win.Size.X + 160) continue;
                 var right = s.Position.X > usable.Position.X;
                 var centre = right ? s.Position.X + half + 30 + GD.RandRange(100, 300) : s.End.X - half - 30 - GD.RandRange(100, 300);
-                options.Add(Make(false, WindowId.None, new Vector2(centre, s.End.Y), "monitor"));
+                Offer(Make(false, WindowId.None, new Vector2(centre, s.End.Y), "monitor"));
             }
         if (want is "" or "floor")                                                   // somewhere else along her own floor
         {
@@ -101,8 +110,7 @@ public partial class BodyController
             {
                 var x = GD.RandRange((int)lo, (int)Math.Max(lo, hi));
                 if (Math.Abs(x - CentreX) < 520) continue;
-                options.Add(Make(false, WindowId.None, new Vector2(x, surface), "floor"));
-                break;
+                if (Make(false, WindowId.None, new Vector2(x, surface), "floor") is { } t) { options.Add(t); break; }
             }
         }
         if (want is "" or "wall")                                                    // the side of the screen: out she walks, away from the wall
@@ -111,7 +119,7 @@ public partial class BodyController
             {
                 var x = left ? usable.Position.X + half + 8 : usable.End.X - half - 8;
                 if (Math.Abs(x - CentreX) < 520) continue;
-                options.Add(Make(false, WindowId.None, new Vector2(x, surface), "wall", left));
+                Offer(Make(false, WindowId.None, new Vector2(x, surface), "wall", left));
             }
         }
         if (want is "" or "ledge")
@@ -125,8 +133,7 @@ public partial class BodyController
                     var rise = shoulderY - r.Y;                                    // how far above her shoulder the ledge is
                     var across = Math.Abs(x - CentreX);
                     if (rise > 1.4f * across || -rise > 0.8f * across) continue;    // too steep to aim at from here
-                    options.Add(Make(true, id, new Vector2(x, r.Y), "ledge"));
-                    break;
+                    if (Make(true, id, new Vector2(x, r.Y), "ledge") is { } t) { options.Add(t); break; }
                 }
             }
         return options.Count == 0 ? null : options[GD.RandRange(0, options.Count - 1)];
@@ -146,7 +153,7 @@ public partial class BodyController
             Shown: shown,
             Struck: n => shots = n,
             Toward: () => (Vector2I)Target().Round(),
-            DartTarget: Target, DartRadius: 34f * BodySprite.UiFactor, ShotBounds: ScreensRect, DartFixed: true,
+            ShotBlue: () => shots == 0, DartTarget: Target, DartRadius: 34f * BodySprite.UiFactor, ShotBounds: ScreensRect, DartFixed: true,
             DartHit: (at, _) =>
             {
                 var enter = at.DistanceTo(trip.Entrance + lift) <= at.DistanceTo(trip.Exit + lift);
@@ -161,8 +168,8 @@ public partial class BodyController
 
     void OpenHole(Vector2 foot, bool blue)
     {
-        var w = blue ? _holeB : _holeA;
-        w?.Show(foot, HoleHeight, blue);
+        var w = blue ? _holeB : _holeA;                                    // (blue here: the far one; its colour is orange, the near one blue: primary fire first)
+        w?.Show(foot, HoleHeight, !blue);
     }
 
     void CloseHoles()

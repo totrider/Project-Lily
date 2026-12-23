@@ -1,0 +1,18 @@
+{
+  "_about": "The hoard thief (Brain.Thief.cs): now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) a magpie flies in and makes off with one find, a spare when she has one, else a common or uncommon thing, never a weapon. She gives chase; a click on the bird helps. If it reaches the edge the thing is gone from her collection; caught, it drops it and leaves a 'bonus' find behind. run_speed and chase_speed are times her walking speed. {name} = what it took. Art: critter_magpie_<pose>_00.png (Art/Pipeline/lily_thief.py).",
+  "kind": "magpie",
+  "check_seconds": 60,
+  "chance": 0.03,
+  "cooldown": 2400,
+  "peck_seconds": 2.5,
+  "run_speed": 1.9,
+  "chase_speed": 3,
+  "bonus": "grey_feather",
+  "say": {
+    "spot": ["a magpie. near MY things.", "why is that bird looking at my pouch.", "shoo. SHOO. I see you."],
+    "chase": ["my {name}! it has my {name}!", "THIEF! drop the {name}!", "come back with my {name}!"],
+    "caught": ["got you! mine again. and a feather for my trouble.", "ha! nobody takes my {name}.", "and STAY out. ...ooh, a feather."],
+    "helped": ["you got it! we are a very good team.", "one poke from you and it dropped my {name}. thank you.", "teamwork. it left a feather, too."],
+    "lost": ["it took my {name}... over the edge and away.", "gone. my {name}. I will remember that bird.", "next time, magpie. next time."]
+  }
+}
