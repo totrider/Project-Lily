@@ -34,6 +34,7 @@ def stamp_heart(cv, x0, y0, mat="xmas"):
                 cv.px[y0 + j, x0 + i] = (*rgb(MAT[mat][0 if (i, j) in ((1, 0), (0, 1)) else 1]), 255)
 
 import lily_base2 as lb
+import lily_wear
 import lily_pixels as lp
 import lily_side as ls
 from lily_pixels import MAT, Canvas, ell, grow, line, poly, rgb, shift, stamp
@@ -194,6 +195,9 @@ def draw_body(pouch=False, tail_scale=1.0):
     top, bot = 68, 77
     wrap = (torso | grow(torso)) & (yy >= top) & (yy <= bot)
     tm = Wr["top"]
+    cv_top = cv
+    if not lily_wear.TOP:
+        cv = Canvas()                  # (drawn on a canvas that is thrown away)
     cv.paint(wrap & torso, tm)
     cloth = wrap & torso & ~grow(~(wrap & torso))
     if Wr["stripes"]:
@@ -221,7 +225,8 @@ def draw_body(pouch=False, tail_scale=1.0):
         stamp_heart(cv, int(round(gx)) - 2, 70)
     elif Wr["clasp"]:
         cv.paint(ell(gx - 1.5, 71.0, gx + 1.5, 74.0), Wr["clasp"])
-    strap_col = tone(Wr["straps"], Wr["strap_tone"]) if Wr["straps"] else None
+    cv = cv_top
+    strap_col = tone(Wr["straps"], Wr["strap_tone"]) if Wr["straps"] and lily_wear.TOP else None
     strap_pts = []
     for side in (-1.0, 1.0):                                                                 # halter straps up over the shoulders (drawn after the arm)
         sx = halfwidth(62) - (2.0 if side < 0 else 4.0)
@@ -229,6 +234,10 @@ def draw_body(pouch=False, tail_scale=1.0):
 
     left_is = -1.0 if pouch else 1.0         # lateral sign of HER left side (the pouch version is mirrored afterwards)
     bx = on_front(0.0, 90.5)
+    cv_hips = cv
+    if not lily_wear.BOTTOM:
+        cv = cv.__class__()
+        cv.px[:] = cv_hips.px
     if Wr["loin"] == "panel":
         # --- belt: the front view's V (low at the buckle, rising to the hips), carried round the near hip to the back
         def belt_y(lat):
@@ -298,9 +307,10 @@ def draw_body(pouch=False, tail_scale=1.0):
             cv.paint(poly((kx + 0.2, 85), (kx + 3.2, 85), (kx + 4.2, 93), (kx + 1.6, 92)), mat)
             cv.paint(poly((kx - 2.2, 85), (kx + 0.4, 85), (kx - 0.4, 91), (kx - 2.6, 90)), mat)
 
+    cv = cv_hips
     # --- pouch on the near hip (as the side view shows it), then the near arm in front of it
     qx, qy = px(13.5, 1.0), 86.5
-    if pouch:
+    if pouch and lily_wear.POUCH:
         cv.paint(poly((qx - 3.8, qy - 1), (qx + 3.6, qy - 2), (qx + 4.0, qy + 8), (qx - 3.4, qy + 9)), "leather")
         cv.px[line([(qx - 3.6, qy + 3), (qx + 3.8, qy + 2.5)])] = (*rgb(MAT["leather"][3]), 255)
         cv.paint(ell(qx - 1.4, qy - 1.4, qx + 1.4, qy + 1.4), "gem")

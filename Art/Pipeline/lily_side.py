@@ -16,6 +16,7 @@ from PIL import Image
 
 import lily_base2 as lb
 import lily_pixels as lp
+import lily_wear
 from lily_pixels import MAT, Canvas, ell, grow, line, poly, rect, rgb, shift, stamp
 
 W, H = lb.W, lb.H
@@ -535,6 +536,8 @@ def fix_chest_slope(cv, keep=None):
     neck's front edge to the bust's top-left corner (a quadratic ease: vertical at the neck, leaning into the bust), the skin
     between the contour and the shoulder patch is cream (the chest skin above the bandeau), the contour is the dark red outline,
     and anything to the left of the contour, or left of the bust edge in the first rows of the bust, is deleted."""
+    if not lily_wear.TOP:
+        return          # no bust to meet: the only teal left would be the loincloth, far below
     px = cv.px
     op = px[..., 3] > 0
     cream = np.array(rgb(MAT["cream"][1]))
@@ -780,9 +783,10 @@ def draw_side(walk=None, blink=False, pose=None):
             xs_ = np.nonzero(teal[y])[0]
             if len(xs_) and 0 <= y + oy + BUST_DY < H:
                 span[y + oy + BUST_DY, xs_.min() + ox: xs_.max() + ox + 1] = True
-        cv.paint(bandeau & span, "teal")
+        if lily_wear.TOP:
+            cv.paint(bandeau & span, "teal")
         # back strap panel of the bandeau: a slim teal strip along the back edge of the torso, a few rows shorter than the bust
-        for y in range(b0 + 1, b0 + 10):
+        for y in range(b0 + 1, b0 + 10) if lily_wear.TOP else ():
             xs_t = np.nonzero(torso[y])[0]
             if not len(xs_t):
                 continue
@@ -792,7 +796,7 @@ def draw_side(walk=None, blink=False, pose=None):
                 cv.px[y, x] = (*rgb(MAT["teal"][2] if x == xr - inset else MAT["teal"][1]), 255)
             cv.px[y, xr + 1 - inset] = (*rgb(MAT["teal"][3]), 255)
             strap_rows[y] = (xr - 2, xr + 1 - inset)
-        for y in range(24, 47 + TPL_EXTRA):
+        for y in range(24, 47 + TPL_EXTRA) if lily_wear.TOP else ():
             for x in np.nonzero(teal[y])[0]:
                 if 0 <= y + oy + BUST_DY < H and 0 <= x + ox < W:
                     cv.px[y + oy + BUST_DY, x + ox] = rgba[y, x]
@@ -804,7 +808,7 @@ def draw_side(walk=None, blink=False, pose=None):
     buckle = ell(CX - 9, 86.5, CX - 5, 91.5)
     flap_dx = -3.0 * lag if walk else 0.0                   # the loincloth swings forward and back, lagging the legs
     flap = poly((CX - 9, 90), (CX - 3, 89), (CX - 3 + flap_dx, 110), (CX - 8 + flap_dx, 108))
-    if LOIN:
+    if LOIN and lily_wear.BOTTOM:
         cv.paint(belt, "leather")
         cv.paint(buckle, "mustard")
         cv.paint(flap, "teal")
@@ -817,7 +821,7 @@ def draw_side(walk=None, blink=False, pose=None):
     px_ = CX + 2.0 + (0.8 * math.sin(TAU * walk["f"]) if walk else 0.0)
     py_ = 87.5 + bob + (1.2 * math.cos(2 * TAU * walk["f"] - 1.0) if walk else 0.0)    # the pouch bounces a little behind the hips
     pouch_m = np.zeros((H, W), dtype=bool)
-    if POUCH:
+    if POUCH and lily_wear.POUCH:
         pouch_m = grow(poly((px_ - 4.5, py_ - 1), (px_ + 4.0, py_ - 2), (px_ + 4.5, py_ + 8), (px_ - 4.0, py_ + 9)))
         cv.paint(poly((px_ - 4.5, py_ - 1), (px_ + 4.0, py_ - 2), (px_ + 4.5, py_ + 8), (px_ - 4.0, py_ + 9)), "leather")
         cv.px[line([(px_ - 4.2, py_ + 3), (px_ + 4.2, py_ + 2.5)])] = (*rgb(MAT["leather"][3]), 255)

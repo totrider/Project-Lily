@@ -1,7 +1,7 @@
 """Seasonal outfits for Lily: a review sheet on the static front view.
 In the game's frames: `lily_anim.py <dir> --outfit=<name> --like=<animations.json>` calls activate(name) below, which makes
-every view wear the outfit (front: the pieces of OUTFITS; side: SIDE; turn poses: wear_turn). make_sprites.ps1 does this
-for every outfit and installs the frames that differ from her own into assets/sprites/lily_outfits/<name>/.
+every view wear the outfit (front: the pieces of OUTFITS; side: SIDE; turn poses: wear_turn). The single items the game
+stacks are declared in lily_items.py, built on the same machinery, and drawn by lily_items_build.py.
 Usage: python -I lily_outfits.py <out_dir> --rain        -> rain_sheet.png (variants of the rain cloak, RAIN_VARIANTS)
        python -I lily_outfits.py <out_dir> [name ...]   -> outfits_sheet.png (every outfit enlarged, with a game-size copy)
                                                           and outfit_<name>.png (72x128, one per outfit)
@@ -26,6 +26,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 import lily_base2 as lb
+import lily_wear
 from lily_pixels import MAT, Canvas, ell, grow, line, mirror, poly, rect, rgb
 
 W, H = lb.W, lb.H
@@ -773,7 +774,9 @@ def side_clothes(px, masks, info):
         if l["stripes"]:
             px[belt & ~is_mat(px, l["belt"], (3,)) & ((xx - dx) % 4 < 2)] = col(l["stripes"], 1)
         bk = mustard & grow(masks["buckle"]) & (yy < 96 + dy)
-        if l["buckle"] == "heart" and bk.any():
+        if l["buckle"] == "heart":
+            if not bk.any():                                  # (hidden in this frame)
+                return
             ys, xs = np.nonzero(bk)
             px[bk] = col(l["belt"], 1)
             t = Canvas()
@@ -1056,7 +1059,7 @@ SIDE_SHINS = (108, 119)                 # the rows of the lower legs in profile 
 def wear_side(px, masks, draws):
     """A finished (lit) side-view frame wearing the active outfit. draws = what lily_side drew for it (a crouch is two
     drawings joined at the hips: the upper body of the first, lowered to the second's shoulders)."""
-    S = SIDE.get(ACTIVE["name"], {})
+    S = ACTIVE["side"] or {}
     first, last = draws[0], draws[-1]
     drop = int(round(last["shoulder"][1] - first["shoulder"][1]))
     info = Ctx()
@@ -1263,8 +1266,8 @@ TQ_HEAD = {      # outfit: head: (behind the head, over the head)
 
 def wear_turn(px, head, pouch, masks, axis, degrees):
     import lily_tq as tq
-    o, name = ACTIVE, ACTIVE["name"]
-    S = SIDE.get(name, {})
+    o = ACTIVE
+    S = o["side"] or {}
     px = px.copy()
     facing = degrees < TURN_SPLIT
     info = Ctx()
@@ -1279,7 +1282,7 @@ def wear_turn(px, head, pouch, masks, axis, degrees):
         cv.px[:] = np.roll(side(t), bd, axis=1)
     back, over, hs = None, None, 0
     if head != "FRONT":
-        back, over = TQ_HEAD.get(name, {}).get(head, (None, None))
+        back, over = (o["tq_head"] or {}).get(head, (None, None))
         hs = head_shift(head)
     ctx = Ctx()
     ctx.pouch, ctx.clear, ctx.head = pouch, None, np.roll(px, -hs, axis=1)
@@ -1291,12 +1294,12 @@ def wear_turn(px, head, pouch, masks, axis, degrees):
     m = px[..., 3] > 0
     cv.px[m] = px[m]
     if facing:
-        if name in TURN_NECK:
+        if o["turn_neck"]:
             t = Canvas()
-            TURN_NECK[name](t)
+            o["turn_neck"](t)
             t.px[:] = np.roll(side(t), bd, axis=1)
             cv.blit(t)
-        for fn in TURN_BODY.get(name, []):
+        for fn in o["turn_body"] or []:
             fn(cv, info)
     elif S.get("body"):
         S["body"](cv, info)
@@ -1346,14 +1349,28 @@ _DRAWS = []      # what lily_side drew since the last lighting pass
 
 
 def find(name):
-    return next(o for o in OUTFITS if o["name"] == name)
+    for o in OUTFITS:
+        if o["name"] == name:
+            return o
+    import lily_items
+    return lily_items.ITEMS[name]
+
+
+def spec_of(o):
+    """A whole outfit with what the other views wear filled in from their tables (an item brings its own, see lily_items)."""
+    if "tq_head" in o:
+        return o
+    n = o["name"]
+    return dict(o, side=SIDE.get(n), turn_neck=TURN_NECK.get(n), turn_body=TURN_BODY.get(n), tq_head=TQ_HEAD.get(n),
+                mittens=ARM_MITTENS.get(n), wear=(True, True, True))
 
 
 def activate(outfit):
     global ACTIVE
     deactivate()
-    o = find(outfit) if isinstance(outfit, str) else outfit
+    o = spec_of(find(outfit) if isinstance(outfit, str) else outfit)
     ACTIVE = o
+    lily_wear.TOP, lily_wear.BOTTOM, lily_wear.POUCH = o["wear"]
     _OWN.update(draw_body=lb.draw_body, draw_head=lb.draw_head, paint_chest=lb.paint_chest, paint_loin=lb.paint_loin, draw_arm=lb.draw_arm)
     lb.draw_arm = _draw_arm
     if o["chest"]:
@@ -1408,6 +1425,7 @@ def deactivate():
         ls.LOIN, tq.WEAR = True, dict(tq.OWN_WEAR)
         _OWN_SIDE.clear()
     ACTIVE = None
+    lily_wear.TOP = lily_wear.BOTTOM = lily_wear.POUCH = True
 
 
 def _draw_body(*args, **kw):
@@ -1446,7 +1464,7 @@ ARM_MITTENS = {"frost": "ice"}      # outfits whose mittens also go on the separ
 def _draw_arm(pose, side="L", front=False):
     """An arm drawn as a part of its own (the hanging rig) wears what the outfit puts on her hands."""
     cv = _OWN["draw_arm"](pose, side, front)
-    mat = ARM_MITTENS.get(ACTIVE["name"])
+    mat = ACTIVE["mittens"]
     if mat:
         hand = lb.arm_parts(**pose, deltoid=False)["hand"]
         hand = np.roll(grow(grow(mirror(hand) if side == "R" else hand)), SH, axis=0)

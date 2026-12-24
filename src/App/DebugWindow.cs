@@ -307,6 +307,29 @@ public partial class DebugWindow : Window
             Pick("Her own clothes", Outfits.Own);
             foreach (var o in wardrobe.All) Pick(o.Name, o.Id);
 
+            // piece by piece: every slot, with what can go in it (saved)
+            var pieces = new System.Collections.Generic.List<(string Slot, OptionButton Pick, System.Collections.Generic.List<string> Values)>();
+            box = Group(outfitsBox, "Piece by piece (saved)");
+            var grid = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            box.AddChild(grid);
+            foreach (var slot in Lily.Body.Clothes.Slots)
+            {
+                var id = slot.Id;
+                var values = new System.Collections.Generic.List<string> { Outfits.Auto, Outfits.Nothing };
+                var pick = new OptionButton { FitToLongestItem = false, CustomMinimumSize = new Vector2(200, 0) };
+                pick.AddItem($"{slot.Name}: her choice");
+                pick.AddItem($"{slot.Name}: {(Lily.Body.Clothes.AlwaysFilled(id) ? "her own" : "nothing")}");
+                foreach (var item in Lily.Body.Clothes.Items)
+                    if (System.Linq.Enumerable.Contains(item.Slots, id) && !Lily.Body.Clothes.IsOwn(item.Id) && Lily.Body.Clothes.Installed(item.Id))
+                    {
+                        pick.AddItem($"{slot.Name}: {item.Name}");
+                        values.Add(item.Id);
+                    }
+                pick.ItemSelected += i => Run(() => _brain.SetOutfitSlot(id, values[(int)i]) ? _brain.OutfitSummary() : $"'{values[(int)i]}' does not go there");
+                grid.AddChild(pick);
+                pieces.Add((id, pick, values));
+            }
+
             // opting out: an outfit without its tick is never put on by herself (picked by hand above it still works)
             box = Group(outfitsBox, "She may put it on by herself (untick to opt out; saved)");
             var allow = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -322,6 +345,7 @@ public partial class DebugWindow : Window
             {
                 foreach (var (choice, b) in picks) b.SetPressedNoSignal(choice == _brain.OutfitChoice);
                 foreach (var (id, tick) in ticks) tick.SetPressedNoSignal(_brain.OutfitAllowed(id));
+                foreach (var (slot, pick, values) in pieces) pick.Selected = System.Math.Max(0, values.IndexOf(System.Collections.Generic.CollectionExtensions.GetValueOrDefault(_brain.SlotPicks, slot, Outfits.Auto)));
             }
             _brain.OutfitChoiceChanged += Mark;
             TreeExiting += () => _brain.OutfitChoiceChanged -= Mark;

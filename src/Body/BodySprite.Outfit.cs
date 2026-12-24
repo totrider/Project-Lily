@@ -1,97 +1,176 @@
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
+using System.Linq;
 using Godot;
 
 namespace Lily.Body;
 
-// Outfits. The art pipeline draws every frame of every outfit and installs, per outfit, only the pictures that differ from her own
-// (assets/sprites/lily_outfits/<outfit>/, same file names) plus a faces.json (a hat or a hood hides part of the face, so the face
-// layers are laid out differently). Wearing an outfit = each frame, lid overlay and face strip is taken from the outfit's folder
-// when it is there and from her own set otherwise; then everything that depends on the pictures is measured again.
+// Clothes. Her frames in assets/sprites/lily show her in her own things. For anything else a frame is put together: that frame,
+// turned into the bare drawing source (assets/sprites/lily_base; never shown as it is, top, bottom and pouch are always
+// filled), with each worn item's changes on it (assets/sprites/items/<id>). Each is a sheet of changed rectangles: the pixels
+// painted, and alpha 1 where one is taken away (a horn tip under a hat). Art/Pipeline/lily_items_build.py makes them all.
 public partial class BodySprite
 {
-    public const string OutfitRoot = "res://assets/sprites/lily_outfits";
+    public const string BaseSheet = "res://assets/sprites/lily_base";
 
     readonly Dictionary<string, SortedDictionary<int, (string File, Texture2D Tex)>> _ownFrames = new();
     readonly Dictionary<(string Animation, string State), SortedDictionary<int, (string File, Texture2D Tex)>> _ownEyes = new();
-    HashSet<string> _outfitFiles = new();
+    readonly Dictionary<string, Texture2D> _composed = new();                          // file -> picture, for what is worn now
+    readonly Dictionary<string, (byte[] Pixels, int Width, int Height)> _ownPixels = new();
+    readonly Dictionary<string, Sheet> _sheets = new();                               // path -> a sheet, read once
+    List<string> _worn = Clothes.Dress(Array.Empty<string>());
 
-    /// <summary>What she wears ("" = her own clothes).</summary>
+    /// <summary>One sheet of changes: its pixels, and per frame file where the rectangle is in it and where it goes.</summary>
+    sealed class Sheet
+    {
+        public byte[] Pixels = Array.Empty<byte>();
+        public int Width;
+        public readonly Dictionary<string, int[]> Cells = new();                       // [sheet x, sheet y, w, h, frame x, frame y]
+
+        /// <summary>Puts this frame's change on <paramref name="to"/>: what is taken away (erase), or what is painted.</summary>
+        public void Apply(string file, byte[] to, int width, int height, bool erase)
+        {
+            if (!Cells.TryGetValue(file, out var c)) return;
+            for (var y = 0; y < c[3] && c[5] + y < height; y++)
+                for (var x = 0; x < c[2] && c[4] + x < width; x++)
+                {
+                    var from = ((c[1] + y) * Width + c[0] + x) * 4;
+                    var alpha = Pixels[from + 3];
+                    var at = ((c[5] + y) * width + c[4] + x) * 4;
+                    if (erase) { if (alpha == 1) to[at] = to[at + 1] = to[at + 2] = to[at + 3] = 0; }
+                    else if (alpha > 1) Array.Copy(Pixels, from, to, at, 4);
+                }
+        }
+    }
+
+    Sheet SheetAt(string path)
+    {
+        if (_sheets.TryGetValue(path, out var sheet)) return sheet;
+        _sheets[path] = sheet = new Sheet();
+        if (!FileAccess.FileExists($"{path}.json")) return sheet;
+        var img = Pixels(GD.Load<Texture2D>($"{path}.png"));
+        sheet.Pixels = img.GetData();
+        sheet.Width = img.GetWidth();
+        foreach (var (file, cell) in Json.ParseString(FileAccess.GetFileAsString($"{path}.json")).AsGodotDictionary())
+            sheet.Cells[file.AsString()] = cell.AsGodotArray().Select(v => v.AsInt32()).ToArray();
+        return sheet;
+    }
+
+    Sheet ItemSheet(string item) => SheetAt($"{Clothes.ItemRoot}/{item}");
+
+    /// <summary>What she wears, as <see cref="Clothes.Key"/> writes it ("" = her own clothes).</summary>
     public string Outfit { get; private set; } = "";
+
+    /// <summary>The items on her now, back to front.</summary>
+    public IReadOnlyList<string> Worn => _worn;
 
     /// <summary>How often she has changed clothes (for the self-test).</summary>
     public int OutfitChanges { get; private set; }
 
-    /// <summary>True if the art for this outfit is installed ("" = her own clothes, always).</summary>
-    public static bool HasOutfit(string id) => id == "" || FileAccess.FileExists($"{OutfitRoot}/{id}/faces.json");
+    /// <summary>True if this can be put on: an outfit or a key whose art is installed ("" = her own clothes, always).</summary>
+    public static bool HasOutfit(string id) => Clothes.Parse(id) != null;
 
-    /// <summary>The outfits whose art is installed, by folder name.</summary>
+    /// <summary>The outfits whose art is installed.</summary>
     public static string[] InstalledOutfits()
     {
-        var found = new List<string>();
-        if (DirAccess.DirExistsAbsolute(OutfitRoot))
-            foreach (var dir in DirAccess.GetDirectoriesAt(OutfitRoot)) if (HasOutfit(dir)) found.Add(dir);
-        found.Sort(StringComparer.Ordinal);
-        return found.ToArray();
+        var root = Json.ParseString(FileAccess.GetFileAsString(Clothes.SetsPath)).AsGodotDictionary();
+        return root["outfits"].AsGodotArray().Select(v => v.AsGodotDictionary()["id"].AsString())
+            .Where(HasOutfit).OrderBy(s => s, StringComparer.Ordinal).ToArray();
     }
 
-    /// <summary>Where a frame's picture comes from (for the self-test).</summary>
-    public string FramePath(string animation, int frame) => _frames.GetFrameTexture(animation, frame).ResourcePath;
+    /// <summary>A frame's picture as it is shown now (for the self-test).</summary>
+    public Image FrameImage(string animation, int frame) => Pixels(_frames.GetFrameTexture(animation, frame));
 
-    /// <summary>The picture file to use now: the outfit's own when it has one, hers otherwise.</summary>
-    string Worn(string file) => _outfitFiles.Contains(file) ? $"{OutfitRoot}/{Outfit}/{file}" : $"{SpriteDir}/{file}";
+    static Image Pixels(Texture2D texture)
+    {
+        var img = texture.GetImage();
+        if (img.IsCompressed()) img.Decompress();
+        if (img.GetFormat() != Image.Format.Rgba8) img.Convert(Image.Format.Rgba8);
+        return img;
+    }
+
+    /// <summary>The picture of a file for what is worn; <paramref name="own"/> is the one with her own clothes on.</summary>
+    Texture2D Dressed(string file, Texture2D own)
+    {
+        if (Outfit == "") return own;
+        if (_composed.TryGetValue(file, out var done)) return done;
+        var sheets = new List<Sheet>();
+        var changed = false;
+        foreach (var item in _worn)
+        {
+            var sheet = ItemSheet(item);
+            if (!sheet.Cells.ContainsKey(file)) continue;
+            changed |= !Clothes.IsOwn(item);
+            sheets.Add(sheet);
+        }
+        // nothing but her own things touch this picture, and all of them that do are on: it is her own frame
+        changed |= Clothes.Dress(Array.Empty<string>()).Any(mine => !_worn.Contains(mine) && ItemSheet(mine).Cells.ContainsKey(file));
+        if (!changed) return _composed[file] = own;
+
+        if (!_ownPixels.TryGetValue(file, out var was))
+        {
+            var img = Pixels(own);
+            _ownPixels[file] = was = (img.GetData(), img.GetWidth(), img.GetHeight());
+        }
+        var (_, width, height) = was;
+        var px = (byte[])was.Pixels.Clone();
+        var bare = SheetAt(BaseSheet);
+        bare.Apply(file, px, width, height, erase: true);
+        bare.Apply(file, px, width, height, erase: false);
+        foreach (var sheet in sheets) sheet.Apply(file, px, width, height, erase: true);       // first all that is taken away
+        foreach (var sheet in sheets) sheet.Apply(file, px, width, height, erase: false);      // then what is painted, back to front
+        return _composed[file] = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rgba8, px));
+    }
 
     /// <summary>
-    /// Changes what she wears (an outfit's folder name; null, "" or "own" = her own clothes). The animation playing carries on in
-    /// the new clothes; a face that is set stays. The window's region follows after the usual wait for the picture. False when there
-    /// is no such outfit.
+    /// The things worn about the head that lie over a frame, so a face or a mark beside the head does not show through a hat
+    /// or a hood. Null: nothing there.
+    /// </summary>
+    List<Sheet>? CoverOf(string file)
+    {
+        List<Sheet>? covers = null;
+        foreach (var id in _worn)
+        {
+            if (!Clothes.Find(id)!.Slots.Any(s => s is "head" or "face" or "neck" or "back")) continue;
+            var sheet = ItemSheet(id);
+            if (sheet.Cells.ContainsKey(file)) (covers ??= new()).Add(sheet);
+        }
+        return covers;
+    }
+
+    /// <summary>
+    /// Changes what she wears (an outfit's id or a key, see <see cref="Clothes.Key"/>; null, "" or "own" = her own clothes). The
+    /// animation playing carries on in the new clothes; a face that is set stays. The window's region follows after the usual wait
+    /// for the picture. False when there is no such thing to wear.
     /// </summary>
     public bool SetOutfit(string? id)
     {
-        id = string.IsNullOrEmpty(id) || id == "own" ? "" : id;
-        if (id == Outfit) return true;
-        if (!HasOutfit(id)) return false;
-        Outfit = id;
+        if (Clothes.Parse(id) is not { } worn) return false;
+        var key = Clothes.Key(worn);
+        if (key == Outfit) return true;
+        Outfit = key;
+        _worn = worn;
         OutfitChanges++;
-        _outfitFiles = new HashSet<string>();
-        if (id != "")
-            foreach (var file in DirAccess.GetFilesAt($"{OutfitRoot}/{id}"))
-                if (file.EndsWith(".png")) _outfitFiles.Add(file);
+        _composed.Clear();
 
         foreach (var (anim, list) in _ownFrames)
         {
             var i = 0;
             foreach (var (file, tex) in list.Values)
             {
-                _frames.SetFrame(anim, i, _outfitFiles.Contains(file) ? GD.Load<Texture2D>(Worn(file)) : tex, _frames.GetFrameDuration(anim, i));
+                _frames.SetFrame(anim, i, Dressed(file, tex), _frames.GetFrameDuration(anim, i));
                 i++;
             }
         }
-
         _eyeFrames.Clear();
-        foreach (var (key, list) in _ownEyes)
+        foreach (var (k, list) in _ownEyes)
         {
-            var lids = _eyeFrames[key] = new SortedDictionary<int, Texture2D>();
-            foreach (var (n, (file, tex)) in list) lids[n] = _outfitFiles.Contains(file) ? GD.Load<Texture2D>(Worn(file)) : tex;
-        }
-        var eyePattern = new Regex(@"^eye-(?<anim>[A-Za-z0-9_]+)-(?<state>[a-z]+)_(?<n>\d+)\.png$");
-        foreach (var file in _outfitFiles)                       // lids only this outfit has
-        {
-            var e = eyePattern.Match(file);
-            if (!e.Success) continue;
-            var key = (e.Groups["anim"].Value, e.Groups["state"].Value);
-            var n = int.Parse(e.Groups["n"].Value);
-            if (!_eyeFrames.TryGetValue(key, out var lids)) _eyeFrames[key] = lids = new SortedDictionary<int, Texture2D>();
-            if (!lids.ContainsKey(n)) lids[n] = GD.Load<Texture2D>(Worn(file));
+            var lids = _eyeFrames[k] = new SortedDictionary<int, Texture2D>();
+            foreach (var (n, (file, tex)) in list) lids[n] = Dressed(file, tex);
         }
         _eyeCentres = null;
         DressHang();
-
-        Godot.Collections.Dictionary? faces = null;
-        if (id != "") faces = Json.ParseString(FileAccess.GetFileAsString($"{OutfitRoot}/{id}/faces.json")).AsGodotDictionary();
-        else if (_config.ContainsKey("faces")) faces = _config["faces"].AsGodotDictionary();
-        if (faces != null) ReadFaces(faces);
+        _faceCache.Clear();
 
         Measure();
         if (IsInsideTree())

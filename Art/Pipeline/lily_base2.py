@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 
+import lily_wear
 import lily_pixels as lp
 from lily_pixels import MAT, Canvas, ell, grow, line, mirror, poly, rect, rgb, shift, stamp
 
@@ -385,9 +386,11 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
     body_px = cv.px.copy()          # the body with arms and hands as drawn, kept so the arm can be put back in front of the pouch
     # outfit: leather wrap top with halter straps and gem clasp, belt, teal loincloth panel
     brown = (*rgb(MAT["leather"][3]), 255)
-    paint_chest(cv, chest)
-    paint_loin(cv, loin, torso)
-    pouch_m = paint_pouch(cv, pouch)   # hangs off her right hip (viewer's left), in front of the belt it is tied to
+    if lily_wear.TOP:
+        paint_chest(cv, chest)
+    if lily_wear.BOTTOM:
+        paint_loin(cv, loin, torso)
+    pouch_m = paint_pouch(cv, pouch) if lily_wear.POUCH else np.zeros((H, W), dtype=bool)   # hangs off her right hip (viewer's left), in front of the belt it is tied to
     # ...but her arm and hand are in front of the pouch: put the arm (and its outline) back where the pouch painted over it
     back = grow(arm_l["mask"]) & pouch_m & (body_px[..., 3] > 0)
     cv.px[back] = body_px[back]

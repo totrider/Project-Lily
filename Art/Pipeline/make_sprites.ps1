@@ -26,37 +26,10 @@ Get-ChildItem "$out\*.png" | Where-Object { $names -notcontains $_.Name } | ForE
 }
 $frames | Copy-Item -Destination $out -Force
 
-# 2b. Seasonal outfits (lily_outfits.py): the same frames drawn wearing each outfit, cut to her own frame box. Only the
-#     frames that differ from her own are installed (assets/sprites/lily_outfits/<name>/, plus faces.json: an outfit's face
-#     strips have their own layout); the game takes everything else from her own set.
-$outfitRoot = "$root\assets\sprites\lily_outfits"
-$outfitNames = @((python -I "$root\Art\Pipeline\lily_outfits.py" --names) -split "\s+" | Where-Object { $_ })
-$outfitNew = @()
-foreach ($o in $outfitNames) {
-    $otmp = "$root\Art\Work\drawn_outfits\$o"
-    $odst = "$outfitRoot\$o"
-    New-Item -ItemType Directory -Force $otmp, $odst | Out-Null
-    Get-ChildItem $otmp -File | Remove-Item -Force
-    python -I "$root\Art\Pipeline\lily_anim.py" $otmp "--outfit=$o" "--like=$out\animations.json" | Out-Null
-    if ($LASTEXITCODE -ne 0) { Write-Error "The sprite generator failed for the outfit '$o'."; exit 1 }
-    Copy-Item "$otmp\faces.json" $odst -Force
-    $keep = @("faces.json")
-    foreach ($f in Get-ChildItem "$otmp\*_[0-9][0-9].png") {
-        $own = "$tmp\$($f.Name)"
-        $hash = (Get-FileHash $f.FullName).Hash
-        if ((Test-Path $own) -and ((Get-FileHash $own).Hash -eq $hash)) { continue }      # the same as her own frame
-        $keep += $f.Name
-        $dst = "$odst\$($f.Name)"
-        if (-not (Test-Path $dst) -or ((Get-FileHash $dst).Hash -ne $hash)) {
-            Copy-Item $f.FullName $dst -Force
-            Remove-Item "$dst.import" -Force -ErrorAction SilentlyContinue                # makes Godot import it again
-            $outfitNew += $dst
-        }
-    }
-    Get-ChildItem $odst -File | Where-Object { $_.Extension -ne ".import" -and $keep -notcontains $_.Name } | ForEach-Object {
-        Remove-Item $_.FullName, "$($_.FullName).import" -Force -ErrorAction SilentlyContinue
-    }
-}
+# 2b. Her clothes as layers (lily_items_build.py): the bare frames she is put together on (assets/sprites/lily_base) and what
+#     each item changes (assets/sprites/items/<id>), one sheet each. Run it after her own frames are installed: it measures against them.
+python "$root\Art\Pipeline\lily_items_build.py"
+if ($LASTEXITCODE -ne 0) { Write-Error "Building the clothes layers failed."; exit 1 }
 
 # 3. Import. Godot's cached textures for these frames are deleted first, so every frame is converted again, and the import
 #    runs headless with the call operator (Start-Process split the project path at its space, so Godot exited at once).
@@ -70,8 +43,8 @@ foreach ($pass in 1, 2, 3) {
         $png = Get-Item "$out\$_"
         -not (Get-ChildItem $imported -Filter "$_-*.ctex" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $png.LastWriteTime })
     })
-    $outfitStale = @($outfitNew | Where-Object { -not (Test-Path "$_.import") })
-    if ($stale.Count -eq 0 -and $outfitStale.Count -eq 0) { break }
+    $layerStale = @(Get-ChildItem "$root\assets\sprites\items\*.png", "$root\assets\sprites\lily_base.png" | Where-Object { -not (Test-Path "$($_.FullName).import") })
+    if ($stale.Count -eq 0 -and $layerStale.Count -eq 0) { break }
 }
 
 # 4. Report honestly.
@@ -79,8 +52,8 @@ if ($stale.Count -gt 0) {
     Write-Error "$($stale.Count) of $($names.Count) frames were NOT imported (first: $($stale[0])). The game would show old art."
     exit 1
 }
-if ($outfitStale.Count -gt 0) {
-    Write-Error "$($outfitStale.Count) outfit frames were NOT imported (first: $($outfitStale[0]))."
+if ($layerStale.Count -gt 0) {
+    Write-Error "$($layerStale.Count) clothes layers were NOT imported (first: $($layerStale[0].FullName))."
     exit 1
 }
-"sprites updated in $out ($($names.Count) frames, all imported, $pass import pass(es)); $($outfitNames.Count) outfits in $outfitRoot ($($outfitNew.Count) frames new or changed)"
+"sprites updated in $out ($($names.Count) frames, all imported, $pass import pass(es))"

@@ -1,4 +1,4 @@
-"""Dumpster diving: Lily seen from behind (plain, no outfit pieces yet) and the frames of the dive. The bin is part of the
+"""Dumpster diving: Lily seen from behind (dressed by lily_dive_wear.py) and the frames of the dive. The bin is part of the
 frames, as the blanket is of the nap, so it needs no window of its own.
 Usage: python -I lily_dive.py <out_dir>   -> dive_sheet.png (the back view and every frame, enlarged)
 
@@ -18,6 +18,8 @@ import numpy as np
 from PIL import Image
 
 import lily_base2 as lb
+import lily_wear
+import lily_dive_wear as dw
 from lily_pixels import MAT, Canvas, ell, grow, line, mirror, poly, rect, rgb
 
 W, H, CX, SH = lb.W, lb.H, lb.CX, lb.BODY_SHIFT
@@ -71,6 +73,7 @@ def tail_back(pts, cv):
     cv.paint(lb.tube(path, 4.8, 0.8), "red")
     for x, y in path[3:-6:4]:
         cv.dots([(int(x), int(y)), (int(x) + 1, int(y))], "patch", 1)
+    dw.tail(cv, path)
 
 
 def head_back(dy=0):
@@ -100,6 +103,7 @@ def head_back(dy=0):
         cv.paint(m, "horn", outline=False, shade=False)
     cv.paint(P((27, 24), (30, 22.5), (31, 26), (28, 27)), "patch", outline=False, shade=False)
     cv.px[:] = np.roll(cv.px, 16 + 39 - 70 + dy, axis=0)
+    dw.head(cv, dy)
     return cv
 
 
@@ -138,17 +142,26 @@ def body_back(reach=0.0, head_dy=0, tail_sway=0.0, lift=0):
     for x in (25, 28, 31):                           # the tips of her claws show past her heels
         cv.dots([(x, 109 - lift), (71 - x, 109 - lift)], "claw", 1)
     # clothes: the bandeau's back with the harness straps, the belt and the back cloth
-    cv.paint(rect(24, 53, 47, 57) & torso, "teal", outline=False)
-    for a, b in (((27, 45), (44, 58)), ((44, 45), (27, 58))):
-        cv.px[line([a, b])] = col("leather", 3)
-    cv.paint(ell(34, 50, 37, 53), "mustard", shade=False)
-    cv.paint(line([(20, 68), (28, 73), (35.5, 74), (43, 73), (51, 68)], 4), "leather", clip=torso)
-    cv.paint(poly((29, 75), (42, 75), (44, 88), (35.5, 92), (27, 88)), "teal")
-    cv.px[line([(27, 88), (35, 92), (44, 88)])] = col("mustard", 1)
-    P = Canvas()
-    lb.paint_pouch(P, "P1")
-    cv.blit(P, mirrored=True)
+    if not dw.top(cv, torso) and lily_wear.TOP:
+        cv.paint(rect(24, 53, 47, 57) & torso, "teal", outline=False)
+        for a, b in (((27, 45), (44, 58)), ((44, 45), (27, 58))):
+            cv.px[line([a, b])] = col("leather", 3)
+        cv.paint(ell(34, 50, 37, 53), "mustard", shade=False)
+    if not dw.hips(cv, torso) and lily_wear.BOTTOM:
+        cv.paint(line([(20, 68), (28, 73), (35.5, 74), (43, 73), (51, 68)], 4), "leather", clip=torso)
+        cv.paint(poly((29, 75), (42, 75), (44, 88), (35.5, 92), (27, 88)), "teal")
+        cv.px[line([(27, 88), (35, 92), (44, 88)])] = col("mustard", 1)
+    if lily_wear.POUCH:
+        P = Canvas()
+        lb.paint_pouch(P, "P1")
+        cv.blit(P, mirrored=True)
     cv.paint(rect(32, 38, 39, 45), "red", outline=False)
+    hands = np.zeros((H, W), dtype=bool)
+    for side, m in (("L", arm_l["mask"]), ("R", arm_r["mask"])):
+        wx, wy = poses[side]["wrist"]
+        near = m & ell(wx - 5, wy - 4, wx + 5, wy + 7)
+        hands |= near if side == "L" else mirror(near)
+    dw.body(cv, {"hands": hands, "shins": (u | mirror(u)) & (np.mgrid[0:H, 0:W][0] >= 90 - lift)})
     tail_back(((35.5, 75), (30, 90), (16 + tail_sway, 100), (10 + tail_sway * 1.5, 88 - abs(tail_sway))), cv)
     cv.px[:] = np.roll(cv.px, SH, axis=0)
     cv.blit(head_back(head_dy))
@@ -178,9 +191,11 @@ def legs_over(t):
             cv.dots([(int(fx + dx), int(fy + 5))], "claw", 1)
     cv.px[RIM + 1:RIM + 11, int(CX)] = col("red", 2)                        # the crease between her thighs
     cv.px[RIM + 1:RIM + 11, int(CX) + 1] = col("red", 3)
-    cv.paint(line([(CX - 16, RIM - 5), (CX, RIM - 2), (CX + 16, RIM - 5)], 4), "leather", clip=hips)
-    cv.paint(poly((CX - 7, RIM - 1), (CX + 7, RIM - 1), (CX + 9, RIM + 10), (CX, RIM + 14), (CX - 9, RIM + 10)), "teal")
-    cv.px[line([(CX - 9, RIM + 10), (CX, RIM + 14), (CX + 9, RIM + 10)])] = col("mustard", 1)
+    if not dw.hips_bent(cv, hips, RIM) and lily_wear.BOTTOM:
+        cv.paint(line([(CX - 16, RIM - 5), (CX, RIM - 2), (CX + 16, RIM - 5)], 4), "leather", clip=hips)
+        cv.paint(poly((CX - 7, RIM - 1), (CX + 7, RIM - 1), (CX + 9, RIM + 10), (CX, RIM + 14), (CX - 9, RIM + 10)), "teal")
+        cv.px[line([(CX - 9, RIM + 10), (CX, RIM + 14), (CX + 9, RIM + 10)])] = col("mustard", 1)
+    dw.bent(cv, {"rim": RIM, "shins": (legs[0][0] | legs[1][0]) & (np.mgrid[0:H, 0:W][0] >= RIM + 13)})
     s = math.sin(a)
     tail_back(((CX, RIM - 3), (CX - 4, RIM - 26), (CX - 20 + 5 * s, RIM - 30), (CX - 24 + 9 * s, RIM - 18 - 3 * abs(s))), cv)
     return cv
@@ -271,7 +286,7 @@ def bin_frames():
 
 
 def climb_frames():
-    steps = ((0.0, 0, 0), (0.6, 0, 0), (1.0, 1, 0), (1.0, 2, 0), (1.0, -1, 12), (1.0, 1, 20))     # reach, head, height
+    steps = ((0.0, 0, 0), (0.6, 0, 0), (1.0, 1, 0), (1.0, 2, 0), (1.0, -1, 6), (1.0, 1, 10))    # (a low hop: the tallest hat must stay in the frame)     # reach, head, height
     return [stack(bin_back(), bin_front(), moved(body_back(r, hd, lift=4 if up else 0), dy=-up)) for r, hd, up in steps]
 
 

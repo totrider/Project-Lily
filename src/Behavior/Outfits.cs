@@ -25,6 +25,7 @@ public sealed class Outfits
         public string[] Sky = Array.Empty<string>();
         public bool Birthday, Manual;
         public string[] Say = Array.Empty<string>();                          // what she says when she has put it on
+        public string[] Items = Array.Empty<string>();                        // what it is made of (items.json)
         public double? TempBelow, TempAbove, TempOff;                         // on at this cold or colder / this warm or warmer; then on until 'off'
         public double? SeaAbove, SeaOff;                                      // with 'temp_above': the sea must be this warm; then on until 'off'
         public string[] NotSky = Array.Empty<string>();                       // never under these skies
@@ -86,6 +87,7 @@ public sealed class Outfits
             if (d.ContainsKey("sea_above")) o.SeaAbove = d["sea_above"].AsDouble();
             if (d.ContainsKey("sea_off")) o.SeaOff = d["sea_off"].AsDouble();
             if (d.ContainsKey("not_sky")) o.NotSky = d["not_sky"].AsGodotArray().Select(v => v.AsString()).ToArray();
+            if (d.ContainsKey("items")) o.Items = d["items"].AsGodotArray().Select(v => v.AsString()).ToArray();
             if (d.ContainsKey("say")) o.Say = d["say"].AsGodotArray().Select(v => v.AsString()).ToArray();
             if (d.ContainsKey("sky")) o.Sky = d["sky"].AsGodotArray().Select(v => v.AsString()).ToArray();
             if (d.ContainsKey("easter"))
@@ -195,26 +197,57 @@ public sealed class Outfits
         return id;
     }
 
+    /// <summary>A slot the user keeps empty (or, where one must be filled, in her own).</summary>
+    public const string Nothing = "none";
+
+    /// <summary>The outfit of highest priority in the last <see cref="Pick"/> that got to put something on ("" = none).</summary>
+    public string LastLead { get; private set; } = "";
+
     /// <summary>
-    /// What she would put on by herself ("" = her own clothes) and why. <paramref name="off"/> = outfits the user opted out of;
-    /// <paramref name="installed"/> = is the art there; <paramref name="run"/> is updated (see <see cref="WeatherPick"/>).
+    /// What she would have on, as <see cref="Body.Clothes.Key"/> writes it ("" = her own clothes), and why. Each slot goes to the
+    /// user's pick (<paramref name="picks"/>: slot to an item or <see cref="Nothing"/>), else to the outfit of highest priority
+    /// that is due and has something for it, else it stays her own. An item of several slots is worn only when it can have them
+    /// all. <paramref name="off"/> = outfits the user opted out of; <paramref name="installed"/> = is the art there;
+    /// <paramref name="run"/> is updated (see <see cref="WeatherPick"/>).
     /// </summary>
-    public string Pick(DateTime now, string sky, double? temp, double? sea, DateTime? signedOn, ICollection<string> off, Func<string, bool> installed, WeatherRun run, out string why)
+    public string Pick(DateTime now, string sky, double? temp, double? sea, DateTime? signedOn, ICollection<string> off, Func<string, bool> installed, WeatherRun run, out string why,
+        IReadOnlyDictionary<string, string>? picks = null)
     {
         bool Usable(Outfit o) => !o.Manual && !off.Contains(o.Id) && installed(o.Id);
         var weather = WeatherPick(now, sky, temp, sea, Usable, run);
-        Outfit? best = null;
-        var bestWhy = "";
+        var due = new List<(Outfit Outfit, string Reason)>();
         foreach (var o in _all)
         {
             if (!Usable(o)) continue;
-            string reason;
-            if (DateCalls(o, now, signedOn)) reason = "the calendar";
-            else if (o.Id == weather) reason = $"the weather ({sky}{(temp is { } t ? $", {t:0} degrees" : "")}{(sea is { } w ? $", sea {w:0}" : "")})";
-            else continue;
-            if (best == null || o.Priority > best.Priority) { best = o; bestWhy = reason; }
+            if (DateCalls(o, now, signedOn)) due.Add((o, "the calendar"));
+            else if (o.Id == weather) due.Add((o, $"the weather ({sky}{(temp is { } t ? $", {t:0} degrees" : "")}{(sea is { } w ? $", sea {w:0}" : "")})"));
         }
-        why = best == null ? "nothing calls for an outfit" : $"{best.Name}: {bestWhy}";
-        return best?.Id ?? "";
+
+        var worn = new List<string>();
+        var taken = new HashSet<string>();
+        if (picks != null)
+            foreach (var (slot, id) in picks)
+            {
+                taken.Add(slot);
+                if (id != Nothing && Body.Clothes.Installed(id) && !worn.Contains(id)) worn.Add(id);
+            }
+        var reasons = new List<string>();
+        LastLead = "";
+        foreach (var (o, reason) in due.OrderByDescending(d => d.Outfit.Priority))     // (a stable sort: ties keep the list's order)
+        {
+            var got = false;
+            foreach (var id in o.Items)
+            {
+                if (Body.Clothes.Find(id) is not { } item || item.Slots.Any(taken.Contains)) continue;
+                taken.UnionWith(item.Slots);
+                worn.Add(id);
+                got = true;
+            }
+            if (!got) continue;
+            if (LastLead == "") LastLead = o.Id;
+            reasons.Add($"{o.Name}: {reason}");
+        }
+        why = reasons.Count == 0 ? "nothing calls for an outfit" : string.Join("; ", reasons);
+        return Body.Clothes.Key(worn);
     }
 }

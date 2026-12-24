@@ -39,6 +39,8 @@ public partial class SettingsWindow : Window
     public Dictionary<string, TickBox> Wears { get; } = new();
     /// <summary>Per outfit: the tick that lets her put it on by herself.</summary>
     public Dictionary<string, TickBox> Mays { get; } = new();
+    /// <summary>The choice per slot, with what each line of it stands for.</summary>
+    public Dictionary<string, (OptionButton Pick, List<string> Values)> SlotPicks { get; } = new();
 
     /// <summary>Talking with her: whether she may look things up, and the switch for it (set by the app; null = the group is left out).</summary>
     public Func<bool>? LookupOn { get; set; }
@@ -392,9 +394,38 @@ public partial class SettingsWindow : Window
             Mays[id] = may;
             row.AddChild(Cell(may));
         }
+        BuildSlots(list, words);
         var note = Word(words, "weather_note", "");
         if (note.Length > 0) list.AddChild(Text(note, 13, false, true, HorizontalAlignment.Left, true, 0.65f));
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
+    }
+
+    /// <summary>One choice per slot (the slots that have something to choose): hers to dress, her own or nothing, or an item.</summary>
+    void BuildSlots(Container list, Godot.Collections.Dictionary words)
+    {
+        list.AddChild(Text(Word(words, "slots", "Piece by piece"), 19, true, false, HorizontalAlignment.Left, false));
+        foreach (var slot in Lily.Body.Clothes.Slots)
+        {
+            var items = Lily.Body.Clothes.Items.Where(i => i.Slots.Contains(slot.Id) && !Lily.Body.Clothes.IsOwn(i.Id) && Lily.Body.Clothes.Installed(i.Id)).ToList();
+            if (items.Count == 0) continue;
+            var id = slot.Id;
+            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+            row.AddThemeConstantOverride("separation", F(10));
+            list.AddChild(row);
+            var name = Text(slot.Name, 17, false, false, HorizontalAlignment.Left, false);
+            name.CustomMinimumSize = new Vector2(F(90), 0);
+            name.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+            row.AddChild(name);
+            var values = new List<string> { Outfits.Auto, Outfits.Nothing };
+            var pick = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FocusMode = Control.FocusModeEnum.None, FitToLongestItem = false };
+            pick.AddThemeFontSizeOverride("font_size", F(16));
+            pick.AddItem(Word(words, "slot_auto", "Her choice"));
+            pick.AddItem(Lily.Body.Clothes.AlwaysFilled(id) ? Word(words, "slot_own", "Her own") : Word(words, "slot_none", "Nothing"));
+            foreach (var item in items) { pick.AddItem(item.Name); values.Add(item.Id); }
+            pick.ItemSelected += i => { if (!_brain.SetOutfitSlot(id, values[(int)i])) Mark(); };
+            row.AddChild(pick);
+            SlotPicks[id] = (pick, values);
+        }
     }
 
     /// <summary>The marks follow her wardrobe (also when something else changed it, such as the debug window).</summary>
@@ -402,6 +433,7 @@ public partial class SettingsWindow : Window
     {
         foreach (var (choice, radio) in Wears) radio.Set(choice == _brain.OutfitChoice);
         foreach (var (id, tick) in Mays) tick.Set(_brain.OutfitAllowed(id));
+        foreach (var (slot, (pick, values)) in SlotPicks) pick.Selected = Math.Max(0, values.IndexOf(_brain.SlotPicks.GetValueOrDefault(slot, Outfits.Auto)));
         if (LookupOn != null) LookupTick?.Set(LookupOn());
         if (GameLookupOn != null) GameLookupTick?.Set(GameLookupOn());
     }

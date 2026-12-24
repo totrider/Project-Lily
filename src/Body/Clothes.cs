@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Lily.Body;
+
+/// <summary>
+/// The single things she can wear (assets/data/items.json) and the outfits as sets of them (assets/data/outfits.json "items").
+/// What she has on is written as one short text, the loadout's key: "" for her own clothes, an outfit's id when it is exactly
+/// that set, else "slot=item,slot=item" for what differs from her own.
+/// </summary>
+public static class Clothes
+{
+    public const string ItemsPath = "res://assets/data/items.json";
+    public const string SetsPath = "res://assets/data/outfits.json";
+    public const string ItemRoot = "res://assets/sprites/items";
+
+    public sealed record Item(string Id, string Name, string[] Slots);
+    public sealed record Slot(string Id, string Name);
+
+    public static IReadOnlyList<Slot> Slots { get { Load(); return _slots; } }
+    public static IReadOnlyList<Item> Items { get { Load(); return _items; } }
+
+    static readonly List<Slot> _slots = new();
+    static readonly List<Item> _items = new();
+    static readonly Dictionary<string, Item> _byId = new();
+    static readonly List<string> _order = new();
+    static readonly Dictionary<string, string> _always = new();              // slot -> the item that fills it when nothing else does
+    static readonly Dictionary<string, string[]> _sets = new();
+    static bool _loaded;
+
+    static void Load()
+    {
+        if (_loaded) return;
+        _loaded = true;
+        if (!FileAccess.FileExists(ItemsPath)) return;
+        var root = Json.ParseString(FileAccess.GetFileAsString(ItemsPath)).AsGodotDictionary();
+        foreach (var v in root["slots"].AsGodotArray()) { var d = v.AsGodotDictionary(); _slots.Add(new Slot(d["id"].AsString(), d["name"].AsString())); }
+        _order.AddRange(root["order"].AsGodotArray().Select(v => v.AsString()));
+        foreach (var (slot, id) in root["always"].AsGodotDictionary()) _always[slot.AsString()] = id.AsString();
+        foreach (var v in root["items"].AsGodotArray())
+        {
+            var d = v.AsGodotDictionary();
+            var item = new Item(d["id"].AsString(), d["name"].AsString(), d["slots"].AsGodotArray().Select(s => s.AsString()).ToArray());
+            _items.Add(item);
+            _byId[item.Id] = item;
+        }
+        if (!FileAccess.FileExists(SetsPath)) return;
+        var sets = Json.ParseString(FileAccess.GetFileAsString(SetsPath)).AsGodotDictionary();
+        if (!sets.ContainsKey("outfits")) return;
+        foreach (var v in sets["outfits"].AsGodotArray())
+        {
+            var d = v.AsGodotDictionary();
+            if (d.ContainsKey("items")) _sets[d["id"].AsString()] = d["items"].AsGodotArray().Select(s => s.AsString()).ToArray();
+        }
+    }
+
+    public static Item? Find(string id) { Load(); return _byId.GetValueOrDefault(id); }
+
+    /// <summary>True for a slot that is never empty (top, bottom, pouch: her own when nothing else is there).</summary>
+    public static bool AlwaysFilled(string slot) { Load(); return _always.ContainsKey(slot); }
+
+    public static bool IsOwn(string id) { Load(); return _always.ContainsValue(id); }
+
+    /// <summary>True if the item is known and its pictures are installed.</summary>
+    public static bool Installed(string id) => Find(id) != null && FileAccess.FileExists($"{ItemRoot}/{id}.json");
+
+    /// <summary>The items of an outfit (null: no such outfit).</summary>
+    public static string[]? Set(string id) { Load(); return _sets.GetValueOrDefault(id); }
+
+    /// <summary>
+    /// The whole of what is on, back to front: these items (where two want a slot, the first keeps it) with her own in every
+    /// slot that must not be empty.
+    /// </summary>
+    public static List<string> Dress(IEnumerable<string> ids)
+    {
+        Load();
+        var taken = new HashSet<string>();
+        var worn = new List<string>();
+        foreach (var id in ids)
+        {
+            if (!_byId.TryGetValue(id, out var item) || item.Slots.Any(taken.Contains)) continue;
+            taken.UnionWith(item.Slots);
+            worn.Add(id);
+        }
+        foreach (var (slot, id) in _always) if (!taken.Contains(slot)) worn.Add(id);
+        return worn.OrderBy(id => _byId[id].Slots.Min(s => _order.IndexOf(s))).ThenBy(id => id, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>The loadout's key (see above).</summary>
+    public static string Key(IEnumerable<string> ids)
+    {
+        var worn = Dress(ids);
+        if (worn.All(IsOwn)) return "";
+        foreach (var (set, items) in _sets) if (Dress(items).SequenceEqual(worn)) return set;
+        return string.Join(",", worn.Where(id => !IsOwn(id)).Select(id => $"{_byId[id].Slots[0]}={id}"));
+    }
+
+    /// <summary>What a key (or an outfit's id; null, "" or "own": her own) puts on; null if it names something unknown.</summary>
+    public static List<string>? Parse(string? key)
+    {
+        Load();
+        if (string.IsNullOrEmpty(key) || key == "own") return Dress(Array.Empty<string>());
+        if (_sets.TryGetValue(key, out var set)) return set.All(Installed) ? Dress(set) : null;
+        var ids = new List<string>();
+        foreach (var part in key.Split(','))
+        {
+            var pair = part.Split('=');
+            if (pair.Length != 2 || !Installed(pair[1])) return null;
+            ids.Add(pair[1]);
+        }
+        return Dress(ids);
+    }
+}

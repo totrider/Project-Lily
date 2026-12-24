@@ -1,6 +1,7 @@
 # Wardrobe slots: plan
 
-Status: planned, not started (written 2026-12-24).
+Status: built (2026-12-24) on branch `wardrobe-slots`. See "How it came out" at the end; where it differs from the plan
+below, that section is right.
 
 ## Goal
 
@@ -88,3 +89,19 @@ Each step ends with something to look at, and the game keeps working after each 
 The curled nap, the dive loop, the climb into the bin and the bow arms have no outfit art. Decide per item in step 3
 whether it shows there. The export should list every item and view pair with no layer, so gaps are a choice and not a
 surprise.
+
+## How it came out
+
+- `assets/sprites/lily/` still shows her in her own things, so her default costs nothing and nothing else that reads
+  those frames ever shows the bare source. What turns those frames bare is in
+  `assets/sprites/lily_base.png/.json`, each item in `assets/sprites/items/<id>.png/.json` (one sheet of changed
+  rectangles each: thousands of single files made a change of clothes take seconds). `Art/Pipeline/lily_items_build.py` draws both.
+- Items are listed in `assets/data/items.json` and drawn in `Art/Pipeline/lily_items.py` (same ids); outfits list their
+  items in `outfits.json`. A new item needs: an entry in both, a back-view painter in `lily_dive_wear.py` if it shows from
+  behind, and a place in a set (a self-test asks for it).
+- Faces are not layered. The game blanks face pixels wherever something on the head, face, neck or back paints over them.
+- The pouch has its own slot but only one look; the pouch rig's front part is unchanged.
+- Layers are differences of two drawings, so a mix is not always what one drawing of it would give:
+  - her own things rebuilt from the bare frames differ from `lily/` in a few frames, mostly by a few pixels (never
+    shown: the default uses `lily/`, but it applies to mixes);
+  - in side views the pouch now lies over skirts and the sarong (before, the skirt hid it).

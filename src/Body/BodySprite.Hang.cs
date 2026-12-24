@@ -86,7 +86,7 @@ public partial class BodySprite
     void DressHang()
     {
         foreach (var pose in _hangPoses.Values)
-            foreach (var arm in pose.Arms) arm.Sprite.Texture = GD.Load<Texture2D>(Worn($"{arm.Part}_00.png"));
+            foreach (var arm in pose.Arms) arm.Sprite.Texture = Dressed($"{arm.Part}_00.png", GD.Load<Texture2D>($"{SpriteDir}/{arm.Part}_00.png"));
     }
 
     HangPose? HangPoseOf(string animation) =>

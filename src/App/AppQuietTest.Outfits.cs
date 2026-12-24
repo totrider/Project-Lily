@@ -26,12 +26,15 @@ public partial class AppQuietTest
         Check(Pick(new DateTime(2026, 10, 1)) == "autumn" && Pick(new DateTime(2026, 10, 31)) == "halloween", "outfits: a holiday beats the season it falls in");
         Check(Pick(new DateTime(2027, 3, 26)) == "easter" && Pick(new DateTime(2027, 3, 29)) == "easter" && Pick(new DateTime(2027, 3, 30)) == "", "outfits: Easter moves with the year (Good Friday to Easter Monday)");
         Check(Pick(new DateTime(2026, 7, 15), "rain") == "rain" && Pick(new DateTime(2026, 7, 15), "snow", temp: -1) == "frost" && Pick(new DateTime(2026, 7, 15), "clear") == "", "outfits: the sky calls for the rain cloak or the frost things");
-        Check(Pick(new DateTime(2026, 12, 10), "rain") == "christmas", "outfits: a holiday beats the weather");
+        var wetXmas = Pick(new DateTime(2026, 12, 10), "rain");
+        Check(wetXmas.Contains("santa_hat") && wetXmas.Contains("rain_cloak") && !wetXmas.Contains("rain_hood") && wetXmas.Contains("xmas_top"),
+            $"outfits: a holiday keeps its slots against the weather, and the cloak goes on with it ({wetXmas})");
         Check(Pick(new DateTime(2026, 12, 10), "rain", off: new HashSet<string> { "christmas" }) == "rain" && Pick(new DateTime(2026, 12, 10), off: new HashSet<string> { "christmas" }) == "",
             "outfits: an outfit the user opted out of is never picked");
         Check(Pick(new DateTime(2026, 12, 10), has: id => id != "christmas") == "", "outfits: an outfit without art is never picked");
         var signedOn = new DateTime(2026, 12, 5);
-        Check(Pick(signedOn, signed: signedOn) == "christmas" && Pick(new DateTime(2027, 12, 5), signed: signedOn) == "birthday" && Pick(new DateTime(2027, 12, 5)) == "christmas",
+        var born = Pick(new DateTime(2027, 12, 5), signed: signedOn);
+        Check(Pick(signedOn, signed: signedOn) == "christmas" && born.Contains("pink_party_hat") && !born.Contains("santa_hat") && born.Contains("xmas_top") && Pick(new DateTime(2027, 12, 5)) == "christmas",
             "outfits: her birthday is the day she signed, from the year after");
         {
             // the beach: warm air and a warm sea, each with a margin; never inland, never in the rain
@@ -67,16 +70,21 @@ public partial class AppQuietTest
         var installed = BodySprite.InstalledOutfits();
         Check(installed.Length >= 13 && wardrobe.All.All(o => installed.Contains(o.Id)), $"outfits: the art of every outfit in the rules is installed ({installed.Length})");
         var ownHeadroom = BodySprite.Headroom;
-        var ownIdle = _sprite.FramePath("idle", 0);
+        byte[] Idle() => _sprite.FrameImage("idle", 0).GetData();
+        var ownIdle = Idle();
         var ownHitbox = BodySprite.Hitbox.Length;
         var whole = new Rect2I(0, 0, (BodySprite.WindowSize.X - 72) / 2, (BodySprite.WindowSize.Y - 72) / 2);
         var bad = new List<string>();
         var covered = new List<string>();
         var started = Time.GetTicksMsec();
+        ulong putOn = 0;
         foreach (var id in installed)
         {
+            var before = Time.GetTicksMsec();
+            _sprite.SetOutfit(id);
+            putOn += Time.GetTicksMsec() - before;
             if (!_sprite.SetOutfit(id) || _sprite.Outfit != id) { bad.Add($"{id}: not put on"); continue; }
-            if (!_sprite.FramePath("idle", 0).Contains($"/{id}/")) bad.Add($"{id}: the standing pose is not the outfit's");
+            if (Idle().SequenceEqual(ownIdle)) bad.Add($"{id}: the standing pose is still her own");
             if (BodySprite.Headroom < ownHeadroom - 8 || BodySprite.Headroom > BodySprite.FeetY) bad.Add($"{id}: headroom {BodySprite.Headroom}");
             foreach (var face in _sprite.FaceNames)
             {
@@ -88,13 +96,50 @@ public partial class AppQuietTest
             _sprite.SetFace(null);
         }
         var perChange = (Time.GetTicksMsec() - started) / (double)Math.Max(1, installed.Length);
-        Check(bad.Count == 0, $"outfits: every outfit goes on, with its own standing pose and every face ({(bad.Count == 0 ? "all" : string.Join("; ", bad))}; {perChange:0} ms per change; wholly covered by the outfit: {(covered.Count == 0 ? "none" : string.Join(", ", covered))})");
+        Check(bad.Count == 0, $"outfits: every outfit goes on, with its own standing pose and every face ({(bad.Count == 0 ? "all" : string.Join("; ", bad))}; {putOn / (double)installed.Length:0} ms to change, {perChange:0} ms with every face tried; wholly covered by the outfit: {(covered.Count == 0 ? "none" : string.Join(", ", covered))})");
         Check(_sprite.SetOutfit("halloween") && BodySprite.Headroom > ownHeadroom, $"outfits: the witch hat makes her taller (headroom {BodySprite.Headroom} against {ownHeadroom})");
         Check(_sprite.HasLids("idle", "closed") && _sprite.SetFace("sly") && _sprite.FaceShowing, "outfits: lids and faces are there in an outfit");
         _sprite.SetFace(null);
         Check(!_sprite.SetOutfit("no such outfit") && _sprite.Outfit == "halloween", "outfits: an unknown outfit is refused and changes nothing");
-        Check(_sprite.SetOutfit("own") && _sprite.Outfit == "" && _sprite.FramePath("idle", 0) == ownIdle && BodySprite.Headroom == ownHeadroom && BodySprite.Hitbox.Length == ownHitbox,
+        Check(_sprite.SetOutfit("own") && _sprite.Outfit == "" && Idle().SequenceEqual(ownIdle) && BodySprite.Headroom == ownHeadroom && BodySprite.Hitbox.Length == ownHitbox,
             "outfits: back in her own clothes everything is as it was");
+
+        // ---- the slots: single things, mixed ----
+        Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || Clothes.Installed(i.Id)), "slots: the layers of every item are installed");
+        Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || wardrobe.All.Any(o => o.Items.Contains(i.Id))), "slots: every item is part of an outfit");
+        {
+            var bare = Clothes.Dress(Array.Empty<string>());
+            Check(bare.Contains("own_top") && bare.Contains("own_bottom") && bare.Contains("own_pouch") && Clothes.Key(bare) == "", "slots: with nothing chosen she has her own top, bottom and pouch on");
+            Check(Clothes.Key(new[] { "santa_hat" }) == "head=santa_hat" && Clothes.Parse("head=santa_hat")!.Count == 4 && Clothes.Parse("head=no_such") == null,
+                "slots: a single thing has its own key, and an unknown one is refused");
+            var two = Clothes.Dress(new[] { "rain_cloak", "autumn_scarf" });
+            Check(two.Contains("rain_cloak") && !two.Contains("autumn_scarf"), "slots: two things for one slot: only the first is worn");
+            Check(_sprite.SetOutfit("head=santa_hat,neck=autumn_scarf") && !Idle().SequenceEqual(ownIdle) && _sprite.HasLids("idle", "closed") && _sprite.SetFace("sly") && _sprite.FaceShowing,
+                "slots: a mix goes on, with lids and faces");
+            _sprite.SetFace(null);
+            var mixed = Idle();
+            Check(_sprite.SetOutfit("head=santa_hat") && !Idle().SequenceEqual(mixed) && !Idle().SequenceEqual(ownIdle), "slots: taking one of them off leaves the other");
+            _sprite.SetOutfit("own");
+        }
+        {
+            const string slotFile = "user://outfit_selftest_slots.cfg";
+            var old = new ConfigFile();
+            old.SetValue("outfit", "wear", "pirate");
+            old.Save(slotFile);
+            var b = new Brain(_desk, _body, new SpeechBubble(_win, Vector2I.Zero, () => Screen), () => ContractState.LoadOrNew(ContractText.Load(), "user://outfit_selftest.json"), Remarks.Load())
+                { RemarkChance = 0, UrgeScale = 0, Now = () => new DateTime(2026, 7, 15, 12, 0, 0) };
+            AddChild(b);
+            b.StartOutfits(wardrobe, slotFile);
+            Check(b.OutfitChoice == "pirate" && _body.Outfit == "pirate" && b.SlotPicks["face"] == "eyepatch" && b.SlotPicks["neck"] == Outfits.Nothing,
+                "slots: an outfit saved as her choice before there were slots is carried over, piece by piece");
+            Check(b.SetOutfitSlot("head", "santa_hat") && b.OutfitChoice == Brain.Custom && _body.Outfit.Contains("santa_hat") && _body.Outfit.Contains("eyepatch"), $"slots: one piece changed, the rest stay ({_body.Outfit})");
+            Check(b.SetOutfitSlot("neck", "rain_cloak") && b.SlotPicks["back"] == "rain_cloak", "slots: a thing of two slots takes both");
+            Check(b.SetOutfitSlot("back", "witch_cape") && !b.SlotPicks.ContainsKey("neck") && !_body.Outfit.Contains("rain_cloak"), "slots: losing one of them takes it off altogether");
+            Check(!b.SetOutfitSlot("head", "eyepatch") && !b.SetOutfitSlot("nowhere", Outfits.Nothing), "slots: a thing does not go in a slot that is not its own");
+            Check(b.SetOutfitChoice(Outfits.Auto) && b.SlotPicks.Count == 0 && _body.Outfit == "" && b.SetOutfitSlot("head", "santa_hat") && _body.Outfit == "head=santa_hat", "slots: a single pick over her own picking");
+            b.SetOutfitChoice(Outfits.Auto);
+            b.QueueFree();
+        }
 
         // ---- the brain: when she changes ----
         const string file = "user://outfit_selftest.cfg";
@@ -143,7 +188,7 @@ public partial class AppQuietTest
         Check(brain.OutfitPending == "rain" && brain.OutfitSummary().Contains("rain"), "outfits: rain in the sky: the cloak is due");
         brain.DebugOutfitNow();
         Check(_body.Outfit == "rain", "outfits: the debug button makes the waiting change happen");
-        Check(brain.DebugOutfitDay("valentine").Contains("02-14") && brain.OutfitPending == "valentine", "outfits: debug can pretend it is an outfit's day");
+        Check(brain.DebugOutfitDay("valentine").Contains("02-14") && brain.OutfitPending!.Contains("heart_top"), "outfits: debug can pretend it is an outfit's day");
         brain.DebugOutfitDay(null);
         Check(brain.OutfitPending == null && _body.Outfit == "rain", "outfits: and take the pretended day back");
 

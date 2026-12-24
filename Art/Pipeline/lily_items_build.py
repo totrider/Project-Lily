@@ -1,0 +1,159 @@
+"""Draws every item of lily_items.py and installs the layers the game stacks.
+  assets/sprites/lily_base.png/.json      what turns a frame of assets/sprites/lily into the same frame without her own clothes
+  assets/sprites/items/<item>.png/.json   what the item changes in each frame of that bare one
+A change is pixels: the new colour, or alpha 1 where the pixel is taken away. The .png holds the changed rectangles, the
+.json says which frame each belongs to and where.
+Usage: python lily_items_build.py [--work=<dir>] [--check=<dir of the old per-outfit sets>] [--no-install] [item ...]
+--check composes every set and compares it, pixel by pixel, with the outfit drawn whole."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.dont_write_bytecode = True
+import numpy as np
+from PIL import Image
+
+import lily_items as li
+
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+SPRITES = os.path.join(ROOT, "assets", "sprites")
+OWN = os.path.join(SPRITES, "lily")
+FRAME = re.compile(r"^(?!face-).*_\d\d\.png$")      # face strips are not layered: the game masks them by what is over them
+ERASE = np.array((255, 0, 255, 1), np.uint8)
+
+
+def draw(work, name):
+    out = os.path.join(work, name)
+    shutil.rmtree(out, ignore_errors=True)
+    r = subprocess.run([sys.executable, os.path.join(HERE, "lily_anim.py"), out, f"--outfit={name}", f"--like={OWN}/animations.json"],
+                       capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    if r.returncode:
+        raise RuntimeError(f"{name}: {r.stderr[-3000:]}")
+    return out
+
+
+def load(path):
+    a = np.array(Image.open(path).convert("RGBA"))
+    a[a[..., 3] == 0] = 0
+    return a
+
+
+def frames(folder):
+    return {f: load(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if FRAME.match(f)}
+
+
+def layer(bare, worn):
+    out = np.zeros_like(bare)
+    d = (bare != worn).any(-1)
+    out[d] = worn[d]
+    out[d & (worn[..., 3] == 0)] = ERASE
+    return out if d.any() else None
+
+
+def compose(bare, layers):
+    """As the game does it: take away what any layer takes away, then paint them in order."""
+    out = bare.copy()
+    for l in layers:
+        out[l[..., 3] == 1] = 0
+    for l in layers:
+        m = l[..., 3] > 1
+        out[m] = l[m]
+    return out
+
+
+def ordered(ids):
+    return sorted(ids, key=lambda i: min(li.ORDER.index(s) for s in li.ITEMS[i]["slots"].split()))
+
+
+def loadout(ids):
+    filled = {s for i in ids for s in li.ITEMS[i]["slots"].split()}
+    return ordered(ids + [f"own_{s}" for s in ("top", "bottom", "pouch") if s not in filled])
+
+
+SHEET_WIDTH = 1024
+
+
+def save_sheet(path, images):
+    """One picture holding every changed rectangle (path.png), and where each goes (path.json): file -> [x, y, w, h in the
+    sheet, then its place in the frame]. Files are left alone when nothing differs, so Godot does not import them again."""
+    cells = []
+    for f, a in images.items():
+        ys, xs = np.nonzero(a[..., 3])
+        if len(ys):
+            cells.append((f, int(xs.min()), int(ys.min()), a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]))
+    cells.sort(key=lambda c: (-c[3].shape[0], -c[3].shape[1], c[0]))
+    index, x, y, row = {}, 0, 0, 0
+    for f, dx, dy, cut in cells:
+        h, w = cut.shape[:2]
+        if x + w > SHEET_WIDTH:
+            x, y, row = 0, y + row, 0
+        index[f] = [x, y, w, h, dx, dy]
+        x, row = x + w, max(row, h)
+    sheet = np.zeros((max(1, y + row), SHEET_WIDTH, 4), np.uint8)
+    for f, dx, dy, cut in cells:
+        sx, sy, w, h = index[f][:4]
+        sheet[sy:sy + h, sx:sx + w] = cut
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    text = "{\n" + ",\n".join(f'  "{f}": {json.dumps(index[f])}' for f in sorted(index)) + "\n}\n"
+    png, js = path + ".png", path + ".json"
+    old = open(js).read() if os.path.exists(js) else ""
+    if old == text and os.path.exists(png) and np.array_equal(np.array(Image.open(png).convert("RGBA")), sheet):
+        return 0
+    Image.fromarray(sheet, "RGBA").save(png, optimize=True)
+    with open(js, "w", newline="\n") as out:
+        out.write(text)
+    return 1
+
+
+def main():
+    opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+    work = opt.get("work", os.path.join(ROOT, "Art", "Work", "items"))
+    names = [a for a in sys.argv[1:] if not a.startswith("--")] or [n for n in li.ITEMS if n != "bare"]
+    with ThreadPoolExecutor(max(1, (os.cpu_count() or 4) - 2)) as pool:
+        dirs = dict(zip(["bare"] + names, pool.map(lambda n: draw(work, n), ["bare"] + names)))
+    bare = frames(dirs["bare"])
+    own = {f: load(os.path.join(OWN, f)) for f in bare if os.path.exists(os.path.join(OWN, f))}
+    layers = {}
+    for n in names:
+        drawn = frames(dirs[n])
+        assert set(drawn) == set(bare), (n, set(drawn) ^ set(bare))
+        layers[n] = {f: l for f in bare if (l := layer(bare[f], drawn[f])) is not None}
+
+    def whole(ids, f):
+        return compose(bare[f], [layers[i][f] for i in loadout(ids) if f in layers[i]])
+
+    bad = 0
+    if all(n in layers for n in ("own_top", "own_bottom", "own_pouch")):
+        off = {f: int((whole([], f) != own[f]).any(-1).sum()) for f in own}
+        off = {f: d for f, d in off.items() if d}
+        print(f"her own clothes composed: {len(own) - len(off)} of {len(own)} frames exact", list(off.items())[:6])
+        bad += len(off)
+        if "check" in opt:
+            for s, ids in li.SETS.items():
+                if not all(i in layers for i in ids):
+                    continue
+                old = os.path.join(opt["check"], s)
+                off = {}
+                for f in own:
+                    ref = load(os.path.join(old, f)) if os.path.exists(os.path.join(old, f)) else own[f]
+                    d = int((whole(ids, f) != ref).any(-1).sum())
+                    if d:
+                        off[f] = d
+                print(f"{s}: {len(own) - len(off)} of {len(own)} exact", sorted(off.items(), key=lambda kv: -kv[1])[:6])
+                bad += len(off)
+    if "--no-install" not in sys.argv:
+        n = save_sheet(os.path.join(SPRITES, "lily_base"), {f: l for f in own if (l := layer(own[f], bare[f])) is not None})
+        for name in names:
+            n += save_sheet(os.path.join(SPRITES, "items", name), layers[name])
+        print("installed,", n, "sheets new or changed")
+    print("done", bad, "frames differ")
+
+
+if __name__ == "__main__":
+    main()

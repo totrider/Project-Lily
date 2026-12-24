@@ -1,5 +1,5 @@
 {
-  "about": "What Lily wears and when. One outfit at a time: of those whose time it is, the highest priority wins (ties: the first in this list). 'dates' are spans MM-DD (a span may run over new year); 'easter' = days before and after Easter Sunday; 'sky' = what the weather clause last saw (storm, snow, rain, fog, hot, cold, clear, cloudy); 'birthday' = the day the contract was signed, in later years; 'temp_below' = also when it is this cold or colder (degrees C), and then it stays on until it is 'temp_off' or warmer, so a temperature that hovers at the line does not make her change back and forth; 'temp_above' = when it is this warm or warmer, with 'sea_above' only if the sea at the town is that warm too (a town away from the coast has no sea, so never), on until the air is down to 'temp_off' or the sea to 'sea_off'; 'not_sky' = never under these skies; 'manual' = only when picked by hand; 'say' = what she says when she has put it on (settings.say_chance; {you} and the other name words work). Weather outfits follow the weather of the moment: after the weather made her change (on, off or to another one) it cannot make her change again for settings.weather_hold_minutes. 'when' = the same rule in a few words, for the settings sheet.",
+  "about": "What Lily wears and when. An outfit is a set of items ('items', ids of items.json). Each slot goes to the set of highest priority that is due and has something for it (ties: the first in this list); an item of several slots is worn only when it can have all of them; top, bottom and pouch fall back to her own. 'dates' are spans MM-DD (a span may run over new year); 'easter' = days before and after Easter Sunday; 'sky' = what the weather clause last saw (storm, snow, rain, fog, hot, cold, clear, cloudy); 'birthday' = the day the contract was signed, in later years; 'temp_below' = also when it is this cold or colder (degrees C), and then it stays on until it is 'temp_off' or warmer, so a temperature that hovers at the line does not make her change back and forth; 'temp_above' = when it is this warm or warmer, with 'sea_above' only if the sea at the town is that warm too (a town away from the coast has no sea, so never), on until the air is down to 'temp_off' or the sea to 'sea_off'; 'not_sky' = never under these skies; 'manual' = only when picked by hand; 'say' = what she says when she has put it on (settings.say_chance; {you} and the other name words work). Weather outfits follow the weather of the moment: after the weather made her change (on, off or to another one) it cannot make her change again for settings.weather_hold_minutes. 'when' = the same rule in a few words, for the settings sheet.",
   "settings": {
     "weather_hold_minutes": 60,
     "check_minutes": 30,
@@ -9,6 +9,7 @@
   "outfits": [
     {
       "id": "birthday",
+      "items": ["pink_party_hat", "rosette", "aqua_bow"],
       "name": "Birthday",
       "when": "the day you signed, each year",
       "priority": 100,
@@ -21,6 +22,7 @@
     },
     {
       "id": "new_year",
+      "items": ["navy_party_hat", "garland", "navy_top", "navy_bottom"],
       "name": "New Year",
       "when": "31 December and 1 January",
       "priority": 100,
@@ -38,6 +40,7 @@
     },
     {
       "id": "april_fools",
+      "items": ["moustache_glasses"],
       "name": "April Fools",
       "when": "1 April",
       "priority": 100,
@@ -55,6 +58,7 @@
     },
     {
       "id": "valentine",
+      "items": ["heart_top", "rose_bottom", "pink_bow"],
       "name": "Valentine",
       "when": "14 February",
       "priority": 100,
@@ -72,6 +76,7 @@
     },
     {
       "id": "pirate",
+      "items": ["tricorn", "eyepatch", "sailor_top", "sailor_bottom"],
       "name": "Pirate",
       "when": "19 September",
       "priority": 100,
@@ -89,6 +94,7 @@
     },
     {
       "id": "halloween",
+      "items": ["witch_hat", "witch_collar", "witch_cape", "witch_top", "witch_bottom", "striped_stockings"],
       "name": "Halloween",
       "when": "25 to 31 October",
       "priority": 80,
@@ -106,6 +112,7 @@
     },
     {
       "id": "christmas",
+      "items": ["santa_hat", "xmas_top", "xmas_skirt", "tail_bell"],
       "name": "Christmas",
       "when": "1 to 26 December",
       "priority": 80,
@@ -123,6 +130,7 @@
     },
     {
       "id": "easter",
+      "items": ["bunny_ears", "easter_top", "easter_bottom"],
       "name": "Easter",
       "when": "Good Friday to Easter Monday",
       "priority": 80,
@@ -138,6 +146,7 @@
     },
     {
       "id": "midsummer",
+      "items": ["wreath", "midsummer_top", "midsummer_bottom"],
       "name": "Midsummer",
       "when": "20 to 24 June",
       "priority": 80,
@@ -155,6 +164,7 @@
     },
     {
       "id": "rain",
+      "items": ["rain_hood", "rain_cloak"],
       "name": "Rain cloak",
       "when": "when it rains",
       "priority": 50,
@@ -170,6 +180,7 @@
     },
     {
       "id": "frost",
+      "items": ["earmuffs", "ice_scarf", "frost_top", "frost_bottom", "ice_mittens", "leg_warmers"],
       "name": "Frost",
       "when": "in snow and frost",
       "priority": 50,
@@ -186,6 +197,7 @@
     },
     {
       "id": "beach",
+      "items": ["beach_flower", "sunglasses", "beach_top", "beach_sarong"],
       "name": "Beach",
       "when": "warm days by a warm sea",
       "priority": 50,
@@ -207,6 +219,7 @@
     },
     {
       "id": "autumn",
+      "items": ["autumn_scarf", "autumn_top", "autumn_bottom"],
       "name": "Autumn",
       "when": "22 September to 30 November",
       "priority": 20,

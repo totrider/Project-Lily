@@ -1,0 +1,131 @@
+"""Her wardrobe as single items: one piece per slot, cut out of the outfits of lily_outfits.py. An item is drawn with nothing
+else on (lily_wear), so that lily_items_build.py can keep just what it changes. The same ids, with their names and slots, are
+in assets/data/items.json for the game."""
+import lily_outfits as lo
+from lily_outfits import TQ_HEAD, _rain  # noqa: F401
+
+ITEMS = {}
+
+
+def item(id, slots, *, chest=None, loin=None, behind=None, body=None, head_back=None, head=None, arms_front=False,
+         side=None, turn_neck=None, turn_body=None, tq_head=None, mittens=None, top=False, bottom=False, pouch=False):
+    ITEMS[id] = dict(name=id, when="", slots=slots, chest=chest, loin=loin, behind=behind, body=body, head_back=head_back,
+                     head=head, arms_front=arms_front, swap={}, side=side, turn_neck=turn_neck, turn_body=turn_body,
+                     tq_head=tq_head, mittens=mittens, wear=(top or chest is not None, bottom or loin is not None, pouch))
+
+
+def of(outfit):
+    return next(o for o in lo.OUTFITS if o["name"] == outfit)
+
+
+item("bare", "")                                     # nothing at all: what the layers are measured against
+item("own_top", "top", top=True)
+item("own_bottom", "bottom", bottom=True)
+item("own_pouch", "pouch", pouch=True)
+
+# ---- tops and what goes round the hips
+TOPS = dict(christmas="xmas_top", halloween="witch_top", beach="beach_top", new_year="navy_top", valentine="heart_top",
+            easter="easter_top", midsummer="midsummer_top", autumn="autumn_top", pirate="sailor_top", frost="frost_top")
+BOTTOMS = dict(christmas="xmas_skirt", halloween="witch_bottom", beach="beach_sarong", new_year="navy_bottom",
+               valentine="rose_bottom", easter="easter_bottom", midsummer="midsummer_bottom", autumn="autumn_bottom",
+               pirate="sailor_bottom", frost="frost_bottom")
+for outfit, id in TOPS.items():
+    item(id, "top", chest=of(outfit)["chest"])
+for outfit, id in BOTTOMS.items():
+    o = of(outfit)
+    hips = (lo.SIDE.get(outfit) or {}).get("loin")
+    item(id, "bottom", loin=o["loin"], arms_front=o["arms_front"], side=dict(loin=hips) if hips else None)
+
+# ---- heads
+for outfit, id in dict(christmas="santa_hat", halloween="witch_hat", new_year="navy_party_hat", birthday="pink_party_hat",
+                       easter="bunny_ears", midsummer="wreath", frost="earmuffs").items():
+    item(id, "head", head=of(outfit)["head"], side=dict(head=lo.SIDE[outfit]["head"]), tq_head=TQ_HEAD[outfit])
+
+_rain_o = of("rain")
+item("rain_hood", "head", head_back=_rain_o["head_back"], head=_rain_o["head"], side=dict(head=lo.side_hood("forest")),
+     tq_head=TQ_HEAD["rain"])
+
+# the pirate's hat and patch, and the beach's flower and glasses, were drawn together: here they are apart
+_TRI = {"H20": lo.from_front(lo._tri(-3), 1, -1, clear=33), "H2": lo.from_front(lo._tri(-5), 2, -1, clear=33),
+        "H60": lo.from_side(lo.side_tricorn, 4, -1, clear=33)}
+item("tricorn", "head", head=lo.tricorn, side=dict(head=lo.side_tricorn), tq_head={h: (None, f) for h, f in _TRI.items()})
+_PATCH = {
+    "H20": lo.pick(lo._patch(((36.5, 39), (44.5, 39), (45, 44), (42, 47), (38, 45)), ((28, 34), (37, 39)), ((44, 40), (46, 38))),
+                   lo._patch(((26.5, 39), (33.5, 39), (34, 44.5), (31, 47), (27, 45)), ((33, 39), (44, 35)), ((27, 40), (26, 38)))),
+    "H2": lo.pick(lo._patch(((33.5, 39), (42, 39), (42.5, 44), (39.5, 47), (34.5, 45)), ((34, 39), (30, 35)), ((42, 40), (46, 38))),
+                  lo._patch(((26.5, 39), (30.5, 39), (31, 44), (28.5, 46), (26.5, 44)), ((30, 39), (44, 35)))),
+    "H60": lo.pick(lo._patch(((35.5, 39), (43.5, 39), (44, 44), (41, 47), (36.5, 45)), ((43, 40), (47, 38)), ((36, 39), (33, 35))),
+                   lo._patch(None, ((33, 37), (47, 36)))),
+}
+item("eyepatch", "face", head=lambda cv, ctx: lo.eyepatch(cv), side=dict(head=lo.side_patch),
+     tq_head={h: (None, f) for h, f in _PATCH.items()})
+
+
+def _side_flower(cv, info):
+    if not info.pouch:
+        lo.flower(cv, 42, 41, "pink")
+
+
+def _side_shades(cv, info):
+    cv.paint(lo.rect(28.5, 35.5, 34.5, 37.5), "black", rim=1)
+    lo.put(cv, [(30, 36), (31, 36)], "aqua", 0)
+    cv.px[lo.line([(35.5, 37), (42, 38)])] = lo.col("black", 3)
+
+
+item("beach_flower", "head", head=lambda cv, ctx: lo.flower(cv, 47, 35, "pink"), side=dict(head=_side_flower),
+     tq_head={"H20": (None, lo.pick(lo._flower(47, 35), lo._flower(26, 36))),
+              "H2": (None, lo.pick(lo._flower(46, 36), lo._flower(29, 35))),
+              "H60": (None, lo.pick(lo._flower(46, 39), lambda cv, ctx: None))})
+item("sunglasses", "face", head=lo.sunglasses, side=dict(head=_side_shades),
+     tq_head={"H20": (None, lo._shades(((28, 33), (36, 42)), 32, (26, 44))),
+              "H2": (None, lo._shades(((30, 34), (37, 43)), 32, (None, 45))),
+              "H60": (None, lo.seq(lo._shades(((33, 39),), 33, (None,)),
+                                   lambda cv, ctx: cv.px.__setitem__(lo.line([(40, 35), (46, 36)]), lo.col("black", 3))))})
+item("moustache_glasses", "face", head=of("april_fools")["head"], side=dict(head=lo.side_fools), tq_head=TQ_HEAD["april_fools"])
+
+# ---- neck and back
+item("witch_collar", "neck", body=lambda cv, info: lo.cape_collar(cv, "purple", "orange"),
+     side=dict(body=lo.side_neck(lo._side_collar)), turn_neck=lo.TURN_NECK["halloween"])
+item("garland", "neck", body=lambda cv, info: lo.garland(cv), side=dict(body=lo.side_neck(lo._side_garland)),
+     turn_neck=lo.TURN_NECK["new_year"])
+item("autumn_scarf", "neck", body=lambda cv, info: lo.scarf(cv, "mustard", "rust"),
+     side=dict(body=lo.side_scarf("mustard", "rust")), turn_neck=lo.TURN_NECK["autumn"])
+item("ice_scarf", "neck", body=lambda cv, info: lo.scarf(cv, "ice", "fur", tail_left=False),
+     side=dict(body=lo.side_scarf("ice", "fur")), turn_neck=lo.TURN_NECK["frost"])
+item("rosette", "neck", body=lambda cv, info: lo.rosette(cv, 28, 70), side=dict(body=lo.side_rosette),
+     turn_neck=lo.TURN_NECK["birthday"])
+item("witch_cape", "back", behind=lo.cape("purple"), side=dict(body=lo.side_cloak("purple", 112, jag=True)))
+item("rain_cloak", "neck back", behind=_rain_o["behind"], body=_rain_o["body"],
+     side=dict(body=lo.both(lo.side_cloak("forest", 110), lo.side_capelet("forest"))), turn_neck=lo.TURN_NECK["rain"])
+
+# ---- arms, legs, tail
+item("ice_mittens", "arms", body=lambda cv, info: lo.mittens(cv, info, "ice"), side=dict(body=lo.side_mittens("ice")),
+     turn_body=[lo.side_mittens("ice")], mittens="ice")
+item("striped_stockings", "legs", body=lambda cv, info: lo.leg_stripes(cv, info, "purple", "black"),
+     side=dict(body=lo.side_legs("purple", "black")), turn_body=[lo.side_legs("purple", "black")])
+item("leg_warmers", "legs", body=lambda cv, info: lo.leg_warmers(cv, info, "fur", "ice"),
+     side=dict(body=lo.side_legs("fur", stripes="ice")), turn_body=[lo.side_legs("fur", stripes="ice")])
+item("tail_bell", "tail", body=lo.tail_bell, side=dict(body=lo.side_tail("bell")), turn_body=[lo.side_tail("bell")])
+item("pink_bow", "tail", body=lambda cv, info: lo.tail_bow(cv, info, "pink"), side=dict(body=lo.side_tail("bow", "pink")),
+     turn_body=[lo.side_tail("bow", "pink")])
+item("aqua_bow", "tail", body=lambda cv, info: lo.tail_bow(cv, info, "aqua"), side=dict(body=lo.side_tail("bow", "aqua")),
+     turn_body=[lo.side_tail("bow", "aqua")])
+
+# the outfits as sets of items (her own clothes fill top, bottom and pouch wherever a set does not)
+SETS = {
+    "christmas": ["santa_hat", "xmas_top", "xmas_skirt", "tail_bell"],
+    "halloween": ["witch_hat", "witch_collar", "witch_cape", "witch_top", "witch_bottom", "striped_stockings"],
+    "beach": ["beach_flower", "sunglasses", "beach_top", "beach_sarong"],
+    "new_year": ["navy_party_hat", "garland", "navy_top", "navy_bottom"],
+    "valentine": ["heart_top", "rose_bottom", "pink_bow"],
+    "easter": ["bunny_ears", "easter_top", "easter_bottom"],
+    "midsummer": ["wreath", "midsummer_top", "midsummer_bottom"],
+    "autumn": ["autumn_scarf", "autumn_top", "autumn_bottom"],
+    "pirate": ["tricorn", "eyepatch", "sailor_top", "sailor_bottom"],
+    "april_fools": ["moustache_glasses"],
+    "frost": ["earmuffs", "ice_scarf", "frost_top", "frost_bottom", "ice_mittens", "leg_warmers"],
+    "rain": ["rain_hood", "rain_cloak"],
+    "birthday": ["pink_party_hat", "rosette", "aqua_bow"],
+}
+# drawn back to front; an item with several slots goes at the first of these it fills
+ORDER = ["back", "legs", "feet", "bottom", "top", "pouch", "arms", "tail", "neck", "face", "head"]

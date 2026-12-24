@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Lily.Body;
@@ -93,7 +94,7 @@ public partial class BodySprite
         if (config.ContainsKey("faces")) ReadFaces(config["faces"].AsGodotDictionary());
     }
 
-    /// <summary>Takes the layout of the face layers (animations.json "faces", or an outfit's own faces.json) in place of what was read before.</summary>
+    /// <summary>Takes the layout of the face layers (animations.json "faces") in place of what was read before.</summary>
     void ReadFaces(Godot.Collections.Dictionary faces)
     {
         _faceCache.Clear();
@@ -157,6 +158,9 @@ public partial class BodySprite
             {
                 var key = $"{heads[f].X},{heads[f].Y}";
                 foreach (var l in layers) key += $",{_faceLayers[l].Cells[animation][f]}";
+                var covers = _ownFrames.TryGetValue(Logical(animation), out var files) || _ownFrames.TryGetValue(animation, out files)
+                    ? CoverOf(files.Values.ElementAt(Math.Min(f, files.Count - 1)).File) : null;
+                if (covers != null) key += $",{f}";                        // what is over the face differs from frame to frame
                 if (!same.TryGetValue(key, out var tex))
                 {
                     var img = Image.CreateEmpty((int)size.X, (int)size.Y, false, Image.Format.Rgba8);
@@ -167,6 +171,7 @@ public partial class BodySprite
                         var cell = layer.Cells[animation][f];
                         img.BlendRect(layer.Strip, new Rect2I(cell * _faceCell.X, 0, _faceCell.X, _faceCell.Y), heads[f] + _faceOrigin);
                     }
+                    if (covers != null) img = Uncovered(img, covers, files!.Values.ElementAt(Math.Min(f, files.Count - 1)).File);
                     var used = img.GetUsedRect();
                     if (used.Size.X > 0) result.Used = result.Used.Size.X > 0 ? result.Used.Merge(used) : used;
                     same[key] = tex = ImageTexture.CreateFromImage(img);
@@ -178,9 +183,26 @@ public partial class BodySprite
         return result;
     }
 
+    static Image Uncovered(Image face, List<Sheet> covers, string file)
+    {
+        var px = face.GetData();
+        foreach (var cover in covers)
+        {
+            var c = cover.Cells[file];
+            for (var y = 0; y < c[3] && c[5] + y < face.GetHeight(); y++)
+                for (var x = 0; x < c[2] && c[4] + x < face.GetWidth(); x++)
+                {
+                    if (cover.Pixels[((c[1] + y) * cover.Width + c[0] + x) * 4 + 3] == 0) continue;
+                    var at = ((c[5] + y) * face.GetWidth() + c[4] + x) * 4;
+                    px[at] = px[at + 1] = px[at + 2] = px[at + 3] = 0;
+                }
+        }
+        return Image.CreateFromData(face.GetWidth(), face.GetHeight(), false, Image.Format.Rgba8, px);
+    }
+
     Image LoadStrip(string layer)
     {
-        var img = GD.Load<Texture2D>(Worn($"face-{layer}_00.png")).GetImage();
+        var img = GD.Load<Texture2D>($"{SpriteDir}/face-{layer}_00.png").GetImage();
         if (img.IsCompressed()) img.Decompress();
         if (img.GetFormat() != Image.Format.Rgba8) img.Convert(Image.Format.Rgba8);
         return img;
