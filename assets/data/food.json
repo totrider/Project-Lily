@@ -1,0 +1,27 @@
+{
+  "_about": "Food (Brain.Food.cs). She finds it in a dumpster ('dive': chance on a pause on the ground, seconds between dives, chance of coming up with nothing), holds it up, then stashes it. While she holds it the seagull may come ('gull': 'chance' for a food without its own; it snatches after 'patience' seconds unless clicked; a shooed gull leaves 'bonus'). Sitting down with food stashed she may snack: the chance goes from 'rested' (energy full) to 'worn_out' (no energy), after 'after' seconds. 'sizes' = energy a snack gives back (1 = rested). 'weight' = how often a food turns up. Art: food_<id>_00.png (Art/Pipeline/lily_food.py).",
+  "sizes": { "nibble": 0.15, "snack": 0.3, "feast": 0.6 },
+  "dive": { "chance": 0.03, "cooldown": 900, "empty": 0.2 },
+  "gull": { "chance": 0.25, "patience": 1.8, "bonus": "grey_feather" },
+  "snack": { "rested": 0.05, "worn_out": 0.5, "after": [2, 6] },
+  "foods": [
+    { "id": "grapes", "name": "grapes", "size": "nibble", "weight": 3, "about": "small, round, and every one of them is mine." },
+    { "id": "crust", "name": "bread crust", "size": "nibble", "weight": 3, "about": "somebody cut it off. somebody was wrong." },
+    { "id": "apple", "name": "apple", "size": "snack", "weight": 2, "about": "one bite missing. not by me. yet." },
+    { "id": "cheese", "name": "cheese", "size": "snack", "weight": 2, "about": "it smells strong. strong is good." },
+    { "id": "sandwich", "name": "half a sandwich", "size": "snack", "weight": 2, "about": "the better half, obviously." },
+    { "id": "fries", "name": "french fries", "size": "feast", "weight": 2, "gull": 1.0, "about": "guard them. the bird knows." },
+    { "id": "pizza", "name": "pizza slice", "size": "feast", "weight": 1, "about": "cold pizza. the good kind of cold." },
+    { "id": "cake", "name": "cake", "size": "feast", "weight": 1, "about": "there is a cherry. I am keeping the cherry for last." }
+  ],
+  "say": {
+    "dive": ["snack inspection.", "one kobold's rubbish...", "hold my tail. I am going in."],
+    "empty": ["no snacks. only hat.", "it was empty. apart from the lettuce. which is on me.", "do not look at my head."],
+    "found": ["{food}! treasure.", "look. LOOK. {food}.", "{food}. it was just lying there. in a bin."],
+    "tucked": ["for later.", "into the stash.", "saving that."],
+    "gull": ["no. NO. not the {food}!", "a gull! click it!", "you keep your beak off my {food}."],
+    "shooed": ["ha! and stay away. ...ooh, a feather.", "you got it! the {food} is safe.", "teamwork. my {food}, and a feather."],
+    "stolen": ["my {food}!! that BIRD.", "it took my {food}. right out of my hands.", "I will remember you, gull."],
+    "eat": ["snack time.", "om.", "just a little {food}.", "I earned this."]
+  }
+}

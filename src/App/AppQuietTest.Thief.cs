@@ -43,16 +43,20 @@ public partial class AppQuietTest
         have.Add("ruby");
         have.Add("ruby");
         brain.DebugThief();
-        Check(brain.ThiefLoot?.Id == "ruby" && bird.Now == CritterWindow.Doing.Arriving, "a magpie comes for the spare");
+        Check(brain.ThiefLoot?.Id == "ruby" && bird.Now == CritterWindow.Doing.Swooping, "a magpie comes for the spare");
         await WaitUntil(() => bird.Carrying, 20);
-        Check(bird.Carrying && have.Count("ruby") == 2, "it takes it up, and it is still hers");
+        var off = Mathf.Abs(bird.Feet.X - _body.CentreX);
+        Check(bird.Carrying && off < 40 * BodySprite.ArtScale && have.Count("ruby") == 2, $"it snatches it at her side ({off:0} px), and it is still hers");
+        await WaitUntil(() => bird.Now == CritterWindow.Doing.Running, 20);
+        var lead = Mathf.Abs(bird.Feet.X - _body.CentreX);
+        Check(bird.Now == CritterWindow.Doing.Running && bird.Feet.Y >= Screen.End.Y - 1, $"lands nearby and runs on foot ({lead:0} px from her)");
         bird.Click();
         Check(brain.LastThief == "helped" && brain.ThiefLoot == null && have.Count("ruby") == 2 && have.Count("grey_feather") == 1,
             $"a click shoos it: she keeps the thing and gets a feather ({brain.LastThiefLine})");
         await Calm();
 
         brain.DebugThief();
-        await WaitUntil(() => bird.Carrying, 20);
+        await WaitUntil(() => bird.Now == CritterWindow.Doing.Running, 20);
         // held where it cannot reach the edge: she must run it down
         var away = bird.Feet.X < _body.CentreX ? -200 : 200;
         bird.Run(bird.Feet.X + away, 8);
@@ -61,12 +65,37 @@ public partial class AppQuietTest
         await Calm();
 
         brain.DebugThief();
-        await WaitUntil(() => bird.Carrying, 20);
+        await WaitUntil(() => bird.Now == CritterWindow.Doing.Running, 20);
         var taken = brain.ThiefLoot!.Id;
         var before = have.Count(taken);
         bird.Run(bird.Feet.X + 5, 500);
         await WaitUntil(() => brain.ThiefLoot == null, 10);
         Check(brain.LastThief == "lost" && have.Count(taken) == before - 1, $"one that gets away takes it for good ({brain.LastThiefLine})");
+        await Calm();
+
+        // her urge to go for the pointer is up while she chases: the thief comes first
+        have.Add("ruby");
+        have.Add("ruby");
+        state.Signed = true;
+        state.Choices["mischief"] = "gremlin";
+        brain.DebugThief();
+        await WaitUntil(() => _body.IsChasing, 20);
+        brain.MinGapSeconds = 0;
+        brain.UrgeScale = 1_000_000;
+        await Delay(0.1);
+        brain.CheckUrges();
+        brain.UrgeScale = 0;
+        Check(_body.IsChasing && brain.ThiefLoot != null, "no new idea of her own while she is after it");
+
+        // picked up and put down again while it still runs: she takes the chase up again
+        var ahead = bird.Feet.X < _body.CentreX ? -200 : 200;
+        bird.Run(bird.Feet.X + ahead, 8);
+        _pointer = new Vector2I(_body.CentreX, GroundY);
+        _body.BeginCarry();
+        await Delay(0.5);
+        _body.EndCarry();
+        await WaitUntil(() => brain.ThiefLoot == null, 30);
+        Check(brain.LastThief == "caught", $"put down again, she goes after it again ({brain.LastThief})");
         await Calm();
 
         bird.QueueFree();

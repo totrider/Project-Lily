@@ -1,11 +1,11 @@
 {
-  "_about": "The hoard thief (Brain.Thief.cs): now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) a magpie flies in and makes off with one find, a spare when she has one, else a common or uncommon thing, never a weapon. She gives chase; a click on the bird helps. If it reaches the edge the thing is gone from her collection; caught, it drops it and leaves a 'bonus' find behind. run_speed and chase_speed are times her walking speed. {name} = what it took. Art: critter_magpie_<pose>_00.png (Art/Pipeline/lily_thief.py).",
+  "_about": "The hoard thief (Brain.Thief.cs): now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) a magpie swoops in, snatches one find, lands nearby and runs with it, a spare when she has one, else a common or uncommon thing, never a weapon. She gives chase; a click on the bird helps. While it is about she starts nothing of her own. If it reaches the edge the thing is gone from her collection; caught, it drops it and leaves a 'bonus' find behind. run_speed and chase_speed are times her walking speed; each bird picks its run_speed between the two numbers, so only a quick one with little ground to cover gets away. {name} = what it took. Art: critter_magpie_<pose>_00.png (Art/Pipeline/lily_thief.py).",
   "kind": "magpie",
   "check_seconds": 60,
   "chance": 0.03,
   "cooldown": 2400,
-  "peck_seconds": 2.5,
-  "run_speed": 1.9,
+  "peck_seconds": 0.8,
+  "run_speed": [1.9, 2.4],
   "chase_speed": 3,
   "bonus": "grey_feather",
   "say": {

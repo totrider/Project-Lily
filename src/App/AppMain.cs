@@ -335,6 +335,14 @@ public partial class AppMain : Node
                 bird.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.StartThief(bird);
                 tray.HiddenChanged += hidden => { if (hidden) bird.PutAway(); };
+                // food: the gull that goes for what she finds in the dumpster
+                var gull = new CritterWindow();
+                AddChild(gull);
+                gull.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartFood(gull);
+                inventory.Food = brain.FoodData;
+                inventory.Pantry = brain.Pantry;
+                tray.HiddenChanged += hidden => { if (hidden) gull.PutAway(); };
                 // expeditions: off she goes while the user is away
                 var sign = new SignWindow();
                 AddChild(sign);
@@ -364,6 +372,7 @@ public partial class AppMain : Node
                 brain.StreamerChanged += () => tray.ShowStreamer(brain.StreamerOn);
                 tray.StreamerRequested += brain.SetStreamerMode;
                 if (!args.Contains("--stealdemo")) brain.StartStreamer(settingsPath);      // (the demo's made-up steal may be recorded)
+                brain.StartJokes("user://jokes_told.json");
                 // what she wears: by the calendar and the sky, or the user's pick on the settings sheet; she is dressed before she appears
                 var wardrobe = Outfits.Load();
                 brain.StartOutfits(wardrobe, settingsPath);
@@ -427,6 +436,7 @@ public partial class AppMain : Node
                 chatDirector.LookupIntro = chatConfig.LookupIntro;
                 settings.LookupOn = () => chatSettings.Lookup;
                 settings.SetLookup = on => { chatSettings.Lookup = on; chatSettings.Save(); };
+                chatDirector.Ready = brain.JokeFor;              // asked for a joke, she tells one of her own
                 chat.Opened += () => { _body!.Listen(true); brain.ChatOpened(chatConfig.OpenSay); };
                 chat.Closed += () => { _body!.Listen(false); brain.ChatClosed(); };
                 tray.HiddenChanged += hidden => { if (hidden) chat.Close(); };

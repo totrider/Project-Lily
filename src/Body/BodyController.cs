@@ -171,7 +171,7 @@ public partial class BodyController : Node
     void UpdateAnimation()
     {
         if (_turning && State is BodyState.Ground or BodyState.Perched) return;     // the turn frame is showing
-        if (_jumping || _shooting || _hookActive || _pouching || _digging || _wielding) return;                                         // the jump holds her side pose; the shot plays its own animations
+        if (_jumping || _shooting || _hookActive || _pouching || _digging || _wielding || _diving) return;                                         // the jump holds her side pose; the shot plays its own animations
         if (_sit != null && State is BodyState.Perched or BodyState.Ground) return;                    // sitting (or getting up): the sit animations are showing
         if (_nap != NapPhase.None && State == BodyState.Ground) return;                                // napping: the nap animations are showing
         _sprite.Play(State switch
@@ -272,6 +272,7 @@ public partial class BodyController : Node
     {
         if (_sit == null) return;
         var variant = _sit;
+        EndNibble();
         _sitTimer.Stop();
         SitEnded?.Invoke();
         _sprite.PlayOnce($"sit{variant}_down", true, () =>
@@ -306,6 +307,7 @@ public partial class BodyController : Node
 
     void CancelSit()
     {
+        EndNibble();
         if (_sit != null) SitEnded?.Invoke();
         _sit = null;
         _sitTimer?.Stop();
@@ -505,8 +507,12 @@ public partial class BodyController : Node
         if (WanderEnabled) ScheduleWander();
     }
 
+    /// <summary>True while she has something on her mind that the caller runs: a pause brings nothing of her own then.</summary>
+    public Func<bool>? Occupied { get; set; }
+
     void OnWanderTimeout()
     {
+        if (Occupied?.Invoke() == true) { ScheduleWander(); return; }
         if (StayingNear) { WanderNear(); return; }
         if (State == BodyState.Ground) { WanderOnGround(); return; }
         if (State != BodyState.Perched || _sit != null || _hiding) return;
@@ -746,10 +752,10 @@ public partial class BodyController : Node
 
     /// <summary>True when she stands on the ground doing nothing: the only time she may go after the pointer.</summary>
     /// <summary>On the ground and free to go: standing, or roaming (a roaming walk is simply cut short). Not while jumping or being carried.</summary>
-    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing;
+    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving;
 
     /// <summary>Free to do something to the pointer: on the ground or standing/sitting on a window (not jumping, falling, carried or hidden).</summary>
-    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing;
+    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving;
 
     /// <summary>The usable width of her screen, and her window's width, for choosing where to walk.</summary>
     public int WindowWidth => _win.Size.X;
@@ -1242,6 +1248,7 @@ public partial class BodyController : Node
         if (GD.Randf() < Odds("sit", TaskbarSitChance) && SitOnTaskbar() && Took("sit")) return;
         if (NapOnPause() && Took("nap")) return;
         if (DigDue && GD.Randf() < Odds("dig", DigChance * DigBoost) && DigOnWander!() && Took("dig")) return;
+        if (DiveDue && GD.Randf() < Odds("dive", DiveChance) && DiveOnWander!() && Took("dive")) return;
         if ((PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
         if (HoleOnPause() && Took("climb")) return;
         if (GD.Randf() < Odds("climb", ClimbChance) && TryStartClimb() && Took("climb")) return;
@@ -1845,6 +1852,7 @@ public partial class BodyController : Node
         EndWield();
         EndHole();
         EndProp();
+        EndDive();
         cutLeap?.Invoke(false, false);      // a leap that was cut short: its caller hears that it is over (see CutLeap)
         cutDrop?.Invoke(false);
     }

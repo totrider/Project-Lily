@@ -13,7 +13,7 @@ namespace Lily.Body;
 /// </summary>
 public partial class CritterWindow : OverlayWindow
 {
-    public enum Doing { Away, Arriving, Pecking, Waiting, Running, Leaving }
+    public enum Doing { Away, Arriving, Pecking, Waiting, Running, Leaving, Swooping, Hopping }
 
     readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
     Texture2D? _stand, _peck, _fly1, _fly2;
@@ -21,11 +21,13 @@ public partial class CritterWindow : OverlayWindow
     float _t, _seconds, _ground, _runSpeed;
     Vector2 _lootAt, _lootVel;
     float _lootAge = -1;
+    Func<Vector2>? _aim;                        // where a swoop is heading, asked afresh: she may be walking
+    bool _hovers;                                // it stays on the wing where it was sent instead of landing
 
     public Doing Now { get; private set; } = Doing.Away;
     public Vector2 Feet => _pos;
     public bool Carrying => _painter.Loot != null && _lootAge < 0;
-    public event Action? Landed, Reached, Gone, Clicked;
+    public event Action? Swooped, Landed, Reached, Gone, Clicked;
 
     static float Art => BodySprite.ArtScale;
 
@@ -38,8 +40,9 @@ public partial class CritterWindow : OverlayWindow
     static Texture2D? Picture(string kind, string pose) => BodySprite.CritterPicture(kind, pose);
 
     /// <summary>It flies in from <paramref name="from"/> and lands at (<paramref name="x"/>, <paramref name="ground"/>); the room is <paramref name="room"/>.</summary>
-    public bool Enter(string kind, Rect2I room, Vector2 from, float x, float ground)
+    public bool Enter(string kind, Rect2I room, Vector2 from, float x, float ground, bool hovers = false)
     {
+        _hovers = hovers;
         (_stand, _peck, _fly1, _fly2) = (Picture(kind, "stand"), Picture(kind, "peck"), Picture(kind, "fly1"), Picture(kind, "fly2"));
         if (_stand == null || _peck == null || _fly1 == null || _fly2 == null) return false;
         var generation = Restart();
@@ -57,6 +60,24 @@ public partial class CritterWindow : OverlayWindow
         SetProcess(true);
         Reveal(generation);
         return true;
+    }
+
+    /// <summary>
+    /// As <see cref="Enter"/>, but it does not come down: it flies at where <paramref name="aim"/> says (desktop px, its feet),
+    /// following it, and says <see cref="Swooped"/> there; the caller sends it on.
+    /// </summary>
+    public bool Swoop(string kind, Rect2I room, Vector2 from, Func<Vector2> aim, float ground)
+    {
+        if (!Enter(kind, room, from, aim().X, ground)) return false;
+        _aim = aim;
+        Go(Doing.Swooping, aim(), 1.7f);
+        return true;
+    }
+
+    /// <summary>A short flight over an arc, to land on the ground at <paramref name="x"/> (<see cref="Landed"/>).</summary>
+    public void Hop(float x)
+    {
+        if (Now != Doing.Away) Go(Doing.Hopping, new Vector2(x, _ground), 0.9f);
     }
 
     public void Peck() { if (Now != Doing.Away) Now = Doing.Pecking; }
@@ -120,6 +141,11 @@ public partial class CritterWindow : OverlayWindow
         var flap = (int)(_t * 9) % 2 == 0 ? _fly1 : _fly2;
         var picture = Now == Doing.Pecking ? ((int)(_t * 4) % 2 == 0 ? _peck : _stand) : _stand;
         var lift = 0f;
+        if (_hovers && Now == Doing.Waiting)
+        {
+            picture = flap;
+            lift = Mathf.Sin(_t * 6) * 3 * Art;
+        }
         switch (Now)
         {
             case Doing.Arriving or Doing.Leaving:
@@ -134,6 +160,25 @@ public partial class CritterWindow : OverlayWindow
                     _t = 0;
                     Landed?.Invoke();
                 }
+                break;
+            }
+            case Doing.Swooping:
+            {
+                var f = Math.Min(1, _t / _seconds);
+                _to = _aim?.Invoke() ?? _to;
+                _painter.FacingRight = _to.X > _from.X;
+                // it dips to what it is after without braking: it snatches in passing
+                _pos = new Vector2(Mathf.Lerp(_from.X, _to.X, f), Mathf.Lerp(_from.Y, _to.Y, Mathf.Sin(f * Mathf.Pi / 2)));
+                picture = flap;
+                if (f >= 1) { Now = Doing.Waiting; Swooped?.Invoke(); }
+                break;
+            }
+            case Doing.Hopping:
+            {
+                var f = Math.Min(1, _t / _seconds);
+                _pos = _from.Lerp(_to, f) - new Vector2(0, Mathf.Sin(f * Mathf.Pi) * 45 * Art);
+                picture = flap;
+                if (f >= 1) { _pos = _to; Now = Doing.Waiting; Landed?.Invoke(); }
                 break;
             }
             case Doing.Running:

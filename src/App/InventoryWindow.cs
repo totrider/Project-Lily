@@ -31,6 +31,12 @@ public partial class InventoryWindow : Window
     bool _built;
     string _state = "";
 
+    const string FoodTab = "food";
+
+    /// <summary>The food there is and her stash (null: no Food tab). Set before the window is first opened.</summary>
+    public FoodData? Food { get; set; }
+    public Pantry? Pantry { get; set; }
+
     /// <summary>Raises the window above her other always-on-top windows (set by the app).</summary>
     public Action<long>? Raise { get; set; }
 
@@ -137,6 +143,16 @@ public partial class InventoryWindow : Window
             tabs.AddChild(tab);
             Tabs[id] = tab;
         }
+        if (Food is { All.Count: > 0 } food && Pantry != null)
+        {
+            var tab = new Button { TooltipText = "food", CustomMinimumSize = new Vector2(0, U(52)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            var icon = Picture(BodySprite.FoodPicture(food.ById("fries") != null ? "fries" : food.All[0].Id));
+            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(7));
+            tab.AddChild(icon);
+            tab.Pressed += () => ShowTab(FoodTab);
+            tabs.AddChild(tab);
+            Tabs[FoodTab] = tab;
+        }
         _heading = Text("", 16, Ink);
         page.AddChild(_heading);
 
@@ -183,6 +199,13 @@ public partial class InventoryWindow : Window
         var changed = Tab != id;
         Tab = id;
         foreach (var (key, tab) in Tabs) Plain(tab, Box(key == id ? Slot : Panel, key == id ? Gold : Panel, 2, 2), Box(Slot, Gold, 2, 2));
+        if (id == FoodTab)
+        {
+            if (changed || Food!.ById(Selected) == null) Selected = (Food!.All.FirstOrDefault(f => Pantry!.Count(f.Id) > 0) ?? Food.All[0]).Id;
+            FillFood();
+            if (changed) _scroll.ScrollVertical = 0;
+            return;
+        }
         var finds = InCategory(id);
         if (changed || finds.All(f => f.Id != Selected)) Selected = (finds.FirstOrDefault(f => _have.Count(f.Id) > 0) ?? finds[0]).Id;
         Fill(finds);
@@ -225,13 +248,60 @@ public partial class InventoryWindow : Window
         ShowDetail();
     }
 
+    /// <summary>Her stash: a slot per food with how many she has; one she has never had is a shadow.</summary>
+    void FillFood()
+    {
+        foreach (var child in _grid.GetChildren()) { _grid.RemoveChild(child); child.QueueFree(); }
+        Slots.Clear();
+        _heading.Text = $"Food   {Pantry!.Total} stashed";
+        foreach (var food in Food!.All)
+        {
+            var id = food.Id;
+            var count = Pantry.Count(id);
+            var picked = id == Selected;
+            var slot = new Button { CustomMinimumSize = new Vector2(U(72), U(72)) };
+            Plain(slot, Box(count > 0 ? Slot : Empty, picked ? Ink : count > 0 ? Gold : Empty.Lightened(0.15f), picked ? 3 : 2, 4),
+                Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
+            var icon = Picture(BodySprite.FoodPicture(id));
+            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
+            if (count == 0) icon.Modulate = new Color(0, 0, 0, 0.55f);
+            slot.AddChild(icon);
+            if (count > 1)
+            {
+                var number = Text(count.ToString(), 14, Ink, HorizontalAlignment.Right);
+                number.VerticalAlignment = VerticalAlignment.Bottom;
+                number.AddThemeColorOverride("font_outline_color", Back);
+                number.AddThemeConstantOverride("outline_size", U(5));
+                number.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(4));
+                slot.AddChild(number);
+            }
+            slot.Pressed += () => Select(id);
+            _grid.AddChild(slot);
+            Slots.Add((id, count, slot));
+        }
+        ShowFoodDetail();
+    }
+
+    void ShowFoodDetail()
+    {
+        if (Food!.ById(Selected) is not { } food) return;
+        var count = Pantry!.Count(food.Id);
+        var known = count > 0 || Pantry.Eaten(food.Id) > 0;
+        _big.Texture = BodySprite.FoodPicture(food.Id);
+        _big.Modulate = known ? Colors.White : new Color(0, 0, 0, 0.55f);
+        _name.Text = known ? food.Name : "???";
+        _name.AddThemeColorOverride("font_color", Gold);
+        _kind.Text = $"{food.Size}   {(count > 0 ? $"she has {count}" : "none stashed")}   eaten: {Pantry.Eaten(food.Id)}";
+        _about.Text = known ? food.About : "";
+    }
+
     /// <summary>Picks a slot of the tab showing.</summary>
     public void Select(string id)
     {
         if (!_built || Slots.All(s => s.Id != id)) return;
         Selected = id;
         var scrolled = _scroll.ScrollVertical;
-        Fill(InCategory(Tab));
+        if (Tab == FoodTab) FillFood(); else Fill(InCategory(Tab));
         _scroll.ScrollVertical = scrolled;
     }
 
@@ -271,7 +341,7 @@ public partial class InventoryWindow : Window
     public void Refresh()
     {
         if (!_built) return;
-        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + $";{_have.Xp:0.##}";
+        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + $";{_have.Xp:0.##}" + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}")));
         if (state == _state) return;
         _state = state;
         var level = _finds.LevelFor(_have.Xp);

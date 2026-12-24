@@ -39,6 +39,7 @@
     "hide": { "cost": 0.04, "fun": 0.1 },
     "hop": { "cost": 0.06, "fun": 0.1 },
     "dig": { "cost": 0.08, "fun": 0.15 },
+    "dive": { "cost": 0.06, "fun": 0.15 },
     "poke": { "cost": 0.06, "fun": 0.3 },
     "steal": { "cost": 0.2, "fun": 0.5 },
     "spar": { "cost": 0.12, "fun": 0.4 }
@@ -58,6 +59,7 @@
     "hop": { "relaxed": -0.8, "bored": 1.5, "tired": -1, "fresh": 0.5, "floor": 0, "top": 3 },
     "leave": { "relaxed": -0.7, "bored": 1.2, "tired": -0.5, "floor": 0.1, "top": 3 },
     "dig": { "bored": 0.6, "tired": -1, "fresh": 0.5, "floor": 0, "top": 2 },
+    "dive": { "bored": 0.6, "tired": -0.5, "fresh": 0.5, "floor": 0.2, "top": 2 },
     "prop": { "bored": 0.6, "floor": 0.5, "top": 2 },
     "urge": { "relaxed": -0.7, "bored": 1.5, "naughty": 1.5, "tired": -0.7, "floor": 0.1, "top": 4 },
     "talk": { "relaxed": -0.7, "floor": 0.2, "top": 1 }

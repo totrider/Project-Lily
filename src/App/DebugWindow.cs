@@ -1,4 +1,5 @@
-﻿using Godot;
+﻿using System.Linq;
+using Godot;
 using Lily.Behavior;
 using Lily.Platform;
 
@@ -147,6 +148,7 @@ public partial class DebugWindow : Window
         box = Section("say", "Say a line now");
         Button(box, "Remark on the last window", () => _brain.RemarkNow());
         Button(box, "Say a game line", () => _brain.SayNow("game"));
+        Button(box, "Tell a joke or pun", () => _brain.TellJoke());
         Button(box, "Complain about being ignored", () => _brain.SayNow("ignored"));
         Button(box, "Gremlin complaint", () => _brain.SayNow("gremlin"));
         Button(box, "Grabbed protest", () => _brain.SayNow("grabbed"));
@@ -368,6 +370,12 @@ public partial class DebugWindow : Window
             var kind = page.Kind;
             Button(steamKinds, kind, () => Run(() => _brain.DebugSteam(kind)));
         }
+        var diving = Section("food", "Food (dumpster diving, the gull, snacks)");
+        Button(diving, "Dive into a dumpster (her own dice)", () => Run(() => _brain.DebugDive()));
+        Button(diving, "Dive and find french fries (the gull comes: click it)", () => Run(() => _brain.DebugDive("fries")));
+        Button(diving, "Dive and find nothing", () => Run(() => _brain.DebugDive("none")));
+        Button(diving, "Put one of each food in her stash", () => Run(() => _brain.DebugStashAll()));
+        Button(diving, "Snack now (she has to be sitting)", () => Run(() => _brain.DebugSnack()));
         var digging = Section("digging", "Digging (on the ground)");
         box = Group(digging, "Dig now");
         Button(box, "Dig (her own dice: rarity first, then what kind of thing)", () => Run(() => _brain.DebugDig()));

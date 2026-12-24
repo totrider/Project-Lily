@@ -11,6 +11,11 @@ New-Item -ItemType Directory -Force $tmp, $out | Out-Null
 Remove-Item "$tmp\*.png" -ErrorAction SilentlyContinue
 python -I "$root\Art\Pipeline\lily_anim.py" $tmp "$out\animations.json"
 if ($LASTEXITCODE -ne 0) { Write-Error "The sprite generator failed; nothing was installed."; exit 1 }
+# The art with generators of their own goes through the same work folder, or step 2 would remove it.
+foreach ($extra in "lily_presents", "lily_traps", "lily_thief", "lily_expedition", "lily_food") {
+    python -I "$root\Art\Pipeline\$extra.py" $tmp | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Error "The generator $extra failed; nothing was installed."; exit 1 }
+}
 $frames = Get-ChildItem "$tmp\*_[0-9][0-9].png"
 if (-not $frames) { Write-Error "The generator wrote no frames; nothing was installed."; exit 1 }
 

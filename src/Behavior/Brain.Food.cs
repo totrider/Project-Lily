@@ -1,0 +1,212 @@
+using System;
+using System.Linq;
+using Godot;
+using Lily.Body;
+
+namespace Lily.Behavior;
+
+/// <summary>
+/// Food (assets/data/food.json): she dives into a dumpster for it (BodyController.Dive.cs), holds it up and stashes it, unless
+/// the seagull gets it first; sitting down she may snack from the stash, which gives energy back. Needs no contract.
+/// </summary>
+public partial class Brain
+{
+    CritterWindow? _gull;
+    Timer? _gullTimer, _snackTimer;
+    FoodData.Food? _heldFood;                       // what she holds up out of the bin, not yet stashed
+    bool _diveWired;
+
+    /// <summary>What food there is, and her stash (set before <see cref="StartFood"/>; the self-test gives a throwaway one).</summary>
+    public FoodData FoodData { get; set; } = FoodData.Load();
+    public Pantry Pantry { get; set; } = new();
+    /// <summary>True from the moment the gull is called until it has been shooed or has its prize.</summary>
+    public bool GullAbout { get; private set; }
+    /// <summary>How the last gull visit ended: "shooed", "stolen"; "" before any.</summary>
+    public string LastGull { get; private set; } = "";
+    public string LastDiveLine { get; private set; } = "";
+
+    /// <summary>Gives her dumpsters to dive into, a gull to beware of and snacks when she sits.</summary>
+    public void StartFood(CritterWindow gull)
+    {
+        _gull = gull;
+        _diveWired = true;
+        _body.DiveChance = FoodData.DiveChance;
+        _body.DiveCooldown = FoodData.DiveCooldown;
+        _body.DiveOnWander = () => !_busy && !_bubble.Showing && ThiefLoot == null && BeginDive(RollFood());
+        _gullTimer = new Timer { OneShot = true };
+        _gullTimer.Timeout += GullTimerDone;
+        AddChild(_gullTimer);
+        _snackTimer = new Timer { OneShot = true };
+        _snackTimer.Timeout += () => Snack();
+        AddChild(_snackTimer);
+        gull.Clicked += ShooGull;
+        gull.Landed += () => { if (GullAbout) _gullTimer.Start(Math.Max(0.1, FoodData.GullPatience)); };
+        _body.SatDown += SatWithFood;
+        _body.SitEnded += StopSnackTimer;
+    }
+
+    void ExitFood()
+    {
+        if (!_diveWired) return;
+        _diveWired = false;
+        _body.DiveOnWander = null;
+        _body.SatDown -= SatWithFood;
+        _body.SitEnded -= StopSnackTimer;
+    }
+
+    string FoodLine(string moment, FoodData.Food? food = null)
+    {
+        if (!FoodData.Lines.TryGetValue(moment, out var lines) || lines.Length == 0) return "";
+        return lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{food}", food?.Name ?? "snack");
+    }
+
+    FoodData.Food? RollFood()
+    {
+        if (_rng.Randf() < FoodData.DiveEmpty || FoodData.All.Count == 0) return null;
+        var roll = _rng.Randf() * FoodData.All.Sum(f => f.Weight);
+        return FoodData.All.FirstOrDefault(f => (roll -= f.Weight) <= 0) ?? FoodData.All[^1];
+    }
+
+    BodyController.DivePlan DivePlanFor(FoodData.Food? food)
+    {
+        var picture = food == null ? null : BodySprite.FoodPicture(food.Id);
+        var gullComes = food != null && picture != null && _gull != null && _rng.Randf() < food.Gull;
+        var into = FoodLine("dive");
+        return new BodyController.DivePlan(4.0, food == null ? 2.0 : 0.6,
+            Dived: () => _bubble.Say(into, 2.0),
+            Surfaced: () => { if (food == null) _bubble.Say(LastDiveLine = FoodLine("empty"), 3.0); },
+            Prize: picture,
+            HoldSeconds: gullComes ? 1.6 + FoodData.GullPatience + 1.2 : 2.2,      // long enough for the gull to fly in and strike
+            Held: at =>
+            {
+                _heldFood = food;
+                _bubble.Say(LastDiveLine = FoodLine("found", food), 1.8, _body.FindLift);
+                if (gullComes) CallGull(at);
+            },
+            Ended: done =>
+            {
+                if (GullAbout) { GullAbout = false; _gullTimer?.Stop(); _gull?.FlyOff(); }
+                if (_heldFood is not { } kept) return;
+                _heldFood = null;                                                      // cut short or not, what was not snatched is hers
+                Pantry.Add(kept.Id);
+                if (done && LastGull != "shooed") _bubble.Say(FoodLine("tucked", kept), 1.6);
+                Changed?.Invoke();
+            });
+    }
+
+    bool BeginDive(FoodData.Food? food)
+    {
+        LastGull = "";
+        return _body.Dive(DivePlanFor(food));
+    }
+
+    /// <summary>The gull flies in to hover beside what she holds (its bottom edge at <paramref name="at"/>, window px).</summary>
+    void CallGull(Vector2 at)
+    {
+        if (_gull == null || _gull.Now != CritterWindow.Doing.Away) return;
+        var room = _body.UsableRect();
+        var side = _rng.Randf() < 0.5f ? -1 : 1;
+        var target = (Vector2)_body.WindowPosition + at + new Vector2(side * 17 * BodySprite.ArtScale, 6 * BodySprite.ArtScale);
+        var from = new Vector2(side < 0 ? room.Position.X : room.End.X, target.Y - 60 * BodySprite.ArtScale);
+        if (!_gull.Enter("seagull", room, from, target.X, target.Y, hovers: true)) return;
+        GullAbout = true;
+        _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, _gull.GetWindowId()));
+    }
+
+    /// <summary>Nobody clicked it in time: off it goes with the food.</summary>
+    void GullTimerDone()
+    {
+        if (!GullAbout || _gull == null || _heldFood is not { } food) return;
+        GullAbout = false;
+        _heldFood = null;
+        LastGull = "stolen";
+        if (BodySprite.FoodPicture(food.Id) is { } picture) _gull.Carry(picture);
+        _gull.FlyOff();
+        _body.PrizeGone();
+        SayWithFace(LastDiveLine = FoodLine("stolen", food), "dig_toss");
+        Changed?.Invoke();
+    }
+
+    void ShooGull()
+    {
+        if (!GullAbout || _gull == null) return;
+        GullAbout = false;
+        _gullTimer?.Stop();
+        LastGull = "shooed";
+        _gull.FlyOff();
+        if (Finds.ById(FoodData.GullBonus) != null) Collection.Add(FoodData.GullBonus);
+        SayWithFace(LastDiveLine = FoodLine("shooed", _heldFood), "dig_keep");
+        Changed?.Invoke();
+    }
+
+    // ---- eating ----
+
+    void SatWithFood()
+    {
+        if (Pantry.Total == 0 || _snackTimer == null) return;
+        MoodTick();
+        var chance = Mathf.Lerp(FoodData.SnackWornOut, FoodData.SnackRested, Math.Clamp(Energy, 0, 1));
+        if (Energy >= MoodRules.Reserve - 0.01 || _rng.Randf() >= chance) return;
+        _snackTimer.Start(_rng.RandfRange((float)FoodData.SnackAfterMin, (float)FoodData.SnackAfterMax));
+    }
+
+    void StopSnackTimer() => _snackTimer?.Stop();
+
+    /// <summary>Which food she takes: anything from the stash, the bigger ones when worn out, the smaller when barely peckish.</summary>
+    FoodData.Food? PickSnack()
+    {
+        var have = FoodData.All.Where(f => Pantry.Count(f.Id) > 0 && BodySprite.FoodPicture(f.Id) != null).ToList();
+        if (have.Count == 0) return null;
+        double Weight(FoodData.Food f) => Pantry.Count(f.Id) * (Energy < 0.4 ? f.Energy : Energy > 0.8 ? 1 / f.Energy : 1);
+        var roll = _rng.Randf() * have.Sum(Weight);
+        return have.FirstOrDefault(f => (roll -= Weight(f)) <= 0) ?? have[^1];
+    }
+
+    bool Snack(FoodData.Food? food = null)
+    {
+        food ??= PickSnack();
+        if (food == null || _busy || Pantry.Count(food.Id) == 0 || BodySprite.FoodPicture(food.Id) is not { } picture) return false;
+        var line = FoodLine("eat", food);
+        if (!_body.Nibble(picture, () =>
+            {
+                if (!Pantry.Eat(food.Id)) return;
+                MoodTick();
+                Energy = Math.Min(MoodRules.Reserve, Energy + food.Energy);
+                Face("dig_keep");
+                Changed?.Invoke();
+            })) return false;
+        _bubble.Say(line, 2.0);
+        return true;
+    }
+
+    // ---- debug ----
+
+    /// <summary>Debug: a dumpster lands and she dives in. <paramref name="id"/>: a food, "none" = nothing, "" = her own dice.</summary>
+    public string DebugDive(string id = "")
+    {
+        if (!_diveWired) return "no food in this mode";
+        var food = id == "none" ? null : id.Length > 0 ? FoodData.ById(id) : RollFood();
+        LastGull = "";
+        return _body.DebugDive(DivePlanFor(food));
+    }
+
+    /// <summary>Debug: food straight into her stash.</summary>
+    public string DebugStash(string id)
+    {
+        if (FoodData.ById(id) == null) return $"no food called {id}";
+        Pantry.Add(id);
+        Changed?.Invoke();
+        return $"{Pantry.Total} things in her stash";
+    }
+
+    /// <summary>Debug: one of every food into her stash.</summary>
+    public string DebugStashAll()
+    {
+        foreach (var food in FoodData.All) DebugStash(food.Id);
+        return $"{Pantry.Total} things in her stash";
+    }
+
+    /// <summary>Debug: she eats something now (she has to be sitting).</summary>
+    public string DebugSnack() =>
+        Pantry.Total == 0 ? "her stash is empty" : Snack() ? "snack time" : "she has to be sitting (body: Sit down)";
+}

@@ -116,7 +116,7 @@ public partial class Brain
             if (name == "spar" && (!Pesters || StreamerOn)) continue;
             u.Value += u.PerMinute * minutes * UrgeScale * MoodLean("urge") * mood * _rng.RandfRange(0.5f, 1.6f);
         }
-        if (now - _lastAttempt < MinGapSeconds) return;
+        if (now - _lastAttempt < MinGapSeconds || ThiefLoot != null) return;      // a thief has all her attention
         // the one furthest past its threshold goes first, with a little chance for another to cut in
         string? pick = null;
         var best = 0.0;

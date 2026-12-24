@@ -370,6 +370,11 @@ if __name__ == "__main__":
     drops = {n: ground_low - lowest(sets[n]) for n in ("idle", "walk", "present_start", "present")}
     for n, dy in drops.items():
         sets[n] = [drop(im, dy) for im in sets[n]]
+    # Dumpster diving (lily_dive.py): front-view coordinates, so it goes down to the ground row with the front view. Seen
+    # from behind she is plain in every outfit so far.
+    import lily_dive as ld
+    for n, ims in ld.all_sets().items():
+        sets[n] = [drop(Image.fromarray(np.pad(np.array(im), ((0, 0), (PAD, PAD), (0, 0))), "RGBA"), drops["idle"]) for im in ims]
     print("ground contact: dropped", drops)
     # Sitting on a window's top edge. The seat row is baked onto the ground row, so the game places her exactly as when
     # standing (the legs just hang below the feet line); "feet_row" in animations.json says where that line is.
@@ -585,6 +590,7 @@ if __name__ == "__main__":
         cfg["nap_down"] = {"fps": 12, "loop": False, "durations": nap.DOWN_DURATIONS}
         cfg["nap"] = {"fps": nap.LOOP_FPS, "loop": True,          # "zzz": where the Zzz rise from, in frame pixels
                       "zzz": [int(round(zc[0] + centre_col - nap.CENTRE)) - x0, zc[1] + ground_low - nap.GR - y0]}
+        cfg.update(ld.CONFIG)
         cfg["faces"] = faces_cfg
         cfg["fall_plain"] = dict(cfg["fall"])
         json.dump(cfg, open(path, "w"), indent=2)

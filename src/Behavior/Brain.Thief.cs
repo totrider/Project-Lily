@@ -7,9 +7,11 @@ using Lily.Body;
 namespace Lily.Behavior;
 
 /// <summary>
-/// The hoard thief (assets/data/thief.json): a magpie (<see cref="CritterWindow"/>) flies in and makes off with one of her finds.
-/// She gives chase, and the user can help with a click on the bird. The thing leaves her collection only if the bird gets away
-/// over the edge, so anything that cuts the visit short costs nothing. Needs no contract: it looks at nothing of the user's.
+/// The hoard thief (assets/data/thief.json): a magpie (<see cref="CritterWindow"/>) swoops in, snatches one of her finds, lands a little
+/// way off and runs for it.
+/// She gives chase, and the user can help with a click on the bird. While it is about she starts nothing of her own. The thing
+/// leaves her collection only if the bird gets away over the edge, so anything that cuts the visit short costs nothing. Needs no
+/// contract: it looks at nothing of the user's.
 /// </summary>
 public partial class Brain
 {
@@ -17,9 +19,10 @@ public partial class Brain
     Timer? _thiefCheck, _thiefTick;
     readonly Dictionary<string, string[]> _thiefLines = new();
     string _thiefKind = "magpie", _thiefBonus = "grey_feather";
-    float _thiefRun = 1.9f, _thiefChase = 3f;
-    double _thiefPeck = 2.5, _thiefDone = -1e9;
+    float _thiefRunMin = 1.9f, _thiefRunMax = 2.4f, _thiefChase = 3f;
+    double _thiefPeck = 0.8, _thiefDone = -1e9;
     bool _chasingThief, _thiefSwing;
+    int _thiefWay = 1;                  // which way it flies past her, and runs: +1 right
 
     public double ThiefChance { get; set; } = 0.03;
     public double ThiefCooldown { get; set; } = 2400;
@@ -41,7 +44,11 @@ public partial class Brain
         ThiefChance = Num("chance", ThiefChance);
         ThiefCooldown = Num("cooldown", ThiefCooldown);
         _thiefPeck = Num("peck_seconds", _thiefPeck);
-        _thiefRun = (float)Num("run_speed", _thiefRun);
+        if (d.ContainsKey("run_speed"))                      // a range: each bird has its own pace
+        {
+            var run = d["run_speed"].AsGodotArray();
+            (_thiefRunMin, _thiefRunMax) = ((float)run[0].AsDouble(), (float)run[1].AsDouble());
+        }
         _thiefChase = (float)Num("chase_speed", _thiefChase);
         if (d.ContainsKey("kind")) _thiefKind = d["kind"].AsString();
         if (d.ContainsKey("bonus")) _thiefBonus = d["bonus"].AsString();
@@ -51,12 +58,14 @@ public partial class Brain
         _thiefCheck = new Timer { WaitTime = check, Autostart = true };
         _thiefCheck.Timeout += OnThiefCheck;
         AddChild(_thiefCheck);
+        _body.Occupied = () => ThiefLoot != null;           // no sit, dive or stroll of her own while her thing is being taken
         _thiefTick = new Timer { WaitTime = 0.2 };
         _thiefTick.Timeout += ThiefStep;
         AddChild(_thiefTick);
+        window.Swooped += OnThiefSwooped;
         window.Landed += OnThiefLanded;
         window.Reached += OnThiefEscaped;
-        window.Clicked += () => ThiefBeaten("helped");
+        window.Clicked += () => { if (_critter!.Carrying) ThiefBeaten("helped"); };      // nothing to drop before the snatch
     }
 
     string ThiefLine(string moment)
@@ -85,35 +94,41 @@ public partial class Brain
     {
         if (_critter == null || ThiefLoot != null || _critter.Now != CritterWindow.Doing.Away || ThiefPick() is not { } loot) return false;
         var room = _body.UsableRect();
-        var side = _rng.Randf() < 0.5f ? -1 : 1;
-        float left = room.Position.X + 60, right = room.End.X - 60;
-        var x = _body.CentreX + side * _rng.RandfRange(260, 560);
-        if (x < left || x > right) x = _body.CentreX - side * _rng.RandfRange(260, 560);
-        x = Math.Clamp(x, left, right);
-        var from = new Vector2(x < _body.CentreX ? room.Position.X : room.End.X, room.End.Y - 110 * BodySprite.ArtScale);
-        if (!_critter.Enter(_thiefKind, room, from, x, room.End.Y)) return false;
+        // past her towards the side with more room, so there is ground to run over afterwards
+        _thiefWay = _body.CentreX < room.Position.X + room.Size.X / 2 ? 1 : -1;
+        var art = BodySprite.ArtScale;
+        var from = new Vector2(Math.Clamp(_body.CentreX - _thiefWay * 520, room.Position.X, room.End.X), room.End.Y - 110 * art);
+        // the snatch is at her side, about where she keeps her things, wherever she has got to by then
+        if (!_critter.Swoop(_thiefKind, room, from, () => new Vector2(_body.CentreX - _thiefWay * 10 * art, room.End.Y - 14 * art), room.End.Y)) return false;
         ThiefLoot = loot;
         _chasingThief = false;
         _thiefTick!.Start();
+        SayWithFace(ThiefLine("spot"), "dig_ponder");
         return true;
+    }
+
+    void OnThiefSwooped()
+    {
+        if (ThiefLoot == null) return;
+        _critter!.Carry(BodySprite.FindPicture(ThiefLoot.Id)!);
+        var room = _body.UsableRect();
+        _critter.Hop(Math.Clamp(_body.CentreX + _thiefWay * 150 * BodySprite.ArtScale, room.Position.X + 40, room.End.X - 40));
+        SayWithFace(LastThiefLine = ThiefLine("chase"), "dig_junk");
     }
 
     async void OnThiefLanded()
     {
         if (ThiefLoot == null) return;
         _critter!.Peck();
-        SayWithFace(ThiefLine("spot"), "dig_ponder");
         var loot = ThiefLoot;
         await ToSignal(GetTree().CreateTimer(_thiefPeck), SceneTreeTimer.SignalName.Timeout);
         if (ThiefLoot != loot || _critter.Now != CritterWindow.Doing.Pecking) return;      // shooed meanwhile
-        _critter.Carry(BodySprite.FindPicture(loot.Id)!);
-        // away from her to that edge of her screen; with the edge too near for a chase, past her to the other one
+        // on foot, on the way it was going; with that edge too near for a chase, back past her to the other one
         var room = _body.UsableRect();
         float left = room.Position.X + 20, right = room.End.X - 20;
-        var x = _critter.Feet.X < _body.CentreX ? left : right;
+        var x = _thiefWay > 0 ? right : left;
         if (Math.Abs(x - _critter.Feet.X) < room.Size.X * 0.3f) x = x == left ? right : left;
-        _critter.Run(x, _body.WalkPixelsPerSecond * _thiefRun);
-        SayWithFace(LastThiefLine = ThiefLine("chase"), "dig_junk");
+        _critter.Run(x, _body.WalkPixelsPerSecond * _rng.RandfRange(_thiefRunMin, _thiefRunMax));
     }
 
     float ThiefReach => 62 * BodySprite.ArtScale;
@@ -123,8 +138,10 @@ public partial class Brain
     {
         if (ThiefLoot == null || _critter == null) { _thiefTick?.Stop(); return; }
         if (_body.Asleep) { EndThief(); _critter.PutAway(); return; }
+        if (!_body.IsChasing) _chasingThief = false;        // (a chase that was cut off, by being picked up say, never reports back)
         if (_critter.Now != CritterWindow.Doing.Running || _chasingThief || _busy) return;
         if (_body.State == BodyController.BodyState.Perched) { _body.Fall(); return; }
+        if (_body.Tumbling) return;                         // a chase would stand her up in mid tumble
         _chasingThief = _body.Chase(() => ThiefLoot != null ? (int)_critter.Feet.X : _body.CentreX, ThiefReach * 0.8, 30, _ =>
         {
             if (ThiefLoot != null && Math.Abs(_body.CentreX - _critter.Feet.X) <= ThiefReach) ThiefBeaten("caught");

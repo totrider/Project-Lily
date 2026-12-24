@@ -37,6 +37,8 @@ public sealed class ChatDirector
     public Func<IEnumerable<string>>? Facts { get; set; }
     /// <summary>Gives her the face of a moment: "chat_thinking", "chat_answer", "chat_problem" (faces.json).</summary>
     public Action<string>? Face { get; set; }
+    /// <summary>An answer she has ready for this question (a joke from her list), or null: then the language model is asked.</summary>
+    public Func<string, string?>? Ready { get; set; }
     /// <summary>How many earlier question-and-answer pairs she keeps in mind.</summary>
     public int HistoryTurns { get; set; } = 6;
     /// <summary>Longest question taken (characters); the rest is cut off.</summary>
@@ -123,6 +125,17 @@ public sealed class ChatDirector
         question = question.Trim();
         if (question.Length > MaxQuestion) question = question[..MaxQuestion];
         if (question.Length == 0 || Busy) return null;
+        if (Ready?.Invoke(question) is { } ready)
+        {
+            _turn++;
+            Asked?.Invoke(question);
+            LastLookupQuery = LastLookupTrouble = "";
+            LastLookup = null;
+            var told = new ChatTurn(question, Remember(question, ready));
+            Face?.Invoke("chat_answer");
+            Answered?.Invoke(told);
+            return told;
+        }
         var cancel = _cancel = new CancellationTokenSource();
         var turn = ++_turn;
         Asked?.Invoke(question);
@@ -171,9 +184,7 @@ public sealed class ChatDirector
         if (answer.Ok)
         {
             var text = Tidy(answer.Text, answer.CutShort);
-            _history.Add(new ChatMessage("user", question));
-            _history.Add(new ChatMessage("assistant", text));
-            while (_history.Count > Math.Max(0, HistoryTurns) * 2) _history.RemoveRange(0, 2);
+            Remember(question, text);
             result = new ChatTurn(question, text) { Source = found != null && Lookup != null ? Lookup.Name + ": " + string.Join("; ", found.Titles) : "" };
             Face?.Invoke("chat_answer");
         }
@@ -185,6 +196,14 @@ public sealed class ChatDirector
         }
         Answered?.Invoke(result);
         return result;
+    }
+
+    string Remember(string question, string answer)
+    {
+        _history.Add(new ChatMessage("user", question));
+        _history.Add(new ChatMessage("assistant", answer));
+        while (_history.Count > Math.Max(0, HistoryTurns) * 2) _history.RemoveRange(0, 2);
+        return answer;
     }
 
     /// <summary>Drops the question in the air (the window was closed). Nothing of it is remembered.</summary>

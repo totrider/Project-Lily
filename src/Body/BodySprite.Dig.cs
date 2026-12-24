@@ -70,6 +70,13 @@ public partial class BodySprite
         return ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
     }
 
+    /// <summary>A food (food_&lt;id&gt;_00.png), or null.</summary>
+    public static Texture2D? FoodPicture(string id)
+    {
+        var file = $"{SpriteDir}/food_{id}_00.png";
+        return ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
+    }
+
     /// <summary>A picture of her expeditions (expedition_&lt;what&gt;_00.png: the sign, the sack), or null.</summary>
     public static Texture2D? ExpeditionPicture(string what)
     {

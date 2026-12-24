@@ -239,6 +239,7 @@ public partial class Brain : Node
         ExitFaces();
         ExitGaze();
         ExitDig();
+        ExitFood();
         ExitProps();
         ExitCube();
         ExitWield();
