@@ -101,6 +101,7 @@ public partial class AppQuietTest : Node
             await TestThief();
             await TestExpedition();
             await TestDive();
+            await TestParty();
             await TestCooking();
             await TestProps();
             await TestOutfits();
@@ -114,7 +115,6 @@ public partial class AppQuietTest : Node
             await TestGames();
             await TestJokes();
             await TestCarols();
-            await TestParty();
             }
         }
         catch (Exception e)
