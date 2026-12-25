@@ -1,0 +1,22 @@
+{
+  "_about": "Party days (Brain.Party.cs). An occasion is on when the outfit it names is due by the calendar (outfits.json: New Year, her birthday), whether or not she is allowed to wear it. While one is on she reaches for what she has that fits it: 'arrows' and 'traps' multiply the weight of those kinds (arrows.json, traps.json), 'special_arrow_chance' raises the share of special arrows, 'trap_chance' multiplies how often she rigs a trap. Every 'every_minutes' she also pulls a hand-held party popper (nothing to craft; under a signed contract): 'ready' as she holds it up, 'pop' when it goes off. Several on at once: the first one's lines, the strongest favours. Art: trap_handpopper_0N.png (Art/Pipeline/lily_traps.py).",
+  "every_minutes": [5, 12],
+  "occasions": [
+    {
+      "outfit": "birthday",
+      "traps": { "popper": 6 },
+      "trap_chance": 2,
+      "ready": ["it is my day. I get a popper.", "happy signing day to me. ready...", "one for the birthday kobold!"],
+      "pop": ["SURPRISE! ...it is me. I am the surprise.", "happy birthday to me!", "confetti! all of it is mine."]
+    },
+    {
+      "outfit": "new_year",
+      "arrows": { "firework": 12 },
+      "special_arrow_chance": 0.6,
+      "traps": { "popper": 6 },
+      "trap_chance": 3,
+      "ready": ["new year! cover your ears.", "three, two, one...", "I have been saving this one."],
+      "pop": ["HAPPY NEW YEAR!", "POP! again next year. or in five minutes.", "new year, same kobold, more confetti."]
+    }
+  ]
+}

@@ -212,7 +212,35 @@ def balloon_set(a):
     balloon(a)
 
 
+# ---- the hand-held popper (not a trap): the small end with its string is at the bottom, where her fist closes (16, 30) --------
+
+def tube(a):
+    m = a.mask("poly", [(14, 30), (17, 30), (21, 18), (10, 18)])
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if not m[y, x]:
+                continue
+            mat = "t_red" if ((y + x // 2) // 3) % 2 == 0 else "t_cream"
+            a.put(x, y, mat, 0 if x < 14 else 2 if x > 17 else 1)
+    line(a, [(10, 18), (21, 18)], "t_gold", 1, 2)
+
+
+def hand_full(a):
+    tube(a)
+    ell(a, [12, 15, 19, 18], "t_purple", 1)             # the paper lid
+    line(a, [(17, 29), (21, 27), (22, 24)], "t_string", 1)
+    a.put(22, 23, "t_gold", 0)
+
+
+def hand_spent(a):
+    tube(a)
+    line(a, [(12, 17), (19, 17)], "t_iron", 2, 2)       # the empty mouth
+    line(a, [(12, 17), (8, 15), (7, 20), (9, 23)], "t_green", 1)
+    line(a, [(19, 17), (23, 15), (24, 19), (22, 22)], "t_water", 1)
+
+
 TRAPS = {
+    "handpopper": (hand_full, hand_spent, None),
     "bucket": (bucket_set, stick, pail),
     "popper": (popper_set, popper_spent, None),
     "jack": (jack_set, jack_open, jester),

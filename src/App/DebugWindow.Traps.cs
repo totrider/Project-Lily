@@ -12,5 +12,6 @@ public partial class DebugWindow
         Button(box, "Rig a pie catapult", () => Run(() => _brain.DebugTrap("pie")));
         Button(box, "Rig a water balloon", () => Run(() => _brain.DebugTrap("balloon")));
         Button(box, "Take the trap down", () => Run(_brain.DebugPackTrap));
+        Button(box, "Pull a hand-held party popper", () => Run(_brain.DebugPopper));
     }
 }

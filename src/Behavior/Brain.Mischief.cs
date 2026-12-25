@@ -350,7 +350,7 @@ public partial class Brain
 
     void ShootAtPointer(int shot)
     {
-        var kind = Arrows.Get(_forceKind) ?? Arrows.Pick(ArrowsAs, SpecialArrowChance, _rng);      // decided before she draws: the arrow on the string shows it
+        var kind = Arrows.Get(_forceKind) ?? Arrows.Pick(ArrowsAs, PartyArrowChance, _rng, PartyArrowFavour);      // decided before she draws: the arrow on the string shows it
         if (kind is { Gems: true }) kind = GemArrow(kind, any: _forceKind != null) ?? (Arrows.Plain.Weight(ArrowsAs) > 0 ? Arrows.Plain : null);
         if (kind == null) { _busy = false; EndForce(); _body.AbortWalk(); return; }
         _kind = kind;

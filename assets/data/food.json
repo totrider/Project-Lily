@@ -1,9 +1,29 @@
 {
-  "_about": "Food (Brain.Food.cs). She finds it in a dumpster ('dive': chance on a pause on the ground, seconds between dives, chance of coming up with nothing), holds it up, then stashes it. While she holds it the seagull may come ('gull': 'chance' for a food without its own; it snatches after 'patience' seconds unless clicked; a shooed gull leaves 'bonus'). Sitting down with food stashed she may snack: the chance goes from 'rested' (energy full) to 'worn_out' (no energy), after 'after' seconds. 'sizes' = energy a snack gives back (1 = rested). 'weight' = how often a food turns up in a dumpster (0 = never: she cooks it, cooking.json). Art: food_<id>_00.png (Art/Pipeline/lily_food.py).",
+  "_about": "Food (Brain.Food.cs). She finds it in a dumpster ('dive': chance on a pause on the ground, seconds between dives, chance of coming up with nothing), holds it up, then stashes it. While she holds it the seagull may come ('gull': 'chance' for a food without its own; it snatches after 'patience' seconds unless clicked; a shooed gull leaves 'bonus'). Sitting down with food stashed she may snack: the chance goes from 'rested' (energy full) to 'worn_out' (no energy), after 'after' seconds. 'sizes' = energy a snack gives back (1 = rested). 'weight' = how often a food turns up in a dumpster (0 = never a normal find: she cooks it, cooking.json, or it is the fortune cookie). 'cookie': a fortune cookie is an extra on top of a finished dive ('chance'), whatever else she found or did not; sitting down with one she may crack it ('crack' chance, tired or not) and read one of the 'fortunes'. Art: food_<id>_00.png (Art/Pipeline/lily_food.py).",
   "sizes": { "nibble": 0.15, "snack": 0.3, "feast": 0.6 },
   "dive": { "chance": 0.03, "cooldown": 900, "empty": 0.2 },
   "gull": { "chance": 0.25, "patience": 1.8, "bonus": "grey_feather" },
   "snack": { "rested": 0.05, "worn_out": 0.5, "after": [2, 6] },
+  "cookie": {
+    "chance": 0.08,
+    "crack": 0.3,
+    "fortunes": [
+      "a small kobold will bring you great fortune. also small problems.",
+      "you will soon find something shiny. it is mine.",
+      "the window you are about to close has feelings.",
+      "a snack shared is a snack halved. think carefully.",
+      "great treasure lies at the bottom of the bin.",
+      "beware of birds.",
+      "today is a good day to drink some water, {you}.",
+      "someone nearby thinks you are doing fine. she has horns.",
+      "you will lose a sock. it will not be a mystery to everyone.",
+      "patience is a virtue. somebody else's, mostly.",
+      "an arrow is coming. it is friendly. mostly.",
+      "rest your eyes soon. the screen will wait.",
+      "your next idea is better than you think.",
+      "help, I am trapped in a fortune cookie factory. just kidding. yum."
+    ]
+  },
   "foods": [
     { "id": "grapes", "name": "grapes", "size": "nibble", "weight": 3, "about": "small, round, and every one of them is mine." },
     { "id": "crust", "name": "bread crust", "size": "nibble", "weight": 3, "about": "somebody cut it off. somebody was wrong." },
@@ -14,6 +34,7 @@
     { "id": "pizza", "name": "pizza slice", "size": "feast", "weight": 1, "about": "cold pizza. the good kind of cold." },
     { "id": "pancakes", "name": "pancakes", "size": "feast", "weight": 0, "gull": 0, "about": "made by me. with my own claws." },
     { "id": "waffles", "name": "waffles", "size": "feast", "weight": 0, "gull": 0, "about": "the little squares hold the syrup. genius." },
+    { "id": "fortune_cookie", "name": "fortune cookie", "size": "nibble", "weight": 0, "gull": 0, "about": "there is a secret inside. I am the only one allowed to break it." },
     { "id": "cake", "name": "cake", "size": "feast", "weight": 1, "about": "there is a cherry. I am keeping the cherry for last." }
   ],
   "say": {
@@ -23,6 +44,8 @@
     "tucked": ["for later.", "into the stash.", "saving that."],
     "gull": ["no. NO. not the {food}!", "a gull! click it!", "you keep your beak off my {food}."],
     "shooed": ["ha! and stay away. ...ooh, a feather.", "you got it! the {food} is safe.", "teamwork. my {food}, and a feather."],
+    "cookie": ["ooh. a fortune cookie too.", "bonus cookie! it was stuck to my tail.", "and a fortune cookie. for later. for destiny."],
+    "crack": ["crack!", "let us see what it says...", "my future. in a biscuit."],
     "stolen": ["my {food}!! that BIRD.", "it took my {food}. right out of my hands.", "I will remember you, gull."],
     "eat": ["snack time.", "om.", "just a little {food}.", "I earned this."]
   }

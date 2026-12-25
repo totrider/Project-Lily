@@ -88,7 +88,15 @@ def cake(cv):
     cv.paint(ell(7, 1, 10, 4), "apple")
 
 
-FOODS = {"grapes": grapes, "crust": crust, "apple": apple, "cheese": cheese, "sandwich": sandwich,
+def fortune_cookie(cv):
+    # folded over on itself: a crescent with a pinched middle, and the slip of paper peeping out
+    cv.paint(poly((10, 7), (15, 3), (15, 5), (12, 9)), "gull", shade=False)
+    cv.paint(poly((1, 7), (4, 4), (7, 5), (8, 8), (9, 5), (12, 4), (14, 7), (12, 12), (8, 13), (4, 12)), "bread")
+    cv.px[line([(8, 8), (8, 12)])] = col("bread", 2)
+    cv.px[line([(3, 7), (5, 6)])] = col("bread", 0)
+
+
+FOODS = {"fortune_cookie": fortune_cookie, "grapes": grapes, "crust": crust, "apple": apple, "cheese": cheese, "sandwich": sandwich,
          "fries": fries, "pizza": pizza, "cake": cake}
 
 

@@ -38,6 +38,7 @@ public partial class AppQuietTest
         AddChild(gull);
         gull.Open(Screen.Position);
         brain.StartFood(gull);
+        brain.FoodData.CookieChance = brain.FoodData.CookieCrack = 0;      // (the party test is about those)
         brain.StartCooking();
         _body.DiveOnWander = null;
         _body.CookOnWander = null;

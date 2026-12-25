@@ -110,8 +110,20 @@ public partial class Brain
             LeaveTrap();                        // if she could not get off it before, or was put back on it
             return;
         }
-        if (Seconds() - _trapDone < TrapCooldown || _bubble.Showing || _rng.Randf() >= TrapChance || TrapBlocked().Length > 0) return;
-        RigTrap(_trapKinds[_rng.RandiRange(0, _trapKinds.Count - 1)]);
+        if (Seconds() - _trapDone < TrapCooldown || _bubble.Showing || _rng.Randf() >= PartyTrapChance || TrapBlocked().Length > 0) return;
+        RigTrap(PickTrap());
+    }
+
+    /// <summary>Any of them alike, except on a party day, when the fitting one is favoured.</summary>
+    TrapKind PickTrap()
+    {
+        var roll = _rng.Randf() * _trapKinds.Sum(k => PartyTrapFavour(k.Id));
+        foreach (var k in _trapKinds)
+        {
+            roll -= PartyTrapFavour(k.Id);
+            if (roll <= 0) return k;
+        }
+        return _trapKinds[^1];
     }
 
     string _trapArmedKind = "";

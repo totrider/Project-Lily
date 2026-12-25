@@ -24,6 +24,8 @@ public partial class Brain
     /// <summary>How the last gull visit ended: "shooed", "stolen"; "" before any.</summary>
     public string LastGull { get; private set; } = "";
     public string LastDiveLine { get; private set; } = "";
+    /// <summary>The last fortune she read out of a cookie.</summary>
+    public string LastFortune { get; private set; } = "";
 
     /// <summary>Gives her dumpsters to dive into, a gull to beware of and snacks when she sits.</summary>
     public void StartFood(CritterWindow gull)
@@ -37,7 +39,7 @@ public partial class Brain
         _gullTimer.Timeout += GullTimerDone;
         AddChild(_gullTimer);
         _snackTimer = new Timer { OneShot = true };
-        _snackTimer.Timeout += () => Snack();
+        _snackTimer.Timeout += () => Snack(_cookieNext ? FoodData.ById(FoodData.Cookie) : null);
         AddChild(_snackTimer);
         gull.Clicked += ShooGull;
         gull.Landed += () => { if (GullAbout) _gullTimer.Start(Math.Max(0.1, FoodData.GullPatience)); };
@@ -88,6 +90,11 @@ public partial class Brain
             {
                 if (GullAbout) { GullAbout = false; _gullTimer?.Stop(); _gull?.FlyOff(); }
                 var haul = done ? HaulIngredients() : "";                              // what else was in the bin
+                if (done && _rng.Randf() < FoodData.CookieChance)                      // an extra: it takes nothing's place
+                {
+                    Pantry.Add(FoodData.Cookie);
+                    haul = $"{haul} {FoodLine("cookie")}".Trim();
+                }
                 if (_heldFood is not { } kept)
                 {
                     if (haul.Length == 0) return;
@@ -153,11 +160,17 @@ public partial class Brain
     void SatWithFood()
     {
         if (Pantry.Total == 0 || _snackTimer == null) return;
+        _cookieNext = Pantry.Count(FoodData.Cookie) > 0 && _rng.Randf() < FoodData.CookieCrack;      // curiosity, not hunger
+        if (_cookieNext) { StartSnackTimer(); return; }
         MoodTick();
         var chance = Mathf.Lerp(FoodData.SnackWornOut, FoodData.SnackRested, Math.Clamp(Energy, 0, 1));
         if (Energy >= MoodRules.Reserve - 0.01 || _rng.Randf() >= chance) return;
-        _snackTimer.Start(_rng.RandfRange((float)FoodData.SnackAfterMin, (float)FoodData.SnackAfterMax));
+        StartSnackTimer();
     }
+
+    bool _cookieNext;                               // she sat down wanting to know her fortune
+
+    void StartSnackTimer() => _snackTimer?.Start(_rng.RandfRange((float)FoodData.SnackAfterMin, (float)FoodData.SnackAfterMax));
 
     void StopSnackTimer() => _snackTimer?.Stop();
 
@@ -175,17 +188,27 @@ public partial class Brain
     {
         food ??= PickSnack();
         if (food == null || _busy || Pantry.Count(food.Id) == 0 || BodySprite.FoodPicture(food.Id) is not { } picture) return false;
-        var line = FoodLine("eat", food);
+        var cookie = food.Id == FoodData.Cookie;
+        var line = FoodLine(cookie ? "crack" : "eat", food);
         if (!_body.Nibble(picture, () =>
             {
                 if (!Pantry.Eat(food.Id)) return;
                 MoodTick();
                 Energy = Math.Min(MoodRules.Reserve, Energy + food.Energy);
                 Face("dig_keep");
+                if (cookie) ReadFortune();
                 Changed?.Invoke();
             })) return false;
         _bubble.Say(line, 2.0);
         return true;
+    }
+
+    void ReadFortune()
+    {
+        if (FoodData.Fortunes.Length == 0) return;
+        var others = FoodData.Fortunes.Where(f => f != LastFortune).ToArray();
+        LastFortune = others.Length == 0 ? FoodData.Fortunes[0] : others[_rng.RandiRange(0, others.Length - 1)];
+        _bubble.Say($"\"{LastFortune}\"", 3.0 + LastFortune.Length * 0.06);
     }
 
     // ---- debug ----
@@ -206,6 +229,13 @@ public partial class Brain
         Pantry.Add(id);
         Changed?.Invoke();
         return $"{Pantry.Total} things in her stash";
+    }
+
+    /// <summary>Debug: she cracks a fortune cookie now (one is put in her stash if she has none; she has to be sitting).</summary>
+    public string DebugFortune()
+    {
+        if (Pantry.Count(FoodData.Cookie) == 0) DebugStash(FoodData.Cookie);
+        return Snack(FoodData.ById(FoodData.Cookie)) ? "crack!" : "she has to be sitting (body: Sit down)";
     }
 
     /// <summary>Debug: one of every food into her stash.</summary>

@@ -330,6 +330,12 @@ public partial class AppMain : Node
                 trap.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.StartTraps(trap);
                 tray.HiddenChanged += hidden => { if (hidden) trap.PutAway(); };
+                // party days: the confetti of the popper in her hand
+                var popper = new TrapWindow();
+                AddChild(popper);
+                popper.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartParty(popper);
+                tray.HiddenChanged += hidden => { if (hidden) popper.PutAway(); };
                 // the hoard thief
                 var bird = new CritterWindow();
                 AddChild(bird);

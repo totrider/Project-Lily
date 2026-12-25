@@ -143,16 +143,17 @@ public sealed class ArrowKinds
     /// The arrow for the next shot: mostly the plain one, with <paramref name="specialChance"/> one of the others, by their weights.
     /// Someone who has no plain arrow (angelic) always gets one of theirs. Null: this mischief choice does not shoot.
     /// </summary>
-    public ArrowKind? Pick(string mischief, double specialChance, RandomNumberGenerator rng)
+    public ArrowKind? Pick(string mischief, double specialChance, RandomNumberGenerator rng, Func<ArrowKind, double>? favour = null)
     {
+        double Weight(ArrowKind k) => k.Weight(mischief) * (favour?.Invoke(k) ?? 1);
         var plainOk = Plain.Weight(mischief) > 0;
         if (specialChance <= 0 || plainOk && rng.Randf() >= specialChance) return plainOk ? Plain : null;
         var special = _kinds.Where(k => k != Plain && k.Weight(mischief) > 0).ToList();
         if (special.Count == 0) return plainOk ? Plain : null;
-        var roll = rng.Randf() * special.Sum(k => k.Weight(mischief));
+        var roll = rng.Randf() * special.Sum(Weight);
         foreach (var k in special)
         {
-            roll -= k.Weight(mischief);
+            roll -= Weight(k);
             if (roll <= 0) return k;
         }
         return special[^1];

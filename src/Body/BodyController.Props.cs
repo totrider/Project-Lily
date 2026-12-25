@@ -19,9 +19,15 @@ public partial class BodyController
     /// out and held up, <see cref="Ended"/> when it is back in the pouch and she faces the front (true) or she was cut short (false).
     /// With <see cref="Throw"/> (on the ground only) she throws it after the look: <see cref="Thrown"/> when it leaves her hand,
     /// <see cref="Fetched"/> when she has walked over and it is in her pouch again; <see cref="Landed"/> when it comes to rest.
+    /// With <see cref="Popped"/> it is a party popper: <see cref="PopAfter"/> seconds into the hold it goes off (called with the
+    /// desktop spot of its mouth), she jumps, and it is <see cref="Spent"/> from then on.
     /// </summary>
     public sealed record PropPlan(Texture2D Picture, double HoldSeconds, Action? Shown = null, Action<bool>? Ended = null,
-        bool Throw = false, Action? Thrown = null, Action? Fetched = null, Action? Landed = null);
+        bool Throw = false, Action? Thrown = null, Action? Fetched = null, Action? Landed = null,
+        Texture2D? Spent = null, double PopAfter = 0, Action<Vector2I>? Popped = null);
+
+    /// <summary>How far above her grip a popper's mouth is (art px; the picture is Art/Pipeline/lily_traps.py).</summary>
+    const float PopperMouth = 13f;
 
     bool _propping;
     PropPlan? _prop;
@@ -80,6 +86,23 @@ public partial class BodyController
             PropHeldUp = true;
             plan.Shown?.Invoke();
             _tween = CreateTween();
+            if (plan.Popped != null)
+            {
+                _tween.TweenInterval(plan.PopAfter / speed);
+                _tween.TweenCallback(Callable.From(() =>
+                {
+                    if (!_propping || _prop != plan) return;
+                    var keys = rig.FetchKeys(PropItem, right, aim);
+                    var hand = (Vector2)_win.Position + _sprite.RigPointInWindow(keys[^1].Near);
+                    if (plan.Spent is { } spent)
+                    {
+                        rig.AddPouchItem(PropItem, spent, new Vector2(size.X / 2f, size.Y - 2f));
+                        rig.BeginFetch(PropItem, keys, BowRig.Seconds(keys));          // the same pose, the empty tube
+                    }
+                    LandSquash(0.6f);
+                    plan.Popped((Vector2I)(hand + new Vector2(0, -PopperMouth * BodySprite.ArtScale)).Round());
+                }));
+            }
             _tween.TweenInterval(Math.Max(0.2, plan.HoldSeconds) / speed);
             _tween.Finished += () =>
             {

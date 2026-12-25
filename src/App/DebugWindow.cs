@@ -399,6 +399,7 @@ public partial class DebugWindow : Window
         Button(diving, "Dive into a dumpster (her own dice)", () => Run(() => _brain.DebugDive()));
         Button(diving, "Dive and find french fries (the gull comes: click it)", () => Run(() => _brain.DebugDive("fries")));
         Button(diving, "Dive and find nothing", () => Run(() => _brain.DebugDive("none")));
+        Button(diving, "Crack a fortune cookie (sitting)", () => Run(_brain.DebugFortune));
         Button(diving, "Put one of each food in her stash", () => Run(() => _brain.DebugStashAll()));
         Button(diving, "Snack now (she has to be sitting)", () => Run(() => _brain.DebugSnack()));
         foreach (var recipe in _brain.CookingData.Recipes)

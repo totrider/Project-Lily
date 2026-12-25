@@ -58,6 +58,7 @@ public partial class AppQuietTest : Node
             if (OS.GetCmdlineUserArgs().Contains("--onlyjokes")) { await TestJokes(); await TestCarols(); }
             else if (OS.GetCmdlineUserArgs().Contains("--onlythief")) await TestThief();
             else if (OS.GetCmdlineUserArgs().Contains("--onlycooking")) { await TestCooking(); await TestInventory(); }
+            else if (OS.GetCmdlineUserArgs().Contains("--onlyparty")) { await TestParty(); await TestDive(); await TestCooking(); await TestTraps(); await TestProps(); }
             else
             {
             TestSprite();
@@ -113,6 +114,7 @@ public partial class AppQuietTest : Node
             await TestGames();
             await TestJokes();
             await TestCarols();
+            await TestParty();
             }
         }
         catch (Exception e)

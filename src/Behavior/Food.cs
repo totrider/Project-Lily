@@ -17,6 +17,10 @@ public sealed class FoodData
     public double DiveChance = 0.03, DiveCooldown = 900, DiveEmpty = 0.2;
     public double GullPatience = 1.8;
     public string GullBonus = "grey_feather";
+    /// <summary>The fortune cookie: an extra from a dive, and what may be written in it.</summary>
+    public const string Cookie = "fortune_cookie";
+    public double CookieChance = 0.08, CookieCrack = 0.3;
+    public string[] Fortunes = System.Array.Empty<string>();
     public double SnackRested = 0.05, SnackWornOut = 0.5, SnackAfterMin = 2, SnackAfterMax = 6;
 
     public Food? ById(string id) => All.FirstOrDefault(f => f.Id == id);
@@ -45,6 +49,10 @@ public sealed class FoodData
             var after = snack["after"].AsGodotArray();
             (data.SnackAfterMin, data.SnackAfterMax) = (after[0].AsDouble(), after[1].AsDouble());
         }
+        var cookie = Part("cookie");
+        data.CookieChance = Num(cookie, "chance", data.CookieChance);
+        data.CookieCrack = Num(cookie, "crack", data.CookieCrack);
+        if (cookie.ContainsKey("fortunes")) data.Fortunes = cookie["fortunes"].AsGodotArray().Select(x => x.AsString()).ToArray();
         var sizes = Part("sizes");
         foreach (var v in d.ContainsKey("foods") ? d["foods"].AsGodotArray() : new Godot.Collections.Array())
         {
