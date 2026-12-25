@@ -1201,7 +1201,7 @@ JUNK2 = [
 
 
 # ---- keepsakes after a well-loved adventure game (21 x 21, original pixel art, nothing traced): three stones, six medallions
-# and the things found in its dungeons. Names in the game stay neutral; see Docs/References - Finds.md (private) -------------
+# and the things found in its dungeons. Names in the game stay neutral; see Docs/Private/References - Finds.md (private) -------------
 def mirror_pts(pts):
     return [(20 - x, y) for x, y in pts]
 
@@ -1467,7 +1467,7 @@ QUEST = [    # id, label, drawing
 ]
 
 
-# ---- collectibles of a bear-and-bird platformer (original pixel art, 21 x 21; origins in Docs/References - Finds.md) ----------
+# ---- collectibles of a bear-and-bird platformer (original pixel art, 21 x 21; origins in Docs/Private/References - Finds.md) ----------
 M.update({
     "honey": ("ffe08a", "f6a823", "c26a0e", "6a3406"),
     "sky": ("d6f4ff", "7cd0f2", "3f9ad0", "1c5688"),

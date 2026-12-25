@@ -16,8 +16,8 @@ NuGet.config
 # Reference model from another project: never public
 assets/reference/
 
-# Private working files: design notes and assistant notes, not part of the public repo
-Docs/
+# Private working files: assistant notes and private docs, not part of the public repo
+Docs/Private/
 CLAUDE.md
 
 # Art sources and scratch renders stay local; only finished sprites go in the repo
