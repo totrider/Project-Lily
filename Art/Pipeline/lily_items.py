@@ -129,3 +129,5 @@ SETS = {
 }
 # drawn back to front; an item with several slots goes at the first of these it fills
 ORDER = ["back", "legs", "feet", "bottom", "top", "pouch", "arms", "tail", "neck", "face", "head"]
+# in side views (frames "*_side_*") the cape hangs beside her, so it lies over her bottom, top and pouch (with an opening where the pouch is)
+ORDER_SIDE = ["legs", "feet", "bottom", "top", "pouch", "back", "arms", "tail", "neck", "face", "head"]

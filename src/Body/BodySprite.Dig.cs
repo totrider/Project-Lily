@@ -48,6 +48,7 @@ public partial class BodySprite
         _feed = new Sprite2D { Centered = true, TextureFilter = TextureFilterEnum.Nearest, Visible = false };
         AddChild(_feed);
         _digRng.Randomize();
+        LoadCook();
     }
 
     /// <summary>The picture of a find (assets: find_&lt;id&gt;_00.png), or null.</summary>
@@ -56,10 +57,10 @@ public partial class BodySprite
     /// <summary>How many frames an animation has (0 = no such animation).</summary>
     public int FrameCount(string animation) => _sprite.SpriteFrames.HasAnimation(animation) ? _sprite.SpriteFrames.GetFrameCount(animation) : 0;
 
-    /// <summary>A window trap's picture (trap_&lt;id&gt;_00.png), or null.</summary>
-    public static Texture2D? TrapPicture(string id)
+    /// <summary>A window trap's picture (trap_&lt;id&gt;_0&lt;part&gt;.png: 0 as set, 1 what stays, 2 what flies), or null.</summary>
+    public static Texture2D? TrapPicture(string id, int part = 0)
     {
-        var file = $"{SpriteDir}/trap_{id}_00.png";
+        var file = $"{SpriteDir}/trap_{id}_0{part}.png";
         return ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
     }
 
@@ -228,6 +229,14 @@ public partial class BodySprite
         _feed.Position = at.Round();
         _feed.Scale = Vector2.One * (PixelScale * scale);
         _feed.Modulate = new Color(1, 1, 1, alpha);
+    }
+
+    /// <summary>Another picture for the find that is showing (the pancake turning over), squashed to <paramref name="height"/> of itself.</summary>
+    public void TurnFind(Texture2D picture, Vector2 at, float height = 1f)
+    {
+        _find.Texture = picture;
+        MoveFind(at);
+        _find.Scale = new Vector2(PixelScale, PixelScale * height);
     }
 
     /// <summary>The find is gone (pocketed, thrown away, or she was interrupted).</summary>

@@ -133,6 +133,9 @@ public sealed class SwingRig
         _tool.Texture = null;
     }
 
+    /// <summary>A tool that is not in the swing data (the frying pan): its picture and where her fist closes round it (picture px).</summary>
+    public void AddTool(string name, Texture2D picture, Vector2 grip) => _tools[name] = new Tool(picture, grip, grip);
+
     /// <summary>Puts a tool in her hands (by its name in "tools"). False if there is no such tool.</summary>
     public bool Hold(string tool)
     {

@@ -1,5 +1,5 @@
 {
-  "_about": "Window traps (Brain.Traps.cs): while she stands on a window she now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) rigs one on its top edge. It springs when that window is moved, resized, minimised or closed. 'caught' = she was still on the window. Left alone for 'patience' seconds she takes it down. Needs mischief at Cheeky or Gremlin. Art: trap_<id>_00.png (Art/Pipeline/lily_traps.py).",
+  "_about": "Window traps (Brain.Traps.cs): while she stands on a window she now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) rigs one on its top edge, then hops off and keeps off that window. It springs when that window is moved, resized, minimised or closed ('delighted'), or when the pointer goes over the trap ('poked'). 'caught' = she was still on the window. Left alone for 'patience' seconds she takes it down. Needs mischief at Cheeky or Gremlin. Art: trap_<id>_00.png (Art/Pipeline/lily_traps.py).",
   "check_seconds": 20,
   "chance": 0.1,
   "cooldown": 900,
@@ -9,13 +9,36 @@
       "id": "bucket",
       "rig": ["a bucket. up here. do not touch this window.", "shh. you saw nothing. no bucket.", "careful with this window now. very careful. heh."],
       "delighted": ["SPLASH! it worked! it worked!", "you moved it! you moved it! water everywhere!", "best bucket. best trap. best me."],
+      "poked": ["you poked it! you actually poked it!", "nosy claws get wet. heh.", "SPLASH! curious, were you?"],
       "caught": ["blblbl. that was MY bucket!", "cold! cold cold cold. this was meant for you.", "I forgot I was standing here."]
     },
     {
       "id": "popper",
       "rig": ["just a little string. nothing to worry about.", "tripwire, set. you move it, you get it.", "one party, loaded. waiting for you."],
       "delighted": ["SURPRISE!", "pop! did you jump? you jumped.", "happy moving-your-window day!"],
+      "poked": ["you touched it! SURPRISE!", "never touch the string. you touched the string.", "pop! curiosity gets confetti."],
       "caught": ["AAH. who put that there. ...me.", "my own ears! ringing!", "confetti in places confetti should not be."]
+    },
+    {
+      "id": "jack",
+      "rig": ["a little box. totally empty. do not check.", "wind, wind, wind... shh, he is sleeping.", "this box is not for you. heh."],
+      "delighted": ["BOING! you woke him!", "up he jumps! did you see? did you?", "he got you! my little friend got you!"],
+      "poked": ["you booped the box! BOING!", "curious claws wake the little man.", "he was sleeping. you poked. HA."],
+      "caught": ["EEP! I knew he was in there!", "he got ME. traitor.", "my own box! my own tail jumped!"]
+    },
+    {
+      "id": "pie",
+      "rig": ["one pie, loaded. very fresh. very flingy.", "I am only storing my pie here. on a catapult.", "nobody move this window. for pie reasons."],
+      "delighted": ["PIE AWAY!", "splat! cream everywhere!", "best use of a pie. almost."],
+      "poked": ["you wanted pie? HAVE PIE.", "splat! right on the nose!", "free pie for nosy people."],
+      "caught": ["mmf. ...it is actually good.", "my own pie. in my own face.", "cream in my horns..."]
+    },
+    {
+      "id": "balloon",
+      "rig": ["a round friend, full of water. leave him be.", "tripwire, balloon, patience. heh.", "gently... gently... done."],
+      "delighted": ["SPLOOSH!", "balloon away! you are so soggy now!", "it burst! it burst beautifully!"],
+      "poked": ["you squeezed it! SPLOOSH!", "never poke a water balloon. lesson!", "pop! wet paws for you."],
+      "caught": ["blub. that one was not for me!", "soaked. completely soaked. by me.", "cold down the whole back..."]
     }
   ],
   "packed": ["you never touched it. I am taking my trap home.", "boring window. trap goes back in the pouch."]

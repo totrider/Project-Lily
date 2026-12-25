@@ -729,9 +729,12 @@ def to_mat(px, mask, own, mat):
 
 def side_clothes(px, masks, info):
     """Her own clothes on a finished side-view frame, turned into the outfit's: the same data the front view is drawn from
-    (materials, dots, stripes, trim, hem, buckle). The pouch stays as it is. Patterns move with the body (info.sd)."""
+    (materials, dots, stripes, trim, hem, buckle). The pouch stays as it is. A top's pattern moves
+    with the top, which follows the head template (info.hd), the flap's with the body (info.sd): tied to the other one,
+    stripes crept a row between walk frames and flickered."""
     c, l = ACTIVE["chest"], ACTIVE["loin"]
     dx, dy = info.sd
+    hx, hy = info.hd
     yy, xx = np.mgrid[0:px.shape[0], 0:px.shape[1]]
     r, b = px[..., 0].astype(int), px[..., 2].astype(int)
     keep = np.zeros(px.shape[:2], bool)
@@ -739,8 +742,8 @@ def side_clothes(px, masks, info):
         keep |= (px[..., :3] == k).all(axis=-1)
     tealish = (px[..., 3] > 0) & (b > r + 10) & ~keep & (yy >= 60 + info.hd[1])
     flap = grow(masks["flap"]) & (yy >= 88 + dy)
-    for part, mat, dots, stripes in ((tealish & ~flap, c and c["mat"], c and c["dots"], c and c["stripes"]),
-                                     (tealish & flap, l and l.get("panel"), l and l.get("dots"), None)):
+    for part, mat, dots, stripes, (ax, ay) in ((tealish & ~flap, c and c["mat"], c and c["dots"], c and c["stripes"], (hx, hy)),
+                                               (tealish & flap, l and l.get("panel"), l and l.get("dots"), None, (dx, dy))):
         if not mat:
             continue
         base = np.zeros(px.shape[:2], bool)
@@ -749,9 +752,9 @@ def side_clothes(px, masks, info):
             px[y, x] = col(mat, i)
             base[y, x] = i <= 1
         if stripes:
-            px[base & ((yy - dy) % 3 == 1)] = col(stripes, 1)
+            px[base & ((yy - ay) % 3 == 1)] = col(stripes, 1)
         if dots:
-            px[base & (((xx - dx) + 2 * (yy - dy)) % 5 == 0) & ((yy - dy) % 2 == 0)] = col(dots, 0)
+            px[base & (((xx - ax) + 2 * (yy - ay)) % 5 == 0) & ((yy - ay) % 2 == 0)] = col(dots, 0)
     if c and c["trim"]:                         # the top's upper edge: the two rows under its outline
         part = tealish & ~flap
         top = int(np.nonzero(part.any(axis=1))[0].min())
@@ -901,13 +904,18 @@ def side_capelet(mat, clasp="mustard"):
 
 
 def side_cloak(mat, hem=110, jag=False):
-    """Hanging down her back: painted over the tail's root and the far leg, never over the torso, near leg or near arm."""
+    """Hanging down her back and over the back of her hips and the tail's root; her near arm is in front."""
     def go(cv, info):
         z = hem - (4 if jag else 0)
-        m = poly((43, 58), (49, 60), (53, 78), (57.5, hem - 2), (54, z), (51, hem), (48, z), (45, hem), (41.5, z + 1), (40, 92), (42, 70))
+        m = poly((43, 58), (49, 60), (53, 78), (57.5, hem - 2), (54, z), (51, hem), (48.5, z), (47, hem - 3), (46.5, 98), (43.5, 87), (42, 70))
         m = moved(m, info.sd)
         L = info.masks
-        m &= ~grow(L["torso"] | L["near_leg"] | L["far_leg"] | L["near_arm"])
+        arm = grow(L["near_arm"])                                 # its front edge is the polygon's own: no cut-outs along the legs
+        m &= ~arm
+        for y in np.nonzero(arm.any(axis=1))[0]:                  # and no scraps of it showing on her front side of the arm
+            m[y, :np.nonzero(arm[y])[0][0]] = False
+        if "pouch_at" in L:                                   # (the turn poses have no such mask)
+            m &= ~L["pouch_at"]
         m[:info.sd[1] + 58] = False
         cv.paint(m, mat)
         cv.px[moved(line([(52, 80), (54.5, hem - 6)]), info.sd) & m] = col(mat, 2)
@@ -1005,7 +1013,11 @@ def side_mittens(mat):
                 _, _, wr, ang = info.joints[name]
                 spots.append((name, wr[0] - 4.0 * math.sin(ang), wr[1] + 4.0 * math.cos(ang)))
         for name, cx, cy in spots:
-            retint(cv.px, info.masks[name + "_arm"] & ell(cx - 5.5, cy - 5.5, cx + 5.5, cy + 5.5), mat)
+            m = info.masks[name + "_arm"] & ell(cx - 5.5, cy - 5.5, cx + 5.5, cy + 5.5)
+            if name == "far" and info.joints is not None:     # in profile her body is in front of the far hand
+                for part in ("torso", "bust", "near_leg", "tail", "flap", "pouch", "near_arm"):
+                    m &= ~info.masks[part]
+            retint(cv.px, m, mat)
     return go
 
 
@@ -1015,6 +1027,7 @@ def side_rosette(cv, info):
         rosette(t, 32, 70)
         t.px[:] = np.roll(t.px, (info.sd[1], info.sd[0]), axis=(0, 1))
         cv.blit(t)
+        _arm_back(cv, info)           # pinned to her chest: the arm swings in front of it
 
 
 def side_tail(kind, mat="pink"):

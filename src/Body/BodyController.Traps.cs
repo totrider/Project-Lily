@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Lily.Platform;
 
 namespace Lily.Body;
 
@@ -7,6 +8,9 @@ namespace Lily.Body;
 public partial class BodyController
 {
     Tween? _tinker;
+
+    /// <summary>A window she does not go to of her own accord (one with her armed trap on it).</summary>
+    public Func<WindowId, bool> OffLimits { get; set; } = _ => false;
 
     /// <summary>True while she is busy rigging something (anything that stops her moves ends it).</summary>
     public bool Tinkering => _tinker != null && _tween == _tinker && _tinker.IsValid() && _tinker.IsRunning();

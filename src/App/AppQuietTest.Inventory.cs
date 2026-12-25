@@ -33,6 +33,8 @@ public partial class AppQuietTest
         inventory.Select(gun.Id);
         Check(inventory.DetailName == gun.Name && inventory.DetailText.Contains("to forge it:") && gun.Recipe!.Keys.All(k => inventory.DetailText.Contains(finds.ById(k)!.Name)),
             $"a weapon still to make shows its recipe ({inventory.DetailText})");
+        inventory.ShowTab("tool");
+        Check(new[] { "cube", "frying_pan", "w_portal_gun", "w_gravity_gun" }.All(id => inventory.Slots.Any(s => s.Id == id)), $"the cube, the pan and both guns are tools ({string.Join(", ", inventory.Slots.Select(s => s.Id))})");
         inventory.ShowTab("gem");
         have.Add("diamond");
         inventory.Refresh();

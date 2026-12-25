@@ -1,5 +1,5 @@
 {
-  "about": "The single things she can wear. 'slots': where an item sits (several: it takes all of them). 'order': the slots back to front, as the layers are stacked (an item of several goes at its first). 'always': slots that are never empty, and what fills them when nothing else does. The art of an item is assets/sprites/items/<id>/ (Art/Pipeline/lily_items.py draws it under the same id); which items make up an outfit is in outfits.json.",
+  "about": "The single things she can wear. 'slots': where an item sits (several: it takes all of them). 'order': the slots back to front, as the layers are stacked (an item of several goes at its first). 'order_side': the same for side views ('*_side_*' frames), where a cape hangs over her clothes. 'always': slots that are never empty, and what fills them when nothing else does. The art of an item is assets/sprites/items/<id>/ (Art/Pipeline/lily_items.py draws it under the same id); which items make up an outfit is in outfits.json.",
   "slots": [
     {"id": "head", "name": "Head"},
     {"id": "face", "name": "Face"},
@@ -14,6 +14,7 @@
     {"id": "tail", "name": "Tail"}
   ],
   "order": ["back", "legs", "feet", "bottom", "top", "pouch", "arms", "tail", "neck", "face", "head"],
+  "order_side": ["legs", "feet", "bottom", "top", "pouch", "back", "arms", "tail", "neck", "face", "head"],
   "always": {"top": "own_top", "bottom": "own_bottom", "pouch": "own_pouch"},
   "items": [
     {"id": "own_top", "name": "Her bandeau", "slots": ["top"]},

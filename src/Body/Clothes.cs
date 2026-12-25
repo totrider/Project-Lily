@@ -26,6 +26,7 @@ public static class Clothes
     static readonly List<Item> _items = new();
     static readonly Dictionary<string, Item> _byId = new();
     static readonly List<string> _order = new();
+    static readonly List<string> _orderSide = new();
     static readonly Dictionary<string, string> _always = new();              // slot -> the item that fills it when nothing else does
     static readonly Dictionary<string, string[]> _sets = new();
     static bool _loaded;
@@ -38,6 +39,7 @@ public static class Clothes
         var root = Json.ParseString(FileAccess.GetFileAsString(ItemsPath)).AsGodotDictionary();
         foreach (var v in root["slots"].AsGodotArray()) { var d = v.AsGodotDictionary(); _slots.Add(new Slot(d["id"].AsString(), d["name"].AsString())); }
         _order.AddRange(root["order"].AsGodotArray().Select(v => v.AsString()));
+        _orderSide.AddRange(root["order_side"].AsGodotArray().Select(v => v.AsString()));
         foreach (var (slot, id) in root["always"].AsGodotDictionary()) _always[slot.AsString()] = id.AsString();
         foreach (var v in root["items"].AsGodotArray())
         {
@@ -85,8 +87,14 @@ public static class Clothes
             worn.Add(id);
         }
         foreach (var (slot, id) in _always) if (!taken.Contains(slot)) worn.Add(id);
-        return worn.OrderBy(id => _byId[id].Slots.Min(s => _order.IndexOf(s))).ThenBy(id => id, StringComparer.Ordinal).ToList();
+        return Stacked(worn, _order);
     }
+
+    static List<string> Stacked(IEnumerable<string> ids, List<string> order) =>
+        ids.OrderBy(id => _byId[id].Slots.Min(s => order.IndexOf(s))).ThenBy(id => id, StringComparer.Ordinal).ToList();
+
+    /// <summary>Worn things, back to front, as they lie in a side view: what hangs down her back is over her top and bottom.</summary>
+    public static List<string> SideOn(IEnumerable<string> worn) { Load(); return Stacked(worn, _orderSide); }
 
     /// <summary>The loadout's key (see above).</summary>
     public static string Key(IEnumerable<string> ids)

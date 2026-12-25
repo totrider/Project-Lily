@@ -400,6 +400,13 @@ public partial class DebugWindow : Window
         Button(diving, "Dive and find nothing", () => Run(() => _brain.DebugDive("none")));
         Button(diving, "Put one of each food in her stash", () => Run(() => _brain.DebugStashAll()));
         Button(diving, "Snack now (she has to be sitting)", () => Run(() => _brain.DebugSnack()));
+        foreach (var recipe in _brain.CookingData.Recipes)
+        {
+            var id = recipe.Id;
+            Button(diving, $"Cook {id} now (pan and ingredients given)", () => Run(() => _brain.DebugCook(id)));
+        }
+        Button(diving, "Put one of each ingredient in her larder", () => Run(() => _brain.DebugStock()));
+        Button(diving, "What can she cook?", () => Run(_brain.CookingSummary));
         var digging = Section("digging", "Digging (on the ground)");
         box = Group(digging, "Dig now");
         Button(box, "Dig (her own dice: rarity first, then what kind of thing)", () => Run(() => _brain.DebugDig()));

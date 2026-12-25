@@ -6,19 +6,22 @@ using Lily.Platform;
 namespace Lily.Body;
 
 /// <summary>
-/// Her trap on a window's top edge, and what happens when it springs: the bucket tips off and throws its water, or the popper
-/// throws confetti. A click-through effect window under the rules of <see cref="OverlayWindow"/>. It only runs a frame callback
+/// Her trap on a window's top edge, and what happens when it springs: the pail tips off and throws its water, the popper throws
+/// confetti, the jester bounces out of its box, the pie or the water balloon is flung and bursts. A click-through effect window under the rules of <see cref="OverlayWindow"/>. It only runs a frame callback
 /// while something is flying.
 /// </summary>
 public partial class TrapWindow : OverlayWindow
 {
     public const string Bucket = "bucket";
     const float SpringSeconds = 1.8f;
+    /// <summary>The trap picture's side, in art pixels.</summary>
+    public const float PictureSize = 32f;
+    const float Flight = 0.55f, Fall = 1800f;
 
     readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
     Vector2I _foot;                             // where it stands (desktop px)
     Texture2D? _picture;
-    float _age;
+    float _age, _life;
 
     /// <summary>True from <see cref="Arm"/> until it is put away or has finished springing.</summary>
     public bool Active { get; private set; }
@@ -46,15 +49,15 @@ public partial class TrapWindow : OverlayWindow
         Active = true;
         Springing = false;
         SetProcess(false);
-        var size = (Vector2I)(new Vector2(30, 28) * Art).Ceil();
+        var size = (Vector2I)(new Vector2(36, 34) * Art).Ceil();
         Move(new Rect2I(foot - new Vector2I(size.X / 2, size.Y), size));
         _painter.Things.Add(new Thing { Picture = _picture, At = (Vector2)(_foot - Position), Zoom = Art, FromFoot = true });
         Reveal(generation);
     }
 
     /// <summary>
-    /// It goes off from where it now stands (<paramref name="foot"/>). The bucket flies at <paramref name="target"/> (her head when
-    /// she is caught, else a spot below); what it throws falls to <paramref name="groundY"/>.
+    /// It goes off from where it now stands (<paramref name="foot"/>). What it throws flies at <paramref name="target"/> (her head
+    /// when she is caught, the pointer when it was poked, else a spot below) and falls to <paramref name="groundY"/>.
     /// </summary>
     public void Spring(Vector2I foot, Vector2 target, float groundY)
     {
@@ -65,42 +68,105 @@ public partial class TrapWindow : OverlayWindow
         var reach = (int)(110 * Art);
         var bottom = (int)Math.Min(groundY, Math.Max(foot.Y, target.Y) + reach * 2);
         var left = (int)Math.Min(foot.X, target.X) - reach;
-        var box = new Rect2I(left, foot.Y - reach, (int)Math.Max(foot.X, target.X) + reach - left, Math.Max(reach + 20, bottom - (foot.Y - reach)));
+        var top = (int)Math.Min(foot.Y, target.Y) - reach;           // a splash on her head flies well above the edge
+        var box = new Rect2I(left, top, (int)Math.Max(foot.X, target.X) + reach - left, Math.Max(reach + 20, bottom - top));
         Move(box);
         var origin = (Vector2)Position;
-        var from = (Vector2)foot - origin - new Vector2(0, 12 * Art);
+        var stand = (Vector2)foot - origin;
+        // a spot in the 32 x 32 picture as it stands
+        Vector2 Spot(float x, float y) => stand + new Vector2(x - PictureSize / 2, y - PictureSize) * Art;
+        var left0 = BodySprite.TrapPicture(Kind, 1);
+        var moving = BodySprite.TrapPicture(Kind, 2);
+        void Behind()
+        {
+            if (left0 != null) _painter.Things.Add(new Thing { Picture = left0, At = stand, Zoom = Art, FromFoot = true, Fades = true });
+        }
         var rng = new RandomNumberGenerator();
         rng.Randomize();
-        if (Kind == Bucket)
+        _life = SpringSeconds;
+        var to = target - origin;
+        switch (Kind)
         {
-            // the pail arcs onto the target, turning over, with its water after it
-            var flight = 0.55f;
-            var to = target - origin;
-            var velocity = new Vector2((to.X - from.X) / flight, (to.Y - from.Y) / flight - 900f * flight);
-            _painter.Things.Add(new Thing { Picture = _picture, At = from, Velocity = velocity, Gravity = 1800f, Spin = (to.X >= from.X ? 1 : -1) * 6f, Zoom = Art });
-            for (var i = 0; i < 46; i++)
+            case Bucket:
+            {
+                // the pail arcs onto the target, turning over, with its water after it
+                Behind();
+                var from = Spot(16, 16);
+                var velocity = Lob(from, to);
+                _painter.Things.Add(new Thing { Picture = moving, At = from, Velocity = velocity, Gravity = Fall, Spin = (to.X >= from.X ? 1 : -1) * 6f, Zoom = Art });
+                for (var i = 0; i < 46; i++)
+                    _painter.Things.Add(new Thing
+                    {
+                        At = from + new Vector2(rng.RandfRange(-8, 8), rng.RandfRange(-8, 8)), Gravity = Fall,
+                        Velocity = velocity * rng.RandfRange(0.7f, 1.15f) + new Vector2(rng.RandfRange(-90, 90), rng.RandfRange(-90, 60)),
+                        Colour = new Color(i % 3 == 0 ? "cdeeff" : "62b8f0"), Zoom = Art * rng.RandfRange(1f, 2f),
+                    });
+                break;
+            }
+            case "pie":
+            case "balloon":
+            {
+                // thrown whole, it bursts where it lands
+                Behind();
+                var from = Kind == "pie" ? Spot(9, 10) : Spot(16, 16);
+                var colours = Kind == "pie" ? new[] { "fdeecb", "ffffff", "fdeecb", "cc8a3a", "d8303c" } : new[] { "62b8f0", "cdeeff", "62b8f0", "5cb840" };
                 _painter.Things.Add(new Thing
                 {
-                    At = from + new Vector2(rng.RandfRange(-8, 8), rng.RandfRange(-8, 8)), Gravity = 1800f,
-                    Velocity = velocity * rng.RandfRange(0.7f, 1.15f) + new Vector2(rng.RandfRange(-90, 90), rng.RandfRange(-90, 60)),
-                    Colour = new Color(i % 3 == 0 ? "cdeeff" : "62b8f0"), Zoom = Art * rng.RandfRange(1f, 2f),
+                    Picture = moving, At = from, Velocity = Lob(from, to), Gravity = Fall, Zoom = Art, Life = Flight,
+                    Spin = Kind == "pie" ? (to.X >= from.X ? 1 : -1) * 5f : 0f, Burst = colours,
                 });
-        }
-        else
-        {
-            var colours = new[] { "d8303c", "f5c832", "62b8f0", "6cc24a", "d060f4" };
-            _painter.Things.Add(new Thing { Picture = _picture, At = (Vector2)foot - origin, Zoom = Art, FromFoot = true, Fades = true });
-            for (var i = 0; i < 70; i++)
-                _painter.Things.Add(new Thing
-                {
-                    At = from, Gravity = 500f, Drag = 2.2f, Spin = rng.RandfRange(-12, 12),
-                    Velocity = new Vector2(rng.RandfRange(-420, 420), rng.RandfRange(-620, -60)),
-                    Colour = new Color(colours[i % colours.Length]), Zoom = Art * rng.RandfRange(1f, 1.8f),
-                });
+                break;
+            }
+            case "jack":
+            {
+                // the lid flies back and the jester bounces up on its spring, leaning toward the target
+                var mouth = Spot(16, 18);
+                var lean = Math.Clamp((to.X - mouth.X) * 0.15f, -8 * Art, 8 * Art);
+                var head = new Thing { Picture = moving, At = mouth + new Vector2(0, 8 * Art), Zoom = Art, FromFoot = true, Fades = true, Rest = mouth + new Vector2(lean, -13 * Art), Stiffness = 260f, Drag = 5f };
+                _painter.Things.Add(new Thing { At = mouth, Zoom = Art, CoilTo = head, Colour = new Color("9aa4ac"), Fades = true });
+                _painter.Things.Add(head);
+                Behind();
+                Confetti(rng, mouth, 24);
+                _life = SpringSeconds + 0.8f;
+                break;
+            }
+            default:
+                Behind();
+                Confetti(rng, Spot(22, 11), 70);
+                break;
         }
         _age = 0;
         SetProcess(true);                       // the flight runs from now; it is seen once the window has settled
         Reveal(generation);
+    }
+
+    /// <summary>The speed that carries a thrown thing from one point to the other in <see cref="Flight"/> seconds.</summary>
+    static Vector2 Lob(Vector2 from, Vector2 to) => new((to.X - from.X) / Flight, (to.Y - from.Y) / Flight - Fall / 2 * Flight);
+
+    void Confetti(RandomNumberGenerator rng, Vector2 from, int bits)
+    {
+        var colours = new[] { "d8303c", "f5c832", "62b8f0", "6cc24a", "d060f4" };
+        for (var i = 0; i < bits; i++)
+            _painter.Things.Add(new Thing
+            {
+                At = from, Gravity = 500f, Drag = 2.2f, Spin = rng.RandfRange(-12, 12),
+                Velocity = new Vector2(rng.RandfRange(-420, 420), rng.RandfRange(-620, -60)),
+                Colour = new Color(colours[i % colours.Length]), Zoom = Art * rng.RandfRange(1f, 1.8f),
+            });
+    }
+
+    /// <summary>A thrown pie or balloon arrives: it is gone, and bits of it spray from where it was.</summary>
+    void BurstAt(Thing thing)
+    {
+        var rng = new RandomNumberGenerator();
+        rng.Randomize();
+        for (var i = 0; i < 44; i++)
+            _painter.Things.Add(new Thing
+            {
+                At = thing.At + new Vector2(rng.RandfRange(-6, 6), rng.RandfRange(-6, 6)), Gravity = Fall * 0.6f, Drag = 1.5f,
+                Velocity = new Vector2(rng.RandfRange(-330, 330), rng.RandfRange(-430, 120)),
+                Colour = new Color(thing.Burst![i % thing.Burst.Length]), Zoom = Art * rng.RandfRange(1f, 2.4f),
+            });
     }
 
     public override void _Process(double delta)
@@ -110,13 +176,19 @@ public partial class TrapWindow : OverlayWindow
         _age += dt;
         foreach (var t in _painter.Things)
         {
+            if (t.Stiffness > 0) t.Velocity += (t.Rest - t.At) * t.Stiffness * dt;
             t.Velocity.Y += t.Gravity * dt;
             t.Velocity *= Math.Max(0, 1 - t.Drag * dt);
             t.At += t.Velocity * dt;
             t.Turn += t.Spin * dt;
         }
-        _painter.Alpha = Math.Clamp((SpringSeconds - _age) / 0.5f, 0f, 1f);
-        if (_age >= SpringSeconds) { PutAway(); return; }
+        foreach (var t in _painter.Things.FindAll(t => t.Life > 0 && _age >= t.Life))
+        {
+            _painter.Things.Remove(t);
+            BurstAt(t);
+        }
+        _painter.Alpha = Math.Clamp((_life - _age) / 0.5f, 0f, 1f);
+        if (_age >= _life) { PutAway(); return; }
         Draw();
     }
 
@@ -168,6 +240,10 @@ public partial class TrapWindow : OverlayWindow
         public Vector2 At, Velocity;
         public float Gravity, Drag, Spin, Turn, Zoom = 1f;
         public bool FromFoot, Fades;
+        public Vector2 Rest;                    // with a Stiffness it swings about this spot, like a head on a spring
+        public float Stiffness, Life;           // Life > 0: at that age it bursts into bits of the Burst colours
+        public string[]? Burst;
+        public Thing? CoilTo;                   // drawn as a coiled wire from here to that thing
     }
 
     sealed partial class Painter : Node2D
@@ -180,6 +256,15 @@ public partial class TrapWindow : OverlayWindow
             foreach (var t in Things)
             {
                 var alpha = t.Fades ? Alpha * Alpha : Alpha;
+                if (t.CoilTo is { } end)
+                {
+                    DrawSetTransform(Vector2.Zero);
+                    var points = new Vector2[10];
+                    for (var i = 0; i < points.Length; i++)
+                        points[i] = t.At.Lerp(end.At, i / (points.Length - 1f)) + new Vector2(i == 0 || i == points.Length - 1 ? 0 : (i % 2 == 0 ? -3 : 3) * t.Zoom, 0);
+                    DrawPolyline(points, new Color(t.Colour, alpha), t.Zoom);
+                    continue;
+                }
                 DrawSetTransform(t.At.Round(), t.Turn, new Vector2(t.Zoom, t.Zoom));
                 if (t.Picture == null) { DrawRect(new Rect2(-1, -1, 2, 2), new Color(t.Colour, alpha)); continue; }
                 var size = t.Picture.GetSize();

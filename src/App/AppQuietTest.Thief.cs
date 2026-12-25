@@ -51,8 +51,8 @@ public partial class AppQuietTest
         var lead = Mathf.Abs(bird.Feet.X - _body.CentreX);
         Check(bird.Now == CritterWindow.Doing.Running && bird.Feet.Y >= Screen.End.Y - 1, $"lands nearby and runs on foot ({lead:0} px from her)");
         bird.Click();
-        Check(brain.LastThief == "helped" && brain.ThiefLoot == null && have.Count("ruby") == 2 && have.Count("grey_feather") == 1,
-            $"a click shoos it: she keeps the thing and gets a feather ({brain.LastThiefLine})");
+        Check(brain.LastThief == "helped" && brain.ThiefLoot == null && have.Count("ruby") == 2 && brain.LastThiefDrop != "" && have.Count(brain.LastThiefDrop) == 1,
+            $"a click shoos it: she keeps the thing and gets what it leaves behind, {brain.LastThiefDrop} ({brain.LastThiefLine})");
         await Calm();
 
         brain.DebugThief();

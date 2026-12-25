@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Lily.Body;
 
@@ -41,7 +42,7 @@ public partial class Brain
         }
         if (BodySprite.FindPicture(find.Id) is not { } picture) return false;
         var die = find.Sides > 0 && _body.State == BodyController.BodyState.Ground;                  // a die is thrown, not admired
-        var line = die ? Finds.DiceThrowLine(find, _rng.Randf) : Finds.AdmireLine(find, Math.Max(1, Collection.Count(find.Id)), _rng.Randf);
+        var line = die ? Finds.DiceThrowLine(find, _rng.Randf) : LookLine(find);
         var seconds = 2.2 + line.Length * 0.06;
         var count = Math.Max(1, Collection.Count(find.Id));
         return start(new BodyController.PropPlan(picture, seconds,
@@ -63,6 +64,18 @@ public partial class Brain
                 Changed?.Invoke();
             }));
     }
+
+    /// <summary>What she says as she looks at it: now and then one of its facts, otherwise one of her pouch lines.</summary>
+    string LookLine(Finds.Find find)
+    {
+        var count = Math.Max(1, Collection.Count(find.Id));
+        if (find.Trivia.Length == 0 || _rng.Randf() >= Finds.AdmireFactChance) return Finds.AdmireLine(find, count, _rng.Randf);
+        var told = _factsTold.GetValueOrDefault(find.Id);
+        _factsTold[find.Id] = told + 1;
+        return Finds.FactLine(find, count + told, _rng.Randf);     // digging told the ones before: go on from there
+    }
+
+    readonly Dictionary<string, int> _factsTold = new();     // find id -> facts told while looking at it, this run
 
     void SayProp(string line)
     {

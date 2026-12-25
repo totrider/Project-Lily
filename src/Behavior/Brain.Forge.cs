@@ -83,13 +83,16 @@ public partial class Brain
             Feed: feed));
     }
 
+    /// <summary>A weapon, or a tool she holds as one (the guns); not the frying pan.</summary>
+    bool IsArm(Finds.Find f) => f.Category == "weapon" || f.Category == "tool" && _body.WieldClass(f.Id) != null;
+
     static string RecipeText(Finds finds, Finds.Find weapon) => weapon.Recipe == null ? ""
         : string.Join(", ", weapon.Recipe.Select(r => $"{r.Value} {finds.ById(r.Key)?.Name ?? r.Key}"));
 
     /// <summary>What she could forge right now, how many weapons she has, and what the nearest one still lacks; for the debug window.</summary>
     public string ForgeSummary()
     {
-        var weapons = Finds.All.Where(f => f.Recipe != null).ToList();
+        var weapons = Finds.All.Where(f => IsArm(f) && f.Recipe != null).ToList();
         if (weapons.Count == 0) return "there is nothing to forge (no find has a recipe)";
         var has = weapons.Count(w => Collection.Count(w.Id) > 0);
         var can = Finds.Forgeable(Collection);
@@ -113,7 +116,7 @@ public partial class Brain
         Finds.Find? forced = null;
         if (what == "?" || IsWeaponKind(what))
         {
-            var pool = Finds.All.Where(f => f.Recipe != null && (what == "?" || SizeIs(f, what))
+            var pool = Finds.All.Where(f => IsArm(f) && f.Recipe != null && (what == "?" || SizeIs(f, what))
                 && (!hanging || _body.HangingFinds.Contains(f.Id))).ToList();
             if (pool.Count == 0) return $"there is no such weapon ({what}{(hanging ? ", with something hanging" : "")})";
             var lacking = pool.Where(f => Collection.Count(f.Id) == 0).ToList();

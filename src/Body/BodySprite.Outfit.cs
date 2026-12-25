@@ -96,7 +96,7 @@ public partial class BodySprite
         if (_composed.TryGetValue(file, out var done)) return done;
         var sheets = new List<Sheet>();
         var changed = false;
-        foreach (var item in _worn)
+        foreach (var item in file.Contains("_side_") ? Clothes.SideOn(_worn) : _worn)
         {
             var sheet = ItemSheet(item);
             if (!sheet.Cells.ContainsKey(file)) continue;

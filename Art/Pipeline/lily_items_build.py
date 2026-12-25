@@ -71,6 +71,13 @@ def ordered(ids):
     return sorted(ids, key=lambda i: min(li.ORDER.index(s) for s in li.ITEMS[i]["slots"].split()))
 
 
+def for_frame(ids, f):
+    """The stacking for this frame: in side views what hangs down her back lies over her top and bottom (li.ORDER_SIDE)."""
+    if "_side_" not in f:
+        return ids
+    return sorted(ids, key=lambda i: min(li.ORDER_SIDE.index(s) for s in li.ITEMS[i]["slots"].split()))
+
+
 def loadout(ids):
     filled = {s for i in ids for s in li.ITEMS[i]["slots"].split()}
     return ordered(ids + [f"own_{s}" for s in ("top", "bottom", "pouch") if s not in filled])
@@ -126,7 +133,7 @@ def main():
         layers[n] = {f: l for f in bare if (l := layer(bare[f], drawn[f])) is not None}
 
     def whole(ids, f):
-        return compose(bare[f], [layers[i][f] for i in loadout(ids) if f in layers[i]])
+        return compose(bare[f], [layers[i][f] for i in for_frame(loadout(ids), f) if f in layers[i]])
 
     bad = 0
     if all(n in layers for n in ("own_top", "own_bottom", "own_pouch")):

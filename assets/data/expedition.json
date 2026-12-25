@@ -1,11 +1,10 @@
 {
-  "_about": "Expeditions (Brain.Expedition.cs): after 'away_seconds' without any mouse or keyboard input (looked at every 'check_seconds', 'cooldown' seconds apart) she walks to the edge of the screen and is gone, leaving a signpost (a click on it calls her back). 'return_seconds' after the user is back she walks in with a sack: one find, plus one for every 'per_item_seconds' the user was away, at most 'max_items'. {place} = one of 'places'.",
+  "_about": "Expeditions (Brain.Expedition.cs): after 'away_seconds' without any mouse or keyboard input (looked at every 'check_seconds', once per absence, 'cooldown' seconds apart) she walks to the edge of the screen and is gone, leaving a signpost. She finds one thing at once and one more every 'per_item_seconds', up to 'max_items'; the sign shows how many. One more stretch after the last and she comes home by herself; a click on the sign brings her back earlier with what she has. {place} = one of 'places'.",
   "check_seconds": 5,
   "away_seconds": 1200,
   "cooldown": 7200,
-  "return_seconds": 4,
-  "per_item_seconds": 1800,
-  "max_items": 5,
+  "per_item_seconds": 300,
+  "max_items": 12,
   "places": ["the Great Couch Cavern", "the land behind the taskbar", "the Recycle Bin Ruins", "a very big folder", "the dust kingdom under your desk", "the other side of the screen"],
   "say": {
     "leave": ["nobody is watching. expedition time.", "you're away, so I'm off to {place}. back soon.", "packing snacks. guard the desktop."],

@@ -30,14 +30,14 @@ public sealed class WieldRig
     /// "rest" = hanging at her side), and, for a weapon that sleeps, the find id of its sleeping picture and the grip in that picture.
     /// </summary>
     public sealed record Weapon(string Class, string Carry, string Stance, string[] Attacks, float Recover, float Weight, Vector2 Grip,
-        IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null);
+        IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null, float Beside = 0f);
     // Muzzle = a gun's (class "gun") bore end in its picture: where a shot leaves it (the picture's pixels, like Grip).
     /// <summary>What the rig is asked to show: a key made whole for one weapon (angle in degrees), and blendable.</summary>
     /// <summary>Step = how far she has stepped forward of where she stood (art px; from the body still: a lunge is a step).
     /// Up = how high her feet are off the ground, Fwd = how far she has travelled since the move began (art px), Roll = how
     /// far her whole body has rolled forward (degrees): moves that leave the ground.</summary>
     public readonly record struct Hold(int Frame, Vector2 At, float Angle, bool Free, Vector2 FreeAt, bool Flip = false, float Step = 0f,
-        float Up = 0f, float Fwd = 0f, float Roll = 0f);
+        float Up = 0f, float Fwd = 0f, float Roll = 0f, float Beside = 0f);       // Beside: a long shaft's own (0 = the rig's)
 
     public IReadOnlyDictionary<string, Key> Stances { get; }
     public IReadOnlyDictionary<string, Key[]> Attacks { get; }
@@ -94,7 +94,7 @@ public sealed class WieldRig
             var asleep = Nil(w, "asleep") ? null : w["asleep"].AsGodotDictionary();
             weapons[name.AsString()] = new Weapon(w["class"].AsString(), carry, stance, list, (float)w["recover"].AsDouble(), (float)w["weight"].AsDouble(),
                 V(w["grip"]), angles,
-                asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero, Nil(w, "muzzle") ? null : V(w["muzzle"]));
+                asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero, Nil(w, "muzzle") ? null : V(w["muzzle"]), Nil(w, "beside") ? 0f : (float)w["beside"].AsDouble());
         }
         Weapons = weapons;
     }
@@ -102,7 +102,7 @@ public sealed class WieldRig
     /// <summary>A key made whole for one weapon.</summary>
     public Hold HoldOf(Weapon weapon, Key key) =>
         new(key.Frame, key.At, key.Of != null && weapon.Angles.TryGetValue(key.Of, out var own) ? own + key.Plus : key.Angle, key.Free, key.FreeAt, key.Flip,
-            key.Frame >= 0 && key.Frame < Steps.Length ? Steps[key.Frame] : 0f, key.Up, key.Fwd, key.Roll);
+            key.Frame >= 0 && key.Frame < Steps.Length ? Steps[key.Frame] : 0f, key.Up, key.Fwd, key.Roll, weapon.Beside);
 
     /// <summary>
     /// The hold between two: <paramref name="f"/> 0..1, eased "in" (starts slowly), "out" (ends slowly) or evenly. The hand is
@@ -120,10 +120,10 @@ public sealed class WieldRig
             at = Vector2.FromAngle(Mathf.LerpAngle(a.At.Angle(), b.At.Angle(), e)) * Mathf.Lerp(a.At.Length(), b.At.Length(), e);
         return new Hold(half ? b.Frame : a.Frame, at, Mathf.Lerp(a.Angle, b.Angle, e), half ? b.Free : a.Free,
             a.Free && b.Free ? a.FreeAt.Lerp(b.FreeAt, e) : half ? b.FreeAt : a.FreeAt, half ? b.Flip : a.Flip, Mathf.Lerp(a.Step, b.Step, e),
-            Mathf.Lerp(a.Up, b.Up, e), Mathf.Lerp(a.Fwd, b.Fwd, e), Mathf.Lerp(a.Roll, b.Roll, e));
+            Mathf.Lerp(a.Up, b.Up, e), Mathf.Lerp(a.Fwd, b.Fwd, e), Mathf.Lerp(a.Roll, b.Roll, e), a.Beside > 0f ? a.Beside : b.Beside);
     }
 
     /// <summary>A hold as a pose of the swing rig.</summary>
     public SwingRig.Pose PoseOf(SwingRig rig, Hold h) =>
-        new(h.Frame, rig.Shoulder(h.Frame) + h.At, Mathf.DegToRad(h.Angle), -Beside, h.Free, h.FreeAt, h.Flip);
+        new(h.Frame, rig.Shoulder(h.Frame) + h.At, Mathf.DegToRad(h.Angle), -(h.Beside > 0f ? h.Beside : Beside), h.Free, h.FreeAt, h.Flip);
 }

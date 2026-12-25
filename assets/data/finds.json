@@ -3,7 +3,7 @@
 
   "dice": {"chance": 0.35, "throw": ["shake, shake, shake... go!", "let the {name} decide.", "roll for it.", "okay {name}. do not let me down.", "no peeking. I am rolling."], "roll": ["a {n}.", "{n}. that is a number.", "it says {n}.", "{n}! I will take it.", "a {n}. out of {sides}. fine.", "{n}. very average. very good."], "low": ["a ONE. of course.", "one. the dice and I are no longer speaking.", "a one! the lowest! I rolled it right at the bottom."], "high": ["{n}!! THE BEST ONE!", "a {n}! the top! write it down!", "{n}! natural {n}! I am invincible."], "fetched": ["back in the pouch. the number stays here with me.", "I will roll again later. the dice owe me.", "good die."]},
 
-  "settings": { "swings": [3, 6], "game_boost": 3, "favour_weight": 6, "duplicate_tire": 0.12, "ponder_seconds": 1.3, "lean": { "cheeky": 0.05, "gremlin": 0.2 } },
+  "settings": { "swings": [3, 6], "game_boost": 3, "favour_weight": 6, "duplicate_tire": 0.12, "admire_fact": 0.4, "ponder_seconds": 1.3, "lean": { "cheeky": 0.05, "gremlin": 0.2 } },
 
   "rarities": [
     { "id": "common", "chance": 55, "xp": 10, "colour": "c9c2b2", "hold": 0, "swings": 0, "excitement": 0, "exclaim": [] },
@@ -93,7 +93,8 @@
     { "id": "plush", "name": "plushies", "weight": 10, "appeal": 1 },
     { "id": "resource", "name": "odds and ends", "weight": 22, "appeal": 1, "xp": 0.7 },
     { "id": "junk", "name": "junk", "weight": 20, "junk": true, "appeal": 0.06, "xp": 0.5 },
-    { "id": "weapon", "name": "weapons", "weight": 0, "appeal": 1, "made": true }
+    { "id": "weapon", "name": "weapons", "weight": 0, "appeal": 1, "made": true },
+    { "id": "tool", "name": "tools", "weight": 0, "appeal": 1, "made": true }
   ],
 
   "found": ["ooh! {a} {name}!", "look, look! {a} {name}!", "{you}! {you}, look! {a} {name}!", "mine! {a} {name}.", "shiny! it is {a} {name}.", "aha. {a} {name}. I knew it was down there."],
@@ -102,9 +103,11 @@
   "kept": ["yes. mine.", "it comes with me.", "into the pouch.", "you never know. keeping it.", "I like it. that is reason enough."],
   "tossed": ["no. away with it.", "not worth the pouch space.", "back you go.", "I have standards.", "no. bye."],
   "enough": ["I already have {count} of these. enough.", "{count} is plenty. off you go.", "another {name}? no. the pouch is not endless."],
-  "admire": ["still here. my {name}. good.", "just checking on the {name}.", "look at it. LOOK at it.", "{count} of these. I counted again.", "one day this {name} will sit on top of a proper hoard.", "{a} {name}. mine. I like saying mine.", "it is even shinier than I remembered.", "I am not showing off. I am doing inventory."],
-  "toss": ["fetch! ...oh. that is my job.", "wheee! ...come back.", "catch! nobody? fine.", "let us see if the {name} bounces.", "I am testing it. for science.", "fly, little {name}!"],
-  "fetched": ["got it. safe.", "back in the pouch with you.", "not a scratch. good {name}.", "it bounces. good to know.", "nobody saw that. you saw nothing."],
+  "admire": ["still here. my {name}. good.", "just checking on the {name}.", "look at it. LOOK at it.", "{count} of these. I counted again.", "one day this {name} will sit on top of a proper hoard.", "{a} {name}. mine. I like saying mine.", "it is even shinier than I remembered.", "I am not showing off. I am doing inventory.", "hello, {name}. did you miss me?", "I took it out to count it. one. yes.", "the {name} and I are having a moment.", "I polished it with my sleeve. do not tell my sleeve.", "you can look. looking is free. touching is not.", "this one lives at the good end of the pouch.", "smells like digging. good smell.", "I remember exactly where I found it. roughly. down.", "hold on. I need to hold this for a bit.", "a hoard starts with one thing. then you keep going."],
+  "admire_by": {"gem": ["I turned it to the light. the light did something nice.", "there is a whole little window in there. I keep looking in."], "ore": ["heavy little rock. the good kind of heavy.", "it looks like a plain rock until you look properly. then it is MY rock."], "fossil": ["somebody very old. hello, somebody very old.", "it waited ages in the ground. it can wait in my pouch."], "treasure": ["treasure. real dragon business.", "this goes on top of the hoard. the very top."], "keepsake": ["I do not know who dropped it. finders, keepers.", "it looks like it has been on an adventure without me."], "plush": ["there you are. were you lonely in the pouch?", "one squeeze. for morale."], "resource": ["not fancy. very useful. probably.", "I will need exactly this one day, and then you will see."], "junk": ["I kept this on purpose. I forget the purpose.", "one kobold's rubbish..."]},
+  "fact_lead": ["did you know?", "{name} fact!", "listen, this is a good one.", "I know a thing about this.", "lesson time."],
+  "toss": ["fetch! ...oh. that is my job.", "wheee! ...come back.", "catch! nobody? fine.", "let us see if the {name} bounces.", "I am testing it. for science.", "fly, little {name}!", "up you go!", "quick flying lesson.", "think fast, {name}.", "this is how you check if it is lucky."],
+  "fetched": ["got it. safe.", "back in the pouch with you.", "not a scratch. good {name}.", "it bounces. good to know.", "nobody saw that. you saw nothing.", "mine again. it was only gone a moment.", "still in one piece. so am I.", "we will not talk about that throw.", "dusted off. good as found."],
 
   "boxes": {
     "chance": 0.05,
@@ -634,14 +637,18 @@
       "a cog! somewhere a machine is missing this. good."
     ], "kept": ["it might be part of something. keeping it."], "tossed": ["too rusty. no."] },
     { "id": "stick", "category": "resource", "rarity": "common", "name": "good stick", "a": "a", "say": ["a stick! a really good one.", "a stick. sturdy. it could be a lot of things.", "a stick! every adventurer starts with one."], "kept": ["sticks are always useful. keeping it.", "it is a very good stick."] },
-    { "id": "flint", "category": "resource", "rarity": "common", "name": "piece of flint", "a": "a", "say": ["flint! hit it on iron and you get sparks.", "a lump of flint. old as dirt, sharp as a thought.", "flint! people made knives from this for ten thousand years."], "kept": ["sparks, one day. keeping it.", "I will find something to hit it with."] },
+    { "id": "flint", "category": "resource", "rarity": "common", "name": "piece of flint", "a": "a", "trivia": ["flint is a very fine-grained kind of quartz. it hides in chalk as lumpy grey knobs.", "strike it on steel and you get sparks. the flint shaves off tiny bits of steel, and they burn.", "people made knives and arrowheads from it all through the Stone Age. it breaks with an edge like glass."], "kept": ["sparks, one day. keeping it.", "I will find something to hit it with."] },
     { "id": "scrap", "category": "resource", "rarity": "common", "name": "scrap of metal", "a": "a", "say": ["a scrap of metal. it used to be part of something.", "some bent metal. someone will want that.", "scrap! good scrap."], "kept": ["scrap is just a thing waiting to be a different thing.", "it goes in the pile."] },
     { "id": "twine", "category": "resource", "rarity": "common", "name": "ball of twine", "a": "a", "say": ["twine! everything needs a bit of string.", "a ball of twine. the answer to many problems.", "string. gloriously, gloriously useful."], "kept": ["I can tie things with it. anything. everything.", "the pouch needs more string."] },
     { "id": "grey_feather", "category": "resource", "rarity": "common", "name": "grey feather", "a": "a", "say": ["a feather. a pigeon's, probably. still a feather.", "a grey feather! it is very light.", "a feather. somebody had a bad day."], "kept": ["light and useful. it fits.", "it goes on an arrow, maybe."] },
-    { "id": "clay", "category": "resource", "rarity": "uncommon", "name": "lump of clay", "a": "a", "say": ["clay! you can make anything out of clay.", "a lump of clay. it still has a thumbprint in it. not mine.", "clay! soft now. hard if you bake it."], "kept": ["I will make something. a pot. a smaller pot.", "good and squishy. keeping it."] },
+    { "id": "clay", "category": "resource", "rarity": "uncommon", "name": "lump of clay", "a": "a", "trivia": ["clay is rock that has weathered down into grains far too small to see.", "wet, it bends. baked, it stays. you can make anything out of clay.", "some of the oldest writing there is was pressed into clay tablets. this one only has a thumbprint. not mine."], "kept": ["I will make something. a pot. a smaller pot.", "good and squishy. keeping it."] },
     { "id": "wire", "category": "resource", "rarity": "uncommon", "name": "coil of copper wire", "a": "a", "say": ["wire! it bends and it stays bent.", "a coil of copper wire. very springy.", "copper wire! it carries lightning, if you are clever."], "kept": ["wire is how things get connected.", "I will find a use for this."] },
     { "id": "nail", "category": "resource", "rarity": "uncommon", "name": "bent nail", "a": "a", "say": ["a nail. bent. somebody hit it the wrong way.", "a nail! it holds the world together.", "a rusty nail. I will not step on it."], "kept": ["a bent nail is a hook, if you try.", "it is still a good nail."] },
-    { "id": "w_portal_gun", "category": "weapon", "rarity": "epic", "name": "hole gun", "a": "a", "recipe": {"tin_can": 1, "plush_turret": 1, "gear": 1, "topaz": 1, "citrine": 1, "wire": 1}, "say": [
+    { "id": "frying_pan", "category": "tool", "rarity": "uncommon", "name": "frying pan", "a": "a", "recipe": {"iron_ore": 1, "coal": 1, "stick": 1}, "say": [
+      "a frying pan! now I only need things to fry.",
+      "my own pan. PANCAKES are possible."
+    ] },
+    { "id": "w_portal_gun", "category": "tool", "rarity": "epic", "name": "hole gun", "a": "a", "recipe": {"tin_can": 1, "plush_turret": 1, "gear": 1, "topaz": 1, "citrine": 1, "wire": 1}, "say": [
       "it makes two holes. you go in one and come out the other. I have not dared yet.",
       "a hole gun! now I am thinking with holes."
     ], "spar": [
@@ -671,7 +678,7 @@
       "that never gets old.",
       ""
     ] },
-    { "id": "w_gravity_gun", "category": "weapon", "rarity": "epic", "name": "junk flinger", "a": "a", "recipe": {"gear": 2, "tin_can": 1, "citrine": 2, "crate": 1, "wire": 1, "scrap": 1}, "say": [
+    { "id": "w_gravity_gun", "category": "tool", "rarity": "epic", "name": "junk flinger", "a": "a", "recipe": {"gear": 2, "tin_can": 1, "citrine": 2, "crate": 1, "wire": 1, "scrap": 1}, "say": [
       "it picks things up and throws them. finally a use for all that junk.",
       "a junk flinger. the boots have been waiting for this day."
     ], "spar": [
@@ -691,6 +698,21 @@
       "I held on to nothing. impressively.",
       "the pointer had other plans. so did the beam."
     ] },
+    {"id": "w_wood_sword", "category": "weapon", "rarity": "common", "name": "training sword", "a": "a", "starter": true, "say": ["my training sword. it has taught me everything. both things.", "a wooden sword. nobody gets hurt. probably."], "spar": ["a warm-up. only wood. you will live.", "footwork. then the swing. then more footwork."], "spar_after": ["no splinters. good practice."]},
+    {"id": "w_wood_spear", "category": "weapon", "rarity": "common", "name": "training spear", "a": "a", "starter": true, "say": ["my practice spear, with a pillow on the end. for safety.", "a spear for beginners. I am no beginner. I still use it."], "spar": ["the soft end is pointed at you. be grateful.", "poke practice. hold still."], "spar_after": ["nothing was poked too hard."]},
+    {"id": "w_wood_hammer", "category": "weapon", "great": true, "rarity": "common", "name": "training great hammer", "a": "a", "starter": true, "say": ["a very big wooden mallet. mine since forever.", "the wooden hammer. it goes thunk, not bonk."], "spar": ["the training bonk. it is mostly a bonk.", "lift with the knees. then regret."], "spar_after": ["my arms have trained. they are complaining about it."]},
+    {"id": "w_bronze_sword", "category": "weapon", "rarity": "common", "name": "bronze sword", "a": "a", "recipe": {"copper": 1, "tin_can": 1, "stick": 1}, "say": ["a bronze sword. a proper one. it even shines a bit.", "bronze. the colour of a very good sword."], "spar": ["very old fashioned. very sharp. do not test it.", "heroes used these. then they got iron. shh."], "spar_after": ["still shiny. I checked twice."]},
+    {"id": "w_bronze_spear", "category": "weapon", "rarity": "common", "name": "bronze spear", "a": "a", "recipe": {"copper": 1, "tin_can": 1, "stick": 2}, "say": ["a bronze spear. longer than me, so I win.", "a spear like the old heroes had. but mine."], "spar": ["you stay over there, and I stay here, and only one of us minds.", "the long poke of history."], "spar_after": ["I only hit the ceiling once."]},
+    {"id": "w_bronze_hammer", "category": "weapon", "great": true, "rarity": "common", "name": "bronze great hammer", "a": "a", "recipe": {"copper": 2, "tin_can": 2, "stick": 1}, "say": ["a bronze great hammer. it rings like a bell.", "so much bronze. it was mostly tin cans. do not tell."], "spar": ["listen. when it lands it goes BONNNG.", "stand under it. for science."], "spar_after": ["my ears are still ringing."]},
+    {"id": "w_steel_sword", "category": "weapon", "rarity": "uncommon", "name": "steel sword", "a": "a", "recipe": {"iron_ore": 2, "coal": 1, "stick": 1}, "say": ["a steel sword. the grown-up kind.", "strong, sharp, sensible. three things I am now."], "spar": ["no jokes. this one is serious. ...one joke.", "steel. careful with your little point."], "spar_after": ["put away. with respect."]},
+    {"id": "w_steel_spear", "category": "weapon", "rarity": "uncommon", "name": "steel spear", "a": "a", "recipe": {"iron_ore": 1, "coal": 1, "stick": 2}, "say": ["a steel spear. the point is very much the point.", "a serious spear for a serious kobold."], "spar": ["reach is everything. I have borrowed lots of it.", "three quick ones. count along."], "spar_after": ["the point has been made."]},
+    {"id": "w_steel_hammer", "category": "weapon", "great": true, "rarity": "uncommon", "name": "steel great hammer", "a": "a", "recipe": {"iron_ore": 3, "coal": 2, "stick": 1}, "say": ["a steel great hammer. the floor should be worried.", "I made a steel hammer. I regret nothing. except carrying it."], "spar": ["one heavy opinion, coming down.", "I did not choose this weight. I did, actually."], "spar_after": ["the floor survived. I think."]},
+    {"id": "w_gold_sword", "category": "weapon", "rarity": "rare", "name": "golden sword", "a": "a", "recipe": {"gold_coin": 3, "pyrite": 1, "stick": 1}, "say": ["a golden sword. I may never swing it. I will swing it.", "it is made of coins. spendable in an emergency."], "spar": ["do not scratch it. you. or me.", "it is soft and fancy and it still counts."], "spar_after": ["polish time. it earned it."]},
+    {"id": "w_gold_spear", "category": "weapon", "rarity": "rare", "name": "golden spear", "a": "a", "recipe": {"gold_coin": 2, "pyrite": 1, "stick": 2}, "say": ["a golden spear. it is basically a very long coin.", "so shiny that the pointer will see it coming."], "spar": ["feel honoured. this is an expensive poke.", "the hoard fights back."], "spar_after": ["counted it afterwards. still one spear."]},
+    {"id": "w_gold_hammer", "category": "weapon", "great": true, "rarity": "rare", "name": "golden great hammer", "a": "a", "recipe": {"gold_coin": 4, "pyrite": 2, "stick": 1}, "say": ["a golden great hammer. the whole hoard, on a stick.", "look at it. LOOK. no touching."], "spar": ["this is what being rich feels like. heavy.", "you are about to be bonked in gold."], "spar_after": ["it goes back on the pile. the top of the pile."]},
+    {"id": "w_gem_sword", "category": "weapon", "rarity": "epic", "name": "gemstone sword", "a": "a", "recipe": {"quartz": 3, "amethyst": 1, "stick": 1}, "say": ["a gemstone sword. clear as ice, and mine.", "I can see my own eye in it."], "spar": ["look through it. you look wobbly. get ready.", "it catches the light. then it catches you."], "spar_after": ["no chips. I looked at every face."]},
+    {"id": "w_gem_spear", "category": "weapon", "rarity": "epic", "name": "gemstone spear", "a": "a", "recipe": {"quartz": 2, "topaz": 1, "stick": 2}, "say": ["a gemstone spear. one long sparkle.", "it makes little rainbows on the floor. I approve."], "spar": ["the sparkle is a warning.", "you will see rainbows. then the point."], "spar_after": ["still whole. crystal is tougher than it looks."]},
+    {"id": "w_gem_hammer", "category": "weapon", "great": true, "rarity": "epic", "name": "gemstone great hammer", "a": "a", "recipe": {"quartz": 4, "amethyst": 1, "topaz": 1, "stick": 1}, "say": ["a gemstone great hammer. the biggest gem I have ever held.", "the biggest, clearest rock. now with handle."], "spar": ["behold the rock. it is coming for you.", "a whole geode's worth of bonk."], "spar_after": ["I hugged it after. do not tell."]},
     { "id": "w_crowbar", "category": "weapon", "rarity": "rare", "name": "red crowbar", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "iron_ore": 1, "garnet": 1, "scrap": 1}, "say": [
       "a red crowbar. it opens crates, doors and arguments.",
       "a crowbar! somebody has been waiting a very long time for part three. I made my own.",

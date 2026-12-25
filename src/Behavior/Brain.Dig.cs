@@ -41,6 +41,13 @@ public partial class Brain
         _saidLevel = DigLevel;
     }
 
+    /// <summary>Her training weapons (finds.json 'starter') are hers from the start: any she is without is put in her collection.
+    /// The app calls this once she is set up.</summary>
+    public void GrantStarters()
+    {
+        foreach (var find in Finds.All.Where(f => f.Starter && Collection.Count(f.Id) == 0)) Collection.Add(find.Id);
+    }
+
     // ---- her digging level ----
 
     int _saidLevel = 1;                 // the level she last announced

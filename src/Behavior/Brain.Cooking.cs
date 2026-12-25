@@ -1,0 +1,148 @@
+using System;
+using System.Linq;
+using Lily.Body;
+
+namespace Lily.Behavior;
+
+/// <summary>
+/// Cooking (assets/data/cooking.json): she brings ingredients up from her dumpster dives, and with them and a frying pan she
+/// forged she now and then cooks pancakes or waffles over a little fire (BodyController.Cook.cs). The food goes into her food stash,
+/// or she eats them there and then when she is worn out. The ingredients are used up only when the food is done. Needs no
+/// contract.
+/// </summary>
+public partial class Brain
+{
+    bool _cookWired;
+
+    public CookingData CookingData { get; set; } = CookingData.Load();
+    /// <summary>What she cooked last; null until it is done.</summary>
+    public FoodData.Food? LastDish { get; private set; }
+
+    /// <summary>Gives her ingredients to find and things to cook (after <see cref="StartFood"/>).</summary>
+    public void StartCooking()
+    {
+        _cookWired = true;
+        _body.CookChance = CookingData.Chance;
+        _body.CookCooldown = CookingData.Cooldown;
+        _body.CookOnWander = () => !_busy && !_bubble.Showing && Cookable() is { } recipe && BeginCook(recipe, _body.Cook);
+    }
+
+    void ExitCooking()
+    {
+        if (!_cookWired) return;
+        _cookWired = false;
+        _body.CookOnWander = null;
+    }
+
+    string CookLine(string moment)
+    {
+        if (!CookingData.Lines.TryGetValue(moment, out var lines) || lines.Length == 0) return "";
+        return lines[_rng.RandiRange(0, lines.Length - 1)];
+    }
+
+    /// <summary>One of the recipes she has the tool and the ingredients for; null = none.</summary>
+    public CookingData.Recipe? Cookable()
+    {
+        var can = CookingData.Recipes.Where(r => Collection.Count(r.Tool) > 0 && Pantry.Has(r.Needs)).ToList();
+        return can.Count == 0 ? null : can[_rng.RandiRange(0, can.Count - 1)];
+    }
+
+    /// <summary>After a dive: now and then ingredients too. Returns what she says about them ("" = none).</summary>
+    string HaulIngredients()
+    {
+        var all = CookingData.Ingredients;
+        if (!_cookWired || all.Count == 0 || _rng.Randf() >= CookingData.HaulChance) return "";
+        var n = _rng.RandiRange(CookingData.HaulCount.Min, CookingData.HaulCount.Max);
+        var got = new System.Collections.Generic.List<string>();
+        for (var i = 0; i < n; i++)
+        {
+            // the ones she has fewest of are likelier, so a full recipe does not take for ever
+            double Weight(CookingData.Ingredient x) => 1.0 / Math.Pow(1 + Pantry.Stock(x.Id), 2);
+            var roll = _rng.Randf() * all.Sum(Weight);
+            var thing = all.FirstOrDefault(x => (roll -= Weight(x)) <= 0) ?? all[^1];
+            Pantry.AddStock(thing.Id);
+            got.Add(thing.A);
+        }
+        return CookLine("haul").Replace("{things}", string.Join(" and ", got.Distinct()));
+    }
+
+    bool BeginCook(CookingData.Recipe recipe, Func<BodyController.CookPlan, bool> start)
+    {
+        if (_body.Asleep || _busy || FoodData.ById(recipe.Makes) is not { } dish) return false;
+        var pan = BodySprite.Part("cook_pan_00.png");
+        var batter = BodySprite.Part("cook_cake_00.png");
+        var golden = BodySprite.Part("cook_cake_01.png");
+        var served = BodySprite.FoodPicture(dish.Id);
+        var fire = Enumerable.Range(0, 4).Select(i => BodySprite.Part($"cook_fire_{i:00}.png")).ToList();
+        var feed = recipe.Needs.SelectMany(n => Enumerable.Repeat(BodySprite.Part($"ingredient_{n.Key}_00.png"), n.Value)).ToList();
+        if (pan == null || batter == null || golden == null || served == null || fire.Any(f => f == null) || feed.Any(f => f == null)) return false;
+        MoodTick();
+        var eat = Energy < CookingData.EatBelow;
+        LastDish = null;
+        var made = false;
+
+        void Say(string moment, double seconds, string face = "")
+        {
+            if (CookLine(moment).Replace("{dish}", dish.Name) is { Length: > 0 } line)
+                _bubble.Say(line, seconds, _body.FindLift);
+            if (face.Length > 0) Face(face);
+        }
+
+        return start(new BodyController.CookPlan(pan, fire!, feed!, batter, golden, served,
+            _rng.RandiRange(CookingData.Flips.Min, CookingData.Flips.Max), _rng.Randf() < CookingData.OnHead, eat,
+            Started: () => Say("start", 2.0, "dig_ponder"),
+            Poured: () => Say("pour", 2.2),
+            Flipped: () => Say("flip", 0.9),
+            OnHead: () => Say("head", 2.4, "dig_toss"),
+            Served: () =>
+            {
+                if (!Pantry.Cook(recipe.Needs, recipe.Makes)) return;
+                made = true;
+                LastDish = dish;
+                Say("done", 2.6, "dig_keep");
+                Changed?.Invoke();
+            },
+            Ended: done =>
+            {
+                if (!done || !made) return;
+                if (eat && Pantry.Eat(dish.Id))
+                {
+                    MoodTick();
+                    Energy = Math.Min(MoodRules.Reserve, Energy + dish.Energy);
+                    Say("eat", 2.0, "dig_keep");
+                }
+                else Say("stash", 2.0);
+                Changed?.Invoke();
+            }));
+    }
+
+    /// <summary>What she has to cook with; for the debug window.</summary>
+    public string CookingSummary()
+    {
+        var have = string.Join(", ", CookingData.Ingredients.Select(i => $"{i.Name} {Pantry.Stock(i.Id)}"));
+        var pan = CookingData.Recipes.Count > 0 && Collection.Count(CookingData.Recipes[0].Tool) > 0;
+        return $"{have}; frying pan: {(pan ? "yes" : "no (she forges it from iron ore, coal and a stick)")}";
+    }
+
+    /// <summary>Debug: she cooks now; the pan and the ingredients are given to her first if she lacks them.</summary>
+    public string DebugCook(string id = "pancakes")
+    {
+        if (!_cookWired || CookingData.Recipes.Count == 0) return "no cooking in this mode";
+        if (_body.Asleep || _busy) return "she is busy";
+        if (CookingData.Recipes.FirstOrDefault(r => r.Id == id) is not { } recipe) return $"no recipe called {id}";
+        if (Collection.Count(recipe.Tool) == 0) Collection.Add(recipe.Tool);
+        foreach (var (thing, n) in recipe.Needs)
+            while (Pantry.Stock(thing) < n) Pantry.AddStock(thing);
+        var said = "she has no picture for what she cooks with";
+        BeginCook(recipe, plan => { said = _body.DebugCook(plan); return true; });
+        return said;
+    }
+
+    /// <summary>Debug: one of every ingredient into her larder.</summary>
+    public string DebugStock()
+    {
+        foreach (var i in CookingData.Ingredients) Pantry.AddStock(i.Id);
+        Changed?.Invoke();
+        return CookingSummary();
+    }
+}

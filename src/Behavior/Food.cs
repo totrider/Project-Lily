@@ -63,7 +63,7 @@ public sealed class FoodData
 public sealed class Pantry
 {
     readonly string _path;
-    readonly Dictionary<string, int> _stash = new(), _eaten = new();
+    readonly Dictionary<string, int> _stash = new(), _eaten = new(), _larder = new();
 
     public Pantry(string path = "user://pantry.json")
     {
@@ -72,7 +72,7 @@ public sealed class Pantry
         var parsed = Json.ParseString(FileAccess.GetFileAsString(path));
         if (parsed.VariantType != Variant.Type.Dictionary) return;
         var d = parsed.AsGodotDictionary();
-        foreach (var (key, into) in new[] { ("stash", _stash), ("eaten", _eaten) })
+        foreach (var (key, into) in new[] { ("stash", _stash), ("eaten", _eaten), ("larder", _larder) })
             if (d.ContainsKey(key))
                 foreach (var (k, v) in d[key].AsGodotDictionary()) into[k.AsString()] = (int)v.AsDouble();
     }
@@ -82,6 +82,22 @@ public sealed class Pantry
     public int Total => _stash.Values.Sum();
 
     public void Add(string id) { _stash[id] = Count(id) + 1; Save(); }
+
+    /// <summary>Ingredients to cook with (cooking.json): kept apart from the food she can eat as it is.</summary>
+    public int Stock(string id) => _larder.GetValueOrDefault(id);
+    public int Stocked => _larder.Values.Sum();
+    public void AddStock(string id) { _larder[id] = Stock(id) + 1; Save(); }
+
+    public bool Has(IReadOnlyDictionary<string, int> needs) => needs.All(n => Stock(n.Key) >= n.Value);
+
+    /// <summary>Uses up a recipe's ingredients and puts what they make into the stash; false (nothing changes) if any are lacking.</summary>
+    public bool Cook(IReadOnlyDictionary<string, int> needs, string makes)
+    {
+        if (!Has(needs)) return false;
+        foreach (var (id, n) in needs) _larder[id] -= n;
+        Add(makes);
+        return true;
+    }
 
     /// <summary>One of them is eaten; false if she has none.</summary>
     public bool Eat(string id)
@@ -98,6 +114,7 @@ public sealed class Pantry
     {
         _stash.Clear();
         _eaten.Clear();
+        _larder.Clear();
         if (FileAccess.FileExists(_path)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(_path));
     }
 
@@ -110,6 +127,6 @@ public sealed class Pantry
             return d;
         }
         using var f = FileAccess.Open(_path, FileAccess.ModeFlags.Write);
-        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["stash"] = Of(_stash), ["eaten"] = Of(_eaten) }, "  "));
+        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["stash"] = Of(_stash), ["eaten"] = Of(_eaten), ["larder"] = Of(_larder) }, "  "));
     }
 }

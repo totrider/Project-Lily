@@ -1,0 +1,25 @@
+{
+  "_about": "Cooking (Brain.Cooking.cs). She brings ingredients up from a dumpster dive on top of the food ('haul': 'chance' that a finished dive yields any, 'count' how many; the kinds she has fewest of are likelier). With a recipe's ingredients and its 'tool' (a find she forges, finds.json) she now and then cooks on the ground ('cook': 'chance' per pause, at most every 'cooldown' seconds): 'makes' (food.json) goes into her stash. 'flips' = how often she flips, 'on_head' = the chance that one lands on her head, 'eat_below' = with less energy than this she eats it there and then. Ingredients are used up when the food is done, so a run cut short costs nothing. Art: Art/Pipeline/lily_cooking.py. Another dish or drink is another recipe; all of them use the same pan animation. {dish} in a line = what she is making. With several she can cook, she picks one.",
+  "haul": { "chance": 0.85, "count": [1, 2] },
+  "cook": { "chance": 0.08, "cooldown": 600, "flips": [2, 4], "on_head": 0.25, "eat_below": 0.45 },
+  "ingredients": [
+    { "id": "flour", "name": "flour", "a": "some flour", "about": "a bag with most of the flour still in it. some of it is on me." },
+    { "id": "egg", "name": "egg", "a": "an egg", "about": "not broken. I am being very careful. do not talk to me." },
+    { "id": "milk", "name": "milk", "a": "some milk", "about": "I sniffed it. it is fine. I sniffed it twice." },
+    { "id": "butter", "name": "butter", "a": "butter", "about": "the golden brick. everything is better on it." }
+  ],
+  "recipes": [
+    { "id": "pancakes", "tool": "frying_pan", "makes": "pancakes", "needs": { "flour": 1, "egg": 1, "milk": 1, "butter": 1 } },
+    { "id": "waffles", "tool": "frying_pan", "makes": "waffles", "needs": { "flour": 1, "egg": 2, "butter": 1 } }
+  ],
+  "say": {
+    "haul": ["and {things}!", "also {things}. for cooking.", "ooh, {things} too."],
+    "start": ["{dish} time.", "stand back. I am a chef.", "I have all the things. I am making {dish}."],
+    "pour": ["everything goes in.", "a bit of this, all of that."],
+    "flip": ["hup!", "and... flip!", "watch this.", "hyah!"],
+    "head": ["...it is on my head.", "nobody saw that.", "a hat. a delicious hat."],
+    "done": ["{dish}! I made them!", "golden. perfect. mine.", "chef Lily does it again."],
+    "stash": ["saving these for later.", "into the stash. warm."],
+    "eat": ["I cannot wait. om.", "hot. hot. worth it."]
+  }
+}

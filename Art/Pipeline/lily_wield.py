@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw
 
+import lily_basic
 import lily_bow as lbow
 import lily_finds as lf
 import lily_side as ls
@@ -22,7 +23,7 @@ import lily_swing as lsw
 GUNS = set()                                                   # (the hole gun and the junk flinger are guns now: see lily_finds.GUN_BORE)
 FOAM = set(lf.GUN_BORE)                                         # the guns (foam, hole, junk): the "gun" class, aimed along the bore and fired, never swung
 TWO = {"w_gunblade", "w_water_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
-       "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima"}
+       "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) == "spear"}
 
 
 # Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
@@ -77,6 +78,9 @@ STANCES = {
     "ox": K(3, 3, -11, -4, name="ox"),                                          # hands up by her head, the blade level, pointing at the foe
     "level": K(3, -19, 2, 5, other="free", free_at=(10, 9), name="level"),      # one arm out at shoulder height, a long blade level ahead, the free hand back for balance
     "aim": K(3, -18, 7, 2, name="aim"),                                         # a gun: arms out, both hands on it, the bore level at the foe
+    "spear_rest": K(0, -20, 9, 92, other="free", name="stood upright"),         # carried: upright beside her, one hand
+    "spear_guard": K(3, -7, 12, 9, name="spear guard"),                          # ready: both hands at her hip, the point at the foe
+    "hammer_ready": K(3, -13, 9, 38, name="hammer up"),                          # ready: the head held out ahead of her
 }
 
 # What she can do with one. Keys only; the game adds the way back to the ready stance ('recover' seconds, by class).
@@ -175,6 +179,42 @@ ATTACKS = {
         K(*SLAM_AT, "slam", 0.09, "in", name="no"),
         K(3, -10, 6, ("slam", 12), 0.2, "out", name="tug harder"),
     ],
+    # A spear: long straight thrusts from the hip, a quick run of three, and a swing of the whole length.
+    "spear_thrust": [
+        K(5, 8, 9, 5, 0.2, "out", name="draws back"),
+        K(4, -20, 4, 2, 0.06, "in", hit=True, name="LUNGE"),
+        K(4, -20, 4, 2, 0.14, name="held"),
+    ],
+    "spear_flurry": [
+        K(3, 3, 9, 6, 0.14, "out", name="draws back"),
+        K(4, -19, 3, 8, 0.05, "in", hit=True, name="one"),
+        K(3, -3, 8, 6, 0.07, name="back"),
+        K(4, -20, 6, 0, 0.05, "in", hit=True, name="two"),
+        K(3, -3, 9, 3, 0.07, name="back"),
+        K(4, -19, 10, -9, 0.05, "in", hit=True, name="three"),
+        K(4, -19, 10, -9, 0.1, name="held"),
+    ],
+    "spear_sweep": [
+        K(5, 6, -9, 145, 0.24, "out", name="winds up", arc=True),
+        K(5, -3, -19, 100, 0.07, "in", name="over", arc=True),
+        K(4, -21, -2, 20, 0.05, hit=True, name="SWEEP", arc=True),
+        K(4, -17, 12, -14, 0.06, name="through", arc=True),
+        K(4, -15, 13, -18, 0.12, "out", name="held", arc=True),
+    ],
+    # A great hammer, besides the overhead slam: the head dropped and swung back up through, and a short heavy knock.
+    "upswing": [
+        K(6, -14, 11, ("slam", 3), 0.36, "out", name="drops the head"),
+        K(6, -14, 11, ("slam", 0), 0.14, name="digs in"),
+        K(4, -21, -1, 20, 0.07, "in", name="drags up", arc=True),
+        K(5, -10, -18, 100, 0.06, hit=True, name="UP", arc=True),
+        K(5, -4, -21, 125, 0.2, "out", name="carried away", arc=True),
+    ],
+    "knock": [
+        K(5, 2, -17, 112, 0.34, "out", name="lifts"),
+        K(4, -21, -2, 16, 0.08, "in", name="drops", arc=True),
+        K(4, -20, 4, -8, 0.04, hit=True, name="KNOCK", arc=True),
+        K(4, -19, -2, 14, 0.18, "out", name="bounces"),
+    ],
     # Leaving the ground. A leap up and forward, the blade raised at the top, and down with the cut into a deep landing.
     "jump_slash": [
         K(2, -6, 12, 40, 0.16, "out", name="crouches"),
@@ -233,6 +273,13 @@ BY_CLASS = {
     "great": dict(carry="shoulder_one", stance="low_guard", attacks=["heavy", "jump_slash"], recover=0.7, weight=1.0),
     "gun": dict(carry="relaxed", stance="aim", attacks=["shoot"], recover=0.2, weight=0.0),
 }
+# the basic weapons: how a type is held and used (every material of it the same); "beside" = how far behind the near hand
+# the far one holds, for a long shaft
+BY_TYPE = {
+    "sword": dict(attacks=["slash", "backslash", "thrust"]),
+    "spear": dict(carry="spear_rest", stance="spear_guard", attacks=["spear_thrust", "spear_flurry", "spear_sweep"], recover=0.3, beside=9.0),
+    "hammer": dict(stance="hammer_ready", attacks=["heavy", "upswing", "knock"], beside=7.0),
+}
 # weapons that are held or used differently from their class
 BY_WEAPON = {
     "w_foam_pistol": dict(attacks=["shoot", "double"]),
@@ -255,7 +302,8 @@ BY_WEAPON = {
 
 def style_of(weapon):
     cls = class_of(weapon)
-    st = dict(BY_CLASS[cls], **BY_WEAPON.get(weapon, {}), cls=cls)
+    st = dict(BY_CLASS[cls], **BY_TYPE.get(lily_basic.type_of(weapon), {}))
+    st.update(BY_WEAPON.get(weapon, {}), cls=cls)
     if st["cls"] != "gun":                                                              # (a gun does not leap about with its aim)
         st["attacks"] = st["attacks"] + [a for a in AERIAL if a not in st["attacks"]]      # every other weapon can leave the ground
     return st
@@ -336,6 +384,8 @@ def rig(ground=lsw.GROUND):
         _, _, tip = weapon_parts(w)
         d = {"class": st["cls"], "carry": st["carry"], "stance": st["stance"], "attacks": st["attacks"], "recover": st["recover"], "weight": st["weight"],
              "grip": [grip[0], grip[1]], "angles": angles_of(w, ground)}
+        if "beside" in st:
+            d["beside"] = st["beside"]
         if w in lf.GUN_BORE:
             d["muzzle"] = [tip[0], tip[1]]                              # where a shot leaves it, in the weapon's picture
         if w in ASLEEP:
@@ -401,7 +451,8 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60)):
     g = want if d <= reach else (sn[0] + (want[0] - sn[0]) * reach / d, sn[1] + (want[1] - sn[1]) * reach / d)
     back = lsw.rot((1.0, 0.0), a)                                    # along the grip, toward the pommel
     free = p.get("free_at") or FREE
-    far = (g[0] + back[0] * BESIDE, g[1] + back[1] * BESIDE) if p["other"] == "grip" else (sf[0] + free[0], sf[1] + free[1])
+    beside = style_of(weapon).get("beside", BESIDE)
+    far = (g[0] + back[0] * beside, g[1] + back[1] * beside) if p["other"] == "grip" else (sf[0] + free[0], sf[1] + free[1])
     (nu, nup), (nf, nfp) = lbow.arm_parts("red")
     (fu, fup), (ff, ffp) = lbow.arm_parts("red_far")
     fel, fau, faf = lsw.two_bone(sf, far)

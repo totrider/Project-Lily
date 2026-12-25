@@ -8,6 +8,9 @@ public partial class DebugWindow
         Sub(box, "She has to stand on a window; from the ground she hops up first.");
         Button(box, "Rig a bucket", () => Run(() => _brain.DebugTrap("bucket")));
         Button(box, "Rig a party popper", () => Run(() => _brain.DebugTrap("popper")));
+        Button(box, "Rig a jack-in-the-box", () => Run(() => _brain.DebugTrap("jack")));
+        Button(box, "Rig a pie catapult", () => Run(() => _brain.DebugTrap("pie")));
+        Button(box, "Rig a water balloon", () => Run(() => _brain.DebugTrap("balloon")));
         Button(box, "Take the trap down", () => Run(_brain.DebugPackTrap));
     }
 }

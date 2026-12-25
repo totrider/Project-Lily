@@ -322,6 +322,7 @@ public partial class AppMain : Node
                 // --typingfast: for playtesting, a streak counts after 20 s, every hour counts as late, fast typing from 3 keys/s
                 if (args.Contains("--typingfast")) { brain.LongStreakSeconds = 20; brain.LateHours = (0, 24); brain.LateCooldown = 30; brain.FastKeysPerSecond = 3; brain.FastMinSeconds = 8; }
                 AddChild(brain);
+                brain.GrantStarters();                  // her training weapons
                 AddChild(presents);
                 // window traps: where the bucket or the popper is drawn
                 var trap = new TrapWindow();
@@ -342,6 +343,8 @@ public partial class AppMain : Node
                 brain.StartFood(gull);
                 inventory.Food = brain.FoodData;
                 inventory.Pantry = brain.Pantry;
+                brain.StartCooking();
+                inventory.Cooking = brain.CookingData;
                 tray.HiddenChanged += hidden => { if (hidden) gull.PutAway(); };
                 // expeditions: off she goes while the user is away
                 var sign = new SignWindow();
@@ -528,7 +531,7 @@ public partial class AppMain : Node
         var inventory = new InventoryWindow(finds, have, DisplayServer.ScreenGetUsableRect().Size.Y);
         AddChild(inventory);
         inventory.Open(DisplayServer.ScreenGetUsableRect());
-        foreach (var tab in new[] { "gem", "weapon" })
+        foreach (var tab in new[] { "gem", "weapon", "tool" })
         {
             inventory.ShowTab(tab);
             await ToSignal(GetTree().CreateTimer(0.6), SceneTreeTimer.SignalName.Timeout);

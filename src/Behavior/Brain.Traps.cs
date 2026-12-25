@@ -9,17 +9,19 @@ namespace Lily.Behavior;
 
 /// <summary>
 /// Window traps (assets/data/traps.json): while she stands on a window she now and then rigs a bucket or a party popper on its
-/// top edge. Moving, resizing, minimising or closing that window springs it. Still standing on it she is caught and thrown off;
-/// otherwise she is delighted. Mischief, so it needs the contract at Cheeky or Gremlin. It looks only at the window's rectangle.
+/// top edge, then hops off and keeps off that window. Moving, resizing, minimising or closing it, or pointing at the trap, springs
+/// it. Still standing on the window she is caught and thrown off; otherwise she is delighted. Mischief, so it needs the contract at
+/// Cheeky or Gremlin. It looks only at the window's rectangle and where the pointer is.
 /// </summary>
 public partial class Brain
 {
-    sealed record TrapKind(string Id, string[] Rig, string[] Delighted, string[] Caught);
+    sealed record TrapKind(string Id, string[] Rig, string[] Delighted, string[] Poked, string[] Caught);
 
     readonly List<TrapKind> _trapKinds = new();
     string[] _trapPacked = Array.Empty<string>();
     TrapWindow? _trap;
-    Timer? _trapTimer;
+    Timer? _trapTimer, _trapHover;
+    bool _trapHoverReady;                       // the pointer has been off it since it was set, so it cannot go off under a resting pointer
     WindowId _trapOn = WindowId.None;
     DesktopRect _trapRect;
     int _trapOffset;                            // from the window's left edge
@@ -55,11 +57,15 @@ public partial class Brain
             foreach (var v in d["kinds"].AsGodotArray())
             {
                 var k = v.AsGodotDictionary();
-                _trapKinds.Add(new TrapKind(k["id"].AsString(), Lines(k, "rig"), Lines(k, "delighted"), Lines(k, "caught")));
+                _trapKinds.Add(new TrapKind(k["id"].AsString(), Lines(k, "rig"), Lines(k, "delighted"), Lines(k, "poked"), Lines(k, "caught")));
             }
         _trapTimer = new Timer { WaitTime = _trapCheck, Autostart = true };
         _trapTimer.Timeout += OnTrapCheck;
         AddChild(_trapTimer);
+        _trapHover = new Timer { WaitTime = 0.08 };
+        _trapHover.Timeout += OnTrapHover;
+        AddChild(_trapHover);
+        _body.OffLimits = id => TrapArmed && id == _trapOn;
         _sensor.WindowMoved += OnTrapWindowMoved;
         _sensor.WindowGone += OnTrapWindowGone;
         _sensor.ForegroundChanged += OnTrapForeground;       // something may now lie over it, or no longer
@@ -101,6 +107,7 @@ public partial class Brain
             // covered by another window it is not drawn over that one; it shows again when the edge is in view
             else if (!_sensor.IsTopEdgeVisible(_trapOn, _trapRect.X + _trapOffset) || _sensor.IsFullscreen(_sensor.GetForeground())) _trap.PutAway();
             else if (!_trap.Active) _trap.Arm(_trapArmedKind, TrapFoot(_trapRect));
+            LeaveTrap();                        // if she could not get off it before, or was put back on it
             return;
         }
         if (Seconds() - _trapDone < TrapCooldown || _bubble.Showing || _rng.Randf() >= TrapChance || TrapBlocked().Length > 0) return;
@@ -110,6 +117,25 @@ public partial class Brain
     string _trapArmedKind = "";
 
     Vector2I TrapFoot(DesktopRect r) => new(r.X + _trapOffset, r.Y);
+
+    /// <summary>She gets out of her own trap's way: down off the window it stands on.</summary>
+    void LeaveTrap()
+    {
+        if (TrapArmed && !_busy && _body.CanAct && _body.State == BodyController.BodyState.Perched && _body.Perch == _trapOn) _body.Fall();
+    }
+
+    /// <summary>The pointer on the drawn trap springs it (the trap itself lets every click through, so its place is watched).</summary>
+    void OnTrapHover()
+    {
+        if (_trap == null || !TrapArmed) { _trapHover!.Stop(); return; }
+        if (!_trap.Active || _trap.Springing) return;
+        var p = _body.Pointer();
+        var size = TrapWindow.PictureSize * BodySprite.ArtScale;
+        var foot = _trap.Foot;
+        var over = Math.Abs(p.X - foot.X) <= size / 2 && p.Y <= foot.Y && p.Y >= foot.Y - size;
+        if (!over) { _trapHoverReady = true; return; }
+        if (_trapHoverReady) SpringTrap(_sensor.TryGetBounds(_trapOn, out var now) ? now : _trapRect, p);
+    }
 
     bool RigTrap(TrapKind kind)
     {
@@ -125,6 +151,9 @@ public partial class Brain
             if (TrapArmed || !_sensor.TryGetBounds(on, out var now)) return;
             (_trapOn, _trapRect, _trapOffset, _trapArmedKind, _trapSince) = (on, now, offset, kind.Id, Seconds());
             _trap!.Arm(kind.Id, TrapFoot(now));
+            _trapHoverReady = false;
+            _trapHover!.Start();
+            GetTree().CreateTimer(1.4).Timeout += LeaveTrap;          // a moment to admire it first
             SayWithFace(TrapLine(kind.Rig), "dig_keep");
             Changed?.Invoke();
         });
@@ -144,12 +173,13 @@ public partial class Brain
         if (id == _trapOn) SpringTrap(_trapRect);
     }
 
-    void SpringTrap(DesktopRect rect)
+    void SpringTrap(DesktopRect rect, Vector2I? poked = null)
     {
         if (_trap == null || !TrapArmed) return;
         var kind = _trapKinds.First(k => k.Id == _trapArmedKind);
         // on the window as it went, or (it closed under her) already on her way down from it
-        var caught = !_body.Asleep && (_body.Perch == _trapOn || _body.State == BodyController.BodyState.Falling);
+        var caught = !_body.Asleep && (_body.Perch == _trapOn || (_body.State == BodyController.BodyState.Falling && _body.HeadPoint.Y < rect.Y
+            && _body.CentreX >= rect.X && _body.CentreX <= rect.Right));
         _trapOn = WindowId.None;
         _trapDone = Seconds();
         _trapOffset = Math.Clamp(_trapOffset, 0, Math.Max(0, rect.Width));
@@ -157,11 +187,11 @@ public partial class Brain
         var ground = _body.UsableRect().End.Y;
         var head = _body.HeadPoint;
         var side = _rng.Randf() < 0.5f ? -1 : 1;
-        var target = caught ? (Vector2)head : new Vector2(foot.X + side * 70, foot.Y + 160);
+        var target = caught ? (Vector2)head : poked is { } at ? (Vector2)at : new Vector2(foot.X + side * 70, foot.Y + 160);
         if (!_trap.Active) _trap.Arm(kind.Id, foot);
         _trap.Spring(foot, target, ground);
         LastTrapCaughtHer = caught;
-        LastTrapLine = TrapLine(caught ? kind.Caught : kind.Delighted);
+        LastTrapLine = TrapLine(caught ? kind.Caught : poked != null ? kind.Poked : kind.Delighted);
         if (caught) _body.StartTumble(new Vector2(side * 260f, -420f), side * 7f);
         SayWithFace(LastTrapLine, caught ? "dig_junk" : "dig_legendary");
         if (!caught) _body.LevelUp(Finds.LevelColour, 3, 3);

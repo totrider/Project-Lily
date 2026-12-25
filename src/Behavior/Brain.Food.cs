@@ -62,9 +62,10 @@ public partial class Brain
 
     FoodData.Food? RollFood()
     {
-        if (_rng.Randf() < FoodData.DiveEmpty || FoodData.All.Count == 0) return null;
-        var roll = _rng.Randf() * FoodData.All.Sum(f => f.Weight);
-        return FoodData.All.FirstOrDefault(f => (roll -= f.Weight) <= 0) ?? FoodData.All[^1];
+        var found = FoodData.All.Where(f => f.Weight > 0).ToList();             // not what she cooks herself
+        if (_rng.Randf() < FoodData.DiveEmpty || found.Count == 0) return null;
+        var roll = _rng.Randf() * found.Sum(f => f.Weight);
+        return found.FirstOrDefault(f => (roll -= f.Weight) <= 0) ?? found[^1];
     }
 
     BodyController.DivePlan DivePlanFor(FoodData.Food? food)
@@ -86,10 +87,18 @@ public partial class Brain
             Ended: done =>
             {
                 if (GullAbout) { GullAbout = false; _gullTimer?.Stop(); _gull?.FlyOff(); }
-                if (_heldFood is not { } kept) return;
+                var haul = done ? HaulIngredients() : "";                              // what else was in the bin
+                if (_heldFood is not { } kept)
+                {
+                    if (haul.Length == 0) return;
+                    _bubble.Say(haul, 2.4);
+                    Changed?.Invoke();
+                    return;
+                }
                 _heldFood = null;                                                      // cut short or not, what was not snatched is hers
                 Pantry.Add(kept.Id);
-                if (done && LastGull != "shooed") _bubble.Say(FoodLine("tucked", kept), 1.6);
+                var tucked = done && LastGull != "shooed" ? FoodLine("tucked", kept) : "";
+                if ($"{tucked} {haul}".Trim() is { Length: > 0 } words) _bubble.Say(words, haul.Length > 0 ? 3.0 : 1.6);
                 Changed?.Invoke();
             });
     }

@@ -21,7 +21,7 @@ public sealed class Finds
     /// </summary>
     public sealed record Find(string Id, string Name, string A, string Category, int Rarity, double Appeal, bool Junk, double Weight, string[] Trivia, string[] Say,
         string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false,
-        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null)
+        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null, bool Starter = false)
     {
         public bool Gem => Category == "gem";
     }
@@ -271,6 +271,10 @@ public sealed class Finds
     string[] _found = Array.Empty<string>();
     string[] _again = Array.Empty<string>();
     string[] _admire = Array.Empty<string>();
+    readonly Dictionary<string, string[]> _admireBy = new();   // category id -> more lines for its things
+    string[] _factLead = Array.Empty<string>();
+    /// <summary>Chance that, looking at a thing with facts, she tells one of them instead.</summary>
+    public double AdmireFactChance { get; private set; } = 0.4;
     string[] _ponder = Array.Empty<string>();
     string[] _kept = Array.Empty<string>();
     string[] _tossed = Array.Empty<string>();
@@ -384,6 +388,7 @@ public sealed class Finds
             f.GameBoost = Num(s, "game_boost", f.GameBoost);
             f.FavourWeight = Num(s, "favour_weight", f.FavourWeight);
             f.DuplicateTire = Num(s, "duplicate_tire", f.DuplicateTire);
+            f.AdmireFactChance = Num(s, "admire_fact", f.AdmireFactChance);
             f.PonderSeconds = Num(s, "ponder_seconds", f.PonderSeconds);
             if (s.ContainsKey("lean"))
                 foreach (var (k, v) in s["lean"].AsGodotDictionary()) f._lean[k.AsString()] = v.AsDouble();
@@ -396,6 +401,10 @@ public sealed class Finds
         f._enough = Strings(d, "enough");
         f._again = Strings(d, "again");
         f._admire = Strings(d, "admire");
+        f._factLead = Strings(d, "fact_lead");
+        if (d.ContainsKey("admire_by"))
+            foreach (var (category, lines) in d["admire_by"].AsGodotDictionary())
+                f._admireBy[category.AsString()] = lines.AsGodotArray().Select(v => v.AsString()).ToArray();
         f._toss = Strings(d, "toss");
         f._fetched = Strings(d, "fetched");
         if (d.ContainsKey("dice"))
@@ -481,7 +490,7 @@ public sealed class Finds
                 }
                 list.Add(new Find(e["id"].AsString(), e["name"].AsString(), e.ContainsKey("a") ? e["a"].AsString() : "a", category, rarity,
                     Math.Clamp(Num(e, "appeal", kind?.Appeal ?? 1), 0, 1), junk, Num(e, "weight", 1), Strings(e, "trivia"), Strings(e, "say"),
-                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after")));
+                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after"), e.ContainsKey("starter") && e["starter"].AsBool()));
             }
         f.All = list;
         if (d.ContainsKey("boxes"))
@@ -504,7 +513,11 @@ public sealed class Finds
     }
 
     /// <summary>What she says when she takes a kept thing out of her pouch to look at it ({name}, {a}, {count} = how many she has).</summary>
-    public string AdmireLine(Find find, int count, Func<float> roll) => PouchLine(_admire, find, count, roll);
+    public string AdmireLine(Find find, int count, Func<float> roll) =>
+        PouchLine(_admireBy.TryGetValue(find.Category, out var more) ? _admire.Concat(more).ToArray() : _admire, find, count, roll);
+    /// <summary>One of a thing's facts, the <paramref name="turn"/>th in order, with a few words before it; "" when it has none.</summary>
+    public string FactLine(Find find, int turn, Func<float> roll) =>
+        find.Trivia.Length == 0 ? "" : $"{PouchLine(_factLead, find, 1, roll)} {find.Trivia[turn % find.Trivia.Length]}".TrimStart();
     /// <summary>What she says as she throws a kept thing, and when she has fetched it back.</summary>
     public string TossLine(Find find, int count, Func<float> roll) => PouchLine(_toss, find, count, roll);
     public string FetchedLine(Find find, int count, Func<float> roll) => PouchLine(_fetched, find, count, roll);

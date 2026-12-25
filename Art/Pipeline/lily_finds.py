@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw
 
+import lily_basic
 import lily_hook as lh
 from lily_hook import Art, big, over
 from lily_pixels import rgb
@@ -1361,16 +1362,38 @@ def heart_piece(a):
     crystal_heart(a)
 
 
+SPIDER_TOKEN = [    # the left half and the middle column, mirrored: h / g / s / d = gold from highlight to line, k = the hollows
+    ".......hhhh",
+    ".....hhhhhh",
+    "...hhhddddd",
+    "..hhddggggg",
+    "..hdggggggg",
+    ".hhdggggggg",
+    ".hdggssssgg",
+    ".hdgskkkksg",
+    ".hdgskkkksg",
+    ".hdgskkkksg",
+    ".hdggskkshg",
+    ".sgdgghhggg",
+    "..sgdggggkg",
+    "...sgdgggkk",
+    "....sgdgggg",
+    "....shdhdhd",
+    "....sgdgdgd",
+    ".....sddddd",
+    "......sssss",
+]
+
+
 def spider_token(a):
-    disc(a, "gold")
-    legs = [(9, 9, 6, 6), (9, 10, 5, 10), (9, 12, 6, 14), (10, 13, 7, 16)]
-    for x0, y0, x1, y1 in legs:
-        for sx in (1, -1):
-            xa, xb = (x0, x1) if sx == 1 else (20 - x0, 20 - x1)
-            a.fill(a.mask("line", [(xa, y0), (xb, y1)], 1), "ink", 1)
-    E(a, [8, 10, 12, 16], "ink", 1)
-    E(a, [9, 7, 11, 10], "ink", 1)
-    a.put(9, 8, "red", 0), a.put(11, 8, "red", 0), a.put(10, 12, "red", 1)
+    """A gold skull struck like a medal: a full raised rim with a dark groove inside it, deep sockets, a small nose and a row of teeth."""
+    for y, row in enumerate(SPIDER_TOKEN):
+        for x, c in enumerate(row):
+            if c == ".":
+                continue
+            mat, tone = ("ink", 1) if c == "k" else ("gold", "hgsd".index(c))
+            a.put(x, y, mat, tone)
+            a.put(20 - x, y, mat, 2 if tone == 0 and x < 5 and y > 4 else tone)       # the lit left rim is in shade on the right
 
 
 def boss_key(a):
@@ -3661,6 +3684,9 @@ WEAPONS = [
     ("w_core_true", "Core blade, the two as one", w_core_true, (98, 51), (75, 25), 35),
     ("w_core_dark", "Core blade, dark", w_core_dark, (98, 45), (80, 22), 35),
 ]
+
+WEAPONS += lily_basic.WEAPONS                                      # the basic weapons: each type in each material
+GREAT |= lily_basic.GREAT
 
 
 def weapon(entry):

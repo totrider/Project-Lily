@@ -7,8 +7,8 @@ using Lily.Body;
 namespace Lily.Behavior;
 
 /// <summary>
-/// Expeditions (assets/data/expedition.json): while the user is away she walks off the screen and leaves a signpost; when they
-/// are back she comes home with a sack of finds and a tall tale. All it knows of the user is how long since the last input
+/// Expeditions (assets/data/expedition.json): while the user is away she walks off the screen and leaves a signpost that shows how
+/// much she has found. She comes home by herself when her sack is full, or earlier with less at a click on the sign. All it knows of the user is how long since the last input
 /// (<see cref="IdleFor"/>), so it needs no contract. Nothing is saved: quitting while she is out costs nothing.
 /// </summary>
 public partial class Brain
@@ -19,13 +19,18 @@ public partial class Brain
     Timer? _expeditionCheck;
     readonly Dictionary<string, string[]> _expeditionLines = new();
     string[] _places = { "somewhere far" };
-    double _awaySeconds = 1200, _expeditionCooldown = 7200, _returnSeconds = 4, _perItemSeconds = 1800;
-    double _expeditionDone = -1e9, _longestAway, _backSince = -1;
-    int _maxHaul = 5;
-    bool _sentByDebug;
+    double _awaySeconds = 1200, _expeditionCooldown = 7200;
+    double _expeditionDone = -1e9, _leftAt;
+    int _haulCount;
+    bool _wentThisAbsence, _nearlyFull;        // one trip each time the user is away, not one after another all night
     string _place = "";
 
     public Expedition Trip { get; private set; } = Expedition.Home;
+    /// <summary>Seconds of a trip for each thing she finds, and how many her sack takes.</summary>
+    public double ExpeditionItemSeconds { get; set; } = 300;
+    public int ExpeditionItems { get; set; } = 12;
+    /// <summary>How many things are in the sack: while out, as of now.</summary>
+    public int Carried => Trip == Expedition.Out ? Math.Clamp(1 + (int)((Seconds() - _leftAt) / ExpeditionItemSeconds), 1, ExpeditionItems) : _haulCount;
     /// <summary>Seconds since the user last touched mouse or keyboard; without this she never sets out by herself.</summary>
     public Func<double>? IdleFor { get; set; }
     /// <summary>Takes her window off the screen (true) and puts it back (false).</summary>
@@ -44,9 +49,8 @@ public partial class Brain
         var check = Num("check_seconds", 5);
         _awaySeconds = Num("away_seconds", _awaySeconds);
         _expeditionCooldown = Num("cooldown", _expeditionCooldown);
-        _returnSeconds = Num("return_seconds", _returnSeconds);
-        _perItemSeconds = Num("per_item_seconds", _perItemSeconds);
-        _maxHaul = (int)Num("max_items", _maxHaul);
+        ExpeditionItemSeconds = Num("per_item_seconds", ExpeditionItemSeconds);
+        ExpeditionItems = (int)Num("max_items", ExpeditionItems);
         if (d.ContainsKey("places")) _places = d["places"].AsGodotArray().Select(x => x.AsString()).ToArray();
         if (d.ContainsKey("say"))
             foreach (var (k, v) in d["say"].AsGodotDictionary())
@@ -72,28 +76,25 @@ public partial class Brain
         switch (Trip)
         {
             case Expedition.Home:
-                if (idle >= _awaySeconds && Seconds() - _expeditionDone >= _expeditionCooldown && FreeToLeave) SetOut(false);
+                if (idle < _awaySeconds) _wentThisAbsence = false;
+                else if (!_wentThisAbsence && Seconds() - _expeditionDone >= _expeditionCooldown && FreeToLeave && SetOut()) _wentThisAbsence = true;
                 break;
             case Expedition.Out:
-                _longestAway = Math.Max(_longestAway, idle);
-                var back = _sentByDebug || idle < Math.Min(_awaySeconds, 30);
-                if (!back) _backSince = -1;
-                else if (_backSince < 0) _backSince = Seconds();
-                else if (Seconds() - _backSince >= _returnSeconds) ComeHome();
+                _sign?.Show(Carried, ExpeditionItems);
+                // full: home she goes, whatever the user is at, but not over a fullscreen window or a stream
+                if (Seconds() - _leftAt >= ExpeditionItemSeconds * ExpeditionItems && !StreamerOn && !_sensor.IsFullscreen(_sensor.GetForeground())) ComeHome();
                 break;
         }
     }
 
     /// <summary>Off she goes: to the nearer edge of her screen, and then she is gone.</summary>
-    bool SetOut(bool debug)
+    bool SetOut(bool nearlyFull = false)
     {
         var room = _body.UsableRect();
         var x = _body.CentreX < room.Position.X + room.Size.X / 2 ? room.Position.X : room.End.X;
         if (!_body.Chase(() => x, 4, 60, null, LeftTheScreen, false, 1.3f)) return false;
         Trip = Expedition.Leaving;
-        _sentByDebug = debug;
-        _longestAway = debug ? 0 : IdleFor?.Invoke() ?? 0;
-        _backSince = -1;
+        _nearlyFull = nearlyFull;
         _place = _places[_rng.RandiRange(0, _places.Length - 1)];
         SayWithFace(LastExpeditionLine = ExpeditionLine("leave"), "dig_keep");
         return true;
@@ -110,13 +111,15 @@ public partial class Brain
         _bubble.Fade();
         Vanish?.Invoke(true);
         _body.Sleep();
-        _sign?.Stand(new Vector2I(_body.CentreX, room.End.Y));
+        _leftAt = Seconds() - (_nearlyFull ? Math.Max(0, ExpeditionItemSeconds * ExpeditionItems - 20) : 0);
+        _sign?.Stand(new Vector2I(_body.CentreX, room.End.Y), Carried, ExpeditionItems);
     }
 
     /// <summary>She walks back in with the sack.</summary>
     void ComeHome()
     {
         if (Trip != Expedition.Out) return;
+        _haulCount = Carried;
         Trip = Expedition.Returning;
         _sign?.PutAway();
         Vanish?.Invoke(false);
@@ -127,10 +130,10 @@ public partial class Brain
         if (!_body.Chase(() => x, 8, 30, null, _ => Unpack(), false, 1.3f)) Unpack();
     }
 
-    /// <summary>One find, and one more for every stretch the user was away.</summary>
+    /// <summary>As many finds as the sack held when she turned for home.</summary>
     List<Finds.Find> Haul()
     {
-        var count = Math.Clamp(1 + (int)(_longestAway / _perItemSeconds), 1, _maxHaul);
+        var count = _haulCount;
         var pool = Finds.All.Where(f => !f.Made && BodySprite.FindPicture(f.Id) != null).ToList();
         var haul = new List<Finds.Find>();
         while (haul.Count < count && pool.Count > 0)
@@ -161,12 +164,13 @@ public partial class Brain
             Changed?.Invoke();
         }
         var tale = LastExpeditionLine = ExpeditionLine("tale");
+        var each = Math.Min(1.6, 12.0 / haul.Count);                   // a full sack is not a minute of holding things up
         var items = haul.Select(f =>
         {
             var said = $"{f.Name}!";
-            return new BodyController.DigItem(BodySprite.FindPicture(f.Id)!, 1.6, () =>
+            return new BodyController.DigItem(BodySprite.FindPicture(f.Id)!, each, () =>
             {
-                _bubble.Say(said, 1.4, _body.FindLift);
+                _bubble.Say(said, each - 0.1, _body.FindLift);
                 Face($"dig_{Finds.RarityOf(f).Id}");
             }, Finds.RarityOf(f).Colour, Finds.Excitement(f));
         }).ToList();
@@ -197,15 +201,14 @@ public partial class Brain
 
     // ---- debug ----
 
-    /// <summary>Debug: she sets out now, and comes back by herself a little later with <paramref name="hours"/> of haul.</summary>
-    public string DebugExpedition(double hours = 0)
+    /// <summary>Debug: she sets out now. <paramref name="nearlyFull"/>: as if nearly done, so she is home with a full sack soon after.</summary>
+    public string DebugExpedition(bool nearlyFull = false)
     {
         if (_sign == null) return "no expeditions in this mode";
         if (Trip == Expedition.Out) { ComeHome(); return "she is coming home"; }
         if (Trip != Expedition.Home) return "she is on her way already";
         if (!_body.IdleOnGround) return "she has to be standing idle on the ground";
-        if (!SetOut(true)) return "she cannot set out just now";
-        _longestAway = hours * 3600;
-        return "she is off; she comes back by herself, or press again / click the sign";
+        if (!SetOut(nearlyFull)) return "she cannot set out just now";
+        return nearlyFull ? "she is off; home with a full sack in about twenty seconds" : "she is off; the sign fills as she finds things, click it to call her back";
     }
 }

@@ -1,0 +1,107 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Lily.Behavior;
+using Lily.Body;
+using Lily.Contract;
+
+namespace Lily.App;
+
+public partial class AppQuietTest
+{
+    // cooking: ingredients out of the dumpster, a forged pan, pancakes over her fire; cut short, nothing is used up
+    async Task TestCooking()
+    {
+        _body.Screens = () => new[] { Screen };
+        _body.UsableRect = () => Screen;
+        _body.WanderEnabled = false;
+        _body.SetWandering(false);
+        _body.AbortWalk();
+        _win.Position = new Vector2I(900, GroundY);
+        _body.StartOnGround();
+        await Delay(0.2);
+
+        const string pantryPath = "user://cooking_selftest_pantry.json";
+        const string havePath = "user://cooking_selftest_collection.json";
+        var bubble = new SpeechBubble(_win, new Vector2I(BodySprite.WindowSize.X / 2, BodySprite.FeetY - BodySprite.Headroom), () => _body.UsableRect());
+        AddChild(bubble);
+        var state = ContractState.LoadOrNew(ContractText.Load(), "user://cooking_selftest_contract.json");
+        var brain = new Brain(_desk, _body, bubble, () => state, Remarks.Load()) { UrgeScale = 0, RemarkChance = 0 };
+        AddChild(brain);
+        var pantry = new Pantry(pantryPath);
+        var have = new Collection(havePath);
+        pantry.Clear();
+        have.Clear();
+        brain.Pantry = pantry;
+        brain.Collection = have;
+        var gull = new CritterWindow();
+        AddChild(gull);
+        gull.Open(Screen.Position);
+        brain.StartFood(gull);
+        brain.StartCooking();
+        _body.DiveOnWander = null;
+        _body.CookOnWander = null;
+
+        var data = brain.CookingData;
+        var recipe = data.Recipes.Single(r => r.Id == "pancakes");
+        Check(brain.Finds.ById(recipe.Tool) is { Made: true, Recipe.Count: > 0 } && brain.FoodData.ById(recipe.Makes) is { Weight: 0 }
+            && recipe.Needs.Keys.All(k => data.ById(k) != null && BodySprite.Part($"ingredient_{k}_00.png") != null),
+            "the pancake recipe holds together: a pan she can forge, ingredients with pictures, and pancakes that never come out of a bin");
+
+        data.HaulChance = 1;
+        brain.DebugDive("none");
+        await WaitUntil(() => !_body.Diving, 30);
+        Check(pantry.Stocked >= 1, $"a dive brings up ingredients ({pantry.Stocked})");
+
+        foreach (var (id, n) in recipe.Needs)
+            while (pantry.Stock(id) < n) pantry.AddStock(id);
+        Check(brain.Cookable() == null, "without a frying pan she cannot cook");
+        have.Add(recipe.Tool);
+        Check(brain.Cookable() == recipe, "with the pan and the ingredients she can");
+        var waffles = data.Recipes.Single(r => r.Id == "waffles");
+
+        var inventory = new InventoryWindow(brain.Finds, have) { Cooking = data, Food = brain.FoodData, Pantry = pantry };
+        AddChild(inventory);
+        inventory.Open(Screen);
+        inventory.ShowTab("tool");
+        inventory.Select(recipe.Tool);
+        Check(recipe.Needs.Keys.All(k => inventory.DetailText.Contains(data.ById(k)!.Name)), $"the pan, among her tools, says what it cooks ({inventory.DetailText})");
+        inventory.QueueFree();
+
+        brain.DebugMood("energy", 0.9);
+        var stocked = pantry.Stocked;
+        brain.DebugCook();
+        await WaitUntil(() => _body.CookFlips >= 1, 30);
+        _body.Sleep();
+        Check(!_body.Cooking && pantry.Stocked == stocked && pantry.Count("pancakes") == 0, "cut short, the ingredients are still hers");
+        _body.Wake();
+        await Delay(0.3);
+
+        data.OnHead = 1;
+        brain.DebugCook();
+        await WaitUntil(() => !_body.Cooking, 60);
+        Check(brain.LastDish?.Id == "pancakes" && pantry.Count("pancakes") == 1 && pantry.Stocked == stocked - recipe.Needs.Values.Sum(),
+            $"cooked and stashed, the ingredients used up ({pantry.Count("pancakes")} pancakes, {pantry.Stocked} left)");
+
+        foreach (var (id, n) in recipe.Needs)
+            while (pantry.Stock(id) < n) pantry.AddStock(id);
+        brain.DebugMood("energy", 0.1);
+        brain.DebugCook();
+        await WaitUntil(() => !_body.Cooking, 60);
+        Check(pantry.Eaten("pancakes") == 1 && pantry.Count("pancakes") == 1 && brain.Energy > 0.5, $"worn out, she eats them there and then ({brain.Energy:0.00})");
+
+        foreach (var (id, n) in waffles.Needs)
+            while (pantry.Stock(id) < n) pantry.AddStock(id);
+        brain.DebugMood("energy", 0.9);
+        brain.DebugCook("waffles");
+        await WaitUntil(() => !_body.Cooking, 60);
+        Check(waffles.Tool == recipe.Tool && brain.LastDish?.Id == "waffles" && pantry.Count("waffles") == 1,
+            $"waffles come out of the same pan ({pantry.Count("waffles")})");
+
+        pantry.Clear();
+        have.Clear();
+        gull.QueueFree();
+        brain.QueueFree();
+        bubble.QueueFree();
+    }
+}

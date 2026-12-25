@@ -202,7 +202,7 @@ public partial class BodyController
         var hand = Vector2.Zero;
         foreach (var id in _sensor.StandableWindows(int.MinValue))
         {
-            if (id == Perch || HookCheck(id, out var r, out var anchor, out var grip) != null || (fits != null && !fits(r))) continue;
+            if (id == Perch || OffLimits(id) || HookCheck(id, out var r, out var anchor, out var grip) != null || (fits != null && !fits(r))) continue;
             hand = (Vector2)(_win.Position + grip);
             options.Add((id, 1f / (1f + anchor.DistanceTo(hand) / HookNearness)));
         }

@@ -56,11 +56,14 @@ public partial class AppQuietTest : Node
         {
             await Delay(0.3);
             if (OS.GetCmdlineUserArgs().Contains("--onlyjokes")) await TestJokes();
+            else if (OS.GetCmdlineUserArgs().Contains("--onlythief")) await TestThief();
+            else if (OS.GetCmdlineUserArgs().Contains("--onlycooking")) { await TestCooking(); await TestInventory(); }
             else
             {
             TestSprite();
             await TestFaces();
             await TestCarry();
+            await TestPickupRegion();
             await TestPerch();
             await TestForeground();
             await TestFollow();
@@ -97,6 +100,7 @@ public partial class AppQuietTest : Node
             await TestThief();
             await TestExpedition();
             await TestDive();
+            await TestCooking();
             await TestProps();
             await TestOutfits();
             await TestTumble();
@@ -3607,11 +3611,11 @@ public partial class AppQuietTest : Node
         bubble.Fade();
         collection.Clear();
         brain.DebugSetLevel(finds.MaxLevel);
-        var weapons = finds.All.Where(f => f.Made).ToList();
+        var weapons = finds.All.Where(f => f.Category == "weapon").ToList();
         var forest = finds.ById("w_forest_sword")!;
-        Check(weapons.Count >= 30 && finds.ForgeKeeps == 1 && weapons.All(w => w.Recipe is { Count: > 0 } && w.Recipe.Keys.All(k => k != w.Id && finds.ById(k) != null)
+        Check(weapons.Count >= 45 && finds.ForgeKeeps == 1 && weapons.All(w => (w.Starter ? w.Recipe == null : w.Recipe is { Count: > 0 } && w.Recipe.Keys.All(k => k != w.Id && finds.ById(k) != null))
                 && BodySprite.FindPicture(w.Id) != null && w.Say.Length > 0),
-            $"the weapons load: each has a picture, a line and a recipe of things she can dig up ({weapons.Count})");
+            $"the weapons load: each has a picture, a line and, unless she starts with it, a recipe of things she can dig up ({weapons.Count})");
         var turn = 0;
         float Dice() => (++turn * 0.6180339f) % 1f;
         Check(Enumerable.Range(0, 300).All(_ => finds.Pick(Dice) is { Made: false })
@@ -3651,6 +3655,11 @@ public partial class AppQuietTest : Node
         Check(!finds.CanForge(forest, collection) && finds.Forgeable(collection).Count == 0 && brain.DebugForge().StartsWith("she has made 1") && !_body.Digging
             && !finds.WantedForForge(core, collection),
             "each weapon is made once: with the things for it again she does not make another, and no longer hoards for it");
+        collection.Clear();
+        brain.GrantStarters();
+        brain.GrantStarters();
+        Check(finds.All.Count(f => f.Starter) == 3 && finds.All.Where(f => f.Starter).All(f => collection.Count(f.Id) == 1 && _body.WieldClass(f.Id) != null) && collection.Total == 3,
+            "her three training weapons are hers from the start, one of each");
         // an upgrade uses its weapons up, and they stay made
         var twin = finds.ById("w_key_twin")!;
         var white = finds.ById("w_key_white")!;
@@ -3696,8 +3705,8 @@ public partial class AppQuietTest : Node
         Check(!_body.Propping, "a weapon is never the thing she takes out of her pouch to look at");
         await Delay(0.2);
         var inventory = string.Join(" | ", brain.CollectionSummary().Split((char)10));
-        Check(weapons.Count(w => w.Great) == 9 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
-            $"the summary lists what she has by category, and nine weapons are of the great size ({inventory})");
+        Check(weapons.Count(w => w.Great) == 14 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
+            $"the summary lists what she has by category, and fourteen weapons are of the great size ({inventory})");
         var greatSaid = brain.DebugForge("great");
         Check(_body.Cubing && weapons.Any(w => w.Great && greatSaid.Contains(w.Name)), $"the debug window can forge a random great weapon ({greatSaid})");
         _body.AbortWalk();
@@ -3921,6 +3930,9 @@ public partial class AppQuietTest : Node
         Check(finds.AdmireLine(ruby, 1, () => 0.4f).Length > 0 && Enumerable.Range(0, 20).All(i => !finds.AdmireLine(ruby, 1, () => i / 20f).Contains('{'))
             && Enumerable.Range(0, 20).Any(i => finds.AdmireLine(ruby, 3, () => i / 20f).Contains('3')),
             $"her lines for a thing from the pouch load from data and name it ({finds.AdmireLine(ruby, 3, () => 0.4f)})");
+        Check(ruby.Trivia.Select((fact, i) => finds.FactLine(ruby, i, () => 0f).EndsWith(fact)).All(ok => ok) && !finds.FactLine(ruby, 0, () => 0.3f).Contains('{')
+            && finds.FactLine(finds.ById("boot")!, 0, () => 0f) == "" && finds.ById("flint")!.Trivia.Length >= 2 && finds.ById("clay")!.Trivia.Length >= 2,
+            $"looking at a kept thing she can tell its facts in turn ({finds.FactLine(ruby, 1, () => 0f)})");
         var collection = new Collection("user://collection_selftest.json");
         collection.Clear();
         var state = new ContractState();                   // not signed: this needs no contract either

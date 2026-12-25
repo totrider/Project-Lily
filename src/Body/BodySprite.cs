@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Godot;
@@ -226,7 +226,7 @@ void fragment() {
         var moved = shift != _tumbleShift;
         _tumbleShift = shift;
         TurnBody(angle, scale, glow);
-        if (moved && Tumbling && !_regionDeferred) ApplyHitbox();      // the circle follows the body (the window itself has not been redrawn, only moved)
+        if (Tumbling && (moved || _regionDeferred)) ApplyHitbox();      // the region follows the body (the window itself has not been redrawn, only moved)
     }
 
     /// <summary>How far the window had to be slid back onto the monitors while she tumbles: the body is drawn that far from the window's middle.</summary>
@@ -697,6 +697,7 @@ void fragment() {
                 }
             }
             _frameSweep[anim] = perFrame;
+            _frameOutlines.Clear();
             {
                 // how far the pose reaches from the frame's middle (window px): the circle region while she turns must cover it
                 var mid = new Vector2(size.X / 2f, size.Y / 2f);
@@ -1042,16 +1043,21 @@ void fragment() {
     int _regionGeneration;
     const int RegionDelayFrames = 3;
 
+    /// <summary>For the self-test: without a screen nothing is ever drawn, so the wait counts the program's frames instead.</summary>
+    public bool RegionByProcessFrames;
+
     async void ApplyHitboxAfterDraw()
     {
         var generation = ++_regionGeneration;
         _regionDeferred = true;
         for (var i = 0; i < RegionDelayFrames; i++)
         {
-            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            if (RegionByProcessFrames) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            else await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             if (generation != _regionGeneration || !IsInsideTree()) return;       // a newer change restarts the wait
         }
         _regionDeferred = false;
+        _placedBefore = System.Array.Empty<Vector2>();
         ApplyHitbox();
     }
 
@@ -1064,9 +1070,9 @@ void fragment() {
         }
         if (Tumbling || Rolling)
         {
-            if (_regionDeferred) return;                    // the old region stays until the picture has caught up
+            if (_regionDeferred) { CoverTurned(); return; }
             _lastRegion = TumbleCircle();
-            DisplayServer.WindowSetMousePassthrough(_lastRegion);
+            SetRegion(_lastRegion);
             return;
         }
         if (_regionDeferred)
@@ -1086,7 +1092,7 @@ void fragment() {
                     var w = new Vector2(q.X * PixelScale + Margin, q.Y * PixelScale + Margin);
                     both.Add(mirror ? new Vector2(WindowSize.X - w.X, w.Y) : w);
                 }
-            DisplayServer.WindowSetMousePassthrough(Padded(Geometry2D.ConvexHull(both.ToArray()), RegionPad));
+            SetRegion(Padded(Geometry2D.ConvexHull(both.ToArray()), RegionPad));
             return;
         }
         var name = _sprite.Animation.ToString();
@@ -1153,6 +1159,62 @@ void fragment() {
             hull = Geometry2D.ConvexHull(all.ToArray());
         }
         _lastRegion = hull;
-        DisplayServer.WindowSetMousePassthrough(hull);
+        SetRegion(hull);
+    }
+
+    Vector2[] _placedBefore = System.Array.Empty<Vector2>();
+    readonly Dictionary<(string Animation, int Frame), Vector2[]> _frameOutlines = new();     // frame px; made when first needed
+
+    /// <summary>
+    /// While the turning circle waits for the picture to catch up, the region is the old one plus the pixels of the body where it
+    /// is placed now (and where it was just before: the screen may still show that). Without this she was cut off for those
+    /// frames, most of her legs when she was picked up off the bottom of the screen and the window had to be slid back.
+    /// </summary>
+    void CoverTurned()
+    {
+        var anim = _sprite.Animation.ToString();
+        if (_lastRegion.Length < 3 || !_frameSweep.TryGetValue(anim, out var perFrame) || perFrame.Count == 0) return;
+        var frame = Math.Clamp(_sprite.Frame, 0, perFrame.Count - 1);
+        if (!_frameOutlines.TryGetValue((anim, frame), out var outline))
+            _frameOutlines[(anim, frame)] = outline = Geometry2D.ConvexHull(perFrame[frame]);
+        var now = new Vector2[outline.Length];                  // (the outline only: this runs on every movement)
+        for (var i = 0; i < outline.Length; i++) now[i] = FrameNow(outline[i]);
+        var both = new List<Vector2>(_lastRegion);
+        both.AddRange(_placedBefore);
+        both.AddRange(now);
+        _placedBefore = now;
+        SetRegion(Padded(Geometry2D.ConvexHull(both.ToArray()), RegionPad));
+    }
+
+    Vector2[] _shownRegion = System.Array.Empty<Vector2>();
+
+    /// <summary>Sets what the window shows and can be clicked.</summary>
+    void SetRegion(Vector2[] region)
+    {
+        _shownRegion = region;
+        DisplayServer.WindowSetMousePassthrough(region);
+    }
+
+
+    /// <summary>Where the pixels of the body picture showing are in the window (every other one; for the self-test).</summary>
+    public Vector2[] BodyPoints
+    {
+        get
+        {
+            if (!_frameSweep.TryGetValue(_sprite.Animation.ToString(), out var perFrame) || perFrame.Count == 0) return System.Array.Empty<Vector2>();
+            var points = perFrame[Math.Clamp(_sprite.Frame, 0, perFrame.Count - 1)];
+            var at = new Vector2[points.Length];
+            for (var i = 0; i < points.Length; i++) at[i] = FrameNow(points[i]);
+            return at;
+        }
+    }
+
+    /// <summary>How many of these window points lie outside the window's region, 0 to 1: that part is cut off (for the self-test).</summary>
+    public float CutOff(Vector2[] points)
+    {
+        if (_shownRegion.Length < 3 || points.Length == 0) return 0f;
+        var outside = 0;
+        foreach (var p in points) if (!Geometry2D.IsPointInPolygon(p, _shownRegion)) outside++;
+        return outside / (float)points.Length;
     }
 }

@@ -31,7 +31,10 @@ public partial class InventoryWindow : Window
     bool _built;
     string _state = "";
 
-    const string FoodTab = "food";
+    const string FoodTab = "food", CookTab = "ingredients", ToolTab = "tool", CubeSlot = "cube";
+
+    /// <summary>What she cooks with (null: no Ingredients tab). Set before the window is first opened.</summary>
+    public CookingData? Cooking { get; set; }
 
     /// <summary>The food there is and her stash (null: no Food tab). Set before the window is first opened.</summary>
     public FoodData? Food { get; set; }
@@ -136,7 +139,7 @@ public partial class InventoryWindow : Window
             var finds = InCategory(id);
             if (finds.Count == 0) continue;
             var tab = new Button { TooltipText = category.Name, CustomMinimumSize = new Vector2(0, U(52)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            var icon = Picture(BodySprite.FindPicture(finds[finds.Count / 2].Id));
+            var icon = Picture(BodySprite.FindPicture(finds[id == "tool" ? 0 : finds.Count / 2].Id));      // the pan stands for the tools
             icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(7));
             tab.AddChild(icon);
             tab.Pressed += () => ShowTab(id);
@@ -152,6 +155,16 @@ public partial class InventoryWindow : Window
             tab.Pressed += () => ShowTab(FoodTab);
             tabs.AddChild(tab);
             Tabs[FoodTab] = tab;
+        }
+        if (Cooking is { Ingredients.Count: > 0 } cooking && Pantry != null)
+        {
+            var tab = new Button { TooltipText = "ingredients", CustomMinimumSize = new Vector2(0, U(52)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            var icon = Picture(BodySprite.Part($"ingredient_{cooking.Ingredients[0].Id}_00.png"));
+            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(7));
+            tab.AddChild(icon);
+            tab.Pressed += () => ShowTab(CookTab);
+            tabs.AddChild(tab);
+            Tabs[CookTab] = tab;
         }
         _heading = Text("", 16, Ink);
         page.AddChild(_heading);
@@ -206,8 +219,16 @@ public partial class InventoryWindow : Window
             if (changed) _scroll.ScrollVertical = 0;
             return;
         }
+        if (id == CookTab)
+        {
+            var ids = CookIds();
+            if (changed || !ids.Contains(Selected)) Selected = ids[0];
+            FillCooking();
+            if (changed) _scroll.ScrollVertical = 0;
+            return;
+        }
         var finds = InCategory(id);
-        if (changed || finds.All(f => f.Id != Selected)) Selected = (finds.FirstOrDefault(f => _have.Count(f.Id) > 0) ?? finds[0]).Id;
+        if (changed || finds.All(f => f.Id != Selected) && !(id == ToolTab && Selected == CubeSlot)) Selected = (finds.FirstOrDefault(f => _have.Count(f.Id) > 0) ?? finds[0]).Id;
         Fill(finds);
         if (changed) _scroll.ScrollVertical = 0;
     }
@@ -219,6 +240,7 @@ public partial class InventoryWindow : Window
         var category = _finds.Categories.First(c => c.Id == Tab);
         var found = finds.Count(f => _have.Count(f.Id) > 0);
         _heading.Text = $"{char.ToUpper(category.Name[0])}{category.Name[1..]}   {found} of {finds.Count} {(category.Made ? "made" : "found")}";
+        if (Tab == ToolTab) AddCubeSlot();
         foreach (var find in finds)
         {
             var id = find.Id;
@@ -246,6 +268,20 @@ public partial class InventoryWindow : Window
             Slots.Add((id, count, slot));
         }
         ShowDetail();
+    }
+
+    /// <summary>The crafting cube, first among her tools.</summary>
+    void AddCubeSlot()
+    {
+        var picked = Selected == CubeSlot;
+        var slot = new Button { CustomMinimumSize = new Vector2(U(72), U(72)) };
+        Plain(slot, Box(Slot, picked ? Ink : Gold, picked ? 3 : 2, 4), Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
+        var icon = Picture(BodySprite.FindPicture(CubeSlot));
+        icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
+        slot.AddChild(icon);
+        slot.Pressed += () => Select(CubeSlot);
+        _grid.AddChild(slot);
+        Slots.Add((CubeSlot, 1, slot));
     }
 
     /// <summary>Her stash: a slot per food with how many she has; one she has never had is a shadow.</summary>
@@ -282,6 +318,55 @@ public partial class InventoryWindow : Window
         ShowFoodDetail();
     }
 
+    /// <summary>The slots of the Ingredients tab.</summary>
+    List<string> CookIds() => Cooking!.Ingredients.Select(i => i.Id).ToList();
+
+    void FillCooking()
+    {
+        foreach (var child in _grid.GetChildren()) { _grid.RemoveChild(child); child.QueueFree(); }
+        Slots.Clear();
+        _heading.Text = $"Ingredients   {Pantry!.Stocked} in the larder";
+        foreach (var id in CookIds())
+        {
+            var count = Pantry.Stock(id);
+            var picked = id == Selected;
+            var slot = new Button { CustomMinimumSize = new Vector2(U(72), U(72)) };
+            Plain(slot, Box(count > 0 ? Slot : Empty, picked ? Ink : count > 0 ? Gold : Empty.Lightened(0.15f), picked ? 3 : 2, 4),
+                Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
+            var icon = Picture(BodySprite.Part($"ingredient_{id}_00.png"));
+            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
+            if (count == 0) icon.Modulate = new Color(0, 0, 0, 0.55f);
+            slot.AddChild(icon);
+            if (count > 1)
+            {
+                var number = Text(count.ToString(), 14, Ink, HorizontalAlignment.Right);
+                number.VerticalAlignment = VerticalAlignment.Bottom;
+                number.AddThemeColorOverride("font_outline_color", Back);
+                number.AddThemeConstantOverride("outline_size", U(5));
+                number.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(4));
+                slot.AddChild(number);
+            }
+            slot.Pressed += () => Select(id);
+            _grid.AddChild(slot);
+            Slots.Add((id, count, slot));
+        }
+        ShowCookingDetail();
+    }
+
+    void ShowCookingDetail()
+    {
+        _big.Modulate = Colors.White;
+        _name.AddThemeColorOverride("font_color", Gold);
+        if (Cooking!.ById(Selected) is not { } thing) return;
+        var count = Pantry!.Stock(thing.Id);
+        _big.Texture = BodySprite.Part($"ingredient_{thing.Id}_00.png");
+        if (count == 0) _big.Modulate = new Color(0, 0, 0, 0.55f);
+        _name.Text = thing.Name;
+        _kind.Text = count > 0 ? $"she has {count}" : "none: she finds it in dumpsters";
+        var uses = Cooking.Recipes.Where(r => r.Needs.ContainsKey(thing.Id)).Select(r => Food?.ById(r.Makes)?.Name ?? r.Makes);
+        _about.Text = $"{thing.About}\n\n[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]";
+    }
+
     void ShowFoodDetail()
     {
         if (Food!.ById(Selected) is not { } food) return;
@@ -301,7 +386,7 @@ public partial class InventoryWindow : Window
         if (!_built || Slots.All(s => s.Id != id)) return;
         Selected = id;
         var scrolled = _scroll.ScrollVertical;
-        if (Tab == FoodTab) FillFood(); else Fill(InCategory(Tab));
+        if (Tab == FoodTab) FillFood(); else if (Tab == CookTab) FillCooking(); else Fill(InCategory(Tab));
         _scroll.ScrollVertical = scrolled;
     }
 
@@ -309,6 +394,16 @@ public partial class InventoryWindow : Window
 
     void ShowDetail()
     {
+        if (Selected == CubeSlot)
+        {
+            _big.Texture = BodySprite.FindPicture(CubeSlot);
+            _big.Modulate = Colors.White;
+            _name.Text = "crafting cube";
+            _name.AddThemeColorOverride("font_color", Gold);
+            _kind.Text = "she has it";
+            _about.Text = "three of the same go in, one better comes out. it also forges whatever she has the recipe's things for.";
+            return;
+        }
         if (_finds.ById(Selected) is not { } find) return;
         var count = _have.Count(find.Id);
         var rarity = _finds.RarityOf(find);
@@ -334,6 +429,11 @@ public partial class InventoryWindow : Window
         }
         var uses = _finds.All.Where(w => w.Recipe != null && w.Recipe.ContainsKey(find.Id)).Select(w => w.Name).ToList();
         if (count > 0 && uses.Count > 0) lines.Add($"[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]");
+        // what she cooks with it, and how much of each she has
+        if (Cooking != null && Pantry != null)
+            foreach (var dish in Cooking.Recipes.Where(r => r.Tool == find.Id))
+                lines.Add($"{Food?.ById(dish.Makes)?.Name ?? dish.Makes}: " + string.Join(",  ", dish.Needs.Select(n =>
+                    $"[color={Hex(Pantry.Stock(n.Key) >= n.Value ? Enough : Lacking)}]{Cooking.ById(n.Key)?.Name ?? n.Key} {Math.Min(Pantry.Stock(n.Key), n.Value)}/{n.Value}[/color]")));
         _about.Text = string.Join("\n\n", lines);
     }
 
@@ -341,7 +441,7 @@ public partial class InventoryWindow : Window
     public void Refresh()
     {
         if (!_built) return;
-        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + $";{_have.Xp:0.##}" + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}")));
+        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + $";{_have.Xp:0.##}" + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}"))) + (Cooking == null || Pantry == null ? "" : string.Join(",", Cooking.Ingredients.Select(i => Pantry.Stock(i.Id))));
         if (state == _state) return;
         _state = state;
         var level = _finds.LevelFor(_have.Xp);

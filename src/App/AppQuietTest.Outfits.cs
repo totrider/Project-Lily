@@ -12,6 +12,48 @@ namespace Lily.App;
 // What she wears: the rules (any day can be asked about), the sprite's change of pictures, and the brain's timing of a change.
 public partial class AppQuietTest
 {
+    /// <summary>
+    /// Picked up, she is inside the window's region in every frame from the first: in the open and off the bottom of the screen
+    /// (where the window is slid back), held still, carried off and shaken.
+    /// </summary>
+    async Task TestPickupRegion()
+    {
+        var worst = 0f;
+        var when = "";
+        var bounds = Lily.Platform.OverlayWindow.DesktopBounds;
+        Lily.Platform.OverlayWindow.DesktopBounds = () => new Rect2I(0, 0, 1920, 1080);     // as on a real desktop
+        _sprite.RegionByProcessFrames = true;
+        _sprite.ReleaseRegion();
+        for (var go = 0; go < 6; go++)                  // (both ways of hanging on come up)
+        {
+            await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 12);
+            await Delay(0.3);
+            _win.Position = new Vector2I(900, go < 3 ? 300 : 1080 - BodySprite.FeetY);
+            await Delay(0.3);
+            _pointer = _win.Position + new Vector2I(_win.Size.X / 2, BodySprite.FeetY - BodySprite.Headroom / 2);
+            var from = _pointer;
+            Button(true);
+            var before = Array.Empty<Vector2>();
+            for (var f = 0; f < 60; f++)
+            {
+                if (go % 3 == 1) MovePointer(new Vector2I(Math.Min(1900, from.X + f * 25), Math.Max(20, from.Y - f * 12)));
+                if (go % 3 == 2) MovePointer(from + new Vector2I((int)(250 * Math.Sin(f * 0.35)), -200));
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                // the region acts at once, the picture on the screen is a frame behind: both pictures must be inside it
+                var now = _sprite.BodyPoints;
+                var off = Math.Max(_sprite.CutOff(now), _sprite.CutOff(before));
+                before = now;
+                if (off > worst) { worst = off; when = $"go {go}, {_sprite.Current}, frame {f}"; }
+            }
+            Button(false);
+            await Delay(2.0);
+        }
+        Lily.Platform.OverlayWindow.DesktopBounds = bounds;
+        _sprite.RegionByProcessFrames = false;
+        // (a few pixels at the very edge of the circle may be outside: under 2 in 100 of those sampled)
+        Check(worst <= 0.02f, $"carry: picked up, she is not cut off by the window's region (worst {worst:P1}{(when == "" ? "" : $", {when}")})");
+    }
+
     async Task TestOutfits()
     {
         // ---- the rules: data, asked about made-up days ----

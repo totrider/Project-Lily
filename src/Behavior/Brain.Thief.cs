@@ -18,7 +18,8 @@ public partial class Brain
     CritterWindow? _critter;
     Timer? _thiefCheck, _thiefTick;
     readonly Dictionary<string, string[]> _thiefLines = new();
-    string _thiefKind = "magpie", _thiefBonus = "grey_feather";
+    string _thiefKind = "magpie";
+    readonly Dictionary<string, double> _thiefDrops = new();      // what it may leave behind, by weight
     float _thiefRunMin = 1.9f, _thiefRunMax = 2.4f, _thiefChase = 3f;
     double _thiefPeck = 0.8, _thiefDone = -1e9;
     bool _chasingThief, _thiefSwing;
@@ -31,6 +32,8 @@ public partial class Brain
     /// <summary>How the last visit ended: "caught" (by her), "helped" (by the user), "lost"; "" before any.</summary>
     public string LastThief { get; private set; } = "";
     public string LastThiefLine { get; private set; } = "";
+    /// <summary>What the last beaten bird left behind ("" before any).</summary>
+    public string LastThiefDrop { get; private set; } = "";
 
     /// <summary>Gives her a bird to chase; without this none comes.</summary>
     public void StartThief(CritterWindow window, string path = "res://assets/data/thief.json")
@@ -51,7 +54,9 @@ public partial class Brain
         }
         _thiefChase = (float)Num("chase_speed", _thiefChase);
         if (d.ContainsKey("kind")) _thiefKind = d["kind"].AsString();
-        if (d.ContainsKey("bonus")) _thiefBonus = d["bonus"].AsString();
+        if (d.ContainsKey("drops"))
+            foreach (var (k, v) in d["drops"].AsGodotDictionary())
+                _thiefDrops[k.AsString()] = v.AsDouble();
         if (d.ContainsKey("say"))
             foreach (var (k, v) in d["say"].AsGodotDictionary())
                 _thiefLines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
@@ -68,10 +73,11 @@ public partial class Brain
         window.Clicked += () => { if (_critter!.Carrying) ThiefBeaten("helped"); };      // nothing to drop before the snatch
     }
 
-    string ThiefLine(string moment)
+    string ThiefLine(string moment, Finds.Find? drop = null)
     {
         if (!_thiefLines.TryGetValue(moment, out var lines) || lines.Length == 0) return "";
-        return lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{name}", ThiefLoot?.Name ?? "thing");
+        return lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{name}", ThiefLoot?.Name ?? "thing")
+            .Replace("{drop}", drop == null ? "nothing" : $"{drop.A} {drop.Name}");
     }
 
     /// <summary>What a magpie would go for: a spare of anything she did not make, else something of little worth.</summary>
@@ -152,16 +158,28 @@ public partial class Brain
         }, false, _thiefChase);
     }
 
-    /// <summary>The bird is seen off before it got away: it drops the thing, and a feather stays behind.</summary>
+    /// <summary>One of the things a magpie has about it, the likelier the heavier its weight.</summary>
+    Finds.Find? ThiefDrop()
+    {
+        var pool = _thiefDrops.Where(e => e.Value > 0 && Finds.ById(e.Key) != null).ToList();
+        var roll = _rng.Randf() * pool.Sum(e => e.Value);
+        foreach (var (id, weight) in pool)
+            if ((roll -= weight) <= 0) return Finds.ById(id);
+        return pool.Count == 0 ? null : Finds.ById(pool[^1].Key);
+    }
+
+    /// <summary>The bird is seen off before it got away: it drops the thing, and something of its own stays behind.</summary>
     void ThiefBeaten(string by)
     {
         if (ThiefLoot == null || _critter == null) return;
-        var line = ThiefLine(by);
+        var drop = ThiefDrop();
+        var line = ThiefLine(by, drop);
         _critter.Drop();
         _critter.FlyOff();
         LastThief = by;
         EndThief();
-        if (Finds.ById(_thiefBonus) != null) Collection.Add(_thiefBonus);
+        if (drop != null) Collection.Add(drop.Id);
+        LastThiefDrop = drop?.Id ?? "";
         SayWithFace(LastThiefLine = line, "dig_keep");
         Changed?.Invoke();
         if (by == "caught") _thiefSwing = true;

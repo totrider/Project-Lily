@@ -125,7 +125,7 @@ public partial class BodyController
         if (want is "" or "ledge")
             foreach (var id in _sensor.StandableWindows(PerchMinTopY))
             {
-                if (!_sensor.TryGetBounds(id, out var r) || r.Width < 120) continue;
+                if (OffLimits(id) || !_sensor.TryGetBounds(id, out var r) || r.Width < 120) continue;
                 for (var tries = 0; tries < 6; tries++)
                 {
                     var x = r.Width >= _win.Size.X + 20 ? r.X + GD.RandRange(half + 10, r.Width - half - 10) : r.X + r.Width / 2;

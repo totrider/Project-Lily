@@ -70,11 +70,41 @@ public partial class AppQuietTest
         await WaitUntil(() => !trap.Active, 15);
 
         window = _desk.Open(rect);
+        Check(await GetUp(), "up for a third");
+        _pointer = Screen.Position;
+        brain.DebugTrap("bucket");
+        await WaitUntil(() => brain.TrapArmed, 10);
+        await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 15);
+        Check(brain.TrapArmed && _body.Perch.IsNone && _body.OffLimits(window), "she hops off her own trap and keeps off that window");
+        await Delay(0.4);
+        Check(brain.TrapArmed, "a pointer elsewhere leaves it alone");
+        _pointer = trap.Foot - new Vector2I(0, 20);
+        await WaitUntil(() => !brain.TrapArmed, 5);
+        Check(!brain.TrapArmed && brain.LastTrapCaughtHer == false, $"pointing at it springs it ({brain.LastTrapLine})");
+        _pointer = Screen.Position;
+        await WaitUntil(() => !trap.Active, 15);
+        _desk.Close(window);
+
+        window = _desk.Open(rect);
         Check(await GetUp(), "a new window");
         brain.DebugTrap("popper");
         await WaitUntil(() => brain.TrapArmed, 10);
         brain.DebugPackTrap();
         Check(!brain.TrapArmed && !trap.Active, "she can take it down");
+
+        foreach (var kind in new[] { "bucket", "popper", "jack", "pie", "balloon" })
+        {
+            Check(BodySprite.TrapPicture(kind) != null && (kind == "popper" || BodySprite.TrapPicture(kind, 2) != null), $"the {kind} has its art");
+            Check(await GetUp(), "up once more");
+            brain.DebugTrap(kind);
+            await WaitUntil(() => brain.TrapArmed, 10);
+            Check(brain.TrapKindArmed == kind, $"she rigs the {kind}");
+            _desk.Move(window, rect with { X = rect.X + 120 });
+            Check(!brain.TrapArmed && trap.Springing && brain.LastTrapLine.Length > 0, $"and it springs ({brain.LastTrapLine})");
+            await WaitUntil(() => !trap.Active, 15);
+            Check(!trap.Active, "and is gone afterwards");
+            _desk.Move(window, rect);
+        }
 
         _desk.Close(window);
         await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 15);

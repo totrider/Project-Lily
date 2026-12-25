@@ -407,7 +407,7 @@ public partial class BodyController
             var maxUp = Math.Max(0f, DuelMaxUp * scale);
             var clear = Math.Max(0f, (WieldArmReach + weapon.Grip.X - WieldMiddleHeight + 6f) * scale * 1.1f);
             var canSpin = weapon.Attacks.Contains("jump_circle");
-            var canThrust = weapon.Attacks.Any(a => a is "thrust" or "jab" or "long_thrust");
+            var canThrust = weapon.Attacks.Any(a => a is "thrust" or "jab" or "long_thrust" or "spear_thrust");
             var bodySize = _win.Size;
             var middle0 = new Vector2(_win.Position.X + bodySize.X / 2f, _win.Position.Y + bodySize.Y / 2f);
             var shoulder0 = WieldShoulder;

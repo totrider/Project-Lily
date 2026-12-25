@@ -155,7 +155,7 @@ public partial class Brain
             if (l == _body.Perch) return false;                                   // she is there already
             if (target.IsNone || ledges.IsQuiet(l)) target = l;
         }
-        if (target.IsNone) return false;
+        if (target.IsNone || _body.OffLimits(target)) return false;
         return _body.HookTo(target) || _body.PerchOn(target);
     }
 

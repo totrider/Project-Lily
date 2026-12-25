@@ -158,6 +158,7 @@ public partial class BodySprite
         }
         _hangOn = true;
         LayoutHang();
+        if (!measure && _regionDeferred) ApplyHitbox();     // until the circle takes over, the region goes where the picture goes
     }
 
     /// <summary>A point of the frame (frame px) in the window, as the body picture is placed, turned and scaled right now.</summary>

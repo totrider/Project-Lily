@@ -39,18 +39,19 @@ public partial class AppQuietTest
         await Delay(6);
         Check(brain.Trip == Brain.Expedition.Home, "while the user is about she stays home");
 
+        brain.ExpeditionItemSeconds = 3;
         idle = 3600 * 2;
         await WaitUntil(() => brain.Trip == Brain.Expedition.Out, 90);
         Check(brain.Trip == Brain.Expedition.Out && gone && _body.Asleep && sign.Standing, $"away long enough: she walks off and leaves a sign ({brain.LastExpeditionLine})");
-        await Delay(11);
-        Check(brain.Trip == Brain.Expedition.Out, "she stays out while the user stays away");
-
         idle = 0;
-        await WaitUntil(() => brain.Trip == Brain.Expedition.Home, 60);
-        Check(!gone && !_body.Asleep && !sign.Standing, "the user is back: so is she, and the sign is gone");
-        await WaitUntil(() => brain.LastHaul.Count > 0 && brain.LastHaul.GroupBy(f => f.Id).All(g => have.Count(g.Key) >= g.Count()), 60);
-        Check(brain.LastHaul.Count == 5 && brain.LastHaul.GroupBy(f => f.Id).All(g => have.Count(g.Key) == g.Count()), $"two hours away: a sack of five ({brain.LastHaul.Count})");
-        await WaitUntil(() => _body.IdleOnGround && !_body.Digging, 60);
+        await WaitUntil(() => sign.Shows.Found > 1, 30);
+        Check(brain.Trip == Brain.Expedition.Out && sign.Shows.Found > 1 && sign.Shows.Room == 12,
+            $"the user being about does not call her back, and the sign fills ({sign.Shows.Found} of {sign.Shows.Room})");
+        await WaitUntil(() => brain.Trip == Brain.Expedition.Home, 120);
+        Check(!gone && !_body.Asleep && !sign.Standing, "her sack full, she comes home by herself and the sign is gone");
+        await WaitUntil(() => brain.LastHaul.Count > 0 && brain.LastHaul.GroupBy(f => f.Id).All(g => have.Count(g.Key) >= g.Count()), 90);
+        Check(brain.LastHaul.Count == 12 && brain.LastHaul.GroupBy(f => f.Id).All(g => have.Count(g.Key) == g.Count()), $"a full sack of twelve ({brain.LastHaul.Count})");
+        await WaitUntil(() => _body.IdleOnGround && !_body.Digging, 90);
         bubble.Fade();
 
         idle = 3600;
@@ -58,12 +59,13 @@ public partial class AppQuietTest
         Check(brain.Trip == Brain.Expedition.Home, "not again so soon");
 
         idle = 0;
+        brain.ExpeditionItemSeconds = 3600;
         brain.DebugExpedition();
         await WaitUntil(() => brain.Trip == Brain.Expedition.Out, 90);
         sign.Click();
         Check(brain.Trip != Brain.Expedition.Out && !gone, "a click on the sign calls her home");
         await WaitUntil(() => brain.Trip == Brain.Expedition.Home && _body.IdleOnGround && !_body.Digging, 90);
-        Check(brain.LastHaul.Count == 1, "a short trip: one thing");
+        Check(brain.LastHaul.Count == 1, "called back at once: one thing");
 
         sign.QueueFree();
         brain.QueueFree();

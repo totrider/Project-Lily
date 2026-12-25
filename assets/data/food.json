@@ -1,5 +1,5 @@
 {
-  "_about": "Food (Brain.Food.cs). She finds it in a dumpster ('dive': chance on a pause on the ground, seconds between dives, chance of coming up with nothing), holds it up, then stashes it. While she holds it the seagull may come ('gull': 'chance' for a food without its own; it snatches after 'patience' seconds unless clicked; a shooed gull leaves 'bonus'). Sitting down with food stashed she may snack: the chance goes from 'rested' (energy full) to 'worn_out' (no energy), after 'after' seconds. 'sizes' = energy a snack gives back (1 = rested). 'weight' = how often a food turns up. Art: food_<id>_00.png (Art/Pipeline/lily_food.py).",
+  "_about": "Food (Brain.Food.cs). She finds it in a dumpster ('dive': chance on a pause on the ground, seconds between dives, chance of coming up with nothing), holds it up, then stashes it. While she holds it the seagull may come ('gull': 'chance' for a food without its own; it snatches after 'patience' seconds unless clicked; a shooed gull leaves 'bonus'). Sitting down with food stashed she may snack: the chance goes from 'rested' (energy full) to 'worn_out' (no energy), after 'after' seconds. 'sizes' = energy a snack gives back (1 = rested). 'weight' = how often a food turns up in a dumpster (0 = never: she cooks it, cooking.json). Art: food_<id>_00.png (Art/Pipeline/lily_food.py).",
   "sizes": { "nibble": 0.15, "snack": 0.3, "feast": 0.6 },
   "dive": { "chance": 0.03, "cooldown": 900, "empty": 0.2 },
   "gull": { "chance": 0.25, "patience": 1.8, "bonus": "grey_feather" },
@@ -12,6 +12,8 @@
     { "id": "sandwich", "name": "half a sandwich", "size": "snack", "weight": 2, "about": "the better half, obviously." },
     { "id": "fries", "name": "french fries", "size": "feast", "weight": 2, "gull": 1.0, "about": "guard them. the bird knows." },
     { "id": "pizza", "name": "pizza slice", "size": "feast", "weight": 1, "about": "cold pizza. the good kind of cold." },
+    { "id": "pancakes", "name": "pancakes", "size": "feast", "weight": 0, "gull": 0, "about": "made by me. with my own claws." },
+    { "id": "waffles", "name": "waffles", "size": "feast", "weight": 0, "gull": 0, "about": "the little squares hold the syrup. genius." },
     { "id": "cake", "name": "cake", "size": "feast", "weight": 1, "about": "there is a cherry. I am keeping the cherry for last." }
   ],
   "say": {

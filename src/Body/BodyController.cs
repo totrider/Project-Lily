@@ -171,7 +171,7 @@ public partial class BodyController : Node
     void UpdateAnimation()
     {
         if (_turning && State is BodyState.Ground or BodyState.Perched) return;     // the turn frame is showing
-        if (_jumping || _shooting || _hookActive || _pouching || _digging || _wielding || _diving) return;                                         // the jump holds her side pose; the shot plays its own animations
+        if (_jumping || _shooting || _hookActive || _pouching || _digging || _wielding || _diving || _cooking) return;                                         // the jump holds her side pose; the shot plays its own animations
         if (_sit != null && State is BodyState.Perched or BodyState.Ground) return;                    // sitting (or getting up): the sit animations are showing
         if (_nap != NapPhase.None && State == BodyState.Ground) return;                                // napping: the nap animations are showing
         _sprite.Play(State switch
@@ -453,7 +453,7 @@ public partial class BodyController : Node
         if (id == Perch) return;
         var now = Time.GetTicksMsec() / 1000.0;
         if (StayingNear) { if (State == BodyState.Perched) CheckPerchCovered(id); return; }
-        if (FollowActiveWindows && now - _lastFollow >= FollowCooldown && GD.Randf() < FollowChance && PerchOn(id)) { _lastFollow = now; return; }
+        if (FollowActiveWindows && !OffLimits(id) && now - _lastFollow >= FollowCooldown && GD.Randf() < FollowChance && PerchOn(id)) { _lastFollow = now; return; }
         if (State == BodyState.Perched) CheckPerchCovered(id);   // a window that came to the front may now cover hers
         else ClearTheFrontWindow();
     }
@@ -519,7 +519,7 @@ public partial class BodyController : Node
         if (GD.Randf() < Odds("leave", LeaveChance)) { Took("leave"); Fall(); return; }
         if (GD.Randf() < Odds("hide", HideChance) && HideReady() && BeginHide() && Took("hide")) return;      // she does not stay on a window for ever
         if (GD.Randf() < Odds("sit", SitChance) && SitDown() && Took("sit")) return;
-        if ((PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
+        if ((CookOnPause() || PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
         if (StaysPut() || _perchRect.Width <= _win.Size.X) { ScheduleWander(); return; }    // (a short ledge: nowhere to stroll)
         Took("stroll");
         var maxX = Math.Max(0, _perchRect.Width - _win.Size.X);
@@ -557,7 +557,7 @@ public partial class BodyController : Node
         foreach (var id in _sensor.StandableWindows(PerchMinTopY))
         {
             if (!_sensor.TryGetBounds(id, out var r) || usable.End.Y - r.Y > (reach ?? ClimbReach) || r.Right <= usable.Position.X || r.X >= usable.End.X) continue;
-            if (fits != null && !fits(r)) continue;   // in reach, and on this screen
+            if (OffLimits(id) || (fits != null && !fits(r))) continue;   // her trap is there, or out of reach or off this screen
             var x = Math.Clamp(r.X + GD.RandRange(0, Math.Max(0, r.Width - _win.Size.X)), usable.Position.X, usable.End.X - _win.Size.X);
             if (_sensor.IsTopEdgeVisible(id, x + _win.Size.X / 2)) options.Add((id, x));
         }
@@ -752,10 +752,10 @@ public partial class BodyController : Node
 
     /// <summary>True when she stands on the ground doing nothing: the only time she may go after the pointer.</summary>
     /// <summary>On the ground and free to go: standing, or roaming (a roaming walk is simply cut short). Not while jumping or being carried.</summary>
-    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving;
+    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking;
 
     /// <summary>Free to do something to the pointer: on the ground or standing/sitting on a window (not jumping, falling, carried or hidden).</summary>
-    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving;
+    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking;
 
     /// <summary>The usable width of her screen, and her window's width, for choosing where to walk.</summary>
     public int WindowWidth => _win.Size.X;
@@ -1249,7 +1249,7 @@ public partial class BodyController : Node
         if (NapOnPause() && Took("nap")) return;
         if (DigDue && GD.Randf() < Odds("dig", DigChance * DigBoost) && DigOnWander!() && Took("dig")) return;
         if (DiveDue && GD.Randf() < Odds("dive", DiveChance) && DiveOnWander!() && Took("dive")) return;
-        if ((PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
+        if ((CookOnPause() || PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
         if (HoleOnPause() && Took("climb")) return;
         if (GD.Randf() < Odds("climb", ClimbChance) && TryStartClimb() && Took("climb")) return;
         if (GD.Randf() < Odds("hide", HideChance) && HideReady() && TryStartClimb(1f, () => BeginHide(), HideFits) && Took("hide")) return;
@@ -1853,6 +1853,7 @@ public partial class BodyController : Node
         EndHole();
         EndProp();
         EndDive();
+        EndCook();
         cutLeap?.Invoke(false, false);      // a leap that was cut short: its caller hears that it is over (see CutLeap)
         cutDrop?.Invoke(false);
     }

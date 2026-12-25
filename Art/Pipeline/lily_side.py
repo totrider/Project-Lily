@@ -821,8 +821,11 @@ def draw_side(walk=None, blink=False, pose=None):
     px_ = CX + 2.0 + (0.8 * math.sin(TAU * walk["f"]) if walk else 0.0)
     py_ = 87.5 + bob + (1.2 * math.cos(2 * TAU * walk["f"] - 1.0) if walk else 0.0)    # the pouch bounces a little behind the hips
     pouch_m = np.zeros((H, W), dtype=bool)
+    pouch_at = np.zeros((H, W), dtype=bool)          # where the pouch hangs, drawn here or not: a cape layer leaves it open
+    if POUCH:
+        pouch_at = grow(poly((px_ - 4.5, py_ - 1), (px_ + 4.0, py_ - 2), (px_ + 4.5, py_ + 8), (px_ - 4.0, py_ + 9)))
     if POUCH and lily_wear.POUCH:
-        pouch_m = grow(poly((px_ - 4.5, py_ - 1), (px_ + 4.0, py_ - 2), (px_ + 4.5, py_ + 8), (px_ - 4.0, py_ + 9)))
+        pouch_m = pouch_at
         cv.paint(poly((px_ - 4.5, py_ - 1), (px_ + 4.0, py_ - 2), (px_ + 4.5, py_ + 8), (px_ - 4.0, py_ + 9)), "leather")
         cv.px[line([(px_ - 4.2, py_ + 3), (px_ + 4.2, py_ + 2.5)])] = (*rgb(MAT["leather"][3]), 255)
         cv.paint(ell(px_ - 1.5, py_ - 1.5, px_ + 1.5, py_ + 1.5), "gem")
@@ -858,7 +861,7 @@ def draw_side(walk=None, blink=False, pose=None):
                     cv.px[y0, x] = (*rgb(MAT["patch"][1]), 255)
     JOINTS.update(near=near_arm, far=far_arm)
     LAST.update(torso=torso, near_leg=nl, far_leg=fl, near_arm=na, far_arm=fa, tail=tail, flap=flap, belt=belt, buckle=buckle,
-                pouch=pouch_m, bust=bandeau)    # body masks, for shading experiments
+                pouch=pouch_m, pouch_at=pouch_at, bust=bandeau)    # body masks, for shading experiments
     despeckle(cv, TORSO_TOP, TORSO_TOP + 24)
     fix_chest_slope(cv, na)
     close_outlines(cv, TORSO_TOP - 12, 100)
