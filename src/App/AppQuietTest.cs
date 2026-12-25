@@ -55,7 +55,7 @@ public partial class AppQuietTest : Node
         try
         {
             await Delay(0.3);
-            if (OS.GetCmdlineUserArgs().Contains("--onlyjokes")) await TestJokes();
+            if (OS.GetCmdlineUserArgs().Contains("--onlyjokes")) { await TestJokes(); await TestCarols(); }
             else if (OS.GetCmdlineUserArgs().Contains("--onlythief")) await TestThief();
             else if (OS.GetCmdlineUserArgs().Contains("--onlycooking")) { await TestCooking(); await TestInventory(); }
             else
@@ -112,6 +112,7 @@ public partial class AppQuietTest : Node
             await TestMood();
             await TestGames();
             await TestJokes();
+            await TestCarols();
             }
         }
         catch (Exception e)

@@ -149,6 +149,7 @@ public partial class DebugWindow : Window
         Button(box, "Remark on the last window", () => _brain.RemarkNow());
         Button(box, "Say a game line", () => _brain.SayNow("game"));
         Button(box, "Tell a joke or pun", () => _brain.TellJoke());
+        Button(box, "Hum a carol", () => _brain.HumCarol());
         Button(box, "Complain about being ignored", () => _brain.SayNow("ignored"));
         Button(box, "Gremlin complaint", () => _brain.SayNow("gremlin"));
         Button(box, "Grabbed protest", () => _brain.SayNow("grabbed"));

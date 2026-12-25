@@ -42,6 +42,7 @@
   "game": { "faces": ["curious", "gotcha", "sparkle"], "seconds": 4 },
   "joke_setup": { "faces": ["sly", "curious"], "seconds": 5 },
   "joke_punch": { "faces": ["proud", "content", "sly"], "seconds": 4 },
+  "humming": { "faces": ["content", "proud"], "seconds": 4 },
 
   "typing_streak": { "faces": ["curious", "bored"], "seconds": 5 },
   "typing_late": { "faces": ["sleepy", "yawn"], "seconds": 6 },

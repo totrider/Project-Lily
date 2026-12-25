@@ -376,6 +376,7 @@ public partial class AppMain : Node
                 tray.StreamerRequested += brain.SetStreamerMode;
                 if (!args.Contains("--stealdemo")) brain.StartStreamer(settingsPath);      // (the demo's made-up steal may be recorded)
                 brain.StartJokes("user://jokes_told.json");
+                brain.StartCarols();
                 // what she wears: by the calendar and the sky, or the user's pick on the settings sheet; she is dressed before she appears
                 var wardrobe = Outfits.Load();
                 brain.StartOutfits(wardrobe, settingsPath);
