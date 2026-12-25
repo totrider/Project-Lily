@@ -1,5 +1,5 @@
 {
-  "_about": "The hoard thief (Brain.Thief.cs): now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) a magpie swoops in, snatches one find, lands nearby and runs with it, a spare when she has one, else a common or uncommon thing, never a weapon. She gives chase; a click on the bird helps. While it is about she starts nothing of her own. If it reaches the edge the thing is gone from her collection; caught, it drops it and leaves something of its own behind, one of 'drops' (find id: weight). {drop} = that thing, with its article. run_speed and chase_speed are times her walking speed; each bird picks its run_speed between the two numbers, so only a quick one with little ground to cover gets away. {name} = what it took. Art: critter_magpie_<pose>_00.png (Art/Pipeline/lily_thief.py).",
+  "_about": "The hoard thief (Brain.Thief.cs): now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) a magpie swoops in, snatches one find, lands nearby and runs with it, a spare when she has one, else a common or uncommon thing, never a weapon. She gives chase; a click on the bird helps. While it is about she starts nothing of her own. If it reaches the edge the thing is gone from her collection; caught, it drops it and leaves something of its own behind, one of 'drops' (id of a find, or of an ingredient in cooking.json: weight). {drop} = that thing, with its article. run_speed and chase_speed are times her walking speed; each bird picks its run_speed between the two numbers, so only a quick one with little ground to cover gets away. {name} = what it took. Art: critter_magpie_<pose>_00.png (Art/Pipeline/lily_thief.py).",
   "kind": "magpie",
   "check_seconds": 60,
   "chance": 0.03,
@@ -9,7 +9,8 @@
   "chase_speed": 3,
   "drops": {
     "grey_feather": 30, "gold_coin": 14, "nail": 10, "wire": 8, "gear": 8, "fork": 6, "small_key": 6,
-    "quartz": 5, "citrine": 4, "gold_ring": 4, "blue_egg": 3, "feather_red": 3, "garnet": 2, "feather_gold": 1
+    "quartz": 5, "citrine": 4, "gold_ring": 4, "blue_egg": 3, "feather_red": 3, "garnet": 2, "feather_gold": 1,
+    "egg": 15
   },
   "say": {
     "spot": ["a magpie. near MY things.", "why is that bird looking at my pouch.", "shoo. SHOO. I see you."],

@@ -26,7 +26,10 @@ public partial class AppQuietTest
         var bubble = new SpeechBubble(_win, new Vector2I(BodySprite.WindowSize.X / 2, BodySprite.FeetY - BodySprite.Headroom), () => _body.UsableRect());
         AddChild(bubble);
         var state = ContractState.LoadOrNew(ContractText.Load(), "user://thief_selftest_contract.json");
-        var brain = new Brain(_desk, _body, bubble, () => state, Remarks.Load()) { Collection = have, UrgeScale = 0, RemarkChance = 0 };
+        const string pantryPath = "user://thief_selftest_pantry.json";
+        if (FileAccess.FileExists(pantryPath)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(pantryPath));
+        var pantry = new Pantry(pantryPath);
+        var brain = new Brain(_desk, _body, bubble, () => state, Remarks.Load()) { Collection = have, Pantry = pantry, UrgeScale = 0, RemarkChance = 0 };
         AddChild(brain);
         var bird = new CritterWindow();
         AddChild(bird);
@@ -51,10 +54,13 @@ public partial class AppQuietTest
         var lead = Mathf.Abs(bird.Feet.X - _body.CentreX);
         Check(bird.Now == CritterWindow.Doing.Running && bird.Feet.Y >= Screen.End.Y - 1, $"lands nearby and runs on foot ({lead:0} px from her)");
         bird.Click();
-        Check(brain.LastThief == "helped" && brain.ThiefLoot == null && have.Count("ruby") == 2 && brain.LastThiefDrop != "" && have.Count(brain.LastThiefDrop) == 1,
+        Check(brain.LastThief == "helped" && brain.ThiefLoot == null && have.Count("ruby") == 2 && brain.LastThiefDrop != "" && have.Count(brain.LastThiefDrop) + pantry.Stock(brain.LastThiefDrop) == 1,
             $"a click shoos it: she keeps the thing and gets what it leaves behind, {brain.LastThiefDrop} ({brain.LastThiefLine})");
         await Calm();
 
+        brain.ThiefDrops.Clear();
+        brain.ThiefDrops["egg"] = 1;
+        var eggs = pantry.Stock("egg");
         brain.DebugThief();
         await WaitUntil(() => bird.Now == CritterWindow.Doing.Running, 20);
         // held where it cannot reach the edge: she must run it down
@@ -62,6 +68,7 @@ public partial class AppQuietTest
         bird.Run(bird.Feet.X + away, 8);
         await WaitUntil(() => brain.ThiefLoot == null, 30);
         Check(brain.LastThief == "caught" && have.Count("ruby") == 2, $"she runs it down and has it back ({brain.LastThief}: {brain.LastThiefLine})");
+        Check(brain.LastThiefDrop == "egg" && pantry.Stock("egg") == eggs + 1 && have.Count("egg") == 0, "an egg it leaves goes to her ingredients");
         await Calm();
 
         brain.DebugThief();

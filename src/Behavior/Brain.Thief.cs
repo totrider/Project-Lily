@@ -19,12 +19,13 @@ public partial class Brain
     Timer? _thiefCheck, _thiefTick;
     readonly Dictionary<string, string[]> _thiefLines = new();
     string _thiefKind = "magpie";
-    readonly Dictionary<string, double> _thiefDrops = new();      // what it may leave behind, by weight
     float _thiefRunMin = 1.9f, _thiefRunMax = 2.4f, _thiefChase = 3f;
     double _thiefPeck = 0.8, _thiefDone = -1e9;
     bool _chasingThief, _thiefSwing;
     int _thiefWay = 1;                  // which way it flies past her, and runs: +1 right
 
+    /// <summary>What a beaten bird may leave behind, by weight: ids of finds, or of ingredients to cook with.</summary>
+    public Dictionary<string, double> ThiefDrops { get; } = new();
     public double ThiefChance { get; set; } = 0.03;
     public double ThiefCooldown { get; set; } = 2400;
     /// <summary>What the bird is after or has in its beak (null: no thief about).</summary>
@@ -56,7 +57,7 @@ public partial class Brain
         if (d.ContainsKey("kind")) _thiefKind = d["kind"].AsString();
         if (d.ContainsKey("drops"))
             foreach (var (k, v) in d["drops"].AsGodotDictionary())
-                _thiefDrops[k.AsString()] = v.AsDouble();
+                ThiefDrops[k.AsString()] = v.AsDouble();
         if (d.ContainsKey("say"))
             foreach (var (k, v) in d["say"].AsGodotDictionary())
                 _thiefLines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
@@ -73,11 +74,11 @@ public partial class Brain
         window.Clicked += () => { if (_critter!.Carrying) ThiefBeaten("helped"); };      // nothing to drop before the snatch
     }
 
-    string ThiefLine(string moment, Finds.Find? drop = null)
+    string ThiefLine(string moment, string drop = "nothing")
     {
         if (!_thiefLines.TryGetValue(moment, out var lines) || lines.Length == 0) return "";
         return lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{name}", ThiefLoot?.Name ?? "thing")
-            .Replace("{drop}", drop == null ? "nothing" : $"{drop.A} {drop.Name}");
+            .Replace("{drop}", drop);
     }
 
     /// <summary>What a magpie would go for: a spare of anything she did not make, else something of little worth.</summary>
@@ -158,14 +159,22 @@ public partial class Brain
         }, false, _thiefChase);
     }
 
-    /// <summary>One of the things a magpie has about it, the likelier the heavier its weight.</summary>
-    Finds.Find? ThiefDrop()
+    /// <summary>One of the things a magpie has about it, the likelier the heavier its weight: its id, what she calls it, and
+    /// whether it goes to her ingredients and not her collection. Null = it has nothing.</summary>
+    (string Id, string Phrase, bool Cooks)? ThiefDrop()
     {
-        var pool = _thiefDrops.Where(e => e.Value > 0 && Finds.ById(e.Key) != null).ToList();
-        var roll = _rng.Randf() * pool.Sum(e => e.Value);
-        foreach (var (id, weight) in pool)
-            if ((roll -= weight) <= 0) return Finds.ById(id);
-        return pool.Count == 0 ? null : Finds.ById(pool[^1].Key);
+        var pool = new List<((string Id, string Phrase, bool Cooks) Thing, double Weight)>();
+        foreach (var (id, weight) in ThiefDrops)
+        {
+            if (weight <= 0) continue;
+            if (Finds.ById(id) is { } find) pool.Add(((id, $"{find.A} {find.Name}", false), weight));
+            else if (CookingData.ById(id) is { } ingredient) pool.Add(((id, ingredient.A, true), weight));
+        }
+        if (pool.Count == 0) return null;
+        var roll = _rng.Randf() * pool.Sum(e => e.Weight);
+        foreach (var (thing, weight) in pool)
+            if ((roll -= weight) <= 0) return thing;
+        return pool[^1].Thing;
     }
 
     /// <summary>The bird is seen off before it got away: it drops the thing, and something of its own stays behind.</summary>
@@ -173,12 +182,13 @@ public partial class Brain
     {
         if (ThiefLoot == null || _critter == null) return;
         var drop = ThiefDrop();
-        var line = ThiefLine(by, drop);
+        var line = ThiefLine(by, drop?.Phrase ?? "nothing");
         _critter.Drop();
         _critter.FlyOff();
         LastThief = by;
         EndThief();
-        if (drop != null) Collection.Add(drop.Id);
+        if (drop is { Cooks: true } egg) Pantry.AddStock(egg.Id);
+        else if (drop is { } thing) Collection.Add(thing.Id);
         LastThiefDrop = drop?.Id ?? "";
         SayWithFace(LastThiefLine = line, "dig_keep");
         Changed?.Invoke();
