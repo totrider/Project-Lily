@@ -41,6 +41,7 @@ public partial class AppQuietTest
         AddChild(popper);
         popper.Open(Screen.Position);
         brain.StartParty(popper);
+        Check(brain.PartyWaitMinutes is >= 1 and <= 3, $"party: the first popper is thought of early ({brain.PartyWaitMinutes:0.0} min)");
 
         Check(!brain.Partying, "party: an ordinary day is no party");
         day = new DateTime(2026, 12, 31);
@@ -57,6 +58,14 @@ public partial class AppQuietTest
         Check(brain.PoppersPulled == 1 && popper.Springing && brain.LastPartyLine.Length > 0, $"party: it goes off ({brain.LastPartyLine})");
         await WaitUntil(() => !_body.Propping && !popper.Active, 20);
         Check(!_body.Propping && !popper.Active, "party: confetti gone, popper put away");
+        bubble.Fade();
+        await WaitUntil(() => _body.CanAct && _sprite.Current == "idle", 15);
+        brain.PartyTime();
+        Check(brain.PartyWaitMinutes >= 30, $"party: after one, the next is a good while off ({brain.PartyWaitMinutes:0} min)");
+        await WaitUntil(() => brain.PoppersPulled == 2 && !_body.Propping && !popper.Active, 20);
+        day = new DateTime(2026, 7, 15);
+        brain.PartyTime();
+        Check(brain.PartyWaitMinutes <= 3, "party: on an ordinary day she only looks again shortly");
         _body.PropSpeed = speed;
 
         var kinds = ArrowKinds.Load();

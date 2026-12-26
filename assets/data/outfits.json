@@ -24,12 +24,12 @@
       "id": "new_year",
       "items": ["navy_party_hat", "garland", "navy_top", "navy_bottom"],
       "name": "New Year",
-      "when": "31 December and 1 January",
+      "when": "30 December to 2 January",
       "priority": 100,
       "dates": [
         [
-          "12-31",
-          "01-01"
+          "12-30",
+          "01-02"
         ]
       ],
       "say": [

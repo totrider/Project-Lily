@@ -8,7 +8,8 @@ namespace Lily.Behavior;
 
 /// <summary>
 /// Party days (assets/data/party.json): at New Year and on her birthday she reaches for what she has that fits (firework
-/// arrows, the party popper trap) and now and then pulls a hand-held party popper. The days are the outfits' own.
+/// arrows, the party popper trap) and pulls a hand-held party popper: one early, then only once in a while. The days are the
+/// outfits' own.
 /// </summary>
 public partial class Brain
 {
@@ -18,7 +19,10 @@ public partial class Brain
     readonly List<Occasion> _occasions = new();
     TrapWindow? _popper;
     Timer? _partyTimer;
-    (double Min, double Max) _partyMinutes = (5, 12);
+    (double Min, double Max) _firstMinutes = (1, 3), _partyMinutes = (30, 60);
+
+    /// <summary>Minutes until she next thinks of a hand-held popper, as last set.</summary>
+    public double PartyWaitMinutes { get; private set; }
 
     /// <summary>What she last said over a hand-held popper, and how many she has set off this run.</summary>
     public string LastPartyLine { get; private set; } = "";
@@ -31,8 +35,10 @@ public partial class Brain
         var parsed = Json.ParseString(FileAccess.GetFileAsString(path));
         if (parsed.VariantType != Variant.Type.Dictionary) { GD.PushWarning($"Lily: cannot read {path}"); return; }
         var d = parsed.AsGodotDictionary();
-        if (d.ContainsKey("every_minutes") && d["every_minutes"].AsGodotArray() is { Count: 2 } range)
-            _partyMinutes = (range[0].AsDouble(), range[1].AsDouble());
+        (double, double) Span(string key, (double, double) fallback) =>
+            d.ContainsKey(key) && d[key].AsGodotArray() is { Count: 2 } r ? (r[0].AsDouble(), r[1].AsDouble()) : fallback;
+        _firstMinutes = Span("first_minutes", _firstMinutes);
+        _partyMinutes = Span("every_minutes", _partyMinutes);
         _occasions.Clear();
         if (d.ContainsKey("occasions"))
             foreach (var v in d["occasions"].AsGodotArray())
@@ -49,7 +55,7 @@ public partial class Brain
         _partyTimer = new Timer { OneShot = true };
         _partyTimer.Timeout += PartyTime;
         AddChild(_partyTimer);
-        ScheduleParty();
+        ScheduleParty(_firstMinutes);
     }
 
     /// <summary>The occasions of today (the outfit debug buttons' pretend day counts).</summary>
@@ -64,14 +70,20 @@ public partial class Brain
     double PartyTrapFavour(string id) => PartyNow().Aggregate(1.0, (most, o) => Math.Max(most, o.Traps.GetValueOrDefault(id, 1)));
     double PartyTrapChance => Math.Min(1, PartyNow().Aggregate(1.0, (most, o) => Math.Max(most, o.TrapChance)) * TrapChance);
 
-    void ScheduleParty() => _partyTimer?.Start(_rng.RandfRange((float)_partyMinutes.Min, (float)_partyMinutes.Max) * 60);
-
-    void PartyTime()
+    void ScheduleParty((double Min, double Max) span)
     {
-        if (!Partying) { ScheduleParty(); return; }
+        PartyWaitMinutes = _rng.RandfRange((float)span.Min, (float)span.Max);
+        _partyTimer?.Start(PartyWaitMinutes * 60);
+    }
+
+    /// <summary>The party timer's turn. On an ordinary day it only looks again shortly, so the first popper of a party day
+    /// comes early.</summary>
+    public void PartyTime()
+    {
+        if (!Partying) { ScheduleParty(_firstMinutes); return; }
         // not a good moment: try again shortly rather than skip a whole turn
         if (Active == null || _busy || _bubble.Showing || _sensor.IsFullscreen(_sensor.GetForeground()) || !PullPopper()) { _partyTimer?.Start(60); return; }
-        ScheduleParty();
+        ScheduleParty(_partyMinutes);
     }
 
     /// <summary>

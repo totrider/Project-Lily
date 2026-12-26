@@ -1,6 +1,7 @@
 {
-  "_about": "Party days (Brain.Party.cs). An occasion is on when the outfit it names is due by the calendar (outfits.json: New Year, her birthday), whether or not she is allowed to wear it. While one is on she reaches for what she has that fits it: 'arrows' and 'traps' multiply the weight of those kinds (arrows.json, traps.json), 'special_arrow_chance' raises the share of special arrows, 'trap_chance' multiplies how often she rigs a trap. Every 'every_minutes' she also pulls a hand-held party popper (nothing to craft; under a signed contract): 'ready' as she holds it up, 'pop' when it goes off. Several on at once: the first one's lines, the strongest favours. Art: trap_handpopper_0N.png (Art/Pipeline/lily_traps.py).",
-  "every_minutes": [5, 12],
+  "_about": "Party days (Brain.Party.cs). An occasion is on when the outfit it names is due by the calendar (outfits.json: New Year, her birthday), whether or not she is allowed to wear it. While one is on she reaches for what she has that fits it: 'arrows' and 'traps' multiply the weight of those kinds (arrows.json, traps.json), 'special_arrow_chance' raises the share of special arrows, 'trap_chance' multiplies how often she rigs a trap. She also pulls a hand-held party popper (nothing to craft; under a signed contract): the first one 'first_minutes' after a party day begins (or after she starts on one), each further one 'every_minutes' after the last. 'ready' as she holds it up, 'pop' when it goes off. Several on at once: the first one's lines, the strongest favours. Art: trap_handpopper_0N.png (Art/Pipeline/lily_traps.py).",
+  "first_minutes": [1, 3],
+  "every_minutes": [30, 60],
   "occasions": [
     {
       "outfit": "birthday",

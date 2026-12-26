@@ -64,7 +64,7 @@ public partial class AppQuietTest
         string Pick(DateTime day, string sky = "", DateTime? signed = null, HashSet<string>? off = null, Outfits.WeatherRun? run = null, Func<string, bool>? has = null, double? temp = null, double? sea = null) =>
             wardrobe.Pick(day, sky, sky == "" ? temp : temp ?? 12, sea, signed, off ?? none, has ?? (_ => true), run ?? new Outfits.WeatherRun(), out _);
         Check(Pick(new DateTime(2026, 12, 5)) == "christmas" && Pick(new DateTime(2026, 7, 15)) == "", "outfits: Christmas in December, her own clothes on a plain summer day");
-        Check(Pick(new DateTime(2026, 12, 31)) == "new_year" && Pick(new DateTime(2027, 1, 1)) == "new_year" && Pick(new DateTime(2027, 1, 2)) == "", "outfits: a span runs over new year");
+        Check(Pick(new DateTime(2026, 12, 30)) == "new_year" && Pick(new DateTime(2027, 1, 2)) == "new_year" && Pick(new DateTime(2027, 1, 3)) == "", "outfits: a span runs over new year");
         Check(Pick(new DateTime(2026, 10, 1)) == "autumn" && Pick(new DateTime(2026, 10, 31)) == "halloween", "outfits: a holiday beats the season it falls in");
         Check(Pick(new DateTime(2027, 3, 26)) == "easter" && Pick(new DateTime(2027, 3, 29)) == "easter" && Pick(new DateTime(2027, 3, 30)) == "", "outfits: Easter moves with the year (Good Friday to Easter Monday)");
         Check(Pick(new DateTime(2026, 7, 15), "rain") == "rain" && Pick(new DateTime(2026, 7, 15), "snow", temp: -1) == "frost" && Pick(new DateTime(2026, 7, 15), "clear") == "", "outfits: the sky calls for the rain cloak or the frost things");
