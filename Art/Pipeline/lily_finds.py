@@ -1046,20 +1046,46 @@ def crown(a):
     a.put(10, 15, "white", 0), a.put(10, 16, "gold", 0)
 
 
+IDOL = [    # H highlight, G gold, S shade, L dark line, E / e emerald eye, R / r ruby, W glint
+    ".........................",
+    "..............HH.........",
+    "............HHGS.........",
+    ".........HHHGS..HH.......",
+    ".......HHHHGGHHGS........",
+    "......HGLLGGGGGS.........",
+    "..HHHHHEeGGGGGGSS........",
+    ".HWGGGGGGGGGLGGS.........",
+    ".GLGGGGGGGGGGGSSS........",
+    "..LLLLLLLGGGGGS..........",
+    "...SSSSSSSGGGS...........",
+    ".........HGGGGS..........",
+    "........HGGGGGGS.........",
+    "......HHGLGGGGGGS........",
+    ".....HGGLHGGGGGGGS.....H.",
+    ".....SrRLGGGLLGGGS....HG.",
+    "......SSLGGLHGGLGGS...HG.",
+    "........GGLHGGGLGGS..HGS.",
+    ".......HGSLGGGGGLGGHHGGS.",
+    "....HHHGGSLHHHGGLGGGGGS..",
+    "....SSSSSSLSSSSSLSSSSS...",
+    "...LLLLLLLLLLLLLLLLLLL...",
+    "..HHHHHHHHHHHHHHHHHHHHH..",
+    "..SSSSSSSSSSSSSSSSSSSSS..",
+    ".........................",
+]
+
+
 def idol(a):
-    """A little golden kobold idol with gem eyes."""
-    R(a, [5, 17, 15, 19], "gold", 2)
-    E(a, [6, 9, 14, 18], "gold")
-    P(a, [(6, 6), (3, 1), (9, 4)], "gold", 0)
-    P(a, [(14, 6), (17, 1), (11, 4)], "gold", 1)
-    E(a, [5, 3, 15, 11], "gold")
-    E(a, [7, 7, 13, 11], "gold", 0)
-    a.put(7, 6, "emerald", 0), a.put(8, 6, "emerald", 1), a.put(12, 6, "emerald", 0), a.put(13, 6, "emerald", 1)
-    a.put(9, 9, "gold", 3), a.put(11, 9, "gold", 3)
-    for x in range(8, 13):
-        a.put(x, 13, "gold", 2)
-    a.put(10, 15, "ruby", 1), a.put(10, 14, "ruby", 0)
-    a.put(6, 4, "white", 0)
+    """A golden kobold sitting side-on: snout, swept-back horns, a ruby in its hands, its tail curled up behind."""
+    key = {"H": ("gold", 0), "G": ("gold", 1), "S": ("gold", 2), "L": ("gold", 3),
+           "E": ("emerald", 0), "e": ("emerald", 2), "R": ("ruby", 0), "r": ("ruby", 1), "W": ("white", 0)}
+    for y, row in enumerate(IDOL):
+        for x, c in enumerate(row):
+            if c in key:
+                a.put(x, y, *key[c])
+
+
+idol.size = 25
 
 
 def _die(a, pts, shade, edges, marks):
