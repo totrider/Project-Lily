@@ -84,7 +84,8 @@ M.update({
     "crimtane": ("e8787c", "9c1c2c", "5e0c1a", "240208"),
     "nitra": ("ff9080", "d22018", "800a10", "1c0408"),
     "sugar": ("ff7060", "e8180c", "8c0804", "1c0202"),
-    "unobt": ("ffffff", "c4ccd8", "8892a6", "3a4256"),
+    "unobt": ("e4e8f4", "969cb4", "565c7c", "181c30"),
+    "dark_plate": ("9098a8", "4a5060", "2c303c", "0e1016"),
     "krypt": ("eaffb0", "7cf23a", "2eac1e", "0a4a10"),
     "soul": ("d8c8ff", "8c70e0", "5440a4", "1e1448"),
     "soultip": ("e8ffff", "8ce4ee", "58a8d0", "143c58"),
@@ -729,13 +730,16 @@ def red_sugar(a, m):
 
 
 def unobtainium(a, m):
-    """A silvery rock that will not stay down: it hangs above its own shadow."""
-    lump(a, m, [(3, 3), (8, 1), (13, 3), (14, 7), (10, 10), (5, 9), (2, 6)])
-    for x, y in ((6, 3), (7, 3), (5, 5)):
-        a.put(x, y, "white", 0)
-    a.fill(a.mask("line", [(5, 11), (5, 12)], 1), "topaz", 1), a.fill(a.mask("line", [(11, 11), (11, 12)], 1), "topaz", 1)
-    a.put(8, 12, "topaz", 0)
-    a.fill(a.mask("ellipse", [4, 14, 12, 15]), "stone", 2)
+    """After the user's reference: a flat rough slab of grey rock, lit blue from below, floating over its ringed plate."""
+    P(a, [(0, 2), (3, 2), (5, 0), (9, 1), (12, 0), (16, 2), (15, 5), (13, 5), (12, 7), (10, 6), (6, 8), (5, 6), (2, 6), (2, 4)], m, 2)
+    P(a, [(0, 2), (3, 2), (5, 0), (9, 1), (12, 0), (16, 2), (12, 3), (8, 2), (4, 3)], m, 1)   # the silvery top
+    a.fill(a.mask("line", [(1, 2), (3, 2), (5, 1)], 1), m, 0)
+    P(a, [(3, 6), (6, 5), (9, 6), (14, 4), (12, 7), (10, 6), (6, 8), (5, 6)], "sapphire", 1)   # the blue underside
+    for x, y in ((3, 3), (7, 4), (11, 3), (13, 3), (9, 3)):                              # pits and glints
+        a.put(x, y, m, 3), a.put(x, y + 1, m, 0)
+    a.put(6, 7, "sapphire", 0), a.put(12, 6, "sapphire", 0)
+    a.fill(a.mask("ellipse", [2, 13, 14, 16]), "dark_plate", 1)                          # the plate
+    a.fill(a.mask("line", [(4, 14), (12, 14)], 1), "sapphire", 0)                        # its glowing ring
 
 
 def kryptonite(a, m):
