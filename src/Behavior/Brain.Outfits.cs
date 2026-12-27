@@ -19,26 +19,21 @@ public partial class Brain
     public Outfits? Wardrobe { get; private set; }
 
     /// <summary>
-    /// The picks as one word: "auto" (she picks by the rules), "own" (her own clothes whatever the day), an outfit picked by
-    /// hand, or "custom" (some slots picked).
+    /// "auto" (an outfit of the day or the weather when one is due, else her main outfit), "own" (always her main outfit) or an
+    /// outfit put on by hand.
     /// </summary>
-    public string OutfitChoice
-    {
-        get
-        {
-            if (_slotPicks.Count == 0) return Outfits.Auto;
-            if (!Clothes.Slots.All(s => _slotPicks.ContainsKey(s.Id))) return Custom;
-            var items = _slotPicks.Values.Where(v => v != Outfits.Nothing).Distinct().ToArray();
-            var key = Clothes.Key(items);
-            return key == "" ? Outfits.Own : Wardrobe?.Find(key) != null ? key : Custom;
-        }
-    }
+    public string OutfitChoice { get; private set; } = Outfits.Auto;
 
-    public const string Custom = "custom";
+    /// <summary>How many outfits of her own she keeps; one of them is the main one.</summary>
+    public const int MainSets = 3;
+    public static string MainId(int index) => $"main{index + 1}";
+    static bool IsMain(string id) => Enumerable.Range(0, MainSets).Any(i => MainId(i) == id);
 
-    /// <summary>The user's picks by slot: an item or <see cref="Outfits.Nothing"/>; a slot not in it is hers to dress.</summary>
-    public IReadOnlyDictionary<string, string> SlotPicks => _slotPicks;
-    readonly SortedDictionary<string, string> _slotPicks = new(StringComparer.Ordinal);
+    /// <summary>Which of her own outfits (0 to <see cref="MainSets"/> - 1) she wears when nothing else calls.</summary>
+    public int MainOutfit { get; private set; }
+
+    /// <summary>Her own outfits, and the ones of the rules the user has changed: outfit id to its items.</summary>
+    readonly SortedDictionary<string, List<string>> _sets = new(StringComparer.Ordinal);
 
     /// <summary>The outfits she may not pick by herself (the user opted out of them).</summary>
     public IReadOnlyCollection<string> OutfitsOff => _outfitsOff;
@@ -73,13 +68,7 @@ public partial class Brain
         {
             var cfg = new ConfigFile();
             cfg.Load(settingsFile);
-            _slotPicks.Clear();
-            if (cfg.HasSectionKey(OutfitSection, "slots"))
-                foreach (var pair in cfg.GetValue(OutfitSection, "slots").AsStringArray().Select(p => p.Split('=')))
-                {
-                    if (pair.Length == 2 && (pair[1] == Outfits.Nothing || Clothes.Find(pair[1])?.Slots.Contains(pair[0]) == true)) _slotPicks[pair[0]] = pair[1];
-                }
-            else PickWhole(cfg.GetValue(OutfitSection, "wear", Outfits.Auto).AsString());      // (saved before there were slots)
+            LoadSets(cfg);
             foreach (var id in cfg.GetValue(OutfitSection, "off", Array.Empty<string>()).AsStringArray()) _outfitsOff.Add(id);
             _outfitRun.Id = cfg.GetValue(OutfitSection, "weather_id", "").AsString();
             DateTime.TryParse(cfg.GetValue(OutfitSection, "weather_since", "").AsString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _outfitRun.Since);
@@ -118,18 +107,19 @@ public partial class Brain
     {
         if (Wardrobe == null) return _body.Outfit;
         var choice = OutfitChoice;
-        if (choice == Outfits.Own) { OutfitWhy = "her own clothes: picked by hand"; return ""; }
-        if (Clothes.Slots.All(s => _slotPicks.ContainsKey(s.Id)))
+        var main = OutfitItems(MainId(MainOutfit));
+        if (choice != Outfits.Auto)
         {
-            OutfitWhy = $"{Wardrobe.Find(choice)?.Name ?? "her things"}: picked by hand";
-            return Clothes.Key(_slotPicks.Values.Where(v => v != Outfits.Nothing && Clothes.Installed(v)).Distinct());
+            var id = choice == Outfits.Own ? MainId(MainOutfit) : choice;
+            OutfitWhy = choice == Outfits.Own ? $"her main outfit ({MainOutfit + 1}): she does not dress for the day" : $"{Wardrobe.Find(choice)?.Name ?? choice}: put on by hand";
+            return Clothes.Key(OutfitItems(id).Where(Clothes.Installed));
         }
         // before the weather has been asked this run, what it last put on her stays as it was
         var known = LastSky.Length > 0 || LastTempC != null;
         var run = known || _weatherAsked ? _outfitRun : new Outfits.WeatherRun { Id = _outfitRun.Id, Since = _outfitRun.Since };
         var before = (run.Id, run.Since);
-        var want = Wardrobe.Pick(_outfitDate ?? Now(), LastSky, LastTempC, LastSeaC, OutfitSignedOn(), _outfitsOff, BodySprite.HasOutfit, run, out var why, _slotPicks);
-        OutfitWhy = _slotPicks.Count > 0 ? $"{why}; some slots picked by hand" : why;
+        var want = Wardrobe.Pick(_outfitDate ?? Now(), LastSky, LastTempC, LastSeaC, OutfitSignedOn(), _outfitsOff, BodySprite.HasOutfit, run, out var why, main, o => OutfitItems(o.Id));
+        OutfitWhy = why;
         if (before != (run.Id, run.Since) && _outfitDate == null && ReferenceEquals(run, _outfitRun)) SaveOutfits();
         return want;
     }
@@ -188,11 +178,13 @@ public partial class Brain
         if (_body.Asleep) { _outfitOwed = true; return; }
         _outfitOwed = false;
         if (!always && _rng.Randf() >= Wardrobe.SayChance) return;
-        var lines = _body.Outfit == "" ? Wardrobe.OwnSay : (Wardrobe.Find(_body.Outfit) ?? Wardrobe.Find(Wardrobe.LastLead))?.Say ?? Array.Empty<string>();
+        // the lines of the outfit on her, whether picked by hand or called for; her own outfits have the lines about her own things
+        var on = Wardrobe.Find(_body.Outfit) ?? Wardrobe.Find(OutfitChoice == Outfits.Auto ? Wardrobe.LastLead : OutfitChoice);
+        var lines = on?.Say ?? Wardrobe.OwnSay;
         if (lines.Length == 0) return;
         LastOutfitLine = lines[_rng.RandiRange(0, lines.Length - 1)];
         _bubble.Say(LastOutfitLine);
-        Face(_body.Outfit == "" ? "outfit_own" : "outfit");
+        Face(on == null ? "outfit_own" : "outfit");
     }
 
     bool _outfitOwed;
@@ -212,49 +204,84 @@ public partial class Brain
         return $"said: {LastOutfitLine}";
     }
 
-    /// <summary>The user's pick: "auto", "own" or an outfit. Saved, and she changes at once. False for an unknown outfit.</summary>
+    /// <summary>"auto", "own" or an outfit to put on. Saved, and she changes at once. False for an unknown outfit.</summary>
     public bool SetOutfitChoice(string choice)
     {
         if (Wardrobe == null) return false;
         if (choice is not (Outfits.Auto or Outfits.Own) && (Wardrobe.Find(choice) == null || !BodySprite.HasOutfit(choice))) return false;
-        PickWhole(choice);
-        SaveOutfits();
-        ChangeOutfit(WantedOutfit(), true);
-        OutfitChoiceChanged?.Invoke();
+        OutfitChoice = choice;
+        OutfitsChanged();
         return true;
     }
 
-    /// <summary>All slots at once: left to her ("auto"), her own, or an outfit's items with the rest empty.</summary>
-    void PickWhole(string choice)
+    /// <summary>Makes one of her own outfits the main one (an outfit put on by hand comes off). False for no such outfit.</summary>
+    public bool SetMainOutfit(int index)
     {
-        var items = choice == Outfits.Own ? Array.Empty<string>() : Clothes.Set(choice);
-        _slotPicks.Clear();
-        if (items == null) return;                          // ("auto", or an outfit there is no more)
-        foreach (var slot in Clothes.Slots) _slotPicks[slot.Id] = Outfits.Nothing;
-        foreach (var id in items)
-            if (Clothes.Find(id) is { } item && !Clothes.IsOwn(id))
-                foreach (var slot in item.Slots) _slotPicks[slot] = id;
+        if (Wardrobe == null || index < 0 || index >= MainSets) return false;
+        MainOutfit = index;
+        if (OutfitChoice is not (Outfits.Auto or Outfits.Own)) OutfitChoice = Outfits.Auto;
+        OutfitsChanged();
+        return true;
     }
+
+    /// <summary>What an outfit is made of: one of her own ("main1"...) or one of the rules, as the user has it.</summary>
+    public IReadOnlyList<string> OutfitItems(string id) =>
+        _sets.TryGetValue(id, out var items) ? items : Wardrobe?.Find(id)?.Items ?? Array.Empty<string>();
+
+    /// <summary>Has the user changed this outfit of the rules?</summary>
+    public bool OutfitEdited(string id) => !IsMain(id) && _sets.ContainsKey(id);
 
     /// <summary>
-    /// The user's pick for one slot: "auto" (hers to dress), <see cref="Outfits.Nothing"/> (empty, or her own) or an item of
-    /// that slot, which then takes all of its slots. Saved, and she changes at once. False for something that does not fit.
+    /// Changes one slot of an outfit: an item of that slot (it takes all of its slots), or <see cref="Outfits.Nothing"/>. Saved;
+    /// if she has it on she changes at once. False for something that does not fit.
     /// </summary>
-    public bool SetOutfitSlot(string slot, string value)
+    public bool SetOutfitPiece(string id, string slot, string value)
     {
-        if (Wardrobe == null || Clothes.Slots.All(s => s.Id != slot)) return false;
-        var item = value is Outfits.Auto or Outfits.Nothing ? null : Clothes.Find(value);
-        if (value is not (Outfits.Auto or Outfits.Nothing) && (item == null || !Clothes.Installed(value) || !item.Slots.Contains(slot))) return false;
+        if (Wardrobe == null || !IsMain(id) && Wardrobe.Find(id) == null || Clothes.Slots.All(s => s.Id != slot)) return false;
+        var item = value == Outfits.Nothing ? null : Clothes.Find(value);
+        if (value != Outfits.Nothing && (item == null || !Clothes.Installed(value) || !item.Slots.Contains(slot))) return false;
         var slots = item?.Slots ?? new[] { slot };
-        // an item of several slots that loses one of them goes altogether
-        foreach (var lost in slots.Select(s => _slotPicks.GetValueOrDefault(s)).Where(v => v != null && Clothes.Find(v)?.Slots.Length > 1).ToArray())
-            foreach (var key in _slotPicks.Where(p => p.Value == lost).Select(p => p.Key).ToArray()) _slotPicks.Remove(key);
-        foreach (var s in slots)
-            if (value == Outfits.Auto) _slotPicks.Remove(s); else _slotPicks[s] = value;
+        // an item that loses one of its slots goes altogether; her own things are not listed, they fill what is left empty
+        var items = OutfitItems(id).Where(i => Clothes.Find(i) is { } worn && !worn.Slots.Any(slots.Contains)).ToList();
+        if (item != null && !Clothes.IsOwn(item.Id)) items.Add(item.Id);
+        var made = Wardrobe.Find(id)?.Items;
+        if (made != null && made.Length == items.Count && made.All(items.Contains) || IsMain(id) && items.Count == 0) _sets.Remove(id);
+        else _sets[id] = items;
+        OutfitsChanged();
+        return true;
+    }
+
+    /// <summary>An outfit of the rules as it was made; one of her own emptied (her own clothes).</summary>
+    public void ResetOutfit(string id)
+    {
+        if (Wardrobe == null || !_sets.Remove(id)) return;
+        OutfitsChanged();
+    }
+
+    void OutfitsChanged()
+    {
         SaveOutfits();
         ChangeOutfit(WantedOutfit(), true);
         OutfitChoiceChanged?.Invoke();
-        return true;
+    }
+
+    void LoadSets(ConfigFile cfg)
+    {
+        _sets.Clear();
+        OutfitChoice = cfg.GetValue(OutfitSection, "wear", Outfits.Auto).AsString();
+        MainOutfit = Math.Clamp(cfg.GetValue(OutfitSection, "main", 0).AsInt32(), 0, MainSets - 1);
+        foreach (var id in Enumerable.Range(0, MainSets).Select(MainId).Concat(Wardrobe!.All.Select(o => o.Id)))
+            if (cfg.HasSectionKey(OutfitSection, $"set_{id}"))
+                _sets[id] = cfg.GetValue(OutfitSection, $"set_{id}").AsStringArray().Where(i => Clothes.Find(i) != null).ToList();
+        // saved before she had outfits of her own: single picks by slot become the first one
+        if (cfg.HasSectionKey(OutfitSection, "slots") && Wardrobe.Find(OutfitChoice) == null)
+        {
+            var picked = cfg.GetValue(OutfitSection, "slots").AsStringArray().Select(p => p.Split('='))
+                .Where(p => p.Length == 2 && Clothes.Find(p[1]) != null).Select(p => p[1]).Distinct().ToList();
+            if (picked.Count > 0) _sets[MainId(0)] = picked;
+            if (OutfitChoice == "custom") OutfitChoice = Outfits.Own;
+        }
+        if (OutfitChoice is not (Outfits.Auto or Outfits.Own) && Wardrobe.Find(OutfitChoice) == null) OutfitChoice = Outfits.Auto;
     }
 
     /// <summary>May she pick this outfit by herself?</summary>
@@ -276,7 +303,11 @@ public partial class Brain
         var cfg = new ConfigFile();
         cfg.Load(_outfitFile);
         cfg.SetValue(OutfitSection, "wear", OutfitChoice);
-        cfg.SetValue(OutfitSection, "slots", _slotPicks.Select(p => $"{p.Key}={p.Value}").ToArray());
+        cfg.SetValue(OutfitSection, "main", MainOutfit);
+        if (cfg.HasSectionKey(OutfitSection, "slots")) cfg.EraseSectionKey(OutfitSection, "slots");
+        foreach (var id in Enumerable.Range(0, MainSets).Select(MainId).Concat(Wardrobe!.All.Select(o => o.Id)))
+            if (_sets.TryGetValue(id, out var items)) cfg.SetValue(OutfitSection, $"set_{id}", items.ToArray());
+            else if (cfg.HasSectionKey(OutfitSection, $"set_{id}")) cfg.EraseSectionKey(OutfitSection, $"set_{id}");
         cfg.SetValue(OutfitSection, "off", _outfitsOff.OrderBy(s => s, StringComparer.Ordinal).ToArray());
         cfg.SetValue(OutfitSection, "weather_id", _outfitRun.Id);
         cfg.SetValue(OutfitSection, "weather_since", _outfitRun.Since.ToString("s", System.Globalization.CultureInfo.InvariantCulture));

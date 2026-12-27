@@ -197,57 +197,35 @@ public sealed class Outfits
         return id;
     }
 
-    /// <summary>A slot the user keeps empty (or, where one must be filled, in her own).</summary>
+    /// <summary>A slot left empty (or, where one must be filled, in her own).</summary>
     public const string Nothing = "none";
 
-    /// <summary>The outfit of highest priority in the last <see cref="Pick"/> that got to put something on ("" = none).</summary>
+    /// <summary>The outfit the last <see cref="Pick"/> put on ("" = none: her main outfit).</summary>
     public string LastLead { get; private set; } = "";
 
     /// <summary>
-    /// What she would have on, as <see cref="Body.Clothes.Key"/> writes it ("" = her own clothes), and why. Each slot goes to the
-    /// user's pick (<paramref name="picks"/>: slot to an item or <see cref="Nothing"/>), else to the outfit of highest priority
-    /// that is due and has something for it, else it stays her own. An item of several slots is worn only when it can have them
-    /// all. <paramref name="off"/> = outfits the user opted out of; <paramref name="installed"/> = is the art there;
-    /// <paramref name="run"/> is updated (see <see cref="WeatherPick"/>).
+    /// What she would have on, as <see cref="Body.Clothes.Key"/> writes it ("" = her own clothes), and why. The due outfit of
+    /// highest priority (ties: the first in the list) is worn whole, exactly as it is made up; with none due it is her
+    /// <paramref name="main"/> outfit. <paramref name="items"/> = what an outfit is made of when the user has changed it
+    /// (null: as in the rules). <paramref name="off"/> = outfits the user opted out of; <paramref name="installed"/> = is the art
+    /// there; <paramref name="run"/> is updated (see <see cref="WeatherPick"/>).
     /// </summary>
     public string Pick(DateTime now, string sky, double? temp, double? sea, DateTime? signedOn, ICollection<string> off, Func<string, bool> installed, WeatherRun run, out string why,
-        IReadOnlyDictionary<string, string>? picks = null)
+        IEnumerable<string>? main = null, Func<Outfit, IReadOnlyList<string>>? items = null)
     {
         bool Usable(Outfit o) => !o.Manual && !off.Contains(o.Id) && installed(o.Id);
         var weather = WeatherPick(now, sky, temp, sea, Usable, run);
-        var due = new List<(Outfit Outfit, string Reason)>();
+        Outfit? lead = null;
+        var reason = "";
         foreach (var o in _all)
         {
-            if (!Usable(o)) continue;
-            if (DateCalls(o, now, signedOn)) due.Add((o, "the calendar"));
-            else if (o.Id == weather) due.Add((o, $"the weather ({sky}{(temp is { } t ? $", {t:0} degrees" : "")}{(sea is { } w ? $", sea {w:0}" : "")})"));
+            if (!Usable(o) || lead != null && o.Priority <= lead.Priority) continue;
+            if (DateCalls(o, now, signedOn)) (lead, reason) = (o, "the calendar");
+            else if (o.Id == weather) (lead, reason) = (o, $"the weather ({sky}{(temp is { } t ? $", {t:0} degrees" : "")}{(sea is { } w ? $", sea {w:0}" : "")})");
         }
-
-        var worn = new List<string>();
-        var taken = new HashSet<string>();
-        if (picks != null)
-            foreach (var (slot, id) in picks)
-            {
-                taken.Add(slot);
-                if (id != Nothing && Body.Clothes.Installed(id) && !worn.Contains(id)) worn.Add(id);
-            }
-        var reasons = new List<string>();
-        LastLead = "";
-        foreach (var (o, reason) in due.OrderByDescending(d => d.Outfit.Priority))     // (a stable sort: ties keep the list's order)
-        {
-            var got = false;
-            foreach (var id in o.Items)
-            {
-                if (Body.Clothes.Find(id) is not { } item || item.Slots.Any(taken.Contains)) continue;
-                taken.UnionWith(item.Slots);
-                worn.Add(id);
-                got = true;
-            }
-            if (!got) continue;
-            if (LastLead == "") LastLead = o.Id;
-            reasons.Add($"{o.Name}: {reason}");
-        }
-        why = reasons.Count == 0 ? "nothing calls for an outfit" : string.Join("; ", reasons);
-        return Body.Clothes.Key(worn);
+        LastLead = lead?.Id ?? "";
+        why = lead == null ? "nothing calls for an outfit: her main one" : $"{lead.Name}: {reason}";
+        var worn = lead == null ? main ?? Array.Empty<string>() : items?.Invoke(lead) ?? lead.Items;
+        return Body.Clothes.Key(worn.Where(Body.Clothes.Installed));
     }
 }

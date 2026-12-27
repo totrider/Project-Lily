@@ -61,7 +61,7 @@ public partial class AppQuietTest
         Check(brain.Cookable() == recipe, "with the pan and the ingredients she can");
         var waffles = data.Recipes.Single(r => r.Id == "waffles");
 
-        var inventory = new InventoryWindow(brain.Finds, have) { Cooking = data, Food = brain.FoodData, Pantry = pantry };
+        var inventory = new CharacterWindow(brain.Finds, have) { Cooking = data, Food = brain.FoodData, Pantry = pantry };
         AddChild(inventory);
         inventory.Open(Screen);
         inventory.ShowTab("tool");

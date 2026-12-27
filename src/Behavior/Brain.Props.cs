@@ -20,6 +20,22 @@ public partial class Brain
     /// <summary>The last number she rolled with one of her dice (0 = none yet), and which die it was.</summary>
     public int LastRoll { get; private set; }
     public Finds.Find? LastDie { get; private set; }
+    /// <summary>How many dice have come to rest this run, and whether she has a thing out right now.</summary>
+    public int Rolls { get; private set; }
+    public bool Rolling => _body.Propping;
+
+    /// <summary>The user asks for one of her dice (the inventory's button). Null: she is at it; otherwise why she cannot.</summary>
+    public string? AskRoll(string id)
+    {
+        const string busy = "she is busy: try again in a moment";
+        if (Finds.ById(id) is not { Sides: > 0 } die || Collection.Count(id) == 0) return "she has no such die";
+        if (_body.Asleep) return "she is hidden";
+        if (_body.State != BodyController.BodyState.Ground) return "she needs to be on the ground";
+        if (_busy) return busy;
+        var started = false;
+        BeginProp(die, plan => started = _body.AskedShowProp(plan), true);
+        return started ? null : busy;
+    }
 
     void InitProps() => _body.PropOnWander = () => BeginProp(null, _body.ShowProp);
 
@@ -60,6 +76,7 @@ public partial class Brain
             {
                 LastDie = find;
                 LastRoll = _rng.RandiRange(1, find.Sides);                         // the number comes up when it lands
+                Rolls++;
                 SayProp(Finds.DiceRollLine(find, LastRoll, _rng.Randf));
                 Changed?.Invoke();
             }));

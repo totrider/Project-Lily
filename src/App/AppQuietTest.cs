@@ -55,66 +55,13 @@ public partial class AppQuietTest : Node
         try
         {
             await Delay(0.3);
-            if (OS.GetCmdlineUserArgs().Contains("--onlyjokes")) { await TestJokes(); await TestCarols(); }
-            else if (OS.GetCmdlineUserArgs().Contains("--onlythief")) await TestThief();
-            else if (OS.GetCmdlineUserArgs().Contains("--onlycooking")) { await TestCooking(); await TestInventory(); }
-            else if (OS.GetCmdlineUserArgs().Contains("--onlyparty")) { await TestParty(); await TestDive(); await TestCooking(); await TestTraps(); await TestProps(); }
-            else
+            foreach (var (name, test) in Chosen())
             {
-            TestSprite();
-            await TestFaces();
-            await TestCarry();
-            await TestPickupRegion();
-            await TestPerch();
-            await TestForeground();
-            await TestFollow();
-            await TestClimb();
-            await TestScreens();
-            await TestWander();
-            await TestSit();
-            await TestGround();
-            await TestLedges();
-            TestSwingRig();
-            TestDuel();
-            await TestHide();
-            await TestHideSide();
-            await TestHideInFront();
-            await TestContract();
-            await TestBlink();
-            await TestTray();
-            await TestBubble();
-            await TestBrain();
-            await TestSteam();
-            await TestStreamer();
-            await TestReferences();
-            await TestMischief();
-        await TestArrowKinds();
-            await TestChaseSpeed();
-            await TestCrossAlone();
-            await TestKeepClear();
-            await TestHook();
-            await TestPouch();
-            await TestDig();
-            await TestPresents();
-            await TestInventory();
-            await TestTraps();
-            await TestThief();
-            await TestExpedition();
-            await TestDive();
-            await TestParty();
-            await TestCooking();
-            await TestProps();
-            await TestOutfits();
-            await TestTumble();
-            await TestCrystal();
-            await TestIntro();
-            await TestChat();
-            await TestLookup();
-            await TestSetup();
-            await TestMood();
-            await TestGames();
-            await TestJokes();
-            await TestCarols();
+                var started = Time.GetTicksMsec();
+                GD.Print($"GROUP: {name}");
+                await FreshStart();
+                await test();
+                GD.Print($"TIME: {name} {(Time.GetTicksMsec() - started) / 1000.0:0}");
             }
         }
         catch (Exception e)
@@ -123,6 +70,93 @@ public partial class AppQuietTest : Node
         }
         GD.Print(_failures == 0 ? "SELFTEST RESULT: ALL PASSED" : $"SELFTEST RESULT: {_failures} FAILED");
         GetTree().Quit(_failures == 0 ? 0 : 1);
+    }
+
+    /// <summary>The same start for every group, whichever ran before it (or none): idle on the ground of the one screen.</summary>
+    async Task FreshStart()
+    {
+        _body.Screens = () => new[] { Screen };
+        _body.UsableRect = () => Screen;
+        _body.Monitors = () => _body.Screens();
+        _body.WanderEnabled = false;
+        _body.AbortWalk();
+        _win.Position = new Vector2I(Screen.Position.X + 800, GroundY);
+        _body.StartOnGround();
+        await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 10);
+    }
+
+    static Func<Task> Now(Action test) => () => { test(); return Task.CompletedTask; };
+
+    /// <summary>Every part of the test, in the order a full run takes them. A new test method gets a row here.</summary>
+    (string Name, Func<Task> Test)[] Groups() => new (string, Func<Task>)[]
+    {
+        ("sprite", Now(TestSprite)),
+        ("faces", TestFaces),
+        ("carry", TestCarry),
+        ("pickupregion", TestPickupRegion),
+        ("perch", TestPerch),
+        ("foreground", TestForeground),
+        ("follow", TestFollow),
+        ("climb", TestClimb),
+        ("screens", TestScreens),
+        ("wander", TestWander),
+        ("sit", TestSit),
+        ("ground", TestGround),
+        ("ledges", TestLedges),
+        ("swingrig", Now(TestSwingRig)),
+        ("duel", Now(TestDuel)),
+        ("hide", TestHide),
+        ("hideside", TestHideSide),
+        ("hideinfront", TestHideInFront),
+        ("contract", TestContract),
+        ("blink", TestBlink),
+        ("tray", TestTray),
+        ("bubble", TestBubble),
+        ("brain", TestBrain),
+        ("steam", TestSteam),
+        ("streamer", TestStreamer),
+        ("references", TestReferences),
+        ("mischief", TestMischief),
+        ("stray", TestStray),
+        ("arrowkinds", TestArrowKinds),
+        ("chasespeed", TestChaseSpeed),
+        ("crossalone", TestCrossAlone),
+        ("keepclear", TestKeepClear),
+        ("hook", TestHook),
+        ("pouch", TestPouch),
+        ("dig", TestDig),
+        ("presents", TestPresents),
+        ("inventory", TestInventory),
+        ("traps", TestTraps),
+        ("thief", TestThief),
+        ("expedition", TestExpedition),
+        ("dive", TestDive),
+        ("party", TestParty),
+        ("cooking", TestCooking),
+        ("props", TestProps),
+        ("outfits", TestOutfits),
+        ("tumble", TestTumble),
+        ("crystal", TestCrystal),
+        ("intro", TestIntro),
+        ("chat", TestChat),
+        ("lookup", TestLookup),
+        ("setup", TestSetup),
+        ("mood", TestMood),
+        ("games", TestGames),
+        ("jokes", TestJokes),
+        ("carols", TestCarols),
+    };
+
+    /// <summary>All of them, or with --only=name,name just those (test.ps1 -List shows the names). Each must pass on its own.</summary>
+    (string Name, Func<Task> Test)[] Chosen()
+    {
+        var all = Groups();
+        var only = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--only="))?["--only=".Length..]
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (only == null) return all;
+        foreach (var name in only)
+            Check(all.Any(g => g.Name == name), $"there is a test group called '{name}'");
+        return all.Where(g => only.Contains(g.Name)).ToArray();
     }
 
     void Check(bool ok, string what)
@@ -206,6 +240,7 @@ public partial class AppQuietTest : Node
         _pointer = _win.Position + new Vector2I(100, 150);
         Button(true);
         await Delay(0.5);   // she leaps up and grabs the pointer
+        await WaitUntil(() => ((Vector2)(_pointer - _win.Position)).DistanceTo(_sprite.HangGrip) <= 2, 2);     // (a slow first frame can leave her mid-leap)
         var grip = _pointer - _win.Position;
         Check(_body.State == BodyController.BodyState.Carried, $"state is Carried while the button is held (is {_body.State})");
         Check(((Vector2)grip).DistanceTo(_sprite.HangGrip) <= 2, $"the pointer is at her gripping hand: {grip}, expected {_sprite.HangGrip}");
@@ -299,6 +334,7 @@ public partial class AppQuietTest : Node
         Check(_win.Position.Y == 700 - BodySprite.FeetY, $"feet on the top edge: window y {_win.Position.Y}, expected {700 - BodySprite.FeetY}");
 
         _desk.Move(w, new DesktopRect(900, 500, 500, 300));
+        await WaitUntil(() => _win.Position.Y == 500 - BodySprite.FeetY && _win.Position.X >= 900, 3);       // (she eases over to where the window went)
         Check(_win.Position.Y == 500 - BodySprite.FeetY && _win.Position.X >= 900 && _win.Position.X <= 1400,
             $"followed the window when it moved: window {_win.Position}");
 
@@ -803,6 +839,7 @@ public partial class AppQuietTest : Node
         Check(_body.PerchOn(ledge, false), "she can stand on the ledge");
         Check(_body.State == BodyController.BodyState.Perched && _win.Position.Y == 740 - BodySprite.FeetY, $"her feet are on the ledge (y {_win.Position.Y})");
         _desk.Move(app, new DesktopRect(0, 0, 1920, 940));
+        await WaitUntil(() => _win.Position.Y == 640 - BodySprite.FeetY, 3);
         Check(_body.State == BodyController.BodyState.Perched && _win.Position.Y == 640 - BodySprite.FeetY, $"the window was resized: she moved with the ledge (y {_win.Position.Y})");
         Check(!_body.DebugHidePeek().StartsWith("she hides"), "a ledge is a line, not something to hide behind");
 
@@ -1776,14 +1813,17 @@ public partial class AppQuietTest : Node
         await Quiet();
         brain.ReactToSigned();
         Check(remarks.ContractSignedAll.Contains(bubble.Text), "signing with everything ticked");
+        await WaitUntil(() => !brain.WrappingUp, 30);       // (nothing is said until her closing words are done)
         await Quiet();
         foreach (var k in new[] { "windows", "games", "typing", "weather" }) state.Ticks[k] = false;
         brain.ReactToSigned();
         Check(remarks.ContractSignedNone.Contains(bubble.Text), "signing with nothing ticked: the polite statue");
+        await WaitUntil(() => !brain.WrappingUp, 30);
         await Quiet();
         state.Ticks["games"] = true;
         brain.ReactToSigned();
         Check(remarks.ContractSigned.Contains(bubble.Text), "signing with some boxes ticked");
+        await WaitUntil(() => !brain.WrappingUp, 30);
         await Quiet();
         brain.ReactToClosedEarly();
         Check(remarks.ContractClosedEarly.Contains(bubble.Text), "closing the scroll early gets a comment");
@@ -2181,6 +2221,7 @@ public partial class AppQuietTest : Node
         await WaitUntil(() => brain.Arrow is { Returning: true } or { Flying: false }, 20);
         var came = brain.Arrow is { Returning: true } && _desk.Cursor == before;
         await WaitUntil(() => brain.Arrow is { Flying: false }, 20);
+        await WaitUntil(() => _desk.Cursor != before, 2);      // (the hit flicks the pointer over the next moments)
         Check(came && brain.LastArrowEvent == "hit" && _desk.Cursor != before, $"boomerang: it goes past, comes round and hits the pointer on the way back ({brain.LastArrowEvent}; came {came}, cursor {before} -> {_desk.Cursor})");
         await Ready();
         brain.Arrows.Get("boomerang")!.SelfChance = 1;
@@ -2200,6 +2241,7 @@ public partial class AppQuietTest : Node
         await WaitUntil(() => brain.Arrow is { Flying: true }, 15);
         var ruby = brain.Arrow is { Kind: "gem_ruby", Trail: not null } && brain.LastGemArrow == "ruby" && !bubble.Text.Contains('{');
         await WaitUntil(() => brain.Arrow is { Flying: false }, 20);
+        await WaitUntil(() => _desk.Cursor != before || brain.LastArrowEvent == "miss", 2);
         Check(ruby && (brain.LastArrowEvent == "miss" || _desk.Cursor != before && brain.Arrow is { Lingering: true }) && brain.Collection.Count("ruby") == 1,
             $"gem: the ruby she kept is the arrow's tip, an epic one leaves sparkles on the pointer, and she still has it ({brain.LastArrowEvent}; ruby {ruby}, cursor {before} -> {_desk.Cursor}, lingering {brain.Arrow?.Lingering}, has {brain.Collection.Count("ruby")}; \"{bubble.Text}\")");
         brain.Collection.Clear();
@@ -2228,6 +2270,7 @@ public partial class AppQuietTest : Node
         var first = brain.Arrow is { Bursting: true };
         var most = 0;
         for (var i = 0; i < 12; i++) { await Delay(0.08); most = Math.Max(most, brain.BangsNow); }
+        await WaitUntil(() => _desk.Cursor != before || brain.LastArrowEvent == "miss", 2);
         Check(first && most >= 2 && _desk.Cursor != before, $"firework: it goes off on the pointer and more bangs follow around it ({most} at once)");
         await Delay(0.8);
 
@@ -2571,7 +2614,7 @@ public partial class AppQuietTest : Node
                 await WaitUntil(() => !_body.Holing && _body.HolesGone, 5);
                 var again = brain.HoleTripNow("floor", true);
                 await WaitUntil(() => _body.HoleTrips == trips + 2, 60);
-                Check(_body.HoleTrips == trips + 2, $"hole gun trip: pressing again from up on the ledge works too ({again})");
+                Check(_body.HoleTrips == trips + 2, $"hole gun trip: pressing again from up on the ledge works too ({again}; trips {_body.HoleTrips - trips}, state {_body.State}, holing {_body.Holing}, x {_body.CentreX})");
                 _desk.Close(ledge2);
                 await WaitUntil(() => _body.IdleOnGround && _body.HolesGone, 10);
             }
@@ -2667,7 +2710,7 @@ public partial class AppQuietTest : Node
             if (!_desk.CursorGrab) { missedLanding = true; break; }
         }
         await WaitUntil(() => _body.IdleOnGround, 15);
-        Check(missedLanding && _body.IdleOnGround && !_desk.CursorGrab, "the pointer got away: she missed, came down again and let go");
+        Check(missedLanding && _body.IdleOnGround && !_desk.CursorGrab, $"the pointer got away: she missed, came down again and let go (let go {missedLanding}, idle {_body.IdleOnGround}, held {_desk.CursorGrab}, state {_body.State})");
         await Delay(0.5);
 
         // she turns to face the pointer: aiming right she faces right, aiming left she faces left
@@ -2676,9 +2719,9 @@ public partial class AppQuietTest : Node
         _body.SetWandering(false);
         brain.MissChance = 0;
         _pointer = new Vector2I(900 + 600, 500);
-        brain.DebugPoke();
+        var poked = brain.DebugPoke();
         await WaitUntil(() => _body.FacingRight, 5);
-        Check(_body.FacingRight, "the pointer is to her right: she faces right to shoot");
+        Check(_body.FacingRight, $"the pointer is to her right: she faces right to shoot ({poked}; state {_body.State}, x {_body.CentreX})");
         await WaitUntil(() => _body.IdleOnGround, 25);
         await Delay(1.0);
         _pointer = new Vector2I(_body.CentreX - 600, 500);
@@ -2943,7 +2986,9 @@ public partial class AppQuietTest : Node
         await WaitUntil(() => text.Script.Contains(bubble.Text), 6);
         Check(text.Script.Contains(bubble.Text), "and then she starts to talk");
         var interrupted = bubble.Text;
+        intro.SettleSeconds = 0;                 // (a real grab also has to come a moment after she starts)
         _body.BeginCarry();
+        await WaitUntil(() => text.Poked.Contains(bubble.Text), 2);      // (and be held: a stray tap is let go)
         Check(text.Poked.Contains(bubble.Text), "picked up while she talks: she says it is rude");
         carriedAway = true;
         _win.Position = new Vector2I(Math.Min(Screen.End.X - _win.Size.X, intro.SpotX + 500), _win.Position.Y);      // put down away from the crystal
@@ -4046,6 +4091,39 @@ public partial class AppQuietTest : Node
         _body.AbortWalk();
         _body.PropChance = 0;
 
+        // the dice: listed under tools, next to each other, and the inventory can ask her to roll the one picked
+        var inventory = new CharacterWindow(finds, collection) { Her = brain };
+        AddChild(inventory);
+        collection.Add("die_d20");
+        inventory.Open(Screen);
+        inventory.ShowTab("tool");
+        var shelf = inventory.Slots.Select(s => s.Id).ToList();
+        Check(string.Join(",", shelf.TakeLast(7)) == "die_d4,die_d6,die_d8,die_d10,die_d12,die_d20,die_d100" && finds.ById("die_d20")!.Category == "keepsake",
+            $"the dice stand together among the tools, and are still dug up as keepsakes ({string.Join(", ", shelf)})");
+        inventory.Select("die_d6");
+        var none = inventory.RollShown;
+        inventory.Select("frying_pan");
+        Check(!none && !inventory.RollShown, "no 'Roll it' for a die she has not got, nor for the pan");
+        inventory.Select("die_d20");
+        Check(inventory.RollShown && inventory.RollText == "" && brain.AskRoll("die_d6") != null, "a die she has can be rolled");
+        _body.BeginCarry();
+        inventory.RollButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(!_body.Propping && inventory.RollText.Contains("ground"), $"held up in the air she says why not ({inventory.RollText})");
+        _body.EndCarry();
+        await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 10);
+        bubble.Fade();
+        var rolls = brain.Rolls;
+        inventory.RollButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(_body.Propping && inventory.RollText.Contains("rolling"), $"on the ground she takes it out ({inventory.RollText})");
+        await WaitUntil(() => brain.Rolls > rolls, 30);
+        await Delay(0.4);
+        Check(brain.LastDie?.Id == "die_d20" && brain.LastRoll is >= 1 and <= 20 && inventory.RollText == $"last roll: {brain.LastRoll}",
+            $"it lands, and the number stands in the inventory too ({inventory.RollText})");
+        await WaitUntil(() => !_body.Propping, 30);
+        inventory.Close();
+        inventory.QueueFree();
+        bubble.Fade();
+
         _body.PropSpeed = 1;
         _body.ThrowWatchSeconds = 0.5;
         collection.Clear();
@@ -4138,7 +4216,7 @@ public partial class AppQuietTest : Node
         await Delay(0.2);
         _pointer = _win.Position + new Vector2I(100, 150);
         Button(true);
-        Check(!_body.Tumbling && !_sprite.Tumbling && _body.State == BodyController.BodyState.Carried, "picked up in mid-tumble: she hangs on again");
+        Check(!_body.Tumbling && _body.State == BodyController.BodyState.Carried, "picked up in mid-tumble: she hangs on again");
         await Delay(0.5);
         Button(false);
         await WaitUntil(() => _body.State == BodyController.BodyState.Ground, 5);

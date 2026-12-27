@@ -50,6 +50,7 @@ public partial class Brain
             if (recipe.Any(r => Collection.Count(r.Key) < r.Value)) return;
             foreach (var (id, n) in recipe) Collection.Take(id, n);        // an upgrade uses its weapons up; she can make them again
             Collection.Add(weapon.Id);
+            Practise(Skills.Crafting, "forge");
             LastForge = weapon;
             LastFind = weapon;
             LastFindLine = said;

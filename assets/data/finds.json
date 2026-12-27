@@ -77,6 +77,12 @@
       "gun": ["it flew right past. so many darts, so little pointer.", "I was aiming. a little to the left. ...the other left.", "the darts are on the carpet now."],
       "great": ["it is hard to aim something this big.", "I hit the ground. the ground is fine.", "you got lucky. so lucky."]
     },
+    "stray": {
+      "one": ["oh! you were in the way.", "oops. sorry, pointer.", "I did not see you there."],
+      "two": ["whoa. mind the swing!", "that was not aimed at you. honest.", "you walked into my practice."],
+      "gun": ["oh! stray dart. my fault.", "I was not aiming at you. this time.", "you caught that one. with your face."],
+      "great": ["LOOK OUT. ...too late.", "oh no. it is a very big sword to walk into.", "I cannot stop this thing halfway!"]
+    },
     "after": {
       "one": ["still got it.", "nothing was harmed. this time.", ""],
       "two": ["good chop. the air never saw it coming.", "that is enough for today.", ""],
@@ -91,8 +97,9 @@
     { "id": "fossil", "name": "archaeology", "weight": 12, "appeal": 0.85, "xp": 1.1 },
     { "id": "keepsake", "name": "keepsakes", "weight": 8, "appeal": 0.8, "xp": 1.1 },
     { "id": "plush", "name": "plushies", "weight": 10, "appeal": 1 },
-    { "id": "resource", "name": "odds and ends", "weight": 22, "appeal": 1, "xp": 0.7 },
-    { "id": "junk", "name": "junk", "weight": 20, "junk": true, "appeal": 0.06, "xp": 0.5 },
+    { "id": "misc", "name": "misc", "weight": 0 },
+    { "id": "resource", "name": "odds and ends", "listed_in": "misc", "weight": 22, "appeal": 1, "xp": 0.7 },
+    { "id": "junk", "name": "junk", "listed_in": "misc", "weight": 20, "junk": true, "appeal": 0.06, "xp": 0.5 },
     { "id": "weapon", "name": "weapons", "weight": 0, "appeal": 1, "made": true },
     { "id": "tool", "name": "tools", "weight": 0, "appeal": 1, "made": true }
   ],
@@ -114,7 +121,8 @@
     "count": [2, 3],
     "kinds": [
       { "id": "chest", "name": "banded chest", "a": "a", "weight": 2, "categories": ["treasure", "ore", "fossil", "keepsake", "plush"] },
-      { "id": "coffer", "name": "crystal coffer", "a": "a", "weight": 1, "categories": ["gem"] }
+      { "id": "coffer", "name": "crystal coffer", "a": "a", "weight": 1, "categories": ["gem"] },
+      {"id": "block", "name": "mystery block", "a": "a", "weight": 1, "categories": ["treasure", "ore", "fossil", "keepsake", "plush"]}
     ],
     "found": ["{a} {name}! a whole box of things!", "a box! {a} {name}! what is in it? what is IN it?", "{a} {name}. somebody hid this. from me. it did not work."],
     "opening": ["open, open, open...", "let us see...", "one good shake...", "it is not even locked properly."],
@@ -380,7 +388,7 @@
     { "id": "rune_stone", "category": "fossil", "rarity": "rare", "name": "rune stone", "a": "a", "trivia": ["runes are made of straight lines because straight lines are easy to cut.", "in Denmark, a big stone at Jelling was raised by king Harald Bluetooth. your gadgets borrowed their name from him.", "many rune stones say who raised them, for whom, and how great they both were."] },
     { "id": "amphora", "category": "fossil", "rarity": "uncommon", "name": "old amphora", "a": "an", "trivia": ["amphora means something like carried from both sides. two handles, see.", "they carried wine, oil and fish sauce across the sea. thousands sank, and are still down there.", "in Rome there is a whole hill made of broken old ones."], "kept": ["it is a jar. a very old jar. I am putting things in it."], "tossed": ["it is empty. I looked twice."] },
     { "id": "oil_lamp", "category": "fossil", "rarity": "epic", "name": "oil lamp", "a": "an", "say": ["I rubbed it. for cleaning reasons. nothing came out. YET.", "a lamp! I get three wishes. gems, gems, and a bigger pouch.", "it smells of old smoke and big promises."] },
-    { "id": "gold_mask", "category": "fossil", "rarity": "epic", "name": "golden mask", "a": "a", "say": ["I tried it on. I am a queen now. bow, please.", "somebody very important wore this face over their face.", "it does not fit over my horns. who makes a mask without horn holes?"] },
+    { "id": "gold_mask", "category": "fossil", "listed_in": "treasure", "rarity": "epic", "name": "golden mask", "a": "a", "say": ["I tried it on. I am a queen now. bow, please.", "somebody very important wore this face over their face.", "it does not fit over my horns. who makes a mask without horn holes?"] },
     { "id": "cave_painting", "category": "fossil", "rarity": "rare", "name": "cave painting", "say": ["that is a KOBOLD. with a pickaxe. that could be my great great great somebody.", "somebody drew themselves and then put their hand beside it. hello. I see you.", "old art. very good tail. ten out of ten tail."] },
     { "id": "rosetta", "category": "fossil", "rarity": "legendary", "name": "Rosetta Stone", "trivia": ["it says the same decree three times: in hieroglyphs, in everyday Egyptian writing and in Greek. that was the key.", "a scholar called Champollion cracked the hieroglyphs with it, in 1822. then he reportedly fainted.", "it was found in 1799, built into an old wall. someone had been using it as a brick."], "kept": ["the stone that taught people to read the past. it gets a cloth of its own."] },
     { "id": "ammonite", "category": "fossil", "rarity": "rare", "name": "ammonite", "say": ["a stone snail! an ammonite. it swam in the sea before there were birds.", "an ammonite. a cousin of the squid, turned to stone long ago.", "a fossil! older than every gem collector there ever was."] },
@@ -406,52 +414,52 @@
       "a wooden crate. I am not going to spin into it. I am not.",
       "a crate. I jumped on it. nothing came out."
     ], "kept": ["a box is a box. I can put things in it."], "tossed": ["no fruit, no crate."] },
-    { "id": "coin_gem", "category": "keepsake", "rarity": "uncommon", "name": "green gem", "say": [
+    { "id": "coin_gem", "category": "keepsake", "listed_in": "treasure", "rarity": "uncommon", "name": "green gem", "say": [
       "a green one! worth exactly one. it is always worth exactly one.",
       "it was not even under a bush or in a pot. strange place for it.",
       "a green gem. now I only need a wallet big enough."
     ] },
-    { "id": "stone_forest", "category": "keepsake", "rarity": "rare", "name": "forest stone", "appeal": 1, "say": [
+    { "id": "stone_forest", "category": "keepsake", "listed_in": "treasure", "rarity": "rare", "name": "forest stone", "appeal": 1, "say": [
       "a green stone in a gold cradle. it smells like moss and old promises.",
       "a forest stone! one of three, I bet. where are my other two?",
       "it hums very quietly. like a tree thinking."
     ] },
-    { "id": "stone_fire", "category": "keepsake", "rarity": "rare", "name": "ember stone", "appeal": 1, "say": [
+    { "id": "stone_fire", "category": "keepsake", "listed_in": "treasure", "rarity": "rare", "name": "ember stone", "appeal": 1, "say": [
       "a red stone, warm as a hearth. somebody who eats rocks would pay a fortune for this.",
       "an ember stone! it is warm in my hand. I will not lick it.",
       "ruby red in gold. it is practically glowing. two more and I have a set."
     ] },
-    { "id": "stone_water", "category": "keepsake", "rarity": "rare", "name": "tide stone", "appeal": 1, "say": [
+    { "id": "stone_water", "category": "keepsake", "listed_in": "treasure", "rarity": "rare", "name": "tide stone", "appeal": 1, "say": [
       "a blue stone, cool and heavy. it feels like a lake at night.",
       "a tide stone! I can hear a faint splash. no lake nearby. odd.",
       "blue in gold. the third of a set, if I have the story right."
     ] },
-    { "id": "medal_forest", "category": "keepsake", "rarity": "epic", "name": "leaf medallion", "appeal": 1, "say": [
+    { "id": "medal_forest", "category": "keepsake", "listed_in": "treasure", "rarity": "epic", "name": "leaf medallion", "appeal": 1, "say": [
       "a medallion with a leaf on it. a quiet little tune starts up in my head.",
       "a green medallion. somebody wise and very old made this.",
       "a leaf in gold. I hear a flute, far away. nobody is playing."
     ] },
-    { "id": "medal_fire", "category": "keepsake", "rarity": "epic", "name": "flame medallion", "appeal": 1, "say": [
+    { "id": "medal_fire", "category": "keepsake", "listed_in": "treasure", "rarity": "epic", "name": "flame medallion", "appeal": 1, "say": [
       "a flame medallion. it drums. I felt it in my feet.",
       "a medallion with a fire in it. it is warm, and it knows it.",
       "flame in gold. one of six, surely. where are the other five?"
     ] },
-    { "id": "medal_water", "category": "keepsake", "rarity": "epic", "name": "drop medallion", "appeal": 1, "say": [
+    { "id": "medal_water", "category": "keepsake", "listed_in": "treasure", "rarity": "epic", "name": "drop medallion", "appeal": 1, "say": [
       "a medallion with a single drop. it rings like a bell under water.",
       "blue and gold. it is cool, and a little wet. somehow.",
       "a drop medallion. there is no lake down here. I checked."
     ] },
-    { "id": "medal_spirit", "category": "keepsake", "rarity": "epic", "name": "sun-ring medallion", "appeal": 1, "say": [
+    { "id": "medal_spirit", "category": "keepsake", "listed_in": "treasure", "rarity": "epic", "name": "sun-ring medallion", "appeal": 1, "say": [
       "a golden ring in a golden ring. it feels like sand and old stone.",
       "a medallion for a place with giant statues. I can tell. I do not know how.",
       "a sun-ring! it has a very long shadow, and I am not even holding it up."
     ] },
-    { "id": "medal_shadow", "category": "keepsake", "rarity": "epic", "name": "eye medallion", "appeal": 1, "say": [
+    { "id": "medal_shadow", "category": "keepsake", "listed_in": "treasure", "rarity": "epic", "name": "eye medallion", "appeal": 1, "say": [
       "an eye on a medallion. it watched me dig. it is still watching.",
       "purple, with an eye. it looks like it knows my name.",
       "it blinked. no. it did not. ...I will keep it facing the wall."
     ] },
-    { "id": "medal_light", "category": "keepsake", "rarity": "legendary", "name": "star medallion", "appeal": 1, "say": [
+    { "id": "medal_light", "category": "keepsake", "listed_in": "treasure", "rarity": "legendary", "name": "star medallion", "appeal": 1, "say": [
       "a star medallion. it is the last one. I can feel it clicking into the set.",
       "gold, with a little white star. every other medallion would bow to this one.",
       "a star in a golden ring. the whole set is smiling at me now. I am sure of it."
@@ -466,7 +474,7 @@
       "a quarter of a heart. it beats a very little bit.",
       "a heart piece! I would never put it back together wrong. never."
     ] },
-    { "id": "spider_token", "category": "keepsake", "rarity": "uncommon", "name": "spider token", "appeal": 0.9, "say": [
+    { "id": "spider_token", "category": "keepsake", "listed_in": "treasure", "rarity": "uncommon", "name": "spider token", "appeal": 0.9, "say": [
       "a gold token with a spider on it. somewhere a very unlucky family is missing this.",
       "a spider token! a hundred of them and I get a prize, I think.",
       "a little gold spider. it is flat. that is the best kind of spider."
@@ -491,12 +499,12 @@
       "a dungeon map. a tiny red x. I will follow it. later.",
       "a rolled-up map. three rooms drawn in. the fourth one is a lie."
     ], "kept": ["a map with a cross on it. obviously mine."], "tossed": ["I already know my way around under here."] },
-    { "id": "gold_note", "category": "keepsake", "rarity": "common", "name": "golden note", "appeal": 0.6, "say": [
+    { "id": "gold_note", "category": "keepsake", "listed_in": "treasure", "rarity": "common", "name": "golden note", "appeal": 0.6, "say": [
       "a golden music note! it is a little out of tune. I think it is the shape.",
       "two notes tied together. it hums when I tilt it. quietly. rude not to listen.",
       "a note! there are hundreds of these somewhere. I am only holding one of them."
     ], "kept": ["I will keep the tune. just the one note of it."], "tossed": ["I cannot hold a tune. I would only ruin it."] },
-    { "id": "puzzle_piece", "category": "keepsake", "rarity": "epic", "name": "golden puzzle piece", "appeal": 1, "say": [
+    { "id": "puzzle_piece", "category": "keepsake", "listed_in": "treasure", "rarity": "epic", "name": "golden puzzle piece", "appeal": 1, "say": [
       "a golden puzzle piece! one of the big shiny ones. a whole world is missing it.",
       "it fits. I have not tried it anywhere and I know it fits.",
       "a gold jigsaw piece. somewhere there is a picture with a hole in it. I feel responsible."
@@ -531,7 +539,7 @@
       "an egg! I will not eat it. I will throw it very, very far. at someone.",
       "a blue egg. it is perfect. it is so perfect I am worried about it."
     ], "kept": ["ammunition. I mean a pet. I mean a snack."], "tossed": ["I do not have room for the eggs."] },
-    { "id": "gold_statue", "category": "keepsake", "rarity": "epic", "name": "golden statuette", "appeal": 1, "say": [
+    { "id": "gold_statue", "category": "keepsake", "listed_in": "treasure", "rarity": "epic", "name": "golden statuette", "appeal": 1, "say": [
       "a golden statue of a bear with a bird in his backpack! an extra life, shaped like a trophy.",
       "a golden statuette! it is looking at me. both of them are. I will give it a good shelf.",
       "oh! a statue of two best friends. one is a backpack. I know that kind of friendship."
@@ -602,37 +610,37 @@
       "a little golden kobold with emerald eyes. the handsomest thing in the ground."
     ] },
     { "id": "doubloon", "category": "treasure", "rarity": "epic", "name": "cursed doubloon", "say": ["a gold coin with a skull on it. that is never a warning. never.", "one of the cursed ones? I feel fine. do my bones look fine?", "there were many of these in one stone chest. somebody was meant to give them all back."] },
-    { "id": "die_d4", "category": "keepsake", "rarity": "uncommon", "name": "d4", "sides": 4, "say": [
+    { "id": "die_d4", "category": "keepsake", "rarity": "uncommon", "name": "d4", "sides": 4, "listed_in": "tool", "say": [
       "a pyramid! a tiny one. it is the one you step on in the dark. I am told.",
       "four sides, and whichever point is up, that is the number. clever little spike.",
       "a d4. it rolls like a stone and lands like a thorn."
     ] },
-    { "id": "die_d6", "category": "keepsake", "rarity": "common", "name": "d6", "sides": 6, "say": [
+    { "id": "die_d6", "category": "keepsake", "rarity": "common", "name": "d6", "sides": 6, "listed_in": "tool", "say": [
       "a cube with dots on! the plain kind. the kind everybody has.",
       "a d6. one to six. nothing fancy. I like it.",
       "six sides, green as pond water. I will roll it later. for luck."
     ] },
-    { "id": "die_d8", "category": "keepsake", "rarity": "uncommon", "name": "d8", "sides": 8, "say": [
+    { "id": "die_d8", "category": "keepsake", "rarity": "uncommon", "name": "d8", "sides": 8, "listed_in": "tool", "say": [
       "two pyramids stuck together at the bottom. who does that? a dice maker, that is who.",
       "a d8. eight sides and not one of them is a one I like.",
       "an eight! with eight faces. very symmetrical. very pleased."
     ] },
-    { "id": "die_d10", "category": "keepsake", "rarity": "uncommon", "name": "d10", "sides": 10, "say": [
+    { "id": "die_d10", "category": "keepsake", "rarity": "uncommon", "name": "d10", "sides": 10, "listed_in": "tool", "say": [
       "ten sides, and it is shaped like a kite and a spinning top made a baby.",
       "a d10. it counts from zero. like a sensible thing.",
       "a d10. green with a purple swirl. somebody liked it enough to lose it."
     ] },
-    { "id": "die_d12", "category": "keepsake", "rarity": "rare", "name": "d12", "sides": 12, "say": [
+    { "id": "die_d12", "category": "keepsake", "rarity": "rare", "name": "d12", "sides": 12, "listed_in": "tool", "say": [
       "twelve sides, all pentagons! this is the one that nobody ever remembers to use.",
       "a d12! it looks like a little green planet with corners.",
       "a d12. I rolled it once to see. it said twelve. it is a show-off."
     ] },
-    { "id": "die_d20", "category": "keepsake", "rarity": "rare", "name": "d20", "sides": 20, "say": [
+    { "id": "die_d20", "category": "keepsake", "rarity": "rare", "name": "d20", "sides": 20, "listed_in": "tool", "say": [
       "the big one! twenty sides! one of them is the best number there is.",
       "a d20. now I need an adventure to go with it. I have the pickaxe.",
       "twenty sides. I rolled it for luck and it said one. I rolled it again. much better."
     ] },
-    { "id": "die_d100", "category": "keepsake", "rarity": "rare", "name": "d100", "sides": 100, "say": [
+    { "id": "die_d100", "category": "keepsake", "rarity": "rare", "name": "d100", "sides": 100, "listed_in": "tool", "say": [
       "a d100! a tens die, all zeros. alone it is not much. it wants its friend.",
       "double zeros. it either means nothing or it means everything. it is a die, it means both.",
       "a hundred-sided die in spirit. really it is a d10 pretending, and I respect that."
@@ -677,11 +685,11 @@
       "a cog! somewhere a machine is missing this. good."
     ], "kept": ["it might be part of something. keeping it."], "tossed": ["too rusty. no."] },
     { "id": "stick", "category": "resource", "rarity": "common", "name": "good stick", "a": "a", "say": ["a stick! a really good one.", "a stick. sturdy. it could be a lot of things.", "a stick! every adventurer starts with one."], "kept": ["sticks are always useful. keeping it.", "it is a very good stick."] },
-    { "id": "flint", "category": "resource", "rarity": "common", "name": "piece of flint", "a": "a", "trivia": ["flint is a very fine-grained kind of quartz. it hides in chalk as lumpy grey knobs.", "strike it on steel and you get sparks. the flint shaves off tiny bits of steel, and they burn.", "people made knives and arrowheads from it all through the Stone Age. it breaks with an edge like glass."], "kept": ["sparks, one day. keeping it.", "I will find something to hit it with."] },
+    { "id": "flint", "category": "resource", "listed_in": "ore", "rarity": "common", "name": "piece of flint", "a": "a", "trivia": ["flint is a very fine-grained kind of quartz. it hides in chalk as lumpy grey knobs.", "strike it on steel and you get sparks. the flint shaves off tiny bits of steel, and they burn.", "people made knives and arrowheads from it all through the Stone Age. it breaks with an edge like glass."], "kept": ["sparks, one day. keeping it.", "I will find something to hit it with."] },
     { "id": "scrap", "category": "resource", "rarity": "common", "name": "scrap of metal", "a": "a", "say": ["a scrap of metal. it used to be part of something.", "some bent metal. someone will want that.", "scrap! good scrap."], "kept": ["scrap is just a thing waiting to be a different thing.", "it goes in the pile."] },
     { "id": "twine", "category": "resource", "rarity": "common", "name": "ball of twine", "a": "a", "say": ["twine! everything needs a bit of string.", "a ball of twine. the answer to many problems.", "string. gloriously, gloriously useful."], "kept": ["I can tie things with it. anything. everything.", "the pouch needs more string."] },
     { "id": "grey_feather", "category": "resource", "rarity": "common", "name": "grey feather", "a": "a", "say": ["a feather. a pigeon's, probably. still a feather.", "a grey feather! it is very light.", "a feather. somebody had a bad day."], "kept": ["light and useful. it fits.", "it goes on an arrow, maybe."] },
-    { "id": "clay", "category": "resource", "rarity": "uncommon", "name": "lump of clay", "a": "a", "trivia": ["clay is rock that has weathered down into grains far too small to see.", "wet, it bends. baked, it stays. you can make anything out of clay.", "some of the oldest writing there is was pressed into clay tablets. this one only has a thumbprint. not mine."], "kept": ["I will make something. a pot. a smaller pot.", "good and squishy. keeping it."] },
+    { "id": "clay", "category": "resource", "listed_in": "ore", "rarity": "uncommon", "name": "lump of clay", "a": "a", "trivia": ["clay is rock that has weathered down into grains far too small to see.", "wet, it bends. baked, it stays. you can make anything out of clay.", "some of the oldest writing there is was pressed into clay tablets. this one only has a thumbprint. not mine."], "kept": ["I will make something. a pot. a smaller pot.", "good and squishy. keeping it."] },
     { "id": "wire", "category": "resource", "rarity": "uncommon", "name": "coil of copper wire", "a": "a", "say": ["wire! it bends and it stays bent.", "a coil of copper wire. very springy.", "copper wire! it carries lightning, if you are clever."], "kept": ["wire is how things get connected.", "I will find a use for this."] },
     { "id": "nail", "category": "resource", "rarity": "uncommon", "name": "bent nail", "a": "a", "say": ["a nail. bent. somebody hit it the wrong way.", "a nail! it holds the world together.", "a rusty nail. I will not step on it."], "kept": ["a bent nail is a hook, if you try.", "it is still a good nail."] },
     { "id": "frying_pan", "category": "tool", "rarity": "uncommon", "name": "frying pan", "a": "a", "recipe": {"iron_ore": 1, "coal": 1, "stick": 1}, "say": [
@@ -1214,6 +1222,16 @@
       "no souls today. it is sulking.",
       "in you go. next to the crystal one. behave.",
       "it whispered something. I am not going to repeat it."
-    ] }
+    ] },
+    {"id": "coin_yellow", "category": "treasure", "rarity": "common", "name": "yellow coin", "appeal": 1, "say": ["a yellow coin! it has a slot in it. very official.", "bling! it did not say bling. I said it for it.", "one yellow coin. I hear a hundred makes something happen."]},
+    {"id": "coin_red", "category": "treasure", "rarity": "uncommon", "name": "red coin", "appeal": 1, "say": ["a red coin! the fancy sort. there are usually more about.", "red coin. now I have to find seven others. those are the rules.", "a red one! I did not even have to jump for it."]},
+    {"id": "coin_blue", "category": "treasure", "rarity": "rare", "name": "blue coin", "appeal": 1, "say": ["a BLUE coin. worth five of the yellow ones. I do not make the rules.", "blue! somebody pressed a switch and left it lying here.", "a blue coin. quick, before it vanishes."]},
+    {"id": "bright_star", "category": "keepsake", "rarity": "legendary", "name": "bright star", "appeal": 1, "say": ["a STAR. I feel unstoppable. somebody stop me. you can not.", "a fallen star, still warm. I hear music. do you hear music?", "the star! for about ten seconds I am the fastest kobold alive."]},
+    {"id": "green_shell", "category": "keepsake", "rarity": "uncommon", "name": "green shell", "appeal": 1, "say": ["a green shell. nobody home. good.", "an empty shell! it is just asking to be kicked.", "a shell. if I throw this it will come back for me. they do that."]},
+    {"id": "ember_flower", "category": "keepsake", "rarity": "rare", "name": "ember flower", "appeal": 1, "say": ["a flower that is warm to hold! I am not sharing this one.", "fire in a flower. I could throw little fireballs. I would be careful. mostly.", "it glows! kobold and fire flower. nothing can go wrong."]},
+    {"id": "red_mushroom", "category": "keepsake", "rarity": "rare", "name": "red mushroom", "appeal": 1, "say": ["a red mushroom with spots. do NOT eat the spotty ones. ...what if I got tall?", "this mushroom could make me big. I am already big. bigger.", "a mushroom! it slid away from me at first. suspicious."]},
+    {"id": "russet_leaf", "category": "keepsake", "rarity": "rare", "name": "russet leaf", "appeal": 1, "say": ["a brown leaf with a bite out of it. I feel like my tail could fly.", "a very special leaf. I will not say why. wag, wag, lift off.", "somebody nibbled this leaf and then left it. it still wants to fly."]},
+    {"id": "banana_peel", "category": "junk", "rarity": "common", "name": "banana peel", "appeal": 0.3, "say": ["a banana peel. this is a trap. I know a trap.", "a peel. somebody drove past here very fast.", "banana skin. watch your step. watch MY step."], "kept": ["this goes on the floor later. for someone."], "tossed": ["behind me. always throw it behind you."]},
+    {"id": "little_recorder", "category": "keepsake", "rarity": "epic", "name": "little recorder", "appeal": 1, "say": ["a little orange recorder! three notes and the wind comes to get you.", "a whistle. I will play it once. if I vanish, look two worlds over.", "a tiny pipe to play. toot. ...did the wind just look at me?"]}
   ]
 }

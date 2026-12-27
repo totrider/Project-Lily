@@ -1,0 +1,77 @@
+using System;
+using System.Threading.Tasks;
+using Godot;
+using Lily.Behavior;
+using Lily.Body;
+using Lily.Contract;
+
+namespace Lily.App;
+
+public partial class AppQuietTest
+{
+    // a pointer in the way of her practising is caught by the blade or the dart (only where mischief is allowed)
+    async Task TestStray()
+    {
+        _body.WanderEnabled = false;
+        _body.SetWandering(false);
+        var state = new ContractState { Signed = true };
+        state.Choices["mischief"] = "cheeky";
+        var bubble = new SpeechBubble(_win, new Vector2I(BodySprite.WindowSize.X / 2, BodySprite.FeetY - BodySprite.Headroom), () => Screen);
+        AddChild(bubble);
+        var brain = new Brain(_desk, _body, bubble, () => state, Remarks.Load()) { UrgeScale = 0 };
+        AddChild(brain);
+        _body.WieldSpeed = 2;
+
+        // one practice go; with inTheWay the pointer is kept on the blade (or in front of the gun) while she does it
+        async Task<int> Practise(string weapon, string move, bool inTheWay)
+        {
+            _body.AbortWalk();
+            _win.Position = new Vector2I(700, GroundY);
+            _body.StartOnGround();
+            _pointer = new Vector2I(40, 40);
+            _desk.MoveCursor(40, 40);
+            await Delay(0.3);
+            bubble.Fade();
+            var before = brain.StrayHits;
+            brain.DebugWield(weapon, move);
+            for (var i = 0; i < 3000 && _body.Wielding; i++)
+            {
+                await Delay(0.01);
+                if (!inTheWay || !_body.WieldReady || _body.WeaponLine is not { Active: true } line) continue;
+                var at = line.Edge.Fist.Lerp(line.Edge.Tip, 0.7f);
+                if (_sprite.Wielder!.Weapons[weapon].Muzzle is { } muzzle)      // a gun: a little way out from its muzzle
+                {
+                    var shot = line.MuzzleNow(muzzle);
+                    at = shot.At + shot.Dir * 50f;                  // (close: a dart sags further on)
+                }
+                if (brain.StrayHits > before) continue;                         // (once caught, leave it where it was knocked)
+                _pointer = new Vector2I((int)at.X, (int)at.Y);
+                _desk.MoveCursor(_pointer.X, _pointer.Y);
+            }
+            await Delay(0.6);
+            return brain.StrayHits - before;
+        }
+
+        var hits = await Practise("w_key_gold", "slash", true);
+        Check(hits == 1 && _desk.Cursor != (_pointer.X, _pointer.Y) && brain.LastStrayLine.Length > 0,
+            $"practice: a pointer in the way of a cut is caught once and knocked aside ({hits}; \"{brain.LastStrayLine}\"; cursor {_pointer} -> {_desk.Cursor})");
+        hits = await Practise("w_key_gold", "slash", false);
+        Check(hits == 0, $"practice: a pointer out of the way is left alone ({hits})");
+        hits = await Practise("w_foam_pistol", "shoot", true);
+        Check(hits == 1, $"practice: a stray dart catches a pointer in front of the gun ({hits}; darts landed {_body.DartsLanded}; pointer {_pointer}, she at {_body.CentreX}, shoulder {_body.WieldShoulder})");
+        hits = await Practise("w_foam_pistol", "shoot", false);
+        Check(hits == 0, $"practice: a dart is not aimed at a pointer elsewhere ({hits})");
+        state.Choices["mischief"] = "angelic";
+        hits = await Practise("w_key_gold", "slash", true);
+        hits += await Practise("w_foam_pistol", "shoot", true);
+        Check(hits == 0 && _desk.Cursor == (_pointer.X, _pointer.Y), $"practice: angelic never touches the pointer ({hits})");
+
+        _body.WieldSpeed = 1;
+        brain.QueueFree();
+        bubble.QueueFree();
+        await Delay(0.3);
+        _body.AbortWalk();
+        _win.Position = new Vector2I(700, GroundY);
+        _body.StartOnGround();
+    }
+}

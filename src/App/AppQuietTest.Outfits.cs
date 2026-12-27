@@ -69,14 +69,13 @@ public partial class AppQuietTest
         Check(Pick(new DateTime(2027, 3, 26)) == "easter" && Pick(new DateTime(2027, 3, 29)) == "easter" && Pick(new DateTime(2027, 3, 30)) == "", "outfits: Easter moves with the year (Good Friday to Easter Monday)");
         Check(Pick(new DateTime(2026, 7, 15), "rain") == "rain" && Pick(new DateTime(2026, 7, 15), "snow", temp: -1) == "frost" && Pick(new DateTime(2026, 7, 15), "clear") == "", "outfits: the sky calls for the rain cloak or the frost things");
         var wetXmas = Pick(new DateTime(2026, 12, 10), "rain");
-        Check(wetXmas.Contains("santa_hat") && wetXmas.Contains("rain_cloak") && !wetXmas.Contains("rain_hood") && wetXmas.Contains("xmas_top"),
-            $"outfits: a holiday keeps its slots against the weather, and the cloak goes on with it ({wetXmas})");
+        Check(wetXmas == "christmas", $"outfits: an outfit is worn whole: a holiday beats the weather and takes nothing from it ({wetXmas})");
         Check(Pick(new DateTime(2026, 12, 10), "rain", off: new HashSet<string> { "christmas" }) == "rain" && Pick(new DateTime(2026, 12, 10), off: new HashSet<string> { "christmas" }) == "",
             "outfits: an outfit the user opted out of is never picked");
         Check(Pick(new DateTime(2026, 12, 10), has: id => id != "christmas") == "", "outfits: an outfit without art is never picked");
         var signedOn = new DateTime(2026, 12, 5);
         var born = Pick(new DateTime(2027, 12, 5), signed: signedOn);
-        Check(Pick(signedOn, signed: signedOn) == "christmas" && born.Contains("pink_party_hat") && !born.Contains("santa_hat") && born.Contains("xmas_top") && Pick(new DateTime(2027, 12, 5)) == "christmas",
+        Check(Pick(signedOn, signed: signedOn) == "christmas" && born == "birthday" && Pick(new DateTime(2027, 12, 5)) == "christmas",
             "outfits: her birthday is the day she signed, from the year after");
         {
             // the beach: warm air and a warm sea, each with a margin; never inland, never in the rain
@@ -178,20 +177,38 @@ public partial class AppQuietTest
         {
             const string slotFile = "user://outfit_selftest_slots.cfg";
             var old = new ConfigFile();
-            old.SetValue("outfit", "wear", "pirate");
+            old.SetValue("outfit", "wear", "custom");
+            old.SetValue("outfit", "slots", new[] { "head=santa_hat", "face=eyepatch", "neck=none" });
             old.Save(slotFile);
-            var b = new Brain(_desk, _body, new SpeechBubble(_win, Vector2I.Zero, () => Screen), () => ContractState.LoadOrNew(ContractText.Load(), "user://outfit_selftest.json"), Remarks.Load())
-                { RemarkChance = 0, UrgeScale = 0, Now = () => new DateTime(2026, 7, 15, 12, 0, 0) };
-            AddChild(b);
-            b.StartOutfits(wardrobe, slotFile);
-            Check(b.OutfitChoice == "pirate" && _body.Outfit == "pirate" && b.SlotPicks["face"] == "eyepatch" && b.SlotPicks["neck"] == Outfits.Nothing,
-                "slots: an outfit saved as her choice before there were slots is carried over, piece by piece");
-            Check(b.SetOutfitSlot("head", "santa_hat") && b.OutfitChoice == Brain.Custom && _body.Outfit.Contains("santa_hat") && _body.Outfit.Contains("eyepatch"), $"slots: one piece changed, the rest stay ({_body.Outfit})");
-            Check(b.SetOutfitSlot("neck", "rain_cloak") && b.SlotPicks["back"] == "rain_cloak", "slots: a thing of two slots takes both");
-            Check(b.SetOutfitSlot("back", "witch_cape") && !b.SlotPicks.ContainsKey("neck") && !_body.Outfit.Contains("rain_cloak"), "slots: losing one of them takes it off altogether");
-            Check(!b.SetOutfitSlot("head", "eyepatch") && !b.SetOutfitSlot("nowhere", Outfits.Nothing), "slots: a thing does not go in a slot that is not its own");
-            Check(b.SetOutfitChoice(Outfits.Auto) && b.SlotPicks.Count == 0 && _body.Outfit == "" && b.SetOutfitSlot("head", "santa_hat") && _body.Outfit == "head=santa_hat", "slots: a single pick over her own picking");
+            var plainDay = new DateTime(2026, 7, 15, 12, 0, 0);
+            Brain NewBrain()
+            {
+                var made = new Brain(_desk, _body, new SpeechBubble(_win, Vector2I.Zero, () => Screen), () => ContractState.LoadOrNew(ContractText.Load(), "user://outfit_selftest.json"), Remarks.Load())
+                    { RemarkChance = 0, UrgeScale = 0, Now = () => plainDay };
+                AddChild(made);
+                made.StartOutfits(wardrobe, slotFile);
+                return made;
+            }
+            var b = NewBrain();
+            Check(b.OutfitChoice == Outfits.Own && b.MainOutfit == 0 && b.OutfitItems("main1").SequenceEqual(new[] { "santa_hat", "eyepatch" }) && _body.Outfit.Contains("santa_hat"),
+                $"outfits: single pieces picked before she had outfits of her own become the first one ({_body.Outfit})");
             b.SetOutfitChoice(Outfits.Auto);
+            Check(b.SetOutfitPiece("main2", "head", "witch_hat") && !_body.Outfit.Contains("witch_hat") && b.SetMainOutfit(1) && _body.Outfit == "head=witch_hat" && !b.SetMainOutfit(3),
+                $"outfits: a second outfit of her own is made up apart and worn once it is the main one ({_body.Outfit})");
+            Check(b.SetOutfitPiece("main2", "neck", "rain_cloak") && b.SetOutfitPiece("main2", "back", "witch_cape") && !b.OutfitItems("main2").Contains("rain_cloak"),
+                "slots: a thing of two slots takes both, and losing one of them takes it off altogether");
+            Check(!b.SetOutfitPiece("main2", "head", "eyepatch") && !b.SetOutfitPiece("main2", "nowhere", Outfits.Nothing) && !b.SetOutfitPiece("no_such", "head", "santa_hat"),
+                "slots: a thing does not go in a slot that is not its own");
+            Check(!b.OutfitEdited("christmas") && b.SetOutfitPiece("christmas", "head", "tricorn") && b.OutfitEdited("christmas") && b.OutfitItems("christmas").Contains("tricorn") && !b.OutfitItems("christmas").Contains("santa_hat"),
+                "outfits: an event's outfit can be changed");
+            Check(b.SetOutfitChoice("christmas") && _body.Outfit.Contains("tricorn"), $"outfits: and is worn as changed ({_body.Outfit})");
+            b.QueueFree();
+            b = NewBrain();
+            Check(b.MainOutfit == 1 && b.OutfitEdited("christmas") && b.OutfitItems("main1").Contains("eyepatch") && _body.Outfit.Contains("tricorn"), "outfits: her outfits, the changes and the main one are saved");
+            b.ResetOutfit("christmas");
+            Check(!b.OutfitEdited("christmas") && _body.Outfit == "christmas", $"outfits: reset, an event's outfit is as it was made ({_body.Outfit})");
+            b.SetOutfitChoice(Outfits.Auto);
+            Check(b.SetOutfitPiece("christmas", "head", Outfits.Nothing) && b.SetOutfitPiece("christmas", "head", "santa_hat") && !b.OutfitEdited("christmas"), "outfits: put back by hand, it is no longer marked as changed");
             b.QueueFree();
         }
 
@@ -242,7 +259,7 @@ public partial class AppQuietTest
         Check(brain.OutfitPending == "rain" && brain.OutfitSummary().Contains("rain"), "outfits: rain in the sky: the cloak is due");
         brain.DebugOutfitNow();
         Check(_body.Outfit == "rain", "outfits: the debug button makes the waiting change happen");
-        Check(brain.DebugOutfitDay("valentine").Contains("02-14") && brain.OutfitPending!.Contains("heart_top"), "outfits: debug can pretend it is an outfit's day");
+        Check(brain.DebugOutfitDay("valentine").Contains("02-14") && brain.OutfitPending == "valentine", "outfits: debug can pretend it is an outfit's day");
         brain.DebugOutfitDay(null);
         Check(brain.OutfitPending == null && _body.Outfit == "rain", "outfits: and take the pretended day back");
 
@@ -255,39 +272,29 @@ public partial class AppQuietTest
         _tray.Menu.EmitSignal(PopupMenu.SignalName.IdPressed, AppTray.SettingsItem);
         _tray.SettingsRequested -= Asked;
         Check(asked == 1 && _tray.Menu.GetItemText(_tray.Menu.GetItemIndex(AppTray.SettingsItem)) == "Settings...", "tray: 'Settings...' asks for the settings sheet");
-        var sheet = new SettingsWindow(brain);
+        var sheet = new SettingsWindow();
         var looksUp = false;
         sheet.LookupOn = () => looksUp;
         sheet.SetLookup = on => looksUp = on;
         AddChild(sheet);
         sheet.Open(Screen);
         await Delay(0.4);
-        Check(sheet.Showing && sheet.Wears.Count == wardrobe.All.Count + 2 && sheet.Mays.Count == wardrobe.All.Count && sheet.Wears[Outfits.Auto].Checked && sheet.Mays.Values.All(t => t.Checked),
-            $"settings: the sheet opens with her own picking marked and every outfit ticked ({sheet.Wears.Count} marks, {sheet.Mays.Count} ticks)");
-        Check(sheet.Tab == SettingsWindow.GeneralTab && sheet.HasTab(SettingsWindow.ChatTab) && sheet.LookupTick is { } hidden && !hidden.IsVisibleInTree() &&sheet.Wears[Outfits.Auto].IsVisibleInTree(),
+        Check(sheet.Showing && sheet.Tab == SettingsWindow.GeneralTab && sheet.HasTab(SettingsWindow.ChatTab) && sheet.LookupTick is { } hidden && !hidden.IsVisibleInTree(),
             "settings: the sheet opens on the General tab, the chat settings wait on their own tab");
         sheet.ShowTab(SettingsWindow.ChatTab);
-        Check(sheet.Tab == SettingsWindow.ChatTab && sheet.LookupTick!.IsVisibleInTree() && !sheet.Wears[Outfits.Auto].IsVisibleInTree(), "settings: the Chat tab shows the chat settings and puts the clothes away");
+        Check(sheet.Tab == SettingsWindow.ChatTab && sheet.LookupTick!.IsVisibleInTree(), "settings: the Chat tab shows the chat settings");
         sheet.ShowTab("nonsense");
         Check(sheet.Tab == SettingsWindow.ChatTab, "settings: an unknown tab changes nothing");
         var tickedOff = sheet.LookupTick is { Checked: false };
         sheet.LookupTick?.Press();
         Check(tickedOff && looksUp && sheet.LookupTick!.Checked, "settings: 'she may look things up' is unticked at first, and ticking it switches looking-up on");
-        sheet.ShowTab(SettingsWindow.GeneralTab);
-        sheet.Wears["frost"].Press();
-        Check(_body.Outfit == "frost" && sheet.Wears["frost"].Checked && !sheet.Wears[Outfits.Auto].Checked && sheet.Wears.Values.Count(t => t.Checked) == 1, "settings: marking an outfit puts it on, and only it is marked");
-        sheet.Mays["rain"].Press();
-        Check(!brain.OutfitAllowed("rain") && !sheet.Mays["rain"].Checked && sheet.Mays["frost"].Checked && _body.Outfit == "frost", "settings: unticking an outfit opts out of it alone");
-        sheet.Wears[Outfits.Auto].Press();
-        Check(_body.Outfit == "" && sheet.Wears[Outfits.Auto].Checked && !sheet.Wears["frost"].Checked, $"settings: back to her own picking: rain in the sky, but the cloak is opted out ({_body.Outfit})");
-        brain.SetOutfitChoice(Outfits.Own);
-        Check(sheet.Wears[Outfits.Own].Checked && !sheet.Wears[Outfits.Auto].Checked, "settings: the marks follow a change made elsewhere");
-        brain.SetOutfitAllowed("rain", true);
-        brain.SetOutfitChoice(Outfits.Auto);
         sheet.Close();
         await Delay(0.4);
         Check(!sheet.Visible, "settings: the sheet can be put away");
         sheet.QueueFree();
+
+        // ---- the wardrobe (her character window) ----
+        await TestWardrobe(brain);
 
         // ---- the debug window has the same choices ----
         var debugFile = "user://outfit_selftest_debug.cfg";
@@ -331,5 +338,75 @@ public partial class AppQuietTest
         _body.Wear("", false);
         await Delay(0.2);
         Check(_sprite.Outfit == "" && _sprite.Current == "idle", "outfits: she ends the test in her own clothes");
+    }
+
+    async Task TestWardrobe(Brain brain)
+    {
+        const string havePath = "user://wardrobe_selftest_collection.json";
+        brain.Collection = new Collection(havePath);
+        brain.Collection.Clear();
+        brain.Skills = new Skills("user://wardrobe_selftest_skills.json");
+        foreach (var skill in brain.Skills.All) brain.Skills.Set(skill.Id, 0);
+        brain.DebugOutfitSky("cloudy", 12);              // no weather outfit left over
+        var window = new CharacterWindow(brain.Finds, brain.Collection) { Her = brain, Wearer = _sprite };
+        AddChild(window);
+        window.Open(Screen);
+        await Delay(0.2);
+        Check(window.Page == CharacterWindow.InventoryPage && window.PageButtons.Values.All(b => b.Visible), "character: it opens on the inventory, with skills and wardrobe beside it");
+
+        window.ShowPage(CharacterWindow.SkillsPage);
+        Check(window.SkillRows.Keys.SequenceEqual(new[] { "digging", "cooking", "adventuring", "crafting", "combat", "scavenging" }) && window.SkillRows["cooking"].Level.Text == "level 1",
+            $"skills: six of them, all at level 1 to begin with ({string.Join(", ", window.SkillRows.Keys)})");
+        for (var i = 0; i < 2; i++) brain.Practise(Skills.Cooking, "dish", 1);
+        window.RefreshSkills();
+        Check(brain.SkillLevel(Skills.Cooking) > 1 && window.SkillRows["cooking"].Level.Text == $"level {brain.SkillLevel(Skills.Cooking)}" && brain.SkillLevel(Skills.Combat) == 1,
+            $"skills: cooking raises cooking and nothing else (level {brain.SkillLevel(Skills.Cooking)})");
+        var cooked = brain.SkillXp(Skills.Cooking);
+        Check(new Skills("user://wardrobe_selftest_skills.json").Xp(Skills.Cooking) == cooked && cooked > 0, "skills: the experience is saved");
+        brain.Practise(Skills.Cooking, "no such act");
+        Check(brain.SkillXp(Skills.Cooking) == cooked, "skills: something that is not in the data is worth nothing");
+
+        brain.SetOutfitChoice(Outfits.Auto);
+        brain.SetMainOutfit(0);
+        brain.ResetOutfit("main1");
+        window.ShowPage(CharacterWindow.WardrobePage);
+        Check(window.Editing == "main1" && window.OutfitButtons.Count == Brain.MainSets + brain.Wardrobe!.All.Count && window.PartTabs.Count > 5 && window.AutoTick.ButtonPressed
+            && !window.MayTick.Visible && window.PreviewPicture != null,
+            $"wardrobe: three outfits of her own and every event's, a tab per part with something for it ({window.OutfitButtons.Count} outfits, {window.PartTabs.Count} tabs)");
+        var bare = window.PreviewPicture!.GetImage().GetData();
+        window.ShowPart("head");
+        Check(window.Pieces.Count > 3 && window.Pieces[0].Value == Outfits.Nothing && window.Pieces.Skip(1).All(x => x.Button.GetChildren().OfType<TextureRect>().Any()),
+            $"wardrobe: a picture of every hat ({window.Pieces.Count - 1})");
+        window.Pieces.First(x => x.Value == "santa_hat").Button.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(_body.Outfit == "head=santa_hat" && brain.OutfitItems("main1").Contains("santa_hat") && !window.PreviewPicture!.GetImage().GetData().SequenceEqual(bare),
+            $"wardrobe: picking a piece of the main outfit puts it on her and in the preview ({_body.Outfit})");
+        window.Edit("main2");
+        window.Pieces.First(x => x.Value == "witch_hat").Button.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(_body.Outfit == "head=santa_hat" && window.WearButton.Text == "Make main", "wardrobe: another outfit is made up without her wearing it");
+        window.WearButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(brain.MainOutfit == 1 && _body.Outfit == "head=witch_hat" && window.OutfitButtons["main2"].Text.Contains("(main)"), "wardrobe: 'Make main' puts it on");
+        window.Edit("pirate");
+        Check(window.MayTick.Visible && window.ResetButton.Disabled && window.WearButton.Text == "Wear now", "wardrobe: an event's outfit can be worn now or opted out of");
+        window.WearButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(_body.Outfit == "pirate" && window.WearButton.Text == "Take it off", "wardrobe: 'Wear now' puts it on whatever the day");
+        window.WearButton.EmitSignal(BaseButton.SignalName.Pressed);
+        window.ShowPart("face");
+        window.Pieces[0].Button.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(brain.OutfitEdited("pirate") && !window.ResetButton.Disabled && _body.Outfit == "head=witch_hat", "wardrobe: changed without the eyepatch, and marked");
+        window.ResetButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(!brain.OutfitEdited("pirate") && brain.OutfitItems("pirate").Contains("eyepatch"), "wardrobe: 'Reset' brings the eyepatch back");
+        window.MayTick.ButtonPressed = false;
+        Check(!brain.OutfitAllowed("pirate"), "wardrobe: unticking opts out of the event's outfit");
+        brain.SetOutfitAllowed("pirate", true);
+        window.AutoTick.ButtonPressed = false;
+        Check(brain.OutfitChoice == Outfits.Own, "wardrobe: she can be told not to dress for the day");
+        window.AutoTick.ButtonPressed = true;
+        brain.SetOutfitChoice(Outfits.Auto);
+        brain.SetMainOutfit(0);
+        brain.ResetOutfit("main1");
+        brain.ResetOutfit("main2");
+        window.Close();
+        window.QueueFree();
+        brain.Collection.Clear();
     }
 }

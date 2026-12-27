@@ -2,15 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using Lily.Behavior;
 using Lily.Contract;
 
 namespace Lily.App;
 
 /// <summary>
 /// The settings sheet: a loose sheet of the contract's parchment in a window of its own, opened from the tray ('Settings...').
-/// It holds what would make the contract too long: extra choices and opt-outs. Now: what she wears (her own picking, her own
-/// clothes or one outfit, and a tick per outfit she may put on by herself). Every change takes effect and is saved at once;
+/// It holds what would make the contract too long: extra choices and opt-outs (her size, looking things up). What she wears is
+/// in her character window's wardrobe. Every change takes effect and is saved at once;
 /// there is nothing to sign. Escape or the little cross puts it away; the sheet's free paper drags it.
 /// Art and layout: assets/ui/sheet.png and sheet.json (Art/Pipeline/make_scroll.py); words: assets/data/settings.json.
 /// </summary>
@@ -18,7 +17,6 @@ public partial class SettingsWindow : Window
 {
     const string Art = "res://assets/ui/sheet.png", Layout = "res://assets/ui/sheet.json", WordsPath = "res://assets/data/settings.json";
 
-    readonly Brain _brain;
     readonly int _s;                                   // art pixel -> screen pixels
     Rect2I _body = new(16, 14, 170, 208), _closeBox = new(181, 6, 11, 11);
     Vector2I _art = new(200, 236);
@@ -34,14 +32,6 @@ public partial class SettingsWindow : Window
 
     public bool Showing => Visible && !_closing;
 
-    // for the quiet test: the marks on the sheet
-    /// <summary>"auto", "own" and every outfit: the mark that says what she wears.</summary>
-    public Dictionary<string, TickBox> Wears { get; } = new();
-    /// <summary>Per outfit: the tick that lets her put it on by herself.</summary>
-    public Dictionary<string, TickBox> Mays { get; } = new();
-    /// <summary>The choice per slot, with what each line of it stands for.</summary>
-    public Dictionary<string, (OptionButton Pick, List<string> Values)> SlotPicks { get; } = new();
-
     /// <summary>Talking with her: whether she may look things up, and the switch for it (set by the app; null = the group is left out).</summary>
     public Func<bool>? LookupOn { get; set; }
     public Action<bool>? SetLookup { get; set; }
@@ -53,9 +43,8 @@ public partial class SettingsWindow : Window
     public Action<bool>? SetGameLookup { get; set; }
     public TickBox? GameLookupTick { get; private set; }
 
-    public SettingsWindow(Brain brain, int screenHeight = 1080)
+    public SettingsWindow(int screenHeight = 1080)
     {
-        _brain = brain;
         _s = screenHeight >= 900 ? 3 : 2;
         if (FileAccess.FileExists(Layout))
         {
@@ -162,7 +151,6 @@ public partial class SettingsWindow : Window
         }
         var general = NewPage();
         BuildSize(general);
-        BuildOutfits(general);
         BuildGames(general);
         _tabs.Clear();
         _tabs[GeneralTab] = (general, null!);
@@ -201,8 +189,6 @@ public partial class SettingsWindow : Window
         close.Pressed += Close;
         _root.AddChild(close);
         Mark();
-        _brain.OutfitChoiceChanged += Mark;
-        TreeExiting += () => _brain.OutfitChoiceChanged -= Mark;
     }
 
     public const string GeneralTab = "general", ChatTab = "chat";
@@ -330,110 +316,9 @@ public partial class SettingsWindow : Window
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
     }
 
-    // ---- what she wears ----
-
-    void BuildOutfits(Container list)
-    {
-        if (_brain.Wardrobe is not { } wardrobe) return;
-        var words = _words.ContainsKey("outfits") ? _words["outfits"].AsGodotDictionary() : new Godot.Collections.Dictionary();
-        Heading(list, Word(words, "heading", "What she wears"));
-        list.AddChild(Text(Word(words, "blurb", ""), 15, false, true, HorizontalAlignment.Left, true, 0.8f));
-
-        TickBox Wear(string choice)
-        {
-            var radio = new TickBox(F(26)) { Radio = true, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-            radio.Toggled += _ => { if (!_brain.SetOutfitChoice(choice)) Mark(); };
-            Wears[choice] = radio;
-            return radio;
-        }
-        HBoxContainer Row()
-        {
-            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
-            row.AddThemeConstantOverride("separation", F(10));
-            list.AddChild(row);
-            return row;
-        }
-        var colWidth = F(46);
-        Control Cell(Control inside)
-        {
-            var cell = new CenterContainer { CustomMinimumSize = new Vector2(colWidth, 0), MouseFilter = Control.MouseFilterEnum.Pass };
-            cell.AddChild(inside);
-            return cell;
-        }
-        foreach (var (choice, label) in new[] { (Outfits.Auto, Word(words, "auto", "She dresses for the day herself")), (Outfits.Own, Word(words, "own", "Always her own clothes")) })
-        {
-            var row = Row();
-            row.AddChild(Cell(Wear(choice)));
-            row.AddChild(Text(label, 19, true, false, HorizontalAlignment.Left, false));
-        }
-
-        // the outfits: left the mark "wear it now", then its name and when it is due, right the tick "she may put it on herself"
-        var head = Row();
-        var wearHead = Text(Word(words, "wear", "wear\nnow"), 12, false, true, HorizontalAlignment.Center, false, 0.7f);
-        wearHead.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        wearHead.CustomMinimumSize = new Vector2(colWidth, 0);
-        head.AddChild(wearHead);
-        head.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
-        var mayHead = Text(Word(words, "may", "may\nwear"), 12, false, true, HorizontalAlignment.Center, false, 0.7f);
-        mayHead.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        mayHead.CustomMinimumSize = new Vector2(colWidth, 0);
-        head.AddChild(mayHead);
-        foreach (var o in wardrobe.All)
-        {
-            if (!Lily.Body.BodySprite.HasOutfit(o.Id)) continue;
-            var id = o.Id;
-            var row = Row();
-            row.AddChild(Cell(Wear(id)));
-            var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
-            names.AddThemeConstantOverride("separation", -F(3));
-            names.AddChild(Text(o.Name, 19, false, false, HorizontalAlignment.Left, false));
-            if (o.When.Length > 0) names.AddChild(Text(o.When, 13, false, true, HorizontalAlignment.Left, false, 0.65f));
-            row.AddChild(names);
-            var may = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-            may.Toggled += on => _brain.SetOutfitAllowed(id, on);
-            Mays[id] = may;
-            row.AddChild(Cell(may));
-        }
-        BuildSlots(list, words);
-        var note = Word(words, "weather_note", "");
-        if (note.Length > 0) list.AddChild(Text(note, 13, false, true, HorizontalAlignment.Left, true, 0.65f));
-        list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
-    }
-
-    /// <summary>One choice per slot (the slots that have something to choose): hers to dress, her own or nothing, or an item.</summary>
-    void BuildSlots(Container list, Godot.Collections.Dictionary words)
-    {
-        list.AddChild(Text(Word(words, "slots", "Piece by piece"), 19, true, false, HorizontalAlignment.Left, false));
-        foreach (var slot in Lily.Body.Clothes.Slots)
-        {
-            var items = Lily.Body.Clothes.Items.Where(i => i.Slots.Contains(slot.Id) && !Lily.Body.Clothes.IsOwn(i.Id) && Lily.Body.Clothes.Installed(i.Id)).ToList();
-            if (items.Count == 0) continue;
-            var id = slot.Id;
-            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
-            row.AddThemeConstantOverride("separation", F(10));
-            list.AddChild(row);
-            var name = Text(slot.Name, 17, false, false, HorizontalAlignment.Left, false);
-            name.CustomMinimumSize = new Vector2(F(90), 0);
-            name.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-            row.AddChild(name);
-            var values = new List<string> { Outfits.Auto, Outfits.Nothing };
-            var pick = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FocusMode = Control.FocusModeEnum.None, FitToLongestItem = false };
-            pick.AddThemeFontSizeOverride("font_size", F(16));
-            pick.AddItem(Word(words, "slot_auto", "Her choice"));
-            pick.AddItem(Lily.Body.Clothes.AlwaysFilled(id) ? Word(words, "slot_own", "Her own") : Word(words, "slot_none", "Nothing"));
-            foreach (var item in items) { pick.AddItem(item.Name); values.Add(item.Id); }
-            pick.ItemSelected += i => { if (!_brain.SetOutfitSlot(id, values[(int)i])) Mark(); };
-            row.AddChild(pick);
-            SlotPicks[id] = (pick, values);
-        }
-    }
-
-    /// <summary>The marks follow her wardrobe (also when something else changed it, such as the debug window).</summary>
+    /// <summary>The marks follow what is saved.</summary>
     void Mark()
     {
-        foreach (var (choice, radio) in Wears) radio.Set(choice == _brain.OutfitChoice);
-        foreach (var (id, tick) in Mays) tick.Set(_brain.OutfitAllowed(id));
-        foreach (var (slot, (pick, values)) in SlotPicks) pick.Selected = Math.Max(0, values.IndexOf(_brain.SlotPicks.GetValueOrDefault(slot, Outfits.Auto)));
         if (LookupOn != null) LookupTick?.Set(LookupOn());
         if (GameLookupOn != null) GameLookupTick?.Set(GameLookupOn());
     }

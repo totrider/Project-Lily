@@ -16,11 +16,11 @@ public partial class AppQuietTest
         var have = new Collection(havePath);
         have.Add("ruby");
         have.Add("ruby");
-        var inventory = new InventoryWindow(finds, have);
+        var inventory = new CharacterWindow(finds, have);
         AddChild(inventory);
         inventory.Open(Screen);
         await Delay(0.2);
-        var used = finds.Categories.Where(c => finds.All.Any(f => f.Category == c.Id)).ToList();
+        var used = finds.Categories.Where(c => finds.All.Any(f => f.Tab == c.Id)).ToList();
         Check(inventory.Visible && inventory.Tabs.Count == used.Count && inventory.Tab == used[0].Id, $"the inventory opens with a tab per category ({inventory.Tabs.Count})");
         inventory.ShowTab("gem");
         Check(inventory.Slots.Count == finds.All.Count(f => f.Category == "gem") && inventory.Slots.Single(s => s.Id == "ruby").Count == 2

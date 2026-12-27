@@ -53,6 +53,7 @@ public partial class Brain
             // the exchange itself, in one go
             if (!Collection.Take(input.Id, needs)) return;
             Collection.Add(result.Id);
+            Practise(Skills.Crafting, "cube");
             LastCube = (input, needs, result);
             LastFind = result;
             LastFindLine = said;

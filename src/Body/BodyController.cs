@@ -1794,6 +1794,7 @@ public partial class BodyController : Node
         _grabT = 0f;
         if (!_sprite.TryGetAnchor($"grab{_grabStyle}_start", out var hand)) return;
         CurrentGrip = hand;
+        PlaceCarried();     // at once: the tween's first step comes a frame later, and that frame showed the new pose unturned and unplaced
         // she leaps up and grabs the cursor: slide the window so the cursor ends up at her gripping hand
         _tween = CreateTween();
         _tween.TweenMethod(Callable.From<float>(t =>

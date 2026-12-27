@@ -94,9 +94,15 @@ public partial class BodySprite
     {
         if (Outfit == "") return own;
         if (_composed.TryGetValue(file, out var done)) return done;
+        return _composed[file] = Compose(file, own, _worn);
+    }
+
+    /// <summary>A frame with these things on (<paramref name="own"/> itself where nothing differs from her own).</summary>
+    Texture2D Compose(string file, Texture2D own, IReadOnlyList<string> worn)
+    {
         var sheets = new List<Sheet>();
         var changed = false;
-        foreach (var (name, item) in Clothes.Sheets(Clothes.Laid(_worn, file)))
+        foreach (var (name, item) in Clothes.Sheets(Clothes.Laid(worn, file)))
         {
             var sheet = ItemSheet(name);
             if (!sheet.Cells.ContainsKey(file)) continue;
@@ -104,8 +110,8 @@ public partial class BodySprite
             sheets.Add(sheet);
         }
         // nothing but her own things touch this picture, and all of them that do are on: it is her own frame
-        changed |= Clothes.Dress(Array.Empty<string>()).Any(mine => !_worn.Contains(mine) && ItemSheet(mine).Cells.ContainsKey(file));
-        if (!changed) return _composed[file] = own;
+        changed |= Clothes.Dress(Array.Empty<string>()).Any(mine => !worn.Contains(mine) && ItemSheet(mine).Cells.ContainsKey(file));
+        if (!changed) return own;
 
         if (!_ownPixels.TryGetValue(file, out var was))
         {
@@ -119,7 +125,47 @@ public partial class BodySprite
         bare.Apply(file, px, width, height, erase: false);
         foreach (var sheet in sheets) sheet.Apply(file, px, width, height, erase: true);       // first all that is taken away
         foreach (var sheet in sheets) sheet.Apply(file, px, width, height, erase: false);      // then what is painted, back to front
-        return _composed[file] = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rgba8, px));
+        return ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rgba8, px));
+    }
+
+    /// <summary>Her standing picture in these things, without putting them on (for the wardrobe).</summary>
+    public Texture2D? Preview(IEnumerable<string> items)
+    {
+        if (!_ownFrames.TryGetValue("idle", out var idle) || idle.Count == 0) return null;
+        var (file, own) = idle.Values.First();
+        return Compose(file, own, Clothes.Dress(items.Where(Clothes.Installed)));
+    }
+
+    /// <summary>One thing by itself, as it looks on her standing (null: it does not show from the front).</summary>
+    public Texture2D? ItemPicture(string id)
+    {
+        if (Clothes.Find(id) is not { } item || !_ownFrames.TryGetValue("idle", out var idle) || idle.Count == 0) return null;
+        var file = idle.Values.First().File;
+        var sheets = new[] { item.Loose, id }.Where(s => s != null).Select(s => ItemSheet(s!)).Where(s => s.Cells.ContainsKey(file)).ToList();
+        if (sheets.Count == 0) return null;
+        var left = sheets.Min(s => s.Cells[file][4]);
+        var top = sheets.Min(s => s.Cells[file][5]);
+        var w = sheets.Max(s => s.Cells[file][4] + s.Cells[file][2]) - left;
+        var h = sheets.Max(s => s.Cells[file][5] + s.Cells[file][3]) - top;
+        var px = new byte[w * h * 4];
+        foreach (var sheet in sheets)
+        {
+            var c = sheet.Cells[file];
+            for (var y = 0; y < c[3]; y++)
+                for (var x = 0; x < c[2]; x++)
+                {
+                    var from = ((c[1] + y) * sheet.Width + c[0] + x) * 4;
+                    if (sheet.Pixels[from + 3] > 1) Array.Copy(sheet.Pixels, from, px, ((c[5] - top + y) * w + c[4] - left + x) * 4, 4);
+                }
+        }
+        var img = Image.CreateFromData(w, h, false, Image.Format.Rgba8, px);
+        var used = img.GetUsedRect();
+        if (used.Size.X == 0) return null;
+        // a little thing is not blown up to fill the whole slot
+        var side = Math.Max(24, Math.Max(used.Size.X, used.Size.Y));
+        var square = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
+        square.BlitRect(img, used, (new Vector2I(side, side) - used.Size) / 2);
+        return ImageTexture.CreateFromImage(square);
     }
 
     /// <summary>

@@ -6,15 +6,6 @@
     "general": "General",
     "chat": "Chat"
   },
-  "outfits": {
-    "heading": "What she wears",
-    "blurb": "She dresses for holidays and for the weather by herself. Untick what she should leave in the chest, or pick one thing for her to keep on.",
-    "auto": "She dresses for the day herself",
-    "own": "Always her own clothes",
-    "may": "may\nwear",
-    "wear": "wear\nnow",
-    "weather_note": "Weather clothes need the weather clause of the contract."
-  },
   "games": {
     "heading": "The games you play",
     "lookup": "She may look up a game's tags",

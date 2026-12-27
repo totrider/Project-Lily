@@ -123,6 +123,8 @@ public partial class Brain
             {
                 over();
                 if (!done) return;
+                Practise(Skills.Combat, "fight");
+                Practise(Skills.Combat, "hit", Math.Min(_meleeLanded, 6));
                 if (cls == "gun" && _meleeLanded == 0 && _body.DartsInFlight > 0) { WaitForDart(weapon, cls); return; }     // a dart may still be on its way
                 if (_meleeLanded == 0)
                 {

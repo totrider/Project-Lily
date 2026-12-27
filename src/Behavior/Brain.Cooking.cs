@@ -99,6 +99,7 @@ public partial class Brain
                 if (!Pantry.Cook(recipe.Needs, recipe.Makes)) return;
                 made = true;
                 LastDish = dish;
+                Practise(Skills.Cooking, "dish");
                 Say("done", 2.6, "dig_keep");
                 Changed?.Invoke();
             },

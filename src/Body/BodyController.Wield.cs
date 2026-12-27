@@ -23,7 +23,7 @@ public partial class BodyController
     public sealed record WieldPlan(string Weapon, Texture2D Picture, IReadOnlyList<string> Swings, double HoldSeconds,
         Action? Shown = null, Action<int>? Struck = null, Action<bool>? Ended = null, Texture2D? Asleep = null, Action? Woke = null,
         Func<Vector2I>? Toward = null, Action<WeaponWindow.Blade, WeaponWindow.Blade>? Swept = null, Action<WeaponWindow.Shot>? Shot = null,
-        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null, DuelPlan? Duel = null, Func<Rect2>? ShotBounds = null, bool DartFixed = false, Func<bool>? ShotBlue = null);
+        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null, DuelPlan? Duel = null, Func<Rect2>? ShotBounds = null, bool DartFixed = false, Func<bool>? ShotBlue = null, bool DartStray = false);
     /// <summary>
     /// A fight instead of the practice swings: for as many attacks (or seconds) as given she chases the place <see cref="WieldPlan.Toward"/> gives,
     /// live (<see cref="Lily.Body.Duel"/>): she runs, lunges, turns round, leaps and cuts, thrusts or spins at it, and aims every one at where it is now.
@@ -32,7 +32,8 @@ public partial class BodyController
     // Toward = a place on the desktop she turns to face (else a random side); a gun is also aimed at it, up or down; Swept = told every frame the blade
     // is swung fast: where it is now and where it was a frame before (for a hit on something in its way); Shot = told when a gun fires: where the dart
     // leaves it and the way it flies. The dart flies on until it meets something and bounces off it and fades; DartTarget (a place on the desktop,
-    // with DartRadius) is something it can hit, DartHit = told where it hit it and the way it was flying.
+    // with DartRadius) is something it can hit, DartHit = told where it hit it and the way it was flying. DartStray = it is only something that may
+    // be in the way: the dart is not aimed at it.
 
     /// <summary>A showy move begins: "leap", "spin", "rising" or "slam" with a weapon, "hook" (claw line swing), "pounce" (she may call it out).</summary>
     public event Action<string>? SpecialMove;
@@ -580,7 +581,7 @@ public partial class BodyController
         if (dart == null) { EnsureDarts(_darts.Count + 1); return; }                  // (one more for the next shot)
         var area = UsableRect();
         var dir = shot.Dir;
-        if (plan.DartTarget is { } where)                                              // aimed: not the way the barrel kicks, but the way that lands on it
+        if (plan.DartTarget is { } where && !plan.DartStray)                                         // aimed: not the way the barrel kicks, but the way that lands on it
         {
             var target = where();
             var angle = DartWindow.LaunchAngle(shot.At, target, DartWindow.AmmoOf(plan.Weapon));

@@ -21,9 +21,11 @@ public sealed class Finds
     /// </summary>
     public sealed record Find(string Id, string Name, string A, string Category, int Rarity, double Appeal, bool Junk, double Weight, string[] Trivia, string[] Say,
         string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false,
-        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null, bool Starter = false, bool Quiet = false)
+        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null, bool Starter = false, string ListedIn = "", bool Quiet = false)
     {
         public bool Gem => Category == "gem";
+        /// <summary>The inventory tab it is listed under: its category, unless the data says otherwise (the dice are tools there, but are dug up as keepsakes).</summary>
+        public string Tab => ListedIn.Length > 0 ? ListedIn : Category;
     }
 
     /// <summary>A rarity: its share of the digs, the colour of its effects, extra seconds she holds the find up, extra swings,
@@ -32,7 +34,7 @@ public sealed class Finds
 
     /// <summary>A category of finds and how often it comes up among the categories that have something of the rarity drawn.</summary>
     /// <summary>Made = its finds never come out of the ground, a box or the cube's exchange: she forges them (see <see cref="Forgeable"/>).</summary>
-    public sealed record Category(string Id, string Name, double Weight, bool Junk, double Appeal, bool Made = false);
+    public sealed record Category(string Id, string Name, double Weight, bool Junk, double Appeal, bool Made = false, string ListedIn = "");
 
     /// <summary>A game about digging: while it is in front she digs more often and some finds are likelier.</summary>
     /// <summary>A kind of loot box and the categories its contents come from.</summary>
@@ -148,13 +150,15 @@ public sealed class Finds
 
     // Sparring (Brain.Melee.cs): what she says going for the pointer, when the blade lands and when every swing missed. The first uses the
     // weapon's own lines when it has them (they are about where it comes from); the other two are by class.
-    readonly Dictionary<string, string[]> _fightLines = new(), _hitLines = new(), _missLines = new();
+    readonly Dictionary<string, string[]> _fightLines = new(), _hitLines = new(), _missLines = new(), _strayLines = new();
     public string FightLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.Spar, _fightLines, find, cls, roll);
     /// <summary>The hole gun as a way to get about: what she says taking it out for a trip, and what she says when she has come out of the other hole.</summary>
     public string TripLine(Find find, Func<float> roll) => OneOf(find.Trip is { Length: > 0 } ? find.Trip : Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
     public string TripAfterLine(Find find, Func<float> roll) => OneOf(find.TripAfter is { Length: > 0 } ? find.TripAfter : Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
     public string HitLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.Hit, _hitLines, find, cls, roll);
     public string MissLine(Find find, string cls, Func<float> roll) => WieldOneOf(find.Miss, _missLines, find, cls, roll);
+    /// <summary>The pointer was in the way of her practising: what she says (by class).</summary>
+    public string StrayLine(Find find, string cls, Func<float> roll) => WieldOneOf(null, _strayLines, find, cls, roll);
 
     string WieldOneOf(string[]? own, Dictionary<string, string[]> byClass, Find find, string cls, Func<float> roll) =>
         OneOf(own is { Length: > 0 } ? own : byClass.GetValueOrDefault(cls) ?? Array.Empty<string>(), roll).Replace("{name}", find.Name).Replace("{a}", find.A);
@@ -448,7 +452,7 @@ public sealed class Finds
             var w = d["wield"].AsGodotDictionary();
             f.WieldChance = Num(w, "chance", f.WieldChance);
             f.WieldCooldown = Num(w, "cooldown", f.WieldCooldown);
-            foreach (var (key, into) in new[] { ("say", f._wieldLines), ("after", f._wieldAfter), ("fight", f._fightLines), ("hit", f._hitLines), ("miss", f._missLines) })
+            foreach (var (key, into) in new[] { ("say", f._wieldLines), ("after", f._wieldAfter), ("fight", f._fightLines), ("hit", f._hitLines), ("miss", f._missLines), ("stray", f._strayLines) })
                 if (w.ContainsKey(key))
                     foreach (var (cls, lines) in w[key].AsGodotDictionary()) into[cls.AsString()] = lines.AsGodotArray().Select(x => x.AsString()).ToArray();
         }
@@ -468,7 +472,7 @@ public sealed class Finds
         if (d.ContainsKey("categories"))
             f.Categories = d["categories"].AsGodotArray().Select(v => v.AsGodotDictionary())
                 .Select(e => new Category(e["id"].AsString(), e.ContainsKey("name") ? e["name"].AsString() : e["id"].AsString(), Num(e, "weight", 1),
-                    e.ContainsKey("junk") && e["junk"].AsBool(), Num(e, "appeal", 1), e.ContainsKey("made") && e["made"].AsBool())).ToArray();
+                    e.ContainsKey("junk") && e["junk"].AsBool(), Num(e, "appeal", 1), e.ContainsKey("made") && e["made"].AsBool(), e.ContainsKey("listed_in") ? e["listed_in"].AsString() : "")).ToArray();
         if (d.ContainsKey("categories"))
             foreach (var e in d["categories"].AsGodotArray().Select(v => v.AsGodotDictionary()))
                 if (e.ContainsKey("xp")) f._categoryXp[e["id"].AsString()] = Math.Max(0, Num(e, "xp", 1));
@@ -490,7 +494,7 @@ public sealed class Finds
                 }
                 list.Add(new Find(e["id"].AsString(), e["name"].AsString(), e.ContainsKey("a") ? e["a"].AsString() : "a", category, rarity,
                     Math.Clamp(Num(e, "appeal", kind?.Appeal ?? 1), 0, 1), junk, Num(e, "weight", 1), Strings(e, "trivia"), Strings(e, "say"),
-                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after"), e.ContainsKey("starter") && e["starter"].AsBool(), Quiet: e.ContainsKey("quiet") && e["quiet"].AsBool()));
+                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after"), e.ContainsKey("starter") && e["starter"].AsBool(), e.ContainsKey("listed_in") ? e["listed_in"].AsString() : kind?.ListedIn ?? "", e.ContainsKey("quiet") && e["quiet"].AsBool()));
             }
         f.All = list;
         if (d.ContainsKey("boxes"))

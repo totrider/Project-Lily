@@ -266,6 +266,14 @@ public partial class BodyController
         plan?.Ended?.Invoke(false);
     }
 
+    /// <summary>The user asked for it: a stroll is cut short for it, anything bigger she is doing is left alone.</summary>
+    public bool AskedShowProp(PropPlan plan)
+    {
+        if (!CanAct || _chaseActive || _leapActive || _tumbleActive) return false;
+        if (_walking || _turning) { StopTween(); UpdateAnimation(); }
+        return ShowProp(plan);
+    }
+
     /// <summary>Debug: she takes the thing out now, whatever the dice and the cooldown say.</summary>
     public string DebugShowProp(PropPlan plan)
     {

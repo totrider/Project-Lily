@@ -572,6 +572,8 @@ if __name__ == "__main__":
         lswing.write_parts(out_dir)
         import lily_finds as lfinds                # what she digs up: one picture per gem and dud
         cfg["find_hang"] = lfinds.write_finds(out_dir)      # (and the weapons she forges, with what hangs from them)
+        import lily_platformer as lplat            # the platformer nods and the mystery block
+        lplat.write(out_dir)
         import lily_cube as lcube                  # her cube (three of a kind in, one better thing out)
         lcube.write_cube(out_dir)
         cfg["swing_rig"] = lswing.rig(ground_low, (PAD - x0, -y0))

@@ -70,7 +70,7 @@ public partial class AppTray : Node
         Menu = new PopupMenu { PreferNativeMenu = false, AlwaysOnTop = true };
         Menu.AddItem("Talk to Lily", TalkItem);
         Menu.AddItem("Hide Lily", HideItem);
-        Menu.AddItem("Inventory...", InventoryItem);
+        Menu.AddItem("Character...", InventoryItem);
         Menu.AddCheckItem("Visit the window in front", FollowItem);
         Menu.AddCheckItem("Stay put", StayItem);
         Menu.AddCheckItem("Streamer mode", StreamerItem);

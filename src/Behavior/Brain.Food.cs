@@ -97,6 +97,7 @@ public partial class Brain
                 }
                 if (_heldFood is not { } kept)
                 {
+                    if (done) Practise(Skills.Scavenging, "dive");
                     if (haul.Length == 0) return;
                     _bubble.Say(haul, 2.4);
                     Changed?.Invoke();
@@ -104,6 +105,7 @@ public partial class Brain
                 }
                 _heldFood = null;                                                      // cut short or not, what was not snatched is hers
                 Pantry.Add(kept.Id);
+                if (done) Practise(Skills.Scavenging, "dive");
                 var tucked = done && LastGull != "shooed" ? FoodLine("tucked", kept) : "";
                 if ($"{tucked} {haul}".Trim() is { Length: > 0 } words) _bubble.Say(words, haul.Length > 0 ? 3.0 : 1.6);
                 Changed?.Invoke();

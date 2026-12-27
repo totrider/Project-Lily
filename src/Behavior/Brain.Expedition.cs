@@ -161,6 +161,8 @@ public partial class Brain
             if (taken) return;
             taken = true;
             foreach (var f in haul) Collection.Add(f.Id);
+            Practise(Skills.Adventuring, "trip");
+            Practise(Skills.Adventuring, "haul", haul.Count);
             Changed?.Invoke();
         }
         var tale = LastExpeditionLine = ExpeditionLine("tale");

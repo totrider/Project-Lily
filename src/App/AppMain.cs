@@ -314,8 +314,8 @@ public partial class AppMain : Node
                 var presents = new PresentPile(brain, _body, _sensor) { Blocked = () => tray.Hidden || _intro is { Done: false }, Raise = h => _sensor!.RaiseOverlay(h) };
                 tray.HiddenChanged += _ => presents.Sync();
                 _wrapUpHandled = true;
-                // her inventory (tray 'Inventory...')
-                var inventory = new InventoryWindow(brain.Finds, brain.Collection, screenHeight) { Raise = h => _sensor!.RaiseOverlay(h) };
+                // her character window: inventory, skills, wardrobe (tray 'Character...')
+                var inventory = new CharacterWindow(brain.Finds, brain.Collection, screenHeight) { Raise = h => _sensor!.RaiseOverlay(h), Her = brain, Wearer = sprite };
                 AddChild(inventory);
                 tray.InventoryRequested += () => inventory.Open(DisplayServer.ScreenGetUsableRect(_homeScreen));
                 brain.AfterSigned = () => _body?.RoamFreely();                    // the introduction is over after her closing words
@@ -387,7 +387,7 @@ public partial class AppMain : Node
                 var wardrobe = Outfits.Load();
                 brain.StartOutfits(wardrobe, settingsPath);
                 // the settings sheet (tray 'Settings...'): the extra choices that would make the contract too long
-                var settings = new SettingsWindow(brain, screenHeight);
+                var settings = new SettingsWindow(screenHeight);
                 AddChild(settings);
                 settings.Raise = h => _sensor!.RaiseOverlay(h);
                 // what a game in front is like, from its tags (assets/data/game_tags.json); a Steam game's tags are looked up once, only with the user's tick
@@ -535,7 +535,7 @@ public partial class AppMain : Node
         for (var i = 0; i < finds.All.Count; i += 2)
             if (!finds.All[i].Made) for (var n = 0; n <= i % 3; n++) have.Add(finds.All[i].Id);
         have.AddXp(1500);
-        var inventory = new InventoryWindow(finds, have, DisplayServer.ScreenGetUsableRect().Size.Y);
+        var inventory = new CharacterWindow(finds, have, DisplayServer.ScreenGetUsableRect().Size.Y);
         AddChild(inventory);
         inventory.Open(DisplayServer.ScreenGetUsableRect());
         foreach (var tab in new[] { "gem", "weapon", "tool" })

@@ -86,6 +86,7 @@
   "closed_early": { "faces": ["crestfallen", "pout"], "seconds": 6 },
 
   "poke_hit": { "faces": ["gotcha", "sly"], "seconds": 5 },
+  "practice_stray": { "faces": ["startled", "oops"], "seconds": 3 },
   "poke_miss": { "faces": ["oops", "whistle"], "seconds": 5 },
   "arrow_self": { "faces": ["dizzy", "oops"], "seconds": 4 },
   "steal_start": { "faces": ["sly"], "seconds": 0 },

@@ -9,7 +9,8 @@ namespace Lily.Behavior;
 /// <summary>
 /// Practice: now and then, on the ground, she takes one of the weapons she has forged from behind her back, holds it, swings
 /// it a few times and puts it away (the moves: BodyController.Wield; chance, cooldown and her lines: finds.json 'wield').
-/// Each weapon has its own stance and list of attacks (animations.json 'wield_rig'); she does a few of them. Nothing is hit yet. Needs no contract.
+/// Each weapon has its own stance and list of attacks (animations.json 'wield_rig'); she does a few of them. Nothing is aimed at; a pointer in the way is caught (Brain.Stray.cs).
+/// Needs no contract.
 /// </summary>
 public partial class Brain
 {
@@ -72,7 +73,15 @@ public partial class Brain
         var seconds = 1.0 + line.Length * 0.045;
         var asleep = _body.WieldAsleep(weapon.Id) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
         var swings = move.Length > 0 && _body.WieldAttacks(weapon.Id).Contains(move) ? new List<string> { move } : SwingsFor(weapon.Id);
+        // a foam gun or a blade can catch a pointer that happens to be in the way (Brain.Stray.cs); the hole gun and the flinger do not
+        var foam = cls == "gun" && DartWindow.AmmoOf(weapon.Id) == DartWindow.Ammo.Dart;
+        var strayed = StrayHits;
         return start(new BodyController.WieldPlan(weapon.Id, picture, swings, seconds, Asleep: asleep,
+            Swept: cls == "gun" ? null : (now, before) => StraySweep(weapon, now, before),
+            DartTarget: foam ? StrayTarget : null,
+            DartRadius: foam ? StrayRadius * BodySprite.UiFactor : 0f,
+            DartHit: foam ? (_, dir) => StrayDart(weapon, dir) : null,
+            DartStray: true,
             Shown: () =>
             {
                 LastWield = weapon;
@@ -81,7 +90,8 @@ public partial class Brain
             },
             Ended: done =>
             {
-                if (!done || after.Length == 0) return;
+                if (done) Practise(Skills.Combat, "practice");
+                if (!done || after.Length == 0 || StrayHits != strayed) return;     // (not 'nothing was harmed' after that)
                 _bubble.Say(after, 1.6 + after.Length * 0.05);
                 Face("dig_keep");
             }));

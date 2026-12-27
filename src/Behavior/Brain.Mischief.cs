@@ -435,6 +435,7 @@ public partial class Brain
             if (kind.HitLines.Length > 0) Say(kind.HitLines); else if (kind.Lines.Length == 0) Say(_remarks.PokeSay, on: "poke");
             if (Pesters) Face("poke_hit");
             LastArrowEvent = "hit";
+            Practise(Skills.Combat, "hit");
         }
         void Missed(Vector2 _)
         {

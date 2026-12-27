@@ -37,7 +37,7 @@ public partial class AppQuietTest
         var window = _desk.Open(rect);
         async Task<bool> GetUp()
         {
-            await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 15);
+            await WaitUntil(() => _body.State is BodyController.BodyState.Ground or BodyController.BodyState.Perched && _sprite.Current == "idle", 15);
             _win.Position = new Vector2I(rect.X + 200, GroundY);
             var up = _body.PerchOn(window, false);
             await Delay(0.3);

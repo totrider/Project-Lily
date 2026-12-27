@@ -8,16 +8,18 @@ using Lily.Body;
 namespace Lily.App;
 
 /// <summary>
-/// Her inventory, laid out like a game's: a tab per category of finds, a grid of slots, and a panel about the slot picked.
-/// Opened from the tray ('Inventory...'). A thing she does not have shows as a shadow without a name; a weapon still to be
-/// forged shows its recipe and how much of it she has. It only reads her collection; while open it follows it. Escape or the
-/// cross closes it; the top bar drags it.
+/// Her character window, opened from the tray ('Character...'), with three pages: her inventory, her skills
+/// (CharacterWindow.Skills.cs) and her wardrobe (CharacterWindow.Wardrobe.cs).
+/// The inventory is laid out like a game's: a tab per category of finds, a grid of slots, and a panel about the slot picked.
+/// A thing she does not have shows as a shadow without a name; a weapon still to be
+/// forged shows its recipe and how much of it she has. It only reads her collection; while open it follows it. It can ask her to
+/// roll a die she has (<see cref="Her"/>). Escape or the cross closes it; the top bar drags it.
 /// </summary>
-public partial class InventoryWindow : Window
+public partial class CharacterWindow : Window
 {
     static readonly Color Back = new("1f1a2e"), Panel = new("2b2440"), Slot = new("453b62"), Empty = new("322b48"),
         Gold = new("d8b365"), Ink = new("f2ecff"), Faint = new("a79fc2"), Lacking = new("e58b8b"), Enough = new("8fd18a");
-    const int Columns = 7;
+    const int Columns = 7, Wide = 640, Tall = 780;
 
     readonly Finds _finds;
     readonly Collection _have;
@@ -25,11 +27,14 @@ public partial class InventoryWindow : Window
     Label _summary = null!, _heading = null!, _name = null!, _kind = null!;
     RichTextLabel _about = null!;
     TextureRect _big = null!;
-    ProgressBar _xp = null!;
     GridContainer _grid = null!;
     ScrollContainer _scroll = null!;
     bool _built;
     string _state = "";
+    HBoxContainer _rollRow = null!;
+    Label _rollSays = null!;
+    string _asked = "", _refusedDie = "", _refusal = "";
+    int _rollsBefore;
 
     const string FoodTab = "food", CookTab = "ingredients", ToolTab = "tool", CubeSlot = "cube";
 
@@ -43,6 +48,13 @@ public partial class InventoryWindow : Window
     /// <summary>Raises the window above her other always-on-top windows (set by the app).</summary>
     public Action<long>? Raise { get; set; }
 
+    /// <summary>Her: rolls a die, has the skills and the wardrobe (null: the inventory alone).</summary>
+    public Brain? Her { get; set; }
+    /// <summary>The button and what stands beside it, for the self-test.</summary>
+    public Button RollButton { get; private set; } = null!;
+    public bool RollShown => _built && _rollRow.Visible;
+    public string RollText => _built ? _rollSays.Text : "";
+
     /// <summary>The category showing (its id).</summary>
     public string Tab { get; private set; } = "";
     /// <summary>The find picked in the grid (its id; "" = none).</summary>
@@ -53,7 +65,7 @@ public partial class InventoryWindow : Window
     public string DetailName => _built ? _name.Text : "";
     public string DetailText => _built ? _about.GetParsedText() : "";
 
-    public InventoryWindow(Finds finds, Collection have, int screenHeight = 1080)
+    public CharacterWindow(Finds finds, Collection have, int screenHeight = 1080)
     {
         _finds = finds;
         _have = have;
@@ -62,8 +74,8 @@ public partial class InventoryWindow : Window
         Borderless = true;
         Unresizable = true;
         AlwaysOnTop = true;
-        Title = "Lily's Inventory";
-        Size = new Vector2I(U(600), U(690));
+        Title = "Lily";
+        Size = new Vector2I(U(Wide), U(Tall));
         CloseRequested += Close;
     }
 
@@ -114,7 +126,7 @@ public partial class InventoryWindow : Window
         // the top bar: title and cross; it drags the window
         var top = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Stop };
         top.GuiInput += e => { if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) StartDrag(); };
-        var title = Text("Lily's Inventory", 24, Gold);
+        var title = Text("Lily", 24, Gold);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         top.AddChild(title);
         var close = new Button { Text = "X", CustomMinimumSize = new Vector2(U(34), U(30)) };
@@ -123,12 +135,9 @@ public partial class InventoryWindow : Window
         close.Pressed += Close;
         top.AddChild(close);
         page.AddChild(top);
+        page = BuildPages(page);             // (what follows is the inventory's page)
         _summary = Text("", 14, Faint);
         page.AddChild(_summary);
-        _xp = new ProgressBar { ShowPercentage = false, CustomMinimumSize = new Vector2(0, U(8)), MaxValue = 1, Step = 0.001 };
-        _xp.AddThemeStyleboxOverride("background", Box(Panel, Panel, 0, 0, 3));
-        _xp.AddThemeStyleboxOverride("fill", Box(Gold, Gold, 0, 0, 3));
-        page.AddChild(_xp);
 
         var tabs = new HBoxContainer();
         tabs.AddThemeConstantOverride("separation", U(4));
@@ -196,14 +205,46 @@ public partial class InventoryWindow : Window
         _about.AddThemeFontSizeOverride("normal_font_size", U(14));
         _about.AddThemeColorOverride("default_color", Ink);
         words.AddChild(_about);
+        _rollRow = new HBoxContainer { Visible = false };
+        _rollRow.AddThemeConstantOverride("separation", U(10));
+        words.AddChild(_rollRow);
+        RollButton = new Button { Text = "Roll it", CustomMinimumSize = new Vector2(U(90), U(30)) };
+        RollButton.AddThemeFontSizeOverride("font_size", U(15));
+        Plain(RollButton, Box(Slot, Gold, 1, 4), Box(Slot.Lightened(0.1f), Gold, 2, 4));
+        RollButton.Pressed += Roll;
+        _rollRow.AddChild(RollButton);
+        _rollSays = Text("", 15, Gold);
+        _rollRow.AddChild(_rollSays);
 
-        var timer = new Timer { WaitTime = 1, Autostart = true };
-        timer.Timeout += () => { if (Visible) Refresh(); };
+        var timer = new Timer { WaitTime = 0.25, Autostart = true };
+        timer.Timeout += () => { if (Visible) { Refresh(); ShowRoll(); RefreshSkills(); } };
         AddChild(timer);
     }
 
-    /// <summary>A category's finds, the everyday ones first.</summary>
-    List<Finds.Find> InCategory(string id) => _finds.All.Where(f => f.Category == id && BodySprite.FindPicture(f.Id) != null).OrderBy(f => f.Rarity).ToList();
+    /// <summary>A tab's finds, the everyday ones first; the dice stand together at the end, fewest sides first.</summary>
+    List<Finds.Find> InCategory(string id) => _finds.All.Where(f => f.Tab == id && BodySprite.FindPicture(f.Id) != null)
+        .OrderBy(f => f.Sides).ThenBy(f => f.Rarity).ToList();
+
+    void Roll()
+    {
+        if (Her == null) return;
+        _rollsBefore = Her.Rolls;
+        _refusal = Her.AskRoll(Selected) ?? "";
+        _refusedDie = Selected;
+        _asked = _refusal.Length == 0 ? Selected : "";
+        ShowRoll();
+    }
+
+    /// <summary>The 'Roll it' row, for a die she has: that she is at it, why she cannot, or the last number it showed.</summary>
+    void ShowRoll()
+    {
+        if (!_built) return;
+        _rollRow.Visible = Her != null && _finds.ById(Selected) is { Sides: > 0 } && _have.Count(Selected) > 0;
+        if (!_rollRow.Visible) return;
+        if (_asked == Selected && Her!.Rolls == _rollsBefore && Her.Rolling) _rollSays.Text = "she is rolling it...";
+        else if (_refusedDie == Selected && _refusal.Length > 0) _rollSays.Text = _refusal;
+        else _rollSays.Text = Her!.LastDie?.Id == Selected ? $"last roll: {Her.LastRoll}" : "";
+    }
 
     /// <summary>Shows a category. An unknown one leaves things as they are.</summary>
     public void ShowTab(string id)
@@ -239,7 +280,8 @@ public partial class InventoryWindow : Window
         Slots.Clear();
         var category = _finds.Categories.First(c => c.Id == Tab);
         var found = finds.Count(f => _have.Count(f.Id) > 0);
-        _heading.Text = $"{char.ToUpper(category.Name[0])}{category.Name[1..]}   {found} of {finds.Count} {(category.Made ? "made" : "found")}";
+        var word = finds.All(f => f.Made) ? " made" : finds.Any(f => f.Made) ? "" : " found";      // (the tools are both)
+        _heading.Text = $"{char.ToUpper(category.Name[0])}{category.Name[1..]}   {found} of {finds.Count}{word}";
         if (Tab == ToolTab) AddCubeSlot();
         foreach (var find in finds)
         {
@@ -355,6 +397,7 @@ public partial class InventoryWindow : Window
 
     void ShowCookingDetail()
     {
+        ShowRoll();
         _big.Modulate = Colors.White;
         _name.AddThemeColorOverride("font_color", Gold);
         if (Cooking!.ById(Selected) is not { } thing) return;
@@ -369,6 +412,7 @@ public partial class InventoryWindow : Window
 
     void ShowFoodDetail()
     {
+        ShowRoll();
         if (Food!.ById(Selected) is not { } food) return;
         var count = Pantry!.Count(food.Id);
         var known = count > 0 || Pantry.Eaten(food.Id) > 0;
@@ -385,6 +429,7 @@ public partial class InventoryWindow : Window
     {
         if (!_built || Slots.All(s => s.Id != id)) return;
         Selected = id;
+        _refusal = "";
         var scrolled = _scroll.ScrollVertical;
         if (Tab == FoodTab) FillFood(); else if (Tab == CookTab) FillCooking(); else Fill(InCategory(Tab));
         _scroll.ScrollVertical = scrolled;
@@ -394,6 +439,7 @@ public partial class InventoryWindow : Window
 
     void ShowDetail()
     {
+        ShowRoll();
         if (Selected == CubeSlot)
         {
             _big.Texture = BodySprite.FindPicture(CubeSlot);
@@ -441,13 +487,10 @@ public partial class InventoryWindow : Window
     public void Refresh()
     {
         if (!_built) return;
-        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + $";{_have.Xp:0.##}" + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}"))) + (Cooking == null || Pantry == null ? "" : string.Join(",", Cooking.Ingredients.Select(i => Pantry.Stock(i.Id))));
+        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}"))) + (Cooking == null || Pantry == null ? "" : string.Join(",", Cooking.Ingredients.Select(i => Pantry.Stock(i.Id))));
         if (state == _state) return;
         _state = state;
-        var level = _finds.LevelFor(_have.Xp);
-        var from = _finds.XpFor(level);
-        _xp.Value = level >= _finds.MaxLevel ? 1 : Math.Clamp((_have.Xp - from) / Math.Max(1, _finds.XpFor(level + 1) - from), 0, 1);
-        _summary.Text = $"Digging level {level}   ·   {_have.Total} things   ·   {_have.Kinds} of {_finds.All.Count} kinds";
+        _summary.Text = $"{_have.Total} things   ·   {_have.Kinds} of {_finds.All.Count} kinds";
         var scrolled = _scroll.ScrollVertical;
         ShowTab(Tab.Length > 0 ? Tab : Tabs.Keys.First());
         _scroll.ScrollVertical = scrolled;
@@ -457,12 +500,13 @@ public partial class InventoryWindow : Window
     public void Open(Rect2I screen)
     {
         if (!_built) Build();
-        if (Visible) { Refresh(); GrabFocus(); return; }
-        Size = new Vector2I(Math.Min(Size.X, screen.Size.X), Math.Min(U(690), screen.Size.Y));
+        if (Visible) { Refresh(); ShowPage(Page); GrabFocus(); return; }
+        Size = new Vector2I(Math.Min(Size.X, screen.Size.X), Math.Min(U(Tall), screen.Size.Y));
         Position = new Vector2I(screen.Position.X + Math.Max(0, (screen.Size.X - Size.X) / 2), screen.Position.Y + Math.Max(0, (screen.Size.Y - Size.Y) / 2));
         _state = "";
         Visible = true;
         Refresh();
+        ShowPage(Page);
         GrabFocus();
         Raise?.Invoke(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, GetWindowId()));
     }
