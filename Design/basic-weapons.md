@@ -26,6 +26,8 @@ own way, with its own animations. Melee only (the foam guns stay as they are).
 | gold | forged in the cube from finds |
 | gemstone | forged in the cube from finds |
 
+- Every material has its own shapes, not only its own colours (2026-12-28): wood = home-made practice gear, blunt or
+  padded, never spiked; bronze = ancient; steel = soldierly; gold = royal; gemstone = cut crystal in silver claws.
 - Gemstone: clear cut crystal (user's pick), silver fittings, indigo binding. Not grown clusters or many colours.
 - Later, not now: fancier variants (elemental upgrades, embellished versions). Crystal with coloured gems set into the blade
   and a gold hilt was liked as such an embellished upgrade.
