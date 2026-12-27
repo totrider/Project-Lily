@@ -22,6 +22,8 @@ public partial class AppQuietTest
         await Delay(0.2);
         var used = finds.Categories.Where(c => finds.All.Any(f => f.Tab == c.Id)).ToList();
         Check(inventory.Visible && inventory.Tabs.Count == used.Count && inventory.Tab == used[0].Id, $"the inventory opens with a tab per category ({inventory.Tabs.Count})");
+        var bare = inventory.TabIcons.Where(t => t.Value.Texture == null).Select(t => t.Key).ToList();
+        Check(inventory.TabIcons.Count == inventory.Tabs.Count && bare.Count == 0, $"every tab has its own icon (without one: {string.Join(", ", bare)})");
         inventory.ShowTab("gem");
         Check(inventory.Slots.Count == finds.All.Count(f => f.Category == "gem") && inventory.Slots.Single(s => s.Id == "ruby").Count == 2
             && inventory.Selected == "ruby" && inventory.DetailName == "ruby" && inventory.DetailText.Contains(finds.ById("ruby")!.Trivia[0]),

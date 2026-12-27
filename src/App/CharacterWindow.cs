@@ -61,6 +61,7 @@ public partial class CharacterWindow : Window
     public string Selected { get; private set; } = "";
     /// <summary>The tabs by category id, and the slots of the tab showing with how many she has of each (for the self-test).</summary>
     public Dictionary<string, Button> Tabs { get; } = new();
+    public Dictionary<string, TextureRect> TabIcons { get; } = new();
     public List<(string Id, int Count, Button Button)> Slots { get; } = new();
     public string DetailName => _built ? _name.Text : "";
     public string DetailText => _built ? _about.GetParsedText() : "";
@@ -143,38 +144,11 @@ public partial class CharacterWindow : Window
         tabs.AddThemeConstantOverride("separation", U(4));
         page.AddChild(tabs);
         foreach (var category in _finds.Categories)
-        {
-            var id = category.Id;
-            var finds = InCategory(id);
-            if (finds.Count == 0) continue;
-            var tab = new Button { TooltipText = category.Name, CustomMinimumSize = new Vector2(0, U(52)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            var icon = Picture(BodySprite.FindPicture(finds[id == "tool" ? 0 : finds.Count / 2].Id));      // the pan stands for the tools
-            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(7));
-            tab.AddChild(icon);
-            tab.Pressed += () => ShowTab(id);
-            tabs.AddChild(tab);
-            Tabs[id] = tab;
-        }
-        if (Food is { All.Count: > 0 } food && Pantry != null)
-        {
-            var tab = new Button { TooltipText = "food", CustomMinimumSize = new Vector2(0, U(52)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            var icon = Picture(BodySprite.FoodPicture(food.ById("fries") != null ? "fries" : food.All[0].Id));
-            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(7));
-            tab.AddChild(icon);
-            tab.Pressed += () => ShowTab(FoodTab);
-            tabs.AddChild(tab);
-            Tabs[FoodTab] = tab;
-        }
-        if (Cooking is { Ingredients.Count: > 0 } cooking && Pantry != null)
-        {
-            var tab = new Button { TooltipText = "ingredients", CustomMinimumSize = new Vector2(0, U(52)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            var icon = Picture(BodySprite.Part($"ingredient_{cooking.Ingredients[0].Id}_00.png"));
-            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(7));
-            tab.AddChild(icon);
-            tab.Pressed += () => ShowTab(CookTab);
-            tabs.AddChild(tab);
-            Tabs[CookTab] = tab;
-        }
+            if (InCategory(category.Id).Count > 0) AddTab(tabs, category.Id, category.Name);
+        if (Food is { All.Count: > 0 } && Pantry != null)
+            AddTab(tabs, FoodTab, "food");
+        if (Cooking is { Ingredients.Count: > 0 } && Pantry != null)
+            AddTab(tabs, CookTab, "ingredients");
         _heading = Text("", 16, Ink);
         page.AddChild(_heading);
 
@@ -221,6 +195,27 @@ public partial class CharacterWindow : Window
         AddChild(timer);
     }
 
+    /// <summary>
+    /// A tab with its own icon (assets/ui/tabs, drawn by lily_tab_icons.py): a label, never one of the finds, so it gives
+    /// nothing away and does not change when finds are added. Whole-number scale, so the pixels stay even.
+    /// </summary>
+    void AddTab(HBoxContainer tabs, string id, string name)
+    {
+        var tab = new Button { TooltipText = name, CustomMinimumSize = new Vector2(0, U(52)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var file = $"res://assets/ui/tabs/tab_{id}.png";
+        var picture = ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
+        var icon = Picture(picture);
+        if (picture != null) icon.CustomMinimumSize = picture.GetSize() * Mathf.Max(1, Mathf.RoundToInt(2 * _u));
+        var middle = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        middle.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        middle.AddChild(icon);
+        tab.AddChild(middle);
+        tab.Pressed += () => ShowTab(id);
+        tabs.AddChild(tab);
+        Tabs[id] = tab;
+        TabIcons[id] = icon;
+    }
+
     /// <summary>A tab's finds, the everyday ones first; the dice stand together at the end, fewest sides first.</summary>
     List<Finds.Find> InCategory(string id) => _finds.All.Where(f => f.Tab == id && BodySprite.FindPicture(f.Id) != null)
         .OrderBy(f => f.Sides).ThenBy(f => f.Rarity).ToList();
@@ -252,6 +247,7 @@ public partial class CharacterWindow : Window
         if (!_built || !Tabs.ContainsKey(id)) return;
         var changed = Tab != id;
         Tab = id;
+        foreach (var (key, icon) in TabIcons) icon.Modulate = new Color(1, 1, 1, key == id ? 1f : 0.72f);
         foreach (var (key, tab) in Tabs) Plain(tab, Box(key == id ? Slot : Panel, key == id ? Gold : Panel, 2, 2), Box(Slot, Gold, 2, 2));
         if (id == FoodTab)
         {
