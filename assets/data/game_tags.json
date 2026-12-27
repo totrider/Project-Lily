@@ -36,6 +36,7 @@
     "skull_token": ["platformer", "collect", "horror"], "feather_gold": ["platformer", "collect", "fantasy"], "feather_red": ["platformer", "collect"], "blue_egg": ["platformer", "farm", "cute"], "gold_statue": ["platformer", "collect", "treasure"],
     "plush_creeper": ["mining", "platformer"], "plush_cube": ["scifi", "puzzle"], "plush_turret": ["scifi", "puzzle"], "plush_cat": ["hunt", "fantasy"], "dragon_toy": ["dragon", "fantasy"],
     "plush_bandicoot": ["platformer"], "plush_night_dragon": ["dragon", "fantasy"], "plush_ember_salamander": ["fantasy"], "plush_clover_frog": ["fantasy"], "plush_tide_turtle": ["fantasy"],
+    "plush_imp": ["horror", "scifi"], "plush_frogfish": ["sea"], "plush_toothchest": ["treasure"], "plush_cavebug": ["mining", "space"], "plush_hen": ["farm"], "plush_fangbunny": ["horror", "cute"], "plush_hugger": ["scifi", "horror"], "plush_shyghost": ["platformer", "horror"], "plush_cactus": ["cute"], "plush_lootimp": ["treasure"], "plush_fluffball": ["cute", "collect"], "plush_gull": ["sea", "cozy"], "plush_moogle": ["cute", "collect"], "plush_bigbird": ["farm", "cute"],
     "gold_coin": ["adventure", "platformer"], "coin_pile": ["fantasy"], "gold_ring": ["fantasy"], "goblet": ["fantasy"], "crown": ["fantasy"], "idol": ["adventure", "fantasy"],
     "boot": ["adventure"], "tin_can": ["scifi"], "fish_bone": ["sea", "hunt"], "bottle": ["sea"], "sock": ["cozy"], "apple_core": ["farm", "cozy"], "fork": ["cozy"], "gear": ["scifi", "ore"]
   },

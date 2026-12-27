@@ -116,7 +116,7 @@
   "toss": ["fetch! ...oh. that is my job.", "wheee! ...come back.", "catch! nobody? fine.", "let us see if the {name} bounces.", "I am testing it. for science.", "fly, little {name}!", "up you go!", "quick flying lesson.", "think fast, {name}.", "this is how you check if it is lucky."],
   "fetched": ["got it. safe.", "back in the pouch with you.", "not a scratch. good {name}.", "it bounces. good to know.", "nobody saw that. you saw nothing.", "mine again. it was only gone a moment.", "still in one piece. so am I.", "we will not talk about that throw.", "dusted off. good as found."],
 
-  "wish": {"set": ["star_orb_1", "star_orb_2", "star_orb_3", "star_orb_4", "star_orb_5", "star_orb_6", "star_orb_7"], "wishes": [{"say": ["all seven! they are glowing! I wish... for MONEY. a shower of it!", "seven orbs. great dragon of the sky, I wish to be rich!"], "after": ["coins! everywhere! ...and the orbs flew off. bye! come back!"], "gives": {"gold_coin": 7, "coin_pile": 1}}, {"say": ["all seven! I wish for CAKE.", "seven orbs and one very important wish: cake, please."], "after": ["it worked!! the orbs zoomed away but I have cake. worth it."], "gives": {"cake_slice": 3, "sweet_roll": 2}}, {"say": ["all seven! I wish to be TALL. very tall. taller than a chair.", "seven orbs! make me tall!"], "after": ["...did it work? no? the dragon said it has limits. here is a cheese instead."], "gives": {"cheese_wheel": 1}}]},
+  "wish": {"set": ["star_orb_1", "star_orb_2", "star_orb_3", "star_orb_4", "star_orb_5", "star_orb_6", "star_orb_7"], "ask": ["all seven!! the sky is going dark... somebody BIG is coming.", "they are all glowing at once. oh. oh, hello, great one."], "wishes": [{"id": "hoard", "name": "A hoard", "note": "a shower of epic and legendary things", "hoard": 8, "say": ["great one... I wish for a HOARD. a real one. the kind you can sleep on."], "after": ["look at it. LOOK at it. I am a proper dragon now."]}, {"id": "power", "name": "Power", "note": "ten digging levels at once", "levels": 10, "say": ["great one, make me the mightiest digger there ever was!"], "after": ["my arms! my pickaxe! everything feels light. move aside, mountain."]}, {"id": "weapon", "name": "A legendary weapon", "note": "one she has not made, no ingredients needed", "weapon": true, "say": ["great one, I wish for a weapon out of the old stories."], "after": ["{name}. it is real. I am not going to stop holding it."]}, {"id": "halo", "name": "A halo", "note": "hers to wear for good", "perk": "halo", "say": ["great one... could I have one of those shiny rings? over my head?"], "after": ["it floats! do not worry, I am not dead. I am just very fancy."]}]},
 
   "boxes": {
     "chance": 0.05,
@@ -133,17 +133,25 @@
 
   "games": [
     { "match": ["minecraft"], "boost": 6, "luck": 1.5, "favours": ["ore_block", "diamond", "emerald", "coal", "iron_ore", "copper", "lapis", "gold_nugget", "plush_creeper", "plush_night_dragon"] },
-    { "match": ["terraria", "deep rock galactic", "dwarf fortress", "core keeper", "steamworld dig", "spelunky", "stardew valley"], "boost": 5, "luck": 1.5, "favours": ["coal", "iron_ore", "copper", "silver", "gold_nugget", "meteorite"] },
+    { "match": ["terraria", "deep rock galactic", "dwarf fortress", "core keeper", "steamworld dig", "spelunky", "stardew valley"], "boost": 5, "luck": 1.5, "favours": ["coal", "iron_ore", "copper", "silver", "gold_nugget", "meteorite", "plush_cavebug"] },
     { "match": ["factorio"], "boost": 4, "luck": 1.3, "favours": ["coal", "iron_ore", "copper", "uraninite", "rock_salt"] },
     { "match": ["satisfactory"], "boost": 4, "luck": 1.3, "favours": ["coal", "iron_ore", "copper", "sulfur", "quartz", "uraninite"] },
     { "match": ["valheim", "starbound", "don't starve", "subnautica", "no man's sky"], "boost": 4, "luck": 1.3, "favours": ["copper", "iron_ore", "coal", "silver", "obsidian", "malachite", "lapis", "amber"] },
-    { "match": ["zelda", "hyrule warriors"], "boost": 4, "luck": 1.3, "favours": ["heart_container", "heart_piece", "stone_forest", "stone_fire", "stone_water", "medal_forest", "medal_fire", "medal_water", "medal_spirit", "medal_shadow", "medal_light", "small_key", "boss_key", "compass", "dungeon_map", "coin_gem", "spider_token"] },
+    { "match": ["zelda", "hyrule warriors"], "boost": 4, "luck": 1.3, "favours": ["heart_container", "heart_piece", "stone_forest", "stone_fire", "stone_water", "medal_forest", "medal_fire", "medal_water", "medal_spirit", "medal_shadow", "medal_light", "small_key", "boss_key", "compass", "dungeon_map", "coin_gem", "spider_token", "plush_hen"] },
     { "match": ["banjo"], "boost": 4, "luck": 1.3, "favours": ["gold_note", "puzzle_piece", "comb_empty", "comb_full", "skull_token", "feather_gold", "feather_red", "blue_egg", "gold_statue"] },
     { "match": ["portal 2", "portal with rtx", "portal reloaded"], "boost": 4, "luck": 1.3, "favours": ["plush_cube", "plush_turret", "tin_can", "gear"] },
     { "match": ["crash bandicoot"], "boost": 4, "luck": 1.3, "favours": ["plush_bandicoot", "crate", "coin_gem"] },
     { "match": ["pokemon", "pokémon"], "boost": 4, "luck": 1.3, "favours": ["plush_ember_salamander", "plush_clover_frog", "plush_tide_turtle"] },
     { "match": ["monster hunter"], "boost": 4, "luck": 1.3, "favours": ["plush_cat", "bone", "skull", "fish_bone", "meteorite", "gear", "gold_coin"] },
     { "match": ["skyrim", "spyro", "dragon age"], "boost": 4, "luck": 1.3, "favours": ["plush_night_dragon", "dragon_toy", "gold_coin", "coin_pile", "crown", "goblet", "gold_ring"] },
+    { "match": ["doom"], "boost": 4, "luck": 1.3, "favours": ["plush_imp", "skull", "bone"] },
+    { "match": ["warcraft"], "boost": 4, "luck": 1.3, "favours": ["plush_frogfish", "gold_coin", "amphora"] },
+    { "match": ["dark souls", "elden ring"], "boost": 4, "luck": 1.3, "favours": ["plush_toothchest", "bone", "skull", "soul_gem"] },
+    { "match": ["half-life", "black mesa"], "boost": 4, "luck": 1.3, "favours": ["plush_hugger", "tin_can", "gear"] },
+    { "match": ["super mario"], "boost": 4, "luck": 1.3, "favours": ["plush_shyghost", "coin_gem"] },
+    { "match": ["final fantasy"], "boost": 4, "luck": 1.3, "favours": ["plush_cactus", "plush_moogle", "plush_bigbird"] },
+    { "match": ["diablo"], "boost": 4, "luck": 1.3, "favours": ["plush_lootimp", "gold_coin", "coin_pile"] },
+    { "match": ["yu-gi-oh"], "boost": 4, "luck": 1.3, "favours": ["plush_fluffball"] },
     { "match": ["kingdom hearts"], "boost": 4, "luck": 1.3, "favours": ["quartz", "amethyst", "gold_coin", "tin_can", "citrine", "gear", "topaz"] }
   ],
 
@@ -596,6 +604,76 @@
       "a baby sea turtle! he has seams all over his shell. he misses the beach. I will be the beach.",
       "a water one! soft flippers, button eyes. I choose him too. I cannot choose just one.",
       "a plush turtle. slow, round and perfect. no rush, little one."
+    ] },
+    { "id": "plush_imp", "category": "plush", "rarity": "rare", "name": "red imp plushie", "say": [
+      "a round red one with ONE eye and a very big grin. he bit nothing. he has no legs to chase me. good.",
+      "one eye, two little horns. he looks like he floats at people in dark corridors. softly.",
+      "a soft red grumpling. I poked the eye. he did not mind. I minded a little."
+    ] },
+    { "id": "plush_frogfish", "category": "plush", "rarity": "uncommon", "name": "frog-fish plushie", "say": [
+      "a little frog-fish with enormous eyes! mrrglgl. I think I said something rude.",
+      "he has a fin on his head and no indoor voice. I can tell.",
+      "a soft swamp fellow. I gargled at him. he understood."
+    ] },
+    { "id": "plush_toothchest", "category": "plush", "rarity": "epic", "name": "biting chest plushie", "say": [
+      "a chest! with TEETH. I poked it first. I always poke it first now.",
+      "it is sticking its tongue out at me. it is soft. I have forgiven it.",
+      "a box that bites, but plush. I put my hand in it on purpose. thrilling."
+    ] },
+    { "id": "plush_cavebug", "category": "plush", "rarity": "rare", "name": "cave bug plushie", "say": [
+      "a fat little cave bug with a glowing tummy! I shall call him Gerald.",
+      "I patted him. rock and stone, little bug.",
+      "a soft bug. miners would pat him before they did anything else. so did I."
+    ] },
+    { "id": "plush_hen", "category": "plush", "rarity": "uncommon", "name": "hen plushie", "say": [
+      "a very cross hen. I will not hit her. not once. not even a little.",
+      "she looks like she has friends. many friends. all on the way.",
+      "a soft hen with angry eyebrows. I will be extremely polite."
+    ] },
+    { "id": "plush_fangbunny", "category": "plush", "rarity": "rare", "name": "fanged bunny plushie", "say": [
+      "a bunny! a sweet little... are those fangs.",
+      "he is only a toy. I am keeping three steps back anyway.",
+      "a white rabbit with a nasty streak a mile wide. somebody should have warned the knights."
+    ] },
+    { "id": "plush_hugger", "category": "plush", "rarity": "uncommon", "name": "grabby critter plushie", "say": [
+      "a little grabby thing with four legs. it is NOT going on my head.",
+      "it wants a hug. around my face. no.",
+      "soft, tan and extremely clingy. I will hold it at arm's length. forever."
+    ] },
+    { "id": "plush_shyghost", "category": "plush", "rarity": "rare", "name": "shy ghost plushie", "say": [
+      "a ghost hiding his eyes! I will look away. ...did you move?",
+      "he is shy. I will not watch him. I will hide too, so it is fair.",
+      "a round shy spook. peekaboo works on him. it works VERY well."
+    ] },
+    { "id": "plush_cactus", "category": "plush", "rarity": "uncommon", "name": "cactus plushie", "say": [
+      "a little cactus with a startled face! a hug. a careful hug.",
+      "he looks like he is about to run away. with a thousand needles to spare.",
+      "soft needles. the best kind of needles."
+    ] },
+    { "id": "plush_lootimp", "category": "plush", "rarity": "epic", "name": "sack goblin plushie", "say": [
+      "a sneaky little fellow with a sack! what is in the sack. WHAT is in the SACK.",
+      "if he runs, I chase. that is the law of sacks.",
+      "a tiny treasure thief. I respect him. I am watching my pouch."
+    ] },
+    { "id": "plush_fluffball", "category": "plush", "rarity": "uncommon", "name": "fluffball plushie", "say": [
+      "a brown fluffball with big eyes! kuri kuri. I do not know why I said that.",
+      "he is small but he would throw himself in front of anything for me. I can tell.",
+      "one fluffball. I hear they multiply. I am hoping."
+    ] },
+    { "id": "plush_gull", "category": "plush", "rarity": "rare", "name": "seagull plushie", "say": [
+      "a seagull with a fry. he stole it. even stuffed, he STOLE it.",
+      "I do not trust him. I am keeping him where I can see him.",
+      "mine? mine. MINE. ...now he has me doing it."
+    ] },
+    { "id": "plush_moogle", "category": "plush", "rarity": "epic", "name": "bobble plushie", "say": [
+      "a little white one with a bobble! I booped it. it bounced. I will be doing that forever.",
+      "tiny wings, shut happy eyes, one bouncy bobble. kupo? where did that come from?",
+      "he looks like he delivers letters and keeps diaries. I hope I am in one."
+    ] },
+    { "id": "plush_bigbird", "category": "plush", "rarity": "legendary", "name": "yellow chick plushie", "say": [
+      "THE chick! round, yellow and chirping. kweh! ...that was me. I said that.",
+      "one day he will be big enough to ride. I will wait. I will feed him greens.",
+      "the best one. the very best one. he is chirping at me and I am chirping back."
     ] },
     { "id": "star_orb_1", "category": "keepsake", "rarity": "rare", "name": "one-star orb", "a": "a", "appeal": 1, "weight": 0.5, "say": ["an orange glass ball with ONE star in it. it is warm. there must be more.", "one star. the first one, or the last one. either way, six to go. I can feel it."] },
     { "id": "star_orb_2", "category": "keepsake", "rarity": "rare", "name": "two-star orb", "a": "a", "appeal": 1, "weight": 0.5, "say": ["two stars in this one. it hummed when I picked it up.", "a two-star orb. it rolls toward the others. what others?"] },
