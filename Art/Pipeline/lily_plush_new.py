@@ -313,11 +313,11 @@ def moogle(a):
 
 def bigbird(a):
     """A chibi riding-bird chick, sitting: a huge head, big blue eyes, a fat beak, feet out in front."""
-    both(lambda sx: P(a, [(sx(6), 6), (sx(1), 4), (sx(3), 7), (sx(0), 8), (sx(3), 10), (sx(6), 11)], "p_yellow", 1))     # head tufts at the sides
+    both(lambda sx: E(a, side(sx, 2, 6, 6, 10), "p_yellow"))                                # round puffs at the sides of the head
     both(lambda sx: P(a, [(sx(8), 15), (sx(3), 16), (sx(4), 18), (sx(2), 19), (sx(5), 21), (sx(9), 20)], "p_yellow", 2))  # little wings
     E(a, [7, 13, 17, 23], "p_yellow")                                                        # a small round body
     sewn_on(a, a.mask("ellipse", [4, 4, 20, 15]), "p_yellow")                                # the big head
-    P(a, [(10, 5), (8, 1), (11, 3), (13, 0), (13, 3), (17, 1), (14, 5)], "p_yellow", 1)      # the crest: separate spikes
+    P(a, [(10, 5), (9, 2), (11, 1), (13, 3), (14, 0), (16, 1), (15, 3), (14, 5)], "p_yellow", 1)     # one swept tuft on top
     for x, y in ((8, 16), (10, 17), (12, 18), (14, 17), (16, 16)):                           # a fluffy ruff
         puts(a, [(x - 1, y - 1), (x, y - 1), (x + 1, y - 1), (x, y)], "p_yellow", 0)
     eye = [".lll.",                                                                          # round eyes: a dark lid, a tall
