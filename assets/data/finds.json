@@ -581,7 +581,7 @@
       "a dragon of the far place. in plush. I am not sleeping in a bed near him. just in case."
     ] },
     { "id": "plush_ember_salamander", "category": "plush", "rarity": "rare", "name": "salamander plushie", "say": [
-      "a little black salamander with a flame on top! he is warm. I think that is just me.",
+      "a little red salamander with a flame on top! he is warm. I think that is just me.",
       "a fire one! soft, spotty, very brave. I choose him.",
       "a plush salamander. fellow lizard. we do not have to talk about tails."
     ] },
@@ -591,8 +591,8 @@
       "a soft frog! four leaves. that is four times the squeeze."
     ] },
     { "id": "plush_tide_turtle", "category": "plush", "rarity": "rare", "name": "turtle plushie", "say": [
-      "a baby sea turtle! he has waves on his shell. he misses the beach. I will be the beach.",
-      "a water one! soft flippers, big eyes. I choose him too. I cannot choose just one.",
+      "a baby sea turtle! he has seams all over his shell. he misses the beach. I will be the beach.",
+      "a water one! soft flippers, button eyes. I choose him too. I cannot choose just one.",
       "a plush turtle. slow, round and perfect. no rush, little one."
     ] },
     { "id": "gold_coin", "category": "treasure", "rarity": "common", "name": "gold coin", "say": [

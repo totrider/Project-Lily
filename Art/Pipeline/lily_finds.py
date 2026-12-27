@@ -1656,71 +1656,68 @@ PLUSH = [    # id, label, drawing
 ]
 
 
-# ---- an original starter trio (fire, grass, water) ------------------------------------------------------------------------------
-def anime_eyes(a, iris, y=8):
-    """Two tall glossy eyes: dark, with a coloured lower half and a big highlight."""
-    for x0 in (6, 15):
-        R(a, [x0, y + 1, x0 + 3, y + 4], "ink", 1)
-        R(a, [x0 + 1, y, x0 + 2, y + 5], "ink", 1)
-        R(a, [x0 + 1, y + 3, x0 + 2, y + 4], iris, 1)
-        R(a, [x0 + 1, y + 1, x0 + 2, y + 2], "white", 0)
-        a.put(x0 + 2, y + 2, "ink", 1), a.put(x0 + 1, y + 4, iris, 0)
+# ---- an original starter trio (fire, grass, water), sewn like the plushies above: shaded by itself, button eyes, seams, a tag --
+M["ember"] = ("ffa066", "ee5422", "ac2c0c", "4e1002")
 
 
 def plush_ember_salamander(a):
-    """Fire: a round black salamander with a few yellow spots and a little flame for a crest."""
-    a.fill(a.mask("line", [(15, 21), (21, 21), (23, 18), (21, 16)], 3), "black", 1)                # tail, curled up
-    E(a, [20, 15, 22, 17], "nugget", 1)
-    E(a, [6, 15, 18, 24], "black", 1)                                                              # round body
-    E(a, [9, 17, 15, 23], "orange", 1)                                                             # belly
-    both(lambda sx: E(a, sorted([sx(4), sx(9)])[:1] + [21] + sorted([sx(4), sx(9)])[1:] + [24], "black", 1))   # stubby feet
-    both(lambda sx: [a.put(sx(x), 24, "orange", 1) for x in (5, 7)])
-    E(a, [2, 4, 22, 17], "black", 1)                                                               # big round head
-    P(a, [(9, 5), (9, 2), (11, 3), (12, 0), (13, 3), (15, 2), (15, 5)], "orange", 1)               # the flame crest
-    R(a, [11, 3, 13, 5], "nugget", 1)
-    anime_eyes(a, "nugget")
-    both(lambda sx: E(a, sorted([sx(3), sx(5)])[:1] + [13] + sorted([sx(3), sx(5)])[1:] + [14], "orange", 1))   # cheek spots
-    for x, y in ((10, 14), (11, 15), (12, 15), (13, 15), (14, 14)):
-        a.put(x, y, "orange", 1)
-    tag(a, 17, 19)
+    """Fire: an orange-red salamander with yellow spots and a little felt flame for a crest."""
+    a.fill(a.mask("line", [(15, 21), (21, 22), (23, 19), (22, 16)], 3), "ember", 1)                # tail, curled up
+    E(a, [21, 14, 23, 16], "gold", 1)
+    E(a, [7, 13, 17, 23], "ember")                                                                 # body
+    E(a, [9, 16, 15, 22], "gold", 0)                                                               # felt belly
+    both(lambda sx: E(a, sorted([sx(5), sx(10)])[:1] + [21] + sorted([sx(5), sx(10)])[1:] + [24], "ember", 2))      # feet
+    both(lambda sx: [a.put(sx(x), 24, "gold", 0) for x in (6, 8)])                                  # toes
+    P(a, [(9, 6), (9, 1), (11, 3), (12, 0), (13, 3), (15, 1), (15, 6)], "gold", 1)                  # the flame crest
+    R(a, [11, 3, 13, 5], "gold", 0)
+    E(a, [4, 3, 20, 15], "ember")                                                                  # big round head
+    button_eye(a, 7, 8), button_eye(a, 16, 8)
+    both(lambda sx: [a.put(sx(x), 12, "gold", 1) for x in (6, 7)])                                  # spots on the cheeks
+    for x, y in ((10, 12), (11, 13), (12, 13), (13, 13), (14, 12)):
+        a.put(x, y, "ember", 3)
+    stitches(a, [(12, y) for y in range(4, 10)], "ember", 3)
+    stitches(a, [(x, 16) for x in range(9, 16)], "gold", 3)
+    tag(a, 17, 18)
 
 
 def plush_clover_frog(a):
-    """Grass: a round little tree frog wearing a four-leaf clover."""
-    E(a, [5, 14, 19, 23], "green", 1)
-    E(a, [8, 16, 16, 23], "cream", 1)                                                              # tummy
-    both(lambda sx: E(a, sorted([sx(2), sx(8)])[:1] + [19] + sorted([sx(2), sx(8)])[1:] + [24], "green", 2))   # feet
-    both(lambda sx: [a.put(sx(x), 24, "orange", 1) for x in (3, 5, 7)])
-    E(a, [2, 7, 22, 18], "green", 1)                                                               # big round head
-    both(lambda sx: E(a, sorted([sx(3), sx(11)])[:1] + [4] + sorted([sx(3), sx(11)])[1:] + [13], "green", 1))  # eye domes
-    anime_eyes(a, "nugget", 7)
-    both(lambda sx: [a.put(sx(x), 15, "pink", 1) for x in (4, 5)])
-    for x, y in ((10, 15), (11, 16), (12, 16), (13, 16), (14, 15)):
+    """Grass: a round little tree frog wearing a felt four-leaf clover."""
+    E(a, [7, 13, 17, 23], "green")                                                                 # body
+    E(a, [9, 16, 15, 22], "cream", 1)                                                              # felt tummy
+    both(lambda sx: E(a, sorted([sx(3), sx(9)])[:1] + [20] + sorted([sx(3), sx(9)])[1:] + [24], "green", 2))        # feet
+    both(lambda sx: [a.put(sx(x), 24, "orange", 0) for x in (4, 6, 8)])
+    both(lambda sx: E(a, sorted([sx(4), sx(10)])[:1] + [4] + sorted([sx(4), sx(10)])[1:] + [11], "green"))          # eye domes
+    E(a, [3, 7, 21, 16], "green")                                                                  # big round head
+    button_eye(a, 6, 7), button_eye(a, 17, 7)
+    both(lambda sx: [a.put(sx(x), 12, "pink", 0) for x in (5, 6)])
+    for x, y in ((9, 12), (10, 13), (11, 13), (12, 13), (13, 13), (14, 13), (15, 12)):
         a.put(x, y, "green", 3)
-    for x, y in ((12, 1), (10, 3), (14, 3), (12, 5)):                                              # the clover
-        E(a, [x - 1, y - 1, x + 1, y + 1], "emerald", 1)
-    a.put(12, 3, "emerald", 2)
-    tag(a, 17, 19)
+    for x, y in ((12, 2), (10, 4), (14, 4), (12, 6)):                                              # the clover
+        E(a, [x - 1, y - 1, x + 1, y + 1], "emerald")
+    a.put(12, 4, "emerald", 3)
+    stitches(a, [(12, y) for y in range(8, 12)], "green", 3)
+    stitches(a, [(x, 16) for x in range(9, 16)], "cream", 3)
+    tag(a, 16, 18)
 
 
 def plush_tide_turtle(a):
-    """Water: a round baby sea turtle, flippers out, a wave stitched on its deep blue shell."""
-    E(a, [1, 2, 23, 21], "sapphire", 1)                                                            # shell
-    for x, y in ((3, 8), (4, 7), (5, 6), (6, 5), (7, 5), (8, 6), (16, 6), (17, 5), (18, 5), (19, 6), (20, 7), (21, 8)):   # waves
-        a.put(x, y, "white", 0)
-    both(lambda sx: P(a, [(sx(6), 17), (sx(1), 18), (sx(0), 21), (sx(3), 22), (sx(8), 20)], "teal", 1))   # front flippers
-    both(lambda sx: E(a, sorted([sx(6), sx(10)])[:1] + [21] + sorted([sx(6), sx(10)])[1:] + [24], "teal", 2))  # back flippers
-    E(a, [8, 18, 16, 23], "shell", 1)                                                              # under side
-    for x in range(9, 16):
-        a.put(x, 21, "shell", 2)
-    for x, y in ((2, 13), (3, 13), (3, 14), (4, 15), (21, 13), (22, 13), (21, 14), (20, 15), (12, 3), (12, 4), (12, 5)):   # plate seams
-        a.put(x, y, "sapphire", 3)
-    E(a, [5, 7, 19, 19], "teal", 1)                                                                # big round head
-    anime_eyes(a, "sapphire", 9)
-    both(lambda sx: [a.put(sx(x), 16, "pink", 1) for x in (5, 6)])
-    for x, y in ((11, 16), (12, 17), (13, 16)):
+    """Water: a round baby sea turtle with a panelled deep blue shell and felt flippers."""
+    E(a, [2, 5, 22, 21], "sapphire")                                                               # shell
+    stitches(a, [(x, y) for x, y in ((3, 13), (4, 12), (5, 11), (6, 10), (7, 9))], "sapphire", 3)  # panel seams
+    stitches(a, [(x, y) for x, y in ((21, 13), (20, 12), (19, 11), (18, 10), (17, 9))], "sapphire", 3)
+    E(a, [7, 14, 17, 23], "teal")                                                                  # body
+    E(a, [9, 16, 15, 22], "shell", 1)                                                              # felt under side
+    both(lambda sx: P(a, [(sx(8), 17), (sx(3), 18), (sx(1), 21), (sx(4), 22), (sx(8), 20)], "teal", 1))             # front flippers
+    both(lambda sx: E(a, sorted([sx(5), sx(10)])[:1] + [21] + sorted([sx(5), sx(10)])[1:] + [24], "teal", 2))       # back flippers
+    E(a, [5, 2, 19, 14], "teal")                                                                   # big round head
+    button_eye(a, 7, 7), button_eye(a, 16, 7)
+    both(lambda sx: [a.put(sx(x), 11, "pink", 0) for x in (6, 7)])
+    for x, y in ((10, 11), (11, 12), (12, 12), (13, 12), (14, 11)):
         a.put(x, y, "teal", 3)
-    tag(a, 19, 14)
+    stitches(a, [(12, y) for y in range(3, 9)], "teal", 3)
+    stitches(a, [(x, 16) for x in range(9, 16)], "shell", 3)
+    stitches(a, [(x, 19) for x in range(10, 15)], "shell", 3)
+    tag(a, 18, 17)
 
 
 PLUSH += [    # id, label, drawing
