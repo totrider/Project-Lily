@@ -1686,8 +1686,13 @@ def plush_ember_salamander(a):
     both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 4, 21, 10, 24)), "ember", 1))             # feet
     both(lambda sx: [a.put(sx(x), 24, "gold", 0) for x in (5, 7)])                                  # toes
     sewn_on(a, a.mask("ellipse", [4, 3, 20, 15]), "ember")                                         # big round head
-    P(a, [(9, 6), (9, 1), (11, 3), (12, 0), (13, 3), (15, 1), (15, 6)], "gold", 1)                  # the flame crest
-    R(a, [11, 3, 13, 5], "gold", 0)
+    c = Art(a.w, a.h)                                                                              # the flame crest: behind the
+    P(c, [(8, 5), (8, 1), (10, 3), (11, 2), (12, 0), (13, 2), (14, 3), (16, 1), (16, 5)], "gold", 1)                # head, so it
+    P(c, [(11, 4), (12, 2), (13, 4)], "gold", 0)                                                    # grows out of it
+    behind = (a.mat == "") & (c.mat != "")
+    a.mat[behind], a.tone[behind] = c.mat[behind], c.tone[behind]
+    for x, y in ((11, 3), (12, 3), (13, 3), (12, 4)):                                               # and one tongue onto the brow
+        a.put(x, y, "gold", 1)
     button_eye(a, 7, 8), button_eye(a, 16, 8)
     both(lambda sx: [a.put(sx(x), 12, "gold", 1) for x in (6, 7)])                                  # spots on the cheeks
     for x, y in ((10, 12), (11, 13), (12, 13), (13, 13), (14, 12)):
