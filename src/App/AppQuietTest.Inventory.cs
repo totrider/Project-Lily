@@ -45,7 +45,7 @@ public partial class AppQuietTest
         inventory.Refresh();
         inventory.Select("diamond");
         var gone = inventory.Slots.Single(s => s.Id == "diamond");
-        Check(gone.Count == 0 && gone.Button.GetChild<CanvasItem>(0).Modulate == Colors.White && inventory.DetailName == finds.ById("diamond")!.Name
+        Check(gone.Count == 0 && gone.Button.GetChild<CanvasItem>(0).Modulate == CharacterWindow.Spent && inventory.DetailName == finds.ById("diamond")!.Name
             && new Collection(havePath).Known("diamond"), $"the last one gone, the discovery stays, also after a restart ({inventory.DetailName})");
         var asked = 0;
         void Asked() => asked++;

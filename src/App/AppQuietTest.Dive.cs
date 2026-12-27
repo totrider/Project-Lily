@@ -93,8 +93,8 @@ public partial class AppQuietTest
         inventory.Select("fries");
         var slot = inventory.Slots.Single(s => s.Id == "fries");
         var never = inventory.Slots.First(s => s.Count == 0 && pantry.Eaten(s.Id) == 0);
-        Check(slot.Count == 0 && slot.Button.GetChild<CanvasItem>(0).Modulate == Colors.White && inventory.DetailName == brain.FoodData.ById("fries")!.Name
-            && never.Button.GetChild<CanvasItem>(0).Modulate != Colors.White, "the last one eaten, she still knows the food; one she never had is a shadow");
+        Check(slot.Count == 0 && slot.Button.GetChild<CanvasItem>(0).Modulate == CharacterWindow.Spent && inventory.DetailName == brain.FoodData.ById("fries")!.Name
+            && never.Button.GetChild<CanvasItem>(0).Modulate != CharacterWindow.Spent, "the last one eaten, she still knows the food; one she never had is a shadow");
         inventory.QueueFree();
 
         _body.StandUp();

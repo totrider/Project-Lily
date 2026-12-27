@@ -19,6 +19,8 @@ public partial class CharacterWindow : Window
 {
     static readonly Color Back = new("1f1a2e"), Panel = new("2b2440"), Slot = new("453b62"), Empty = new("322b48"),
         Gold = new("d8b365"), Ink = new("f2ecff"), Faint = new("a79fc2"), Lacking = new("e58b8b"), Enough = new("8fd18a");
+    /// <summary>The icon of a thing she knows but has none of: faded, between the stocked ones and the shadows.</summary>
+    public static readonly Color Spent = new(0.8f, 0.78f, 0.9f, 0.38f);
     const int Columns = 7, Wide = 640, Tall = 780;
 
     readonly Finds _finds;
@@ -291,7 +293,7 @@ public partial class CharacterWindow : Window
                 Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
             var icon = Picture(BodySprite.FindPicture(id));
             icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
-            if (!known) icon.Modulate = new Color(0, 0, 0, 0.55f);
+            if (count == 0) icon.Modulate = known ? Spent : new Color(0, 0, 0, 0.55f);
             slot.AddChild(icon);
             if (count > 1)
             {
@@ -324,7 +326,7 @@ public partial class CharacterWindow : Window
     }
 
     /// <summary>Her stash: a slot per food with how many she has; one she has never had is a shadow (one she has eaten
-    /// the last of keeps its picture, on an empty slot).</summary>
+    /// the last of keeps its picture, faded).</summary>
     void FillFood()
     {
         foreach (var child in _grid.GetChildren()) { _grid.RemoveChild(child); child.QueueFree(); }
@@ -340,7 +342,7 @@ public partial class CharacterWindow : Window
                 Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
             var icon = Picture(BodySprite.FoodPicture(id));
             icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
-            if (count == 0 && Pantry.Eaten(id) == 0) icon.Modulate = new Color(0, 0, 0, 0.55f);
+            if (count == 0) icon.Modulate = Pantry.Eaten(id) > 0 ? Spent : new Color(0, 0, 0, 0.55f);
             slot.AddChild(icon);
             if (count > 1)
             {
