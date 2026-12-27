@@ -26,6 +26,7 @@ M.update({
     "p_claw": ("b8f090", "68bc48", "3c8028", "163c0c"),
     "p_grey": ("dce4ee", "a8b4c4", "707c90", "353e4e"),
     "p_wing": ("c8a0f0", "8c58c8", "5c3490", "2a1248"),
+    "p_fry": ("fffbd0", "ffe070", "c88420", "5c3404"),
 })
 
 
@@ -128,25 +129,30 @@ def cavebug(a):
 
 
 def hen(a):
-    """An indignant white hen, squat, with a red comb."""
-    P(a, [(17, 14), (24, 7), (22, 12), (24, 12), (20, 19)], "p_white", 2)                   # tail feathers
-    E(a, [3, 11, 21, 22], "p_white")
-    E(a, [6, 2, 17, 14], "p_white")
-    puts(a, [(9, 1), (9, 0), (11, 0), (11, 1), (12, 1), (13, 0), (10, 2), (12, 2)], "p_red", 1)
-    button_eye(a, 8, 6), button_eye(a, 13, 6)
-    puts(a, [(7, 4), (8, 4), (9, 5), (15, 4), (14, 4), (13, 5)], "ink", 1)                  # cross brows
-    P(a, [(10, 9), (13, 9), (11, 12)], "p_fin", 1)
-    puts(a, [(10, 9), (11, 9)], "p_yellow", 1)
-    puts(a, [(11, 13), (11, 14), (12, 13)], "p_red", 1)                                     # wattle
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 2, 13, 7, 19)), "p_white", 1))    # wings
-    both(lambda sx: stitches(a, [(sx(x), 17) for x in (3, 4, 5, 6)], "p_white", 3))
-    both(lambda sx: line(a, [(sx(9), 22), (sx(9), 23)], "p_fin", 1, 2))
-    both(lambda sx: puts(a, [(sx(x), 24) for x in (7, 8, 9, 10)], "p_fin", 1))
-    tag(a, 16, 17)
+    """An indignant white hen seen from the side: a round breast, a tail fan, a red comb and a cross eye."""
+    for tip in ([(15, 15), (18, 4), (20, 6), (19, 14)], [(16, 16), (22, 6), (23, 9), (20, 16)],     # tail fan
+                [(17, 17), (24, 11), (24, 14), (20, 19)]):
+        sewn_on(a, a.mask("poly", tip), "p_white", 1)
+    sewn_on(a, a.mask("ellipse", [4, 11, 21, 22]), "p_white")                                # body
+    line(a, [(8, 8), (8, 15)], "p_white", 1, 7)                                              # neck into the breast
+    E(a, [4, 3, 12, 11], "p_white")                                                          # head
+    for x0, y0 in ((5, 2), (7, 0), (10, 2)):                                                 # comb: three round bumps
+        E(a, [x0, y0, x0 + 2, y0 + 2], "p_red", 1)
+    P(a, [(4, 6), (0, 8), (4, 9)], "p_fin", 1)                                               # beak
+    E(a, [3, 10, 5, 13], "p_red", 1)                                                         # wattle
+    R(a, [6, 6, 7, 7], "ink", 1)
+    a.put(6, 6, "p_white", 0)
+    puts(a, [(5, 4), (6, 4), (7, 5), (8, 5)], "ink")                                         # a cross brow
+    sewn_on(a, a.mask("poly", [(10, 13), (17, 13), (20, 16), (17, 16), (18, 18), (14, 18), (11, 17)]), "p_white", 0)   # wing
+    stitches(a, [(x, 15) for x in range(11, 17)], "p_white", 3)
+    for x in (10, 15):
+        line(a, [(x, 22), (x, 23)], "p_fin", 1)
+        puts(a, [(x - 2, 24), (x - 1, 24), (x, 24), (x + 1, 24)], "p_fin", 1)
+    tag(a, 6, 17)
 
 
 def bunny(a):
-    """A small white rabbit with red eyes and two big fangs."""
+    """A small white rabbit with red eyes and two neat fangs."""
     both(lambda sx: E(a, side(sx, 6, 0, 10, 10), "p_white"))
     both(lambda sx: line(a, [(sx(8), 2), (sx(8), 7)], "pink", 1))
     E(a, [7, 16, 17, 23], "p_white")
@@ -156,10 +162,9 @@ def bunny(a):
     both(lambda sx: a.put(sx(7), 10, "p_white", 0))
     both(lambda sx: puts(a, [(sx(6), 8), (sx(7), 8), (sx(8), 9), (sx(9), 9)], "ink"))      # a mean brow
     puts(a, [(11, 12), (12, 12), (13, 12), (12, 13)], "pink", 1)
-    R(a, [8, 14, 16, 18], "ink", 1)                                                         # an open mouth, so the fangs show
-    puts(a, [(8, 18), (16, 18)], "p_white", 1)
-    both(lambda sx: puts(a, [(sx(9), 14), (sx(10), 14), (sx(9), 15), (sx(10), 15), (sx(9), 16)], "p_white", 0))
-    puts(a, [(11, 17), (12, 17), (13, 17)], "p_red", 1)
+    puts(a, [(12, 14), (8, 14), (16, 14)] + [(x, 15) for x in range(9, 16)], "ink")        # the mouth line
+    both(lambda sx: puts(a, [(sx(8), 16), (sx(11), 16), (sx(8), 17), (sx(10), 17), (sx(9), 18)], "p_white", 3))     # two fangs, well apart
+    both(lambda sx: puts(a, [(sx(9), 16), (sx(10), 16), (sx(9), 17)], "p_white", 0))
     puts(a, [(19, 20), (20, 20), (19, 21), (20, 21)], "p_white", 0)                         # scut
 
 def hugger(a):
@@ -263,18 +268,26 @@ def fluffball(a):
 
 
 def gull(a):
-    """A seagull, flat grey wings out, a stolen fry across its beak."""
-    both(lambda sx: P(a, [(sx(8), 12), (sx(0), 9), (sx(0), 12), (sx(2), 14), (sx(3), 16), (sx(8), 18)], "p_grey", 1))
-    both(lambda sx: puts(a, [(sx(0), 9), (sx(0), 10), (sx(0), 11), (sx(1), 10)], "black", 1))
-    both(lambda sx: stitches(a, [(sx(x), 13) for x in range(2, 8)], "p_grey", 3))
+    """A seagull with folded-down grey wings and a big stolen fry sticking out of its beak."""
+    both(lambda sx: P(a, [(sx(8), 13), (sx(4), 15), (sx(2), 20), (sx(3), 21), (sx(8), 19)], "p_grey", 1))
+    both(lambda sx: puts(a, [(sx(2), 20), (sx(3), 20), (sx(3), 21)], "black", 1))
+    both(lambda sx: stitches(a, [(sx(x), 17) for x in range(3, 8)], "p_grey", 3))
     E(a, [7, 11, 17, 21], "p_white")
     sewn_on(a, a.mask("ellipse", [7, 2, 17, 13]), "p_white")
     both(lambda sx: puts(a, [(sx(9), 6), (sx(9), 7)], "ink"))
     both(lambda sx: puts(a, [(sx(8), 4), (sx(9), 5), (sx(10), 5)], "p_grey", 3))             # a shifty brow
-    P(a, [(10, 8), (14, 8), (12, 13)], "p_yellow", 1)
-    line(a, [(5, 12), (19, 9)], "p_yellow", 1, 2)                                            # the fry
-    puts(a, [(5, 12), (19, 9)], "p_fin", 1)
-    a.put(12, 11, "p_red", 1)
+    P(a, [(10, 8), (14, 8), (12, 13)], "p_fin", 1)                                           # beak, orange so the fry stands out
+    f = Art(a.w, a.h)                                                                        # the fry: a thick square-cut stick
+    f.fill(f.mask("poly", [(0, 9), (1, 8), (15, 11), (15, 12), (14, 13), (0, 10)]), "p_fry", 1)
+    for x, y in ((2, 9), (3, 9), (4, 9), (5, 10), (6, 10), (7, 10), (8, 10), (9, 11), (10, 11), (11, 11), (12, 11)):
+        f.put(x, y, "p_fry", 0)
+    puts(f, [(0, 9), (0, 10), (1, 8), (1, 9), (1, 10)], "p_fry", 2)                          # its crisp end
+    for y in range(a.h):                                                                     # a dark edge where it lies on the toy
+        for x in range(a.w):
+            if not f.mat[y, x] and a.mat[y, x] and any(0 <= x + dx < a.w and 0 <= y + dy < a.h and f.mat[y + dy, x + dx]
+                                                       for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                a.put(x, y, "p_fry", 3)
+    paste(a, f)
     both(lambda sx: line(a, [(sx(10), 21), (sx(10), 23)], "p_fin", 1))
     both(lambda sx: puts(a, [(sx(x), 24) for x in (8, 9, 10, 11)], "p_fin", 1))
     stitches(a, [(12, y) for y in range(15, 20)], "p_white", 3)
@@ -300,11 +313,11 @@ def moogle(a):
 
 def bigbird(a):
     """A big yellow riding bird: a long neck, a crest swept back, a fat beak, long orange legs."""
-    line(a, [(13, 17), (11, 20), (12, 23)], "p_fin", 1, 2)
-    line(a, [(17, 17), (19, 20), (18, 23)], "p_fin", 1, 2)
-    puts(a, [(x, 24) for x in (8, 9, 10, 11, 12, 13)] + [(x, 24) for x in (15, 16, 17, 18, 19)], "p_fin", 1)
+    for x, tone in ((18, 2), (12, 1)):                                                       # straight legs, the far one darker
+        line(a, [(x, 16), (x, 23)], "p_fin", tone, 2)
+        puts(a, [(x - 3, 24), (x - 2, 24), (x - 1, 24), (x, 24), (x + 1, 24)], "p_fin", tone)
     P(a, [(18, 11), (21, 5), (21, 9), (24, 7), (22, 11), (24, 12), (20, 15)], "p_yellow", 2)  # tail plume
-    E(a, [9, 9, 21, 18], "p_yellow")
+    E(a, [9, 8, 21, 16], "p_yellow")
     line(a, [(8, 6), (11, 13)], "p_yellow", 1, 4)                                            # the long neck
     sewn_on(a, a.mask("ellipse", [4, 2, 12, 9]), "p_yellow")
     P(a, [(8, 3), (13, 0), (11, 3), (15, 3), (11, 6)], "p_yellow", 0)                        # crest, swept back
@@ -312,9 +325,11 @@ def bigbird(a):
     line(a, [(2, 7), (5, 7)], "p_fin", 3)
     R(a, [7, 4, 8, 6], "ink", 1)
     a.put(7, 4, "p_white", 0)
-    sewn_on(a, a.mask("poly", [(13, 11), (19, 11), (21, 13), (18, 13), (19, 15), (14, 16)]), "p_yellow", 0)   # wing
-    stitches(a, [(x, 13) for x in range(14, 19)], "p_yellow", 3)
-    tag(a, 11, 15)
+    sewn_on(a, a.mask("poly", [(13, 10), (19, 10), (21, 12), (18, 12), (19, 13), (14, 14)]), "p_yellow", 0)   # wing
+    stitches(a, [(x, 12) for x in range(14, 19)], "p_yellow", 3)
+    for x in (12, 18):                                                                       # feathered thighs
+        P(a, [(x - 2, 14), (x + 3, 14), (x + 2, 17), (x, 18), (x - 1, 16)], "p_yellow", 1)
+    tag(a, 11, 12)
 
 NEW = [    # id, label, drawing
     ("plush_imp", "1  one-eyed imp", imp),
