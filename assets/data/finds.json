@@ -727,6 +727,9 @@
       "...",
       "unforeseen consequences: my arm is tired."
     ] },
+    {"id": "swirl_fruit", "category": "keepsake", "rarity": "epic", "name": "swirly fruit", "a": "a", "appeal": 1, "say": ["a purple fruit with curls all over it. I am NOT going to bite it. probably.", "a swirly fruit! somebody at sea would pay a fortune for this. or eat it and stop swimming.", "it has swirls. I know about fruit with swirls. it gives you powers and takes your swimming."]},
+    {"id": "grim_book", "category": "keepsake", "rarity": "epic", "name": "grim book", "a": "a", "appeal": 1, "say": ["a book with a face on it. I will not be reading it out loud.", "it is bound in something leathery and it is looking at me. groovy.", "klaatu... barada... no. I am closing it. it is closed."]},
+    {"id": "w_saw_hand", "category": "weapon", "rarity": "rare", "name": "saw hand", "a": "a", "recipe": {"gear": 2, "scrap": 2, "wire": 1, "iron_ore": 1}, "say": ["groovy.", "it goes where my hand was. my hand is fine. it is inside.", "this. is my... saw stick. the boom stick is in the shop."], "spar": ["I'll swallow your soul! ...no, that is the other side's line.", "come get some, pointer.", "shop smart. shop L-Mart. we have saws."], "spar_after": ["groovy.", "hand back out. all claws counted."]},
     { "id": "w_foam_pistol", "category": "weapon", "rarity": "uncommon", "name": "foam revolver", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "topaz": 1, "amber": 1, "nail": 1}, "say": [
       "a big orange drum and a short blue barrel. it shoots foam. I checked, and it is real foam.",
       "a foam revolver! six darts, one hand, no real danger."

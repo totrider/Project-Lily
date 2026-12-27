@@ -34,7 +34,7 @@ public partial class BodyController
     // leaves it and the way it flies. The dart flies on until it meets something and bounces off it and fades; DartTarget (a place on the desktop,
     // with DartRadius) is something it can hit, DartHit = told where it hit it and the way it was flying.
 
-    /// <summary>A showy move with a weapon begins: "leap", "spin", "rising" or "slam" (she may call it out).</summary>
+    /// <summary>A showy move begins: "leap", "spin", "rising" or "slam" with a weapon, "hook" (claw line swing), "pounce" (she may call it out).</summary>
     public event Action<string>? SpecialMove;
 
     bool _wielding;
@@ -271,6 +271,7 @@ public partial class BodyController
                 duelArena = new Rect2I(x0, arena.Position.Y, x1 - x0, arena.Size.Y);
             }
             window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
+            window.FistShown = !weapon.Bare;
             // in front of her own window, whatever has raised that since (being picked up, hiding): her near arm is drawn here
             _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId()));
             Show(sheath, 0f, 0.4f);

@@ -287,6 +287,7 @@ BY_WEAPON = {
     "w_foam_dmr": dict(attacks=["snipe", "shoot"], recover=0.3),
     "w_foam_shotgun": dict(attacks=["pump", "shoot"], recover=0.3),
     "w_crowbar": dict(attacks=["bonk", "swat", "jab", "jump_slash"], recover=0.2),          # a club, not a blade
+    "w_saw_hand": dict(attacks=["slash", "backslash", "thrust", "jump_slash"], recover=0.3, bare=True),   # worn over the hand: no fist on top
     "w_long_katana": dict(carry="trail", stance="level", attacks=["sweep", "long_thrust", "jump_slash"], recover=0.8),
     "w_wave_sword": dict(carry="trail", attacks=["sweep", "heavy", "jump_slash"], recover=0.8),
     "w_deity_sword": dict(stance="guard", attacks=["heavy", "thrust", "jump_slash"], recover=0.6),
@@ -384,6 +385,8 @@ def rig(ground=lsw.GROUND):
         _, _, tip = weapon_parts(w)
         d = {"class": st["cls"], "carry": st["carry"], "stance": st["stance"], "attacks": st["attacks"], "recover": st["recover"], "weight": st["weight"],
              "grip": [grip[0], grip[1]], "angles": angles_of(w, ground)}
+        if st.get("bare"):
+            d["bare"] = True
         if "beside" in st:
             d["beside"] = st["beside"]
         if w in lf.GUN_BORE:
@@ -468,7 +471,8 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60)):
     lsw.place(out, nu, nup, sn, au)
     lsw.place(out, nf, nfp, el, af)
     fpic, fpiv = fist()
-    lsw.place(out, fpic, fpiv, g, a)
+    if not style_of(weapon).get("bare"):
+        lsw.place(out, fpic, fpiv, g, a)
     up, fwd, roll = p.get("up", 0.0), p.get("fwd", 0.0), p.get("roll", 0.0)
     if up or fwd or roll % 360:                                     # off the ground: the whole figure turned about her middle and moved
         im = Image.fromarray(out, "RGBA")

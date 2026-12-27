@@ -27,7 +27,7 @@ public partial class Brain
     public double PeekSayChance { get; set; } = 0.3;
     /// <summary>The chance that a reference is said as she begins to draw the bow (moment "aim"; arrows with lines of their own say those instead).</summary>
     public double AimSayChance { get; set; } = 0.25;
-    /// <summary>The chance she calls out a showy move with a weapon (moments "special_leap", "special_spin", "special_rising", "special_slam").</summary>
+    /// <summary>The chance she calls out a showy move with a weapon (moments "special_leap", "special_spin", "special_rising", "special_slam", "special_hook", "special_pounce").</summary>
     public double SpecialSayChance { get; set; } = 0.6;
 
     Timer _musing = null!;
@@ -66,7 +66,7 @@ public partial class Brain
         if (!_bubble.Showing) SayReference(kind, kind == "peek" ? PeekSayChance : HideSayChance, seconds: 2.2);
     }
 
-    /// <summary>A leap, a spin, a rising cut or a slam: she shouts its name, unless she is saying something already.</summary>
+    /// <summary>A leap, a spin, a rising cut, a slam, a claw line swing or a pounce at the pointer: she shouts its name, unless she is saying something already.</summary>
     void OnSpecialMove(string move)
     {
         if (!_bubble.Showing) SayReference("special_" + move, SpecialSayChance, seconds: 1.4);

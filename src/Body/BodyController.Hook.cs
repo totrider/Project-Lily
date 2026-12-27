@@ -347,6 +347,7 @@ public partial class BodyController
                     _swTheta = _swTheta0 = Mathf.Atan2(off.X, off.Y);
                     _swOmega = 0; _swT = 0;
                     _hookPhase = HookPhase.Swing;
+                    SpecialMove?.Invoke("hook");
                 }
                 _hookWin?.Set(_hookHand, _hookAnchor, _hookAnchor - _hookHand, true, _hookHand);
                 return;

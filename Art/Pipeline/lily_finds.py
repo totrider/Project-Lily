@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import lily_basic
+import lily_evil
 import lily_hook as lh
 from lily_hook import Art, big, over
 from lily_pixels import rgb
@@ -704,7 +705,7 @@ def write_finds(out_dir):
         Image.fromarray(dud(i), "RGBA").save(os.path.join(out_dir, f"find_{d[0]}_00.png"))
     for id_, _, fn in PLUSH:
         Image.fromarray(draw25(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
-    for id_, _, fn in TREASURE + DICE + JUNK2 + RESOURCES + QUEST + BANJO:
+    for id_, _, fn in TREASURE + DICE + JUNK2 + RESOURCES + QUEST + BANJO + lily_evil.FINDS:
         Image.fromarray(draw_find(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
     # the loot boxes: find_<chest|coffer>_<rarity>_00.png closed, find_<...>_<rarity>_open_00.png open
     for kind, fn in (("chest", chest), ("coffer", coffer)):
@@ -3712,6 +3713,7 @@ WEAPONS = [
 ]
 
 WEAPONS += lily_basic.WEAPONS                                      # the basic weapons: each type in each material
+WEAPONS += [lily_evil.WEAPON]
 GREAT |= lily_basic.GREAT
 
 

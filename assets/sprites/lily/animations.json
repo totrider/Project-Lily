@@ -6849,6 +6849,32 @@
       ]
     },
     "weapons": {
+      "w_saw_hand": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.0,
+        "grip": [
+          49.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -56.5,
+          "trail": 232.5,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "bare": true
+      },
       "w_crowbar": {
         "class": "one",
         "carry": "relaxed",

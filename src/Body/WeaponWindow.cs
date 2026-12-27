@@ -58,6 +58,8 @@ public partial class WeaponWindow : OverlayWindow
     readonly Sprite2D _fist;
 
     /// <summary>Her fist's picture and its middle (once).</summary>
+    /// <summary>False for a weapon worn over the hand: no fist is drawn on top of it.</summary>
+    public bool FistShown { set => _fist.Visible = value; }
     public void SetFist(Texture2D? picture, Vector2 pivot)
     {
         _fist.Texture = picture;

@@ -928,6 +928,7 @@ public partial class BodyController : Node
         _leapHand = hand;
         _leapPointer = pointer; _leapHanging = hanging; _leapDone = finished;
         SetProcess(true);
+        SpecialMove?.Invoke("pounce");
         return true;
     }
 
