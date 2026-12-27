@@ -63,47 +63,38 @@ def swirl_fruit(a):
               (11, 2), (12, 2), (13, 2), (14, 1), (15, 1), (16, 1), (17, 2)])
 
 
-# One flame of the flame fruit's skin: a long tip curling over, a small side lick, a round foot.
+# One flame of the flame fruit's skin: a short tip curling over, a side lick, a round foot.
 FLAME = [
-    "......##..",
-    "....###...",
-    "...###....",
-    "...###....",
-    "...####...",
-    "#..#####..",
-    "##.######.",
-    "##.#######",
-    "##########",
-    "##########",
-    "##########",
-    ".########.",
-    "..######..",
+    "...##..",
+    "..##...",
+    "..##...",
+    "#.###..",
+    "#####..",
+    "######.",
+    "######.",
+    ".####..",
 ]
-# where the flames sit (top left corners), painted in this order so each row lies over the one above; True = mirrored
-FLAMES = [(3, 6, False), (18, 6, True), (10, 9, False), (0, 13, False), (19, 13, True), (9, 17, False),
-          (-2, 19, False), (21, 19, True), (4, 21, False), (15, 21, True)]
+# where the flames sit (top left corners), painted in this order so each lies over the ones before; True = mirrored
+FLAMES = [(2, 5, False), (12, 5, True), (7, 7, False), (0, 11, False), (14, 11, True), (4, 13, False), (10, 13, True)]
 
 
 def flame_fruit(a):
-    """A round fruit whose skin is flames that curl and fit into each other, their top tips standing loose."""
-    body = disc(a, 15, 20, 13, 10)
+    """A round fruit whose skin is flames that curl and twist against each other, orange showing between them."""
+    body = disc(a, 10, 13, 9, 7)
     a.fill(body, "orange", 2)
     for x0, y0, mirrored in FLAMES:
         rows = [r[::-1] for r in FLAME] if mirrored else FLAME
         cells = {(x0 + dx, y0 + dy): dy for dy, row in enumerate(rows) for dx, c in enumerate(row) if c == "#"}
         for (x, y), dy in cells.items():
-            if not (0 <= x < a.w and 0 <= y < a.h) or not (body[y, x] or y < 14):
+            if not (0 <= x < a.w and 0 <= y < a.h) or not (body[y, x] or y < 9):
                 continue
             k = dy / len(rows)                                       # red tip, orange waist, yellow foot
-            mat, tone = ("ruby", 1) if k < .42 else ("orange", 1) if k < .72 else ("gold", 1)
-            if any((x + i, y + j) not in cells for i, j in ((-1, 0), (1, 0), (0, -1), (0, 1))):
-                mat, tone = "ruby", 2 if k < .72 else 1
+            mat, tone = ("ruby", 1) if k < .4 else ("orange", 1) if k < .7 else ("gold", 1)
+            if k < .7 and any((x + i, y) not in cells for i in (-1, 1)):
+                mat, tone = "ruby", 2
             a.put(x, y, mat, tone)
-    stalk(a, [(15, 11), (15, 10), (15, 9), (15, 8), (15, 7), (14, 6), (13, 5), (12, 5), (11, 5), (10, 6), (10, 7),
-              (11, 8), (12, 7), (16, 7), (17, 6), (18, 5), (19, 5), (20, 6), (20, 7), (19, 8), (18, 7)], "aqua")
-
-
-flame_fruit.size = 31                                                # bigger than the others: the curls need the room
+    stalk(a, [(10, 5), (10, 4), (10, 3), (9, 2), (8, 1), (7, 1), (6, 2), (6, 3), (7, 3), (11, 2), (12, 1), (13, 1),
+              (14, 2), (14, 3), (13, 3)], "aqua")
 
 
 def heart_fruit(a):
