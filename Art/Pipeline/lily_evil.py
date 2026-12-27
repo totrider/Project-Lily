@@ -78,12 +78,16 @@ def heart_fruit(a):
 
 
 def mushroom_fruit(a):
-    """A fruit shaped like a red-capped mushroom."""
-    foot = a.mask("poly", [(6, 13), (14, 13), (15, 18), (13, 20), (7, 20), (5, 18)])
-    curled(a, foot, "cream", [(7, 14)], light=(7, 14), reach=50)
-    cap = a.mask("poly", [(1, 13), (2, 9), (5, 6), (8, 5), (12, 5), (15, 6), (18, 9), (19, 13), (15, 14), (5, 14)])
-    curled(a, cap, "ruby", [(3, 8), (9, 6), (13, 9)])
-    stalk(a, [(10, 4), (10, 3), (10, 2), (9, 2), (8, 2), (7, 2), (6, 1), (5, 1), (4, 2), (11, 2), (12, 2), (13, 1), (14, 1)])
+    """A fruit shaped like a mushroom: a flat-bottomed red dome on a tall, fat, pale stem."""
+    foot = a.mask("poly", [(7, 11), (13, 11), (13, 14), (15, 17), (15, 19), (13, 20), (7, 20), (5, 19), (5, 17), (7, 14)])
+    curled(a, foot, "cream", [(8, 14)], light=(7, 15), reach=40)
+    cap = a.mask("poly", [(0, 11), (0, 9), (2, 6), (5, 4), (8, 3), (12, 3), (15, 4), (18, 6), (20, 9), (20, 11)])
+    curled(a, cap, "ruby", [(2, 6), (8, 4), (14, 6)])
+    for x in range(1, 20):                                           # the shaded underside of the cap, over the stem
+        a.put(x, 11, "ruby", 3)
+    for x in range(7, 14):
+        a.put(x, 12, "cream", 2)
+    stalk(a, [(10, 2), (10, 1), (9, 1), (8, 1), (7, 1), (6, 0), (5, 0), (11, 1), (12, 1), (13, 0), (14, 0)])
 
 
 def flower_fruit(a):
