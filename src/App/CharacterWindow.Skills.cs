@@ -7,7 +7,7 @@ namespace Lily.App;
 // The pages of the window, and the Skills page: each skill's level and how far to the next.
 public partial class CharacterWindow
 {
-    public const string InventoryPage = "inventory", SkillsPage = "skills", WardrobePage = "wardrobe", CosmeticsPage = "cosmetics";
+    public const string InventoryPage = "inventory", SkillsPage = "skills", WardrobePage = "wardrobe";
 
     /// <summary>The page showing.</summary>
     public string Page { get; private set; } = InventoryPage;
@@ -39,12 +39,9 @@ public partial class CharacterWindow
         var inventory = NewPage(InventoryPage, "Inventory");
         var skills = NewPage(SkillsPage, "Skills");
         var wardrobe = NewPage(WardrobePage, "Wardrobe");
-        var cosmetics = NewPage(CosmeticsPage, "Cosmetics");
         if (Her != null) BuildSkills(skills);
         if (Her?.Wardrobe != null && Wearer != null) BuildWardrobe(wardrobe);
-        if (Her != null) BuildCosmetics(cosmetics);
         PageButtons[SkillsPage].Visible = Her != null;
-        PageButtons[CosmeticsPage].Visible = Her != null && _finds.Cosmetics.Count > 0;
         PageButtons[WardrobePage].Visible = Her?.Wardrobe != null && Wearer != null;
         return inventory;
     }
@@ -61,7 +58,6 @@ public partial class CharacterWindow
         }
         if (id == SkillsPage) RefreshSkills();
         if (id == WardrobePage) FillWardrobe();
-        if (id == CosmeticsPage) FillCosmetics();
     }
 
     void BuildSkills(VBoxContainer page)

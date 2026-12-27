@@ -7,25 +7,29 @@ using Lily.Body;
 
 namespace Lily.App;
 
-// The Cosmetics page: everything she can earn, the ones she does not have greyed out, and a panel about the one picked with
-// what it takes, 'Make it', 'Save up for this' and 'Wear'. The button under a weapon to make, on the inventory page, saves too.
+// The things she earns, in the Wardrobe: a tab per kind (wings, halo) beside the body parts, the ones she does not have greyed
+// out, and under them what the picked one takes, 'Make it' and 'Save up for this'. Clicking one she has puts it on. The button
+// under a weapon to make, on the inventory page, saves too.
 public partial class CharacterWindow
 {
     static readonly Color Locked = new(0.42f, 0.4f, 0.5f, 0.75f);
 
-    /// <summary>The cosmetic picked (its id).</summary>
+    /// <summary>The cosmetic picked on the tab showing ("" = none).</summary>
     public string Cosmetic { get; private set; } = "";
+    /// <summary>The slots of the cosmetic tab showing (for the self-test).</summary>
     public Dictionary<string, Button> CosmeticSlots { get; } = new();
     public Button SaveButton { get; private set; } = null!;
     public Button MakeButton { get; private set; } = null!;
     public Button CosmeticSave { get; private set; } = null!;
-    public Button CosmeticWear { get; private set; } = null!;
-    public string CosmeticText => _built ? _cosAbout.GetParsedText() : "";
+    public string CosmeticText => _built && _cosDetail.Visible ? _cosAbout.GetParsedText() : "";
 
-    Label _cosName = null!, _cosKind = null!, _cosSays = null!;
+    VBoxContainer _cosDetail = null!;
+    ScrollContainer _things = null!;
     RichTextLabel _cosAbout = null!;
-    TextureRect _cosBig = null!;
+    Label _cosSays = null!;
     string _cosState = "", _cosRefusal = "";
+
+    bool CosmeticPart => _finds.Cosmetics.Any(c => c.Slot == Part);
 
     string SaveWords(string id) => _have.IsSaved(id) ? "Stop saving up" : "Save up for this";
 
@@ -36,110 +40,113 @@ public partial class CharacterWindow
         ShowRoll();
     }
 
-    void BuildCosmetics(VBoxContainer page)
+    /// <summary>The panel under the grid on a cosmetic tab.</summary>
+    void BuildCosmeticDetail(VBoxContainer page)
     {
-        var heading = Text("Things to earn. Saving up for one keeps her from using what it needs.", 13, Faint);
-        heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        page.AddChild(heading);
-        var grid = new GridContainer { Columns = 6 };
-        grid.AddThemeConstantOverride("h_separation", U(6));
-        grid.AddThemeConstantOverride("v_separation", U(6));
-        page.AddChild(grid);
-        foreach (var item in _finds.Cosmetics)
-        {
-            var id = item.Id;
-            var slot = new Button { CustomMinimumSize = new Vector2(U(92), U(92)), TooltipText = item.Name };
-            var icon = Picture(Brain.CosmeticArt(id));
-            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(6));
-            slot.AddChild(icon);
-            slot.Pressed += () => PickCosmetic(id);
-            grid.AddChild(slot);
-            CosmeticSlots[id] = slot;
-        }
-
-        var detail = new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        detail.AddThemeStyleboxOverride("panel", Box(Panel, Gold, 1, 10));
-        page.AddChild(detail);
-        var words = new VBoxContainer();
-        words.AddThemeConstantOverride("separation", U(4));
-        detail.AddChild(words);
-        _cosBig = Picture(null);
-        _cosBig.CustomMinimumSize = new Vector2(0, U(210));
-        words.AddChild(_cosBig);
-        _cosName = Text("", 20, Ink, HorizontalAlignment.Center);
-        words.AddChild(_cosName);
-        _cosKind = Text("", 13, Faint, HorizontalAlignment.Center);
-        words.AddChild(_cosKind);
+        _cosDetail = new VBoxContainer { Visible = false, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _cosDetail.AddThemeConstantOverride("separation", U(4));
+        page.AddChild(_cosDetail);
         _cosAbout = new RichTextLabel { BbcodeEnabled = true, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         _cosAbout.AddThemeFontSizeOverride("normal_font_size", U(14));
         _cosAbout.AddThemeColorOverride("default_color", Ink);
-        words.AddChild(_cosAbout);
-        _cosSays = Text("", 14, Gold, HorizontalAlignment.Center);
-        words.AddChild(_cosSays);
-        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        _cosDetail.AddChild(_cosAbout);
+        _cosSays = Text("", 14, Gold);
+        _cosDetail.AddChild(_cosSays);
+        var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", U(8));
-        words.AddChild(buttons);
+        _cosDetail.AddChild(buttons);
         MakeButton = SmallButton("Make it", () =>
         {
             _cosRefusal = Her!.AskMake(Cosmetic) ?? "";
-            _cosState = "";
-            FillCosmetics();
+            FillWardrobe();
         });
         buttons.AddChild(MakeButton);
-        CosmeticSave = SmallButton("", () => { _have.SetSaved(Cosmetic, !_have.IsSaved(Cosmetic)); _cosState = ""; FillCosmetics(); });
+        CosmeticSave = SmallButton("", () => { _have.SetSaved(Cosmetic, !_have.IsSaved(Cosmetic)); FillWardrobe(); });
         buttons.AddChild(CosmeticSave);
-        CosmeticWear = SmallButton("", () => { Her!.SetCosmetic(Cosmetic, !_have.PerkOn(Cosmetic)); _cosState = ""; FillCosmetics(); });
-        buttons.AddChild(CosmeticWear);
-        Cosmetic = _finds.Cosmetics.FirstOrDefault()?.Id ?? "";
     }
 
+    /// <summary>Picks a cosmetic on the tab showing: one she has goes on, one she does not is shown on her to see.</summary>
     public void PickCosmetic(string id)
     {
-        if (!_built || !CosmeticSlots.ContainsKey(id)) return;
+        if (!_built || _finds.CosmeticById(id) is not { } item || item.Slot != Part) return;
         Cosmetic = id;
         _cosRefusal = "";
-        _cosState = "";
-        FillCosmetics();
+        if (_have.HasPerk(id)) Her!.SetCosmetic(id, true);
+        FillWardrobe();
     }
 
-    /// <summary>Brings the Cosmetics page up to date (only redrawn when something it shows has changed).</summary>
-    public void FillCosmetics()
+    /// <summary>What a slot's cosmetic is shown as on her: the one picked (worn or not), else the one she wears.</summary>
+    string? Shown(string slot) => Part == slot && Cosmetic.Length > 0 ? Cosmetic
+        : _finds.Cosmetics.FirstOrDefault(c => c.Slot == slot && _have.PerkOn(c.Id))?.Id;
+
+    string CosmeticState() => string.Join(",", _finds.Cosmetics.Select(c =>
+        $"{_have.HasPerk(c.Id)}{_have.PerkOn(c.Id)}{_have.IsSaved(c.Id)}{string.Join("/", c.Recipe?.Keys.Select(_have.Count) ?? Enumerable.Empty<int>())}"));
+
+    /// <summary>Redraws the wardrobe when something about the cosmetics has changed by itself (she made one, she found a thing).</summary>
+    void FollowCosmetics()
     {
-        if (!_built || Her == null || Page != CosmeticsPage || _finds.CosmeticById(Cosmetic) is not { } item) return;
-        var state = string.Join(",", _finds.Cosmetics.Select(c => $"{_have.HasPerk(c.Id)}{_have.PerkOn(c.Id)}{_have.IsSaved(c.Id)}"))
-            + Cosmetic + _cosRefusal + string.Join(",", item.Recipe?.Keys.Select(_have.Count) ?? Enumerable.Empty<int>());
-        if (state == _cosState) return;
-        _cosState = state;
-        foreach (var (id, slot) in CosmeticSlots)
+        if (_built && Page == WardrobePage && CosmeticState() != _cosState) FillWardrobe();
+    }
+
+    /// <summary>The grid and the panel of a cosmetic tab.</summary>
+    void FillCosmetics()
+    {
+        var worn = _finds.Cosmetics.FirstOrDefault(c => c.Slot == Part && _have.PerkOn(c.Id));
+        var nothing = CosmeticSlot("", "Nothing", null, Cosmetic.Length == 0 && worn == null, worn == null, true, false);
+        nothing.Pressed += () =>
         {
-            var has = _have.HasPerk(id);
-            var picked = id == Cosmetic;
-            var edge = picked ? Ink : _have.PerkOn(id) ? Enough : _have.IsSaved(id) ? Gold : has ? Slot : Empty.Lightened(0.15f);
-            Plain(slot, Box(has ? Slot : Empty, edge, picked ? 3 : 2, 4), Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
-            slot.GetChild<CanvasItem>(0).Modulate = has ? Colors.White : Locked;
+            foreach (var c in _finds.Cosmetics.Where(c => c.Slot == Part && _have.PerkOn(c.Id))) Her!.SetCosmetic(c.Id, false);
+            Cosmetic = "";
+            _cosRefusal = "";
+            FillWardrobe();
+        };
+        foreach (var item in _finds.Cosmetics.Where(c => c.Slot == Part))
+        {
+            var id = item.Id;
+            var button = CosmeticSlot(id, item.Name, Brain.CosmeticArt(id), Cosmetic == id, _have.PerkOn(id), _have.HasPerk(id), _have.IsSaved(id));
+            button.Pressed += () => PickCosmetic(id);
         }
-        var owned = _have.HasPerk(item.Id);
-        var rarity = _finds.Rarities[Math.Min(item.Rarity, _finds.Rarities.Count - 1)];
-        _cosBig.Texture = Brain.CosmeticArt(item.Id);
-        _cosBig.Modulate = owned ? Colors.White : Locked;
-        _cosName.Text = item.Name;
-        _cosName.AddThemeColorOverride("font_color", rarity.Colour);
-        _cosKind.Text = $"{rarity.Id}   " + (owned ? _have.PerkOn(item.Id) ? "she is wearing it" : "hers"
-            : item.Recipe == null ? item.How : _have.IsSaved(item.Id) ? "saving up" : "to be made");
-        var lines = new List<string> { item.About };
-        if (!owned && item.Recipe is { } recipe)
+        var picked = _finds.CosmeticById(Cosmetic) ?? worn;
+        _pieceName.Text = picked == null ? "Nothing" : $"{picked.Name}   " + (_have.HasPerk(picked.Id) ? "(worn with every outfit)"
+            : picked.Recipe == null ? $"({picked.How})" : _have.IsSaved(picked.Id) ? "(saving up)" : "(to be made)");
+        var owned = picked != null && _have.HasPerk(picked.Id);
+        var lines = new List<string>();
+        if (picked != null) lines.Add(picked.About);
+        if (picked is { Recipe: { } recipe } && !owned)
             lines.Add("to make it: " + string.Join(",  ", recipe.Select(r =>
             {
                 var got = Math.Min(_have.Count(r.Key), r.Value + 1);
                 return $"[color={Hex(got > r.Value ? Enough : Lacking)}]{_finds.ById(r.Key)?.Name ?? r.Key} {got}/{r.Value + 1}[/color]";
-            })) + $"\n[color={Hex(Faint)}](she keeps one of each)[/color]");
+            })) + $"   [color={Hex(Faint)}](she keeps one of each)[/color]");
         _cosAbout.Text = string.Join("\n\n", lines);
         _cosSays.Text = _cosRefusal;
-        var craft = !owned && item.Recipe != null;
+        var craft = picked is { Recipe: not null } && !owned;
         MakeButton.Visible = CosmeticSave.Visible = craft;
-        MakeButton.Disabled = craft && _finds.CraftMissing(item, _have).Count > 0;
-        CosmeticSave.Text = SaveWords(item.Id);
-        CosmeticWear.Visible = owned;
-        CosmeticWear.Text = _have.PerkOn(item.Id) ? "Take it off" : "Wear it";
+        if (!craft) return;
+        MakeButton.Disabled = _finds.CraftMissing(picked!, _have).Count > 0;
+        CosmeticSave.Text = SaveWords(picked!.Id);
+    }
+
+    Button CosmeticSlot(string id, string name, Texture2D? picture, bool picked, bool worn, bool owned, bool saving)
+    {
+        var button = new Button { CustomMinimumSize = new Vector2(U(78), U(78)), TooltipText = name };
+        var edge = picked ? Ink : worn ? Enough : saving ? Gold : owned ? Empty.Lightened(0.15f) : Empty;
+        Plain(button, Box(owned ? Slot : Empty, edge, picked ? 3 : 2, 4), Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
+        if (picture != null)
+        {
+            var icon = Picture(picture);
+            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(6));
+            if (!owned) icon.Modulate = Locked;
+            button.AddChild(icon);
+        }
+        else
+        {
+            var words = Text(name, 11, Faint, HorizontalAlignment.Center);
+            words.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(4));
+            button.AddChild(words);
+        }
+        _pieces.AddChild(button);
+        if (id.Length > 0) CosmeticSlots[id] = button;
+        return button;
     }
 }

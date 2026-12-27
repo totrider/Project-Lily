@@ -4049,7 +4049,6 @@ public partial class AppQuietTest : Node
         brain.SetCosmetic("wings", true);
         Check(_sprite.WingSet == "wings" && !collection.PerkOn(drake.Id), "cosmetics: changing back takes the others off");
         brain.SetCosmetic("wings", false);
-
         var window = new WishWindow();
         AddChild(window);
         window.Chosen = brain.MakeWish;

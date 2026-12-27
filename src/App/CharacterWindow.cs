@@ -197,7 +197,7 @@ public partial class CharacterWindow : Window
         SaveButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
         var timer = new Timer { WaitTime = 0.25, Autostart = true };
-        timer.Timeout += () => { if (Visible) { Refresh(); ShowRoll(); RefreshSkills(); FillCosmetics(); } };
+        timer.Timeout += () => { if (Visible) { Refresh(); ShowRoll(); RefreshSkills(); FollowCosmetics(); } };
         AddChild(timer);
     }
 

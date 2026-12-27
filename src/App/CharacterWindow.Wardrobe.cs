@@ -120,6 +120,13 @@ public partial class CharacterWindow
             tabs.AddChild(tab);
             PartTabs[id] = tab;
         }
+        foreach (var (slot, name) in new[] { ("wings", "Wings"), ("halo", "Halo") })
+        {
+            if (!_finds.Cosmetics.Any(c => c.Slot == slot)) continue;
+            var tab = SmallButton(name, () => ShowPart(slot), 14);
+            tabs.AddChild(tab);
+            PartTabs[slot] = tab;
+        }
         _pieceName = Text("", 15, Ink);
         page.AddChild(_pieceName);
         var things = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -128,6 +135,8 @@ public partial class CharacterWindow
         _pieces.AddThemeConstantOverride("h_separation", U(6));
         _pieces.AddThemeConstantOverride("v_separation", U(6));
         things.AddChild(_pieces);
+        _things = things;
+        BuildCosmeticDetail(page);
 
         Editing = Brain.MainId(her.MainOutfit);
         her.OutfitChoiceChanged += FillWardrobe;
@@ -150,6 +159,8 @@ public partial class CharacterWindow
     {
         if (!_built || !PartTabs.ContainsKey(id)) return;
         Part = id;
+        Cosmetic = "";
+        _cosRefusal = "";
         FillWardrobe();
     }
 
@@ -181,7 +192,8 @@ public partial class CharacterWindow
         var mine = IsMainId(Editing);
         _outfitName.Text = OutfitTitle(Editing);
         _outfitWhen.Text = mine ? (Editing == main ? "what she wears when nothing else calls" : "one of her own") : wardrobe.Find(Editing)!.When;
-        _preview.Texture = Wearer.Preview(items);
+        _preview.Texture = Wearer.Preview(items, Shown("wings"), Shown("halo") != null);
+        _cosState = CosmeticState();
         MayTick.Visible = !mine;
         if (!mine) MayTick.SetPressedNoSignal(her.OutfitAllowed(Editing));
         WearButton.Text = mine ? "Make main" : her.OutfitChoice == Editing ? "Take it off" : "Wear now";
@@ -192,6 +204,11 @@ public partial class CharacterWindow
         foreach (var (id, tab) in PartTabs) Plain(tab, Box(id == Part ? Slot : Panel, id == Part ? Gold : Panel, 2, 4), Box(Slot, Gold, 2, 4));
         foreach (var child in _pieces.GetChildren()) { _pieces.RemoveChild(child); child.QueueFree(); }
         Pieces.Clear();
+        CosmeticSlots.Clear();
+        _cosDetail.Visible = CosmeticPart;
+        _things.SizeFlagsVertical = CosmeticPart ? Control.SizeFlags.Fill : Control.SizeFlags.ExpandFill;
+        _things.CustomMinimumSize = new Vector2(0, CosmeticPart ? U(86) : 0);
+        if (CosmeticPart) { FillCosmetics(); return; }
         var on = items.FirstOrDefault(i => Clothes.Find(i)?.Slots.Contains(Part) == true);
         var own = Clothes.Items.FirstOrDefault(i => Clothes.IsOwn(i.Id) && i.Slots.Contains(Part));
         AddPiece(Outfits.Nothing, own?.Id, own?.Name ?? "Nothing", on == null);

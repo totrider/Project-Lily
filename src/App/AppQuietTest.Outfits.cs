@@ -383,6 +383,22 @@ public partial class AppQuietTest
         window.Edit("main2");
         window.Pieces.First(x => x.Value == "witch_hat").Button.EmitSignal(BaseButton.SignalName.Pressed);
         Check(_body.Outfit == "head=santa_hat" && window.WearButton.Text == "Make main", "wardrobe: another outfit is made up without her wearing it");
+        // what she earns sits beside the body parts
+        brain.Collection.SetPerk("wings_drake", false);
+        window.ShowPart("wings");
+        Check(window.CosmeticSlots.Count == 5 && window.PartTabs.ContainsKey("halo") && window.PageButtons.Count == 3,
+            $"wardrobe: wings and halo are tabs among the body parts ({window.CosmeticSlots.Count} wings)");
+        window.PickCosmetic("wings_angel");
+        Check(window.CosmeticText.Contains("to make it:") && window.MakeButton.Visible && window.MakeButton.Disabled && !brain.Collection.HasPerk("wings_angel"),
+            $"wardrobe: locked wings show their cost and cannot be made yet ({window.CosmeticText})");
+        window.PickCosmetic("wings_drake");
+        Check(_sprite.WingSet == "wings_drake" && !window.MakeButton.Visible, "wardrobe: clicking wings she has puts them on");
+        brain.Collection.SetPerk("halo", true);
+        brain.WearPerks();
+        window.ShowPart("halo");
+        brain.SetCosmetic("wings_drake", false);
+        brain.SetCosmetic("halo", false);
+        window.ShowPart("head");
         window.WearButton.EmitSignal(BaseButton.SignalName.Pressed);
         Check(brain.MainOutfit == 1 && _body.Outfit == "head=witch_hat" && window.OutfitButtons["main2"].Text.Contains("(main)"), "wardrobe: 'Make main' puts it on");
         window.Edit("pirate");

@@ -129,6 +129,9 @@ public partial class BodySprite
     }
 
     /// <summary>Her standing picture in these things, without putting them on (for the wardrobe).</summary>
+    public Texture2D? Preview(IEnumerable<string> items, string? wings = null, bool halo = false) =>
+        Preview(items) is { } dressed ? wings == null && !halo ? dressed : WithExtras(dressed, wings, halo) : null;
+
     public Texture2D? Preview(IEnumerable<string> items)
     {
         if (!_ownFrames.TryGetValue("idle", out var idle) || idle.Count == 0) return null;
