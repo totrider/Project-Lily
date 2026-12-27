@@ -1,4 +1,4 @@
-"""Three horror-and-pirate homages, original pixel art: a swirly fruit, a book with a face (both 21 x 21 finds) and a saw
+"""Horror-and-pirate homages, original pixel art: curled fruits and a book with a face (21 x 21 finds) and a saw
 she wears over her hand (a weapon on lily_finds' 58 x 31 canvas: pointing left, the grip row in the middle).
 lily_finds registers them (FINDS in its finds, WEAPON in its weapons); the materials are lily_finds' own."""
 
@@ -37,6 +37,72 @@ def swirl_fruit(a):
                     a.put(x, y, "purple", 0 if (x - 6) ** 2 + (y - 9) ** 2 <= 100 else 1)
     for x, y in STALK:
         a.put(x, y, "green", 1)
+
+
+def curled(a, body, mat, curls, light=(6, 9), reach=100):
+    """Fills a fruit's body, shades the side away from the light and lays the curls on it (top left corners)."""
+    a.fill(body, mat, 1)
+    far = lambda x, y: (x - light[0]) ** 2 + (y - light[1]) ** 2 > reach
+    for y in range(a.h):
+        for x in range(a.w):
+            if body[y, x] and far(x, y):
+                a.put(x, y, mat, 2)
+    for cx, cy in curls:
+        for dy, row in enumerate(CURL):
+            for dx, c in enumerate(row):
+                x, y = cx + dx, cy + dy
+                if c == "c" and 0 <= x < a.w and 0 <= y < a.h and body[y, x]:
+                    a.put(x, y, mat, 1 if far(x, y) else 0)
+
+
+def stalk(a, pts, mat="green"):
+    for x, y in pts:
+        a.put(x, y, mat, 1)
+
+
+def flame_fruit(a):
+    """A round orange fruit whose top breaks into tongues of flame."""
+    body = a.mask("poly", [(2, 13), (3, 9), (2, 5), (5, 8), (7, 4), (9, 8), (11, 5), (13, 8), (16, 4), (16, 9),
+                           (19, 6), (18, 13), (16, 17), (12, 19), (8, 19), (4, 17)])
+    curled(a, body, "orange", [(4, 10), (11, 9), (7, 14), (13, 14)])
+    stalk(a, [(10, 5), (10, 4), (10, 3), (10, 2), (9, 1), (8, 1), (7, 2), (11, 2), (12, 2), (13, 1), (14, 1), (15, 2)], "aqua")
+
+
+def heart_fruit(a):
+    """A heart-shaped red fruit."""
+    body = a.mask("poly", [(10, 8), (12, 5), (15, 5), (18, 7), (19, 10), (17, 14), (13, 17), (10, 20), (7, 17),
+                           (3, 14), (1, 10), (2, 7), (5, 5), (8, 5)])
+    curled(a, body, "ruby", [(3, 7), (12, 7), (7, 11), (13, 12)])
+    stalk(a, [(10, 6), (10, 5), (10, 4), (10, 3), (9, 3), (8, 3), (7, 3), (6, 2), (5, 2), (4, 3), (4, 4), (5, 4),
+              (11, 3), (12, 3), (13, 3), (14, 2), (15, 2)])
+
+
+def mushroom_fruit(a):
+    """A fruit shaped like a red-capped mushroom."""
+    foot = a.mask("poly", [(6, 13), (14, 13), (15, 18), (13, 20), (7, 20), (5, 18)])
+    curled(a, foot, "cream", [(7, 14)], light=(7, 14), reach=50)
+    cap = a.mask("poly", [(1, 13), (2, 9), (5, 6), (8, 5), (12, 5), (15, 6), (18, 9), (19, 13), (15, 14), (5, 14)])
+    curled(a, cap, "ruby", [(3, 8), (9, 6), (13, 9)])
+    stalk(a, [(10, 4), (10, 3), (10, 2), (9, 2), (8, 2), (7, 2), (6, 1), (5, 1), (4, 2), (11, 2), (12, 2), (13, 1), (14, 1)])
+
+
+def flower_fruit(a):
+    """A fruit that is one round flower: two rings of pointed petals round a curl."""
+    import math
+    def petals(count, turn, inner, outer, spread, mat_tone):
+        for k in range(count):
+            t = k / count * math.tau + turn
+            at = lambda r, d: (int(round(10 + r * math.cos(t + d))), int(round(12 + r * math.sin(t + d))))
+            m = a.mask("poly", [(10, 12), at(inner, -spread), at(outer, 0), at(inner, spread)])
+            a.fill(m, "pink", mat_tone)
+            a.put(*at(outer - 1, 0), "pink", 0)
+            a.put(*at(inner, spread), "pink", 3), a.put(*at(inner - 1, spread), "pink", 3)
+    petals(8, 0.0, 7.0, 9.0, 0.42, 2)
+    petals(8, math.pi / 8, 6.0, 8.0, 0.42, 1)
+    petals(6, 0.0, 4.0, 5.2, 0.55, 0)
+    for x, y in ((9, 10), (10, 10), (11, 10), (12, 11), (12, 12), (11, 13), (10, 14), (9, 14), (8, 13), (8, 12), (9, 12), (10, 12)):
+        a.put(x, y, "gold", 1)
+    stalk(a, [(10, 3), (10, 2), (10, 1), (9, 1), (8, 1), (7, 1), (6, 0), (11, 1), (12, 1), (13, 0), (14, 0)])
 
 
 # The cover, pixel by pixel: a warped hide with a face pushed up into it. h / b / s / l = the hide from its lit ridges to
@@ -109,6 +175,8 @@ def w_saw_hand(a):
     a.put(50, CY - 2, "bronze", 0), a.put(50, CY + 2, "bronze", 0)
 
 
-FINDS = [("swirl_fruit", "swirly fruit", swirl_fruit), ("grim_book", "grim book", grim_book)]
+FINDS = [("swirl_fruit", "swirly fruit", swirl_fruit), ("grim_book", "grim book", grim_book),
+         ("flame_fruit", "flame fruit", flame_fruit), ("heart_fruit", "heart fruit", heart_fruit),
+         ("mushroom_fruit", "mushroom fruit", mushroom_fruit), ("flower_fruit", "flower fruit", flower_fruit)]
 # as lily_finds.WEAPONS: id, label, drawing, canvas, where her (hidden) fist is, how far it is tipped up on the sheet
 WEAPON = ("w_saw_hand", "Saw hand", w_saw_hand, (58, 31), (55, CY), 20)
