@@ -83,10 +83,11 @@ M.update({
     "demonite": ("b8a0e8", "6a4cb0", "3e2a72", "160c30"),
     "crimtane": ("e8787c", "9c1c2c", "5e0c1a", "240208"),
     "nitra": ("ff9080", "d22018", "800a10", "1c0408"),
-    "sugar": ("ffc4cc", "ff4060", "c0103c", "500418"),
+    "sugar": ("ff7060", "e8180c", "8c0804", "1c0202"),
     "unobt": ("ffffff", "c4ccd8", "8892a6", "3a4256"),
     "krypt": ("eaffb0", "7cf23a", "2eac1e", "0a4a10"),
-    "soul": ("ecd0ff", "a060e8", "6030a8", "24104a"),
+    "soul": ("d8c8ff", "8c70e0", "5440a4", "1e1448"),
+    "soultip": ("e8ffff", "8ce4ee", "58a8d0", "143c58"),
     "starlight": ("ffffff", "ffec80", "e8b428", "6e4a08"),
     "rosetta": ("7c7a84", "4e4c58", "34323e", "141218"),
     "morkite": ("2ee8dc", "08aab0", "066474", "0c1c24"),
@@ -708,14 +709,23 @@ def nitra(a, m):
 
 
 def red_sugar(a, m):
-    """Tall glassy bright red sticks, like rock candy."""
-    for x, top, bottom in ((2, 6, 15), (10, 4, 15), (6, 1, 15)):
-        P(a, [(x, top + 2), (x + 2, top), (x + 4, top + 2), (x + 4, bottom), (x, bottom)], m, 1)
-        a.fill(a.mask("rect", [x, top + 2, x + 1, bottom]), m, 0)
-        a.fill(a.mask("rect", [x + 4, top + 2, x + 4, bottom]), m, 2)
-        a.put(x + 1, top + 3, "white", 0), a.put(x + 1, top + 4, "white", 0)
-    for x, y in ((14, 2), (1, 2), (13, 1), (14, 1)):
-        a.put(x, y, m, 0)
+    """After the user's reference: a big faceted chunk, dark in its middle, with square stubs poking out and one pale facet."""
+    for pts in ([(10, 4), (14, 1), (16, 3), (12, 7)],                                 # square stubs at odd angles
+                [(11, 8), (16, 8), (16, 11), (11, 11)],
+                [(5, 4), (1, 3), (0, 6), (4, 8)],
+                [(4, 11), (1, 13), (3, 16), (7, 14)]):
+        P(a, pts, m, 0)
+        a.fill(a.mask("line", [pts[2], pts[3]], 1), m, 1)
+    body = [(8, 0), (11, 3), (12, 9), (11, 14), (8, 16), (4, 12), (3, 9), (4, 5)]
+    edge = a.mask("line", body + [body[0]], 3)                                       # a dark seam parts it from the stubs
+    a.mat[edge & (a.mat == m)] = m
+    a.fill(edge & (a.mat == m), m, 3)
+    P(a, body, m, 2)
+    P(a, [(8, 0), (4, 5), (3, 9), (8, 8)], m, 1)
+    P(a, [(8, 0), (11, 3), (12, 9), (8, 8)], m, 1)
+    a.fill(a.mask("line", [(8, 0), (4, 5)], 1), m, 0)
+    P(a, [(3, 9), (8, 8), (6, 11)], "white", 2)                                      # the pale facet
+    a.put(5, 9, "white", 0), a.put(4, 9, "white", 0)
 
 
 def unobtainium(a, m):
@@ -773,13 +783,21 @@ def clay_tablet(a):
 
 
 def soul_gem(a, m):
-    """A violet diamond-cut stone with a small pale wisp of a face inside."""
-    P(a, [(8, 0), (15, 7), (8, 16), (1, 7)], m, 1)
-    P(a, [(8, 0), (1, 7), (8, 7)], m, 0)
-    P(a, [(15, 7), (8, 16), (8, 7)], m, 2)
-    a.fill(a.mask("ellipse", [5, 4, 11, 10]), "quartz", 1)
-    a.fill(a.mask("line", [(8, 10), (9, 12), (7, 13)], 1), "quartz", 1)
-    a.put(7, 6, m, 3), a.put(9, 6, m, 3), a.put(8, 8, m, 3), a.put(6, 5, "white", 0)
+    """After the user's reference: a cluster of six-sided crystals, violet at the root, going pale teal toward the tips."""
+    P(a, [(1, 4), (3, 4), (8, 11), (8, 15), (5, 15), (1, 8)], m, 1)                  # the arm leaning left
+    P(a, [(1, 4), (3, 4), (4, 7), (2, 7)], "soultip", 0)
+    a.fill(a.mask("line", [(2, 6), (6, 14)], 1), m, 0)
+    P(a, [(12, 0), (15, 1), (15, 4), (11, 14), (7, 16), (6, 12), (10, 2)], m, 1)     # the tall one leaning right
+    P(a, [(12, 0), (15, 1), (15, 4), (13, 9), (8, 8), (10, 2)], "soultip", 1)
+    P(a, [(12, 0), (10, 2), (8, 8), (10, 8), (12, 3)], "soultip", 0)
+    a.fill(a.mask("line", [(12, 3), (9, 14)], 1), "soultip", 0)
+    a.fill(a.mask("line", [(15, 4), (11, 14)], 1), m, 2)
+    P(a, [(14, 9), (16, 10), (13, 14), (10, 15), (10, 13)], "soultip", 2)            # a small point low on the right
+    a.fill(a.mask("line", [(14, 10), (11, 13)], 1), "soultip", 1)
+    P(a, [(4, 14), (7, 12), (11, 13), (12, 16), (5, 16)], m, 2)                      # the root
+    a.put(12, 1, "white", 0), a.put(2, 5, "white", 0)
+    for x, y in ((6, 3), (16, 6), (3, 13)):                                          # the glow of what is inside
+        a.put(x, y, "soultip", 0)
 
 
 def star_shard(a, m):
