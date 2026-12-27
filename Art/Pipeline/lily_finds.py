@@ -1711,7 +1711,7 @@ def plush_ember_salamander(a):
 
 
 def plush_clover_frog(a):
-    """Grass: a wide little frog crouched on all fours, wearing a felt four-leaf clover."""
+    """Grass: a wide little frog crouched on all fours, wearing a felt pink blossom."""
     E(a, [6, 13, 18, 21], "green", 2)                                                              # body, low and back
     E(a, [9, 15, 15, 21], "cream", 1)                                                              # felt chest
     both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 0, 14, 7, 22)), "green"))                 # haunches
@@ -1727,9 +1727,17 @@ def plush_clover_frog(a):
     both(lambda sx: [a.put(sx(x), 13, "pink", 0) for x in (4, 5)])
     for x, y in ((6, 12), (7, 13), (8, 14), (9, 14), (10, 14), (11, 14), (12, 14), (13, 14), (14, 14), (15, 14), (16, 14), (17, 13), (18, 12)):
         a.put(x, y, "green", 3)                                                                    # the long mouth
-    for x, y in ((12, 3), (10, 5), (14, 5), (12, 7)):                                              # the clover
-        E(a, [x - 1, y - 1, x + 1, y + 1], "emerald")
-    a.put(12, 5, "emerald", 3)
+    f = Art(a.w, a.h)                                                                              # an open felt blossom
+    for petal in ([(0, 9), (3, 8), (7, 9), (7, 13), (1, 14)], [(24, 9), (21, 8), (17, 9), (17, 13), (23, 14)],     # behind the
+                  [(2, 1), (7, 2), (10, 6), (7, 10), (3, 6)], [(22, 1), (17, 2), (14, 6), (17, 10), (21, 6)],   # head, like a
+                  [(12, 0), (15, 3), (14, 8), (10, 8), (9, 3)]):                                                # sun hat
+        sewn_on(f, f.mask("poly", petal), "pink", 1)
+    for x, y in ((12, 2), (12, 3), (5, 4), (6, 5), (19, 4), (18, 5), (2, 11), (3, 11), (22, 11), (21, 11)):    # petal creases
+        f.put(x, y, "pink", 0)
+    for x, y in ((11, 6), (13, 6), (12, 5)):                                                       # stamens
+        f.put(x, y, "nugget", 0)
+    behind = (a.mat == "") & (f.mat != "")
+    a.mat[behind], a.tone[behind] = f.mat[behind], f.tone[behind]
     stitches(a, [(x, 19) for x in range(11, 14)], "cream", 3)
     tag(a, 2, 18)
 
@@ -1755,7 +1763,7 @@ def plush_tide_turtle(a):
 
 PLUSH += [    # id, label, drawing
     ("plush_ember_salamander", "Ember salamander (fire)", plush_ember_salamander),
-    ("plush_clover_frog", "Clover frog (grass)", plush_clover_frog),
+    ("plush_clover_frog", "Blossom frog (grass)", plush_clover_frog),
     ("plush_tide_turtle", "Tide turtle (water)", plush_tide_turtle),
 ]
 
