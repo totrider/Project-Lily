@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 SPRITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sprites", "lily")
 N = 64                      # a wing's canvas
+CELL = (168, 156)           # one pose on the sheet
 ROOT = (6, 40)              # where it grows from, in that canvas; a wing is drawn pointing right (away from her)
 
 
@@ -107,8 +108,8 @@ def wing(draw, line, lift=0, squeeze=1.0):
 def pose(frame, wings):
     """Her frame with the wings behind it. Each wing: picture, the shoulder point in the frame, mirrored, tone (1 = as drawn)."""
     f = Image.open(os.path.join(SPRITES, frame + ".png")).convert("RGBA")
-    out = Image.new("RGBA", (168, 156), (0, 0, 0, 0))
-    ox, oy = (168 - f.width) // 2, 156 - f.height
+    out = Image.new("RGBA", CELL, (0, 0, 0, 0))
+    ox, oy = (CELL[0] - f.width) // 2, CELL[1] - f.height
     for im, (x, y), mirrored, tone in wings:
         if tone != 1.0:
             r, g, b, a = im.split()
