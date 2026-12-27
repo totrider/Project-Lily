@@ -41,6 +41,12 @@ public partial class AppQuietTest
         have.Add("diamond");
         inventory.Refresh();
         Check(inventory.Slots.Single(s => s.Id == "diamond").Count == 1, "it follows her collection while open");
+        have.Take("diamond", 1);
+        inventory.Refresh();
+        inventory.Select("diamond");
+        var gone = inventory.Slots.Single(s => s.Id == "diamond");
+        Check(gone.Count == 0 && gone.Button.GetChild<CanvasItem>(0).Modulate == Colors.White && inventory.DetailName == finds.ById("diamond")!.Name
+            && new Collection(havePath).Known("diamond"), $"the last one gone, the discovery stays, also after a restart ({inventory.DetailName})");
         var asked = 0;
         void Asked() => asked++;
         _tray.InventoryRequested += Asked;

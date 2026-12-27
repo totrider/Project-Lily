@@ -275,7 +275,7 @@ public partial class CharacterWindow : Window
         foreach (var child in _grid.GetChildren()) { _grid.RemoveChild(child); child.QueueFree(); }
         Slots.Clear();
         var category = _finds.Categories.First(c => c.Id == Tab);
-        var found = finds.Count(f => _have.Count(f.Id) > 0);
+        var found = finds.Count(f => _have.Known(f.Id));
         var word = finds.All(f => f.Made) ? " made" : finds.Any(f => f.Made) ? "" : " found";      // (the tools are both)
         _heading.Text = $"{char.ToUpper(category.Name[0])}{category.Name[1..]}   {found} of {finds.Count}{word}";
         if (Tab == ToolTab) AddCubeSlot();
@@ -283,6 +283,7 @@ public partial class CharacterWindow : Window
         {
             var id = find.Id;
             var count = _have.Count(id);
+            var known = _have.Known(id);
             var colour = _finds.RarityOf(find).Colour;
             var slot = new Button { CustomMinimumSize = new Vector2(U(72), U(72)) };
             var picked = id == Selected;
@@ -290,7 +291,7 @@ public partial class CharacterWindow : Window
                 Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
             var icon = Picture(BodySprite.FindPicture(id));
             icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
-            if (count == 0) icon.Modulate = new Color(0, 0, 0, 0.55f);
+            if (!known) icon.Modulate = new Color(0, 0, 0, 0.55f);
             slot.AddChild(icon);
             if (count > 1)
             {
@@ -449,16 +450,17 @@ public partial class CharacterWindow : Window
         }
         if (_finds.ById(Selected) is not { } find) return;
         var count = _have.Count(find.Id);
+        var known = _have.Known(find.Id);
         var rarity = _finds.RarityOf(find);
         var made = _finds.Categories.First(c => c.Id == find.Category).Made;
         _big.Texture = BodySprite.FindPicture(find.Id);
-        _big.Modulate = count > 0 ? Colors.White : new Color(0, 0, 0, 0.55f);
+        _big.Modulate = known ? Colors.White : new Color(0, 0, 0, 0.55f);
         // a weapon to make is named (it is something to aim for); anything else she has not got is a mystery
-        _name.Text = count > 0 || made ? find.Name : "???";
+        _name.Text = known || made ? find.Name : "???";
         _name.AddThemeColorOverride("font_color", rarity.Colour);
-        _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : made ? "not made yet" : "not found yet")}";
+        _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : known ? "none left" : made ? "not made yet" : "not found yet")}";
         var lines = new List<string>();
-        if (count > 0 && find.Trivia.Concat(find.Say).FirstOrDefault() is { } fact) lines.Add(fact.Replace("[", "[lb]"));
+        if (known && find.Trivia.Concat(find.Say).FirstOrDefault() is { } fact) lines.Add(fact.Replace("[", "[lb]"));
         if (find.Recipe is { Count: > 0 } recipe && count == 0)
         {
             var parts = recipe.Select(r =>
@@ -471,7 +473,7 @@ public partial class CharacterWindow : Window
             lines.Add("to forge it: " + string.Join(",  ", parts));
         }
         var uses = _finds.All.Where(w => w.Recipe != null && w.Recipe.ContainsKey(find.Id)).Select(w => w.Name).ToList();
-        if (count > 0 && uses.Count > 0) lines.Add($"[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]");
+        if (known && uses.Count > 0) lines.Add($"[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]");
         // what she cooks with it, and how much of each she has
         if (Cooking != null && Pantry != null)
             foreach (var dish in Cooking.Recipes.Where(r => r.Tool == find.Id))
@@ -487,7 +489,7 @@ public partial class CharacterWindow : Window
         var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}"))) + (Cooking == null || Pantry == null ? "" : string.Join(",", Cooking.Ingredients.Select(i => Pantry.Stock(i.Id))));
         if (state == _state) return;
         _state = state;
-        _summary.Text = $"{_have.Total} things   ·   {_have.Kinds} of {_finds.All.Count} kinds";
+        _summary.Text = $"{_have.Total} things   ·   {_finds.All.Count(f => _have.Known(f.Id))} of {_finds.All.Count} kinds";
         var scrolled = _scroll.ScrollVertical;
         ShowTab(Tab.Length > 0 ? Tab : Tabs.Keys.First());
         _scroll.ScrollVertical = scrolled;
