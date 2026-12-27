@@ -312,24 +312,36 @@ def moogle(a):
 
 
 def bigbird(a):
-    """A big yellow riding bird: a long neck, a crest swept back, a fat beak, long orange legs."""
-    for x, tone in ((18, 2), (12, 1)):                                                       # straight legs, the far one darker
-        line(a, [(x, 16), (x, 23)], "p_fin", tone, 2)
-        puts(a, [(x - 3, 24), (x - 2, 24), (x - 1, 24), (x, 24), (x + 1, 24)], "p_fin", tone)
-    P(a, [(18, 11), (21, 5), (21, 9), (24, 7), (22, 11), (24, 12), (20, 15)], "p_yellow", 2)  # tail plume
-    E(a, [9, 8, 21, 16], "p_yellow")
-    line(a, [(8, 6), (11, 13)], "p_yellow", 1, 4)                                            # the long neck
-    sewn_on(a, a.mask("ellipse", [4, 2, 12, 9]), "p_yellow")
-    P(a, [(8, 3), (13, 0), (11, 3), (15, 3), (11, 6)], "p_yellow", 0)                        # crest, swept back
-    P(a, [(5, 4), (0, 7), (1, 9), (3, 8), (6, 8)], "p_fin", 1)                               # hooked beak
-    line(a, [(2, 7), (5, 7)], "p_fin", 3)
-    R(a, [7, 4, 8, 6], "ink", 1)
-    a.put(7, 4, "p_white", 0)
-    sewn_on(a, a.mask("poly", [(13, 10), (19, 10), (21, 12), (18, 12), (19, 13), (14, 14)]), "p_yellow", 0)   # wing
-    stitches(a, [(x, 12) for x in range(14, 19)], "p_yellow", 3)
-    for x in (12, 18):                                                                       # feathered thighs
-        P(a, [(x - 2, 14), (x + 3, 14), (x + 2, 17), (x, 18), (x - 1, 16)], "p_yellow", 1)
-    tag(a, 11, 12)
+    """A chibi riding-bird chick, sitting: a huge head, big blue eyes, a fat beak, feet out in front."""
+    both(lambda sx: P(a, [(sx(6), 6), (sx(1), 4), (sx(3), 7), (sx(0), 8), (sx(3), 10), (sx(6), 11)], "p_yellow", 1))     # head tufts at the sides
+    both(lambda sx: P(a, [(sx(8), 15), (sx(3), 16), (sx(4), 18), (sx(2), 19), (sx(5), 21), (sx(9), 20)], "p_yellow", 2))  # little wings
+    E(a, [7, 13, 17, 23], "p_yellow")                                                        # a small round body
+    sewn_on(a, a.mask("ellipse", [4, 4, 20, 15]), "p_yellow")                                # the big head
+    P(a, [(10, 5), (8, 1), (11, 3), (13, 0), (13, 3), (17, 1), (14, 5)], "p_yellow", 1)      # the crest: separate spikes
+    for x, y in ((8, 16), (10, 17), (12, 18), (14, 17), (16, 16)):                           # a fluffy ruff
+        puts(a, [(x - 1, y - 1), (x, y - 1), (x + 1, y - 1), (x, y)], "p_yellow", 0)
+    eye = [".lll.",                                                                          # round eyes: a dark lid, a tall
+           "lbbwl",                                                                          # pupil in a blue iris, a glint
+           "wbkgw",
+           "wbkkw",
+           "wbbbw",
+           ".www."]
+    for x0 in (5, 15):
+        for dy, row in enumerate(eye):
+            for dx, c in enumerate(row):
+                if c != ".":
+                    x = x0 + dx if x0 == 5 else x0 + 4 - dx
+                    a.put(x, 6 + dy, *{"l": ("blue", 3), "w": ("p_white", 0), "b": ("blue", 1), "g": ("p_white", 0), "k": ("ink", 1)}[c])
+    P(a, [(10, 10), (14, 10), (15, 12), (12, 15), (9, 12)], "p_fin", 1)                      # the fat beak
+    puts(a, [(11, 10), (12, 10), (11, 11)], "p_fin", 0)
+    puts(a, [(11, 14), (12, 14), (13, 14), (12, 15)], "p_fin", 2)
+    for x0 in (4, 15):                                                                       # feet out in front: a brown sole
+        sewn_on(a, a.mask("ellipse", [x0, 19, x0 + 5, 24]), "p_wood", 1)                     # with two small cream toes on top
+        for x in (x0, x0 + 4):
+            puts(a, [(x, 18), (x + 1, 18), (x, 19), (x + 1, 19), (x, 20), (x + 1, 20)], "cream", 0)
+            puts(a, [(x, 21), (x + 1, 21)], "p_wood", 3)
+    tag(a, 18, 15)
+
 
 NEW = [    # id, label, drawing
     ("plush_imp", "1  one-eyed imp", imp),
