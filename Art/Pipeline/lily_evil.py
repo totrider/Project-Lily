@@ -13,46 +13,34 @@ def disc(a, cx, cy, rx, ry):
     return a.mask("poly", pts)
 
 
-# One curl, and where the curls sit on the fruit (top left corners).
-CURL = [".ccc.", "c...c", "c.c.c", "c..cc", ".cc.."]
-CURLS = [(4, 7), (11, 6), (1, 12), (8, 13), (14, 11)]
-# the stalk: up from the top, then along, its two ends curled (as columns and rows)
-STALK = [(10, 5), (10, 4), (10, 3), (9, 2), (8, 2), (7, 2), (6, 2), (5, 3), (5, 4), (6, 4),
-         (11, 2), (12, 2), (13, 2), (14, 1), (15, 1), (16, 1), (17, 2)]
+# Curls of different sizes, so no fruit is one stamp repeated; each can be turned or mirrored.
+BIG = [".cccc..", "c....c.", "c.cc..c", "c.c.c.c", "c..cc.c", ".c....c", "..cccc."]
+MID = [".ccc.", "c...c", "c.c.c", "c..cc", ".cc.."]
+HOOK = [".cc", "c.c", "c.."]
 
 
-def swirl_fruit(a):
-    """A round purple fruit covered in curls, with a curled stalk."""
-    body = disc(a, 10, 13, 9, 7)
-    a.fill(body, "purple", 1)
-    for y in range(a.h):
-        for x in range(a.w):
-            if body[y, x] and (x - 6) ** 2 + (y - 9) ** 2 > 100:          # the side away from the light
-                a.put(x, y, "purple", 2)
-    for cx, cy in CURLS:
-        for dy, row in enumerate(CURL):
-            for dx, c in enumerate(row):
-                x, y = cx + dx, cy + dy
-                if c == "c" and body[y, x]:
-                    a.put(x, y, "purple", 0 if (x - 6) ** 2 + (y - 9) ** 2 <= 100 else 1)
-    for x, y in STALK:
-        a.put(x, y, "green", 1)
+def turn(shape, quarter=0, mirror=False):
+    rows = [r[::-1] for r in shape] if mirror else list(shape)
+    for _ in range(quarter):
+        rows = ["".join(col) for col in zip(*rows[::-1])]
+    return rows
 
 
-def curled(a, body, mat, curls, light=(6, 9), reach=100):
-    """Fills a fruit's body, shades the side away from the light and lays the curls on it (top left corners)."""
+def mark(a, body, mat, tone, shape, x0, y0):
+    for dy, row in enumerate(shape):
+        for dx, c in enumerate(row):
+            x, y = x0 + dx, y0 + dy
+            if c == "c" and 0 <= x < a.w and 0 <= y < a.h and body[y, x]:
+                a.put(x, y, mat, tone)
+
+
+def shaded(a, body, mat, light=(6, 9), reach=100):
+    """Fills a fruit's body and shades the side away from the light."""
     a.fill(body, mat, 1)
-    far = lambda x, y: (x - light[0]) ** 2 + (y - light[1]) ** 2 > reach
     for y in range(a.h):
         for x in range(a.w):
-            if body[y, x] and far(x, y):
+            if body[y, x] and (x - light[0]) ** 2 + (y - light[1]) ** 2 > reach:
                 a.put(x, y, mat, 2)
-    for cx, cy in curls:
-        for dy, row in enumerate(CURL):
-            for dx, c in enumerate(row):
-                x, y = cx + dx, cy + dy
-                if c == "c" and 0 <= x < a.w and 0 <= y < a.h and body[y, x]:
-                    a.put(x, y, mat, 1 if far(x, y) else 0)
 
 
 def stalk(a, pts, mat="green"):
@@ -60,34 +48,84 @@ def stalk(a, pts, mat="green"):
         a.put(x, y, mat, 1)
 
 
+def swirl_fruit(a):
+    """A round purple fruit covered in curls of all sizes, with a curled stalk."""
+    body = disc(a, 10, 13, 9, 7)
+    shaded(a, body, "purple")
+    mark(a, body, "purple", 0, BIG, 4, 8)
+    mark(a, body, "purple", 0, turn(MID, 1), 12, 7)
+    mark(a, body, "purple", 0, turn(HOOK, 2), 2, 9)
+    mark(a, body, "purple", 0, turn(MID, 3, True), 12, 13)
+    mark(a, body, "purple", 0, turn(HOOK, 1), 3, 15)
+    mark(a, body, "purple", 0, HOOK, 9, 17)
+    mark(a, body, "purple", 0, turn(HOOK, 3), 16, 11)
+    stalk(a, [(10, 5), (10, 4), (10, 3), (9, 2), (8, 2), (7, 2), (6, 2), (5, 3), (5, 4), (6, 4),
+              (11, 2), (12, 2), (13, 2), (14, 1), (15, 1), (16, 1), (17, 2)])
+
+
+# The flame fruit, pixel by pixel: r / o / y / w = the fire from its red edge to the white of its heart.
+FLAME = [
+    ".............r.......",
+    "............rr.......",
+    "...........ror.......",
+    "..........roor.......",
+    ".........rooor...r...",
+    "...r.....rooorr..rr..",
+    "...rr...rooooor.rr...",
+    "..ror...rooyoorror...",
+    "..roor.rooyyooorr....",
+    "..roorrooyyyoooor.r..",
+    ".rooooooyyyooyoorrr..",
+    ".roooyooyywyoyooorr..",
+    "rroyyyooywwyyyooooor.",
+    "rrooyyyyywwwyyyyooorr",
+    "rrooyywyyywwyyyyyoorr",
+    "rrooyywwyyyyyywyyoorr",
+    ".rrooyywwyyyywwyoorr.",
+    ".rrroooyyyyyyyyooorr.",
+    "..rrroooooooooooorr..",
+    "....rrrooooooorrr....",
+    "......rrrrrrrrr......",
+]
+
+
 def flame_fruit(a):
-    """A round orange fruit whose top breaks into tongues of flame."""
-    body = a.mask("poly", [(2, 13), (3, 9), (2, 5), (5, 8), (7, 4), (9, 8), (11, 5), (13, 8), (16, 4), (16, 9),
-                           (19, 6), (18, 13), (16, 17), (12, 19), (8, 19), (4, 17)])
-    curled(a, body, "orange", [(4, 10), (11, 9), (7, 14), (13, 14)])
-    stalk(a, [(10, 5), (10, 4), (10, 3), (10, 2), (9, 1), (8, 1), (7, 2), (11, 2), (12, 2), (13, 1), (14, 1), (15, 2)], "aqua")
+    """A round fruit on fire, its top drawn up into uneven tongues of flame and leaning."""
+    mats = {"r": ("ruby", 1), "o": ("orange", 1), "y": ("gold", 1), "w": ("gold", 0)}
+    for y, row in enumerate(FLAME):
+        for x, c in enumerate(row):
+            if c in mats:
+                a.put(x, y, *mats[c])
+    hot = a.mask("rect", [3, 11, 18, 19])
+    mark(a, hot, "ruby", 1, turn(MID, 1), 13, 13)
+    mark(a, hot, "ruby", 1, turn(HOOK, 3), 4, 12)
 
 
 def heart_fruit(a):
-    """A heart-shaped red fruit."""
+    """A heart-shaped red fruit with one great curl on it."""
     body = a.mask("poly", [(10, 8), (12, 5), (15, 5), (18, 7), (19, 10), (17, 14), (13, 17), (10, 20), (7, 17),
                            (3, 14), (1, 10), (2, 7), (5, 5), (8, 5)])
-    curled(a, body, "ruby", [(3, 7), (12, 7), (7, 11), (13, 12)])
+    shaded(a, body, "ruby", light=(6, 9), reach=80)
+    great = [".ccccccc..", "c.......c.", "c..cccc..c", "c.c....c.c", "c.c.cc.c.c", "c.c..c.c.c", ".c.cc..c.c",
+             "..c...c..c", "...ccc..c."]
+    mark(a, body, "ruby", 0, great, 5, 8)
+    for x, y in ((4, 7), (5, 7), (4, 8)):                            # the shine
+        a.put(x, y, "ruby", 0)
     stalk(a, [(10, 6), (10, 5), (10, 4), (10, 3), (9, 3), (8, 3), (7, 3), (6, 2), (5, 2), (4, 3), (4, 4), (5, 4),
               (11, 3), (12, 3), (13, 3), (14, 2), (15, 2)])
 
 
-def mushroom_fruit(a):
-    """A fruit shaped like a mushroom: a flat-bottomed red dome on a tall, fat, pale stem."""
-    foot = a.mask("poly", [(7, 11), (13, 11), (13, 14), (15, 17), (15, 19), (13, 20), (7, 20), (5, 19), (5, 17), (7, 14)])
-    curled(a, foot, "cream", [(8, 14)], light=(7, 15), reach=40)
-    cap = a.mask("poly", [(0, 11), (0, 9), (2, 6), (5, 4), (8, 3), (12, 3), (15, 4), (18, 6), (20, 9), (20, 11)])
-    curled(a, cap, "ruby", [(2, 6), (8, 4), (14, 6)])
-    for x in range(1, 20):                                           # the shaded underside of the cap, over the stem
-        a.put(x, 11, "ruby", 3)
-    for x in range(7, 14):
-        a.put(x, 12, "cream", 2)
-    stalk(a, [(10, 2), (10, 1), (9, 1), (8, 1), (7, 1), (6, 0), (5, 0), (11, 1), (12, 1), (13, 0), (14, 0)])
+def pear_fruit(a):
+    """A pale pear with thin curled lines and a purple stalk."""
+    body = disc(a, 10, 15, 7, 5) | disc(a, 10, 8, 3, 3) | a.mask("poly", [(7, 8), (13, 8), (16, 13), (4, 13)])
+    shaded(a, body, "quartz", light=(7, 10), reach=50)
+    mark(a, body, "quartz", 3, turn(HOOK, 1, True), 8, 6)
+    mark(a, body, "quartz", 3, MID, 5, 11)
+    mark(a, body, "quartz", 3, turn(HOOK, 3), 12, 10)
+    mark(a, body, "quartz", 3, turn(MID, 2, True), 11, 15)
+    mark(a, body, "quartz", 3, turn(HOOK, 2), 4, 17)
+    stalk(a, [(10, 4), (10, 3), (10, 2), (9, 2), (8, 2), (7, 2), (6, 2), (5, 1), (4, 1), (3, 2),
+              (11, 2), (12, 2), (13, 2), (14, 3), (15, 3), (16, 2), (16, 1), (15, 1)], "purple")
 
 
 def flower_fruit(a):
@@ -181,6 +219,6 @@ def w_saw_hand(a):
 
 FINDS = [("swirl_fruit", "swirly fruit", swirl_fruit), ("grim_book", "grim book", grim_book),
          ("flame_fruit", "flame fruit", flame_fruit), ("heart_fruit", "heart fruit", heart_fruit),
-         ("mushroom_fruit", "mushroom fruit", mushroom_fruit), ("flower_fruit", "flower fruit", flower_fruit)]
+         ("pear_fruit", "pear fruit", pear_fruit), ("flower_fruit", "flower fruit", flower_fruit)]
 # as lily_finds.WEAPONS: id, label, drawing, canvas, where her (hidden) fist is, how far it is tipped up on the sheet
 WEAPON = ("w_saw_hand", "Saw hand", w_saw_hand, (58, 31), (55, CY), 20)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwtum7sbvqgkh"
-path="res://.godot/imported/find_mushroom_fruit_00.png-2434cf7df2ca6724c5c0db33c506af88.ctex"
+uid="uid://bmgsqt02r4fex"
+path="res://.godot/imported/find_pear_fruit_00.png-ab02e84644ed4fcffcf35a7fa4aa88e0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/lily/find_mushroom_fruit_00.png"
-dest_files=["res://.godot/imported/find_mushroom_fruit_00.png-2434cf7df2ca6724c5c0db33c506af88.ctex"]
+source_file="res://assets/sprites/lily/find_pear_fruit_00.png"
+dest_files=["res://.godot/imported/find_pear_fruit_00.png-ab02e84644ed4fcffcf35a7fa4aa88e0.ctex"]
 
 [params]
 
