@@ -327,15 +327,15 @@ def bigbird(a):
     for dy, row in enumerate(["ll", "bw", "kb", "kb", "bb"]):                                # the far eye, narrowed by the turn
         for dx, c in enumerate(row):
             a.put(7 + dx, 6 + dy, *{"l": ("blue", 3), "w": ("p_white", 0), "b": ("blue", 1), "k": ("ink", 1)}[c])
-    beak = a.mask("poly", [(12, 13), (11, 12), (7, 11), (4, 12), (2, 14), (2, 17), (4, 15), (6, 15), (8, 16), (11, 15)])
+    beak = a.mask("poly", [(11, 12), (9, 11), (6, 11), (4, 13), (4, 15), (6, 14), (8, 15), (11, 13)])
     for y in range(a.h):                                                                     # its own dark edge, so it sits in front
         for x in range(a.w):
             if a.mat[y, x] and not beak[y, x] and any(0 <= x + dx < a.w and 0 <= y + dy < a.h and beak[y + dy, x + dx]
                                                       for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 a.put(x, y, "p_fin", 3)
     a.fill(beak, "p_fin", 1)
-    puts(a, [(7, 11), (8, 11), (9, 11), (5, 12), (6, 12), (4, 13)], "p_fin", 0)
-    line(a, [(4, 14), (7, 14), (11, 13)], "p_fin", 3)                                        # the mouth line, hooked tip over it
+    puts(a, [(7, 11), (8, 11), (6, 12)], "p_fin", 0)
+    line(a, [(6, 13), (10, 13)], "p_fin", 3)                                        # the mouth line, hooked tip over it
     puts(a, [(17, 13), (18, 13)], "pink", 0)
     for x0 in (4, 15):                                                                       # feet out in front: a brown sole
         sewn_on(a, a.mask("ellipse", [x0, 20, x0 + 5, 24]), "p_wood", 1)                     # with two small cream toes on top
