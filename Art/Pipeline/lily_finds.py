@@ -1449,11 +1449,6 @@ def stitches(a, pts, mat, tone=3):
             a.put(x, y, mat, tone)
 
 
-def tag(a, x, y):
-    """The little sewn-in label every soft toy has."""
-    a.put(x, y, "white", 0), a.put(x + 1, y, "white", 0), a.put(x, y + 1, "red", 1), a.put(x + 1, y + 1, "white", 0)
-
-
 def RB(a, x0, y0, x1, y1, mat, tone=None):
     """A rectangle and its mirror image about the middle column."""
     R(a, [x0, y0, x1, y1], mat, tone)
@@ -1486,7 +1481,6 @@ def plush_cube(a):
         a.mat[y, x] = ""
     for x, y in ((9, 5), (15, 5), (9, 19), (15, 19), (5, 9), (5, 15), (19, 9), (19, 15)):          # a stitch at each pad's corner
         a.put(x, y, "dgrey", 3)
-    tag(a, 22, 17)
 
 
 def plush_turret(a):
@@ -1504,7 +1498,6 @@ def plush_turret(a):
     a.fill(a.mask("line", [(15, 3), (19, 0)], 1), "black", 1)           # the aerial
     stitches(a, [(7, y) for y in range(5, 17)], "plush", 2)
     stitches(a, [(17, y) for y in range(6, 16)], "plush", 3)
-    tag(a, 19, 13)
 
 
 def plush_dragon(a):
@@ -1581,7 +1574,6 @@ def plush_creeper(a):
         a.mat[y, x] = ""
     stitches(a, [(12, y) for y in range(14, 20)], "green", 3)
     stitches(a, [(x, 1) for x in range(7, 18)], "green", 2)
-    tag(a, 16, 15)
 
 
 def plush_night_dragon(a):
@@ -1656,7 +1648,7 @@ PLUSH = [    # id, label, drawing
 ]
 
 
-# ---- an original starter trio (fire, grass, water), sewn like the plushies above: shaded by itself, button eyes, seams, a tag --
+# ---- an original starter trio (fire, grass, water), sewn like the plushies above: shaded by itself, button eyes, seams ----
 M["ember"] = ("ffa066", "ee5422", "bc3a12", "6e2208")
 
 
@@ -1699,7 +1691,6 @@ def plush_ember_salamander(a):
         a.put(x, y, "ember", 3)
     stitches(a, [(12, y) for y in range(8, 11)], "ember", 3)
     stitches(a, [(x, 17) for x in range(10, 15)], "gold", 3)
-    tag(a, 15, 19)
     a.mat[:, :-2], a.tone[:, :-2] = a.mat[:, 2:].copy(), a.tone[:, 2:].copy()                     # make room for the tail
     a.mat[:, -2:] = ""
     t = Art(a.w, a.h)                                                                              # the tail, behind her
@@ -1739,7 +1730,6 @@ def plush_clover_frog(a):
     behind = (a.mat == "") & (f.mat != "")
     a.mat[behind], a.tone[behind] = f.mat[behind], f.tone[behind]
     stitches(a, [(x, 19) for x in range(11, 14)], "cream", 3)
-    tag(a, 2, 18)
 
 
 def plush_tide_turtle(a):
@@ -1758,7 +1748,6 @@ def plush_tide_turtle(a):
     stitches(a, [(12, y) for y in range(3, 9)], "teal", 3)
     stitches(a, [(x, 17) for x in range(10, 15)], "shell", 3)
     stitches(a, [(x, 20) for x in range(10, 15)], "shell", 3)
-    tag(a, 17, 17)
 
 
 PLUSH += [    # id, label, drawing

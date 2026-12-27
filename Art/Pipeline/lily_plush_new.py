@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw
 
-from lily_finds import M, Art, E, R, RB, P, PC, both, side, sewn_on, button_eye, stitches, tag, draw25, big, over, rgb
+from lily_finds import M, Art, E, R, RB, P, PC, both, side, sewn_on, button_eye, stitches, draw25, big, over, rgb
 
 M.update({
     "p_red": ("ff8a70", "e03a30", "a81c22", "550a12"),
@@ -63,7 +63,6 @@ def imp(a):
         a.put(x, 19, "p_white", 1)
     puts(a, [(11, 18), (12, 18), (13, 18)], "pink", 1)
     stitches(a, [(x, 21) for x in range(9, 16)], "p_red", 3)
-    tag(a, 18, 19)
 
 
 def frogfish(a):
@@ -82,7 +81,6 @@ def frogfish(a):
     R(a, [6, 12, 18, 13], "ink", 1)                                                         # wide open mouth
     puts(a, [(x, 12) for x in (8, 11, 14, 17)], "p_white", 0)
     puts(a, [(11, 13), (12, 13), (13, 13)], "pink", 1)
-    tag(a, 15, 17)
 
 
 def toothchest(a):
@@ -125,7 +123,6 @@ def cavebug(a):
     puts(a, [(11, 13), (13, 13)], "cream", 1)
     both(lambda sx: line(a, [(sx(9), 7), (sx(6), 2)], "p_fur", 2))
     both(lambda sx: puts(a, [(sx(5), 1), (sx(6), 1), (sx(5), 2)], "p_glow", 1))
-    tag(a, 18, 15)
 
 
 def hen(a):
@@ -148,7 +145,6 @@ def hen(a):
     for x in (10, 15):
         line(a, [(x, 22), (x, 23)], "p_fin", 1)
         puts(a, [(x - 2, 24), (x - 1, 24), (x, 24), (x + 1, 24)], "p_fin", 1)
-    tag(a, 6, 17)
 
 
 def bunny(a):
@@ -180,7 +176,6 @@ def hugger(a):
     puts(a, [(10, 13), (14, 13), (10, 18), (14, 18)], "cream", 0)
     both(lambda sx: sewn_on(a, a.mask("poly", [(sx(7), 13), (sx(3), 15), (sx(2), 20), (sx(5), 24), (sx(5), 19), (sx(9), 17)]), "p_hug", 1))
     both(lambda sx: puts(a, [(sx(5), 24), (sx(6), 24)], "cream", 1))
-    tag(a, 18, 10)
 
 
 def shyghost(a):
