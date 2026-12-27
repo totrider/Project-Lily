@@ -100,10 +100,10 @@ public partial class AppQuietTest
             Check(At(0, "rain", 12) == "rain" && At(30, "cloudy", 12) == "rain" && At(60, "cloudy", 12) == "" && At(90, "rain", 12) == "" && At(120, "rain", 12) == "rain",
                 "outfits: a shower: the cloak goes on at once, and the weather changes her clothes at most once an hour");
             run = new Outfits.WeatherRun();
-            Check(At(0, "cloudy", 3) == "" && At(30, "cloudy", 2) == "frost" && At(120, "cloudy", 4) == "frost" && At(150, "cloudy", 5.5) == "frost" && At(180, "cloudy", 6) == "" && At(300, "cloudy", 3) == "",
-                "outfits: the frost things go on at 2 degrees and stay on until it is 6: hovering at the line changes nothing");
+            Check(At(0, "cloudy", 9) == "" && At(30, "cloudy", 8) == "frost" && At(120, "cloudy", 9) == "frost" && At(150, "cloudy", 9.5) == "frost" && At(180, "cloudy", 10) == "" && At(300, "cloudy", 9) == "",
+                "outfits: the frost things go on at 8 degrees and stay on until it is 10: hovering at the line changes nothing");
             run = new Outfits.WeatherRun();
-            Check(At(0, "snow", -3) == "frost" && At(120, "rain", 4) == "frost" && At(240, "rain", 9) == "rain", "outfits: cold rain keeps the frost things on; warmer rain swaps them for the cloak");
+            Check(At(0, "snow", -3) == "frost" && At(120, "rain", 4) == "frost" && At(240, "rain", 11) == "rain", "outfits: cold rain keeps the frost things on; warmer rain swaps them for the cloak");
             Check(At(250, "cloudy", 12) == "rain" && Pick(t0.AddMinutes(260), "", run: run) == "" && run.Id == "", "outfits: with no weather known (the clause unticked) the weather outfit comes off at once");
         }
 

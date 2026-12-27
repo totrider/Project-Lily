@@ -182,13 +182,13 @@
       "id": "frost",
       "items": ["earmuffs", "ice_scarf", "frost_top", "frost_bottom", "ice_mittens", "leg_warmers"],
       "name": "Frost",
-      "when": "in snow and frost",
+      "when": "in snow and cold weather",
       "priority": 50,
       "sky": [
         "snow"
       ],
-      "temp_below": 2,
-      "temp_off": 6,
+      "temp_below": 8,
+      "temp_off": 10,
       "say": [
         "brr. mittens. socks. all of it.",
         "it is cold enough for the fluffy things.",
