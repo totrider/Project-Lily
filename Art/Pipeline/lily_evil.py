@@ -13,21 +13,30 @@ def disc(a, cx, cy, rx, ry):
     return a.mask("poly", pts)
 
 
+# One curl, and where the curls sit on the fruit (top left corners).
+CURL = [".ccc.", "c...c", "c.c.c", "c..cc", ".cc.."]
+CURLS = [(4, 7), (11, 6), (1, 12), (8, 13), (14, 11)]
+# the stalk: up from the top, then along, its two ends curled (as columns and rows)
+STALK = [(10, 5), (10, 4), (10, 3), (9, 2), (8, 2), (7, 2), (6, 2), (5, 3), (5, 4), (6, 4),
+         (11, 2), (12, 2), (13, 2), (14, 1), (15, 1), (16, 1), (17, 2)]
+
+
 def swirl_fruit(a):
     """A round purple fruit covered in curls, with a curled stalk."""
-    a.fill(disc(a, 10, 12, 8, 7), "purple", 1)
-    for x, y in ((6, 8), (7, 7), (8, 7), (5, 9), (5, 10)):          # the shine
-        a.put(x, y, "purple", 0)
-    for x, y in ((16, 14), (15, 16), (14, 17), (12, 18), (10, 18), (8, 17), (17, 12)):
-        a.put(x, y, "purple", 2)
-    # the curls: each a small spiral in the dark line tone
-    curl = ((0, 0), (1, 0), (1, 1), (0, 2), (-1, 2), (-2, 1), (-2, 0), (-1, -1), (0, -2), (1, -2))
-    for cx, cy in ((8, 11), (14, 10), (11, 15)):
-        for dx, dy in curl:
-            a.put(cx + dx, cy + dy, "purple", 3)
-    for x, y in ((10, 5), (10, 4), (10, 3), (11, 2), (12, 2), (13, 3), (12, 4)):     # the stalk, curled over
-        a.put(x, y, "green", 2)
-    a.fill(a.mask("poly", [(5, 3), (8, 3), (9, 5), (7, 5)]), "green", 1)             # one leaf
+    body = disc(a, 10, 13, 9, 7)
+    a.fill(body, "purple", 1)
+    for y in range(a.h):
+        for x in range(a.w):
+            if body[y, x] and (x - 6) ** 2 + (y - 9) ** 2 > 100:          # the side away from the light
+                a.put(x, y, "purple", 2)
+    for cx, cy in CURLS:
+        for dy, row in enumerate(CURL):
+            for dx, c in enumerate(row):
+                x, y = cx + dx, cy + dy
+                if c == "c" and body[y, x]:
+                    a.put(x, y, "purple", 0 if (x - 6) ** 2 + (y - 9) ** 2 <= 100 else 1)
+    for x, y in STALK:
+        a.put(x, y, "green", 1)
 
 
 # The cover, pixel by pixel: a warped hide with a face pushed up into it. h / b / s / l = the hide from its lit ridges to
