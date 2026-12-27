@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Lily.Behavior;
@@ -85,6 +86,17 @@ public partial class AppQuietTest
         await WaitUntil(() => _body.Sitting != null && brain.DebugSnack() == "snack time", 10);
         await WaitUntil(() => pantry.Count("fries") == 0, 15);
         Check(pantry.Count("fries") == 0 && pantry.Eaten("fries") == 1 && brain.Energy > 0.7, $"the fries give her energy back ({brain.Energy:0.00})");
+        var inventory = new CharacterWindow(brain.Finds, have) { Food = brain.FoodData, Pantry = pantry };
+        AddChild(inventory);
+        inventory.Open(Screen);
+        inventory.ShowTab("food");
+        inventory.Select("fries");
+        var slot = inventory.Slots.Single(s => s.Id == "fries");
+        var never = inventory.Slots.First(s => s.Count == 0 && pantry.Eaten(s.Id) == 0);
+        Check(slot.Count == 0 && slot.Button.GetChild<CanvasItem>(0).Modulate == Colors.White && inventory.DetailName == brain.FoodData.ById("fries")!.Name
+            && never.Button.GetChild<CanvasItem>(0).Modulate != Colors.White, "the last one eaten, she still knows the food; one she never had is a shadow");
+        inventory.QueueFree();
+
         _body.StandUp();
         await WaitUntil(() => _body.Sitting == null, 10);
         _body.SitSeconds = sitSeconds;

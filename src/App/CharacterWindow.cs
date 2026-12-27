@@ -322,7 +322,8 @@ public partial class CharacterWindow : Window
         Slots.Add((CubeSlot, 1, slot));
     }
 
-    /// <summary>Her stash: a slot per food with how many she has; one she has never had is a shadow.</summary>
+    /// <summary>Her stash: a slot per food with how many she has; one she has never had is a shadow (one she has eaten
+    /// the last of keeps its picture, on an empty slot).</summary>
     void FillFood()
     {
         foreach (var child in _grid.GetChildren()) { _grid.RemoveChild(child); child.QueueFree(); }
@@ -338,7 +339,7 @@ public partial class CharacterWindow : Window
                 Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
             var icon = Picture(BodySprite.FoodPicture(id));
             icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
-            if (count == 0) icon.Modulate = new Color(0, 0, 0, 0.55f);
+            if (count == 0 && Pantry.Eaten(id) == 0) icon.Modulate = new Color(0, 0, 0, 0.55f);
             slot.AddChild(icon);
             if (count > 1)
             {
