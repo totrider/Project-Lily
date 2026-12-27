@@ -63,42 +63,39 @@ def swirl_fruit(a):
               (11, 2), (12, 2), (13, 2), (14, 1), (15, 1), (16, 1), (17, 2)])
 
 
-# The flame fruit, pixel by pixel: r / o / y / w = the fire from its red edge to the white of its heart.
+# The flame fruit, pixel by pixel: o / O = the orange skin and its shaded side; r / y = the flames on it; T = the stalk.
 FLAME = [
-    ".............r.......",
-    "............rr.......",
-    "...........ror.......",
-    "..........roor.......",
-    ".........rooor...r...",
-    "...r.....rooorr..rr..",
-    "...rr...rooooor.rr...",
-    "..ror...rooyoorror...",
-    "..roor.rooyyooorr....",
-    "..roorrooyyyoooor.r..",
-    ".rooooooyyyooyoorrr..",
-    ".roooyooyywyoyooorr..",
-    "rroyyyooywwyyyooooor.",
-    "rrooyyyyywwwyyyyooorr",
-    "rrooyywyyywwyyyyyoorr",
-    "rrooyywwyyyyyywyyoorr",
-    ".rrooyywwyyyywwyoorr.",
-    ".rrroooyyyyyyyyooorr.",
-    "..rrroooooooooooorr..",
-    "....rrrooooooorrr....",
-    "......rrrrrrrrr......",
+    ".....................",
+    ".....................",
+    "......TTT...TTT......",
+    ".....T...T.T...T.....",
+    ".....T.T..T..T.T.....",
+    "......TT..T...T......",
+    "..........T..........",
+    "......oooooooo.......",
+    "....oooooooooooo.....",
+    "...ooooooorooooOo....",
+    "..oyyooooorroooooO...",
+    "..oyoooooorrooooOO...",
+    ".oooorooorrrooorooO..",
+    ".ooorroorryrrorrooO..",
+    ".oorrrorryyrrorryOO..",
+    ".oorryrrryyyrrryrOO..",
+    ".orryyrryyyyyrryrrO..",
+    "..ryyyryyyyyyyyyrr...",
+    "..rryyyyyyyyyyyyrr...",
+    "....rrryyyyyyrrr.....",
+    "......rrrrrrrr.......",
 ]
 
 
 def flame_fruit(a):
-    """A round fruit on fire, its top drawn up into uneven tongues of flame and leaning."""
-    mats = {"r": ("ruby", 1), "o": ("orange", 1), "y": ("gold", 1), "w": ("gold", 0)}
+    """A round orange fruit with three curving flames on its skin and a curled stalk."""
+    mats = {"o": ("orange", 1), "O": ("orange", 2), "r": ("ruby", 1), "y": ("gold", 1), "T": ("aqua", 1)}
     for y, row in enumerate(FLAME):
         for x, c in enumerate(row):
             if c in mats:
                 a.put(x, y, *mats[c])
-    hot = a.mask("rect", [3, 11, 18, 19])
-    mark(a, hot, "ruby", 1, turn(MID, 1), 13, 13)
-    mark(a, hot, "ruby", 1, turn(HOOK, 3), 4, 12)
 
 
 def heart_fruit(a):
