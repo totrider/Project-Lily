@@ -312,35 +312,37 @@ def moogle(a):
 
 
 def bigbird(a):
-    """A chibi riding-bird chick, sitting: a huge head, big blue eyes, a fat beak, feet out in front."""
-    both(lambda sx: E(a, side(sx, 2, 6, 6, 10), "p_yellow"))                                # round puffs at the sides of the head
-    both(lambda sx: P(a, [(sx(8), 15), (sx(3), 16), (sx(4), 18), (sx(2), 19), (sx(5), 21), (sx(9), 20)], "p_yellow", 2))  # little wings
-    E(a, [7, 13, 17, 23], "p_yellow")                                                        # a small round body
-    sewn_on(a, a.mask("ellipse", [4, 4, 20, 15]), "p_yellow")                                # the big head
-    P(a, [(10, 5), (9, 2), (11, 1), (13, 3), (14, 0), (16, 1), (15, 3), (14, 5)], "p_yellow", 1)     # one swept tuft on top
-    for x, y in ((8, 16), (10, 17), (12, 18), (14, 17), (16, 16)):                           # a fluffy ruff
+    """A chibi riding-bird chick, sitting, its big head turned three-quarters: a hooked beak that sticks out, a swept crest."""
+    P(a, [(16, 17), (23, 13), (21, 17), (24, 18), (20, 20), (22, 22), (16, 22)], "p_yellow", 2)     # tail feathers
+    E(a, [7, 13, 18, 23], "p_yellow")                                                        # a small round body
+    P(a, [(20, 8), (24, 8), (21, 11), (24, 13), (19, 14)], "p_yellow", 2)                    # feathers flicking back off the cheek
+    sewn_on(a, a.mask("ellipse", [5, 3, 21, 16]), "p_yellow")                                # the big head
+    sewn_on(a, a.mask("poly", [(11, 5), (13, 2), (18, 0), (17, 2), (22, 1), (20, 4), (23, 5), (19, 7), (14, 5)]), "p_yellow", 0)   # crest, swept back
+    for x, y in ((10, 17), (12, 18), (14, 17)):                                              # a fluffy ruff
         puts(a, [(x - 1, y - 1), (x, y - 1), (x + 1, y - 1), (x, y)], "p_yellow", 0)
-    eye = [".lll.",                                                                          # round eyes: a dark lid, a tall
-           "lbbwl",                                                                          # pupil in a blue iris, a glint
-           "wbkgw",
-           "wbkkw",
-           "wbbbw",
-           ".www."]
-    for x0 in (5, 15):
-        for dy, row in enumerate(eye):
-            for dx, c in enumerate(row):
-                if c != ".":
-                    x = x0 + dx if x0 == 5 else x0 + 4 - dx
-                    a.put(x, 6 + dy, *{"l": ("blue", 3), "w": ("p_white", 0), "b": ("blue", 1), "g": ("p_white", 0), "k": ("ink", 1)}[c])
-    P(a, [(10, 10), (14, 10), (15, 12), (12, 15), (9, 12)], "p_fin", 1)                      # the fat beak
-    puts(a, [(11, 10), (12, 10), (11, 11)], "p_fin", 0)
-    puts(a, [(11, 14), (12, 14), (13, 14), (12, 15)], "p_fin", 2)
+    for dy, row in enumerate([".lll.", "lbbwl", "wbkgw", "wbkkw", "wbbbw", ".www."]):       # the near eye
+        for dx, c in enumerate(row):
+            if c != ".":
+                a.put(13 + dx, 6 + dy, *{"l": ("blue", 3), "w": ("p_white", 0), "b": ("blue", 1), "g": ("p_white", 0), "k": ("ink", 1)}[c])
+    for dy, row in enumerate(["ll", "bw", "kb", "kb", "bb"]):                                # the far eye, narrowed by the turn
+        for dx, c in enumerate(row):
+            a.put(7 + dx, 6 + dy, *{"l": ("blue", 3), "w": ("p_white", 0), "b": ("blue", 1), "k": ("ink", 1)}[c])
+    beak = a.mask("poly", [(12, 13), (11, 12), (7, 11), (4, 12), (2, 14), (2, 17), (4, 15), (6, 15), (8, 16), (11, 15)])
+    for y in range(a.h):                                                                     # its own dark edge, so it sits in front
+        for x in range(a.w):
+            if a.mat[y, x] and not beak[y, x] and any(0 <= x + dx < a.w and 0 <= y + dy < a.h and beak[y + dy, x + dx]
+                                                      for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                a.put(x, y, "p_fin", 3)
+    a.fill(beak, "p_fin", 1)
+    puts(a, [(7, 11), (8, 11), (9, 11), (5, 12), (6, 12), (4, 13)], "p_fin", 0)
+    line(a, [(4, 14), (7, 14), (11, 13)], "p_fin", 3)                                        # the mouth line, hooked tip over it
+    puts(a, [(17, 13), (18, 13)], "pink", 0)
     for x0 in (4, 15):                                                                       # feet out in front: a brown sole
-        sewn_on(a, a.mask("ellipse", [x0, 19, x0 + 5, 24]), "p_wood", 1)                     # with two small cream toes on top
+        sewn_on(a, a.mask("ellipse", [x0, 20, x0 + 5, 24]), "p_wood", 1)                     # with two small cream toes on top
         for x in (x0, x0 + 4):
-            puts(a, [(x, 18), (x + 1, 18), (x, 19), (x + 1, 19), (x, 20), (x + 1, 20)], "cream", 0)
-            puts(a, [(x, 21), (x + 1, 21)], "p_wood", 3)
-    tag(a, 18, 15)
+            puts(a, [(x, 19), (x + 1, 19), (x, 20), (x + 1, 20), (x, 21), (x + 1, 21)], "cream", 0)
+            puts(a, [(x, 22), (x + 1, 22)], "p_wood", 3)
+    tag(a, 17, 17)
 
 
 NEW = [    # id, label, drawing
