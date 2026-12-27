@@ -97,6 +97,7 @@ M.update({
     "bi_gold": ("fff6a0", "f0cc30", "c08c10", "4a3404"),
     "bi_pink": ("ffc0f0", "f050c0", "a82490", "3c0838"),
     "bi_teal": ("b0fff0", "20d8b0", "0c8c8c", "043034"),
+    "imperial": ("ffe8a0", "f8a830", "c46810", "5a2804"),
     "mica": ("fffce0", "dcd69c", "a8a074", "4a4428"),
     "morkite": ("2ee8dc", "08aab0", "066474", "0c1c24"),
     "mithril": ("d4deec", "636e8c", "353a52", "0e101c"),
@@ -1117,11 +1118,11 @@ def g_aquamarine(a, m):
 
 
 def g_tourmaline(a, m):
-    """After the user's references: a watermelon slice, a rounded triangle with its striped silvery side showing."""
-    P(a, [(6, 0), (9, 0), (13, 3), (16, 9), (16, 12), (13, 14), (4, 14), (1, 12), (1, 8), (3, 3)], "silver", 1)   # the side of the slice
+    """After the user's references: a watermelon slice, a rounded triangle with its striped side showing."""
+    P(a, [(6, 0), (9, 0), (13, 3), (16, 9), (16, 12), (13, 14), (4, 14), (1, 12), (1, 8), (3, 3)], "tourm_g", 3)   # the side of the slice
     for x, y in ((11, 2), (13, 4), (14, 6), (15, 8), (16, 10), (4, 2), (2, 5)):
-        a.put(x, y, "silver", 2)
-    light(a, "silver", [(3, 3), (6, 0), (9, 0), (13, 3)], 0)
+        a.put(x, y, "tourm_g", 2)
+    light(a, "tourm_g", [(3, 3), (6, 0), (9, 0), (13, 3)], 2)
     P(a, [(6, 2), (8, 2), (11, 5), (14, 11), (14, 13), (11, 16), (3, 16), (0, 14), (0, 11), (3, 6)], "tourm_g", 2)   # the rind
     P(a, [(6, 3), (8, 3), (11, 7), (13, 11), (12, 14), (10, 15), (4, 15), (1, 13), (1, 11), (4, 6)], "tourm_g", 1)
     P(a, [(6, 5), (8, 5), (11, 10), (12, 12), (10, 14), (4, 14), (2, 12), (4, 8)], "quartz", 1)                      # the pale ring
@@ -1132,16 +1133,18 @@ def g_tourmaline(a, m):
 
 
 def g_topaz(a, m):
-    """A leaning crystal with a sharp roof-shaped top, as topaz grows."""
-    P(a, [(12, 0), (16, 6), (12, 14), (9, 16), (2, 13), (1, 10), (5, 3)], m, 1)
-    P(a, [(5, 3), (12, 0), (10, 8)], m, 0)                                              # the two slopes of the roof
-    P(a, [(12, 0), (16, 6), (10, 8)], m, 2)
-    P(a, [(5, 3), (10, 8), (6, 15), (2, 13), (1, 10)], m, 1)
-    P(a, [(10, 8), (16, 6), (12, 14), (9, 16), (6, 15)], m, 2)
-    light(a, m, [(5, 3), (10, 8), (16, 6)], 3), light(a, m, [(10, 8), (6, 15)], 3), light(a, m, [(12, 0), (10, 8)], 0)
-    light(a, m, [(5, 5), (2, 11)], 0)
-    light(a, m, [(7, 8), (4, 13)], 0)
-    glint(a, (10, 2), (10, 3), (9, 3), (4, 8))
+    """After the user's references: a tall golden column, finely lined, with a slanting roof."""
+    P(a, [(3, 6), (10, 0), (13, 3), (13, 15), (11, 16), (5, 16), (3, 15)], m, 1)
+    R(a, [6, 7, 9, 15], m, 2)                                                            # the deeper colour seen through the front
+    R(a, [3, 7, 4, 15], m, 0)
+    R(a, [11, 5, 11, 15], m, 0)
+    R(a, [13, 4, 13, 15], m, 2)
+    P(a, [(3, 6), (10, 0), (13, 3), (8, 6)], m, 0)                                       # the roof
+    light(a, m, [(3, 7), (8, 6), (13, 3)], 3)
+    light(a, m, [(6, 7), (6, 15)], 3), light(a, m, [(9, 7), (9, 13)], 1)
+    for x, y in ((7, 12), (8, 13), (7, 14), (8, 10), (5, 13), (5, 14)):                    # the flaws that catch the light
+        a.put(x, y, m, 1)
+    glint(a, (10, 1), (9, 2), (4, 9), (4, 10), (11, 7), (7, 13))
 
 
 def g_turquoise(a, m):
@@ -1166,7 +1169,7 @@ GEMS = [    # id, name, shape, material (the crystals and gems first, then the o
     ("citrine", "Citrine", g_citrine, "citrine"),
     ("garnet", "Garnet", g_garnet, "garnet"),
     ("peridot", "Peridot", g_peridot, "peridot"),
-    ("topaz", "Topaz", g_topaz, "topaz"),
+    ("topaz", "Topaz", g_topaz, "imperial"),
     ("turquoise", "Turquoise", g_turquoise, "turquoise"),
     ("opal", "Opal", g_opal, "opal"),
     ("emerald", "Emerald", g_emerald, "emerald"),
