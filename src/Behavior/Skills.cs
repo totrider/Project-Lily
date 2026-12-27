@@ -47,6 +47,7 @@ public sealed class Skills
                 foreach (var (k, v) in d["acts"].AsGodotDictionary()) acts[k.AsString()] = v.AsDouble();
             _all.Add(new Skill(d["id"].AsString(), d["name"].AsString(), d["how"].AsString(), acts));
         }
+        _all.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));        // as they are listed
     }
 
     public Skill? Find(string id) => _all.FirstOrDefault(s => s.Id == id);

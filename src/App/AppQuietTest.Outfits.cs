@@ -355,7 +355,7 @@ public partial class AppQuietTest
         Check(window.Page == CharacterWindow.InventoryPage && window.PageButtons.Values.All(b => b.Visible), "character: it opens on the inventory, with skills and wardrobe beside it");
 
         window.ShowPage(CharacterWindow.SkillsPage);
-        Check(window.SkillRows.Keys.SequenceEqual(new[] { "digging", "cooking", "adventuring", "crafting", "combat", "scavenging" }) && window.SkillRows["cooking"].Level.Text == "level 1",
+        Check(window.SkillRows.Keys.SequenceEqual(new[] { "adventuring", "combat", "cooking", "crafting", "digging", "scavenging" }) && window.SkillRows["cooking"].Level.Text == "level 1",
             $"skills: six of them, all at level 1 to begin with ({string.Join(", ", window.SkillRows.Keys)})");
         for (var i = 0; i < 2; i++) brain.Practise(Skills.Cooking, "dish", 1);
         window.RefreshSkills();
