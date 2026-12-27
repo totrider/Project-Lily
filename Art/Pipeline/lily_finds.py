@@ -211,10 +211,10 @@ def brilliant(a, m):
     P(a, [(4, 3), (12, 3), (12, 6), (4, 6)], m, 0)
     P(a, [(4, 3), (1, 6), (4, 6)], m, 1)
     P(a, [(12, 3), (15, 6), (12, 6)], m, 2)
-    P(a, [(1, 7), (5, 7), (8, 15)], m, 1)
-    P(a, [(11, 7), (15, 7), (8, 15)], m, 2)
-    P(a, [(5, 7), (8, 7), (8, 15)], m, 0)
-    P(a, [(8, 7), (11, 7), (8, 15)], m, 1)
+    for k in range(8):                                  # the pavilion: one pixel in per row, so both edges run dead straight
+        side = 5 + round(k * 3 / 7)
+        for x in range(1 + k, 16 - k):
+            a.put(x, 7 + k, m, 1 if x < side else 0 if x < 8 else 1 if x <= 16 - side else 2)
     for x in range(1, 16):
         a.put(x, 6, m, 1 if x < 12 else 2)
     a.put(6, 4, "white", 0), a.put(7, 4, "white", 0)
