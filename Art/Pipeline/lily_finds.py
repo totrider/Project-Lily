@@ -89,7 +89,7 @@ M.update({
     "krypt": ("eaffb0", "7cf23a", "2eac1e", "0a4a10"),
     "soul": ("d8c8ff", "8c70e0", "5440a4", "1e1448"),
     "soultip": ("e8ffff", "8ce4ee", "58a8d0", "143c58"),
-    "starlight": ("ffffff", "ffec80", "e8b428", "6e4a08"),
+    "starlight": ("fffef0", "fff2bc", "ecca6c", "8a6c24"),
     "rosetta": ("7c7a84", "4e4c58", "34323e", "141218"),
     "morkite": ("2ee8dc", "08aab0", "066474", "0c1c24"),
     "mithril": ("d4deec", "636e8c", "353a52", "0e101c"),
@@ -813,12 +813,18 @@ def soul_gem(a, m):
 
 
 def star_shard(a, m):
-    """A broken piece of a star, still shining."""
-    P(a, [(8, 0), (10, 6), (16, 6), (11, 10), (13, 16), (8, 12), (3, 16), (5, 11), (6, 9), (3, 8), (5, 6), (6, 6)], m, 1)
-    P(a, [(8, 0), (8, 12), (3, 16), (5, 11), (6, 9), (3, 8), (6, 6)], m, 0)
-    a.put(8, 7, "white", 0), a.put(8, 8, "white", 0), a.put(7, 7, "white", 0), a.put(9, 7, "white", 0), a.put(8, 6, "white", 0)
-    for x, y in ((2, 2), (14, 2), (15, 13), (1, 12)):
-        a.put(x, y, m, 0)
+    """A star fragment after the user's reference: a glowing burr of chunky blunt prongs going every way."""
+    import math
+    at = lambda r, deg: (round(8 + r * math.cos(math.radians(deg))), round(8 + r * math.sin(math.radians(deg))))
+    turn, step = -75, 360 / 7
+    for k in range(7):                                                                # one prong at a time, each with a shaded side
+        d = turn + k * step
+        P(a, [at(3.6, d - 55), at(8.6, d - 9), at(8.6, d + 9), at(3.6, d + 55)], m, 1)
+        a.fill(a.mask("line", [(8, 8), at(8.0, d - 9)], 1), m, 0)
+        a.fill(a.mask("line", [at(3.4, d + step / 2), at(7.6, d + 9)], 1), m, 3)      # the dark edge that parts it from the next
+        a.fill(a.mask("line", [(8, 8), at(3.4, d + step / 2)], 1), m, 2)
+    a.fill(a.mask("ellipse", [6, 6, 10, 10]), m, 0)
+    a.fill(a.mask("ellipse", [7, 7, 9, 9]), "white", 0)
 
 
 def rune_stone(a):
@@ -974,7 +980,7 @@ GEMS = [    # id, name, shape, material (the crystals and gems first, then the o
     ("unobtainium", "Unobtainium", unobtainium, "unobt"),
     ("kryptonite", "Kryptonite", kryptonite, "krypt"),
     ("soul_gem", "Soul gem", soul_gem, "soul"),
-    ("star_shard", "Star shard", star_shard, "starlight"),
+    ("star_shard", "Star fragment", star_shard, "starlight"),
 ]
 
 

@@ -243,7 +243,7 @@
     { "id": "fairy_amber", "category": "gem", "rarity": "epic", "name": "fairy skeleton in amber", "say": ["oh. there is somebody very small in there, with wings.", "a fairy in amber. asleep a very long time. I will not rattle it.", "hold it to the light and the little wings shine. hello. you were pretty."] },
     { "id": "kyber", "category": "gem", "rarity": "epic", "name": "kyber crystal", "say": ["it is humming. crystals should not hum. I love it.", "what colour will it be? not red. please not red.", "I waved it around and made the noises. nobody saw."] },
     { "id": "soul_gem", "category": "gem", "rarity": "epic", "name": "soul gem", "a": "a", "say": ["there is somebody in there. hello? ...it waved. did it wave?", "a soul gem. I will not ask whose.", "it whispers when the pouch is quiet. it mostly talks about soup."] },
-    { "id": "star_shard", "category": "gem", "rarity": "legendary", "name": "star shard", "a": "a", "say": ["a piece of a STAR. it fell all this way and I was here to catch it. late, but here.", "it is warm and it hums and I am making a wish. do not ask.", "somewhere up there is a star with a corner missing."] },
+    { "id": "star_shard", "category": "gem", "rarity": "legendary", "name": "star fragment", "a": "a", "say": ["a piece of a STAR. it fell all this way and I was here to catch it. late, but here.", "it is warm and it hums and I am making a wish. do not ask.", "somewhere up there is a star missing a bit."] },
     { "id": "tanzanite", "category": "gem", "rarity": "epic", "name": "tanzanite", "a": "a", "trivia": [
       "tanzanite comes from one small patch of hills in Tanzania, in the shadow of Kilimanjaro. nowhere else.",
       "it was found in 1967. no kobold anywhere dug one up before that.",
