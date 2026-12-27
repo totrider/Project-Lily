@@ -1,7 +1,7 @@
 # Basic weapons: types and materials
 
-Status: sword, spear and great hammer built in all 5 materials (2026-12-25), waiting for the user to check the feel in game.
-The other five types are not built.
+Status: all 8 types built in all 5 materials (sword, spear, great hammer 2026-12-25; dagger, axe, mace, longsword,
+greatsword 2026-12-27). The five new ones have only been checked on static pose sheets; the user checks the feel in game.
 
 ## Goal
 

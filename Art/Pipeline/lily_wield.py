@@ -23,7 +23,7 @@ import lily_swing as lsw
 GUNS = set()                                                   # (the hole gun and the junk flinger are guns now: see lily_finds.GUN_BORE)
 FOAM = set(lf.GUN_BORE)                                         # the guns (foam, hole, junk): the "gun" class, aimed along the bore and fired, never swung
 TWO = {"w_gunblade", "w_water_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
-       "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) == "spear"}
+       "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) in ("spear", "longsword")}
 
 
 # Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
@@ -81,6 +81,11 @@ STANCES = {
     "spear_rest": K(0, -20, 9, 92, other="free", name="stood upright"),         # carried: upright beside her, one hand
     "spear_guard": K(3, -7, 12, 9, name="spear guard"),                          # ready: both hands at her hip, the point at the foe
     "hammer_ready": K(3, -13, 9, 38, name="hammer up"),                          # ready: the head held out ahead of her
+    "dagger_guard": K(1, -15, 8, 16, other="free", free_at=(-11, 6), name="knife guard"),   # half crouched, the point forward, the free hand out too
+    "axe_ready": K(3, -14, -3, 74, other="free", free_at=(9, 11), name="axe up"),            # the head raised in front of her, edge forward
+    "mace_ready": K(3, -12, 2, 104, other="free", free_at=(10, 9), name="mace cocked"),      # the head standing over her fist, ready to drop
+    "tail_guard": K(5, -3, 11, 150, name="tail guard"),                          # both hands by her hip, the long blade back and up behind her
+    "great_guard": K(3, -14, 4, 56, name="point to the sky"),                    # both hands well out, the great blade standing up ahead of her
 }
 
 # What she can do with one. Keys only; the game adds the way back to the ready stance ('recover' seconds, by class).
@@ -259,6 +264,98 @@ ATTACKS = {
         K(*SLAM_AT, ("slam", 8), 0.04, hit=True, name="CUT", arc=True),
         K(6, -16, 11, ("slam", 5), 0.3, "out", name="held"),
     ],
+    # A dagger: short and quick. Two stabs, a small cross cut, and a long low lunge.
+    "stab": [
+        K(1, 2, 2, 8, 0.1, "out", other="free", free_at=(-12, 5), name="draws back"),
+        K(4, -21, -1, 3, 0.04, "in", hit=True, other="free", free_at=(6, 14), name="stab"),
+        K(1, -6, 1, 8, 0.07, other="free", free_at=(-10, 8), name="back"),
+        K(4, -21, 3, -4, 0.04, "in", hit=True, other="free", free_at=(6, 14), name="and again"),
+        K(4, -21, 3, -4, 0.08, other="free", free_at=(6, 14), name="held"),
+    ],
+    "flick": [
+        K(1, -9, -14, 100, 0.1, "out", other="free", free_at=(-9, 9), name="up"),
+        K(4, -21, 4, -30, 0.04, hit=True, other="free", free_at=(8, 13), name="down", arc=True),
+        K(1, -10, 12, -50, 0.06, other="free", free_at=(8, 12), name="across", arc=True),
+        K(4, -22, -5, 36, 0.04, hit=True, other="free", free_at=(6, 14), name="back up", arc=True),
+        K(4, -22, -5, 36, 0.09, "out", other="free", free_at=(6, 14), name="held"),
+    ],
+    "lunge_stab": [
+        K(2, 7, 4, 2, 0.24, "out", other="free", free_at=(-13, 3), name="coils"),
+        K(6, -21, 0, 0, 0.05, "in", hit=True, fwd=9, other="free", free_at=(10, 11), name="LUNGE"),
+        K(6, -21, 0, 0, 0.2, fwd=9, other="free", free_at=(10, 11), name="held"),
+    ],
+    # An axe: the head is heavy and leads. A big overhead hew that bites low, a flat cleave, and a hook that pulls back.
+    "hew": [
+        K(5, 4, -18, 130, 0.28, "out", other="free", free_at=(-9, 9), name="heaves it back"),
+        K(5, 4, -19, 136, 0.1, other="free", free_at=(-9, 9), name="top"),
+        K(4, -21, -5, 34, 0.07, "in", other="free", free_at=(5, 15), name="falls", arc=True),
+        K(6, -18, 9, -30, 0.04, hit=True, other="free", free_at=(9, 13), name="HEW", arc=True),
+        K(6, -18, 9, -30, 0.22, other="free", free_at=(9, 13), name="bites"),
+        K(3, -15, 4, 4, 0.14, "out", other="free", free_at=(8, 13), name="wrenches it out"),
+    ],
+    "cleave": [
+        K(3, 8, -4, 178, 0.22, "out", other="free", free_at=(-10, 8), name="winds back", arc=True),
+        K(3, -8, -16, 96, 0.08, "in", other="free", free_at=(-4, 13), name="round", arc=True),
+        K(4, -22, 0, 0, 0.05, hit=True, other="free", free_at=(8, 13), name="CLEAVE", arc=True),
+        K(4, -14, 13, -46, 0.1, "out", other="free", free_at=(9, 12), name="carries on", arc=True),
+    ],
+    "hook": [
+        K(5, -8, -18, 104, 0.16, "out", other="free", free_at=(-6, 12), name="reaches up"),
+        K(4, -22, -6, 40, 0.07, "in", other="free", free_at=(6, 14), name="over it", arc=True),
+        K(5, -2, 2, 56, 0.09, "in", hit=True, other="free", free_at=(-8, 11), name="YANK"),
+        K(5, -2, 2, 56, 0.12, other="free", free_at=(-8, 11), name="held"),
+    ],
+    # A mace: all weight in the head. A wind-up far back and everything over the top into the ground, and a backhand that
+    # knocks sideways and up. (Angles are blended as plain numbers: no key may go a full turn from the ready stance.)
+    "smash": [
+        K(3, 6, -12, 165, 0.2, "out", other="free", free_at=(-8, 11), name="swings it back"),
+        K(5, 12, -1, 208, 0.14, other="free", free_at=(-10, 9), name="far back", arc=True),
+        K(5, 1, -20, 112, 0.12, "in", other="free", free_at=(-8, 10), name="over the top", arc=True),
+        K(4, -21, -4, 24, 0.05, "in", other="free", free_at=(6, 14), name="down", arc=True),
+        K(6, -18, 9, -32, 0.04, hit=True, other="free", free_at=(9, 13), name="SMASH", arc=True),
+        K(6, -18, 9, -32, 0.24, other="free", free_at=(9, 13), name="held"),
+    ],
+    "backhand": [
+        K(3, -5, 13, -130, 0.18, "out", other="free", free_at=(-8, 11), name="across herself"),
+        K(4, -22, 3, -10, 0.07, "in", hit=True, other="free", free_at=(7, 14), name="WHAM", arc=True),
+        K(5, -12, -17, 92, 0.07, other="free", free_at=(9, 12), name="up and over", arc=True),
+        K(5, -8, -19, 112, 0.14, "out", other="free", free_at=(9, 12), name="held", arc=True),
+    ],
+    # A long sword: two hands and a long reach. A cut from over her head, a rising cut back, and a thrust from beside her head.
+    "long_cut": [
+        K(5, 0, -20, 128, 0.24, "out", name="roof"),
+        K(3, -14, -15, 82, 0.05, "in", name="hands lead", arc=True),
+        K(4, -21, -3, 8, 0.05, name="through", arc=True),
+        K(4, -17, 10, -34, 0.04, hit=True, name="CUT", arc=True),
+        K(4, -17, 10, -36, 0.14, "out", name="held"),
+    ],
+    "rising_cross": [
+        K(3, -6, 15, -58, 0.2, "out", name="drops the point"),
+        K(4, -20, 3, -6, 0.07, "in", name="forward", arc=True),
+        K(5, -12, -16, 70, 0.06, hit=True, name="UP", arc=True),
+        K(5, -6, -19, 108, 0.14, "out", name="held", arc=True),
+    ],
+    "point_thrust": [
+        K(5, 4, -14, -2, 0.26, "out", name="hilt by her head"),
+        K(4, -22, -2, 0, 0.05, "in", hit=True, name="THRUST"),
+        K(4, -22, -2, 0, 0.16, name="held"),
+    ],
+    # A great sword besides the slam: a level sweep right across in front of her, and a heave from the ground up.
+    "great_cleave": [
+        K(3, 4, 0, 168, 0.4, "out", name="draws it back", arc=True),
+        K(5, 2, -9, 172, 0.2, name="hangs there"),
+        K(3, -8, -13, 100, 0.09, "in", name="comes round", arc=True),
+        K(4, -21, -2, 6, 0.06, hit=True, name="CLEAVE", arc=True),
+        K(4, -15, 11, -22, 0.08, name="keeps going", arc=True),
+        K(6, -12, 11, ("slam", 8), 0.34, "out", name="drags her"),
+    ],
+    "great_rise": [
+        K(6, -13, 10, ("slam", 4), 0.34, "out", name="point down"),
+        K(2, -15, 9, ("slam", 0), 0.16, name="gets under it"),
+        K(4, -21, 0, 4, 0.14, "in", name="drags up", arc=True),
+        K(5, -10, -17, 94, 0.08, hit=True, name="HEAVE", arc=True),
+        K(5, 0, -20, 132, 0.34, "out", name="nearly over backwards", arc=True),
+    ],
 }
 
 # The moves that leave the ground: every weapon can do them (with a long blade the game makes the leap of a rolling move
@@ -276,7 +373,12 @@ BY_CLASS = {
 # the basic weapons: how a type is held and used (every material of it the same); "beside" = how far behind the near hand
 # the far one holds, for a long shaft
 BY_TYPE = {
+    "dagger": dict(stance="dagger_guard", attacks=["stab", "flick", "lunge_stab"], recover=0.16),
     "sword": dict(attacks=["slash", "backslash", "thrust"]),
+    "axe": dict(carry="side_low", stance="axe_ready", attacks=["hew", "cleave", "hook"], recover=0.34, weight=0.35),
+    "mace": dict(stance="mace_ready", attacks=["smash", "backhand", "bonk"], recover=0.3, weight=0.35),
+    "longsword": dict(carry="side_low", stance="tail_guard", attacks=["long_cut", "rising_cross", "point_thrust"], recover=0.36, beside=6.0),
+    "greatsword": dict(carry="shoulder", stance="great_guard", attacks=["heavy", "great_cleave", "great_rise"], recover=0.75, beside=8.0),
     "spear": dict(carry="spear_rest", stance="spear_guard", attacks=["spear_thrust", "spear_flurry", "spear_sweep"], recover=0.3, beside=9.0),
     "hammer": dict(stance="hammer_ready", attacks=["heavy", "upswing", "knock"], beside=7.0),
 }

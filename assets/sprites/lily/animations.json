@@ -4475,6 +4475,115 @@
         "up": 0.0,
         "fwd": 0.0,
         "roll": 0.0
+      },
+      "dagger_guard": {
+        "frame": 1,
+        "at": [
+          -15,
+          8
+        ],
+        "angle": 16.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": true,
+        "free_at": [
+          -11,
+          6
+        ],
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
+      },
+      "axe_ready": {
+        "frame": 3,
+        "at": [
+          -14,
+          -3
+        ],
+        "angle": 74.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": true,
+        "free_at": [
+          9,
+          11
+        ],
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
+      },
+      "mace_ready": {
+        "frame": 3,
+        "at": [
+          -12,
+          2
+        ],
+        "angle": 104.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": true,
+        "free_at": [
+          10,
+          9
+        ],
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
+      },
+      "tail_guard": {
+        "frame": 5,
+        "at": [
+          -3,
+          11
+        ],
+        "angle": 150.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": false,
+        "free_at": null,
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
+      },
+      "great_guard": {
+        "frame": 3,
+        "at": [
+          -14,
+          4
+        ],
+        "angle": 56.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": false,
+        "free_at": null,
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
       }
     },
     "attacks": {
@@ -6846,35 +6955,1346 @@
           "fwd": 0.0,
           "roll": 0.0
         }
+      ],
+      "stab": [
+        {
+          "frame": 1,
+          "at": [
+            2,
+            2
+          ],
+          "angle": 8.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.1,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -12,
+            5
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            -1
+          ],
+          "angle": 3.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.04,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 1,
+          "at": [
+            -6,
+            1
+          ],
+          "angle": 8.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -10,
+            8
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            3
+          ],
+          "angle": -4.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.04,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            3
+          ],
+          "angle": -4.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "flick": [
+        {
+          "frame": 1,
+          "at": [
+            -9,
+            -14
+          ],
+          "angle": 100.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.1,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -9,
+            9
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            4
+          ],
+          "angle": -30.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.04,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            8,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 1,
+          "at": [
+            -10,
+            12
+          ],
+          "angle": -50.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -5
+          ],
+          "angle": 36.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.04,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -5
+          ],
+          "angle": 36.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.09,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "lunge_stab": [
+        {
+          "frame": 2,
+          "at": [
+            7,
+            4
+          ],
+          "angle": 2.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.24,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -13,
+            3
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -21,
+            0
+          ],
+          "angle": 0.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            10,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 9.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -21,
+            0
+          ],
+          "angle": 0.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            10,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 9.0,
+          "roll": 0.0
+        }
+      ],
+      "hew": [
+        {
+          "frame": 5,
+          "at": [
+            4,
+            -18
+          ],
+          "angle": 130.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.28,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -9,
+            9
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            4,
+            -19
+          ],
+          "angle": 136.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.1,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -9,
+            9
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            -5
+          ],
+          "angle": 34.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            5,
+            15
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -18,
+            9
+          ],
+          "angle": -30.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.04,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -18,
+            9
+          ],
+          "angle": -30.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.22,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -15,
+            4
+          ],
+          "angle": 4.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "cleave": [
+        {
+          "frame": 3,
+          "at": [
+            8,
+            -4
+          ],
+          "angle": 178.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.22,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -10,
+            8
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -8,
+            -16
+          ],
+          "angle": 96.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -4,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            0
+          ],
+          "angle": 0.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            8,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -14,
+            13
+          ],
+          "angle": -46.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.1,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "hook": [
+        {
+          "frame": 5,
+          "at": [
+            -8,
+            -18
+          ],
+          "angle": 104.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -6
+          ],
+          "angle": 40.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -2,
+            2
+          ],
+          "angle": 56.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.09,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            -8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -2,
+            2
+          ],
+          "angle": 56.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "smash": [
+        {
+          "frame": 3,
+          "at": [
+            6,
+            -12
+          ],
+          "angle": 165.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            12,
+            -1
+          ],
+          "angle": 208.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -10,
+            9
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            1,
+            -20
+          ],
+          "angle": 112.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            10
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            -4
+          ],
+          "angle": 24.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -18,
+            9
+          ],
+          "angle": -32.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.04,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -18,
+            9
+          ],
+          "angle": -32.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.24,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "backhand": [
+        {
+          "frame": 3,
+          "at": [
+            -5,
+            13
+          ],
+          "angle": -130.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            3
+          ],
+          "angle": -10.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            7,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -12,
+            -17
+          ],
+          "angle": 92.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -8,
+            -19
+          ],
+          "angle": 112.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "long_cut": [
+        {
+          "frame": 5,
+          "at": [
+            0,
+            -20
+          ],
+          "angle": 128.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.24,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -14,
+            -15
+          ],
+          "angle": 82.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "in",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            -3
+          ],
+          "angle": 8.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -17,
+            10
+          ],
+          "angle": -34.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.04,
+          "ease": "linear",
+          "hit": true,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -17,
+            10
+          ],
+          "angle": -36.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "rising_cross": [
+        {
+          "frame": 3,
+          "at": [
+            -6,
+            15
+          ],
+          "angle": -58.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -20,
+            3
+          ],
+          "angle": -6.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -12,
+            -16
+          ],
+          "angle": 70.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "linear",
+          "hit": true,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -6,
+            -19
+          ],
+          "angle": 108.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "point_thrust": [
+        {
+          "frame": 5,
+          "at": [
+            4,
+            -14
+          ],
+          "angle": -2.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.26,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -2
+          ],
+          "angle": 0.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "in",
+          "hit": true,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -2
+          ],
+          "angle": 0.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "great_cleave": [
+        {
+          "frame": 3,
+          "at": [
+            4,
+            0
+          ],
+          "angle": 168.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.4,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            2,
+            -9
+          ],
+          "angle": 172.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -8,
+            -13
+          ],
+          "angle": 100.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.09,
+          "ease": "in",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            -2
+          ],
+          "angle": 6.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "linear",
+          "hit": true,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -15,
+            11
+          ],
+          "angle": -22.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -12,
+            11
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 8.0,
+          "seconds": 0.34,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "great_rise": [
+        {
+          "frame": 6,
+          "at": [
+            -13,
+            10
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 4.0,
+          "seconds": 0.34,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 2,
+          "at": [
+            -15,
+            9
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            0
+          ],
+          "angle": 4.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "in",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -10,
+            -17
+          ],
+          "angle": 94.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": true,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            0,
+            -20
+          ],
+          "angle": 132.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.34,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
       ]
     },
     "weapons": {
-      "w_saw_hand": {
-        "class": "one",
-        "carry": "relaxed",
-        "stance": "forward_one",
-        "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
-          "jump_slash",
-          "rising_cut",
-          "jump_circle"
-        ],
-        "recover": 0.3,
-        "weight": 0.0,
-        "grip": [
-          49.5,
-          15.5
-        ],
-        "angles": {
-          "slam": -56.5,
-          "trail": 232.5,
-          "rest": -52.0,
-          "ease": -22.0
-        },
-        "bare": true
-      },
       "w_crowbar": {
         "class": "one",
         "carry": "relaxed",
@@ -7908,6 +9328,131 @@
           "ease": -22.0
         }
       },
+      "w_wood_dagger": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "dagger_guard",
+        "attacks": [
+          "stab",
+          "flick",
+          "lunge_stab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.16,
+        "weight": 0.0,
+        "grip": [
+          28.5,
+          8.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_bronze_dagger": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "dagger_guard",
+        "attacks": [
+          "stab",
+          "flick",
+          "lunge_stab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.16,
+        "weight": 0.0,
+        "grip": [
+          29.5,
+          8.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_steel_dagger": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "dagger_guard",
+        "attacks": [
+          "stab",
+          "flick",
+          "lunge_stab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.16,
+        "weight": 0.0,
+        "grip": [
+          29.5,
+          8.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_gold_dagger": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "dagger_guard",
+        "attacks": [
+          "stab",
+          "flick",
+          "lunge_stab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.16,
+        "weight": 0.0,
+        "grip": [
+          29.5,
+          8.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_gem_dagger": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "dagger_guard",
+        "attacks": [
+          "stab",
+          "flick",
+          "lunge_stab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.16,
+        "weight": 0.0,
+        "grip": [
+          29.5,
+          8.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
       "w_wood_sword": {
         "class": "one",
         "carry": "relaxed",
@@ -8032,6 +9577,386 @@
           "rest": -52.0,
           "ease": -22.0
         }
+      },
+      "w_wood_axe": {
+        "class": "one",
+        "carry": "side_low",
+        "stance": "axe_ready",
+        "attacks": [
+          "hew",
+          "cleave",
+          "hook",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.34,
+        "weight": 0.35,
+        "grip": [
+          40.5,
+          18.5
+        ],
+        "angles": {
+          "slam": -63.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_bronze_axe": {
+        "class": "one",
+        "carry": "side_low",
+        "stance": "axe_ready",
+        "attacks": [
+          "hew",
+          "cleave",
+          "hook",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.34,
+        "weight": 0.35,
+        "grip": [
+          39.5,
+          18.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_steel_axe": {
+        "class": "one",
+        "carry": "side_low",
+        "stance": "axe_ready",
+        "attacks": [
+          "hew",
+          "cleave",
+          "hook",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.34,
+        "weight": 0.35,
+        "grip": [
+          39.5,
+          18.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_gold_axe": {
+        "class": "one",
+        "carry": "side_low",
+        "stance": "axe_ready",
+        "attacks": [
+          "hew",
+          "cleave",
+          "hook",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.34,
+        "weight": 0.35,
+        "grip": [
+          39.5,
+          18.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_gem_axe": {
+        "class": "one",
+        "carry": "side_low",
+        "stance": "axe_ready",
+        "attacks": [
+          "hew",
+          "cleave",
+          "hook",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.34,
+        "weight": 0.35,
+        "grip": [
+          39.5,
+          18.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_wood_mace": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "mace_ready",
+        "attacks": [
+          "smash",
+          "backhand",
+          "bonk",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.35,
+        "grip": [
+          37.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_bronze_mace": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "mace_ready",
+        "attacks": [
+          "smash",
+          "backhand",
+          "bonk",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.35,
+        "grip": [
+          38.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_steel_mace": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "mace_ready",
+        "attacks": [
+          "smash",
+          "backhand",
+          "bonk",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.35,
+        "grip": [
+          38.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_gold_mace": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "mace_ready",
+        "attacks": [
+          "smash",
+          "backhand",
+          "bonk",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.35,
+        "grip": [
+          38.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_gem_mace": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "mace_ready",
+        "attacks": [
+          "smash",
+          "backhand",
+          "bonk",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.35,
+        "grip": [
+          38.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_wood_longsword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "tail_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          60.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -43.0,
+          "trail": 221.0,
+          "rest": -42.0,
+          "ease": -22.0
+        },
+        "beside": 6.0
+      },
+      "w_bronze_longsword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "tail_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          61.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -43.0,
+          "trail": 221.0,
+          "rest": -42.0,
+          "ease": -22.0
+        },
+        "beside": 6.0
+      },
+      "w_steel_longsword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "tail_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          61.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -43.0,
+          "trail": 221.0,
+          "rest": -42.0,
+          "ease": -22.0
+        },
+        "beside": 6.0
+      },
+      "w_gold_longsword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "tail_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          61.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -43.0,
+          "trail": 221.0,
+          "rest": -42.0,
+          "ease": -22.0
+        },
+        "beside": 6.0
+      },
+      "w_gem_longsword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "tail_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          61.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -43.0,
+          "trail": 221.0,
+          "rest": -42.0,
+          "ease": -22.0
+        },
+        "beside": 6.0
       },
       "w_wood_spear": {
         "class": "two",
@@ -8163,6 +10088,136 @@
         },
         "beside": 9.0
       },
+      "w_wood_greatsword": {
+        "class": "great",
+        "carry": "shoulder",
+        "stance": "great_guard",
+        "attacks": [
+          "heavy",
+          "great_cleave",
+          "great_rise",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.75,
+        "weight": 1.0,
+        "grip": [
+          89.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -24.0,
+          "trail": 203.0,
+          "rest": -23.0,
+          "ease": -22.0
+        },
+        "beside": 8.0
+      },
+      "w_bronze_greatsword": {
+        "class": "great",
+        "carry": "shoulder",
+        "stance": "great_guard",
+        "attacks": [
+          "heavy",
+          "great_cleave",
+          "great_rise",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.75,
+        "weight": 1.0,
+        "grip": [
+          90.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -27.0,
+          "trail": 206.0,
+          "rest": -26.0,
+          "ease": -22.0
+        },
+        "beside": 8.0
+      },
+      "w_steel_greatsword": {
+        "class": "great",
+        "carry": "shoulder",
+        "stance": "great_guard",
+        "attacks": [
+          "heavy",
+          "great_cleave",
+          "great_rise",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.75,
+        "weight": 1.0,
+        "grip": [
+          90.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -27.0,
+          "trail": 206.0,
+          "rest": -26.0,
+          "ease": -22.0
+        },
+        "beside": 8.0
+      },
+      "w_gold_greatsword": {
+        "class": "great",
+        "carry": "shoulder",
+        "stance": "great_guard",
+        "attacks": [
+          "heavy",
+          "great_cleave",
+          "great_rise",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.75,
+        "weight": 1.0,
+        "grip": [
+          90.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -27.0,
+          "trail": 206.0,
+          "rest": -26.0,
+          "ease": -22.0
+        },
+        "beside": 8.0
+      },
+      "w_gem_greatsword": {
+        "class": "great",
+        "carry": "shoulder",
+        "stance": "great_guard",
+        "attacks": [
+          "heavy",
+          "great_cleave",
+          "great_rise",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.75,
+        "weight": 1.0,
+        "grip": [
+          90.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -27.0,
+          "trail": 206.0,
+          "rest": -26.0,
+          "ease": -22.0
+        },
+        "beside": 8.0
+      },
       "w_wood_hammer": {
         "class": "great",
         "carry": "shoulder_one",
@@ -8292,6 +10347,32 @@
           "ease": -22.0
         },
         "beside": 7.0
+      },
+      "w_saw_hand": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.0,
+        "grip": [
+          49.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -56.5,
+          "trail": 232.5,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "bare": true
       }
     }
   },

@@ -3707,8 +3707,8 @@ public partial class AppQuietTest : Node
         collection.Clear();
         brain.GrantStarters();
         brain.GrantStarters();
-        Check(finds.All.Count(f => f.Starter) == 3 && finds.All.Where(f => f.Starter).All(f => collection.Count(f.Id) == 1 && _body.WieldClass(f.Id) != null) && collection.Total == 3,
-            "her three training weapons are hers from the start, one of each");
+        Check(finds.All.Count(f => f.Starter) == 8 && finds.All.Where(f => f.Starter).All(f => collection.Count(f.Id) == 1 && _body.WieldClass(f.Id) != null) && collection.Total == 8,
+            "her eight training weapons are hers from the start, one of each");
         // an upgrade uses its weapons up, and they stay made
         var twin = finds.ById("w_key_twin")!;
         var white = finds.ById("w_key_white")!;
@@ -3754,8 +3754,8 @@ public partial class AppQuietTest : Node
         Check(!_body.Propping, "a weapon is never the thing she takes out of her pouch to look at");
         await Delay(0.2);
         var inventory = string.Join(" | ", brain.CollectionSummary().Split((char)10));
-        Check(weapons.Count(w => w.Great) == 14 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
-            $"the summary lists what she has by category, and fourteen weapons are of the great size ({inventory})");
+        Check(weapons.Count(w => w.Great) == 19 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
+            $"the summary lists what she has by category, and nineteen weapons are of the great size ({inventory})");
         var greatSaid = brain.DebugForge("great");
         Check(_body.Cubing && weapons.Any(w => w.Great && greatSaid.Contains(w.Name)), $"the debug window can forge a random great weapon ({greatSaid})");
         _body.AbortWalk();

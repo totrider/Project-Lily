@@ -145,10 +145,114 @@ def hammer(a, material):
     _rect(a, [85, c - 3, 88, c + 3], metal)
 
 
+def _blade(a, material, x0, x1, c, half, taper):
+    """A straight two-edged blade from its point at x0 to x1, at full width from x0 + taper on."""
+    head = MATERIALS[material][0]
+    if material == "wood":                                              # a blunt practice blade with a rounded end
+        _poly(a, [(x0 + 1, c - 1), (x0 + 4, c - half + 1), (x1, c - half + 1), (x1, c + half - 1), (x0 + 4, c + half - 1), (x0 + 1, c + 1)], head, 1)
+        _line(a, [(x0 + 4, c - half + 1), (x1, c - half + 1)], head, 0), _line(a, [(x0 + 4, c + half - 1), (x1, c + half - 1)], head, 2)
+        _grain(a, c, tuple((x, (x // 7) % 3 - 1) for x in range(x0 + 6, x1 - 4, 8)))
+        return
+    _poly(a, [(x0, c), (x0 + taper, c - half), (x1, c - half), (x1, c + half), (x0 + taper, c + half)], head, 1)
+    if material == "gem":
+        _facets(a, x0 + taper, x1, c, half, max(2, (x1 - x0 - taper) // 10))
+        return
+    _line(a, [(x0 + taper, c - half), (x1, c - half)], head, 0), _line(a, [(x0 + taper, c - half + 1), (x1, c - half + 1)], head, 0)
+    _line(a, [(x0 + taper, c + half - 1), (x1, c + half - 1)], head, 2), _line(a, [(x0 + taper, c + half), (x1, c + half)], head, 2)
+    _line(a, [(x0 + 1, c), (x0 + taper, c)], head, 0), _line(a, [(x0 + taper + 1, c), (x1 - 3, c)], head, 2)
+
+
+def dagger(a, material):
+    head, metal, wrap = MATERIALS[material]
+    c = a.h // 2
+    _blade(a, material, 2, 23, c, 3, 9)
+    _rect(a, [24, c - 5, 26, c + 5], metal)
+    _bound(a, 27, 34, c, 1, wrap)
+    _poly(a, [(35, c - 2), (38, c - 1), (38, c + 1), (35, c + 2)], metal)
+
+
+def longsword(a, material):
+    head, metal, wrap = MATERIALS[material]
+    c = a.h // 2
+    _blade(a, material, 2, 55, c, 4, 10)
+    _rect(a, [56, c - 9, 58, c + 9], metal)                              # a long straight crossguard
+    _rect(a, [55, c - 10, 57, c - 8], metal), _rect(a, [55, c + 8, 57, c + 10], metal)
+    _bound(a, 59, 74, c, 1, wrap)
+    _poly(a, [(75, c - 2), (77, c - 3), (80, c), (77, c + 3), (75, c + 2)], metal)
+
+
+def greatsword(a, material):
+    head, metal, wrap = MATERIALS[material]
+    c = a.h // 2
+    _blade(a, material, 2, 78, c, 8, 15)
+    _rect(a, [79, c - 4, 84, c + 4], metal)                              # the thick collar above the guard
+    _poly(a, [(80, c - 4), (84, c - 13), (88, c - 13), (86, c - 4)], metal)
+    _poly(a, [(80, c + 4), (84, c + 13), (88, c + 13), (86, c + 4)], metal)
+    _rect(a, [85, c - 4, 87, c + 4], metal)
+    _bound(a, 88, 105, c, 2, wrap)
+    _poly(a, [(106, c - 3), (109, c - 4), (112, c), (109, c + 4), (106, c + 3)], metal)
+
+
+def axe(a, material):
+    """The head on the haft's far end, the edge on the underside: the side that leads when she chops."""
+    head, metal, wrap = MATERIALS[material]
+    c = a.h // 2
+    _bar(a, 6, 48, c, 1, "haft")
+    blade = [(8, c - 1), (18, c - 1), (18, c + 4), (22, c + 9), (23, c + 13), (18, c + 15), (12, c + 16), (7, c + 15), (3, c + 12), (4, c + 9), (8, c + 4)]
+    _poly(a, blade, head, 1)
+    _poly(a, [(9, c - 2), (17, c - 2), (15, c - 6), (11, c - 6)], head, 2)      # the poll behind the haft
+    if material == "wood":                                              # a practice axe: the edge wrapped in cloth
+        _poly(a, [(3, c + 10), (7, c + 13), (12, c + 14), (18, c + 13), (23, c + 11), (23, c + 14), (18, c + 16), (12, c + 17), (6, c + 16), (2, c + 13)], "sinew", 1)
+        for x in (6, 11, 16, 20):
+            _line(a, [(x, c + 13), (x + 1, c + 16)], "sinew", 2)
+        _grain(a, c, ((9, 4), (12, 8)))
+    elif material == "gem":
+        _poly(a, [(8, c + 4), (13, c + 9), (3, c + 12)], head, 0), _poly(a, [(18, c + 4), (13, c + 9), (23, c + 13)], head, 2)
+        _poly(a, [(3, c + 12), (13, c + 9), (12, c + 16)], head, 0), _poly(a, [(12, c + 16), (13, c + 9), (23, c + 13)], head, 3)
+        _line(a, [(13, c + 1), (13, c + 9)], head, 0)
+    else:
+        _line(a, [(3, c + 12), (7, c + 15), (12, c + 16), (18, c + 15), (23, c + 13)], head, 0)      # the edge
+        _line(a, [(4, c + 11), (8, c + 13), (12, c + 14), (18, c + 13), (22, c + 11)], head, 0)
+        _line(a, [(9, c + 1), (9, c + 4), (5, c + 10)], head, 2), _line(a, [(18, c + 1), (18, c + 4), (21, c + 9)], head, 2)
+    _rect(a, [9, c - 2, 17, c + 2], metal)                               # the eye the haft goes through
+    _rect(a, [4, c - 1, 8, c + 1], metal)
+    _bound(a, 34, 47, c, 1, wrap)
+    _rect(a, [48, c - 2, 50, c + 2], metal)
+
+
+def mace(a, material):
+    head, metal, wrap = MATERIALS[material]
+    c = a.h // 2
+    _bar(a, 18, 44, c, 1, "haft")
+    if material == "wood":                                              # a practice mace: a padded ball, tied on
+        a.fill(a.mask("ellipse", [3, c - 9, 21, c + 9]), "sinew")
+        for pts in ([(6, c - 6), (18, c + 6)], [(6, c + 6), (18, c - 6)], [(12, c - 9), (12, c + 9)]):
+            _line(a, pts, "sinew", 2)
+    else:
+        # a flanged head: a solid core, two long blades of metal seen edge on with a notch between them, and a spike
+        _poly(a, [(2, c), (6, c - 2), (6, c + 2)], metal)
+        for dy, tone in ((-1, 0), (1, 2)):
+            _poly(a, [(6, c), (6, c + 4 * dy), (9, c + 10 * dy), (13, c + 7 * dy), (14, c + 7 * dy), (18, c + 9 * dy), (20, c + 3 * dy), (20, c)], head, 1)
+            _line(a, [(7, c + 5 * dy), (9, c + 9 * dy), (12, c + 7 * dy)], head, tone)
+            _line(a, [(15, c + 7 * dy), (18, c + 8 * dy), (19, c + 4 * dy)], head, tone)
+            _line(a, [(13, c + 2 * dy), (13, c + 6 * dy)], head, 2)
+        if material == "gem":
+            _poly(a, [(7, c - 1), (9, c - 8), (13, c - 1)], head, 0), _poly(a, [(14, c + 1), (18, c + 7), (19, c + 1)], head, 2)
+        _line(a, [(6, c), (20, c)], head, 0), _line(a, [(6, c + 1), (20, c + 1)], head, 2)            # the flange facing her way
+    _rect(a, [21, c - 3, 23, c + 3], metal)
+    _bound(a, 34, 44, c, 1, wrap)
+    _rect(a, [45, c - 2, 47, c + 2], metal)
+
+
 # type -> drawing, canvas, where her near fist closes, the labels' word, great = the great size class
 TYPES = {
+    "dagger": (dagger, (41, 17), (30, 8), False),
     "sword": (sword, (56, 27), (46, 13), False),
+    "axe": (axe, (53, 37), (41, 18), False),
+    "mace": (mace, (50, 25), (39, 12), False),
+    "longsword": (longsword, (83, 25), (62, 12), False),
     "spear": (spear, (100, 17), (64, 8), False),
+    "greatsword": (greatsword, (114, 31), (91, 15), True),
     "hammer": (hammer, (90, 35), (74, 17), True),
 }
 
@@ -159,5 +263,5 @@ IDS = {w[0] for w in WEAPONS}
 
 
 def type_of(weapon):
-    """The type of a basic weapon ("sword", "spear", "hammer"), or None for any other."""
+    """The type of a basic weapon ("dagger", "sword", "axe", "mace", "longsword", "spear", "greatsword", "hammer"), or None for any other."""
     return weapon.rsplit("_", 1)[1] if weapon in IDS else None
