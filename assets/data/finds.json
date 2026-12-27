@@ -139,6 +139,7 @@
     { "match": ["banjo"], "boost": 4, "luck": 1.3, "favours": ["gold_note", "puzzle_piece", "comb_empty", "comb_full", "skull_token", "feather_gold", "feather_red", "blue_egg", "gold_statue"] },
     { "match": ["portal 2", "portal with rtx", "portal reloaded"], "boost": 4, "luck": 1.3, "favours": ["plush_cube", "plush_turret", "tin_can", "gear"] },
     { "match": ["crash bandicoot"], "boost": 4, "luck": 1.3, "favours": ["plush_bandicoot", "crate", "coin_gem"] },
+    { "match": ["pokemon", "pokémon"], "boost": 4, "luck": 1.3, "favours": ["plush_ember_salamander", "plush_clover_frog", "plush_tide_turtle"] },
     { "match": ["monster hunter"], "boost": 4, "luck": 1.3, "favours": ["plush_cat", "bone", "skull", "fish_bone", "meteorite", "gear", "gold_coin"] },
     { "match": ["skyrim", "spyro", "dragon age"], "boost": 4, "luck": 1.3, "favours": ["plush_night_dragon", "dragon_toy", "gold_coin", "coin_pile", "crown", "goblet", "gold_ring"] },
     { "match": ["kingdom hearts"], "boost": 4, "luck": 1.3, "favours": ["quartz", "amethyst", "gold_coin", "tin_can", "citrine", "gear", "topaz"] }
@@ -578,6 +579,21 @@
       "a black dragon with purple eyes. this is the end. of my search for the best plushie.",
       "the big one! soft! somebody already beat him, then. make room in the pouch, he is moving in.",
       "a dragon of the far place. in plush. I am not sleeping in a bed near him. just in case."
+    ] },
+    { "id": "plush_ember_salamander", "category": "plush", "rarity": "rare", "name": "salamander plushie", "say": [
+      "a little black salamander with a flame on top! he is warm. I think that is just me.",
+      "a fire one! soft, spotty, very brave. I choose him.",
+      "a plush salamander. fellow lizard. we do not have to talk about tails."
+    ] },
+    { "id": "plush_clover_frog", "category": "plush", "rarity": "rare", "name": "frog plushie", "say": [
+      "a round green frog with a lucky clover! I choose you. luck and all.",
+      "a little grass one! he has a garden on his head. I will water him on fridays.",
+      "a soft frog! four leaves. that is four times the squeeze."
+    ] },
+    { "id": "plush_tide_turtle", "category": "plush", "rarity": "rare", "name": "turtle plushie", "say": [
+      "a baby sea turtle! he has waves on his shell. he misses the beach. I will be the beach.",
+      "a water one! soft flippers, big eyes. I choose him too. I cannot choose just one.",
+      "a plush turtle. slow, round and perfect. no rush, little one."
     ] },
     { "id": "gold_coin", "category": "treasure", "rarity": "common", "name": "gold coin", "say": [
       "a gold coin! one. a hoard has to start somewhere.",
