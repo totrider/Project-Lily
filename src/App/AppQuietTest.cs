@@ -1947,8 +1947,8 @@ public partial class AppQuietTest : Node
         Check(refs.Pick("window", summer, () => 0.5f, "cheeky", film, gamesOnly: true) == null
             && refs.Pick("window", summer, () => 0.5f, "cheeky", film)?.Franchise == "The Matrix", "a film counts only when window titles may be read");
         Check(refs.Pick("window", summer, () => 0.5f, "cheeky", new WindowInfo("notes.txt - Notepad", "notepad")) == null, "an ordinary window has none");
-        Check(new[] { "dig", "dig_find", "dig_rare", "dig_junk", "hide", "peek", "spun", "spun_hard", "upside_down" }.All(m => refs.Pick(m, summer, () => 0.5f, "cheeky") != null),
-            "digging, hiding, peeking and being spun each have references");
+        Check(new[] { "dig", "dig_find", "dig_rare", "dig_junk", "hide", "peek", "spun", "spun_hard", "upside_down", "special_leap", "special_spin", "special_rising", "special_slam" }.All(m => refs.Pick(m, summer, () => 0.5f, "cheeky") != null),
+            "digging, hiding, peeking, being spun and her special moves each have references");
         var picks = Enumerable.Range(0, 200).Select(i => refs.Pick("idle", summer, () => i / 200f, "cheeky")!).ToList();
         Check(picks.All(e => e.Season.Length == 0 && e.Theme.Length == 0) && picks.Select(e => e.Franchise).Distinct().Count() > 5, "out of season and with no theme on she draws from many franchises, never a seasonal or themed line");
         var dark = new WindowInfo("Darkest Dungeon", "darkest");

@@ -27,6 +27,8 @@ public partial class Brain
     public double PeekSayChance { get; set; } = 0.3;
     /// <summary>The chance that a reference is said as she begins to draw the bow (moment "aim"; arrows with lines of their own say those instead).</summary>
     public double AimSayChance { get; set; } = 0.25;
+    /// <summary>The chance she calls out a showy move with a weapon (moments "special_leap", "special_spin", "special_rising", "special_slam").</summary>
+    public double SpecialSayChance { get; set; } = 0.6;
 
     Timer _musing = null!;
     WindowInfo? _frontInfo;                       // the window in front, kept only while Clause 3 lets her read titles (themes look at it)
@@ -40,6 +42,7 @@ public partial class Brain
         _body.TumbleEnded += OnThrowEnded;
         _body.DigStruck += OnDigStruck;
         _body.HideMoment += OnHideMoment;
+        _body.SpecialMove += OnSpecialMove;
         ScheduleMusing();
     }
 
@@ -48,6 +51,7 @@ public partial class Brain
         _body.TumbleEnded -= OnThrowEnded;
         _body.DigStruck -= OnDigStruck;
         _body.HideMoment -= OnHideMoment;
+        _body.SpecialMove -= OnSpecialMove;
     }
 
     /// <summary>The first strike of a dig: now and then a word about digging (short: the find gets its own line).</summary>
@@ -60,6 +64,12 @@ public partial class Brain
     void OnHideMoment(string kind)
     {
         if (!_bubble.Showing) SayReference(kind, kind == "peek" ? PeekSayChance : HideSayChance, seconds: 2.2);
+    }
+
+    /// <summary>A leap, a spin, a rising cut or a slam: she shouts its name, unless she is saying something already.</summary>
+    void OnSpecialMove(string move)
+    {
+        if (!_bubble.Showing) SayReference("special_" + move, SpecialSayChance, seconds: 1.4);
     }
 
     /// <summary>

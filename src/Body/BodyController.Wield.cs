@@ -34,6 +34,9 @@ public partial class BodyController
     // leaves it and the way it flies. The dart flies on until it meets something and bounces off it and fades; DartTarget (a place on the desktop,
     // with DartRadius) is something it can hit, DartHit = told where it hit it and the way it was flying.
 
+    /// <summary>A showy move with a weapon begins: "leap", "spin", "rising" or "slam" (she may call it out).</summary>
+    public event Action<string>? SpecialMove;
+
     bool _wielding;
     WieldPlan? _wield;
     WeaponWindow? _weaponWin;
@@ -323,6 +326,7 @@ public partial class BodyController
                     TurnToAim();
                     WieldSwing = swing;
                     WieldSwingNo++;
+                    if (SpecialName(swing) is { } special) SpecialMove?.Invoke(special);
                 }));
                 var air = 0f;
                 var lift = Lift(keys);
@@ -492,6 +496,8 @@ public partial class BodyController
                     DuelSwings++;
                     if (duel.Move == Duel.Kind.Spin) DuelSpins++;
                     plan.Struck?.Invoke(WieldStrikes);
+                    if (duel.Move == Duel.Kind.Spin) SpecialMove?.Invoke("spin");
+                    else if (duel.Up > 20f * scale) SpecialMove?.Invoke("leap");
                 }
                 DuelLeaps = duel.Jumps;
                 DuelKicks = duel.Kicks;
@@ -542,6 +548,11 @@ public partial class BodyController
         else Turn(right, false, Begin);
         return true;
     }
+
+    static string? SpecialName(string swing) => swing switch
+    {
+        "jump_slash" => "leap", "jump_circle" => "spin", "rising_cut" => "rising", "heavy" => "slam", _ => null,
+    };
 
     // The darts: each flies in a small window of its own (DartWindow); a few are made when she takes a gun out and are used in turn.
     readonly List<DartWindow> _darts = new();

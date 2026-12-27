@@ -1,5 +1,5 @@
 {
-  "comment": "Her nods to games, films and running jokes. Each entry: id (never change it once given), franchise, subtlety (overt = a plain quote, subtle = a nod), on (the moment, or a list of moments: window, game, idle, tumble, suck, pop, landed_hard, grabbed, released, ignored, poke, poke_miss, steal, steal_done, steal_miss, steal_lost, typing_streak, typing_late, typing_fast, typing_break, dig = her first strike, dig_find / dig_rare (rare and better) / dig_junk = in place of her line about what came up, hide = gone behind a window, peek = looking out from behind it, spun, spun_hard, upside_down, shaken = while carried, cube = as she takes her cube out), say (she picks ONE of these lines). Optional: match (window entries that name a franchise's own windows; same rules as remarks.json), game (true = a window entry about a game), theme (a name from 'themes': the entry only comes up while that theme is on), season (a name from 'seasons'), mischief (levels it is limited to). {title} = the window's short title.",
+  "comment": "Her nods to games, films and running jokes. Each entry: id (never change it once given), franchise, subtlety (overt = a plain quote, subtle = a nod), on (the moment, or a list of moments: window, game, idle, tumble, suck, pop, landed_hard, grabbed, released, ignored, poke, poke_miss, steal, steal_done, steal_miss, steal_lost, typing_streak, typing_late, typing_fast, typing_break, dig = her first strike, dig_find / dig_rare (rare and better) / dig_junk = in place of her line about what came up, hide = gone behind a window, peek = looking out from behind it, spun, spun_hard, upside_down, shaken = while carried, cube = as she takes her cube out, aim = as she draws the bow, special_leap / special_spin / special_rising / special_slam = as she does that move with a weapon), say (she picks ONE of these lines). Optional: match (window entries that name a franchise's own windows; same rules as remarks.json), game (true = a window entry about a game), theme (a name from 'themes': the entry only comes up while that theme is on), season (a name from 'seasons'), mischief (levels it is limited to). {title} = the window's short title.",
   "comment_themes": "A theme groups lines by what they are about, whatever franchise they come from. It is on for a window with one of its 'match' words in the title or program (needs the window-titles clause), and, away from the window moment, during its 'hours' [from, to). An entry with a theme and on 'window' is said when such a window comes to the front; on 'idle' (or any other moment) only while such a window is in front or during the hours.",
   "settings": {
     "chance": 0.25,
@@ -14,6 +14,7 @@
   "seasons": {
     "halloween": { "from": "10-20", "to": "11-01" },
     "christmas": { "from": "12-01", "to": "12-26" },
+    "december": { "from": "12-01", "to": "12-31" },
     "new_year": { "from": "12-30", "to": "01-02" },
     "april_fools": { "from": "04-01", "to": "04-01" },
     "may_fourth": { "from": "05-04", "to": "05-04" },
@@ -234,7 +235,7 @@
     { "id": "skyrim_window", "franchise": "Skyrim", "subtlety": "overt", "on": "window", "game": true, "match": ["skyrim", "elder scrolls"],
       "say": ["I used to be an adventurer like you. then... no, wait. I still am.", "you are finally awake."] },
     { "id": "mgs_window", "franchise": "Metal Gear", "subtlety": "overt", "on": "window", "game": true, "match": ["metal gear"],
-      "say": ["!", "I have a box. a cardboard one. nobody will see me.", "...hm? must have been the wind."] },
+      "say": ["!", "I have a box. a cardboard one. nobody will see me.", "...what was that noise?"] },
     { "id": "portal_window", "franchise": "Portal", "subtlety": "overt", "on": "window", "game": true, "match": ["portal 2", "portal2", "portal with rtx", "aperture"],
       "say": ["there will be cake. I was promised cake.", "can I keep the cube? the one with the heart. I will not burn it.", "for science. you monster."] },
     { "id": "ds_window", "franchise": "Dark Souls", "subtlety": "overt", "on": "window", "game": true, "match": ["dark souls", "elden ring", "bloodborne", "sekiro"],
@@ -530,7 +531,7 @@
     { "id": "mgs_hide", "franchise": "Metal Gear", "subtlety": "overt", "on": "hide", "say": ["nobody will see me back here.", "this window is my cardboard box."] },
     { "id": "hp_hide", "franchise": "Harry Potter", "subtlety": "subtle", "on": "hide", "say": ["cloak on. I am invisible now."] },
     { "id": "pkmn_hide", "franchise": "Pokemon", "subtlety": "overt", "on": "hide", "say": ["Lily used dig! ...hide. Lily used hide."] },
-    { "id": "mgs_peek", "franchise": "Metal Gear", "subtlety": "overt", "on": "peek", "say": ["...hm? must have been the wind.", "!"] },
+    { "id": "mgs_peek", "franchise": "Metal Gear", "subtlety": "overt", "on": "peek", "say": ["...what was that noise?", "!"] },
     { "id": "skyrim_peek", "franchise": "Skyrim", "subtlety": "overt", "on": "peek", "say": ["must have been my imagination."] },
     { "id": "lotr_peek", "franchise": "Lord of the Rings", "subtlety": "overt", "on": "peek", "say": ["is it secret? is it safe?"] },
 
@@ -590,6 +591,39 @@
     {"id": "ff_nap_woken", "franchise": "Final Fantasy", "subtlety": "subtle", "on": "nap_woken", "say": ["status: sleep. cured by: being grabbed. rude, but it works."]},
     {"id": "dragons_nap_woken", "franchise": "Dragons", "subtlety": "subtle", "on": "nap_woken", "say": ["let sleeping dragons lie. it is the oldest rule there is.", "a dragon woken on her hoard is a dangerous thing. ...my hoard is a blanket. still counts."]},
     {"id": "python_nap_woken", "franchise": "Monty Python", "subtlety": "overt", "on": "nap_woken", "say": ["I was not dead. I was resting. pining for the hoard."]},
-    {"id": "matrix_nap_wake", "franchise": "The Matrix", "subtlety": "overt", "on": "nap_wake", "say": ["wake up, Lily... ...I followed the white rabbit. it was a dream about gems."]}
+    {"id": "matrix_nap_wake", "franchise": "The Matrix", "subtlety": "overt", "on": "nap_wake", "say": ["wake up, Lily... ...I followed the white rabbit. it was a dream about gems."]},
+
+    { "id": "potion_window", "franchise": "Memes", "subtlety": "overt", "on": "window", "match": ["potion", "potions", "potionseller", "alchemy"],
+      "say": ["potion seller! I am going into battle. I need your strongest potions.", "you cannot handle my strongest potions, traveller."] },
+    { "id": "potion_idle", "franchise": "Memes", "subtlety": "overt", "on": ["idle", "window"], "theme": "magic",
+      "say": ["potion seller. give me one of your strongest potions.", "my potions are too strong for you. ...I do not have potions. I have a pebble."] },
+    { "id": "anime_leap", "franchise": "Anime", "subtlety": "overt", "on": "special_leap",
+      "say": ["KOBOLD ART: FALLING STAR!", "SKY... FANG... CUT!"] },
+    { "id": "anime_spin", "franchise": "Anime", "subtlety": "overt", "on": "special_spin",
+      "say": ["SECRET TECHNIQUE: TAIL CYCLONE!", "SPINNING SCALE STORM!"] },
+    { "id": "anime_rising", "franchise": "Anime", "subtlety": "overt", "on": "special_rising",
+      "say": ["RISING... EMBER... FANG!", "UP YOU GO! HEAVEN PIERCER!"] },
+    { "id": "anime_slam", "franchise": "Anime", "subtlety": "overt", "on": "special_slam",
+      "say": ["MOUNTAIN... SPLITTER!!", "ULTIMATE ART: VERY BIG BONK!"] },
+    { "id": "anime_aim", "franchise": "Anime", "subtlety": "subtle", "on": "aim",
+      "say": ["hidden technique... pointy stick!", "this is not even my final arrow."] },
+    { "id": "op_window", "franchise": "One Piece", "subtlety": "overt", "on": "window", "match": ["one piece"],
+      "say": ["I am going to be king of the pirates. or of this taskbar.", "has anybody seen a fruit with swirls on it?"] },
+    { "id": "op_fruit", "franchise": "One Piece", "subtlety": "subtle", "on": ["window", "idle"], "theme": "food",
+      "say": ["a fruit with swirls on it. I should not eat it. I like swimming.", "what power would I get? stretchy? I want stretchy."] },
+    { "id": "op_dig", "franchise": "One Piece", "subtlety": "subtle", "on": ["dig_find", "dig_junk"],
+      "say": ["not a devil fruit. I checked. I did not bite it. much."] },
+    { "id": "skyrim_wind", "franchise": "Skyrim", "subtlety": "overt", "on": ["peek", "poke_miss"],
+      "say": ["must have been the wind.", "...hm. must have been the wind."] },
+    { "id": "evildead_window", "franchise": "Evil Dead", "subtlety": "overt", "on": "window", "match": ["evil dead", "army of darkness"],
+      "say": ["groovy.", "do NOT read the book out loud. especially that book."] },
+    { "id": "evildead_aim", "franchise": "Evil Dead", "subtlety": "subtle", "on": "aim",
+      "say": ["this... is my BOOM STICK. it does not boom.", "hail to the queen, baby."] },
+    { "id": "evildead_dig", "franchise": "Evil Dead", "subtlety": "subtle", "on": ["dig_find", "dig_rare"],
+      "say": ["klaatu... barada... nnn-something. that counts."] },
+    { "id": "evildead_idle", "franchise": "Evil Dead", "subtlety": "subtle", "on": "idle",
+      "say": ["groovy.", "no cabins in the woods for me. never. not even a nice one."] },
+    { "id": "xmas_grabbed", "franchise": "Christmas", "subtlety": "overt", "on": "grabbed", "season": "december",
+      "say": ["I am NOT a christmas decoration!", "do not hang me on the tree!", "I do not go on top of the tree. ...unless there is a star budget."] }
   ]
 }
