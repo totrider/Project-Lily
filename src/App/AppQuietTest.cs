@@ -134,6 +134,7 @@ public partial class AppQuietTest : Node
         ("party", TestParty),
         ("cooking", TestCooking),
         ("props", TestProps),
+        ("wish", TestWish),
         ("outfits", TestOutfits),
         ("tumble", TestTumble),
         ("crystal", TestCrystal),
@@ -3959,6 +3960,46 @@ public partial class AppQuietTest : Node
         _body.AbortWalk();
         _win.Position = new Vector2I(700, GroundY);
         _body.StartOnGround();
+    }
+
+    // the set of seven orbs: all of them in the collection = a wish, and the nods' own lines
+    async Task TestWish()
+    {
+        _body.Screens = () => new[] { Screen };
+        _body.UsableRect = () => Screen;
+        _body.WanderEnabled = false;
+        _body.SetWandering(false);
+        _body.AbortWalk();
+        _win.Position = new Vector2I(900, GroundY);
+        _body.StartOnGround();
+        await Delay(0.2);
+
+        var finds = Finds.Load();
+        var collection = new Collection("user://collection_wish_selftest.json");
+        collection.Clear();
+        var state = new ContractState();
+        var bubble = new SpeechBubble(_win, new Vector2I(BodySprite.WindowSize.X / 2, BodySprite.FeetY - BodySprite.Headroom), () => Screen);
+        AddChild(bubble);
+        var brain = new Brain(_desk, _body, bubble, () => state, Remarks.Load()) { Finds = finds, Collection = collection };
+        AddChild(brain);
+        await Delay(0.1);
+
+        Check(finds.WishSet.Count == 7 && finds.WishSet.All(id => finds.ById(id) != null && BodySprite.FindPicture(id) != null)
+            && finds.Wishes.All(w => w.Say.Length > 0 && w.Gives.Keys.All(id => finds.ById(id) != null)), "wish: seven orbs with pictures, every wish gives things that exist");
+        var ball = finds.ById("capture_ball")!;
+        Check(ball.Admire!.Contains(finds.AdmireLine(ball, 1, () => 0f)) && ball.Toss!.Contains(finds.TossLine(ball, 1, () => 0f)), "wish: a find with lines of its own uses them");
+
+        foreach (var id in finds.WishSet.Take(6)) collection.Add(id);
+        Check(!brain.GrantWish() && finds.WishMissing(collection).Single().Id == finds.WishSet[6], "wish: six orbs are not enough");
+        collection.Add(finds.WishSet[6]);
+        var before = collection.Total;
+        var granted = brain.GrantWish();
+        Check(granted && brain.LastWishLine.Length > 0 && finds.WishSet.All(id => collection.Count(id) == 0) && collection.Total > before - 7,
+            $"wish: all seven = one wish, the orbs leave and what she wished for arrives ({brain.LastWishLine})");
+
+        brain.QueueFree();
+        bubble.QueueFree();
+        collection.Clear();
     }
 
     // props: she takes a kept find out of her pouch, holds it up and says something, and puts it back

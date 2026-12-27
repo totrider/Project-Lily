@@ -21,7 +21,8 @@ public sealed class Finds
     /// </summary>
     public sealed record Find(string Id, string Name, string A, string Category, int Rarity, double Appeal, bool Junk, double Weight, string[] Trivia, string[] Say,
         string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false,
-        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null, bool Starter = false, string ListedIn = "", bool Quiet = false)
+        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null, bool Starter = false, string ListedIn = "", bool Quiet = false,
+        string[]? Admire = null, string[]? Toss = null, string[]? Fetched = null)
     {
         public bool Gem => Category == "gem";
         /// <summary>The inventory tab it is listed under: its category, unless the data says otherwise (the dice are tools there, but are dug up as keepsakes).</summary>
@@ -494,9 +495,17 @@ public sealed class Finds
                 }
                 list.Add(new Find(e["id"].AsString(), e["name"].AsString(), e.ContainsKey("a") ? e["a"].AsString() : "a", category, rarity,
                     Math.Clamp(Num(e, "appeal", kind?.Appeal ?? 1), 0, 1), junk, Num(e, "weight", 1), Strings(e, "trivia"), Strings(e, "say"),
-                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after"), e.ContainsKey("starter") && e["starter"].AsBool(), e.ContainsKey("listed_in") ? e["listed_in"].AsString() : kind?.ListedIn ?? "", e.ContainsKey("quiet") && e["quiet"].AsBool()));
+                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after"), e.ContainsKey("starter") && e["starter"].AsBool(), e.ContainsKey("listed_in") ? e["listed_in"].AsString() : kind?.ListedIn ?? "", e.ContainsKey("quiet") && e["quiet"].AsBool(), Strings(e, "admire"), Strings(e, "toss"), Strings(e, "fetched")));
             }
         f.All = list;
+        if (d.ContainsKey("wish"))
+        {
+            var w = d["wish"].AsGodotDictionary();
+            f.WishSet = Strings(w, "set");
+            f.Wishes = w["wishes"].AsGodotArray().Select(v => v.AsGodotDictionary())
+                .Select(e => new Wish(Strings(e, "say"), Strings(e, "after"),
+                    e["gives"].AsGodotDictionary().ToDictionary(p => p.Key.AsString(), p => (int)p.Value.AsDouble()))).ToArray();
+        }
         if (d.ContainsKey("boxes"))
         {
             var b = d["boxes"].AsGodotDictionary();
@@ -518,13 +527,13 @@ public sealed class Finds
 
     /// <summary>What she says when she takes a kept thing out of her pouch to look at it ({name}, {a}, {count} = how many she has).</summary>
     public string AdmireLine(Find find, int count, Func<float> roll) =>
-        PouchLine(_admireBy.TryGetValue(find.Category, out var more) ? _admire.Concat(more).ToArray() : _admire, find, count, roll);
+        find.Admire is { Length: > 0 } own ? PouchLine(own, find, count, roll) : PouchLine(_admireBy.TryGetValue(find.Category, out var more) ? _admire.Concat(more).ToArray() : _admire, find, count, roll);
     /// <summary>One of a thing's facts, the <paramref name="turn"/>th in order, with a few words before it; "" when it has none.</summary>
     public string FactLine(Find find, int turn, Func<float> roll) =>
         find.Trivia.Length == 0 ? "" : $"{PouchLine(_factLead, find, 1, roll)} {find.Trivia[turn % find.Trivia.Length]}".TrimStart();
     /// <summary>What she says as she throws a kept thing, and when she has fetched it back.</summary>
-    public string TossLine(Find find, int count, Func<float> roll) => PouchLine(_toss, find, count, roll);
-    public string FetchedLine(Find find, int count, Func<float> roll) => PouchLine(_fetched, find, count, roll);
+    public string TossLine(Find find, int count, Func<float> roll) => PouchLine(find.Toss is { Length: > 0 } own ? own : _toss, find, count, roll);
+    public string FetchedLine(Find find, int count, Func<float> roll) => PouchLine(find.Fetched is { Length: > 0 } own ? own : _fetched, find, count, roll);
 
     /// <summary>
     /// Her dice: what she says as she shakes a die and lets go, and what she says when it has landed on <paramref name="number"/>
@@ -545,6 +554,19 @@ public sealed class Finds
         return lines[Math.Min(lines.Length - 1, (int)(roll() * lines.Length))]
             .Replace("{name}", find?.Name ?? "").Replace("{a}", find?.A ?? "").Replace("{count}", count.ToString());
     }
+
+    // ---- a set that grants a wish (finds.json 'wish'): all of it in her collection = one wish, and the set is gone again ----
+
+    /// <summary>One thing she may wish for: what she says as she asks, what she says when it is over, and what it puts in her collection.</summary>
+    public sealed record Wish(string[] Say, string[] After, IReadOnlyDictionary<string, int> Gives);
+
+    public IReadOnlyList<string> WishSet { get; private set; } = Array.Empty<string>();
+    public IReadOnlyList<Wish> Wishes { get; private set; } = Array.Empty<Wish>();
+
+    public bool CanWish(Collection has) => Wishes.Count > 0 && WishSet.Count > 0 && WishSet.All(id => has.Count(id) > 0);
+
+    /// <summary>The part of the set she does not have yet.</summary>
+    public List<Find> WishMissing(Collection has) => WishSet.Where(id => has.Count(id) == 0).Select(ById).OfType<Find>().ToList();
 
     public Find? ById(string id) => All.FirstOrDefault(x => x.Id == id);
 

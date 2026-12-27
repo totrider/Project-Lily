@@ -1373,7 +1373,7 @@ def write_finds(out_dir):
         Image.fromarray(dud(i), "RGBA").save(os.path.join(out_dir, f"find_{d[0]}_00.png"))
     for id_, _, fn in PLUSH:
         Image.fromarray(draw25(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
-    for id_, _, fn in TREASURE + DICE + JUNK2 + RESOURCES + QUEST + BANJO + FOSSILS + lily_evil.FINDS:
+    for id_, _, fn in TREASURE + DICE + JUNK2 + RESOURCES + QUEST + BANJO + FOSSILS + NODS + lily_evil.FINDS:
         Image.fromarray(draw_find(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
     # the loot boxes: find_<chest|coffer>_<rarity>_00.png closed, find_<...>_<rarity>_open_00.png open
     for kind, fn in (("chest", chest), ("coffer", coffer)):
@@ -2471,6 +2471,151 @@ def gold_statue(a):
 
 
 puzzle_piece.size = 25                                           # the jigsaw piece is drawn on a bigger canvas than the rest
+
+
+# ---- nods she can dig up (21 x 21): seven star orbs and a handful of other homages, all original art ----------------------
+M.update({
+    "orb": ("ffe08a", "f7a21c", "c8670c", "6e3204"),
+    "orbstar": ("ff6a58", "d81c14", "a00c08", "600404"),
+})
+
+ORB_STARS = {1: [(10, 11)], 2: [(8, 9), (12, 13)], 3: [(10, 8), (7, 13), (13, 13)], 4: [(8, 8), (12, 8), (8, 13), (12, 13)],
+             5: [(7, 8), (13, 8), (10, 11), (7, 14), (13, 14)], 6: [(8, 7), (12, 7), (6, 11), (14, 11), (8, 15), (12, 15)],
+             7: [(8, 7), (12, 7), (6, 11), (10, 11), (14, 11), (8, 15), (12, 15)]}
+
+
+def star_orb(n):
+    def draw(a):
+        E(a, [2, 3, 18, 19], "orb")
+        a.put(6, 6, "white", 0), a.put(5, 7, "white", 0), a.put(5, 8, "orb", 0)
+        arms = ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1))          # each star a little cross: it reads as a star at this size
+        if n == 1:                                                  # a single star is a big one
+            arms += ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, 1), (1, 1))
+        for x, y in ORB_STARS[n]:
+            for dx, dy in arms:
+                a.put(x + dx, y + dy, "orbstar", 1)
+    return draw
+
+
+def capture_ball(a):
+    """A brass-banded catching ball, teal over cream, with a round clasp."""
+    E(a, [2, 3, 18, 19], "cream")
+    top = a.mask("ellipse", [2, 3, 18, 19])
+    top[11:] = False
+    a.fill(top, "teal")
+    for x in range(2, 19):
+        a.put(x, 11, "bronze", 1), a.put(x, 12, "bronze", 2)
+    E(a, [8, 9, 12, 14], "bronze")
+    a.put(10, 11, "white", 0), a.put(10, 12, "white", 0)
+    a.put(6, 6, "white", 0), a.put(5, 7, "white", 0)
+
+
+def plain_ring(a):
+    """A thick plain gold band, seen a little from above, with a faint line of glowing script."""
+    E(a, [2, 5, 18, 17], "gold")
+    hole = a.mask("ellipse", [5, 7, 15, 13])
+    a.mat[hole] = ""
+    for x in (5, 7, 8, 10, 12, 14, 15):
+        a.put(x, 15 if 6 < x < 14 else 14, "orange", 0)
+    a.put(5, 7, "white", 0), a.put(6, 6, "white", 0)
+
+
+def coconuts(a):
+    """Two empty coconut halves: one open towards you, one tipped on its back."""
+    E(a, [1, 8, 11, 18], "brown")
+    E(a, [2, 9, 10, 14], "cream", 1)
+    E(a, [4, 10, 8, 13], "cream", 2)
+    cup = a.mask("ellipse", [9, 6, 19, 18])
+    cup[:11] = False
+    a.fill(cup, "brown")
+    E(a, [9, 8, 19, 13], "cream", 1)
+    E(a, [11, 9, 17, 12], "cream", 2)
+    for x, y in ((3, 16), (6, 17), (13, 15), (16, 16), (11, 14)):
+        a.put(x, y, "brown", 2)
+
+
+def healing_flask(a):
+    """A round flask of red stuff with a cork."""
+    E(a, [3, 7, 17, 19], "glass")
+    red = a.mask("ellipse", [4, 8, 16, 18])
+    red[:11] = False
+    a.fill(red, "red")
+    R(a, [8, 3, 12, 8], "glass", 1)
+    R(a, [7, 7, 13, 8], "bronze", 1)
+    R(a, [8, 1, 12, 3], "brown", 1)
+    a.put(6, 11, "white", 0), a.put(5, 12, "white", 0), a.put(5, 13, "white", 0), a.put(12, 14, "red", 0), a.put(10, 16, "red", 0)
+
+
+def sweet_roll(a):
+    """A coiled bun with icing running down it."""
+    E(a, [2, 7, 18, 18], "shell")
+    E(a, [3, 5, 17, 13], "cream", 0)
+    for x, y1 in ((4, 14), (8, 13), (13, 15), (16, 13)):
+        for y in range(11, y1 + 1):
+            a.put(x, y, "cream", 0)
+    for x, y in ((7, 9), (8, 8), (9, 7), (11, 7), (12, 8), (13, 9), (12, 10), (11, 11), (9, 11), (9, 10), (9, 9), (10, 9), (11, 9)):
+        a.put(x, y, "shell", 2)
+
+
+def cake_slice(a):
+    """A wedge of dark cake with white icing, a cherry and one candle."""
+    P(a, [(2, 10), (13, 7), (18, 11), (18, 17), (7, 19), (2, 17)], "brown")
+    P(a, [(2, 10), (13, 7), (18, 11), (7, 13)], "cream", 0)
+    for x in range(2, 8):
+        a.put(x, 14 + (x - 2) // 3, "cream", 1)
+    for x in range(8, 19):
+        a.put(x, 16 - (x - 8) // 5, "cream", 1)
+    E(a, [11, 8, 14, 11], "red")
+    R(a, [6, 5, 7, 10], "cream", 1)
+    a.put(6, 6, "red", 1), a.put(7, 8, "red", 1), a.put(6, 3, "orange", 1), a.put(6, 4, "gold", 0), a.put(7, 4, "orange", 1)
+
+
+def bottle_cap(a):
+    """A crimped drink cap, a star pressed into it."""
+    E(a, [3, 5, 17, 18], "tin")
+    for k in range(14):
+        t = k / 14 * 2 * math.pi
+        a.put(int(round(10 + 8 * math.cos(t))), int(round(11.5 + 7.5 * math.sin(t))), "tin", 2)
+    E(a, [5, 7, 15, 16], "red")
+    for x, y in ((10, 9), (10, 10), (10, 11), (8, 11), (9, 11), (11, 11), (12, 11), (9, 12), (11, 12), (9, 13), (11, 13)):
+        a.put(x, y, "white", 0)
+    a.put(5, 12, "rust", 1), a.put(14, 15, "rust", 2)
+
+
+def void_pearl(a):
+    """A dark green pearl with a slit of light in it, and motes coming off."""
+    E(a, [3, 4, 17, 18], "dgreen")
+    E(a, [7, 7, 13, 15], "dpurple", 2)
+    for y in range(8, 15):
+        a.put(10, y, "emerald", 0)
+    a.put(9, 11, "emerald", 0), a.put(11, 11, "emerald", 0)
+    a.put(6, 7, "white", 0), a.put(7, 6, "white", 0)
+    for x, y in ((2, 3), (18, 6), (17, 19), (3, 18)):
+        a.put(x, y, "violet", 0)
+
+
+def cheese_wheel(a):
+    """A whole wheel of cheese with a wedge cut out of the front."""
+    E(a, [1, 9, 19, 19], "orange")
+    R(a, [1, 9, 19, 14], "orange", 1)
+    E(a, [1, 4, 19, 14], "nugget")
+    P(a, [(10, 9), (6, 14), (15, 14)], "cream", 1)                  # the cut: the pale faces inside
+    R(a, [6, 14, 15, 19], "cream", 2)
+    for x, y in ((5, 8), (8, 6), (13, 6), (16, 10), (3, 14), (17, 15), (9, 16), (12, 17)):
+        a.put(x, y, "orange", 2)
+
+
+NODS = [(f"star_orb_{n}", f"Star orb, {n}", star_orb(n)) for n in range(1, 8)] + [
+    ("capture_ball", "Catching ball", capture_ball),
+    ("plain_ring", "Plain gold ring", plain_ring),
+    ("coconuts", "Coconut halves", coconuts),
+    ("red_flask", "Red flask", healing_flask),
+    ("sweet_roll", "Sweet roll", sweet_roll),
+    ("cake_slice", "Slice of cake", cake_slice),
+    ("bottle_cap", "Bottle cap", bottle_cap),
+    ("void_pearl", "Wandering pearl", void_pearl),
+    ("cheese_wheel", "Cheese wheel", cheese_wheel),
+]
 
 
 def draw_find(fn):

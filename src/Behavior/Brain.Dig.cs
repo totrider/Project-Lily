@@ -48,6 +48,37 @@ public partial class Brain
         foreach (var find in Finds.All.Where(f => f.Starter && Collection.Count(f.Id) == 0)) Collection.Add(find.Id);
     }
 
+    // ---- the wish ----
+
+    /// <summary>The last wish she made, as she asked it and as it ended.</summary>
+    public string LastWishLine { get; private set; } = "";
+
+    /// <summary>With the whole set in her collection she makes a wish: one of each leaves her again (to be found anew), and what
+    /// she wished for arrives.</summary>
+    public bool GrantWish()
+    {
+        if (!Finds.CanWish(Collection)) return false;
+        if (!_body.LevelUp(Finds.LevelColour, 4, 4)) return false;
+        var wish = Finds.Wishes[_rng.RandiRange(0, Finds.Wishes.Count - 1)];
+        foreach (var id in Finds.WishSet) Collection.Take(id, 1);
+        foreach (var (id, n) in wish.Gives)
+            for (var i = 0; i < n && Finds.ById(id) != null; i++) Collection.Add(id);
+        string One(string[] lines) => lines.Length == 0 ? "" : lines[_rng.RandiRange(0, lines.Length - 1)];
+        var line = $"{One(wish.Say)} {One(wish.After)}".Trim();
+        LastWishLine = line;
+        if (line.Length > 0) _bubble.Say(line, 3 + line.Length * 0.05);
+        Face("dig_legendary");
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Debug: gives her whatever of the set is missing and lets her wish.</summary>
+    public string DebugWish()
+    {
+        foreach (var find in Finds.WishMissing(Collection)) Collection.Add(find.Id);
+        return GrantWish() ? LastWishLine : "she has the whole set now, but she is busy: press again when she is free";
+    }
+
     // ---- her digging level ----
 
     int _saidLevel = 1;                 // the level she last announced
@@ -176,6 +207,9 @@ public partial class Brain
             return BeginBox(box, Finds.RollRarity(_rng.Randf, _digLuck), start);
         var find = forced ?? Finds.Pick(_rng.Randf, _digFavours, LastFind?.Id, category, rarity, own ? _digLuck : 1);
         if (find == null) return false;
+        // a piece of the wish set she already has turns into one she is still looking for
+        if (forced == null && Finds.WishSet.Contains(find.Id) && Collection.Count(find.Id) > 0 && Finds.WishMissing(Collection) is { Count: > 0 } missing)
+            find = missing[_rng.RandiRange(0, missing.Count - 1)];
         var tier = Finds.RarityOf(find);
         var thrill = !find.Junk;                            // junk is junk, however rare
         // her own judgement: does she keep it? When that is open (or forced), she looks it over first and then says so
@@ -203,7 +237,7 @@ public partial class Brain
                 Face(find.Junk ? "dig_junk" : find.Quiet ? "dig_quiet" : $"dig_{tier.Id}");
                 Changed?.Invoke();
             },
-            Ended: done => { if (done) AnnounceLevel(); },
+            Ended: done => { if (done && !GrantWish()) AnnounceLevel(); },
             Excitement: Finds.Excitement(find),
             Glow: tier.Colour,
             Dust: find.Junk,
@@ -272,7 +306,7 @@ public partial class Brain
                 Face($"dig_{tier.Id}");
                 Changed?.Invoke();
             },
-            Ended: done => { if (done) AnnounceLevel(); },
+            Ended: done => { if (done && !GrantWish()) AnnounceLevel(); },
             Excitement: Math.Max(1, tier.Excitement),
             Glow: tier.Colour,
             Loot: items,
