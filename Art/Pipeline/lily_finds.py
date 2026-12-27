@@ -74,7 +74,7 @@ M.update({
     "cobalt": ("9cc4ff", "2a62d0", "173c92", "081440"),
     "orich": ("ffb0f0", "d83cc0", "8a1c84", "300828"),
     "redstone": ("ff8070", "e01c10", "8a0c06", "300402"),
-    "kyber": ("e8fbff", "8ad8ff", "3a8ee0", "123a70"),
+    "kyber": ("eafeff", "58dcf4", "1490bc", "0a4a66"),
     "tablet": ("e8c49a", "c49266", "94653e", "46290f"),
     "platinum": ("ffffff", "d2dae2", "98a4b4", "465064"),
     "titanium": ("dfe4ee", "8c94a8", "585e74", "22263a"),
@@ -759,12 +759,20 @@ def redstone(a, m):
 
 
 def kyber(a, m):
-    """A long clear crystal with a light of its own."""
-    P(a, [(8, 0), (11, 4), (11, 12), (8, 16), (5, 12), (5, 4)], m, 1)
-    P(a, [(8, 0), (5, 4), (5, 12), (8, 16)], m, 0)
-    P(a, [(8, 0), (11, 4), (11, 12), (8, 16), (9, 12), (9, 4)], m, 2)
-    a.fill(a.mask("line", [(7, 4), (7, 12)], 1), "white", 0)
-    for x, y in ((2, 4), (14, 6), (3, 12), (13, 13)):                                 # it hums
+    """After the user's reference: a rugged glowing column with a shorter prism on each side, icy edges over a cyan core."""
+    P(a, [(8, 0), (11, 3), (11, 13), (9, 16), (7, 16), (5, 13), (5, 3)], m, 1)            # the column
+    a.fill(a.mask("line", [(8, 0), (5, 3), (5, 13), (7, 16)], 1), m, 0)                    # frosted edges
+    a.fill(a.mask("line", [(8, 1), (8, 7), (7, 10), (8, 15)], 2), m, 2)                    # the deeper core
+    P(a, [(2, 7), (3, 6), (5, 8), (5, 14), (3, 13), (2, 11)], m, 1)                        # the shorter prisms, lower than the tip
+    P(a, [(13, 5), (14, 6), (14, 11), (11, 13), (11, 7)], m, 1)
+    a.fill(a.mask("line", [(2, 11), (2, 7), (3, 6), (4, 7)], 1), m, 0)
+    a.fill(a.mask("line", [(11, 7), (13, 5), (14, 6)], 1), m, 0)
+    a.fill(a.mask("line", [(5, 8), (5, 14)], 1), m, 3)                                     # the dark seams between them
+    a.fill(a.mask("line", [(11, 7), (11, 13)], 1), m, 3)
+    a.fill(a.mask("line", [(3, 9), (3, 11)], 1), m, 2), a.fill(a.mask("line", [(13, 8), (13, 10)], 1), m, 2)
+    for x, y in ((9, 3), (9, 4), (7, 6), (8, 10), (10, 11), (6, 14), (9, 14)):             # veins and flecks of light
+        a.put(x, y, "white", 0)
+    for x, y in ((2, 2), (14, 3), (15, 13), (2, 14)):
         a.put(x, y, m, 1)
 
 
