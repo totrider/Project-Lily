@@ -28,6 +28,8 @@ FRAME = re.compile(r"^(?!face-).*_\d\d\.png$")      # face strips are not layere
 BACK_VIEW = re.compile(r"^dive(_climb)?_\d\d\.png$")   # frames that show her from behind
 BENT_VIEW = re.compile(r"^dive_\d\d\.png$")          # bent over into the bin
 ERASE = np.array((255, 0, 255, 1), np.uint8)
+OWN_ITEMS = ["own_top", "own_bottom", "own_pouch"]
+SETTLE_LIMIT = 48       # pixels in one frame that may be settled; more than that is a fault in a drawing, not interplay
 
 
 def draw(work, name):
@@ -87,6 +89,37 @@ def loadout(ids):
     return ordered(ids + [f"own_{s}" for s in ("top", "bottom", "pouch") if s not in filled])
 
 
+def settle(layers, bare, own):
+    """Her own three pieces are each drawn alone, but the drawing does not add up piece by piece: her arm is put back over
+    the belt only where the pouch is drawn, and the side views light some skin differently by what else is on her. Where
+    the three stacked differ from her own frame, set those pixels in her own layers so that they do not. A frame further
+    off than SETTLE_LIMIT is left alone (and counted as differing). Changes `layers`; returns (pixels, frames)."""
+    pixels = frames_ = 0
+    for f in own:
+        ids = for_frame(loadout([]), f)
+        got = compose(bare[f], [layers[i][f] for i in ids if f in layers[i]])
+        ys, xs = np.nonzero((got != own[f]).any(-1))
+        if not 0 < len(ys) <= SETTLE_LIMIT:
+            continue
+        pixels, frames_ = pixels + len(ys), frames_ + 1
+        for y, x in zip(ys, xs):
+            want = own[f][y, x]
+            touch = [i for i in ids if f in layers[i] and layers[i][f][y, x, 3]]
+            near = [i for i in ids if f in layers[i] and layers[i][f][max(0, y - 2):y + 3, max(0, x - 2):x + 3, 3].any()]
+            top = (touch or near or ids)[-1]
+            if (want == bare[f][y, x]).all() or want[3] == 0:
+                for i in touch:
+                    layers[i][f][y, x] = 0
+                if (want == bare[f][y, x]).all():
+                    continue
+                want = ERASE
+            layers[top].setdefault(f, np.zeros_like(bare[f]))[y, x] = want
+        for i in ids:
+            if f in layers[i] and not layers[i][f][..., 3].any():
+                del layers[i][f]
+    return pixels, frames_
+
+
 SHEET_WIDTH = 1024
 
 
@@ -126,6 +159,8 @@ def main():
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     work = opt.get("work", os.path.join(ROOT, "Art", "Work", "items"))
     names = [a for a in sys.argv[1:] if not a.startswith("--")] or [n for n in li.ITEMS if n != "bare"]
+    if any(n in OWN_ITEMS for n in names):          # they are settled together
+        names += [n for n in OWN_ITEMS if n not in names]
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 4) - 2)) as pool:
         dirs = dict(zip(["bare"] + names, pool.map(lambda n: draw(work, n), ["bare"] + names)))
     bare = frames(dirs["bare"])
@@ -140,7 +175,8 @@ def main():
         return compose(bare[f], [layers[i][f] for i in for_frame(loadout(ids), f) if f in layers[i]])
 
     bad = 0
-    if all(n in layers for n in ("own_top", "own_bottom", "own_pouch")):
+    if all(n in layers for n in OWN_ITEMS):
+        print("her own layers settled: %d pixels in %d frames" % settle(layers, bare, own))
         off = {f: int((whole([], f) != own[f]).any(-1).sum()) for f in own}
         off = {f: d for f, d in off.items() if d}
         print(f"her own clothes composed: {len(own) - len(off)} of {len(own)} frames exact", list(off.items())[:6])
