@@ -228,36 +228,12 @@ def step_cut(a, m):
     a.put(7, 6, m, 0), a.put(8, 7, m, 0), a.put(9, 10, m, 2)
 
 
-def round_cut(a, m):
-    """Top view of a round or cushion cut."""
-    P(a, [(5, 2), (11, 2), (14, 5), (14, 11), (11, 14), (5, 14), (2, 11), (2, 5)], m, 1)
-    P(a, [(14, 5), (14, 11), (11, 14), (5, 14), (8, 8)], m, 2)
-    P(a, [(5, 2), (11, 2), (8, 8), (2, 11), (2, 5)], m, 0)
-    P(a, [(6, 5), (10, 5), (11, 6), (11, 10), (10, 11), (6, 11), (5, 10), (5, 6)], m, 1)
-    a.put(6, 6, "white", 0), a.put(7, 6, m, 0)
-
-
-def oval_cut(a, m):
-    a.fill(a.mask("ellipse", [1, 3, 15, 13]), m)
-    a.fill(a.mask("ellipse", [4, 5, 12, 11]), m, 1)
-    for x, y, t in ((5, 6, 0), (6, 6, 0), (5, 7, 0), (11, 9, 2), (10, 10, 2), (8, 8, 0), (3, 8, 0), (13, 8, 2)):
-        a.put(x, y, m, t)
-    a.put(6, 5, "white", 0)
-
-
 def pear_cut(a, m):
     P(a, [(8, 1), (12, 6), (13, 10), (11, 14), (8, 15), (5, 14), (3, 10), (4, 6)], m, 1)
     P(a, [(8, 1), (4, 6), (3, 10), (5, 14), (6, 11), (6, 7)], m, 0)
     P(a, [(8, 1), (12, 6), (13, 10), (11, 14), (10, 11), (10, 7)], m, 2)
     P(a, [(6, 11), (10, 11), (11, 14), (8, 15), (5, 14)], m, 2)
     a.put(7, 6, "white", 0)
-
-
-def trillion(a, m):
-    P(a, [(8, 2), (14, 12), (12, 14), (4, 14), (2, 12)], m, 1)
-    P(a, [(8, 2), (2, 12), (4, 14), (8, 9)], m, 0)
-    P(a, [(8, 2), (14, 12), (12, 14), (8, 9)], m, 2)
-    a.put(6, 8, "white", 0)
 
 
 def point(a, m, x=8, top=1, bottom=15, half=4):
@@ -279,36 +255,11 @@ def cluster(a, m):
     a.put(7, 3, "white", 0)
 
 
-def rough(a, m):
-    """A garnet as it grows: a many-faced lump."""
-    P(a, [(8, 2), (13, 5), (13, 11), (8, 14), (3, 11), (3, 5)], m, 1)
-    P(a, [(8, 2), (13, 5), (8, 8), (3, 5)], m, 0)
-    P(a, [(13, 5), (13, 11), (8, 14), (8, 8)], m, 2)
-    P(a, [(5, 3), (8, 2), (11, 3), (8, 5)], m, 1)
-    a.put(5, 6, "white", 0)
-
-
 def nugget(a, m):
     """Turquoise: opaque, waxy, with dark veins of the host rock."""
     a.fill(a.mask("poly", [(4, 3), (10, 2), (14, 5), (15, 10), (11, 14), (5, 14), (1, 10), (2, 5)]), m)
     for x, y in ((4, 6), (5, 7), (6, 7), (7, 8), (7, 9), (8, 10), (9, 10), (10, 11), (10, 12), (11, 5), (11, 6), (10, 7), (9, 7), (3, 10), (4, 11)):
         a.put(x, y, "stone", 3)
-
-
-def opal(a, m):
-    a.fill(a.mask("ellipse", [1, 3, 15, 13]), m)
-    flecks = (("ruby", 5, 6), ("emerald", 8, 5), ("sapphire", 11, 7), ("citrine", 6, 9), ("amethyst", 9, 10), ("turquoise", 12, 10),
-              ("emerald", 4, 8), ("ruby", 10, 8), ("sapphire", 7, 11), ("citrine", 12, 5))
-    for mat, x, y in flecks:
-        a.put(x, y, mat, 1), a.put(x + 1, y, mat, 0)
-
-
-def chunk(a, m):
-    """A massive lump of a crystal (rose quartz): cloudy, with no faces to speak of."""
-    P(a, [(4, 3), (10, 2), (14, 5), (15, 10), (12, 14), (6, 14), (2, 11), (2, 6)], m, 1)
-    P(a, [(4, 3), (10, 2), (8, 7), (2, 6)], m, 0)
-    P(a, [(15, 10), (12, 14), (6, 14), (9, 10)], m, 2)
-    a.put(5, 5, "white", 0), a.put(6, 5, "white", 0), a.put(11, 4, m, 0), a.put(7, 11, m, 2), a.put(12, 8, m, 0)
 
 
 def octa(a, m):
@@ -348,15 +299,6 @@ def tourmaline(a, m):
             a.put(x, 8, "white", 2)                                                 # the thin pale band between
 
 
-def cabochon(a, m):
-    """A smooth domed stone with a blue sheen (moonstone)."""
-    a.fill(a.mask("ellipse", [1, 3, 15, 13]), m)
-    for x, y in ((4, 7), (5, 6), (6, 5), (7, 5), (8, 5), (4, 8), (5, 7)):
-        a.put(x, y, "topaz", 0)
-    a.put(7, 6, "white", 0), a.put(8, 6, "white", 0)
-    a.put(11, 10, "sapphire", 2), a.put(12, 9, "sapphire", 2)
-
-
 def lapis(a, m):
     """Deep blue with flecks of gold pyrite and white calcite veins."""
     a.fill(a.mask("poly", [(4, 3), (10, 2), (14, 5), (15, 10), (11, 14), (5, 14), (1, 10), (2, 5)]), m)
@@ -364,29 +306,6 @@ def lapis(a, m):
         a.put(x, y, "quartz", 1)
     for x, y in ((4, 5), (8, 4), (9, 9), (7, 10), (12, 8), (6, 12), (10, 12)):
         a.put(x, y, "nugget", 0)
-
-
-def amber(a, m):
-    """A pebble of fossil resin with a little insect caught inside."""
-    a.fill(a.mask("ellipse", [2, 2, 14, 14]), m)
-    a.put(5, 4, "white", 0), a.put(6, 4, "white", 0), a.put(4, 5, "white", 0)
-    for x, y in ((8, 8), (9, 8), (10, 8)):
-        a.put(x, y, "ink", 1)
-    a.put(9, 7, "white", 2), a.put(10, 7, "white", 2)
-    a.put(8, 9, "ink", 1), a.put(10, 9, "ink", 1), a.put(7, 8, "ink", 1)
-
-
-def alexandrite(a, m):
-    """An emerald-green step cut that flashes red."""
-    step_cut(a, m)
-    for x, y in ((6, 8), (7, 9), (8, 10), (9, 6), (10, 7)):                         # a red flash running across the facets
-        a.put(x, y, "ruby", 1)
-    a.put(6, 7, "ruby", 0), a.put(9, 5, "ruby", 0)
-
-
-def stubby(a, m):
-    """Painite: a short, thick, six-sided crystal."""
-    point(a, m, 8, 2, 15, 5)
 
 
 def lump(a, m, pts):
@@ -403,36 +322,11 @@ def lump(a, m, pts):
                 a.put(x, y, m, 0 if d < -3.5 else (2 if d > 3.5 else 1))
 
 
-def coal(a, m):
-    lump(a, m, [(3, 5), (8, 2), (13, 4), (15, 9), (12, 14), (5, 14), (2, 10)])
-    a.put(6, 4, "quartz", 0), a.put(7, 3, "quartz", 0), a.put(5, 6, "quartz", 0)
-    for x, y in ((8, 8), (9, 9), (10, 10), (6, 11), (11, 7)):
-        a.put(x, y, m, 3)
-
-
 def cube(a, m, cx, top, w, h, d):
     """An isometric cube: (cx, top) is the top corner, w the half width, h the slope, d the height of its sides."""
     P(a, [(cx, top), (cx + w, top + h), (cx, top + 2 * h), (cx - w, top + h)], m, 0)
     P(a, [(cx - w, top + h), (cx, top + 2 * h), (cx, top + 2 * h + d), (cx - w, top + h + d)], m, 1)
     P(a, [(cx + w, top + h), (cx, top + 2 * h), (cx, top + 2 * h + d), (cx + w, top + h + d)], m, 2)
-
-
-def pyrite(a, m):
-    """Fool's gold: a cube with the fine stripes across its faces that pyrite grows."""
-    cube(a, m, 8, 2, 6, 3, 7)
-    for off in (3, 6):
-        for x in range(3, 8):
-            a.put(x, 5 + (x - 2) // 2 + off, m, 3)
-        for x in range(9, 14):
-            a.put(x, 8 - (x - 8) // 2 + off, m, 3)
-    a.put(7, 3, "white", 0), a.put(8, 3, "white", 0)
-
-
-def hematite(a, m):
-    lump(a, m, [(2, 7), (6, 3), (12, 3), (15, 8), (13, 13), (7, 14), (3, 12)])
-    for x, y in ((5, 6), (6, 7), (10, 6), (11, 7), (8, 11), (9, 12), (4, 11)):
-        a.put(x, y, "rust", 1)
-    a.put(6, 5, "tin", 0), a.put(7, 5, "tin", 0), a.put(11, 5, "tin", 0)
 
 
 def salt(a, m):
@@ -444,14 +338,6 @@ def salt(a, m):
     for y in range(9, 15):
         a.put(6, y, m, 3)
     a.put(5, 6, "white", 0), a.put(6, 6, "white", 0), a.put(12, 3, "white", 0)
-
-
-def native_copper(a, m):
-    a.fill(a.mask("poly", [(3, 5), (7, 2), (12, 3), (15, 8), (13, 13), (7, 14), (2, 11)]), m)
-    for x, y in ((6, 4), (7, 4), (5, 5)):
-        a.put(x, y, m, 0)
-    for x, y in ((9, 7), (10, 8), (10, 9), (5, 10), (6, 11), (12, 11), (11, 5)):
-        a.put(x, y, "malachite", 1)                                                 # the green it turns in the damp
 
 
 def malachite(a, m):
@@ -496,17 +382,6 @@ def cinnabar(a, m):
     a.put(5, 6, "white", 0), a.put(9, 4, "white", 0), a.put(11, 9, "white", 0)
 
 
-def bismuth(a, m):
-    """A hopper crystal: square steps down into the middle, every step a different shimmer."""
-    for i, mat in enumerate(("amethyst", "sapphire", "emerald", "citrine")):
-        x0, x1 = 1 + 2 * i, 15 - 2 * i
-        a.fill(a.mask("rect", [x0, x0, x1, x1]), mat, 1)
-        for k in range(x0, x1 + 1):
-            a.put(k, x0, mat, 0), a.put(x0, k, mat, 0)
-            a.put(k, x1, mat, 2), a.put(x1, k, mat, 2)
-    a.put(8, 8, "ruby", 1)
-
-
 def silver(a, m):
     """Native silver after the user's photos: a matted knot of striated wire, browned on one side, with curls escaping."""
     a.fill(a.mask("ellipse", [2, 2, 13, 12]), m, 2)
@@ -522,24 +397,6 @@ def silver(a, m):
         a.put(x, y, "leather", 1)
     for x, y in ((8, 2), (6, 6), (8, 9), (2, 15), (15, 6)):
         a.put(x, y, "white", 0)
-
-
-def meteorite(a, m):
-    """Pitted and dark outside, with a bright cut face of iron."""
-    lump(a, m, [(2, 8), (5, 3), (11, 2), (15, 7), (14, 13), (8, 15), (3, 13)])
-    for x, y in ((5, 6), (9, 5), (12, 8), (4, 11), (7, 12), (11, 12)):
-        a.put(x, y, m, 3), a.put(x + 1, y, m, 3)
-    P(a, [(8, 7), (12, 6), (13, 10), (9, 11)], "tin", 1)
-    a.put(9, 7, "white", 0), a.put(10, 7, "white", 0)
-
-
-def uraninite(a, m):
-    """Pitchblende: black and heavy, specked with a green glow. (Lily does not lick this one.)"""
-    lump(a, m, [(3, 6), (7, 2), (12, 3), (15, 8), (12, 14), (6, 14), (2, 11)])
-    for x, y in ((6, 5), (10, 5), (12, 9), (5, 10), (9, 11), (8, 8), (4, 8)):
-        a.put(x, y, "uranium", 0)
-    for x, y in ((6, 4), (13, 8), (3, 10), (9, 13)):
-        a.put(x, y, "uranium", 2)
 
 
 def gold_nugget(a, m):
@@ -951,44 +808,345 @@ def tiberium(a, m):
     a.fill(a.mask("line", [(2, 13), (5, 14), (11, 14), (14, 13)], 1), "pod", 0)
 
 
+# ---- second pass over the older gems and minerals: each its own silhouette, after how the real stone grows or is cut ----------
+def seam(a, m, pts):
+    a.fill(a.mask("line", pts, 1), m, 3)
+
+
+def light(a, m, pts, tone=0):
+    a.fill(a.mask("line", pts, 1), m, tone)
+
+
+def glint(a, *pts):
+    for x, y in pts:
+        a.put(x, y, "white", 0)
+
+
+def g_quartz(a, m):
+    """A clear crystal with a point at both ends, lying slantwise."""
+    P(a, [(16, 0), (16, 5), (6, 15), (1, 16), (1, 11), (11, 1)], m, 1)
+    P(a, [(16, 0), (11, 1), (1, 11), (4, 12), (13, 3)], m, 0)
+    P(a, [(16, 0), (16, 5), (6, 15), (4, 12), (13, 3)], m, 2)
+    light(a, m, [(13, 3), (4, 12)])
+    light(a, m, [(11, 1), (13, 3), (16, 5)], 3), light(a, m, [(1, 11), (4, 12), (6, 15)], 3)
+    glint(a, (12, 2), (5, 10))
+
+
+def g_citrine(a, m):
+    """Three golden points fanning out of one root."""
+    for pts, lit, cut in (([(1, 2), (4, 3), (9, 13), (5, 15), (1, 6)], [(1, 3), (6, 13)], [(4, 3), (9, 13)]),
+                          ([(15, 3), (15, 7), (11, 15), (7, 13), (12, 4)], [(12, 5), (8, 13)], [(15, 7), (11, 15)]),
+                          ([(8, 0), (11, 4), (10, 15), (6, 15), (5, 4)], [(6, 4), (7, 14)], [(5, 4), (6, 14)])):
+        P(a, pts, m, 1)
+        light(a, m, lit)
+        seam(a, m, cut)
+    light(a, m, [(10, 5), (9, 14)], 2)
+    P(a, [(4, 14), (8, 12), (12, 14), (10, 16), (6, 16)], m, 2)
+    glint(a, (8, 2), (2, 3), (14, 4))
+
+
+def g_smoky(a, m):
+    """A stout smoky point leaning out of a knob of pale rock."""
+    P(a, [(11, 0), (14, 2), (15, 5), (11, 13), (5, 11), (7, 3)], m, 1)
+    P(a, [(11, 0), (7, 3), (5, 11), (8, 12), (10, 4)], m, 0)
+    P(a, [(11, 0), (14, 2), (15, 5), (11, 13), (12, 4)], m, 2)
+    light(a, m, [(7, 3), (10, 4), (12, 4), (14, 2)], 0), light(a, m, [(10, 4), (8, 12)], 3)
+    P(a, [(1, 13), (4, 10), (7, 11), (10, 10), (14, 13), (12, 16), (3, 16)], "stone", 1)
+    light(a, "stone", [(2, 12), (4, 11), (7, 12), (10, 11)])
+    for x, y in ((4, 14), (9, 13), (12, 14), (7, 15)):
+        a.put(x, y, "stone", 2)
+    glint(a, (9, 3))
+
+
+def g_painite(a, m):
+    """A six-sided column with a flat slanting top."""
+    P(a, [(3, 4), (6, 1), (11, 0), (13, 3), (10, 6), (5, 6)], m, 0)
+    P(a, [(3, 4), (5, 6), (5, 16), (3, 14)], m, 1)
+    P(a, [(5, 6), (10, 6), (10, 16), (5, 16)], m, 1)
+    P(a, [(10, 6), (13, 3), (13, 13), (10, 16)], m, 2)
+    light(a, m, [(5, 6), (10, 6)], 3), light(a, m, [(5, 7), (5, 15)]), light(a, m, [(10, 6), (10, 15)], 3)
+    light(a, m, [(6, 2), (10, 1)], 1)
+    glint(a, (7, 3), (7, 8), (7, 9))
+
+
+def g_emerald(a, m):
+    """The tall step cut named after it: stepped frames round a flat table."""
+    P(a, [(5, 0), (11, 0), (14, 3), (14, 13), (11, 16), (5, 16), (2, 13), (2, 3)], m, 1)
+    P(a, [(5, 0), (11, 0), (14, 3), (11, 4), (5, 4), (2, 3)], m, 0)
+    P(a, [(14, 3), (14, 13), (11, 16), (5, 16), (2, 13), (5, 12), (11, 12), (11, 4)], m, 2)
+    P(a, [(6, 3), (10, 3), (12, 5), (12, 11), (10, 13), (6, 13), (4, 11), (4, 5)], m, 3)
+    P(a, [(6, 4), (10, 4), (11, 5), (11, 11), (10, 12), (6, 12), (5, 11), (5, 5)], m, 1)
+    R(a, [6, 6, 10, 10], m, 2)
+    light(a, m, [(5, 11), (5, 5), (6, 4), (9, 4)])
+    glint(a, (4, 2), (5, 2), (6, 7), (7, 6))
+
+
+def g_alexandrite(a, m):
+    """A cushion cut showing both its colours at once: green by one light, purple-red by another."""
+    P(a, [(4, 1), (12, 1), (15, 4), (15, 12), (12, 15), (4, 15), (1, 12), (1, 4)], m, 1)
+    P(a, [(15, 4), (15, 12), (12, 15), (4, 15), (1, 12)], "dpurple", 1)
+    P(a, [(4, 1), (12, 1), (11, 5), (5, 5)], m, 0)
+    P(a, [(4, 15), (12, 15), (11, 11), (5, 11)], "dpurple", 2)
+    P(a, [(15, 4), (15, 12), (11, 11), (11, 5)], "dpurple", 2)
+    P(a, [(1, 4), (1, 12), (5, 11), (5, 5)], m, 0)
+    P(a, [(5, 5), (11, 5), (5, 11)], m, 0)
+    P(a, [(11, 5), (11, 11), (5, 11)], "dpurple", 0)
+    glint(a, (6, 6), (7, 6), (6, 7), (3, 3))
+
+
+def g_peridot(a, m):
+    """Glassy green grains set in black lava rock, the way it comes up."""
+    P(a, [(1, 7), (4, 3), (9, 2), (14, 5), (16, 10), (13, 15), (6, 16), (1, 12)], "coal", 1)
+    light(a, "coal", [(2, 7), (4, 4), (9, 3), (13, 5)])
+    for pts, lit in (([(3, 6), (7, 4), (9, 8), (6, 10), (3, 9)], (5, 6)), ([(10, 6), (13, 7), (13, 10), (10, 11), (9, 9)], (11, 7)),
+                     ([(5, 11), (9, 11), (11, 14), (7, 15)], (6, 12))):
+        P(a, pts, m, 1)
+        light(a, m, [pts[0], pts[1]])
+        light(a, m, [pts[-1], pts[-2]], 2)
+        glint(a, lit)
+    for x, y in ((12, 13), (3, 12), (11, 4), (14, 11)):
+        a.put(x, y, m, 0)
+
+
+def g_tanzanite(a, m):
+    """A three-cornered cut with bowed sides, point down."""
+    P(a, [(1, 3), (4, 1), (8, 0), (12, 1), (15, 3), (14, 8), (11, 13), (8, 16), (5, 13), (2, 8)], m, 1)
+    P(a, [(1, 3), (5, 5), (8, 12), (8, 16), (5, 13), (2, 8)], m, 0)
+    P(a, [(15, 3), (11, 5), (8, 12), (8, 16), (11, 13), (14, 8)], m, 2)
+    P(a, [(5, 5), (11, 5), (8, 12)], m, 1)
+    P(a, [(5, 5), (8, 5), (7, 9)], m, 0)
+    light(a, m, [(1, 3), (5, 5), (11, 5), (15, 3)]), light(a, m, [(5, 5), (8, 1), (11, 5)])
+    light(a, m, [(11, 6), (8, 12)], 3)
+    glint(a, (6, 6), (4, 2))
+
+
+def g_ruby(a, m):
+    """A heart cut."""
+    P(a, [(1, 4), (3, 2), (6, 2), (8, 4), (10, 2), (13, 2), (15, 4), (15, 8), (12, 12), (8, 16), (4, 12), (1, 8)], m, 1)
+    P(a, [(1, 4), (3, 2), (6, 2), (8, 4), (6, 6), (3, 6)], m, 0)
+    P(a, [(8, 4), (10, 2), (13, 2), (15, 4), (13, 6), (10, 6)], m, 1)
+    P(a, [(15, 4), (15, 8), (12, 12), (8, 16), (8, 11), (12, 8)], m, 2)
+    P(a, [(1, 4), (4, 8), (8, 11), (8, 16), (4, 12), (1, 8)], m, 1)
+    P(a, [(6, 6), (10, 6), (12, 8), (8, 11), (4, 8)], m, 0)
+    P(a, [(10, 6), (12, 8), (8, 11)], m, 2)
+    light(a, m, [(8, 12), (8, 15)], 3)
+    glint(a, (3, 4), (4, 3), (6, 8))
+
+
+def g_rose(a, m):
+    """A raw broken chunk, all uneven faces."""
+    P(a, [(2, 6), (5, 2), (10, 1), (12, 4), (15, 6), (15, 11), (10, 15), (4, 15), (1, 11)], m, 1)
+    P(a, [(2, 6), (5, 2), (10, 1), (7, 6)], m, 0)
+    P(a, [(10, 1), (12, 4), (15, 6), (10, 8), (7, 6)], m, 1)
+    P(a, [(15, 6), (15, 11), (10, 15), (10, 8)], m, 2)
+    P(a, [(1, 11), (7, 10), (10, 15), (4, 15)], m, 2)
+    P(a, [(2, 6), (7, 6), (7, 10), (1, 11)], m, 0)
+    light(a, m, [(7, 6), (10, 8), (7, 10), (7, 6)])
+    light(a, m, [(10, 8), (10, 15)], 3)
+    glint(a, (5, 4), (6, 3), (4, 8), (12, 11))
+
+
+def g_garnet(a, m):
+    """Garnet's own twelve-sided crystal: a diamond-shaped face toward you, more of them turning away all round."""
+    P(a, [(5, 0), (11, 0), (16, 5), (16, 11), (11, 16), (5, 16), (0, 11), (0, 5)], m, 1)
+    P(a, [(8, 3), (5, 0), (11, 0)], m, 0), P(a, [(8, 3), (3, 8), (0, 5), (5, 0)], m, 0)
+    P(a, [(8, 3), (13, 8), (16, 5), (11, 0)], m, 1)
+    P(a, [(3, 8), (8, 13), (5, 16), (0, 11)], m, 1)
+    P(a, [(13, 8), (16, 11), (11, 16), (8, 13)], m, 2), P(a, [(8, 13), (11, 16), (5, 16)], m, 2)
+    P(a, [(8, 3), (13, 8), (8, 13), (3, 8)], m, 1)                                    # the face toward you
+    P(a, [(8, 3), (8, 8), (3, 8)], m, 0)
+    light(a, m, [(5, 0), (8, 3), (11, 0)]), light(a, m, [(0, 5), (3, 8), (0, 11)]), light(a, m, [(3, 8), (8, 3)])
+    light(a, m, [(8, 3), (13, 8), (8, 13), (3, 8)], 3), light(a, m, [(16, 5), (13, 8), (16, 11)], 3), light(a, m, [(5, 16), (8, 13), (11, 16)], 3)
+    glint(a, (6, 6), (7, 5), (3, 3))
+
+
+def g_sapphire(a, m):
+    """A marquise cut: long, with a point at each end."""
+    P(a, [(0, 8), (3, 5), (8, 3), (13, 5), (16, 8), (13, 11), (8, 13), (3, 11)], m, 1)
+    P(a, [(0, 8), (3, 5), (8, 3), (13, 5), (16, 8), (11, 7), (8, 6), (5, 7)], m, 0)
+    P(a, [(0, 8), (5, 9), (8, 10), (11, 9), (16, 8), (13, 11), (8, 13), (3, 11)], m, 2)
+    P(a, [(3, 8), (5, 7), (8, 6), (11, 7), (13, 8), (11, 9), (8, 10), (5, 9)], m, 1)
+    light(a, m, [(8, 3), (8, 6)], 1), light(a, m, [(3, 5), (5, 7)], 1), light(a, m, [(13, 5), (11, 7)], 1)
+    light(a, m, [(8, 10), (8, 13)], 3), light(a, m, [(5, 9), (3, 11)], 3), light(a, m, [(11, 9), (13, 11)], 3)
+    glint(a, (6, 7), (7, 7), (6, 4))
+
+
+def g_opal(a, m):
+    """A seam of opal flashing colours in a piece of brown ironstone."""
+    P(a, [(1, 8), (4, 3), (10, 1), (15, 5), (16, 11), (11, 16), (4, 15), (1, 12)], "leather", 1)
+    light(a, "leather", [(2, 8), (4, 4), (10, 2), (14, 5)])
+    light(a, "leather", [(4, 14), (11, 15), (15, 11)], 2)
+    P(a, [(3, 9), (5, 6), (10, 4), (13, 6), (13, 9), (9, 12), (5, 12)], m, 1)
+    light(a, m, [(4, 8), (6, 6), (10, 5)])
+    for x, y, c in ((5, 8, "emerald"), (8, 6, "ruby"), (10, 8, "sapphire"), (7, 10, "citrine"), (12, 7, "emerald"), (9, 10, "ruby"),
+                    (6, 11, "sapphire"), (11, 6, "citrine")):
+        a.put(x, y, c, 1), a.put(x + 1, y, c, 0)
+    glint(a, (7, 7))
+
+
+def g_moonstone(a, m):
+    """Cut as a crescent moon."""
+    E(a, [1, 1, 16, 16], m, 1)
+    hole = a.mask("ellipse", [6, -2, 19, 11])
+    for y in range(a.h):
+        for x in range(a.w):
+            if hole[y, x]:
+                a.put(x, y, "", 0)
+    arc(a, 8, 9, 7, 100, 215, m, tone=0)
+    arc(a, 9, 8, 7, 20, 90, m, tone=2)
+    for x, y in ((3, 8), (4, 11), (7, 13)):
+        a.put(x, y, "topaz", 0)
+    glint(a, (4, 6), (4, 7), (13, 2))
+
+
+def g_amber(a, m):
+    """A drop of old resin with a little fly caught in it."""
+    P(a, [(9, 0), (10, 4), (13, 8), (14, 12), (11, 16), (5, 16), (2, 12), (3, 9), (7, 4)], m, 1)
+    light(a, m, [(8, 2), (7, 5), (3, 10), (3, 12), (5, 14)])
+    light(a, m, [(10, 4), (13, 9), (13, 12), (11, 15), (7, 15)], 2)
+    for x, y in ((8, 9), (8, 10), (8, 11), (8, 12), (7, 10), (9, 10)):                 # the fly: a body with a fat middle
+        a.put(x, y, "obsidian", 2)
+    for x, y in ((6, 9), (5, 8), (5, 9), (10, 9), (11, 8), (11, 9)):                    # its two pale wings, raised
+        a.put(x, y, "quartz", 1)
+    for x, y in ((6, 12), (10, 12), (7, 13), (9, 13)):                                  # legs
+        a.put(x, y, "obsidian", 2)
+    glint(a, (4, 11), (4, 12), (7, 6))
+
+
+def g_coal(a, m):
+    """Broken angular blocks, shiny on their flat breaks."""
+    for top, left, right in (([(2, 4), (7, 1), (12, 4), (7, 7)], [(2, 4), (7, 7), (7, 15), (1, 11)], [(7, 7), (12, 4), (12, 11), (7, 15)]),
+                             ([(9, 10), (13, 8), (16, 10), (12, 12)], [(9, 10), (12, 12), (12, 16), (9, 14)], [(12, 12), (16, 10), (15, 14), (12, 16)])):
+        P(a, top, m, 0), P(a, left, m, 1), P(a, right, m, 2)
+        seam(a, m, [left[0], left[1], left[2]])
+    light(a, m, [(3, 4), (7, 2)])
+    glint(a, (6, 3), (3, 7), (13, 9))
+
+
+def g_iron(a, m):
+    """A slab of banded iron: grey metal and rust laid down in stripes."""
+    P(a, [(1, 4), (10, 1), (16, 4), (15, 12), (6, 16), (1, 12)], m, 1)
+    inside = a.mask("poly", [(1, 4), (10, 1), (16, 4), (15, 12), (6, 16), (1, 12)])
+    for y in range(a.h):
+        for x in range(a.w):
+            if inside[y, x]:
+                band = (y + x // 3) % 5
+                if band in (1, 2):
+                    a.put(x, y, "rust", 1 if x < 10 else 2)
+                elif band == 4:
+                    a.put(x, y, m, 0 if x < 10 else 1)
+    light(a, m, [(2, 4), (10, 2), (15, 4)])
+    glint(a, (5, 5), (12, 8))
+
+
+def g_meteorite(a, m):
+    """A pitted rock still trailing the fire it fell with."""
+    P(a, [(4, 7), (10, 3), (16, 0), (13, 6), (16, 5), (12, 12)], "orange", 1)
+    P(a, [(6, 8), (14, 2), (11, 8), (10, 11)], "citrine", 1)
+    light(a, "citrine", [(8, 8), (13, 3)])
+    P(a, [(1, 9), (4, 7), (8, 6), (11, 9), (12, 13), (9, 16), (4, 16), (1, 13)], m, 1)
+    light(a, m, [(2, 9), (4, 8), (8, 7)])
+    light(a, m, [(11, 10), (11, 13), (9, 15), (5, 15)], 2)
+    for x, y in ((4, 10), (7, 12), (5, 13), (9, 10)):
+        a.put(x, y, m, 3), a.put(x + 1, y, m, 3), a.put(x, y + 1, m, 0)
+
+
+def g_uraninite(a, m):
+    """Black rounded knobs under a bright yellow-green crust, and it glows."""
+    for box in ([1, 7, 9, 15], [7, 8, 15, 16], [4, 3, 12, 11]):
+        E(a, box, m, 1)
+        a.put(box[0] + 2, box[1] + 2, m, 0), a.put(box[0] + 3, box[1] + 1, m, 0)
+    arc(a, 11, 12, 3, 10, 120, m, tone=3), arc(a, 5, 11, 3, -80, 30, m, tone=3)
+    P(a, [(5, 4), (8, 2), (11, 4), (11, 6), (9, 5), (8, 7), (7, 5), (5, 7)], "uranium", 1)
+    light(a, "uranium", [(5, 4), (8, 3), (10, 4)])
+    for x, y in ((3, 9), (4, 9), (12, 10), (13, 11), (10, 13)):
+        a.put(x, y, "uranium", 1)
+    for x, y in ((2, 3), (14, 4), (15, 8), (1, 5), (13, 1)):
+        a.put(x, y, "uranium", 0)
+
+
+def g_pyrite(a, m):
+    """One perfect brass cube sitting in pale rock, as they really grow."""
+    cube(a, m, 8, 0, 7, 3, 8)
+    light(a, m, [(1, 3), (8, 0), (15, 3)]), light(a, m, [(8, 7), (8, 13)])
+    for y in (7, 9, 11):
+        light(a, m, [(2, y - 2), (6, y)], 2)
+    for x in (10, 12, 14):
+        light(a, m, [(x, 8), (x, 11)], 3)
+    P(a, [(0, 13), (4, 11), (8, 14), (12, 11), (16, 13), (15, 16), (1, 16)], "salt", 1)
+    light(a, "salt", [(1, 13), (4, 12), (8, 15), (12, 12), (15, 13)])
+    for x, y in ((5, 15), (11, 14), (13, 15), (3, 14)):
+        a.put(x, y, "salt", 2)
+    glint(a, (7, 2), (8, 2))
+
+
+def g_bismuth(a, m):
+    """A stepped square spiral, every step another colour of the rainbow."""
+    P(a, [(0, 3), (2, 3), (2, 0), (14, 0), (14, 2), (16, 2), (16, 14), (13, 14), (13, 16), (0, 16)], "obsidian", 1)
+    path = [(1, 15), (1, 3), (3, 1), (14, 1), (14, 3), (15, 3), (15, 13), (12, 13), (12, 15), (4, 15), (4, 4), (12, 4), (12, 10),
+            (7, 10), (7, 7), (9, 7)]
+    colours = ("amethyst", "sapphire", "emerald", "citrine", "ruby")
+    for i, (start, end) in enumerate(zip(path, path[1:])):
+        c = colours[(i // 2) % len(colours)]
+        a.fill(a.mask("line", [start, end], 2), c, 1)
+        a.fill(a.mask("line", [start, end], 1), c, 0)
+    glint(a, (3, 2), (6, 5))
+
+
+def g_copper(a, m):
+    """Native copper grows like a little bush of branches."""
+    for pts in ([(7, 16), (8, 11), (7, 7), (9, 3), (8, 0)], [(8, 11), (4, 9), (2, 5)], [(4, 9), (1, 10)], [(7, 7), (4, 4), (4, 1)],
+                [(8, 12), (12, 10), (15, 11)], [(12, 10), (13, 6)], [(9, 4), (13, 2)]):
+        a.fill(a.mask("line", pts, 2), m, 1)
+    for x, y in ((8, 0), (1, 5), (1, 10), (4, 1), (15, 11), (13, 6), (13, 2)):
+        E(a, [x - 1, y - 1, x + 1, y + 1], m, 1)
+        a.put(x - 1, y - 1, m, 0)
+    light(a, m, [(8, 11), (7, 7), (9, 3)])
+    light(a, m, [(8, 13), (8, 16)], 2)
+    for x, y in ((7, 8), (12, 10), (5, 9)):
+        a.put(x, y, "emerald", 1)                                                  # a touch of verdigris
+    P(a, [(4, 16), (6, 14), (10, 14), (12, 16)], "stone", 1)
+    glint(a, (8, 3), (2, 4))
+
+
 GEMS = [    # id, name, shape, material (the crystals and gems first, then the ores and minerals; all drawn alike, 17 x 17)
-    ("quartz", "Quartz", point, "quartz"),
+    ("quartz", "Quartz", g_quartz, "quartz"),
     ("amethyst", "Amethyst", cluster, "amethyst"),
-    ("citrine", "Citrine", point, "citrine"),
-    ("garnet", "Garnet", rough, "garnet"),
-    ("peridot", "Peridot", trillion, "peridot"),
+    ("citrine", "Citrine", g_citrine, "citrine"),
+    ("garnet", "Garnet", g_garnet, "garnet"),
+    ("peridot", "Peridot", g_peridot, "peridot"),
     ("topaz", "Topaz", pear_cut, "topaz"),
     ("turquoise", "Turquoise", nugget, "turquoise"),
-    ("opal", "Opal", opal, "opal"),
-    ("emerald", "Emerald", step_cut, "emerald"),
-    ("sapphire", "Sapphire", oval_cut, "sapphire"),
-    ("ruby", "Ruby", round_cut, "ruby"),
+    ("opal", "Opal", g_opal, "opal"),
+    ("emerald", "Emerald", g_emerald, "emerald"),
+    ("sapphire", "Sapphire", g_sapphire, "sapphire"),
+    ("ruby", "Ruby", g_ruby, "ruby"),
     ("diamond", "Diamond", brilliant, "diamond"),
-    ("rose_quartz", "Rose quartz", chunk, "rose"),
-    ("smoky_quartz", "Smoky quartz", point, "smoky"),
+    ("rose_quartz", "Rose quartz", g_rose, "rose"),
+    ("smoky_quartz", "Smoky quartz", g_smoky, "smoky"),
     ("fluorite", "Fluorite", fluorite, "fluorite"),
     ("aquamarine", "Aquamarine", prism, "aqua"),
     ("tourmaline", "Tourmaline", tourmaline, "tourm_p"),
-    ("moonstone", "Moonstone", cabochon, "moonstone"),
+    ("moonstone", "Moonstone", g_moonstone, "moonstone"),
     ("lapis", "Lapis lazuli", lapis, "lapis"),
-    ("amber", "Amber", amber, "amber"),
-    ("tanzanite", "Tanzanite", trillion, "tanzanite"),
-    ("alexandrite", "Alexandrite", alexandrite, "alexandrite"),
-    ("painite", "Painite", stubby, "painite"),
-    ("coal", "Coal", coal, "coal"),
-    ("pyrite", "Pyrite", pyrite, "pyrite"),
-    ("iron_ore", "Iron ore", hematite, "hematite"),
+    ("amber", "Amber", g_amber, "amber"),
+    ("tanzanite", "Tanzanite", g_tanzanite, "tanzanite"),
+    ("alexandrite", "Alexandrite", g_alexandrite, "alexandrite"),
+    ("painite", "Painite", g_painite, "painite"),
+    ("coal", "Coal", g_coal, "coal"),
+    ("pyrite", "Pyrite", g_pyrite, "pyrite"),
+    ("iron_ore", "Iron ore", g_iron, "hematite"),
     ("rock_salt", "Rock salt", salt, "salt"),
-    ("copper", "Native copper", native_copper, "copper"),
+    ("copper", "Native copper", g_copper, "copper"),
     ("malachite", "Malachite", malachite, "malachite"),
     ("sulfur", "Sulfur", sulfur, "sulfur"),
     ("obsidian", "Obsidian", obsidian, "obsidian"),
     ("magnetite", "Magnetite", magnetite, "magnetite"),
     ("cinnabar", "Cinnabar", cinnabar, "cinnabar"),
-    ("bismuth", "Bismuth", bismuth, "bismuth"),
+    ("bismuth", "Bismuth", g_bismuth, "bismuth"),
     ("silver", "Silver", silver, "silver"),
-    ("meteorite", "Meteorite", meteorite, "meteor"),
-    ("uraninite", "Uraninite", uraninite, "pitch"),
+    ("meteorite", "Meteorite", g_meteorite, "meteor"),
+    ("uraninite", "Uraninite", g_uraninite, "pitch"),
     ("gold_nugget", "Gold nugget", gold_nugget, "nugget"),
     ("morkite", "Morkite", morkite, "morkite"),
     ("mithril", "Mithril", mithril, "mithril"),
