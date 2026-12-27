@@ -184,6 +184,7 @@ void fragment() {
             m.SetShaderParameter("angle", hanging ? Swing : _lean);
             m.SetShaderParameter("pivot", hanging ? p : LeanPivot);
         }
+        PlaceWings();
     }
 
     /// <summary>Squash (sy &lt; 1, sx &gt; 1) and stretch (sy &gt; 1, sx &lt; 1) about her soles, centred on the window. (1, 1) = normal.</summary>
@@ -314,6 +315,7 @@ void fragment() {
             n.Position = c + (n.Position - c).Rotated(angle);
             n.Rotation = angle;
         }
+        PlaceWings();
     }
 
     /// <summary>Upright again, and her own outline is the region again.</summary>
@@ -364,6 +366,7 @@ void fragment() {
     {
         PlaceHalo();
         LayoutHang();
+        PlaceWings();
         if (Rig == null && Swinger == null) return;
         var name = _sprite.Animation.ToString();
         if (Rig != null) Rig.Visible = name.StartsWith("shootbody");
@@ -1198,6 +1201,12 @@ void fragment() {
     /// <summary>Sets what the window shows and can be clicked.</summary>
     void SetRegion(Vector2[] region)
     {
+        if (region.Length >= 3 && WingCorners() is { Length: > 0 } wings)
+        {
+            var all = new List<Vector2>(region);                           // her wings reach well past her
+            all.AddRange(wings);
+            region = Geometry2D.ConvexHull(all.ToArray());
+        }
         _shownRegion = region;
         DisplayServer.WindowSetMousePassthrough(region);
     }

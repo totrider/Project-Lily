@@ -3985,7 +3985,7 @@ public partial class AppQuietTest : Node
         await Delay(0.1);
 
         Check(finds.WishSet.Count == 7 && finds.WishSet.All(id => finds.ById(id) != null && BodySprite.FindPicture(id) != null)
-            && finds.Wishes.Select(w => w.Id).SequenceEqual(new[] { "hoard", "power", "weapon", "halo" }), "wish: seven orbs with pictures and four wishes");
+            && finds.Wishes.Select(w => w.Id).SequenceEqual(new[] { "hoard", "power", "weapon", "halo", "wings" }), "wish: seven orbs with pictures and five wishes");
         var ball = finds.ById("capture_ball")!;
         Check(ball.Admire!.Contains(finds.AdmireLine(ball, 1, () => 0f)) && ball.Toss!.Contains(finds.TossLine(ball, 1, () => 0f)), "wish: a find with lines of its own uses them");
 
@@ -4012,6 +4012,14 @@ public partial class AppQuietTest : Node
         await Delay(0.2);
         Check(_sprite.HaloShowing && collection.PerkOn("halo") && new Collection("user://collection_wish_selftest.json").PerkOn("halo")
             && finds.OpenWishes(collection).All(w => w.Id != "halo"), "wish: a halo, worn, saved, and not offered twice");
+
+        Orbs();
+        brain.MakeWish("wings");
+        await Delay(0.3);
+        Check(_sprite.WingsShowing && new Collection("user://collection_wish_selftest.json").PerkOn("wings")
+            && finds.OpenWishes(collection).All(w => w.Id != "wings"), "wish: wings, worn, saved, and not offered twice");
+        _sprite.SetWings(false);
+        Check(!_sprite.WingsShowing, "wish: the wings can be taken off");
 
         var window = new WishWindow();
         AddChild(window);

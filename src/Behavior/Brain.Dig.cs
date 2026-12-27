@@ -91,7 +91,20 @@ public partial class Brain
     }
 
     /// <summary>Puts on what a wish gave her (and takes off what she has put away).</summary>
-    public void WearPerks() => _body.WearHalo(Collection.PerkOn("halo"));
+    public void WearPerks()
+    {
+        _body.WearHalo(Collection.PerkOn("halo"));
+        _body.WearWings(Collection.PerkOn("wings"));
+    }
+
+    /// <summary>Debug: the wings on or off, without the wish.</summary>
+    public string DebugWings()
+    {
+        var on = !Collection.PerkOn("wings");
+        Collection.SetPerk("wings", on);
+        WearPerks();
+        return on ? "her wings are on (hers to keep, as if wished for)" : "her wings are folded away";
+    }
 
     /// <summary>Debug: gives her whatever of the set is missing and calls the dragon.</summary>
     public string DebugWish()

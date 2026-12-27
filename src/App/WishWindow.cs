@@ -42,7 +42,7 @@ public partial class WishWindow : Window
         AlwaysOnTop = true;
         Unresizable = true;
         Title = "Lily's wish";
-        Size = new Vector2I(U(420), U(690));
+        Size = new Vector2I(U(420), U(740));
         CloseRequested += Close;
         AddChild(_root);
         _dragon = new TextureRect
@@ -53,7 +53,7 @@ public partial class WishWindow : Window
         };
         _root.AddChild(_dragon);
         _panel.Position = new Vector2(U(20), U(330));
-        _panel.Size = new Vector2(U(380), U(340));
+        _panel.Size = new Vector2(U(380), U(390));
         var style = new StyleBoxFlat { BgColor = Paper, BorderColor = Edge };
         style.SetBorderWidthAll(U(4));
         style.SetCornerRadiusAll(U(6));
@@ -77,7 +77,7 @@ public partial class WishWindow : Window
 
     Button Choice(string text, Action pressed)
     {
-        var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand, CustomMinimumSize = new Vector2(0, U(48)) };
+        var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand, CustomMinimumSize = new Vector2(0, U(44)) };
         button.AddThemeFontSizeOverride("font_size", U(16));
         foreach (var colour in new[] { "font_color", "font_hover_color", "font_pressed_color" }) button.AddThemeColorOverride(colour, Ink);
         StyleBoxFlat Box(Color fill)

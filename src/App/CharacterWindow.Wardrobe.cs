@@ -26,6 +26,7 @@ public partial class CharacterWindow
     public List<(string Value, Button Button)> Pieces { get; } = new();
     public CheckBox AutoTick { get; private set; } = null!;
     public CheckBox HaloTick { get; private set; } = null!;
+    public CheckBox WingsTick { get; private set; } = null!;
     public CheckBox MayTick { get; private set; } = null!;
     public Button WearButton { get; private set; } = null!;
     public Button ResetButton { get; private set; } = null!;
@@ -64,6 +65,8 @@ public partial class CharacterWindow
         page.AddChild(AutoTick);
         HaloTick = Tick("Wear her halo (from a wish)", on => { Have.SetPerk("halo", on); her.WearPerks(); });
         page.AddChild(HaloTick);
+        WingsTick = Tick("Wear her wings (from a wish)", on => { Have.SetPerk("wings", on); her.WearPerks(); });
+        page.AddChild(WingsTick);
 
         var top = new HBoxContainer { CustomMinimumSize = new Vector2(0, U(300)) };
         top.AddThemeConstantOverride("separation", U(8));
@@ -173,6 +176,8 @@ public partial class CharacterWindow
         AutoTick.SetPressedNoSignal(her.OutfitChoice != Outfits.Own);
         HaloTick.Visible = Have.HasPerk("halo");
         HaloTick.SetPressedNoSignal(Have.PerkOn("halo"));
+        WingsTick.Visible = Have.HasPerk("wings");
+        WingsTick.SetPressedNoSignal(Have.PerkOn("wings"));
         foreach (var (id, button) in OutfitButtons)
         {
             var mark = id == main ? "  (main)" : her.OutfitChoice == id ? "  (on)" : her.OutfitEdited(id) ? "  *" : "";

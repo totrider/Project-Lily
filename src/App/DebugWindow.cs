@@ -451,6 +451,7 @@ public partial class DebugWindow : Window
         Button(levels, "Add 500 experience", () => Run(() => _brain.DebugAddXp(500)));
         Button(levels, "Back to level 1", () => Run(() => _brain.DebugSetLevel(1)));
         Button(levels, "Call the wish dragon (gives the seven orbs)", () => Run(_brain.DebugWish));
+        Button(levels, "Her wings: on / off", () => Run(_brain.DebugWings));
         foreach (var m in _brain.Finds.Milestones)
         {
             var at = m;
