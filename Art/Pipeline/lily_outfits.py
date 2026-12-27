@@ -1010,20 +1010,55 @@ def side_sarong(cv, info):
     _arm_back(cv, info)
 
 
+LEGWEAR = (1, 18.0)     # where it starts and ends along the leg, in pixels from the knee (the hock is at lily_side.LS = 13.5)
+
+
+def along_leg(joints):
+    """For every pixel: how far down the leg it is, in pixels from the knee along the shin and then the foot, or -1 where
+    it is not beside either bone. Cloth measured this way bends, lifts and swings with the leg."""
+    import math
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    best, down, start = np.full((H, W), 1e9), np.full((H, W), -1.0), 0.0
+    for a, b in zip(joints[1:], joints[2:]):            # shin, foot (the thigh wears nothing)
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        long = math.hypot(dx, dy)
+        t = np.clip(((xx - a[0]) * dx + (yy - a[1]) * dy) / (long * long), 0.0, 1.0)
+        dist = np.hypot(xx - a[0] - t * dx, yy - a[1] - t * dy)
+        near = (dist < best) & (dist <= 6.0)
+        best[near] = dist[near]
+        down[near] = start + t[near] * long
+        start += long
+    return down
+
+
 def side_legs(a, b=None, stripes=None):
-    """Stockings (two colours in bands) or leg warmers (one cloth, thin stripes) on the lower legs."""
+    """Stockings (two colours in bands) or leg warmers (one cloth, thin stripes) on the lower legs. In profile they follow
+    each leg's bones; the turn poses stand still and use fixed rows."""
     def go(cv, info):
-        legs = (info.masks["near_leg"] | info.masks["far_leg"]) & box(0, info.shins[0], W, info.shins[1])
+        near, far = info.masks["near_leg"], info.masks["far_leg"]
+        if getattr(info, "legs", None):
+            skin = (cv.px == info.base).all(axis=-1)            # not what was put over the legs (a cloak)
+            far = far & ~grow(near)     # nor the near leg's outline
+            for part in ("tail", "flap", "pouch"):              # in front of the far leg
+                far &= ~info.masks[part]
+            legs, down = np.zeros((H, W), bool), np.zeros((H, W))
+            for mask, joints in ((near & ~info.masks["near_arm"], info.legs[0]), (far, info.legs[1])):
+                d = along_leg(joints)
+                m = mask & skin & (d >= LEGWEAR[0]) & (d <= LEGWEAR[1])
+                legs |= m
+                down[m] = d[m] - LEGWEAR[0]
+        else:
+            legs = (near | far) & box(0, info.shins[0], W, info.shins[1])
+            down = np.mgrid[0:H, 0:W][0] - info.shins[0]
+        band = down.astype(int)
         if b:
-            retint(cv.px, legs, a, only=lambda x, y: (y // 2) % 2 == 0)
-            retint(cv.px, legs, b, only=lambda x, y: (y // 2) % 2 == 1)
+            retint(cv.px, legs, a, only=lambda x, y: (band[y, x] // 2) % 2 == 0)
+            retint(cv.px, legs, b, only=lambda x, y: (band[y, x] // 2) % 2 == 1)
         else:
             done = retint(cv.px, legs, a)
             if stripes:
-                yy = np.mgrid[0:H, 0:W][0]
-                cv.px[done & ((yy - info.shins[0]) % 4 == 2) & ~is_mat(cv.px, a, (3,))] = col(stripes, 1)
-                top = done & ~lb.shift(done, 0, 1)                    # a rolled cuff at the top
-                cv.px[top] = col(a, 2)
+                cv.px[done & (band % 4 == 2) & ~is_mat(cv.px, a, (3,))] = col(stripes, 1)
+                cv.px[done & (band == 0)] = col(a, 2)            # a rolled cuff at the top
     return go
 
 
@@ -1104,7 +1139,7 @@ def wear_side(px, masks, draws):
     info.hd = (first["origin"][0] - SIDE_HEAD0[0], first["origin"][1] - SIDE_HEAD0[1] + drop)
     info.sd = (int(round(last["shoulder"][0] - SIDE_SH0[0])), int(round(last["shoulder"][1] - SIDE_SH0[1])))
     info.masks, info.joints, info.pouch = masks, last["joints"], last["pouch"]
-    info.shins = SIDE_SHINS
+    info.shins, info.legs = SIDE_SHINS, last["legs"]
     px = px.copy()
     side_clothes(px, masks, info)
     info.base = px.copy()
@@ -1424,7 +1459,8 @@ def activate(outfit):
 
     def draw_side(*args, **kw):
         cv = _OWN_SIDE["draw_side"](*args, **kw)
-        _DRAWS.append(dict(origin=ls.LAST["tpl_origin"], shoulder=ls.JOINTS["near"][0], joints=dict(ls.JOINTS), pouch=ls.POUCH))
+        _DRAWS.append(dict(origin=ls.LAST["tpl_origin"], shoulder=ls.JOINTS["near"][0], joints=dict(ls.JOINTS), pouch=ls.POUCH,
+                           legs=ls.LAST["legs"]))
         return cv
 
     def light_pass(a, L, **kw):

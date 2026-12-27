@@ -860,6 +860,7 @@ def draw_side(walk=None, blink=False, pose=None):
                 if is_red(y0, x):
                     cv.px[y0, x] = (*rgb(MAT["patch"][1]), 255)
     JOINTS.update(near=near_arm, far=far_arm)
+    LAST["legs"] = (j_near, j_far)     # hip, knee, hock, toe: legwear is measured along these (lily_outfits.side_legs)
     LAST.update(torso=torso, near_leg=nl, far_leg=fl, near_arm=na, far_arm=fa, tail=tail, flap=flap, belt=belt, buckle=buckle,
                 pouch=pouch_m, pouch_at=pouch_at, bust=bandeau)    # body masks, for shading experiments
     despeckle(cv, TORSO_TOP, TORSO_TOP + 24)
