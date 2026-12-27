@@ -312,37 +312,34 @@ def moogle(a):
 
 
 def bigbird(a):
-    """A chibi riding-bird chick, sitting, its big head turned three-quarters: a hooked beak that sticks out, a swept crest."""
-    P(a, [(16, 17), (23, 13), (21, 17), (24, 18), (20, 20), (22, 22), (16, 22)], "p_yellow", 2)     # tail feathers
-    E(a, [7, 13, 18, 23], "p_yellow")                                                        # a small round body
-    P(a, [(20, 8), (24, 8), (21, 11), (24, 13), (19, 14)], "p_yellow", 2)                    # feathers flicking back off the cheek
-    sewn_on(a, a.mask("ellipse", [5, 3, 21, 16]), "p_yellow")                                # the big head
-    sewn_on(a, a.mask("poly", [(11, 5), (13, 2), (18, 0), (17, 2), (22, 1), (20, 4), (23, 5), (19, 7), (14, 5)]), "p_yellow", 0)   # crest, swept back
-    for x, y in ((10, 17), (12, 18), (14, 17)):                                              # a fluffy ruff
-        puts(a, [(x - 1, y - 1), (x, y - 1), (x + 1, y - 1), (x, y)], "p_yellow", 0)
-    for dy, row in enumerate([".lll.", "lbbwl", "wbkgw", "wbkkw", "wbbbw", ".www."]):       # the near eye
-        for dx, c in enumerate(row):
-            if c != ".":
-                a.put(13 + dx, 6 + dy, *{"l": ("blue", 3), "w": ("p_white", 0), "b": ("blue", 1), "g": ("p_white", 0), "k": ("ink", 1)}[c])
-    for dy, row in enumerate(["ll", "bw", "kb", "kb", "bb"]):                                # the far eye, narrowed by the turn
-        for dx, c in enumerate(row):
-            a.put(7 + dx, 6 + dy, *{"l": ("blue", 3), "w": ("p_white", 0), "b": ("blue", 1), "k": ("ink", 1)}[c])
-    beak = a.mask("poly", [(11, 12), (9, 11), (6, 11), (4, 13), (4, 15), (6, 14), (8, 15), (11, 13)])
-    for y in range(a.h):                                                                     # its own dark edge, so it sits in front
-        for x in range(a.w):
-            if a.mat[y, x] and not beak[y, x] and any(0 <= x + dx < a.w and 0 <= y + dy < a.h and beak[y + dy, x + dx]
-                                                      for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                a.put(x, y, "p_fin", 3)
-    a.fill(beak, "p_fin", 1)
-    puts(a, [(7, 11), (8, 11), (6, 12)], "p_fin", 0)
-    line(a, [(6, 13), (10, 13)], "p_fin", 3)                                        # the mouth line, hooked tip over it
-    puts(a, [(17, 13), (18, 13)], "pink", 0)
-    for x0 in (4, 15):                                                                       # feet out in front: a brown sole
-        sewn_on(a, a.mask("ellipse", [x0, 20, x0 + 5, 24]), "p_wood", 1)                     # with two small cream toes on top
-        for x in (x0, x0 + 4):
-            puts(a, [(x, 19), (x + 1, 19), (x, 20), (x + 1, 20), (x, 21), (x + 1, 21)], "cream", 0)
-            puts(a, [(x, 22), (x + 1, 22)], "p_wood", 3)
-    tag(a, 17, 17)
+    """A chibi riding-bird chick, sitting and chirping: a big round head, shiny blue eyes, an open beak, rosy cheeks."""
+    both(lambda sx: P(a, [(sx(8), 16), (sx(3), 17), (sx(5), 18), (sx(4), 20), (sx(9), 21)], "p_yellow", 1))   # tiny wings
+    E(a, [7, 14, 17, 23], "p_yellow", 1)                                                     # a small round body
+    E(a, [9, 17, 15, 22], "p_yellow", 0)                                                     # pale tummy
+    head = a.mask("ellipse", [3, 3, 21, 17])
+    sewn_on(a, head, "p_yellow", 1)
+    for x in range(a.w):                                                                     # lit from above, a line under the chin
+        ys = [y for y in range(a.h) if head[y, x]]
+        if not ys:
+            continue
+        for y in ys[:3]:
+            a.put(x, y, "p_yellow", 0)
+        if ys[-1] >= 13:
+            a.put(x, ys[-1], "p_yellow", 3)
+    sewn_on(a, a.mask("poly", [(10, 4), (10, 1), (12, 2), (13, 0), (15, 0), (14, 2), (17, 1), (15, 4)]), "p_yellow", 0)   # one tuft
+    for x0 in (6, 15):                                                                       # tall shiny eyes
+        for dy, row in enumerate([".kk.", "kwwk", "kwkk", "bkkb", "bbwb", ".bb."]):
+            for dx, c in enumerate(row):
+                if c != ".":
+                    a.put(x0 + dx, 7 + dy, *{"k": ("ink", 1), "w": ("p_white", 0), "b": ("blue", 1)}[c])
+    P(a, [(10, 12), (12, 10), (14, 12)], "p_fin", 1)                                         # the open beak
+    R(a, [10, 13, 14, 14], "p_red", 2)
+    puts(a, [(11, 14), (12, 14), (13, 14)], "pink", 1)
+    puts(a, [(11, 15), (12, 15), (13, 15)], "p_fin", 2)
+    both(lambda sx: puts(a, [(sx(x), 13) for x in (5, 6, 7)], "pink", 0))                    # rosy cheeks
+    for x0 in (5, 15):                                                                       # orange feet out in front, cream toes
+        sewn_on(a, a.mask("ellipse", [x0, 20, x0 + 4, 24]), "p_fin", 1)
+        puts(a, [(x0 + 1, 21), (x0 + 3, 21), (x0 + 1, 22), (x0 + 3, 22)], "cream", 0)
 
 
 NEW = [    # id, label, drawing
