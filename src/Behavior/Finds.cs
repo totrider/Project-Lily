@@ -502,9 +502,10 @@ public sealed class Finds
         {
             var w = d["wish"].AsGodotDictionary();
             f.WishSet = Strings(w, "set");
+            f.WishAsk = Strings(w, "ask");
             f.Wishes = w["wishes"].AsGodotArray().Select(v => v.AsGodotDictionary())
-                .Select(e => new Wish(Strings(e, "say"), Strings(e, "after"),
-                    e["gives"].AsGodotDictionary().ToDictionary(p => p.Key.AsString(), p => (int)p.Value.AsDouble()))).ToArray();
+                .Select(e => new Wish(e["id"].AsString(), e["name"].AsString(), e["note"].AsString(), Strings(e, "say"), Strings(e, "after"),
+                    (int)Num(e, "hoard", 0), (int)Num(e, "levels", 0), e.ContainsKey("weapon") && e["weapon"].AsBool(), e.ContainsKey("perk") ? e["perk"].AsString() : "")).ToArray();
         }
         if (d.ContainsKey("boxes"))
         {
@@ -557,8 +558,23 @@ public sealed class Finds
 
     // ---- a set that grants a wish (finds.json 'wish'): all of it in her collection = one wish, and the set is gone again ----
 
-    /// <summary>One thing she may wish for: what she says as she asks, what she says when it is over, and what it puts in her collection.</summary>
-    public sealed record Wish(string[] Say, string[] After, IReadOnlyDictionary<string, int> Gives);
+    /// <summary>One thing she may wish for. Hoard = that many epic and legendary finds; Levels = digging levels; Weapon = a
+    /// legendary weapon she has not made; Perk = something of her own, kept for good.</summary>
+    public sealed record Wish(string Id, string Name, string Note, string[] Say, string[] After, int Hoard, int Levels, bool Weapon, string Perk);
+    public string[] WishAsk { get; private set; } = Array.Empty<string>();
+
+    /// <summary>The wishes that would give her something now.</summary>
+    public List<Wish> OpenWishes(Collection has) => Wishes.Where(w => (w.Perk.Length == 0 || !has.HasPerk(w.Perk))
+        && (!w.Weapon || UnmadeLegends(has).Count > 0) && (w.Levels == 0 || LevelFor(has.Xp) < MaxLevel)).ToList();
+
+    public List<Find> UnmadeLegends(Collection has) =>
+        All.Where(x => x.Category == "weapon" && x.Rarity == Rarities.Count - 1 && has.Count(x.Id) == 0).ToList();
+
+    /// <summary>A hoard of <paramref name="n"/> epic and legendary things, those she does not have first.</summary>
+    public List<Find> Hoard(Collection has, int n, Func<float> roll) =>
+        All.Where(x => !x.Made && !x.Junk && x.Rarity >= Rarities.Count - 2 && !WishSet.Contains(x.Id))
+            .Select(x => (Find: x, Key: (has.Count(x.Id) == 0 ? 0 : 1) + roll() * 0.999f))
+            .OrderBy(x => x.Key).Take(n).Select(x => x.Find).ToList();
 
     public IReadOnlyList<string> WishSet { get; private set; } = Array.Empty<string>();
     public IReadOnlyList<Wish> Wishes { get; private set; } = Array.Empty<Wish>();
@@ -667,6 +683,7 @@ public sealed class Collection
 {
     readonly string _path;
     readonly Dictionary<string, int> _counts = new();
+    readonly HashSet<string> _known = new();
 
     /// <summary>Find ids that are no longer finds of their own -> the find they are part of now (the sleeping sword of light
     /// is the sword of light, asleep). A saved collection is brought over when it is read.</summary>
@@ -686,7 +703,13 @@ public sealed class Collection
         foreach (var (old, now) in Renamed)                              // a thing that used to be two finds and is one now
             if (_counts.Remove(old, out var n) && n > 0) _counts[now] = Math.Max(_counts.GetValueOrDefault(now), 1);
         foreach (var id in Gone) _counts.Remove(id);
+        _known.UnionWith(_counts.Where(c => c.Value > 0).Select(c => c.Key));         // (a file from before discoveries were kept)
+        if (d.ContainsKey("known"))
+            foreach (var k in d["known"].AsGodotArray().Select(x => x.AsString()))
+                if (!Gone.Contains(k)) _known.Add(Renamed.GetValueOrDefault(k, k));
         if (d.ContainsKey("xp")) { Xp = d["xp"].AsDouble(); HasXp = true; }
+        if (d.ContainsKey("perks"))
+            foreach (var (k, v) in d["perks"].AsGodotDictionary()) _perks[k.AsString()] = v.AsBool();
     }
 
     /// <summary>Her digging experience: it only ever grows, whatever happens to the things themselves.</summary>
@@ -718,6 +741,13 @@ public sealed class Collection
     }
 
     public int Count(string id) => _counts.GetValueOrDefault(id);
+    /// <summary>Whether she has ever had one: a discovery stays when the last of them goes.</summary>
+    public bool Known(string id) => _known.Contains(id);
+
+    readonly Dictionary<string, bool> _perks = new();          // what a wish gave for good -> whether she wears it
+    public bool HasPerk(string id) => _perks.ContainsKey(id);
+    public bool PerkOn(string id) => _perks.GetValueOrDefault(id);
+    public void SetPerk(string id, bool on) { _perks[id] = on; Save(); }
     /// <summary>How many different things, and how many things in all.</summary>
     public int Kinds => _counts.Count(c => c.Value > 0);
     public int Total => _counts.Values.Sum();
@@ -726,6 +756,7 @@ public sealed class Collection
     public int Add(string id)
     {
         var n = _counts[id] = Count(id) + 1;
+        _known.Add(id);
         Save();
         return n;
     }
@@ -744,6 +775,8 @@ public sealed class Collection
     public void Clear()
     {
         _counts.Clear();
+        _known.Clear();
+        _perks.Clear();
         Xp = 0;
         HasXp = false;
         if (FileAccess.FileExists(_path)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(_path));
@@ -753,7 +786,9 @@ public sealed class Collection
     {
         var found = new Godot.Collections.Dictionary();
         foreach (var (k, v) in _counts.OrderBy(c => c.Key)) found[k] = v;
+        var perks = new Godot.Collections.Dictionary();
+        foreach (var (k, v) in _perks) perks[k] = v;
         using var f = FileAccess.Open(_path, FileAccess.ModeFlags.Write);
-        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["found"] = found, ["xp"] = Math.Round(Xp, 2) }, "  "));
+        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["found"] = found, ["known"] = new Godot.Collections.Array<string>(_known.OrderBy(k => k)), ["xp"] = Math.Round(Xp, 2), ["perks"] = perks }, "  "));
     }
 }

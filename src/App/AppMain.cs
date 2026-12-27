@@ -323,6 +323,14 @@ public partial class AppMain : Node
                 if (args.Contains("--typingfast")) { brain.LongStreakSeconds = 20; brain.LateHours = (0, 24); brain.LateCooldown = 30; brain.FastKeysPerSecond = 3; brain.FastMinSeconds = 8; }
                 AddChild(brain);
                 brain.GrantStarters();                  // her training weapons
+                var wishing = new WishWindow(screenHeight) { Raise = h => _sensor!.RaiseOverlay(h), Chosen = brain.MakeWish };
+                AddChild(wishing);
+                brain.OpenWish = () =>
+                {
+                    wishing.Open(DisplayServer.ScreenGetUsableRect(_homeScreen), brain.Finds.OpenWishes(brain.Collection),
+                        brain.Finds.WishSet.Select(BodySprite.FindPicture).ToArray());
+                    return true;
+                };
                 AddChild(presents);
                 // window traps: where the bucket or the popper is drawn
                 var trap = new TrapWindow();

@@ -362,6 +362,7 @@ void fragment() {
     /// <summary>Lays the rigs' layers over the sprite the same way the sprite itself is placed (position, scale, mirrored for facing right).</summary>
     public void SyncRig()
     {
+        PlaceHalo();
         LayoutHang();
         if (Rig == null && Swinger == null) return;
         var name = _sprite.Animation.ToString();
@@ -1145,6 +1146,12 @@ void fragment() {
             var mirrored = new Vector2[hull.Length];
             for (var i = 0; i < hull.Length; i++) mirrored[i] = new Vector2(WindowSize.X - hull[i].X, hull[i].Y);
             hull = mirrored;
+        }
+        if (HaloCorners() is { Length: > 0 } ring)
+        {
+            var all = new List<Vector2>(hull);                              // the halo over her head
+            all.AddRange(ring);
+            hull = Geometry2D.ConvexHull(all.ToArray());
         }
         if (_findRegion.Length > 0)
         {

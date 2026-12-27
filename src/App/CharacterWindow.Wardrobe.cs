@@ -11,6 +11,8 @@ namespace Lily.App;
 // she would stand in it, and under them a tab per body part with a picture of each thing that goes there.
 public partial class CharacterWindow
 {
+    Collection Have => Her!.Collection;
+
     /// <summary>Her sprite: draws the previews. Set before the window is first opened (null: no wardrobe page).</summary>
     public BodySprite? Wearer { get; set; }
 
@@ -23,6 +25,7 @@ public partial class CharacterWindow
     public Dictionary<string, Button> PartTabs { get; } = new();
     public List<(string Value, Button Button)> Pieces { get; } = new();
     public CheckBox AutoTick { get; private set; } = null!;
+    public CheckBox HaloTick { get; private set; } = null!;
     public CheckBox MayTick { get; private set; } = null!;
     public Button WearButton { get; private set; } = null!;
     public Button ResetButton { get; private set; } = null!;
@@ -59,6 +62,8 @@ public partial class CharacterWindow
             her.SetOutfitChoice(on ? Outfits.Auto : Outfits.Own);
         });
         page.AddChild(AutoTick);
+        HaloTick = Tick("Wear her halo (from a wish)", on => { Have.SetPerk("halo", on); her.WearPerks(); });
+        page.AddChild(HaloTick);
 
         var top = new HBoxContainer { CustomMinimumSize = new Vector2(0, U(300)) };
         top.AddThemeConstantOverride("separation", U(8));
@@ -166,6 +171,8 @@ public partial class CharacterWindow
         var her = Her;
         var main = Brain.MainId(her.MainOutfit);
         AutoTick.SetPressedNoSignal(her.OutfitChoice != Outfits.Own);
+        HaloTick.Visible = Have.HasPerk("halo");
+        HaloTick.SetPressedNoSignal(Have.PerkOn("halo"));
         foreach (var (id, button) in OutfitButtons)
         {
             var mark = id == main ? "  (main)" : her.OutfitChoice == id ? "  (on)" : her.OutfitEdited(id) ? "  *" : "";

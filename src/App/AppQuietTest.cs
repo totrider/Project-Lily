@@ -3985,17 +3985,44 @@ public partial class AppQuietTest : Node
         await Delay(0.1);
 
         Check(finds.WishSet.Count == 7 && finds.WishSet.All(id => finds.ById(id) != null && BodySprite.FindPicture(id) != null)
-            && finds.Wishes.All(w => w.Say.Length > 0 && w.Gives.Keys.All(id => finds.ById(id) != null)), "wish: seven orbs with pictures, every wish gives things that exist");
+            && finds.Wishes.Select(w => w.Id).SequenceEqual(new[] { "hoard", "power", "weapon", "halo" }), "wish: seven orbs with pictures and four wishes");
         var ball = finds.ById("capture_ball")!;
         Check(ball.Admire!.Contains(finds.AdmireLine(ball, 1, () => 0f)) && ball.Toss!.Contains(finds.TossLine(ball, 1, () => 0f)), "wish: a find with lines of its own uses them");
 
+        var asked = 0;
+        brain.OpenWish = () => { asked++; return true; };
         foreach (var id in finds.WishSet.Take(6)) collection.Add(id);
-        Check(!brain.GrantWish() && finds.WishMissing(collection).Single().Id == finds.WishSet[6], "wish: six orbs are not enough");
+        Check(!brain.AskWish() && brain.MakeWish("hoard") == null && finds.WishMissing(collection).Single().Id == finds.WishSet[6], "wish: six orbs call no dragon");
         collection.Add(finds.WishSet[6]);
-        var before = collection.Total;
-        var granted = brain.GrantWish();
-        Check(granted && brain.LastWishLine.Length > 0 && finds.WishSet.All(id => collection.Count(id) == 0) && collection.Total > before - 7,
-            $"wish: all seven = one wish, the orbs leave and what she wished for arrives ({brain.LastWishLine})");
+        Check(brain.AskWish() && asked == 1 && finds.WishSet.All(id => collection.Count(id) == 1), "wish: seven call the dragon, and nothing is used up before a wish is chosen");
+
+        void Orbs() { foreach (var id in finds.WishSet) collection.Add(id); }
+        var hoard = brain.MakeWish("hoard");
+        Check(hoard is { Count: 8 } && hoard.All(f => f.Rarity >= 3 && !f.Made && !f.Junk && collection.Count(f.Id) == 1)
+            && finds.WishSet.All(id => collection.Count(id) == 0), "wish: a hoard of eight epic and legendary things, and the orbs are gone");
+        Orbs();
+        var level = brain.DigLevel;
+        brain.MakeWish("power");
+        Check(brain.DigLevel == level + 10, $"wish: ten digging levels ({level} to {brain.DigLevel})");
+        Orbs();
+        var weapon = brain.MakeWish("weapon");
+        Check(weapon is { Count: 1 } && weapon[0].Made && weapon[0].Rarity == 4 && collection.Count(weapon[0].Id) == 1, "wish: a legendary weapon she had not made");
+        Orbs();
+        brain.MakeWish("halo");
+        await Delay(0.2);
+        Check(_sprite.HaloShowing && collection.PerkOn("halo") && new Collection("user://collection_wish_selftest.json").PerkOn("halo")
+            && finds.OpenWishes(collection).All(w => w.Id != "halo"), "wish: a halo, worn, saved, and not offered twice");
+
+        var window = new WishWindow();
+        AddChild(window);
+        window.Chosen = brain.MakeWish;
+        Orbs();
+        window.Open(Screen, finds.OpenWishes(collection), finds.WishSet.Select(BodySprite.FindPicture).ToArray());
+        Check(window.Choices.Keys.SequenceEqual(new[] { "hoard", "power", "weapon" }), "wish: the dragon's scroll offers the wishes still open");
+        window.Pick("hoard");
+        Check(window.Choices.Count == 0 && finds.WishSet.All(id => collection.Count(id) == 0), "wish: choosing on the scroll grants it");
+        window.QueueFree();
+        _sprite.SetHalo(false);
 
         brain.QueueFree();
         bubble.QueueFree();

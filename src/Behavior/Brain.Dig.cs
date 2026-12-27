@@ -39,6 +39,7 @@ public partial class Brain
         _body.DigOnWander = () => BeginDig(null, null, null, _body.Dig);
         if (!Collection.HasXp) Collection.SeedXp(id => Finds.ById(id) is { } f ? Finds.XpOf(f) : 0);      // a collection from before levels
         _saidLevel = DigLevel;
+        WearPerks();
     }
 
     /// <summary>Her training weapons (finds.json 'starter') are hers from the start: any she is without is put in her collection.
@@ -53,30 +54,50 @@ public partial class Brain
     /// <summary>The last wish she made, as she asked it and as it ended.</summary>
     public string LastWishLine { get; private set; } = "";
 
-    /// <summary>With the whole set in her collection she makes a wish: one of each leaves her again (to be found anew), and what
-    /// she wished for arrives.</summary>
-    public bool GrantWish()
+    /// <summary>Shows the dragon and the choice of wishes (set by the app; false or null = nobody to ask, so no wish now).</summary>
+    public Func<bool>? OpenWish { get; set; }
+
+    /// <summary>With the whole set in her collection the dragon comes. Nothing is used up until a wish is chosen.</summary>
+    public bool AskWish()
     {
-        if (!Finds.CanWish(Collection)) return false;
-        if (!_body.LevelUp(Finds.LevelColour, 4, 4)) return false;
-        var wish = Finds.Wishes[_rng.RandiRange(0, Finds.Wishes.Count - 1)];
-        foreach (var id in Finds.WishSet) Collection.Take(id, 1);
-        foreach (var (id, n) in wish.Gives)
-            for (var i = 0; i < n && Finds.ById(id) != null; i++) Collection.Add(id);
-        string One(string[] lines) => lines.Length == 0 ? "" : lines[_rng.RandiRange(0, lines.Length - 1)];
-        var line = $"{One(wish.Say)} {One(wish.After)}".Trim();
-        LastWishLine = line;
-        if (line.Length > 0) _bubble.Say(line, 3 + line.Length * 0.05);
+        if (OpenWish == null || !Finds.CanWish(Collection) || Finds.OpenWishes(Collection).Count == 0) return false;
+        if (!_body.LevelUp(Finds.LevelColour, 4, 4) || !OpenWish()) return false;
+        if (Finds.WishAsk.Length > 0) _bubble.Say(Finds.WishAsk[_rng.RandiRange(0, Finds.WishAsk.Length - 1)], 6);
         Face("dig_legendary");
-        Changed?.Invoke();
         return true;
     }
 
-    /// <summary>Debug: gives her whatever of the set is missing and lets her wish.</summary>
+    /// <summary>The wish is chosen: one of each orb leaves her (to be found anew) and it comes true. Returns the things that
+    /// arrived (none for levels or the halo), or null when there is no such wish to make.</summary>
+    public IReadOnlyList<Finds.Find>? MakeWish(string id)
+    {
+        if (!Finds.CanWish(Collection) || Finds.OpenWishes(Collection).FirstOrDefault(w => w.Id == id) is not { } wish) return null;
+        foreach (var orb in Finds.WishSet) Collection.Take(orb, 1);
+        var got = new List<Finds.Find>();
+        if (wish.Hoard > 0) got.AddRange(Finds.Hoard(Collection, wish.Hoard, _rng.Randf));
+        if (wish.Weapon) { var legends = Finds.UnmadeLegends(Collection); got.Add(legends[_rng.RandiRange(0, legends.Count - 1)]); }
+        foreach (var find in got) Collection.Add(find.Id);
+        if (wish.Perk.Length > 0) { Collection.SetPerk(wish.Perk, true); WearPerks(); }
+        if (wish.Levels > 0) Collection.SetXp(Math.Max(Collection.Xp, Finds.XpFor(Math.Min(Finds.MaxLevel, DigLevel + wish.Levels))));
+        string One(string[] lines) => lines.Length == 0 ? "" : lines[_rng.RandiRange(0, lines.Length - 1)];
+        var line = $"{One(wish.Say)} {One(wish.After)}".Trim().Replace("{name}", got.Count == 1 ? got[0].Name : "it");
+        LastWishLine = line;
+        if (line.Length > 0) _bubble.Say(line, 3 + line.Length * 0.05);
+        _body.LevelUp(Finds.LevelColour, 4, 4);
+        Face("dig_legendary");
+        _saidLevel = DigLevel;
+        Changed?.Invoke();
+        return got;
+    }
+
+    /// <summary>Puts on what a wish gave her (and takes off what she has put away).</summary>
+    public void WearPerks() => _body.WearHalo(Collection.PerkOn("halo"));
+
+    /// <summary>Debug: gives her whatever of the set is missing and calls the dragon.</summary>
     public string DebugWish()
     {
         foreach (var find in Finds.WishMissing(Collection)) Collection.Add(find.Id);
-        return GrantWish() ? LastWishLine : "she has the whole set now, but she is busy: press again when she is free";
+        return AskWish() ? "the dragon is here" : "she has the whole set now, but the dragon does not come: she is busy (press again when she is free)";
     }
 
     // ---- her digging level ----
@@ -237,7 +258,7 @@ public partial class Brain
                 Face(find.Junk ? "dig_junk" : find.Quiet ? "dig_quiet" : $"dig_{tier.Id}");
                 Changed?.Invoke();
             },
-            Ended: done => { if (done && !GrantWish()) AnnounceLevel(); },
+            Ended: done => { if (done && !AskWish()) AnnounceLevel(); },
             Excitement: Finds.Excitement(find),
             Glow: tier.Colour,
             Dust: find.Junk,
@@ -306,7 +327,7 @@ public partial class Brain
                 Face($"dig_{tier.Id}");
                 Changed?.Invoke();
             },
-            Ended: done => { if (done && !GrantWish()) AnnounceLevel(); },
+            Ended: done => { if (done && !AskWish()) AnnounceLevel(); },
             Excitement: Math.Max(1, tier.Excitement),
             Glow: tier.Colour,
             Loot: items,
