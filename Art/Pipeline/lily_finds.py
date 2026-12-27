@@ -2825,8 +2825,6 @@ def star_orb(n):
         E(a, [2, 3, 18, 19], "orb")
         a.put(6, 6, "white", 0), a.put(5, 7, "white", 0), a.put(5, 8, "orb", 0)
         arms = ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1))          # each star a little cross: it reads as a star at this size
-        if n == 1:                                                  # a single star is a big one
-            arms += ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, 1), (1, 1))
         for x, y in ORB_STARS[n]:
             for dx, dy in arms:
                 a.put(x + dx, y + dy, "orbstar", 1)
