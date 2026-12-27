@@ -8,7 +8,8 @@ using Lily.Body;
 namespace Lily.App;
 
 // The things she earns, in the Wardrobe: a tab per kind (wings, halo) beside the body parts, the ones she does not have greyed
-// out, and under them what the picked one takes, 'Make it' and 'Save up for this'. Clicking one she has puts it on. The button
+// out, and under them what the picked one takes, 'Make it' and 'Save up for this'. Clicking one she has puts it in the outfit
+// being changed, a slot of its own like any other piece. The button
 // under a weapon to make, on the inventory page, saves too.
 public partial class CharacterWindow
 {
@@ -71,13 +72,13 @@ public partial class CharacterWindow
         if (!_built || _finds.CosmeticById(id) is not { } item || item.Slot != Part) return;
         Cosmetic = id;
         _cosRefusal = "";
-        if (_have.HasPerk(id)) Her!.SetCosmetic(id, true);
+        if (_have.HasPerk(id)) Her!.SetOutfitPiece(Editing, Part, id);
         FillWardrobe();
     }
 
-    /// <summary>What a slot's cosmetic is shown as on her: the one picked (worn or not), else the one she wears.</summary>
+    /// <summary>What a slot's cosmetic is shown as in the preview: the one picked (hers or not), else the outfit's.</summary>
     string? Shown(string slot) => Part == slot && Cosmetic.Length > 0 ? Cosmetic
-        : _finds.Cosmetics.FirstOrDefault(c => c.Slot == slot && _have.PerkOn(c.Id))?.Id;
+        : Her!.OutfitCosmetic(Editing, slot);
 
     string CosmeticState() => string.Join(",", _finds.Cosmetics.Select(c =>
         $"{_have.HasPerk(c.Id)}{_have.PerkOn(c.Id)}{_have.IsSaved(c.Id)}{string.Join("/", c.Recipe?.Keys.Select(_have.Count) ?? Enumerable.Empty<int>())}"));
@@ -91,11 +92,11 @@ public partial class CharacterWindow
     /// <summary>The grid and the panel of a cosmetic tab.</summary>
     void FillCosmetics()
     {
-        var worn = _finds.Cosmetics.FirstOrDefault(c => c.Slot == Part && _have.PerkOn(c.Id));
+        var worn = Her!.OutfitCosmetic(Editing, Part) is { } on ? _finds.CosmeticById(on) : null;
         var nothing = CosmeticSlot("", "Nothing", null, Cosmetic.Length == 0 && worn == null, worn == null, true, false);
         nothing.Pressed += () =>
         {
-            foreach (var c in _finds.Cosmetics.Where(c => c.Slot == Part && _have.PerkOn(c.Id))) Her!.SetCosmetic(c.Id, false);
+            Her!.SetOutfitPiece(Editing, Part, Outfits.Nothing);
             Cosmetic = "";
             _cosRefusal = "";
             FillWardrobe();
@@ -103,11 +104,11 @@ public partial class CharacterWindow
         foreach (var item in _finds.Cosmetics.Where(c => c.Slot == Part))
         {
             var id = item.Id;
-            var button = CosmeticSlot(id, item.Name, Brain.CosmeticArt(id), Cosmetic == id, _have.PerkOn(id), _have.HasPerk(id), _have.IsSaved(id));
+            var button = CosmeticSlot(id, item.Name, Brain.CosmeticArt(id), Cosmetic == id, worn?.Id == id, _have.HasPerk(id), _have.IsSaved(id));
             button.Pressed += () => PickCosmetic(id);
         }
         var picked = _finds.CosmeticById(Cosmetic) ?? worn;
-        _pieceName.Text = picked == null ? "Nothing" : $"{picked.Name}   " + (_have.HasPerk(picked.Id) ? "(worn with every outfit)"
+        _pieceName.Text = picked == null ? "Nothing" : $"{picked.Name}   " + (_have.HasPerk(picked.Id) ? (picked == worn ? "(in this outfit)" : "(hers)")
             : picked.Recipe == null ? $"({picked.How})" : _have.IsSaved(picked.Id) ? "(saving up)" : "(to be made)");
         var owned = picked != null && _have.HasPerk(picked.Id);
         var lines = new List<string>();

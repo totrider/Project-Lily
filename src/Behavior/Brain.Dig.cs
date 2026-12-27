@@ -93,8 +93,8 @@ public partial class Brain
     /// <summary>Puts on what a wish gave her (and takes off what she has put away).</summary>
     public void WearPerks()
     {
-        _body.WearHalo(Collection.PerkOn("halo"));
-        _body.WearWings(Finds.Cosmetics.FirstOrDefault(c => c.Slot == "wings" && Collection.PerkOn(c.Id))?.Id);
+        _body.WearHalo(WornCosmetic("halo") != null);
+        _body.WearWings(WornCosmetic("wings"));
     }
 
 

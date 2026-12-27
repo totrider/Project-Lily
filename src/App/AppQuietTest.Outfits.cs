@@ -392,13 +392,26 @@ public partial class AppQuietTest
         Check(window.CosmeticText.Contains("to make it:") && window.MakeButton.Visible && window.MakeButton.Disabled && !brain.Collection.HasPerk("wings_angel"),
             $"wardrobe: locked wings show their cost and cannot be made yet ({window.CosmeticText})");
         window.PickCosmetic("wings_drake");
-        Check(_sprite.WingSet == "wings_drake" && !window.MakeButton.Visible, "wardrobe: clicking wings she has puts them on");
-        brain.Collection.SetPerk("halo", true);
-        brain.WearPerks();
+        Check(brain.OutfitCosmetic("main2", "wings") == "wings_drake" && _sprite.WingSet == "" && !window.MakeButton.Visible,
+            "wardrobe: wings go into the outfit being changed, not on her while she wears another");
+        window.Edit("main1");
+        window.PickCosmetic("wings_drake");
+        Check(_sprite.WingSet == "wings_drake" && _body.Outfit == "head=santa_hat", $"wardrobe: in the outfit she wears they are on her, beside its other pieces ({_sprite.WingSet})");
+        brain.SetMainOutfit(2);
+        Check(_sprite.WingSet == "" && !_sprite.WingsShowing, "wardrobe: an outfit without wings takes them off");
+        brain.SetMainOutfit(0);
+        Check(_sprite.WingSet == "wings_drake", "wardrobe: and they come back with theirs");
+        brain.Collection.SetPerk("halo", false);
         window.ShowPart("halo");
-        brain.SetCosmetic("wings_drake", false);
-        brain.SetCosmetic("halo", false);
+        window.PickCosmetic("halo");
+        Check(_sprite.HaloShowing && _sprite.WingSet == "wings_drake", "wardrobe: a halo is a piece of an outfit too");
+        brain.ResetOutfit("main2");
+        window.ShowPart("halo");
+        brain.SetOutfitPiece("main1", "halo", Outfits.Nothing);
+        brain.SetOutfitPiece("main1", "wings", Outfits.Nothing);
+        window.Edit("main2");
         window.ShowPart("head");
+        window.Pieces.First(x => x.Value == "witch_hat").Button.EmitSignal(BaseButton.SignalName.Pressed);
         window.WearButton.EmitSignal(BaseButton.SignalName.Pressed);
         Check(brain.MainOutfit == 1 && _body.Outfit == "head=witch_hat" && window.OutfitButtons["main2"].Text.Contains("(main)"), "wardrobe: 'Make main' puts it on");
         window.Edit("pirate");

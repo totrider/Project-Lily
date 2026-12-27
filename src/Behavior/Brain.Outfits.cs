@@ -56,6 +56,19 @@ public partial class Brain
 
     const string OutfitSection = "outfit";
 
+    // wings and halo are pieces of an outfit too (ids of cosmetics in its list), apart from the clothes and their slots
+    string _wantedSet = "", _wornSet = "";          // the outfit the last WantedOutfit meant, and the one she has on
+
+    /// <summary>The wings or halo an outfit has (null: none, or she does not own them).</summary>
+    public string? OutfitCosmetic(string id, string slot) =>
+        OutfitItems(id).FirstOrDefault(i => Finds.CosmeticById(i)?.Slot == slot && Collection.HasPerk(i));
+
+    bool CosmeticsDiffer() => OutfitCosmetic(_wantedSet, "wings") != WornCosmetic("wings") || OutfitCosmetic(_wantedSet, "halo") != WornCosmetic("halo");
+
+    /// <summary>The wings or halo she has on (null: none).</summary>
+    public string? WornCosmetic(string slot) => Wardrobe != null ? OutfitCosmetic(_wornSet, slot)
+        : Finds.Cosmetics.FirstOrDefault(c => c.Slot == slot && Collection.PerkOn(c.Id))?.Id;
+
     /// <summary>
     /// Gives her the wardrobe (call once she is in the tree): reads the saved choice from <paramref name="settingsFile"/>
     /// (null: nothing is read or saved), dresses her at once and starts looking at the calendar now and then.
@@ -83,6 +96,12 @@ public partial class Brain
         _outfitSayLater = new Timer { OneShot = true };
         AddChild(_outfitSayLater);
         _outfitSayLater.Timeout += () => SayOutfit();
+        // wings and a halo worn before they belonged to outfits go into the main one
+        foreach (var item in Finds.Cosmetics.Where(c => Collection.PerkOn(c.Id)).ToList())
+        {
+            Collection.SetPerk(item.Id, false);
+            SetOutfitPiece(MainId(MainOutfit), item.Slot, item.Id);
+        }
         ChangeOutfit(WantedOutfit(), false);
         _outfitStarted = true;
         _outfitCheck.Start(wardrobe.CheckSeconds);
@@ -111,6 +130,7 @@ public partial class Brain
         if (choice != Outfits.Auto)
         {
             var id = choice == Outfits.Own ? MainId(MainOutfit) : choice;
+            _wantedSet = id;
             OutfitWhy = choice == Outfits.Own ? $"her main outfit ({MainOutfit + 1}): she does not dress for the day" : $"{Wardrobe.Find(choice)?.Name ?? choice}: put on by hand";
             return Clothes.Key(OutfitItems(id).Where(Clothes.Installed));
         }
@@ -120,6 +140,7 @@ public partial class Brain
         var before = (run.Id, run.Since);
         var want = Wardrobe.Pick(_outfitDate ?? Now(), LastSky, LastTempC, LastSeaC, OutfitSignedOn(), _outfitsOff, BodySprite.HasOutfit, run, out var why, main, o => OutfitItems(o.Id));
         OutfitWhy = why;
+        _wantedSet = Wardrobe.LastLead.Length > 0 ? Wardrobe.LastLead : MainId(MainOutfit);
         if (before != (run.Id, run.Since) && _outfitDate == null && ReferenceEquals(run, _outfitRun)) SaveOutfits();
         return want;
     }
@@ -132,7 +153,7 @@ public partial class Brain
     {
         if (Wardrobe == null || _outfitPatience == null) return;
         var want = WantedOutfit();
-        if (want == _body.Outfit) { OutfitPending = null; _outfitPatience.Stop(); return; }
+        if (want == _body.Outfit && !CosmeticsDiffer()) { OutfitPending = null; _outfitPatience.Stop(); return; }
         if (_body.Asleep) { ChangeOutfit(want, false); return; }
         if (OutfitPending == want) return;
         OutfitPending = want;
@@ -151,8 +172,10 @@ public partial class Brain
     {
         OutfitPending = null;
         _outfitPatience?.Stop();
-        if (want == _body.Outfit) return;
+        if (want == _body.Outfit) { _wornSet = _wantedSet; WearPerks(); return; }
         if (!_body.Wear(want, sparkle)) return;
+        _wornSet = _wantedSet;
+        WearPerks();
         Decide($"outfit: {(want == "" ? "her own clothes" : want)} ({OutfitWhy})");
         if (!_outfitStarted) return;                       // dressed before she first appears: nothing to remark on
         if (sparkle) SayOutfit(); else _outfitSayLater?.Start(OutfitSayDelay);     // changed out of sight: she mentions it once she is about again
@@ -237,18 +260,32 @@ public partial class Brain
     /// </summary>
     public bool SetOutfitPiece(string id, string slot, string value)
     {
-        if (Wardrobe == null || !IsMain(id) && Wardrobe.Find(id) == null || Clothes.Slots.All(s => s.Id != slot)) return false;
+        if (Wardrobe == null || !IsMain(id) && Wardrobe.Find(id) == null) return false;
+        if (Finds.Cosmetics.Any(c => c.Slot == slot))
+        {
+            if (value != Outfits.Nothing && (Finds.CosmeticById(value)?.Slot != slot || !Collection.HasPerk(value))) return false;
+            var kept = OutfitItems(id).Where(i => Finds.CosmeticById(i)?.Slot != slot).ToList();
+            if (value != Outfits.Nothing) kept.Add(value);
+            StoreSet(id, kept);
+            return true;
+        }
+        if (Clothes.Slots.All(s => s.Id != slot)) return false;
         var item = value == Outfits.Nothing ? null : Clothes.Find(value);
         if (value != Outfits.Nothing && (item == null || !Clothes.Installed(value) || !item.Slots.Contains(slot))) return false;
         var slots = item?.Slots ?? new[] { slot };
         // an item that loses one of its slots goes altogether; her own things are not listed, they fill what is left empty
-        var items = OutfitItems(id).Where(i => Clothes.Find(i) is { } worn && !worn.Slots.Any(slots.Contains)).ToList();
+        var items = OutfitItems(id).Where(i => Finds.CosmeticById(i) != null || Clothes.Find(i) is { } worn && !worn.Slots.Any(slots.Contains)).ToList();
         if (item != null && !Clothes.IsOwn(item.Id)) items.Add(item.Id);
-        var made = Wardrobe.Find(id)?.Items;
+        StoreSet(id, items);
+        return true;
+    }
+
+    void StoreSet(string id, List<string> items)
+    {
+        var made = Wardrobe!.Find(id)?.Items;
         if (made != null && made.Length == items.Count && made.All(items.Contains) || IsMain(id) && items.Count == 0) _sets.Remove(id);
         else _sets[id] = items;
         OutfitsChanged();
-        return true;
     }
 
     /// <summary>An outfit of the rules as it was made; one of her own emptied (her own clothes).</summary>
@@ -272,7 +309,7 @@ public partial class Brain
         MainOutfit = Math.Clamp(cfg.GetValue(OutfitSection, "main", 0).AsInt32(), 0, MainSets - 1);
         foreach (var id in Enumerable.Range(0, MainSets).Select(MainId).Concat(Wardrobe!.All.Select(o => o.Id)))
             if (cfg.HasSectionKey(OutfitSection, $"set_{id}"))
-                _sets[id] = cfg.GetValue(OutfitSection, $"set_{id}").AsStringArray().Where(i => Clothes.Find(i) != null).ToList();
+                _sets[id] = cfg.GetValue(OutfitSection, $"set_{id}").AsStringArray().Where(i => Clothes.Find(i) != null || Finds.CosmeticById(i) != null).ToList();
         // saved before she had outfits of her own: single picks by slot become the first one
         if (cfg.HasSectionKey(OutfitSection, "slots") && Wardrobe.Find(OutfitChoice) == null)
         {

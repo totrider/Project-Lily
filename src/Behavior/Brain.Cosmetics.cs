@@ -43,14 +43,26 @@ public partial class Brain
         return Godot.ResourceLoader.Exists(path) ? Godot.GD.Load<Godot.Texture2D>(path) : null;
     }
 
-    /// <summary>Puts one she owns on or takes it off; putting one on takes off the others of its slot.</summary>
+    /// <summary>
+    /// Gives her one and puts it on, or takes it off. Wings and halo belong to outfits (see the wardrobe), so this changes the
+    /// main outfit and the one she has on; without a wardrobe she just wears it. Only one of a slot at a time.
+    /// </summary>
     public void SetCosmetic(string id, bool on)
     {
-        if (Finds.CosmeticById(id) is not { } item) return;
-        if (on)
-            foreach (var other in Finds.Cosmetics.Where(c => c.Slot == item.Slot && c.Id != id && Collection.PerkOn(c.Id)))
-                Collection.SetPerk(other.Id, false);
-        Collection.SetPerk(id, on);
+        if (Finds.CosmeticById(id) is not { } item || !on && !Collection.HasPerk(id)) return;
+        if (Wardrobe == null)
+        {
+            if (on)
+                foreach (var other in Finds.Cosmetics.Where(c => c.Slot == item.Slot && c.Id != id && Collection.PerkOn(c.Id)))
+                    Collection.SetPerk(other.Id, false);
+            Collection.SetPerk(id, on);
+        }
+        else
+        {
+            Collection.SetPerk(id, false);                      // (hers from now on)
+            var sets = new[] { MainId(MainOutfit), _wornSet }.Where(o => o.Length > 0).Distinct().ToList();
+            foreach (var set in sets) SetOutfitPiece(set, item.Slot, on ? id : Outfits.Nothing);
+        }
         WearPerks();
     }
 
@@ -69,11 +81,10 @@ public partial class Brain
     public string DebugNextWings()
     {
         var wings = Finds.Cosmetics.Where(c => c.Slot == "wings").ToList();
-        var i = wings.FindIndex(c => Collection.PerkOn(c.Id)) + 1;
+        var i = wings.FindIndex(c => WornCosmetic("wings") == c.Id) + 1;
         if (i >= wings.Count)
         {
-            foreach (var c in wings.Where(c => Collection.PerkOn(c.Id))) Collection.SetPerk(c.Id, false);
-            WearPerks();
+            if (WornCosmetic("wings") is { } worn) SetCosmetic(worn, false);
             return "she takes her wings off";
         }
         SetCosmetic(wings[i].Id, true);
