@@ -743,12 +743,20 @@ def unobtainium(a, m):
 
 
 def kryptonite(a, m):
-    """One long jagged shard, slanted, sickly glowing green."""
-    P(a, [(14, 0), (13, 6), (15, 7), (10, 11), (11, 12), (3, 16), (5, 10), (3, 9), (8, 5), (7, 4)], m, 1)
-    P(a, [(14, 0), (7, 4), (8, 5), (3, 9), (5, 10), (3, 16)], m, 0)
-    a.fill(a.mask("line", [(14, 0), (3, 16)], 1), "white", 0)
-    for x, y in ((2, 3), (15, 12), (12, 15), (1, 13), (5, 1)):
-        a.put(x, y, m, 1)
+    """After the user's reference: a bunch of green crystals all slanting up and to the left out of a lump of dark rock."""
+    for tip, left, right in (((8, 0), (8, 8), (12, 8)), ((14, 2), (11, 9), (14, 9)), ((2, 2), (6, 10), (9, 8)),
+                             ((0, 7), (5, 13), (7, 10)), ((1, 13), (6, 15), (7, 12))):
+        P(a, [tip, (right[0] - 1 if tip[0] < right[0] else right[0], (tip[1] + right[1]) // 2 - 1), right, left], m, 1)
+        a.fill(a.mask("line", [tip, left], 1), m, 0)                                    # the lit edge
+        a.fill(a.mask("line", [tip, (right[0] - 1, right[1])], 1), m, 3)                # the dark seam to the next one
+    P(a, [(8, 9), (12, 5), (13, 11), (8, 13)], m, 1)                                    # the short ones at the root
+    a.fill(a.mask("line", [(12, 5), (9, 11)], 1), m, 0)
+    P(a, [(5, 12), (9, 11), (13, 8), (16, 11), (16, 14), (13, 16), (7, 16)], "stone", 2)  # the rock
+    a.fill(a.mask("line", [(9, 12), (13, 9), (15, 11)], 1), "stone", 1)
+    for x, y in ((10, 14), (14, 13), (8, 15)):
+        a.put(x, y, "stone", 0)
+    for x, y in ((8, 1), (2, 3), (1, 8)):                                               # glints
+        a.put(x, y, "white", 0)
 
 
 def redstone(a, m):
