@@ -3621,29 +3621,29 @@ public partial class AppQuietTest : Node
         var quartz = finds.ById("quartz")!;
         var boot = finds.ById("boot")!;
         var diamond = finds.All.First(f => !f.Junk && f.Rarity == finds.Rarities.Count - 1);
-        Check(finds.CubeNeeds == 3 && finds.CubeKeeps == 1 && finds.CanCube(quartz) && finds.CanCube(boot) && !finds.CanCube(diamond),
-            "the cube's rules load: three go in, one is kept back, and the highest rarity cannot go in");
+        Check(finds.CubeNeeds == 3 && finds.CubeKeep(quartz) == 8 && finds.CubeKeep(diamond) == 1 && finds.CanCube(quartz) && finds.CanCube(boot) && !finds.CanCube(diamond),
+            "the cube's rules load: three go in, a stockpile is kept back by rarity, and the highest rarity cannot go in");
         Check(Enumerable.Range(0, 30).All(i => finds.CubeResult(quartz, () => i / 30f) is { } r && r.Rarity == quartz.Rarity + 1 && r.Category == quartz.Category)
             && Enumerable.Range(0, 30).All(i => finds.CubeResult(boot, () => i / 30f) is { Junk: false } r && r.Rarity == finds.CubeJunkTo)
             && finds.CubeResult(diamond, () => 0.5f) == null,
             "three of a find make one of the next rarity in its own category; three of the same junk make something ordinary that is not junk");
-        for (var i = 0; i < 3; i++) collection.Add("quartz");
-        Check(finds.Cubable(collection).Count == 0 && brain.DebugCube().StartsWith("nothing to cube") && !_body.Digging, $"with only three she has no spares: she keeps one of everything ({brain.CubeSummary()})");
+        for (var i = 0; i < 10; i++) collection.Add("quartz");
+        Check(finds.Cubable(collection).Count == 0 && brain.DebugCube().StartsWith("nothing to cube") && !_body.Digging, $"with ten she has no spares: her stockpile of commons is eight ({brain.CubeSummary()})");
         collection.Add("quartz");
-        Check(finds.Cubable(collection).Count == 1 && brain.CubeSummary().Contains("quartz"), $"with four she can ({brain.CubeSummary()})");
-        Check(!collection.Take("quartz", 9) && collection.Count("quartz") == 4, "taking more than she has changes nothing");
+        Check(finds.Cubable(collection).Count == 1 && brain.CubeSummary().Contains("quartz"), $"with eleven she can ({brain.CubeSummary()})");
+        Check(!collection.Take("quartz", 19) && collection.Count("quartz") == 11, "taking more than she has changes nothing");
         var cubeSaid = brain.DebugCube();
         Check(_body.Digging && _body.Cubing && _sprite.FindShowing && !_body.CanAct, $"she takes the cube out ({cubeSaid})");
         await WaitUntil(() => _sprite.Current.StartsWith("present"), 10);
         Check(_sprite.Current.StartsWith("present") && _body.DigStrikes == 0, $"and holds it up over her head, with no digging ({_sprite.Current})");
         await WaitUntil(() => _body.DigFed >= 1, 20);
-        Check(collection.Count("quartz") == 4 && brain.LastCube == null, "while the things fly in her collection is still whole");
+        Check(collection.Count("quartz") == 11 && brain.LastCube == null, "while the things fly in her collection is still whole");
         await WaitUntil(() => _body.DigOpened, 20);
         Check(_body.DigFed == 3 && _body.DigOpened && !_sprite.FeedShowing, $"three things have gone in, and the cube opens ({_body.DigFed})");
         await WaitUntil(() => brain.LastCube != null, 20);
         var cubed = brain.LastCube;
-        Check(cubed is { } c1 && c1.In.Id == "quartz" && c1.Count == 3 && c1.Out.Rarity == quartz.Rarity + 1 && collection.Count("quartz") == 1 && collection.Count(c1.Out.Id) == 1
-            && new Collection(path).Count("quartz") == 1, $"one better thing comes out: three quartz are gone, one is kept, the new thing is hers, and it is saved ({cubed?.Out.Name})");
+        Check(cubed is { } c1 && c1.In.Id == "quartz" && c1.Count == 3 && c1.Out.Rarity == quartz.Rarity + 1 && collection.Count("quartz") == 8 && collection.Count(c1.Out.Id) == 1
+            && new Collection(path).Count("quartz") == 8, $"one better thing comes out: three quartz are gone, the stockpile stays, the new thing is hers, and it is saved ({cubed?.Out.Name})");
         Check(bubble.Showing && bubble.Text == brain.LastFindLine && brain.LastFind?.Id == cubed?.Out.Id, $"she says what it is ({bubble.Text})");
         await WaitUntil(() => !_body.Digging, 40);
         Check(!_body.Digging && !_body.Cubing && !_sprite.FindShowing && _body.CanAct && _sprite.Current == "idle", $"then she stands as usual ({_sprite.Current})");
@@ -3653,7 +3653,7 @@ public partial class AppQuietTest : Node
         var boots = collection.Count("boot");
         await WaitUntil(() => _body.DigFed >= 1, 20);
         _body.AbortWalk();
-        Check(!_body.Digging && collection.Count("boot") == boots && boots == 4, $"interrupted while the things fly in, she still has them all ({collection.Count("boot")})");
+        Check(!_body.Digging && collection.Count("boot") == boots && boots == finds.CubeNeeds + finds.CubeKeep(boot), $"interrupted while the things fly in, she still has them all ({collection.Count("boot")})");
         await Delay(0.3);
 
         // forging: a weapon is made in the cube from a recipe of finds, once
@@ -3662,7 +3662,7 @@ public partial class AppQuietTest : Node
         brain.DebugSetLevel(finds.MaxLevel);
         var weapons = finds.All.Where(f => f.Category == "weapon").ToList();
         var forest = finds.ById("w_forest_sword")!;
-        Check(weapons.Count >= 45 && finds.ForgeKeeps == 1 && weapons.All(w => (w.Starter ? w.Recipe == null : w.Recipe is { Count: > 0 } && w.Recipe.Keys.All(k => k != w.Id && finds.ById(k) != null))
+        Check(weapons.Count >= 45 && weapons.All(w => (w.Starter ? w.Recipe == null : w.Recipe is { Count: > 0 } && w.Recipe.Keys.All(k => k != w.Id && finds.ById(k) != null))
                 && BodySprite.FindPicture(w.Id) != null && w.Say.Length > 0),
             $"the weapons load: each has a picture, a line and, unless she starts with it, a recipe of things she can dig up ({weapons.Count})");
         var turn = 0;
@@ -3685,7 +3685,13 @@ public partial class AppQuietTest : Node
         Check(finds.Forgeable(collection).Count == 0 && brain.DebugForge().StartsWith("she has made 0") && !_body.Digging,
             $"with just what the recipe takes she does not forge: she keeps one of everything ({brain.ForgeSummary()})");
         foreach (var id in forest.Recipe.Keys) collection.Add(id);
-        Check(finds.Forgeable(collection).Count == 1 && finds.CanForge(forest, collection) && brain.ForgeSummary().Contains(forest.Name), $"with one more of each she can ({brain.ForgeSummary()})");
+        Check(!finds.CanForge(forest, collection), "nor with one to spare: by herself she forges only from her stockpile");
+        foreach (var id in forest.Recipe.Keys) collection.Take(id, 1);
+        collection.SetSaved(forest.Id, true);
+        Check(new Collection(path).IsSaved(forest.Id) && forest.Recipe.Keys.All(id => finds.Reserved(id, collection) == forest.Recipe[id]),
+            "saving up for a weapon is kept, and speaks for its things");
+        foreach (var id in forest.Recipe.Keys) collection.Add(id);
+        Check(finds.Forgeable(collection).Count == 1 && finds.CanForge(forest, collection) && brain.ForgeSummary().Contains(forest.Name), $"saving up for it, one more of each is enough ({brain.ForgeSummary()})");
         var forgeSaid = brain.DebugForge();
         Check(_body.Digging && _body.Cubing && _sprite.FindShowing && !_body.CanAct, $"she takes the cube out to forge ({forgeSaid})");
         await WaitUntil(() => _body.DigFed >= 1, 20);
@@ -3701,6 +3707,7 @@ public partial class AppQuietTest : Node
         await WaitUntil(() => !_body.Digging, 40);
         Check(!_body.Digging && !_sprite.FindShowing && !_sprite.FindBehind && _body.CanAct && _sprite.Current == "idle", $"then she stands as usual ({_sprite.Current})");
         foreach (var (id, n) in forest.Recipe) for (var i = 0; i < n; i++) collection.Add(id);
+        for (var i = 0; i < 6; i++) collection.Add(core.Id);      // (another weapon wants cores too: more than it can ask for)
         Check(!finds.CanForge(forest, collection) && finds.Forgeable(collection).Count == 0 && brain.DebugForge().StartsWith("she has made 1") && !_body.Digging
             && !finds.WantedForForge(core, collection),
             "each weapon is made once: with the things for it again she does not make another, and no longer hoards for it");
@@ -3717,6 +3724,7 @@ public partial class AppQuietTest : Node
             "some weapons are upgrades: their recipe takes other weapons");
         bubble.Fade();
         collection.Clear();
+        collection.SetSaved(twin.Id, true);
         collection.Add(white.Id);
         collection.Add(black.Id);
         collection.Add("quartz");
@@ -3727,6 +3735,7 @@ public partial class AppQuietTest : Node
         await WaitUntil(() => brain.LastForge?.Id == twin.Id, 40);
         Check(collection.Count(twin.Id) == 1 && collection.Count(white.Id) == 0 && collection.Count(black.Id) == 0 && collection.Count("quartz") == 1,
             "the upgrade is hers and the two weapons are gone");
+        collection.SetSaved(white.Id, true);
         foreach (var (id, n) in white.Recipe!) for (var i = 0; i < n + 1; i++) collection.Add(id);
         Check(finds.CanForge(white, collection) && finds.Forgeable(collection).Any(f => f.Id == white.Id),
             "a weapon that was used up in an upgrade can be made again");
@@ -3745,7 +3754,7 @@ public partial class AppQuietTest : Node
         var bones = collection.Count("bone");
         await WaitUntil(() => _body.DigFed >= 1, 20);
         _body.AbortWalk();
-        Check(!_body.Digging && collection.Count("bone") == bones && bones == 4 && collection.Count("w_bone_blade") == 0 && !_sprite.FindShowing,
+        Check(!_body.Digging && collection.Count("bone") == bones && bones == finds.ForgeNeeds("w_bone_blade", finds.ById("bone")!, finds.ById("w_bone_blade")!.Recipe!["bone"], collection) && collection.Count("w_bone_blade") == 0 && !_sprite.FindShowing,
             $"interrupted while the things fly in, she has them all and no weapon ({collection.Count("bone")})");
         await Delay(0.3);
         collection.Clear();
@@ -4018,8 +4027,28 @@ public partial class AppQuietTest : Node
         await Delay(0.3);
         Check(_sprite.WingsShowing && new Collection("user://collection_wish_selftest.json").PerkOn("wings")
             && finds.OpenWishes(collection).All(w => w.Id != "wings"), "wish: wings, worn, saved, and not offered twice");
-        _sprite.SetWings(false);
+        brain.SetCosmetic("wings", false);
         Check(!_sprite.WingsShowing, "wish: the wings can be taken off");
+
+        // a cosmetic craft: made in her cube when asked
+        bubble.Fade();
+        var drake = finds.CosmeticById("wings_drake")!;
+        Check(finds.Cosmetics.Count == 6 && finds.Cosmetics.All(c => Brain.CosmeticArt(c.Id) != null
+                && (c.Recipe?.Keys.All(k => finds.ById(k) != null) ?? c.How.Length > 0)),
+            "cosmetics: each has a picture and either a recipe of real finds or how it is got");
+        Check(brain.AskMake("wings_drake") != null && brain.AskMake("wings") != null && !_body.Digging, "cosmetics: not made without the things, and a wish's gift never");
+        foreach (var (id, n) in drake.Recipe!) for (var i = 0; i < n + 1; i++) collection.Add(id);
+        collection.SetSaved(drake.Id, true);
+        Check(finds.Cubable(collection).All(f => !drake.Recipe.ContainsKey(f.Id)), "cosmetics: what she is saving does not go into the cube");
+        Check(brain.AskMake(drake.Id) == null && _body.Cubing, "cosmetics: asked, she takes the cube out");
+        await WaitUntil(() => brain.LastMade != null, 40);
+        Check(brain.LastMade?.Id == drake.Id && collection.PerkOn(drake.Id) && !collection.IsSaved(drake.Id) && drake.Recipe.Keys.All(id => collection.Count(id) == 1),
+            "cosmetics: she comes out wearing them, the things are gone but one of each");
+        await WaitUntil(() => !_body.Digging, 40);
+        Check(_sprite.WingsShowing && _sprite.WingSet == drake.Id && !collection.PerkOn("wings"), "cosmetics: one pair of wings at a time");
+        brain.SetCosmetic("wings", true);
+        Check(_sprite.WingSet == "wings" && !collection.PerkOn(drake.Id), "cosmetics: changing back takes the others off");
+        brain.SetCosmetic("wings", false);
 
         var window = new WishWindow();
         AddChild(window);

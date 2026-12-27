@@ -91,7 +91,7 @@ public partial class Brain
     public string CubeSummary()
     {
         var options = Finds.Cubable(Collection);
-        if (options.Count == 0) return $"nothing to cube: she needs {Finds.CubeNeeds + Finds.CubeKeeps} of one find ({Finds.CubeNeeds} go in, she keeps {Finds.CubeKeeps})";
+        if (options.Count == 0) return $"nothing to cube: {Finds.CubeNeeds} go in, on top of her stockpile of that find (and of what she is saving up for)";
         return "she could cube: " + string.Join(", ", options.Select(f =>
             $"{f.Name} x{Collection.Count(f.Id)} -> {(f.Junk ? Finds.Rarities[Math.Min(Finds.CubeJunkTo, Finds.Rarities.Count - 1)].Id : Finds.Rarities[f.Rarity + 1].Id)}"));
     }
@@ -107,7 +107,7 @@ public partial class Brain
         {
             if ((forced = Finds.ById(what)) == null) return $"no find called {what}";
             if (!Finds.CanCube(forced)) return $"{forced.Name} cannot be cubed: there is nothing better";
-            for (var i = Collection.Count(forced.Id); i < Finds.CubeNeeds + Finds.CubeKeeps; i++) Collection.Add(forced.Id);
+            for (var i = Collection.Count(forced.Id); i < Finds.CubeNeeds + Finds.CubeKeep(forced) + Finds.Reserved(forced.Id, Collection); i++) Collection.Add(forced.Id);
         }
         else if (Finds.Cubable(Collection).Count == 0) return CubeSummary();
         if (_body.Asleep || _busy) return "she is busy";

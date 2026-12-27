@@ -27,39 +27,54 @@ public partial class Brain
         if (_body.Asleep || _busy) return false;
         if (forced == null && _bubble.Showing) return false;
         var options = Finds.Forgeable(Collection);
+        if (options.Any(w => Collection.IsSaved(w.Id))) options.RemoveAll(w => !Collection.IsSaved(w.Id));      // what she is saving for comes first
         var weapon = forced ?? (options.Count == 0 ? null : options[_rng.RandiRange(0, options.Count - 1)]);
         if (weapon?.Recipe == null || Finds.ForgeMissing(weapon, Collection).Count > 0) return false;
-        var closed = BodySprite.FindPicture("cube");
         var made = BodySprite.FindPicture(weapon.Id);
-        if (closed == null || made == null) return false;
-        var feed = new List<Texture2D>();
-        foreach (var (id, n) in weapon.Recipe)
-        {
-            if (BodySprite.FindPicture(id) is not { } picture) return false;
-            feed.AddRange(Enumerable.Repeat(picture, n));
-        }
-        var recipe = weapon.Recipe;
+        if (made == null) return false;
         var tier = Finds.RarityOf(weapon);
-        var startLine = Finds.ForgeStartLine(weapon, _rng.Randf);
-        var startSeconds = 1.8 + startLine.Length * 0.045;
         var said = Finds.Line(weapon, 1, _rng.Randf);
-        var hold = 2.4 + said.Length * 0.05 + tier.Hold;
-        var item = new BodyController.DigItem(made, hold + 0.2, () =>
+        var recipe = weapon.Recipe;
+        LastForge = null;
+        return CubeUp(recipe, made, tier, Finds.Excitement(weapon), Finds.ForgeStartLine(weapon, _rng.Randf), said, () =>
         {
-            // the forging itself, in one go: nothing is taken unless everything is there
-            if (recipe.Any(r => Collection.Count(r.Key) < r.Value)) return;
-            foreach (var (id, n) in recipe) Collection.Take(id, n);        // an upgrade uses its weapons up; she can make them again
             Collection.Add(weapon.Id);
+            Collection.SetSaved(weapon.Id, false);
             Practise(Skills.Crafting, "forge");
             LastForge = weapon;
             LastFind = weapon;
             LastFindLine = said;
             LastVerdict = true;
+        }, start);
+    }
+
+    /// <summary>
+    /// The cube run of anything made from a recipe: the ingredients fly in, it rattles and <paramref name="made"/> comes out,
+    /// held up behind her raised hands. The ingredients go and <paramref name="done"/> is called in one go, at that moment.
+    /// </summary>
+    bool CubeUp(IReadOnlyDictionary<string, int> recipe, Texture2D made, Finds.Rarity tier, int excitement, string startLine, string said,
+        Action done, Func<BodyController.DigPlan, bool> start)
+    {
+        var closed = BodySprite.FindPicture("cube");
+        if (closed == null) return false;
+        var feed = new List<Texture2D>();
+        foreach (var (id, n) in recipe)
+        {
+            if (BodySprite.FindPicture(id) is not { } picture) return false;
+            feed.AddRange(Enumerable.Repeat(picture, n));
+        }
+        var startSeconds = 1.8 + startLine.Length * 0.045;
+        var hold = 2.4 + said.Length * 0.05 + tier.Hold;
+        var item = new BodyController.DigItem(made, hold + 0.2, () =>
+        {
+            // the making itself, in one go: nothing is taken unless everything is there
+            if (recipe.Any(r => Collection.Count(r.Key) < r.Value)) return;
+            foreach (var (id, n) in recipe) Collection.Take(id, n);        // an upgrade uses its weapons up; she can make them again
+            done();
             if (said.Length > 0) _bubble.Say(said, hold, _body.FindLift);
             Face($"dig_{tier.Id}");
             Changed?.Invoke();
-        }, tier.Colour, Finds.Excitement(weapon), Aloft: true);
-        LastForge = null;
+        }, tier.Colour, excitement, Aloft: true);
         return start(new BodyController.DigPlan(0, closed, true, startSeconds + 0.2,
             Shown: () =>
             {
@@ -77,8 +92,8 @@ public partial class Brain
             },
             Emptied: () =>
             {
-                var done = Finds.ForgeDoneLine(_rng.Randf);
-                if (done.Length > 0) _bubble.Say(done, 1.6 + done.Length * 0.05);
+                var after = Finds.ForgeDoneLine(_rng.Randf);
+                if (after.Length > 0) _bubble.Say(after, 1.6 + after.Length * 0.05);
                 Face("dig_keep");
             },
             Feed: feed));
@@ -102,7 +117,7 @@ public partial class Brain
         var nearest = weapons.Where(w => Collection.Count(w.Id) == 0)
             .OrderBy(w => Finds.ForgeMissing(w, Collection).Sum(m => m.More)).FirstOrDefault();
         if (nearest == null) return $"{head}: all of them";
-        return $"{head}; nothing she can forge now (a recipe's things, and {Finds.ForgeKeeps} more of each to keep). Nearest: {nearest.Name}, still needs "
+        return $"{head}; nothing she can forge now (a recipe's things, and her stockpile on top). Nearest: {nearest.Name}, still needs "
             + string.Join(", ", Finds.ForgeMissing(nearest, Collection).Select(m => $"{m.More} {m.Thing.Name}"));
     }
 

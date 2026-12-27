@@ -77,7 +77,7 @@ public partial class Brain
         if (wish.Hoard > 0) got.AddRange(Finds.Hoard(Collection, wish.Hoard, _rng.Randf));
         if (wish.Weapon) { var legends = Finds.UnmadeLegends(Collection); got.Add(legends[_rng.RandiRange(0, legends.Count - 1)]); }
         foreach (var find in got) Collection.Add(find.Id);
-        if (wish.Perk.Length > 0) { Collection.SetPerk(wish.Perk, true); WearPerks(); }
+        if (wish.Perk.Length > 0) SetCosmetic(wish.Perk, true);
         if (wish.Levels > 0) Collection.SetXp(Math.Max(Collection.Xp, Finds.XpFor(Math.Min(Finds.MaxLevel, DigLevel + wish.Levels))));
         string One(string[] lines) => lines.Length == 0 ? "" : lines[_rng.RandiRange(0, lines.Length - 1)];
         var line = $"{One(wish.Say)} {One(wish.After)}".Trim().Replace("{name}", got.Count == 1 ? got[0].Name : "it");
@@ -94,17 +94,9 @@ public partial class Brain
     public void WearPerks()
     {
         _body.WearHalo(Collection.PerkOn("halo"));
-        _body.WearWings(Collection.PerkOn("wings"));
+        _body.WearWings(Finds.Cosmetics.FirstOrDefault(c => c.Slot == "wings" && Collection.PerkOn(c.Id))?.Id);
     }
 
-    /// <summary>Debug: the wings on or off, without the wish.</summary>
-    public string DebugWings()
-    {
-        var on = !Collection.PerkOn("wings");
-        Collection.SetPerk("wings", on);
-        WearPerks();
-        return on ? "her wings are on (hers to keep, as if wished for)" : "her wings are folded away";
-    }
 
     /// <summary>Debug: gives her whatever of the set is missing and calls the dragon.</summary>
     public string DebugWish()

@@ -460,6 +460,14 @@ public partial class BodyController
         return true;
     }
 
+    /// <summary>The user asked for it: a stroll is cut short for it, anything bigger she is doing is left alone.</summary>
+    public bool AskedCube(DigPlan plan)
+    {
+        if (!CanAct || _chaseActive || _leapActive || _tumbleActive) return false;
+        if (_walking || _turning) { StopTween(); UpdateAnimation(); }
+        return Cube(plan);
+    }
+
     /// <summary>The finds that have something hanging from them (chains, cords, cloth).</summary>
     public IReadOnlyCollection<string> HangingFinds => _sprite.HangIds;
 

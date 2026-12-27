@@ -4,7 +4,7 @@ using Godot;
 
 namespace Lily.Body;
 
-// The wings she can wish for: two pictures behind her, laid where assets/ui/wings.json says each wing sits on each frame
+// Her wings (a craft or a wish), one set at a time: two pictures behind her, laid where assets/ui/wings.json says each wing sits on each frame
 // (written by lily_wings_export.py from her own art, so outfits do not move them). They follow the body picture however it
 // is squashed, turned or leaning, and beat slowly on a timer. Poses the file does not name (asleep, diving) have none.
 public partial class BodySprite
@@ -20,16 +20,20 @@ public partial class BodySprite
     Vector2 _wingRoot;
     int _wingSize, _flap;
     Godot.Timer? _flapTimer;
-    bool _wingsWorn;
+    string _wingSet = "";                                       // "" = none worn
 
     public bool WingsShowing => _wings[0] is { Visible: true } || _wings[1] is { Visible: true };
 
-    public void SetWings(bool on)
+    /// <summary>The set of wings she wears ("" = none).</summary>
+    public string WingSet => _wingSet;
+
+    public void SetWings(string? set)
     {
-        if (on == _wingsWorn) return;
-        _wingsWorn = on;
-        if (on && _flapTimer == null) LoadWings();
-        if (on) _flapTimer!.Start(); else _flapTimer?.Stop();
+        set ??= "";
+        if (set == _wingSet) return;
+        _wingSet = set;
+        if (set.Length > 0) { if (_flapTimer == null) LoadWings(); LoadSet(set); _flapTimer!.Start(); }
+        else _flapTimer?.Stop();
         PlaceWings();
         if (!_regionDeferred) ApplyHitbox();
     }
@@ -38,20 +42,6 @@ public partial class BodySprite
     {
         using var file = FileAccess.Open($"{WingDir}/wings.json", FileAccess.ModeFlags.Read);
         var data = Json.ParseString(file.GetAsText()).AsGodotDictionary();
-        var root = data["root"].AsGodotArray();
-        _wingRoot = new Vector2(root[0].AsInt32(), root[1].AsInt32());
-        _wingSize = data["size"].AsInt32();
-        var kinds = data["kinds"].AsGodotArray();
-        var boxes = data["boxes"].AsGodotArray();
-        for (var k = 0; k < kinds.Count; k++)
-        {
-            var flap = new List<Texture2D>();
-            while (ResourceLoader.Exists($"{WingDir}/wing_{kinds[k].AsString()}_{flap.Count:00}.png"))
-                flap.Add(GD.Load<Texture2D>($"{WingDir}/wing_{kinds[k].AsString()}_{flap.Count:00}.png"));
-            _wingPictures.Add(flap.ToArray());
-            var b = boxes[k].AsGodotArray();
-            _wingBoxes.Add(new Rect2(b[0].AsInt32(), b[1].AsInt32(), b[2].AsInt32() - b[0].AsInt32(), b[3].AsInt32() - b[1].AsInt32()));
-        }
         foreach (var (name, frames) in data["anim"].AsGodotDictionary())
         {
             var list = frames.AsGodotArray();
@@ -81,11 +71,35 @@ public partial class BodySprite
         _sprite.AnimationChanged += PlaceWings;
     }
 
+    /// <summary>The flap pictures of one set, and where its root is in them.</summary>
+    void LoadSet(string set)
+    {
+        using var file = FileAccess.Open($"{WingDir}/wings.json", FileAccess.ModeFlags.Read);
+        var data = Json.ParseString(file.GetAsText()).AsGodotDictionary();
+        var info = data["sets"].AsGodotDictionary()[set].AsGodotDictionary();
+        var root = info["root"].AsGodotArray();
+        _wingRoot = new Vector2(root[0].AsInt32(), root[1].AsInt32());
+        _wingSize = info["size"].AsInt32();
+        var kinds = data["kinds"].AsGodotArray();
+        var boxes = info["boxes"].AsGodotArray();
+        _wingPictures.Clear();
+        _wingBoxes.Clear();
+        for (var k = 0; k < kinds.Count; k++)
+        {
+            var flap = new List<Texture2D>();
+            while (ResourceLoader.Exists($"{WingDir}/wing_{set}_{kinds[k].AsString()}_{flap.Count:00}.png"))
+                flap.Add(GD.Load<Texture2D>($"{WingDir}/wing_{set}_{kinds[k].AsString()}_{flap.Count:00}.png"));
+            _wingPictures.Add(flap.ToArray());
+            var b = boxes[k].AsGodotArray();
+            _wingBoxes.Add(new Rect2(b[0].AsInt32(), b[1].AsInt32(), b[2].AsInt32() - b[0].AsInt32(), b[3].AsInt32() - b[1].AsInt32()));
+        }
+    }
+
     void PlaceWings()
     {
         if (_flapTimer == null) return;
         var name = _sprite.Animation.ToString();
-        var frames = _wingsWorn && _wingAt.TryGetValue(name, out var found) ? found : null;
+        var frames = _wingSet.Length > 0 && _wingAt.TryGetValue(name, out var found) ? found : null;
         var picture = frames == null ? null : _sprite.SpriteFrames.GetFrameTexture(name, _sprite.Frame);
         for (var i = 0; i < _wings.Length; i++)
         {

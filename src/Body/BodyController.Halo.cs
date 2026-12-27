@@ -4,5 +4,5 @@ namespace Lily.Body;
 public partial class BodyController
 {
     public void WearHalo(bool on) => _sprite.SetHalo(on);
-    public void WearWings(bool on) => _sprite.SetWings(on);
+    public void WearWings(string? set) => _sprite.SetWings(set);
 }

@@ -1,0 +1,82 @@
+using System;
+using System.Linq;
+using Lily.Body;
+
+namespace Lily.Behavior;
+
+/// <summary>
+/// Cosmetics she earns (finds.json 'cosmetics'): a craft is made in her cube when the user presses 'Make it', a wish's gift
+/// just arrives. Each is a perk of her collection; only one of a slot is worn.
+/// </summary>
+public partial class Brain
+{
+    /// <summary>The cosmetic crafted last. Null until it has come out of the cube.</summary>
+    public Finds.Cosmetic? LastMade { get; private set; }
+
+    /// <summary>The user asked her to make it. Null = she has started; else why not, in words.</summary>
+    public string? AskMake(string id)
+    {
+        const string busy = "she is busy: try again in a moment";
+        if (Finds.CosmeticById(id) is not { Recipe: { } recipe } item) return "that cannot be crafted";
+        if (Collection.HasPerk(id)) return "she has it already";
+        if (Finds.CraftMissing(item, Collection).Count > 0) return "she does not have everything for it yet";
+        if (_body.Asleep) return "she is hidden";
+        if (_body.State != BodyController.BodyState.Ground) return "she needs to be on the ground";
+        if (_busy) return busy;
+        if (CosmeticArt(id) is not { } made) return "she has no picture for it";
+        var tier = Finds.Rarities[Math.Min(item.Rarity, Finds.Rarities.Count - 1)];
+        LastMade = null;
+        var started = CubeUp(recipe, made, tier, tier.Excitement, Finds.CraftStartLine(item, _rng.Randf), item.Say, () =>
+        {
+            Practise(Skills.Crafting, "forge");
+            Collection.SetSaved(id, false);
+            SetCosmetic(id, true);
+            LastMade = item;
+        }, _body.AskedCube);
+        return started ? null : busy;
+    }
+
+    /// <summary>The picture of a cosmetic (assets/ui), for the cube and for the window.</summary>
+    public static Godot.Texture2D? CosmeticArt(string id)
+    {
+        var path = $"res://assets/ui/{(id == "halo" ? "halo" : $"wing_{id}_wide_00")}.png";
+        return Godot.ResourceLoader.Exists(path) ? Godot.GD.Load<Godot.Texture2D>(path) : null;
+    }
+
+    /// <summary>Puts one she owns on or takes it off; putting one on takes off the others of its slot.</summary>
+    public void SetCosmetic(string id, bool on)
+    {
+        if (Finds.CosmeticById(id) is not { } item) return;
+        if (on)
+            foreach (var other in Finds.Cosmetics.Where(c => c.Slot == item.Slot && c.Id != id && Collection.PerkOn(c.Id)))
+                Collection.SetPerk(other.Id, false);
+        Collection.SetPerk(id, on);
+        WearPerks();
+    }
+
+    /// <summary>Debug: she is given what it takes and makes it now (again, if she has it).</summary>
+    public string DebugMake(string id)
+    {
+        if (Finds.CosmeticById(id) is not { Recipe: not null } item) return $"no craft called {id}";
+        if (Collection.HasPerk(id)) Collection.DropPerk(id);
+        WearPerks();
+        foreach (var (thing, more) in Finds.CraftMissing(item, Collection))
+            for (var i = 0; i < more; i++) Collection.Add(thing.Id);
+        return AskMake(id) ?? $"she is making the {item.Name}";
+    }
+
+    /// <summary>Debug: the next craft she could use (the wings one after another, then none).</summary>
+    public string DebugNextWings()
+    {
+        var wings = Finds.Cosmetics.Where(c => c.Slot == "wings").ToList();
+        var i = wings.FindIndex(c => Collection.PerkOn(c.Id)) + 1;
+        if (i >= wings.Count)
+        {
+            foreach (var c in wings.Where(c => Collection.PerkOn(c.Id))) Collection.SetPerk(c.Id, false);
+            WearPerks();
+            return "she takes her wings off";
+        }
+        SetCosmetic(wings[i].Id, true);
+        return $"she wears: {wings[i].Name}";
+    }
+}

@@ -1,6 +1,6 @@
-"""The wish's wings (design E of lily_wings_regal.py, the user's pick) for the game: the flap pictures, and where each wing
+"""Her wings for the game: the wish's (design E of lily_wings_regal.py) and the four crafted ones (lily_wings.py): the flap pictures, and where each wing
 sits on every frame of her own art, so outfits and hats do not move them.
-Usage: python -I lily_wings_export.py <assets/ui> [check.png]   -> wing_<wide|side|far>_NN.png, wings.json (+ a static check)
+Usage: python -I lily_wings_export.py <assets/ui> [check.png]   -> wing_<set>_<wide|side|far>_NN.png, wings.json (+ a static check)
 """
 import glob
 import json
@@ -53,20 +53,28 @@ def place(name, i, n, top, mid, width):
     return both
 
 
-def pictures():
-    lw.N, lw.ROOT = 92, (6, 58)
-    return [[lw.wing(regal.sovereign, "1c0208", turn, squeeze) for turn in FLAP] for _, squeeze in KINDS]
+# set name -> (design, outline colour, canvas, root in it)
+SETS = {"wings": (regal.sovereign, "1c0208", 92, (6, 58))}
+SETS.update({"wings_" + n: (draw, line, 64, (6, 40)) for n, (_, draw, line) in zip(("drake", "angel", "golden", "crystal"), lw.DESIGNS)})
+
+
+def pictures(name):
+    draw, line, lw.N, lw.ROOT = SETS[name]
+    return [[lw.wing(draw, line, turn, squeeze) for turn in FLAP] for _, squeeze in KINDS]
 
 
 def main(out, check=None):
-    wings = pictures()
-    boxes = []
-    for (kind, _), flap in zip(KINDS, wings):
-        for i, im in enumerate(flap):
-            im.save(os.path.join(out, f"wing_{kind}_{i:02d}.png"))
-        b = [im.getbbox() for im in flap]
-        boxes.append([min(x[0] for x in b) - lw.ROOT[0], min(x[1] for x in b) - lw.ROOT[1],
-                      max(x[2] for x in b) - lw.ROOT[0], max(x[3] for x in b) - lw.ROOT[1]])
+    sets, drawn = {}, {}
+    for name in SETS:
+        wings = drawn[name] = pictures(name)
+        boxes = []
+        for (kind, _), flap in zip(KINDS, wings):
+            for i, im in enumerate(flap):
+                im.save(os.path.join(out, f"wing_{name}_{kind}_{i:02d}.png"))
+            b = [im.getbbox() for im in flap]
+            boxes.append([min(x[0] for x in b) - lw.ROOT[0], min(x[1] for x in b) - lw.ROOT[1],
+                          max(x[2] for x in b) - lw.ROOT[0], max(x[3] for x in b) - lw.ROOT[1]])
+        sets[name] = {"root": list(lw.ROOT), "size": lw.N, "boxes": boxes}
     anims = {}
     for name in FRONT + SIDES + ["turn_l", "turn_r"]:
         art = frames(name)
@@ -76,10 +84,11 @@ def main(out, check=None):
         mid = heads[0][1]                            # one column per animation, so the wings do not jitter
         anims[name] = [place(name, i, len(art), top, mid, art[0].width) for i, (top, _) in enumerate(heads)]
     with open(os.path.join(out, "wings.json"), "w", newline="\n") as f:
-        json.dump({"root": list(lw.ROOT), "size": lw.N, "seconds": 0.17, "kinds": [k for k, _ in KINDS],
-                   "boxes": boxes, "anim": anims}, f, separators=(",", ":"))
+        json.dump({"seconds": 0.17, "kinds": [k for k, _ in KINDS], "sets": sets, "anim": anims}, f, separators=(",", ":"))
     if check:
-        sheet(wings, anims, check)
+        for name in SETS:
+            _, _, lw.N, lw.ROOT = SETS[name]
+            sheet(drawn[name], anims, check.replace(".png", f"_{name}.png"))
 
 
 def sheet(wings, anims, path):

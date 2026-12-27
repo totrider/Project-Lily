@@ -14,9 +14,9 @@
   ],
 
   "cube": {
-    "_about": "Her cube. When she has 'needs' + 'keeps' of one find she may (with 'chance' per pause, at most every 'cooldown' seconds) take the cube out, drop 'needs' of them in and get one thing of the next rarity up: of the same category when that has one, else of any category that is not junk. The highest rarity cannot go in. The same junk 'needs' times over becomes something of the 'junk_to' rarity that is not junk. 'start' = as she takes it out ({name}, {a} = what goes in), 'opening' = as it rattles, 'done' = afterwards; the new thing gets its own usual line. Pictures: find_cube_00.png and find_cube_open_00.png. Cubing gives no digging experience.",
+    "_about": "Her cube. When she has 'needs' + 'keeps' (her stockpile, by rarity) of one find she may (with 'chance' per pause, at most every 'cooldown' seconds) take the cube out, drop 'needs' of them in and get one thing of the next rarity up: of the same category when that has one, else of any category that is not junk. The highest rarity cannot go in. The same junk 'needs' times over becomes something of the 'junk_to' rarity that is not junk. 'start' = as she takes it out ({name}, {a} = what goes in), 'opening' = as it rattles, 'done' = afterwards; the new thing gets its own usual line. Pictures: find_cube_00.png and find_cube_open_00.png. Cubing gives no digging experience.",
     "needs": 3,
-    "keeps": 1,
+    "keeps": { "common": 8, "uncommon": 5, "rare": 3, "epic": 2, "legendary": 1 },
     "chance": 0.05,
     "cooldown": 400,
     "junk_to": "common",
@@ -41,10 +41,22 @@
       "99": ["DIGGING LEVEL NINETY-NINE. where is my cape? I was promised a cape."]
     }
   },
+  "cosmetics": [
+    { "id": "wings_drake", "slot": "wings", "rarity": "rare", "name": "Drake wings", "about": "red arm bones, three fingers, a claw at the wrist.",
+      "recipe": { "dino_tooth": 2, "obsidian": 3, "garnet": 4 }, "say": "WINGS. proper drake ones. I am going to flap so much." },
+    { "id": "wings_angel", "slot": "wings", "rarity": "epic", "name": "Angel wings", "about": "soft white feathers, three rows of them.",
+      "recipe": { "silver": 3, "moonstone": 3, "quartz": 8 }, "say": "soft... very soft. do not tell anybody I am being good." },
+    { "id": "wings_golden", "slot": "wings", "rarity": "legendary", "name": "Golden wings", "about": "gold bone, a gem, long blades of flame-coloured feathers.",
+      "recipe": { "gold_nugget": 1, "gold_coin": 6, "topaz": 5 }, "say": "I am SHINY. look at me. look at me more." },
+    { "id": "wings_crystal", "slot": "wings", "rarity": "epic", "name": "Crystal wings", "about": "two see-through shards a side.",
+      "recipe": { "quartz": 10, "amethyst": 8, "fluorite": 4, "aquamarine": 3 }, "say": "they chime a little when I move. maybe. I think." },
+    { "id": "wings", "slot": "wings", "rarity": "legendary", "name": "The ancestor's wings", "about": "wings like the old dragons had.", "how": "granted by the wish dragon" },
+    { "id": "halo", "slot": "halo", "rarity": "legendary", "name": "A halo", "about": "it floats. she is not dead.", "how": "granted by the wish dragon" }
+  ],
   "forge": {
-    "_about": "Weapons are not dug up: she forges them in her cube. A find of a category with 'made' never comes out of the ground, a loot box or the cube's own exchange. Each has a 'recipe' (find id: how many go in). When she owns none of it yet and has every ingredient 'keeps' times more than the recipe asks (so a kind never leaves her collection), a use of the cube (the cube's 'chance' and 'cooldown') forges it: the ingredients fly in, it rattles, and the weapon comes out, held up behind her raised hands, with one of its own 'say' lines. Each weapon is made once. While a weapon she does not have still needs a thing, she keeps that thing when she digs it up, junk included. 'start' = as she takes the cube out ({name}, {a} = the weapon), 'opening' = as it rattles, 'done' = afterwards. Pictures: find_<id>_00.png, and findhang_<id>_00.png for what hangs from one (where it is fastened: animations.json 'find_hang').",
+    "_about": "Weapons are not dug up: she forges them in her cube. A find of a category with 'made' never comes out of the ground, a loot box or the cube's own exchange. Each has a 'recipe' (find id: how many go in). When she owns none of it yet and has every ingredient with 'keeps' (by rarity) left over (one is enough for a weapon the user marked to save up for), a use of the cube (the cube's 'chance' and 'cooldown') forges it: the ingredients fly in, it rattles, and the weapon comes out, held up behind her raised hands, with one of its own 'say' lines. Each weapon is made once. While a weapon she does not have still needs a thing, she keeps that thing when she digs it up, junk included. 'start' = as she takes the cube out ({name}, {a} = the weapon), 'opening' = as it rattles, 'done' = afterwards. Pictures: find_<id>_00.png, and findhang_<id>_00.png for what hangs from one (where it is fastened: animations.json 'find_hang').",
     "_great": "A weapon with 'great': true is of the great size class (as long as she is tall, or longer): held and swung differently from the small ones.",
-    "keeps": 1,
+    "keeps": { "common": 4, "uncommon": 3, "rare": 1, "epic": 1, "legendary": 1 }, "craft_start": ["I have it all. {name}, here we go!", "into the cube. I want those. {name}!"],
     "start": ["I have everything for {a} {name}. into the cube with it.", "the cube can make {a} {name} out of this. I am almost sure.", "time to make something. {a} {name}!", "all the bits for {a} {name}. do not ask how I know."],
     "opening": ["hammer hammer hammer. in there. somehow.", "it is getting hot. that is good. I think.", "come on, cube. be a forge."],
     "done": ["made it myself. well. the cube did. I watched very hard.", "one of a kind. there will not be another.", "the cube is tired now. so am I."]

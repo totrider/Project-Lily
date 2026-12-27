@@ -191,9 +191,13 @@ public partial class CharacterWindow : Window
         _rollRow.AddChild(RollButton);
         _rollSays = Text("", 15, Gold);
         _rollRow.AddChild(_rollSays);
+        SaveButton = SmallButton("", ToggleSaved);
+        SaveButton.Visible = false;
+        words.AddChild(SaveButton);
+        SaveButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
         var timer = new Timer { WaitTime = 0.25, Autostart = true };
-        timer.Timeout += () => { if (Visible) { Refresh(); ShowRoll(); RefreshSkills(); } };
+        timer.Timeout += () => { if (Visible) { Refresh(); ShowRoll(); RefreshSkills(); FillCosmetics(); } };
         AddChild(timer);
     }
 
@@ -236,6 +240,8 @@ public partial class CharacterWindow : Window
     void ShowRoll()
     {
         if (!_built) return;
+        SaveButton.Visible = Tab != FoodTab && Tab != CookTab && _finds.ById(Selected) is { Recipe.Count: > 0 } && _have.Count(Selected) == 0;
+        if (SaveButton.Visible) SaveButton.Text = SaveWords(Selected);
         _rollRow.Visible = Her != null && _finds.ById(Selected) is { Sides: > 0 } && _have.Count(Selected) > 0;
         if (!_rollRow.Visible) return;
         if (_asked == Selected && Her!.Rolls == _rollsBefore && Her.Rolling) _rollSays.Text = "she is rolling it...";
@@ -460,7 +466,7 @@ public partial class CharacterWindow : Window
         // a weapon to make is named (it is something to aim for); anything else she has not got is a mystery
         _name.Text = known || made ? find.Name : "???";
         _name.AddThemeColorOverride("font_color", rarity.Colour);
-        _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : known ? "none left" : made ? "not made yet" : "not found yet")}";
+        _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : known ? "none left" : made ? "not made yet" : "not found yet")}{(count == 0 && _have.IsSaved(find.Id) ? "   saving up" : "")}";
         var lines = new List<string>();
         if (known && find.Trivia.Concat(find.Say).FirstOrDefault() is { } fact) lines.Add(fact.Replace("[", "[lb]"));
         if (find.Recipe is { Count: > 0 } recipe && count == 0)
@@ -468,7 +474,7 @@ public partial class CharacterWindow : Window
             var parts = recipe.Select(r =>
             {
                 var thing = _finds.ById(r.Key);
-                var need = r.Value + (thing is { Made: false } ? _finds.ForgeKeeps : 0);
+                var need = thing == null ? r.Value : _finds.ForgeNeeds(find.Id, thing, r.Value, _have);
                 var got = Math.Min(_have.Count(r.Key), need);
                 return $"[color={Hex(got >= need ? Enough : Lacking)}]{thing?.Name ?? r.Key} {got}/{need}[/color]";
             });
@@ -488,7 +494,7 @@ public partial class CharacterWindow : Window
     public void Refresh()
     {
         if (!_built) return;
-        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}"))) + (Cooking == null || Pantry == null ? "" : string.Join(",", Cooking.Ingredients.Select(i => Pantry.Stock(i.Id))));
+        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}"))) + (Cooking == null || Pantry == null ? "" : string.Join(",", Cooking.Ingredients.Select(i => Pantry.Stock(i.Id)))) + "|" + string.Join(",", _have.Saved);
         if (state == _state) return;
         _state = state;
         _summary.Text = $"{_have.Total} things   ·   {_finds.All.Count(f => _have.Known(f.Id))} of {_finds.All.Count} kinds";

@@ -56,9 +56,11 @@ public sealed class Finds
 
     string[] _cubeStart = Array.Empty<string>(), _cubeOpening = Array.Empty<string>(), _cubeDone = Array.Empty<string>();
 
-    /// <summary>How many of one find go into the cube, and how many of it she keeps back (so a kind never leaves her collection).</summary>
+    /// <summary>How many of one find go into the cube.</summary>
     public int CubeNeeds { get; private set; } = 3;
-    public int CubeKeeps { get; private set; } = 1;
+    readonly Dictionary<string, int> _cubeKeeps = new(), _forgeKeeps = new();       // by rarity: her stockpile
+    /// <summary>How many of this find she holds on to before she cubes any of it by herself (by rarity: her stockpile).</summary>
+    public int CubeKeep(Find find) => _cubeKeeps.GetValueOrDefault(RarityOf(find).Id, 1);
     /// <summary>Chance per pause that she uses the cube when she can, and seconds between uses.</summary>
     public double CubeChance { get; private set; } = 0.05;
     public double CubeCooldown { get; private set; } = 400;
@@ -70,8 +72,9 @@ public sealed class Finds
     /// <summary>Can this find go into the cube at all? Not the highest rarity: there is nothing better (junk always can).</summary>
     public bool CanCube(Find find) => !find.Made && (find.Junk || find.Rarity < Rarities.Count - 1);
 
-    /// <summary>The finds she has enough of to cube: <see cref="CubeNeeds"/> to put in and <see cref="CubeKeeps"/> to keep.</summary>
-    public List<Find> Cubable(Collection has) => All.Where(x => CanCube(x) && has.Count(x.Id) >= CubeNeeds + CubeKeeps).ToList();
+    /// <summary>The finds she has enough of to cube: <see cref="CubeNeeds"/> to put in, on top of her stockpile
+    /// (<see cref="CubeKeep"/>) and of what she is saving up for.</summary>
+    public List<Find> Cubable(Collection has) => All.Where(x => CanCube(x) && has.Count(x.Id) >= CubeNeeds + CubeKeep(x) + Reserved(x.Id, has)).ToList();
 
     /// <summary>
     /// What comes out for three of <paramref name="find"/>: something one rarity up, of its own category when that has one, else
@@ -87,6 +90,12 @@ public sealed class Finds
         return pool.Count == 0 ? null : Pick(roll, rarity: want, among: pool);
     }
 
+    static void ReadKeeps(Godot.Collections.Dictionary block, Dictionary<string, int> into)
+    {
+        if (block.ContainsKey("keeps"))
+            foreach (var (rarity, n) in block["keeps"].AsGodotDictionary()) into[rarity.AsString()] = Math.Max(0, (int)n.AsDouble());
+    }
+
     static string OneOf(string[] lines, Func<float> roll) => lines.Length == 0 ? "" : lines[Math.Min(lines.Length - 1, (int)(roll() * lines.Length))];
     /// <summary>Her lines around the cube: taking it out ({name}, {a} = what goes in), as it rattles, and when it is done.</summary>
     public string CubeStartLine(Find find, Func<float> roll) => OneOf(_cubeStart, roll).Replace("{name}", find.Name).Replace("{a}", find.A);
@@ -95,28 +104,37 @@ public sealed class Finds
 
     // ---- forging: a weapon is made in the cube from a recipe of finds, once (finds.json 'forge' and each weapon's 'recipe') ----
 
+    string[] _craftStart = Array.Empty<string>();
     string[] _forgeStart = Array.Empty<string>(), _forgeOpening = Array.Empty<string>(), _forgeDone = Array.Empty<string>();
 
-    /// <summary>How many of an ingredient she keeps back on top of what a recipe takes (so a kind never leaves her collection).</summary>
-    public int ForgeKeeps { get; private set; } = 1;
+    /// <summary>
+    /// How many of an ingredient she must have for <paramref name="goal"/> (a weapon or a cosmetic craft). What the user has
+    /// marked to save up for needs only the recipe and one to keep (a weapon used up in an upgrade: just the weapon).
+    /// Anything else must also leave her stockpile (by rarity) and what is being saved for something else.
+    /// </summary>
+    public int ForgeNeeds(string goal, Find thing, int recipe, Collection has) => recipe + (thing.Made ? 0
+        : has.IsSaved(goal) ? 1 : Math.Max(1, _forgeKeeps.GetValueOrDefault(RarityOf(thing).Id, 1))) + (has.IsSaved(goal) ? 0 : Reserved(thing.Id, has));
+
+    /// <summary>How many of a find are spoken for by the things the user marked to save up for (and she does not have yet).</summary>
+    public int Reserved(string id, Collection has) => has.Saved.Sum(goal =>
+        ById(goal) is { Recipe: { } r } && has.Count(goal) == 0 ? r.GetValueOrDefault(id)
+        : CosmeticById(goal) is { Recipe: { } c } && !has.HasPerk(goal) ? c.GetValueOrDefault(id) : 0);
 
     /// <summary>What a recipe of <paramref name="find"/> still lacks, as (ingredient, how many more she needs); empty = she has it all.</summary>
-    public List<(Find Thing, int More)> ForgeMissing(Find find, Collection has)
+    public List<(Find Thing, int More)> ForgeMissing(Find find, Collection has) => Missing(find.Id, find.Recipe, has);
+
+    List<(Find Thing, int More)> Missing(string goal, IReadOnlyDictionary<string, int>? recipe, Collection has)
     {
         var missing = new List<(Find, int)>();
-        if (find.Recipe == null) return missing;
-        foreach (var (id, n) in find.Recipe)
-            if (ById(id) is { } thing && has.Count(id) < n + Spare(thing)) missing.Add((thing, n + Spare(thing) - has.Count(id)));
+        if (recipe == null) return missing;
+        foreach (var (id, n) in recipe)
+            if (ById(id) is { } thing && ForgeNeeds(goal, thing, n, has) - has.Count(id) is > 0 and var more) missing.Add((thing, more));
         return missing;
     }
 
-    /// <summary>How many of an ingredient she keeps back on top of the recipe: <see cref="ForgeKeeps"/> of a thing she digs up (so a kind never
-    /// leaves her collection), none of a weapon (an upgrade uses the weapon up: she only ever makes each weapon once).</summary>
-    int Spare(Find ingredient) => ingredient.Made ? 0 : ForgeKeeps;
-
     /// <summary>
-    /// Can she forge this now? It has a recipe, she owns none of it (a weapon used up in an upgrade can be made again), and every
-    /// ingredient is there with <see cref="ForgeKeeps"/> to spare (a weapon ingredient: just the weapon).
+    /// Can she forge this now? It has a recipe, she owns none of it (a weapon used up in an upgrade can be made again), and
+    /// every ingredient is there as <see cref="ForgeNeeds"/> asks.
     /// </summary>
     public bool CanForge(Find find, Collection has) =>
         find.Recipe is { Count: > 0 } && has.Count(find.Id) == 0 && find.Recipe.Keys.All(id => ById(id) != null) && ForgeMissing(find, has).Count == 0;
@@ -129,10 +147,30 @@ public sealed class Finds
     /// junk included.
     /// </summary>
     public bool WantedForForge(Find find, Collection has) =>
-        All.Any(w => w.Recipe != null && has.Count(w.Id) == 0 && w.Recipe.TryGetValue(find.Id, out var n) && has.Count(find.Id) < n + Spare(find));
+        All.Any(w => w.Recipe != null && has.Count(w.Id) == 0 && w.Recipe.TryGetValue(find.Id, out var n) && has.Count(find.Id) < ForgeNeeds(w.Id, find, n, has))
+        || Cosmetics.Any(c => c.Recipe != null && !has.HasPerk(c.Id) && c.Recipe.TryGetValue(find.Id, out var n) && has.Count(find.Id) < n + 1);
+
+    // ---- cosmetics she earns (finds.json 'cosmetics'): crafted from a recipe on the user's say, or given by a wish ----
+
+    /// <summary>A thing to wear that has to be earned. Id = its perk; Slot: only one of a slot is worn; Recipe null = not crafted
+    /// (<see cref="How"/> says how it is got); Say = her line when it is made.</summary>
+    public sealed record Cosmetic(string Id, string Name, string About, string Slot, int Rarity, IReadOnlyDictionary<string, int>? Recipe, string How, string Say);
+
+    public IReadOnlyList<Cosmetic> Cosmetics { get; private set; } = Array.Empty<Cosmetic>();
+    public Cosmetic? CosmeticById(string id) => Cosmetics.FirstOrDefault(c => c.Id == id);
+
+    /// <summary>What a cosmetic craft still lacks; the user asks for it, so her stockpile is not held back (one of each is).</summary>
+    public List<(Find Thing, int More)> CraftMissing(Cosmetic c, Collection has)
+    {
+        var missing = new List<(Find, int)>();
+        foreach (var (id, n) in c.Recipe ?? new Dictionary<string, int>())
+            if (ById(id) is { } thing && n + 1 - has.Count(id) is > 0 and var more) missing.Add((thing, more));
+        return missing;
+    }
 
     /// <summary>Her lines around forging: taking the cube out ({name}, {a} = the weapon), as it rattles, and when it is done.</summary>
     public string ForgeStartLine(Find find, Func<float> roll) => OneOf(_forgeStart, roll).Replace("{name}", find.Name).Replace("{a}", find.A);
+    public string CraftStartLine(Cosmetic c, Func<float> roll) => OneOf(_craftStart, roll).Replace("{name}", c.Name);
     public string ForgeOpeningLine(Func<float> roll) => OneOf(_forgeOpening, roll);
     public string ForgeDoneLine(Func<float> roll) => OneOf(_forgeDone, roll);
 
@@ -348,13 +386,13 @@ public sealed class Finds
     /// <summary>
     /// The chance that she keeps a find, with <paramref name="owned"/> of it in her collection and her mischief choice
     /// <paramref name="mischief"/>: its appeal; 1 (and anything of the highest excitement) is always kept; below that she tires
-    /// of duplicates of anything but gems, and a hoarder's leaning is added.
+    /// of duplicates of anything but gems and ores (she stockpiles those), and a hoarder's leaning is added.
     /// </summary>
     public double KeepChance(Find find, int owned = 0, string mischief = "")
     {
         if (find.Appeal >= 1 || Excitement(find) >= 4) return 1;
         var p = find.Appeal + _lean.GetValueOrDefault(mischief);
-        if (!find.Gem) p -= DuplicateTire * Math.Max(0, owned);
+        if (!find.Gem && find.Category != "ore") p -= DuplicateTire * Math.Max(0, owned);
         return Math.Clamp(p, 0, 1);
     }
 
@@ -432,7 +470,7 @@ public sealed class Finds
         {
             var c = d["cube"].AsGodotDictionary();
             f.CubeNeeds = Math.Max(1, (int)Num(c, "needs", f.CubeNeeds));
-            f.CubeKeeps = Math.Max(0, (int)Num(c, "keeps", f.CubeKeeps));
+            ReadKeeps(c, f._cubeKeeps);
             f.CubeChance = Num(c, "chance", f.CubeChance);
             f.CubeCooldown = Num(c, "cooldown", f.CubeCooldown);
             if (c.ContainsKey("junk_to")) f.CubeJunkTo = Math.Max(0, f.Rarities.ToList().FindIndex(r => r.Id == c["junk_to"].AsString()));
@@ -440,13 +478,20 @@ public sealed class Finds
             f._cubeOpening = Strings(c, "opening");
             f._cubeDone = Strings(c, "done");
         }
+        if (d.ContainsKey("cosmetics"))
+            f.Cosmetics = d["cosmetics"].AsGodotArray().Select(v => v.AsGodotDictionary()).Select(e => new Cosmetic(
+                e["id"].AsString(), e["name"].AsString(), e["about"].AsString(), e["slot"].AsString(),
+                Math.Max(0, f.Rarities.ToList().FindIndex(r => r.Id == e["rarity"].AsString())),
+                e.ContainsKey("recipe") ? e["recipe"].AsGodotDictionary().ToDictionary(p => p.Key.AsString(), p => (int)p.Value.AsDouble()) : null,
+                e.ContainsKey("how") ? e["how"].AsString() : "", e.ContainsKey("say") ? e["say"].AsString() : "")).ToArray();
         if (d.ContainsKey("forge"))
         {
             var g = d["forge"].AsGodotDictionary();
-            f.ForgeKeeps = Math.Max(0, (int)Num(g, "keeps", f.ForgeKeeps));
+            ReadKeeps(g, f._forgeKeeps);
             f._forgeStart = Strings(g, "start");
             f._forgeOpening = Strings(g, "opening");
             f._forgeDone = Strings(g, "done");
+            f._craftStart = Strings(g, "craft_start");
         }
         if (d.ContainsKey("wield"))
         {
@@ -708,6 +753,8 @@ public sealed class Collection
             foreach (var k in d["known"].AsGodotArray().Select(x => x.AsString()))
                 if (!Gone.Contains(k)) _known.Add(Renamed.GetValueOrDefault(k, k));
         if (d.ContainsKey("xp")) { Xp = d["xp"].AsDouble(); HasXp = true; }
+        if (d.ContainsKey("saving"))
+            _saving.UnionWith(d["saving"].AsGodotArray().Select(x => x.AsString()));
         if (d.ContainsKey("perks"))
             foreach (var (k, v) in d["perks"].AsGodotDictionary()) _perks[k.AsString()] = v.AsBool();
     }
@@ -748,6 +795,11 @@ public sealed class Collection
     public bool HasPerk(string id) => _perks.ContainsKey(id);
     public bool PerkOn(string id) => _perks.GetValueOrDefault(id);
     public void SetPerk(string id, bool on) { _perks[id] = on; Save(); }
+    public void DropPerk(string id) { if (_perks.Remove(id)) Save(); }
+    readonly HashSet<string> _saving = new();      // weapons and cosmetics the user marked to save up for
+    public IReadOnlyCollection<string> Saved => _saving;
+    public bool IsSaved(string id) => _saving.Contains(id);
+    public void SetSaved(string id, bool on) { if (on ? _saving.Add(id) : _saving.Remove(id)) Save(); }
     /// <summary>How many different things, and how many things in all.</summary>
     public int Kinds => _counts.Count(c => c.Value > 0);
     public int Total => _counts.Values.Sum();
@@ -777,6 +829,7 @@ public sealed class Collection
         _counts.Clear();
         _known.Clear();
         _perks.Clear();
+        _saving.Clear();
         Xp = 0;
         HasXp = false;
         if (FileAccess.FileExists(_path)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(_path));
@@ -789,6 +842,6 @@ public sealed class Collection
         var perks = new Godot.Collections.Dictionary();
         foreach (var (k, v) in _perks) perks[k] = v;
         using var f = FileAccess.Open(_path, FileAccess.ModeFlags.Write);
-        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["found"] = found, ["known"] = new Godot.Collections.Array<string>(_known.OrderBy(k => k)), ["xp"] = Math.Round(Xp, 2), ["perks"] = perks }, "  "));
+        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["found"] = found, ["known"] = new Godot.Collections.Array<string>(_known.OrderBy(k => k)), ["xp"] = Math.Round(Xp, 2), ["perks"] = perks, ["saving"] = new Godot.Collections.Array<string>(_saving.OrderBy(k => k)) }, "  "));
     }
 }

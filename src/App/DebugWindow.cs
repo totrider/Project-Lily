@@ -451,7 +451,12 @@ public partial class DebugWindow : Window
         Button(levels, "Add 500 experience", () => Run(() => _brain.DebugAddXp(500)));
         Button(levels, "Back to level 1", () => Run(() => _brain.DebugSetLevel(1)));
         Button(levels, "Call the wish dragon (gives the seven orbs)", () => Run(_brain.DebugWish));
-        Button(levels, "Her wings: on / off", () => Run(_brain.DebugWings));
+        Button(levels, "Her wings: the next set (then off)", () => Run(_brain.DebugNextWings));
+        foreach (var craft in _brain.Finds.Cosmetics.Where(c => c.Recipe != null))
+        {
+            var id = craft.Id;
+            Button(levels, $"Craft in the cube: {craft.Name} (given the things first)", () => Run(() => _brain.DebugMake(id)));
+        }
         foreach (var m in _brain.Finds.Milestones)
         {
             var at = m;
