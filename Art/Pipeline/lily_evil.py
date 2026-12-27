@@ -2,6 +2,8 @@
 she wears over her hand (a weapon on lily_finds' 58 x 31 canvas: pointing left, the grip row in the middle).
 lily_finds registers them (FINDS in its finds, WEAPON in its weapons); the materials are lily_finds' own."""
 
+import lily_hook as lh
+
 CY = 15
 
 
@@ -28,26 +30,42 @@ def swirl_fruit(a):
     a.fill(a.mask("poly", [(5, 3), (8, 3), (9, 5), (7, 5)]), "green", 1)             # one leaf
 
 
+# The cover, pixel by pixel: a warped hide with a face pushed up into it. h / b / s / l = the hide from its lit ridges to
+# the creases, k = the hollows (eyes, nose, the screaming mouth).
+GRIM = [
+    "lllllllllllllll",
+    "lhbbbsbbbsbbbhl",
+    "lbhbbbsbsbbbhbl",
+    "lsbhhhbsbbbhbsl",
+    "lbhlllhsbhhhbbl",
+    "lbhkkklbhlllhsl",
+    "lsbhkklbhlkklbl",
+    "lbbbhhbsbhlklbl",
+    "lssbbbskbbhhbsl",
+    "lbbbsbkkbsbbbbl",
+    "lsbhhhhhhhbsbsl",
+    "lbhllllllhhbbbl",
+    "lhlkkkkkklbhsbl",
+    "lbhlkkkkkklbbsl",
+    "lsbhllkkkklhbbl",
+    "lbsbhhlkkklbhsl",
+    "lbhsbbhlkklhbbl",
+    "lhbbsbbhllhbshl",
+    "lllllllllllllll",
+]
+
+
 def grim_book(a):
-    """An old book bound in something leathery, with a face on its cover."""
-    a.fill(a.mask("rect", [4, 2, 17, 18]), "brown", 1)
-    for y in range(2, 19):
-        a.put(4, y, "brown", 0), a.put(5, y, "brown", 2)             # the spine
-    for y in range(4, 18):
-        a.put(17, y, "cream", 1 if y % 2 else 2)                     # the pages' edge
-    for x in range(6, 16):                                           # the brow, heavy and raised
-        a.put(x, 5, "brown", 0)
-    for ex in (7, 12):                                               # two sunken eyes, one lid lower
-        for x, y in ((ex, 7), (ex + 1, 7), (ex + 2, 7), (ex, 8), (ex + 1, 8), (ex + 2, 8)):
-            a.put(x, y, "brown", 3)
-        a.put(ex + 1, 8, "gold", 1)
-    for x, y in ((11, 9), (11, 10), (10, 11)):                       # the nose
-        a.put(x, y, "brown", 2)
-    for x in range(7, 16):                                           # the mouth, wide, with teeth
-        a.put(x, 13, "brown", 3), a.put(x, 15, "brown", 3)
-        a.put(x, 14, "cream" if x % 2 else "brown", 1 if x % 2 else 3)
-    for x, y in ((6, 3), (16, 3), (6, 17), (16, 17)):                # brass corners
-        a.put(x, y, "bronze", 0)
+    """An old book bound in wrinkled hide, with a screaming face pushed up out of its cover."""
+    lh.MAT["hide"] = ("b86a38", "844422", "64301a", "2a1208")
+    for y, row in enumerate(GRIM):
+        for x, c in enumerate(row):
+            if c == "k":
+                a.put(x + 3, y + 1, "pitch" if "pitch" in lh.MAT else "hide", 3)
+            else:
+                a.put(x + 3, y + 1, "hide", "hbsl".index(c))
+    for y in range(3, 19):                                           # the pages' edge showing along the right
+        a.put(18, y, "cream", 2 if y % 2 else 3)
 
 
 def w_saw_hand(a):
