@@ -70,6 +70,9 @@ M.update({
     "dgreen": ("a8f5c6", "27b070", "13795a", "06302a"),
     "dpurple": ("e0a8f5", "9a46b0", "632478", "2e0f3a"),
     "nugget": ("fff3a2", "ffd23f", "d39512", "7c4c08"),
+    "morkite": ("2ee8dc", "08aab0", "066474", "0c1c24"),
+    "mithril": ("d4deec", "636e8c", "353a52", "0e101c"),
+    "adamant": ("ff8fa8", "d42a58", "8a1436", "2a0a18"),
 })
 
 
@@ -482,12 +485,22 @@ def bismuth(a, m):
 
 
 def silver(a, m):
-    """Native silver: a lump grown out in curls like wire."""
-    a.fill(a.mask("ellipse", [3, 6, 13, 14]), m)
-    a.fill(a.mask("line", [(4, 7), (2, 4), (5, 2)], 2), m, 1)
-    a.fill(a.mask("line", [(11, 7), (14, 5), (13, 2)], 2), m, 1)
-    a.fill(a.mask("line", [(7, 6), (8, 3), (10, 2)], 2), m, 0)
-    a.put(6, 8, "white", 0), a.put(7, 8, "white", 0)
+    """Native silver: bright wire curling up out of a knot of dark rock."""
+    P(a, [(3, 11), (8, 9), (13, 10), (15, 13), (12, 15), (5, 15), (1, 13)], "stone", 2)
+    P(a, [(3, 11), (8, 9), (9, 12), (4, 13)], "stone", 1)
+    for pts in ([(5, 10), (2, 8), (1, 5), (2, 3), (4, 3), (4, 5)],                    # three separate curls of wire
+                [(8, 9), (7, 6), (8, 3), (10, 1)],
+                [(11, 10), (13, 8), (15, 5), (14, 2), (12, 3), (12, 5)]):
+        a.fill(a.mask("line", pts, 1), m, 1)
+        for x, y in pts[2:4]:
+            a.put(x, y, m, 0)
+    a.fill(a.mask("ellipse", [6, 9, 11, 12]), m, 1)                                  # the lump they grow from
+    for x, y in ((7, 10), (8, 10), (10, 1), (1, 5), (14, 2)):
+        a.put(x, y, "white", 0)
+    for x, y in ((9, 11), (10, 11), (8, 12)):
+        a.put(x, y, m, 2)
+    for x, y in ((3, 13), (12, 12), (8, 14)):                                         # flecks in the rock
+        a.put(x, y, m, 1)
 
 
 def meteorite(a, m):
@@ -509,11 +522,70 @@ def uraninite(a, m):
 
 
 def gold_nugget(a, m):
-    a.fill(a.mask("poly", [(3, 6), (6, 3), (10, 3), (13, 5), (15, 9), (13, 13), (8, 14), (4, 12), (2, 9)]), m)
-    a.fill(a.mask("ellipse", [8, 4, 14, 10]), m, 0)
-    a.put(5, 6, "white", 0), a.put(6, 5, "white", 0), a.put(10, 5, "white", 0)
-    for x, y in ((14, 2), (13, 1), (15, 1), (13, 3), (15, 3)):
-        a.put(x, y, "white", 0)                                                      # a sparkle
+    """A heavy nugget: a lopsided, water-worn lump with deep dimples and hot highlights."""
+    P(a, [(5, 3), (9, 4), (11, 2), (14, 4), (13, 7), (16, 9), (15, 13), (11, 14), (9, 12), (6, 14), (2, 13), (1, 9), (3, 8), (2, 5)], m, 1)
+    for x0, y0, x1, y1 in ((3, 3, 7, 7), (10, 3, 13, 6), (2, 9, 6, 12), (7, 6, 11, 9), (11, 9, 14, 12)):      # the raised knobs
+        a.fill(a.mask("ellipse", [x0, y0, x1, y1]), m, 1)
+        for x, y in ((x0 + 1, y0), (x0 + 2, y0), (x0, y0 + 1), (x0 + 1, y0 + 1)):
+            a.put(x, y, m, 0)
+        for x, y in ((x1, y1 - 1), (x1 - 1, y1), (x1 - 2, y1)):
+            a.put(x, y, m, 2)
+    for x, y in ((8, 5), (9, 10), (10, 11), (7, 11), (13, 8), (4, 8)):                # the dimples
+        a.put(x, y, m, 3)
+        a.put(x + 1, y, m, 2)
+    for x, y in ((2, 13), (3, 13), (5, 13), (6, 14), (12, 14), (13, 13), (14, 13), (15, 12), (16, 10), (9, 12)):
+        a.put(x, y, m, 2)
+    for x, y in ((4, 4), (11, 4), (8, 7)):
+        a.put(x, y, "white", 0)
+
+
+def morkite(a, m):
+    """A cluster of sharp teal crystals fanning out of one root, after the user's reference pictures: flat faces, one lit, one dark."""
+    def shard(tip, left, foot_l, foot_r, right):
+        ridge = ((foot_l[0] + foot_r[0]) // 2, foot_r[1])
+        P(a, [tip, right, foot_r, ridge], m, 2)                                      # the far face
+        P(a, [tip, left, foot_l, ridge], m, 1)                                       # the near face
+        a.fill(a.mask("line", [tip, left], 1), m, 0)
+        a.fill(a.mask("line", [tip, ridge], 1), m, 3)                                # the dark edge between them
+    shard((8, 1), (7, 4), (7, 13), (10, 13), (10, 4))                                # the tall one in the middle
+    shard((2, 4), (1, 7), (6, 14), (8, 14), (4, 5))                                  # leaning left
+    shard((14, 3), (12, 4), (9, 14), (11, 14), (15, 6))                              # leaning right
+    shard((1, 11), (1, 13), (3, 15), (5, 15), (3, 11))                               # the two stubs at the sides
+    shard((15, 11), (13, 11), (11, 15), (13, 15), (15, 13))
+
+
+def knobbly(a, m, glints, pits):
+    """A knobbly lump of ore (after the user's reference sprites): round knobs grown together, each lit on its own."""
+    for x0, y0, x1, y1 in ((5, 1, 11, 7), (1, 4, 8, 11), (9, 4, 15, 10), (3, 8, 10, 15), (8, 8, 14, 14), (4, 4, 12, 12)):
+        a.fill(a.mask("ellipse", [x0, y0, x1, y1]), m, 1)
+        for x, y in ((x0 + 2, y0 + 1), (x0 + 1, y0 + 2), (x0 + 3, y0 + 1)):
+            a.put(x, y, m, 0)
+        for x, y in ((x1 - 1, y1 - 2), (x1 - 2, y1 - 1), (x1 - 3, y1 - 1)):
+            a.put(x, y, m, 2)
+    for x, y in pits:
+        a.put(x, y, m, 3), a.put(x + 1, y, m, 2)
+    for x, y in glints:
+        a.put(x, y, "white", 0)
+
+
+def mithril(a, m):
+    """Tolkien's (the user's reference): an upright shard of raw ore, dark and glassy, with a bright silver streak and a lit edge."""
+    P(a, [(8, 0), (10, 1), (12, 4), (12, 10), (14, 14), (12, 16), (5, 16), (2, 14), (3, 12), (5, 11), (5, 5), (6, 2)], m, 2)
+    P(a, [(8, 1), (10, 2), (10, 10), (8, 12), (6, 10), (6, 4)], m, 1)                  # the broad front face
+    a.fill(a.mask("line", [(8, 4), (7, 9)], 2), "white", 1)                          # the streak of light
+    a.fill(a.mask("line", [(9, 2), (8, 5)], 1), m, 0)
+    a.fill(a.mask("line", [(11, 3), (11, 10), (13, 14)], 1), m, 0)                   # the lit right edge
+    for x, y in ((7, 10), (7, 4), (4, 13), (3, 14), (8, 14), (11, 8)):
+        a.put(x, y, m, 0)
+    for x, y in ((6, 13), (9, 12), (10, 15), (7, 15), (9, 8), (5, 8)):                # broken facets
+        a.put(x, y, m, 3)
+
+
+def adamantite(a, m):
+    """Crimson ore, speckled pink."""
+    knobbly(a, m, ((7, 2), (11, 6)), ((5, 6), (9, 8), (12, 11), (6, 11), (10, 4)))
+    for x, y in ((4, 6), (8, 5), (12, 8), (7, 10), (9, 12), (5, 13)):
+        a.put(x, y, m, 0)
 
 
 GEMS = [    # id, name, shape, material (the crystals and gems first, then the ores and minerals; all drawn alike, 17 x 17)
@@ -555,6 +627,9 @@ GEMS = [    # id, name, shape, material (the crystals and gems first, then the o
     ("meteorite", "Meteorite", meteorite, "meteor"),
     ("uraninite", "Uraninite", uraninite, "pitch"),
     ("gold_nugget", "Gold nugget", gold_nugget, "nugget"),
+    ("morkite", "Morkite", morkite, "morkite"),
+    ("mithril", "Mithril", mithril, "mithril"),
+    ("adamantite", "Adamantite", adamantite, "adamant"),
 ]
 
 
