@@ -186,7 +186,7 @@ public partial class Brain
         var ponderLine = ponder ? Finds.PonderLine(_rng.Randf) : "";
         var verdictLine = ponder ? Finds.VerdictLine(find, keep, owned, _rng.Randf) : "";
         var verdictSeconds = 1.6 + verdictLine.Length * 0.05;
-        var line = (own ? FindReference(find) : null) ?? Finds.Line(find, owned + 1, _rng.Randf);      // her own digs only: a debug dig shows the find's own line
+        var line = (own && !find.Quiet ? FindReference(find) : null) ?? Finds.Line(find, owned + 1, _rng.Randf);      // her own digs only: a debug dig shows the find's own line
         var seconds = 2.5 + line.Length * 0.06 + (thrill ? tier.Hold : 0);
         var swings = _rng.RandiRange(Finds.Swings.Min, Finds.Swings.Max) + (thrill ? tier.Swings : 0);
         return start(new BodyController.DigPlan(swings, BodySprite.FindPicture(find.Id), keep, seconds + 0.3,
@@ -200,13 +200,14 @@ public partial class Brain
                 GainXp(Finds.XpOf(find, keep && owned == 0, DigLevel));       // digging it up is what counts, kept or not; a new kind for the hoard counts more
                 if (keep && !ponder) Collection.Add(find.Id);
                 if (line.Length > 0) _bubble.Say(line, seconds, _body.FindLift);          // above what she holds up
-                Face(find.Junk ? "dig_junk" : $"dig_{tier.Id}");
+                Face(find.Junk ? "dig_junk" : find.Quiet ? "dig_quiet" : $"dig_{tier.Id}");
                 Changed?.Invoke();
             },
             Ended: done => { if (done) AnnounceLevel(); },
             Excitement: Finds.Excitement(find),
             Glow: tier.Colour,
             Dust: find.Junk,
+            Quiet: find.Quiet,
             PonderSeconds: ponder ? Finds.PonderSeconds : 0,
             Pondering: () =>
             {

@@ -21,7 +21,7 @@ public sealed class Finds
     /// </summary>
     public sealed record Find(string Id, string Name, string A, string Category, int Rarity, double Appeal, bool Junk, double Weight, string[] Trivia, string[] Say,
         string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false,
-        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null, bool Starter = false)
+        string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null, bool Starter = false, bool Quiet = false)
     {
         public bool Gem => Category == "gem";
     }
@@ -490,7 +490,7 @@ public sealed class Finds
                 }
                 list.Add(new Find(e["id"].AsString(), e["name"].AsString(), e.ContainsKey("a") ? e["a"].AsString() : "a", category, rarity,
                     Math.Clamp(Num(e, "appeal", kind?.Appeal ?? 1), 0, 1), junk, Num(e, "weight", 1), Strings(e, "trivia"), Strings(e, "say"),
-                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after"), e.ContainsKey("starter") && e["starter"].AsBool()));
+                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true, e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after"), e.ContainsKey("starter") && e["starter"].AsBool(), Quiet: e.ContainsKey("quiet") && e["quiet"].AsBool()));
             }
         f.All = list;
         if (d.ContainsKey("boxes"))
@@ -621,7 +621,7 @@ public sealed class Finds
     public string Line(Find find, int count, Func<float> roll)
     {
         static string One(string[] lines, Func<float> roll) => lines.Length == 0 ? "" : lines[Math.Min(lines.Length - 1, (int)(roll() * lines.Length))];
-        var cry = find.Junk ? "" : One(RarityOf(find).Exclaim, roll);
+        var cry = find.Junk || find.Quiet ? "" : One(RarityOf(find).Exclaim, roll);
         string body;
         if (find.Trivia.Length == 0) body = One(find.Say, roll);
         else

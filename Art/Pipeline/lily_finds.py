@@ -705,7 +705,7 @@ def write_finds(out_dir):
         Image.fromarray(dud(i), "RGBA").save(os.path.join(out_dir, f"find_{d[0]}_00.png"))
     for id_, _, fn in PLUSH:
         Image.fromarray(draw25(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
-    for id_, _, fn in TREASURE + DICE + JUNK2 + RESOURCES + QUEST + BANJO + lily_evil.FINDS:
+    for id_, _, fn in TREASURE + DICE + JUNK2 + RESOURCES + QUEST + BANJO + FOSSILS + lily_evil.FINDS:
         Image.fromarray(draw_find(fn), "RGBA").save(os.path.join(out_dir, f"find_{id_}_00.png"))
     # the loot boxes: find_<chest|coffer>_<rarity>_00.png closed, find_<...>_<rarity>_open_00.png open
     for kind, fn in (("chest", chest), ("coffer", coffer)):
@@ -2014,6 +2014,354 @@ RESOURCES = [
     ("wire", "Copper wire", wire),
     ("nail", "Bent nail", nail),
 ]
+
+
+# ---- fossils and relics (21 x 21, original pixel art) ---------------------------------------------------------------------------
+M.update({
+    "fbone": ("fff6e4", "ecd9b8", "c2a37f", "6b5038"),
+    "slab": ("d6cbb4", "b4a68a", "857760", "453b2c"),
+    "fdark": ("8f8272", "5f5348", "423930", "1f1a15"),
+    "enamel": ("fdfbf2", "e6e0cc", "b6ae96", "5c5642"),
+    "rot": ("e8dc9a", "c4b060", "8c7a38", "463c16"),
+    "dung": ("c4a07a", "96724e", "6a4e34", "332416"),
+    "egg": ("f4ecd6", "dccca4", "ac9a70", "5a4c32"),
+    "scale_a": ("b8fff0", "3fd0c0", "1f8a94", "0c3c4c"),
+    "scale_b": ("e0d0ff", "9c86e8", "5e4cb0", "281e58"),
+    "ivory": ("fffbea", "f2e2ba", "c4a878", "665234"),
+    "uni": ("ffffff", "f6e8fa", "c8aede", "65507e"),
+    "golem": ("b4b8bc", "83878e", "595d66", "26282e"),
+    "ember": ("ffe6b0", "ff8a3c", "d8341c", "5c1008"),
+    "venom": ("e8ff9a", "9ad83c", "5a8c1c", "23400a"),
+    "resin": ("ffe08a", "eea02c", "b86a10", "5e3004"),
+    "wing": ("fffce8", "ffdf96", "dba050", "7a5018"),
+    "dred": ("ff9a84", "d0463a", "8e2028", "430a14"),
+    "dscale": ("8ee0a0", "34a05c", "1c6c44", "08321e"),
+})
+
+
+def dots(a, pts, mat, tone):
+    for x, y in pts:
+        a.put(x, y, mat, tone)
+
+
+def stroke(a, pts, mat, tone, width=1):
+    a.fill(a.mask("line", pts, width), mat, tone)
+
+
+def trilobite(a):
+    E(a, [3, 1, 17, 19], "fdark", 1)
+    E(a, [4, 2, 16, 8], "fdark", 0)                                                 # the head shield
+    stroke(a, [(4, 8), (16, 8)], "fdark", 3)
+    for y in (10, 12, 14, 16):                                                      # the segments, bowed
+        stroke(a, [(3, y - 1), (7, y), (13, y), (17, y - 1)], "fdark", 3)
+    for x in (7, 13):                                                               # the three lobes
+        stroke(a, [(x, 9), (x + (1 if x < 10 else -1), 17)], "fdark", 2)
+    E(a, [8, 3, 12, 7], "fdark", 1)
+    dots(a, [(6, 5), (14, 5)], "ink", 1)
+    dots(a, [(6, 4), (14, 4), (9, 4), (10, 9), (10, 11), (10, 13), (10, 15)], "fdark", 0)
+
+
+def shark_tooth(a):
+    P(a, [(3, 2), (10, 4), (17, 2), (18, 7), (13, 7), (7, 7), (2, 7)], "fdark", 1)   # the root, two lobes
+    stroke(a, [(4, 3), (9, 5)], "fdark", 0)
+    stroke(a, [(12, 5), (16, 3)], "fdark", 0)
+    P(a, [(4, 7), (16, 7), (14, 11), (12, 15), (10, 18), (8, 15), (6, 11)], "slab", 1)
+    P(a, [(5, 8), (10, 8), (10, 16), (8, 13)], "slab", 0)
+    stroke(a, [(4, 7), (16, 7)], "slab", 3)
+    dots(a, [(5, 10), (7, 14), (15, 10), (13, 14)], "slab", 3)                      # the sawn edge
+
+
+def fern_print(a):
+    P(a, [(4, 1), (15, 2), (19, 7), (18, 16), (13, 19), (4, 18), (1, 12), (2, 4)], "slab", 1)
+    P(a, [(4, 1), (15, 2), (19, 7), (12, 4), (4, 4), (2, 9), (2, 4)], "slab", 0)
+    stroke(a, [(5, 17), (9, 12), (12, 8), (15, 4)], "fdark", 1)                     # the stem
+    for x, y, n in ((7, 15, 4), (9, 12, 4), (11, 10, 3), (13, 7, 2)):                # leaflets on both sides, shorter to the tip
+        stroke(a, [(x, y), (x - n, y - 1)], "fdark", 1)
+        stroke(a, [(x, y), (x + 1, y + n - 1)], "fdark", 1)
+        dots(a, [(x - n + 1, y - 2), (x + 2, y + n - 2)], "fdark", 2)
+
+
+def dino_tooth(a):
+    P(a, [(4, 13), (11, 11), (15, 16), (12, 19), (6, 19), (4, 16)], "fdark", 1)      # the long root
+    P(a, [(4, 13), (5, 8), (8, 4), (13, 2), (18, 1), (15, 5), (13, 9), (11, 11), (8, 13)], "ivory", 1)
+    P(a, [(5, 9), (8, 5), (13, 3), (17, 2), (12, 5), (8, 8), (6, 12)], "ivory", 0)
+    stroke(a, [(4, 13), (11, 11)], "ivory", 3)
+    dots(a, [(14, 8), (12, 10), (16, 5)], "ivory", 3)                               # serrations
+    dots(a, [(7, 16), (8, 17), (10, 15)], "fdark", 2)
+
+
+def coprolite(a):
+    E(a, [2, 11, 18, 18], "dung", 1)
+    E(a, [4, 7, 15, 14], "dung", 1)
+    E(a, [7, 3, 13, 10], "dung", 1)
+    P(a, [(9, 4), (12, 1), (12, 5)], "dung", 0)
+    for pts in ([(5, 12), (9, 13), (14, 11)], [(7, 9), (10, 9), (13, 8)], [(3, 16), (8, 18), (15, 16)]):
+        stroke(a, pts, "dung", 2 if pts[0][1] > 15 else 3)
+    dots(a, [(9, 4), (8, 5), (6, 9), (5, 14), (6, 13)], "dung", 0)
+    dots(a, [(11, 6), (13, 15), (8, 16)], "fbone", 1)                               # something it ate
+
+
+def troll_tooth(a):
+    P(a, [(4, 10), (16, 10), (17, 13), (16, 18), (13, 19), (11, 14), (9, 14), (8, 19), (5, 18), (3, 13)], "rot", 2)  # two fat roots
+    P(a, [(3, 4), (5, 2), (8, 4), (11, 1), (14, 4), (17, 3), (18, 7), (16, 11), (4, 11), (2, 8)], "rot", 1)
+    P(a, [(4, 4), (5, 3), (8, 5), (10, 3), (8, 7), (4, 8)], "rot", 0)
+    E(a, [11, 5, 14, 8], "fdark", 2)                                                # a hole in it
+    dots(a, [(12, 6), (13, 6)], "ink", 1)
+    stroke(a, [(7, 6), (8, 9), (7, 11)], "rot", 3)                                  # a crack
+    dots(a, [(3, 10), (4, 10), (5, 11), (15, 10), (14, 11)], "venom", 2)             # moss at the gum line
+
+
+def raptor_claw(a):
+    P(a, [(2, 12), (7, 8), (10, 13), (8, 19), (3, 18)], "fdark", 1)                  # the toe bone
+    P(a, [(5, 9), (8, 4), (13, 2), (17, 4), (19, 9), (18, 14), (16, 9), (13, 7), (11, 9), (10, 13)], "slab", 1)
+    stroke(a, [(6, 9), (9, 5), (13, 3), (16, 4)], "slab", 0)
+    stroke(a, [(10, 12), (11, 9), (13, 7), (16, 9)], "slab", 2)
+    stroke(a, [(9, 9), (13, 5), (17, 7)], "slab", 3)                                # the groove
+    dots(a, [(4, 14), (5, 13), (6, 16)], "fdark", 0)
+
+
+def dino_egg(a):
+    for y in range(1, 17):                                                          # an egg: narrower at the top
+        t = (y - 9.5) / 8.5
+        w = 6.6 * math.sqrt(max(0, 1 - t * t)) * (1 + 0.13 * t)
+        a.fill(a.mask("rect", [int(round(10 - w)), y, int(round(10 + w)), y]), "egg", 1)
+    lit(a, a.mat == "egg", "egg", 10, 9, 7)
+    for x, y in ((7, 6), (12, 4), (13, 9), (6, 11), (10, 13), (14, 13), (9, 8)):
+        a.put(x, y, "dung", 1), a.put(x + 1, y, "dung", 1)
+    E(a, [2, 15, 18, 19], "slab", 1)                                                # half sunk in its rock
+    stroke(a, [(3, 16), (7, 15), (10, 17), (14, 15), (17, 16)], "slab", 3)
+
+
+def kraken_beak(a):
+    P(a, [(3, 3), (10, 1), (16, 4), (18, 9), (16, 14), (14, 10), (11, 8), (6, 9), (3, 7)], "fdark", 1)   # the upper beak, hooked
+    P(a, [(3, 11), (8, 11), (12, 13), (15, 12), (13, 17), (8, 19), (4, 16)], "fdark", 1)                 # the lower
+    stroke(a, [(4, 4), (10, 2), (15, 5), (17, 9)], "scale_b", 2)
+    stroke(a, [(5, 4), (9, 3)], "scale_b", 1)
+    stroke(a, [(3, 7), (8, 8), (13, 9)], "fdark", 0)
+    stroke(a, [(4, 12), (9, 13), (12, 14)], "fdark", 0)
+    dots(a, [(6, 17), (7, 18), (9, 17)], "scale_b", 2)
+
+
+def griffin_claw(a):
+    P(a, [(2, 2), (8, 1), (11, 6), (7, 10), (2, 8)], "orange", 1)                    # the scaled toe
+    dots(a, [(4, 4), (7, 3), (5, 6), (8, 6), (3, 6)], "orange", 2)
+    P(a, [(7, 10), (11, 6), (15, 8), (17, 12), (16, 16), (12, 19), (14, 14), (12, 11), (9, 11)], "gold", 1)
+    stroke(a, [(11, 7), (15, 9), (16, 12)], "gold", 0)
+    stroke(a, [(14, 15), (13, 17)], "gold", 2)
+    stroke(a, [(7, 10), (11, 6)], "gold", 3)
+    P(a, [(1, 9), (5, 10), (3, 16)], "fbone", 1)                                     # a tuft of feather
+    dots(a, [(2, 12), (3, 14)], "fbone", 2)
+
+
+def mermaid_scale(a):
+    P(a, [(10, 19), (6, 16), (3, 11), (2, 6), (4, 3), (7, 1), (10, 3), (13, 1), (16, 3), (18, 6), (17, 11), (14, 16)], "scale_a", 1)
+    P(a, [(3, 6), (5, 3), (7, 2), (10, 4), (7, 8), (4, 9)], "scale_a", 0)
+    P(a, [(17, 7), (17, 11), (14, 16), (10, 18), (12, 13), (15, 9)], "scale_b", 1)
+    for r in (5, 9, 13):                                                            # growth rings from the root
+        arc(a, 10, 19, r, 225, 315, "scale_a", tone=2)
+    dots(a, [(6, 5), (7, 5), (6, 6)], "white", 0)
+    dots(a, [(13, 5), (14, 8), (15, 6)], "scale_b", 0)
+    dots(a, [(10, 18), (10, 17)], "scale_b", 2)
+
+
+def serpent_spine(a):
+    for i, (x, y) in enumerate(((3, 14), (7, 11), (11, 10), (15, 12))):              # four joined vertebrae in an arch
+        P(a, [(x - 1, y - 2), (x, y - 7 + abs(i - 1)), (x + 2, y - 2)], "fbone", 2)   # the back spines
+        E(a, [x - 2, y - 2, x + 2, y + 3], "fbone", 1)
+        dots(a, [(x - 1, y - 1), (x, y - 1)], "fbone", 0)
+        a.put(x, y + 1, "fbone", 3)
+        stroke(a, [(x, y + 3), (x - 1, y + 5)], "fbone", 2)                          # a rib
+    dots(a, [(5, 13), (9, 11), (13, 11)], "scale_a", 2)
+
+
+def giant_knuckle(a):
+    P(a, [(2, 4), (5, 2), (8, 3), (10, 5), (12, 3), (15, 2), (18, 4), (18, 8), (15, 10), (15, 12), (19, 14), (18, 18), (14, 19), (10, 17),
+          (6, 19), (2, 18), (1, 14), (5, 12), (5, 10), (2, 8)], "fbone", 1)          # a waisted block with four knobs
+    lit(a, a.mat == "fbone", "fbone", 10, 11, 9)
+    stroke(a, [(10, 6), (10, 8)], "fbone", 3)
+    stroke(a, [(10, 14), (10, 16)], "fbone", 3)
+    E(a, [8, 9, 12, 13], "fbone", 2)                                                 # the hollow in the middle
+    dots(a, [(9, 10), (10, 10)], "fbone", 3)
+    dots(a, [(4, 4), (5, 4), (13, 4), (3, 15), (4, 5)], "fbone", 0)
+
+
+def wishing_paw(a):
+    R(a, [7, 14, 13, 19], "brown", 1)                                               # the wrist
+    R(a, [6, 14, 14, 15], "mustard", 1)                                             # bound with a cord and a bead
+    dots(a, [(7, 14), (10, 14), (13, 14)], "mustard", 0)
+    E(a, [5, 7, 15, 14], "brown", 1)
+    for x, y in ((3, 4), (7, 2), (11, 2), (15, 4)):                                  # four fingers, one already curled down
+        stroke(a, [(x + 1, y + 1), (8 if x < 9 else 12, 10)], "brown", 1, 3)
+        a.put(x + 1, y - 1, "fbone", 1)
+    stroke(a, [(14, 11), (17, 13), (16, 15)], "brown", 2, 2)
+    dots(a, [(8, 10), (9, 9), (7, 11), (8, 16)], "brown", 0)
+    dots(a, [(10, 16), (10, 17)], "red", 1)
+    dots(a, [(1, 1), (18, 1), (19, 9), (1, 12)], "violet", 0)                        # it hums
+
+
+def mammoth_tusk(a):
+    P(a, [(1, 12), (5, 10), (8, 14), (11, 14), (14, 11), (15, 7), (13, 3), (9, 1), (14, 1), (18, 5), (19, 10), (17, 15), (13, 18), (8, 19), (4, 17)], "ivory", 1)
+    stroke(a, [(4, 13), (8, 16), (12, 16), (16, 12), (17, 8), (15, 4), (12, 2)], "ivory", 0)
+    stroke(a, [(5, 18), (9, 19), (13, 17), (17, 14), (18, 10)], "ivory", 2)
+    P(a, [(1, 12), (5, 10), (8, 14), (4, 17)], "ivory", 2)                            # the broken root end
+    P(a, [(3, 13), (5, 12), (6, 14), (4, 15)], "fdark", 1)
+    for pts in ([(10, 14), (11, 18)], [(14, 11), (17, 14)], [(15, 7), (18, 7)]):      # growth rings
+        stroke(a, pts, "ivory", 3)
+
+
+def unicorn_horn(a):
+    P(a, [(3, 16), (7, 19), (18, 1)], "uni", 1)
+    for x, y, n in ((5, 15, 3), (7, 12, 3), (9, 9, 2), (12, 6, 2), (14, 4, 1)):      # the spiral
+        stroke(a, [(x - 1, y - 1), (x + n, y + 1)], "uni", 2)
+    stroke(a, [(4, 15), (10, 7), (17, 2)], "uni", 0)
+    stroke(a, [(2, 16), (7, 19)], "gold", 1, 2)                                      # a gold collar at the root
+    dots(a, [(2, 15), (3, 16)], "gold", 0)
+    dots(a, [(5, 4), (4, 4), (6, 4), (5, 3), (5, 5), (15, 13), (14, 13), (16, 13), (15, 12), (15, 14)], "white", 0)
+
+
+def golem_heart(a):
+    P(a, [(10, 5), (13, 2), (17, 3), (19, 7), (17, 12), (10, 19), (3, 12), (1, 7), (3, 3), (7, 2)], "golem", 1)
+    P(a, [(3, 3), (7, 2), (10, 5), (5, 8), (2, 7)], "golem", 0)
+    P(a, [(17, 6), (19, 7), (17, 12), (10, 19), (11, 15), (15, 11)], "golem", 2)
+    stroke(a, [(10, 5), (9, 8), (11, 10), (9, 13), (10, 18)], "ember", 2)             # the crack, lit from inside
+    stroke(a, [(9, 8), (6, 10), (4, 9)], "ember", 2)
+    stroke(a, [(11, 10), (14, 9), (15, 6)], "ember", 2)
+    stroke(a, [(10, 7), (10, 11)], "ember", 1, 3)                                  # the light in it, seen through the widest part
+    dots(a, [(10, 9), (10, 12), (9, 12), (9, 8)], "ember", 1)
+    dots(a, [(10, 8), (10, 9), (10, 10)], "ember", 0)
+    dots(a, [(5, 5), (13, 14), (15, 4)], "golem", 3)
+
+
+def megalodon_tooth(a):
+    P(a, [(1, 3), (6, 1), (10, 3), (14, 1), (19, 3), (19, 7), (1, 7)], "fdark", 1)
+    stroke(a, [(2, 3), (6, 2)], "fdark", 0)
+    stroke(a, [(14, 2), (18, 3)], "fdark", 0)
+    P(a, [(1, 8), (19, 8), (16, 12), (13, 16), (10, 19), (7, 16), (4, 12)], "golem", 1)
+    P(a, [(3, 9), (10, 9), (10, 17), (7, 14)], "golem", 0)
+    P(a, [(1, 7), (10, 9), (19, 7), (19, 8), (10, 11), (1, 8)], "fdark", 0)           # the band under the root
+    for x, y in ((2, 10), (4, 13), (6, 15), (8, 17)):
+        a.put(x, y, "golem", 3), a.put(20 - x, y, "golem", 3)
+
+
+def basilisk_fang(a):
+    P(a, [(3, 2), (10, 1), (13, 5), (6, 8), (2, 6)], "dscale", 1)                    # a scrap of jaw
+    dots(a, [(4, 3), (7, 3), (9, 4), (5, 5), (11, 4)], "dscale", 0)
+    P(a, [(5, 7), (13, 5), (16, 9), (17, 13), (15, 17), (15, 12), (12, 9), (8, 9)], "ivory", 1)
+    stroke(a, [(7, 8), (12, 7), (15, 10), (16, 14)], "ivory", 0)
+    stroke(a, [(5, 7), (13, 5)], "ivory", 3)
+    stroke(a, [(11, 9), (14, 11), (15, 15)], "venom", 2)                             # the venom groove
+    E(a, [14, 17, 16, 19], "venom", 1)                                              # and a drop of it
+    a.put(14, 17, "venom", 0)
+
+
+def fairy_amber(a):
+    """A fantasy cousin of the amber, so it is listed with the gems and drawn at their size (17 x 17)."""
+    E(a, [1, 1, 15, 15], "resin", 1)
+    lit(a, a.mat == "resin", "resin", 8, 8, 8)
+    for dx in (-1, 1):                                                              # two pairs of wings, pale
+        P(a, [(8 + 2 * dx, 6), (8 + 6 * dx, 3), (8 + 6 * dx, 6), (8 + 4 * dx, 8)], "wing", 0)
+        P(a, [(8 + 2 * dx, 9), (8 + 5 * dx, 10), (8 + 3 * dx, 12)], "wing", 0)
+    E(a, [6, 2, 10, 6], "fdark", 3)                                                 # skull
+    dots(a, [(7, 3), (8, 3), (9, 3), (8, 4)], "fbone", 0)
+    stroke(a, [(8, 6), (8, 10)], "fdark", 3)                                         # spine, ribs, legs
+    stroke(a, [(6, 8), (10, 8)], "fdark", 3)
+    stroke(a, [(8, 10), (6, 14)], "fdark", 3)
+    stroke(a, [(8, 10), (10, 13), (9, 14)], "fdark", 3)
+    dots(a, [(3, 5), (4, 4)], "white", 0)
+
+
+fairy_amber.size = 17
+
+
+def horned_skull(a):
+    P(a, [(4, 7), (5, 2), (10, 1), (15, 2), (16, 7), (13, 9), (7, 9)], "fbone", 2)     # the frill
+    dots(a, [(6, 3), (10, 2), (14, 3)], "fbone", 3)
+    P(a, [(6, 6), (14, 6), (14, 11), (12, 16), (10, 19), (8, 16), (6, 11)], "fbone", 1)
+    for dx in (-1, 1):                                                              # the two long horns
+        stroke(a, [(10 + 3 * dx, 9), (10 + 7 * dx, 6), (10 + 8 * dx, 2)], "ivory", 1, 2)
+        a.put(10 + 8 * dx, 1, "ivory", 0)
+        E(a, [10 + 3 * dx - 1, 9, 10 + 3 * dx + 1, 11], "ink", 1)
+    P(a, [(9, 15), (10, 11), (11, 15)], "ivory", 0)                                  # the nose horn
+    dots(a, [(9, 17), (11, 17)], "ink", 1)
+    stroke(a, [(8, 8), (12, 8)], "fbone", 0)
+
+
+def dragon_egg(a):
+    for y in range(1, 18):
+        t = (y - 10) / 9.0
+        w = 7.0 * math.sqrt(max(0, 1 - t * t)) * (1 + 0.14 * t)
+        a.fill(a.mask("rect", [int(round(10 - w)), y, int(round(10 + w)), y]), "dred", 1)
+    lit(a, a.mat == "dred", "dred", 10, 10, 8)
+    for j, y in enumerate((5, 8, 11, 14)):                                           # overlapping scales
+        for x in range(2 + (j % 2) * 2, 19, 4):
+            for ox, oy in ((0, 0), (1, 1), (2, 0)):
+                if 0 <= x + ox < 21 and a.mat[y + oy, x + ox] == "dred":
+                    a.tone[y + oy, x + ox] = 3 if y > 9 or x > 9 else 2
+    dots(a, [(7, 4), (8, 3), (6, 6)], "gold", 0)
+    E(a, [3, 16, 17, 19], "gold", 2)                                                # it rests on a few coins
+    dots(a, [(4, 17), (5, 17), (8, 18), (9, 18), (13, 17), (14, 17)], "gold", 0)
+
+
+def dragon_skull(a):
+    for pts in ([(12, 6), (16, 2), (20, 2)], [(9, 5), (11, 2), (15, 0)]):            # horns swept back
+        stroke(a, pts, "fdark", 1, 2)
+    P(a, [(1, 11), (5, 8), (9, 4), (15, 5), (18, 9), (17, 13), (12, 13), (1, 14)], "fbone", 1)   # snout to the left, as she faces
+    P(a, [(3, 17), (11, 15), (16, 13), (18, 15), (14, 19), (6, 19)], "fbone", 2)       # the jaw
+    stroke(a, [(2, 11), (6, 8), (10, 5), (14, 5)], "fbone", 0)
+    E(a, [10, 7, 14, 11], "ink", 1)                                                 # the eye socket
+    dots(a, [(3, 11), (4, 11), (4, 10)], "ink", 1)                                   # the nostril
+    for x in (3, 6, 9):                                                             # teeth, top and bottom
+        P(a, [(x, 14), (x + 2, 14), (x + 1, 16)], "enamel", 0)
+    for x in (5, 8, 11):
+        a.put(x, 16, "enamel", 0)
+    stroke(a, [(13, 12), (17, 11)], "fbone", 3)
+    dots(a, [(17, 7), (18, 7), (19, 8)], "fdark", 1)
+
+
+FOSSILS = [     # id, label, drawing
+    ("trilobite", "Trilobite", trilobite),
+    ("shark_tooth", "Shark tooth", shark_tooth),
+    ("fern_print", "Fern print", fern_print),
+    ("dino_tooth", "Dinosaur tooth", dino_tooth),
+    ("coprolite", "Coprolite", coprolite),
+    ("troll_tooth", "Troll tooth", troll_tooth),
+    ("mermaid_scale", "Mermaid scale", mermaid_scale),
+    ("raptor_claw", "Raptor claw", raptor_claw),
+    ("dino_egg", "Dinosaur egg", dino_egg),
+    ("kraken_beak", "Kraken beak", kraken_beak),
+    ("griffin_claw", "Griffin claw", griffin_claw),
+    ("serpent_spine", "Sea serpent backbone", serpent_spine),
+    ("giant_knuckle", "Giant's knucklebone", giant_knuckle),
+    ("wishing_paw", "Wishing paw", wishing_paw),
+    ("mammoth_tusk", "Mammoth tusk", mammoth_tusk),
+    ("unicorn_horn", "Unicorn horn", unicorn_horn),
+    ("golem_heart", "Golem heart", golem_heart),
+    ("megalodon_tooth", "Megalodon tooth", megalodon_tooth),
+    ("basilisk_fang", "Basilisk fang", basilisk_fang),
+    ("fairy_amber", "Fairy in amber", fairy_amber),
+    ("horned_skull", "Horned dinosaur skull", horned_skull),
+    ("dragon_egg", "Dragon egg", dragon_egg),
+    ("dragon_skull", "Dragon skull", dragon_skull),
+]
+
+
+def fossil_sheet(path):
+    """The review sheet of every fossil, the three old ones first: enlarged, and at the game's size beside it."""
+    old = [("Bone", draw_of("bone")), ("Small skull", draw_of("skull")), ("Ammonite", draw_of("ammonite"))]
+    rows = old + [(label, draw_find(fn)) for _, label, fn in FOSSILS]
+    cols, cw, ch = 6, 200, 170
+    im = Image.new("RGBA", (cols * cw, (len(rows) + cols - 1) // cols * ch), (*rgb("3b4354"), 255))
+    d = ImageDraw.Draw(im)
+    for i, (label, px) in enumerate(rows):
+        x, y = i % cols * cw, i // cols * ch
+        im.alpha_composite(Image.fromarray(big(px, 6), "RGBA"), (x + 10, y + 8))
+        im.alpha_composite(Image.fromarray(big(px, 2), "RGBA"), (x + 148, y + 92))
+        d.text((x + 12, y + 146), label, fill=(240, 240, 240, 255))
+    im.save(path)
+
+
+def draw_of(id_):
+    return dud([d[0] for d in DUDS].index(id_))
 
 
 def sheet2(path):

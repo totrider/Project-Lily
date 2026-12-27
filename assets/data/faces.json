@@ -32,6 +32,7 @@
   "dig_rare": { "faces": ["sparkle", "gasp", "proud"], "seconds": 6 },
   "dig_epic": { "faces": ["sparkle", "gasp"], "seconds": 7 },
   "dig_legendary": { "faces": ["sparkle"], "seconds": 9 },
+  "dig_quiet": { "faces": ["content"], "seconds": 10 },
   "dig_ponder": { "faces": ["suspicious", "curious", "sniff"], "seconds": 0 },
   "dig_level": { "faces": ["sparkle", "proud"], "seconds": 4 },
   "dig_keep": { "faces": ["content", "sly", "proud"], "seconds": 4 },

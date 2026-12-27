@@ -22,7 +22,7 @@ public partial class BodyController
     public sealed record DigPlan(int Swings, Texture2D? Find, bool Keep, double HoldSeconds, Action? Shown = null, Action<bool>? Ended = null, int Excitement = 0,
         double PonderSeconds = 0, Action? Pondering = null, double VerdictSeconds = 0, Action? Judged = null, Color Glow = default, bool Dust = false,
         IReadOnlyList<DigItem>? Loot = null, Texture2D? Opened = null, Action? Opening = null, Action? Emptied = null,
-        IReadOnlyList<Texture2D>? Feed = null);
+        IReadOnlyList<Texture2D>? Feed = null, bool Quiet = false);
 
     /// <summary>
     /// One thing out of a loot box (<see cref="DigPlan.Loot"/>: the find is the closed box, <see cref="DigPlan.Opened"/> its open
@@ -405,7 +405,7 @@ public partial class BodyController
     /// </summary>
     void Cheer(DigPlan plan)
     {
-        if (plan.Excitement < 1 || !_digging || _dig != plan) return;
+        if (plan.Quiet || plan.Excitement < 1 || !_digging || _dig != plan) return;      // some finds she is hushed over
         var times = plan.Excitement switch { 1 or 2 => 1, 3 => 2, _ => 4 };
         var strength = 0.3f + 0.17f * plan.Excitement;
         var speed = Math.Max(0.1f, DigSpeed);
