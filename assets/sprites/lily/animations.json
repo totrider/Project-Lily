@@ -4545,13 +4545,13 @@
         "fwd": 0.0,
         "roll": 0.0
       },
-      "tail_guard": {
-        "frame": 5,
+      "great_guard": {
+        "frame": 3,
         "at": [
-          -3,
-          11
+          -14,
+          4
         ],
-        "angle": 150.0,
+        "angle": 56.0,
         "of": null,
         "plus": 0.0,
         "seconds": 0.0,
@@ -4565,13 +4565,13 @@
         "fwd": 0.0,
         "roll": 0.0
       },
-      "great_guard": {
+      "long_guard": {
         "frame": 3,
         "at": [
-          -14,
-          4
+          -17,
+          8
         ],
-        "angle": 56.0,
+        "angle": 34.0,
         "of": null,
         "plus": 0.0,
         "seconds": 0.0,
@@ -7930,9 +7930,9 @@
           "frame": 3,
           "at": [
             -6,
-            15
+            13
           ],
-          "angle": -58.0,
+          "angle": -42.0,
           "of": null,
           "plus": 0.0,
           "seconds": 0.2,
@@ -8012,9 +8012,9 @@
           "frame": 5,
           "at": [
             4,
-            -14
+            5
           ],
-          "angle": -2.0,
+          "angle": 3.0,
           "of": null,
           "plus": 0.0,
           "seconds": 0.26,
@@ -9831,7 +9831,7 @@
       "w_wood_longsword": {
         "class": "two",
         "carry": "side_low",
-        "stance": "tail_guard",
+        "stance": "long_guard",
         "attacks": [
           "long_cut",
           "rising_cross",
@@ -9857,7 +9857,7 @@
       "w_bronze_longsword": {
         "class": "two",
         "carry": "side_low",
-        "stance": "tail_guard",
+        "stance": "long_guard",
         "attacks": [
           "long_cut",
           "rising_cross",
@@ -9883,7 +9883,7 @@
       "w_steel_longsword": {
         "class": "two",
         "carry": "side_low",
-        "stance": "tail_guard",
+        "stance": "long_guard",
         "attacks": [
           "long_cut",
           "rising_cross",
@@ -9909,7 +9909,7 @@
       "w_gold_longsword": {
         "class": "two",
         "carry": "side_low",
-        "stance": "tail_guard",
+        "stance": "long_guard",
         "attacks": [
           "long_cut",
           "rising_cross",
@@ -9935,7 +9935,7 @@
       "w_gem_longsword": {
         "class": "two",
         "carry": "side_low",
-        "stance": "tail_guard",
+        "stance": "long_guard",
         "attacks": [
           "long_cut",
           "rising_cross",

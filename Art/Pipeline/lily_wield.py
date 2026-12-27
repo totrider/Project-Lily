@@ -84,7 +84,7 @@ STANCES = {
     "dagger_guard": K(1, -15, 8, 16, other="free", free_at=(-11, 6), name="knife guard"),   # half crouched, the point forward, the free hand out too
     "axe_ready": K(3, -14, -3, 74, other="free", free_at=(9, 11), name="axe up"),            # the head raised in front of her, edge forward
     "mace_ready": K(3, -12, 2, 104, other="free", free_at=(10, 9), name="mace cocked"),      # the head standing over her fist, ready to drop
-    "tail_guard": K(5, -3, 11, 150, name="tail guard"),                          # both hands by her hip, the long blade back and up behind her
+    "long_guard": K(3, -17, 8, 34, name="long guard"),                          # both hands well out from her hip, the point up at the foe
     "great_guard": K(3, -14, 4, 56, name="point to the sky"),                    # both hands well out, the great blade standing up ahead of her
 }
 
@@ -330,13 +330,13 @@ ATTACKS = {
         K(4, -17, 10, -36, 0.14, "out", name="held"),
     ],
     "rising_cross": [
-        K(3, -6, 15, -58, 0.2, "out", name="drops the point"),
+        K(3, -6, 13, -42, 0.2, "out", name="drops the point"),
         K(4, -20, 3, -6, 0.07, "in", name="forward", arc=True),
         K(5, -12, -16, 70, 0.06, hit=True, name="UP", arc=True),
         K(5, -6, -19, 108, 0.14, "out", name="held", arc=True),
     ],
     "point_thrust": [
-        K(5, 4, -14, -2, 0.26, "out", name="hilt by her head"),
+        K(5, 4, 5, 3, 0.26, "out", name="draws back"),
         K(4, -22, -2, 0, 0.05, "in", hit=True, name="THRUST"),
         K(4, -22, -2, 0, 0.16, name="held"),
     ],
@@ -377,7 +377,7 @@ BY_TYPE = {
     "sword": dict(attacks=["slash", "backslash", "thrust"]),
     "axe": dict(carry="side_low", stance="axe_ready", attacks=["hew", "cleave", "hook"], recover=0.34, weight=0.35),
     "mace": dict(stance="mace_ready", attacks=["smash", "backhand", "bonk"], recover=0.3, weight=0.35),
-    "longsword": dict(carry="side_low", stance="tail_guard", attacks=["long_cut", "rising_cross", "point_thrust"], recover=0.36, beside=6.0),
+    "longsword": dict(carry="side_low", stance="long_guard", attacks=["long_cut", "rising_cross", "point_thrust"], recover=0.36, beside=6.0),
     "greatsword": dict(carry="shoulder", stance="great_guard", attacks=["heavy", "great_cleave", "great_rise"], recover=0.75, beside=8.0),
     "spear": dict(carry="spear_rest", stance="spear_guard", attacks=["spear_thrust", "spear_flurry", "spear_sweep"], recover=0.3, beside=9.0),
     "hammer": dict(stance="hammer_ready", attacks=["heavy", "upswing", "knock"], beside=7.0),
