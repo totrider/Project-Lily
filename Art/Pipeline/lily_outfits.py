@@ -698,6 +698,17 @@ OUTFITS.insert(-1, dict(next(v for v in RAIN_VARIANTS if v["name"] == RAIN_CHOSE
 # 28-35 (rows 40-47), skull top row 37 (columns 28-36), horn sweeping back to (48, 38), back of the head 45, neck rows
 # 56-60 (columns 37-46), near shoulder (40, 65), bust columns 26-39 rows 67-79, belt row 87, tail root (50, 92).
 SIDE_HEAD0, SIDE_SH0 = (19, 35), (40.2, 65.0)
+SIDE_TILT0 = -0.109         # how far the head is tipped in that frame (lily_side: px of sideways shift per row above row 28)
+
+
+def nod(px, tilt):
+    """Tip a head piece as the head is tipped in this frame: the walk nods by shearing the head's rows sideways (the first 26
+    rows of the template, see lily_side.draw_head_details), so what she wears shifts row by row with it, not as one block."""
+    for y in range(SIDE_HEAD0[1] + 26):
+        row = y - SIDE_HEAD0[1]                 # (above the template too: hats and ears stand on the head)
+        dx = int(round(tilt * (28 - row))) - int(round(SIDE_TILT0 * (28 - row)))
+        if dx:
+            px[y] = np.roll(px[y], dx, axis=0)
 TEAL = [np.array(rgb(c)) for c in MAT["teal"]]
 KEEP = [np.array(rgb(c)) for m in ("gem", "claw") for c in MAT[m]]
 
@@ -1153,6 +1164,7 @@ def wear_side(px, masks, draws):
     if S.get("head"):
         t = Canvas()
         S["head"](t, info)
+        nod(t.px, first["tilt"])
         t.px[:] = np.roll(t.px, (info.hd[1], info.hd[0]), axis=(0, 1))
         cv.blit(t)
     return cv.px
@@ -1460,7 +1472,7 @@ def activate(outfit):
     def draw_side(*args, **kw):
         cv = _OWN_SIDE["draw_side"](*args, **kw)
         _DRAWS.append(dict(origin=ls.LAST["tpl_origin"], shoulder=ls.JOINTS["near"][0], joints=dict(ls.JOINTS), pouch=ls.POUCH,
-                           legs=ls.LAST["legs"]))
+                           legs=ls.LAST["legs"], tilt=ls.LAST["tpl_tilt"]))
         return cv
 
     def light_pass(a, L, **kw):

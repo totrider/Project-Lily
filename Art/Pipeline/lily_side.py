@@ -429,7 +429,7 @@ def draw_head_details(cv, g, blink=False):
             rgba = tpl_blink(rgba, "closed" if blink is True else blink)
         if FACE is not None:       # an expression: lily_faces.py repaints the eye and mouth of the template
             rgba = FACE(rgba)
-        LAST["tpl_origin"] = (ox, oy)
+        LAST["tpl_origin"], LAST["tpl_tilt"] = (ox, oy), tilt
         for y in range(-1, 31 + TPL_EXTRA):
             if not (0 <= y + oy < H):
                 continue
