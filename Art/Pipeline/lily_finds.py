@@ -70,6 +70,25 @@ M.update({
     "dgreen": ("a8f5c6", "27b070", "13795a", "06302a"),
     "dpurple": ("e0a8f5", "9a46b0", "632478", "2e0f3a"),
     "nugget": ("fff3a2", "ffd23f", "d39512", "7c4c08"),
+    "tinore": ("e8e6d0", "a6a284", "6c684e", "302e20"),
+    "cobalt": ("9cc4ff", "2a62d0", "173c92", "081440"),
+    "orich": ("ffb0f0", "d83cc0", "8a1c84", "300828"),
+    "redstone": ("ff8070", "e01c10", "8a0c06", "300402"),
+    "kyber": ("e8fbff", "8ad8ff", "3a8ee0", "123a70"),
+    "tablet": ("e8c49a", "c49266", "94653e", "46290f"),
+    "platinum": ("ffffff", "d2dae2", "98a4b4", "465064"),
+    "titanium": ("dfe4ee", "8c94a8", "585e74", "22263a"),
+    "leadore": ("b4bccb", "6a7386", "454c5e", "191d28"),
+    "tungsten": ("a8b4a4", "56645c", "333e3a", "101614"),
+    "demonite": ("b8a0e8", "6a4cb0", "3e2a72", "160c30"),
+    "crimtane": ("e8787c", "9c1c2c", "5e0c1a", "240208"),
+    "nitra": ("f08868", "b03020", "701410", "2c0604"),
+    "sugar": ("ffc4cc", "ff4060", "c0103c", "500418"),
+    "unobt": ("ffffff", "c4ccd8", "8892a6", "3a4256"),
+    "krypt": ("eaffb0", "7cf23a", "2eac1e", "0a4a10"),
+    "soul": ("ecd0ff", "a060e8", "6030a8", "24104a"),
+    "starlight": ("ffffff", "ffec80", "e8b428", "6e4a08"),
+    "rosetta": ("7c7a84", "4e4c58", "34323e", "141218"),
     "morkite": ("2ee8dc", "08aab0", "066474", "0c1c24"),
     "mithril": ("d4deec", "636e8c", "353a52", "0e101c"),
     "adamant": ("ff8fa8", "d42a58", "8a1436", "2a0a18"),
@@ -485,22 +504,20 @@ def bismuth(a, m):
 
 
 def silver(a, m):
-    """Native silver: bright wire curling up out of a knot of dark rock."""
-    P(a, [(3, 11), (8, 9), (13, 10), (15, 13), (12, 15), (5, 15), (1, 13)], "stone", 2)
-    P(a, [(3, 11), (8, 9), (9, 12), (4, 13)], "stone", 1)
-    for pts in ([(5, 10), (2, 8), (1, 5), (2, 3), (4, 3), (4, 5)],                    # three separate curls of wire
-                [(8, 9), (7, 6), (8, 3), (10, 1)],
-                [(11, 10), (13, 8), (15, 5), (14, 2), (12, 3), (12, 5)]):
-        a.fill(a.mask("line", pts, 1), m, 1)
-        for x, y in pts[2:4]:
-            a.put(x, y, m, 0)
-    a.fill(a.mask("ellipse", [6, 9, 11, 12]), m, 1)                                  # the lump they grow from
-    for x, y in ((7, 10), (8, 10), (10, 1), (1, 5), (14, 2)):
+    """Native silver after the user's photos: a matted knot of striated wire, browned on one side, with curls escaping."""
+    a.fill(a.mask("ellipse", [2, 2, 13, 12]), m, 2)
+    for pts in ([(3, 8), (4, 4), (8, 2), (11, 4)], [(4, 11), (6, 6), (10, 5), (12, 8)], [(7, 12), (8, 9), (11, 9), (12, 11)]):
+        a.fill(a.mask("line", [(x, y + 2) for x, y in pts], 1), m, 3)                 # the dark gap under each ribbon
+        a.fill(a.mask("line", pts, 2), m, 1)                                          # thick ribbons of wire across the knot
+        a.fill(a.mask("line", pts, 1), m, 0)
+    for x, y in ((3, 5), (2, 7), (2, 8), (3, 10), (4, 9), (5, 12), (6, 3)):           # the tarnished side
+        a.put(x, y, "leather", 1)
+    for pts in ([(7, 11), (5, 14), (2, 15), (1, 13)], [(12, 7), (15, 6), (16, 3), (14, 2)], [(11, 11), (13, 14), (16, 13)]):
+        a.fill(a.mask("line", pts, 1), m, 1)                                          # the loose curls
+        x, y = pts[-1]
+        a.put(x, y, "leather", 1)
+    for x, y in ((8, 2), (6, 6), (8, 9), (2, 15), (15, 6)):
         a.put(x, y, "white", 0)
-    for x, y in ((9, 11), (10, 11), (8, 12)):
-        a.put(x, y, m, 2)
-    for x, y in ((3, 13), (12, 12), (8, 14)):                                         # flecks in the rock
-        a.put(x, y, m, 1)
 
 
 def meteorite(a, m):
@@ -588,6 +605,280 @@ def adamantite(a, m):
         a.put(x, y, m, 0)
 
 
+def tin(a, m):
+    """Three round river pebbles of tin, stacked."""
+    for x0, y0, x1, y1 in ((1, 8, 8, 14), (8, 9, 15, 15), (4, 3, 11, 9)):
+        a.fill(a.mask("ellipse", [x0, y0, x1, y1]), m)
+        a.put(x0 + 2, y0 + 1, "white", 0), a.put(x0 + 3, y0 + 1, m, 0)
+        a.put(x1 - 2, y1 - 2, m, 3)
+
+
+def cobalt(a, m):
+    """A bunch of round bubbles, like grapes, deep blue."""
+    for x, y in ((5, 1), (9, 2), (2, 4), (7, 5), (11, 5), (4, 8), (9, 9), (6, 11)):
+        a.fill(a.mask("ellipse", [x, y, x + 4, y + 4]), m, 1)
+        a.put(x + 1, y + 1, m, 0), a.put(x + 2, y + 1, m, 0), a.put(x + 1, y + 1, "white", 0)
+        a.put(x + 3, y + 3, m, 2), a.put(x + 2, y + 4, m, 2), a.put(x + 4, y + 2, m, 2)
+
+
+def orichalcum(a, m):
+    """Flames of metal rising out of dark rock: the old stories say it flashed like fire."""
+    P(a, [(8, 0), (11, 4), (10, 7), (12, 12), (5, 12), (6, 7), (8, 4)], m, 1)
+    P(a, [(1, 4), (4, 6), (6, 12), (3, 12), (2, 9)], m, 1)
+    P(a, [(15, 3), (14, 8), (14, 12), (10, 12), (12, 7)], m, 2)
+    a.fill(a.mask("line", [(8, 3), (8, 6), (7, 10)], 1), m, 0)
+    a.fill(a.mask("line", [(2, 5), (3, 10)], 1), m, 0)
+    P(a, [(2, 11), (7, 10), (12, 11), (15, 13), (12, 15), (4, 15), (1, 13)], "obsidian", 1)
+    a.put(8, 4, "white", 0), a.put(2, 6, "white", 0), a.put(5, 13, "obsidian", 0)
+
+
+def platinum(a, m):
+    """A flat, water-worn nugget, wide and low, pitted."""
+    a.fill(a.mask("poly", [(1, 9), (4, 6), (10, 5), (14, 7), (16, 10), (13, 13), (7, 14), (2, 12)]), m, 1)
+    a.fill(a.mask("line", [(3, 8), (5, 7), (10, 6), (13, 7)], 1), m, 0)
+    a.fill(a.mask("line", [(3, 12), (7, 13), (12, 12), (15, 10)], 1), m, 2)
+    for x, y in ((6, 9), (11, 8), (9, 11), (13, 10), (4, 10)):
+        a.put(x, y, m, 3), a.put(x, y + 1, m, 0)
+    a.put(5, 7, "white", 0), a.put(6, 7, "white", 0), a.put(10, 7, "white", 0)
+
+
+def titanium(a, m):
+    """Thin angular plates standing on edge, with a coloured sheen."""
+    for pts, tone in (([(2, 6), (6, 2), (8, 13), (4, 15)], 0), ([(7, 3), (11, 0), (12, 13), (9, 15)], 1), ([(11, 6), (15, 3), (15, 12), (12, 15)], 2)):
+        P(a, pts, m, tone)
+        a.fill(a.mask("line", [pts[1], pts[2]], 1), m, 3)
+        a.fill(a.mask("line", [pts[0], pts[1]], 1), m, 0)
+    for x, y, c in ((5, 7, "amethyst"), (10, 9, "topaz"), (13, 7, "amethyst"), (6, 11, "topaz")):
+        a.put(x, y, c, 1), a.put(x, y - 1, c, 0)
+
+
+def lead(a, m):
+    """Lead ore as it grows: dull heavy cubes stuck together."""
+    cube(a, m, 5, 6, 4, 4, 2)
+    cube(a, m, 11, 8, 3, 4, 2)
+    cube(a, m, 8, 1, 3, 3, 2)
+
+
+def tungsten(a, m):
+    """Two long dark blades of crystal crossed in pale quartz."""
+    P(a, [(1, 3), (4, 1), (14, 11), (12, 14)], m, 1)
+    a.fill(a.mask("line", [(3, 2), (13, 12)], 1), m, 0)
+    P(a, [(13, 1), (15, 4), (6, 14), (3, 12)], m, 2)
+    a.fill(a.mask("line", [(13, 2), (4, 12)], 1), m, 0)
+    P(a, [(3, 13), (8, 11), (14, 12), (13, 15), (5, 16)], "quartz", 1)
+    a.put(5, 14, "quartz", 0), a.put(8, 12, "quartz", 0), a.put(11, 15, "quartz", 2)
+
+
+def demonite(a, m):
+    """A wicked hooked growth of dark purple ore."""
+    P(a, [(3, 15), (1, 10), (2, 5), (6, 1), (12, 1), (9, 4), (7, 6), (8, 9), (12, 9), (15, 5), (16, 10), (14, 14), (9, 16)], m, 1)
+    a.fill(a.mask("line", [(2, 9), (3, 5), (6, 2), (10, 1)], 1), m, 0)
+    a.fill(a.mask("line", [(4, 15), (9, 15), (14, 13), (15, 10)], 1), m, 2)
+    for x, y in ((5, 10), (8, 12), (11, 13), (4, 7), (13, 11)):
+        a.put(x, y, m, 3), a.put(x, y - 1, m, 0)
+
+
+def crimtane(a, m):
+    """Fleshy dark red bulbs strung on black veins."""
+    for x0, y0, x1, y1 in ((2, 2, 7, 7), (9, 4, 15, 10), (3, 9, 10, 15)):
+        a.fill(a.mask("ellipse", [x0, y0, x1, y1]), m)
+        a.put(x0 + 2, y0 + 1, "white", 0)
+    for pts in ([(5, 7), (6, 10)], [(7, 4), (11, 5)], [(10, 12), (13, 10)]):
+        a.fill(a.mask("line", pts, 2), "obsidian", 1)
+    for pts in ([(2, 8), (1, 12)], [(12, 3), (15, 1)], [(10, 14), (14, 15)]):
+        a.fill(a.mask("line", pts, 1), m, 2)
+
+
+def nitra(a, m):
+    """A bristling ball of short dark red shards."""
+    a.fill(a.mask("ellipse", [4, 4, 12, 12]), m, 2)
+    for base, tip in (((8, 5), (8, 0)), ((10, 6), (14, 2)), ((11, 8), (16, 8)), ((10, 10), (14, 14)), ((8, 11), (7, 16)), ((6, 10), (2, 14)),
+                      ((5, 8), (0, 9)), ((6, 6), (2, 2))):
+        a.fill(a.mask("line", [base, tip], 2), m, 1)
+        a.put(tip[0], tip[1], m, 0)
+    for x, y in ((6, 6), (10, 7), (7, 10), (9, 5)):
+        a.put(x, y, m, 0), a.put(x + 1, y + 1, m, 3)
+
+
+def red_sugar(a, m):
+    """Tall glassy bright red sticks, like rock candy."""
+    for x, top, bottom in ((2, 6, 15), (10, 4, 15), (6, 1, 15)):
+        P(a, [(x, top + 2), (x + 2, top), (x + 4, top + 2), (x + 4, bottom), (x, bottom)], m, 1)
+        a.fill(a.mask("rect", [x, top + 2, x + 1, bottom]), m, 0)
+        a.fill(a.mask("rect", [x + 4, top + 2, x + 4, bottom]), m, 2)
+        a.put(x + 1, top + 3, "white", 0), a.put(x + 1, top + 4, "white", 0)
+    for x, y in ((14, 2), (1, 2), (13, 1), (14, 1)):
+        a.put(x, y, m, 0)
+
+
+def unobtainium(a, m):
+    """A silvery rock that will not stay down: it hangs above its own shadow."""
+    lump(a, m, [(3, 3), (8, 1), (13, 3), (14, 7), (10, 10), (5, 9), (2, 6)])
+    for x, y in ((6, 3), (7, 3), (5, 5)):
+        a.put(x, y, "white", 0)
+    a.fill(a.mask("line", [(5, 11), (5, 12)], 1), "topaz", 1), a.fill(a.mask("line", [(11, 11), (11, 12)], 1), "topaz", 1)
+    a.put(8, 12, "topaz", 0)
+    a.fill(a.mask("ellipse", [4, 14, 12, 15]), "stone", 2)
+
+
+def kryptonite(a, m):
+    """One long jagged shard, slanted, sickly glowing green."""
+    P(a, [(14, 0), (13, 6), (15, 7), (10, 11), (11, 12), (3, 16), (5, 10), (3, 9), (8, 5), (7, 4)], m, 1)
+    P(a, [(14, 0), (7, 4), (8, 5), (3, 9), (5, 10), (3, 16)], m, 0)
+    a.fill(a.mask("line", [(14, 0), (3, 16)], 1), "white", 0)
+    for x, y in ((2, 3), (15, 12), (12, 15), (1, 13), (5, 1)):
+        a.put(x, y, m, 1)
+
+
+def redstone(a, m):
+    """The ore as a block: grey rock set with glowing red specks."""
+    a.fill(a.mask("rect", [2, 2, 14, 14]), "stone", 1)
+    a.fill(a.mask("rect", [2, 2, 14, 2]), "stone", 0)
+    a.fill(a.mask("rect", [2, 14, 14, 14]), "stone", 2)
+    for x, y in ((4, 4), (10, 3), (7, 7), (12, 8), (4, 10), (9, 12)):
+        a.put(x, y, m, 0), a.put(x + 1, y, m, 1), a.put(x, y + 1, m, 1), a.put(x + 1, y + 1, m, 2)
+    for x, y in ((12, 4), (3, 7), (7, 11), (12, 12), (9, 6)):
+        a.put(x, y, m, 2)
+
+
+def kyber(a, m):
+    """A long clear crystal with a light of its own."""
+    P(a, [(8, 0), (11, 4), (11, 12), (8, 16), (5, 12), (5, 4)], m, 1)
+    P(a, [(8, 0), (5, 4), (5, 12), (8, 16)], m, 0)
+    P(a, [(8, 0), (11, 4), (11, 12), (8, 16), (9, 12), (9, 4)], m, 2)
+    a.fill(a.mask("line", [(7, 4), (7, 12)], 1), "white", 0)
+    for x, y in ((2, 4), (14, 6), (3, 12), (13, 13)):                                 # it hums
+        a.put(x, y, m, 1)
+
+
+def clay_tablet(a):
+    P(a, [(4, 1), (16, 2), (18, 5), (17, 16), (15, 19), (5, 18), (3, 15), (2, 4)], "tablet", 1)
+    stroke(a, [(4, 2), (15, 3)], "tablet", 0)
+    stroke(a, [(3, 4), (4, 15)], "tablet", 0)
+    stroke(a, [(17, 6), (16, 16), (14, 18), (6, 17)], "tablet", 2)
+    for y in (7, 12):                                                                # ruled lines between the rows of writing
+        stroke(a, [(4, y), (16, y)], "tablet", 2)
+    for x, y, kind in ((5, 4, 0), (9, 3, 1), (13, 4, 0), (6, 9, 1), (10, 9, 0), (14, 8, 1), (5, 14, 0), (9, 14, 1), (13, 15, 0)):
+        dx = 1 if kind else -1                                                        # a wedge: a fat head and a thin tail, slanted either way
+        for ox, oy in ((0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (-dx + (1 if kind else 0), 3)):
+            a.put(x + ox, y + oy, "tablet", 3)
+        a.put(x + 2 if kind else x - 1, y, "tablet", 3)
+
+
+def soul_gem(a, m):
+    """A violet diamond-cut stone with a small pale wisp of a face inside."""
+    P(a, [(8, 0), (15, 7), (8, 16), (1, 7)], m, 1)
+    P(a, [(8, 0), (1, 7), (8, 7)], m, 0)
+    P(a, [(15, 7), (8, 16), (8, 7)], m, 2)
+    a.fill(a.mask("ellipse", [5, 4, 11, 10]), "quartz", 1)
+    a.fill(a.mask("line", [(8, 10), (9, 12), (7, 13)], 1), "quartz", 1)
+    a.put(7, 6, m, 3), a.put(9, 6, m, 3), a.put(8, 8, m, 3), a.put(6, 5, "white", 0)
+
+
+def star_shard(a, m):
+    """A broken piece of a star, still shining."""
+    P(a, [(8, 0), (10, 6), (16, 6), (11, 10), (13, 16), (8, 12), (3, 16), (5, 11), (6, 9), (3, 8), (5, 6), (6, 6)], m, 1)
+    P(a, [(8, 0), (8, 12), (3, 16), (5, 11), (6, 9), (3, 8), (6, 6)], m, 0)
+    a.put(8, 7, "white", 0), a.put(8, 8, "white", 0), a.put(7, 7, "white", 0), a.put(9, 7, "white", 0), a.put(8, 6, "white", 0)
+    for x, y in ((2, 2), (14, 2), (15, 13), (1, 12)):
+        a.put(x, y, m, 0)
+
+
+def rune_stone(a):
+    P(a, [(5, 3), (8, 1), (13, 1), (16, 4), (17, 18), (4, 18), (3, 8)], "stone", 1)
+    stroke(a, [(5, 4), (8, 2), (12, 2)], "stone", 0)
+    stroke(a, [(4, 8), (5, 17)], "stone", 0)
+    stroke(a, [(15, 4), (16, 17)], "stone", 2)
+    for pts in ([(7, 5), (7, 10)], [(7, 5), (9, 7), (7, 8)], [(12, 5), (12, 10)], [(10, 6), (14, 9)], [(7, 12), (7, 16)],
+                [(7, 12), (9, 14)], [(12, 12), (12, 16)], [(10, 14), (12, 12), (14, 14)]):
+        stroke(a, pts, "topaz", 1)
+    E(a, [1, 17, 19, 20], "dscale", 2)                                                # stood in the grass
+
+
+def amphora(a):
+    P(a, [(8, 4), (12, 4), (12, 6), (16, 9), (16, 12), (13, 17), (11, 19), (9, 19), (7, 17), (4, 12), (4, 9), (8, 6)], "clay", 1)
+    R(a, [7, 2, 13, 3], "clay", 0)
+    R(a, [9, 0, 11, 1], "wood", 1)                                                    # the stopper
+    for dx in (-1, 1):
+        stroke(a, [(10 + 3 * dx, 3), (10 + 7 * dx, 5), (10 + 6 * dx, 9)], "clay", 2, 1)
+    stroke(a, [(5, 9), (8, 7)], "clay", 0)
+    R(a, [5, 10, 15, 13], "ink", 1)                                                   # the painted band
+    for x in (6, 9, 12):
+        a.put(x, 11, "clay", 0), a.put(x + 1, 12, "clay", 0), a.put(x + 2, 11, "clay", 0)
+    R(a, [8, 19, 12, 19], "clay", 2)
+
+
+def oil_lamp(a):
+    E(a, [5, 10, 16, 16], "gold", 1)
+    P(a, [(1, 8), (3, 7), (7, 12), (6, 15)], "gold", 1)                               # the spout
+    R(a, [9, 17, 13, 18], "gold", 2), R(a, [7, 19, 15, 19], "gold", 1)
+    E(a, [8, 8, 13, 11], "gold", 0), R(a, [10, 6, 11, 7], "gold", 1)                 # the lid
+    stroke(a, [(15, 11), (19, 9), (19, 13), (16, 15)], "gold", 1, 1)
+    stroke(a, [(7, 11), (11, 10), (14, 11)], "gold", 0)
+    stroke(a, [(7, 15), (11, 16), (14, 15)], "gold", 2)
+    a.put(11, 13, "ruby", 1), a.put(10, 13, "ruby", 0)
+    stroke(a, [(2, 6), (4, 4), (2, 2), (5, 0)], "violet", 0)                           # a curl of smoke
+
+
+def gold_mask(a):
+    P(a, [(4, 2), (10, 1), (16, 2), (18, 7), (16, 14), (13, 18), (10, 20), (7, 18), (4, 14), (2, 7)], "gold", 1)
+    stroke(a, [(4, 3), (10, 2), (15, 3)], "gold", 0)
+    stroke(a, [(16, 14), (13, 18), (10, 19)], "gold", 2)
+    for y in (4, 6):
+        stroke(a, [(5, y), (15, y)], "turquoise", 1)
+    for x in (6, 12):
+        R(a, [x, 9, x + 2, 10], "ink", 1)
+        stroke(a, [(x - 1, 8), (x + 3, 8)], "turquoise", 2)
+    stroke(a, [(10, 10), (10, 13)], "gold", 0)
+    stroke(a, [(7, 15), (10, 16), (13, 15)], "gold", 3)
+    a.put(10, 4, "ruby", 0), a.put(10, 5, "ruby", 1)
+
+
+def cave_painting(a):
+    P(a, [(2, 3), (7, 1), (15, 2), (19, 6), (18, 16), (14, 19), (5, 18), (1, 13)], "slab", 1)
+    stroke(a, [(3, 4), (7, 2), (14, 3)], "slab", 0)
+    # a small ochre kobold: horns, head, body, legs and a tail, holding a pick
+    stroke(a, [(6, 6), (7, 8)], "rust", 2), stroke(a, [(11, 6), (10, 8)], "rust", 2)
+    E(a, [7, 7, 10, 10], "rust", 1)
+    stroke(a, [(8, 10), (8, 14)], "rust", 1, 2)
+    stroke(a, [(8, 14), (6, 17)], "rust", 1), stroke(a, [(9, 14), (11, 17)], "rust", 1)
+    stroke(a, [(9, 13), (13, 15), (15, 13)], "rust", 1)
+    stroke(a, [(8, 11), (5, 12)], "rust", 1)
+    stroke(a, [(5, 14), (4, 10)], "fdark", 2), stroke(a, [(2, 11), (4, 9), (6, 10)], "fdark", 2)
+    for x, y in ((14, 6), (16, 5), (15, 8), (17, 7), (13, 8)):                        # a handprint beside it
+        stroke(a, [(15, 10), (x, y)], "red", 1)
+    E(a, [13, 9, 16, 11], "red", 1)
+
+
+def rosetta(a):
+    P(a, [(3, 4), (8, 4), (10, 1), (17, 1), (18, 19), (3, 19), (2, 12)], "rosetta", 1)  # the corner broken off
+    stroke(a, [(3, 5), (8, 5), (10, 2), (16, 2)], "rosetta", 0)
+    for y in (4, 6):                                                                   # pictures
+        for x in range(11, 17, 2):
+            a.put(x, y, "quartz", 1), a.put(x, y + (0 if x % 4 else -1), "quartz", 2)
+    for y in (9, 11):                                                                  # running script
+        stroke(a, [(4, y), (7, y - 1), (9, y), (12, y - 1), (16, y)], "quartz", 2)
+    for y in (14, 16):                                                                 # letters
+        for x in (4, 6, 7, 9, 11, 12, 14, 16):
+            a.put(x, y, "quartz", 1)
+
+
+def doubloon(a):
+    E(a, [2, 2, 18, 18], "gold", 1)
+    for x, y in ((2, 9), (2, 10), (18, 10), (10, 2), (9, 18)):                          # hammered, not quite round
+        a.put(x, y, "", 0)
+    arc(a, 10, 10, 7, 180, 290, "gold", tone=0)
+    arc(a, 10, 10, 7, 0, 110, "gold", tone=2)
+    E(a, [6, 5, 14, 12], "gold", 0), R(a, [8, 12, 12, 15], "gold", 0)                  # the skull struck on it
+    R(a, [7, 8, 8, 9], "ink", 1), R(a, [12, 8, 13, 9], "ink", 1)
+    a.put(10, 11, "ink", 1)
+    for x in (9, 11):
+        a.put(x, 14, "gold", 3), a.put(x, 15, "gold", 3)
+    for x, y in ((10, 3), (3, 10), (17, 10), (10, 17)):
+        a.put(x, y, "gold", 3)
+    a.put(5, 4, "white", 0), a.put(4, 5, "white", 0)
+
+
 GEMS = [    # id, name, shape, material (the crystals and gems first, then the ores and minerals; all drawn alike, 17 x 17)
     ("quartz", "Quartz", point, "quartz"),
     ("amethyst", "Amethyst", cluster, "amethyst"),
@@ -630,6 +921,23 @@ GEMS = [    # id, name, shape, material (the crystals and gems first, then the o
     ("morkite", "Morkite", morkite, "morkite"),
     ("mithril", "Mithril", mithril, "mithril"),
     ("adamantite", "Adamantite", adamantite, "adamant"),
+    ("tin", "Tin", tin, "tinore"),
+    ("cobalt", "Cobalt", cobalt, "cobalt"),
+    ("orichalcum", "Orichalcum", orichalcum, "orich"),
+    ("redstone", "Redstone", redstone, "redstone"),
+    ("kyber", "Kyber crystal", kyber, "kyber"),
+    ("platinum", "Platinum", platinum, "platinum"),
+    ("titanium", "Titanium", titanium, "titanium"),
+    ("lead", "Lead", lead, "leadore"),
+    ("tungsten", "Tungsten", tungsten, "tungsten"),
+    ("demonite", "Demonite", demonite, "demonite"),
+    ("crimtane", "Crimtane", crimtane, "crimtane"),
+    ("nitra", "Nitra", nitra, "nitra"),
+    ("red_sugar", "Red sugar", red_sugar, "sugar"),
+    ("unobtainium", "Unobtainium", unobtainium, "unobt"),
+    ("kryptonite", "Kryptonite", kryptonite, "krypt"),
+    ("soul_gem", "Soul gem", soul_gem, "soul"),
+    ("star_shard", "Star shard", star_shard, "starlight"),
 ]
 
 
@@ -2417,6 +2725,14 @@ FOSSILS = [     # id, label, drawing
     ("horned_skull", "Horned dinosaur skull", horned_skull),
     ("dragon_egg", "Dragon egg", dragon_egg),
     ("dragon_skull", "Dragon skull", dragon_skull),
+    ("clay_tablet", "Clay tablet", clay_tablet),
+    ("rune_stone", "Rune stone", rune_stone),
+    ("amphora", "Amphora", amphora),
+    ("oil_lamp", "Oil lamp", oil_lamp),
+    ("gold_mask", "Golden mask", gold_mask),
+    ("cave_painting", "Cave painting", cave_painting),
+    ("rosetta", "Rosetta Stone", rosetta),
+    ("doubloon", "Cursed doubloon", doubloon),
 ]
 
 
