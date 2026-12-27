@@ -74,7 +74,7 @@ M.update({
     "cobalt": ("9cc4ff", "2a62d0", "173c92", "081440"),
     "orich": ("ffb0f0", "d83cc0", "8a1c84", "300828"),
     "redstone": ("ff8070", "e01c10", "8a0c06", "300402"),
-    "kyber": ("eafeff", "58dcf4", "1490bc", "0a4a66"),
+    "kyber": ("ffd0d0", "f0304c", "a80c2c", "42020c"),
     "tablet": ("e8c49a", "c49266", "94653e", "46290f"),
     "platinum": ("ffffff", "d2dae2", "98a4b4", "465064"),
     "titanium": ("dfe4ee", "8c94a8", "585e74", "22263a"),
@@ -91,6 +91,8 @@ M.update({
     "soultip": ("e8ffff", "8ce4ee", "58a8d0", "143c58"),
     "starlight": ("fffef0", "fff2bc", "ecca6c", "8a6c24"),
     "rosetta": ("7c7a84", "4e4c58", "34323e", "141218"),
+    "tiberium": ("e8ffd0", "5ce848", "1e9c34", "07421c"),
+    "pod": ("b09a5c", "6e5c34", "463a22", "1a140a"),
     "morkite": ("2ee8dc", "08aab0", "066474", "0c1c24"),
     "mithril": ("d4deec", "636e8c", "353a52", "0e101c"),
     "adamant": ("ff8fa8", "d42a58", "8a1436", "2a0a18"),
@@ -930,6 +932,25 @@ def doubloon(a):
     a.put(5, 4, "white", 0), a.put(4, 5, "white", 0)
 
 
+def tiberium(a, m):
+    """After the user's reference: flat-topped green prisms standing in a round ringed pod."""
+    for pts in ([(0, 4), (2, 4), (6, 12), (3, 12), (0, 7)],                              # the left one, leaning out
+                [(16, 3), (16, 6), (13, 12), (11, 12), (14, 3)],                        # the right one
+                [(8, 0), (10, 2), (10, 12), (7, 12), (7, 2)]):                          # the tall middle one
+        P(a, pts, m, 1)
+    for x0, y0, x1, y1 in ((0, 5, 3, 11), (14, 4, 11, 11), (7, 2, 7, 11)):              # lit edges
+        a.fill(a.mask("line", [(x0, y0), (x1, y1)], 1), m, 0)
+    for x0, y0, x1, y1 in ((2, 4, 6, 12), (16, 6, 13, 12), (10, 2, 10, 12)):           # shaded edges
+        a.fill(a.mask("line", [(x0, y0), (x1, y1)], 1), m, 2)
+    a.put(1, 4, "white", 0), a.put(8, 1, "white", 0), a.put(15, 4, "white", 0)
+    a.fill(a.mask("ellipse", [1, 11, 15, 16]), "pod", 1)                                # the pod, ringed
+    a.fill(a.mask("ellipse", [3, 11, 13, 13]), "pod", 3)
+    for x in (4, 7, 11):                                                             # the crystals go down into its mouth
+        a.fill(a.mask("rect", [x, 11, x + 1, 12]), m, 2)
+    a.fill(a.mask("line", [(2, 14), (5, 15), (11, 15), (14, 14)], 1), "pod", 2)
+    a.fill(a.mask("line", [(2, 13), (5, 14), (11, 14), (14, 13)], 1), "pod", 0)
+
+
 GEMS = [    # id, name, shape, material (the crystals and gems first, then the ores and minerals; all drawn alike, 17 x 17)
     ("quartz", "Quartz", point, "quartz"),
     ("amethyst", "Amethyst", cluster, "amethyst"),
@@ -987,6 +1008,7 @@ GEMS = [    # id, name, shape, material (the crystals and gems first, then the o
     ("red_sugar", "Red sugar", red_sugar, "sugar"),
     ("unobtainium", "Unobtainium", unobtainium, "unobt"),
     ("kryptonite", "Kryptonite", kryptonite, "krypt"),
+    ("tiberium", "Tiberium crystal", tiberium, "tiberium"),
     ("soul_gem", "Soul gem", soul_gem, "soul"),
     ("star_shard", "Star fragment", star_shard, "starlight"),
 ]
