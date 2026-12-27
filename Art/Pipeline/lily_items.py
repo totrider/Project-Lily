@@ -98,6 +98,9 @@ item("witch_cape", "back", behind=lo.cape("purple"), side=dict(body=lo.side_cloa
 item("rain_cloak", "neck back", behind=_rain_o["behind"], body=_rain_o["body"],
      side=dict(body=lo.both(lo.side_cloak("forest", 110), lo.side_capelet("forest"))), turn_neck=lo.TURN_NECK["rain"])
 
+# not a thing of its own: what the rain cloak shows as well while no rain hood is up (items.json "loose")
+item("rain_cloak_down", "back", behind=lambda cv: lo.cloak_hood_back(cv, "forest"), side=dict(body=lo.side_hood_down("forest")))
+
 # ---- arms, legs, tail
 item("ice_mittens", "arms", body=lambda cv, info: lo.mittens(cv, info, "ice"), side=dict(body=lo.side_mittens("ice")),
      turn_body=[lo.side_mittens("ice")], mittens="ice")
@@ -131,3 +134,5 @@ SETS = {
 ORDER = ["back", "legs", "feet", "bottom", "top", "pouch", "arms", "tail", "neck", "face", "head"]
 # in side views (frames "*_side_*") the cape hangs beside her, so it lies over her bottom, top and pouch (with an opening where the pouch is)
 ORDER_SIDE = ["legs", "feet", "bottom", "top", "pouch", "back", "arms", "tail", "neck", "face", "head"]
+# seen from behind (lily_dive.py: the climb and the dive) the cape covers her top, belt, pouch and tail
+ORDER_BACK = ["legs", "feet", "bottom", "top", "pouch", "arms", "tail", "back", "neck", "face", "head"]

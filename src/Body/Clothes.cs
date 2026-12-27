@@ -16,7 +16,8 @@ public static class Clothes
     public const string SetsPath = "res://assets/data/outfits.json";
     public const string ItemRoot = "res://assets/sprites/items";
 
-    public sealed record Item(string Id, string Name, string[] Slots);
+    /// <summary><paramref name="Loose"/>: one more sheet the item shows while <paramref name="Unless"/> is not worn.</summary>
+    public sealed record Item(string Id, string Name, string[] Slots, string? Loose = null, string? Unless = null);
     public sealed record Slot(string Id, string Name);
 
     public static IReadOnlyList<Slot> Slots { get { Load(); return _slots; } }
@@ -27,6 +28,7 @@ public static class Clothes
     static readonly Dictionary<string, Item> _byId = new();
     static readonly List<string> _order = new();
     static readonly List<string> _orderSide = new();
+    static readonly List<string> _orderBack = new();
     static readonly Dictionary<string, string> _always = new();              // slot -> the item that fills it when nothing else does
     static readonly Dictionary<string, string[]> _sets = new();
     static bool _loaded;
@@ -40,11 +42,17 @@ public static class Clothes
         foreach (var v in root["slots"].AsGodotArray()) { var d = v.AsGodotDictionary(); _slots.Add(new Slot(d["id"].AsString(), d["name"].AsString())); }
         _order.AddRange(root["order"].AsGodotArray().Select(v => v.AsString()));
         _orderSide.AddRange(root["order_side"].AsGodotArray().Select(v => v.AsString()));
+        _orderBack.AddRange(root["order_back"].AsGodotArray().Select(v => v.AsString()));
         foreach (var (slot, id) in root["always"].AsGodotDictionary()) _always[slot.AsString()] = id.AsString();
         foreach (var v in root["items"].AsGodotArray())
         {
             var d = v.AsGodotDictionary();
             var item = new Item(d["id"].AsString(), d["name"].AsString(), d["slots"].AsGodotArray().Select(s => s.AsString()).ToArray());
+            if (d.ContainsKey("loose"))
+            {
+                var loose = d["loose"].AsGodotDictionary();
+                item = item with { Loose = loose["sheet"].AsString(), Unless = loose["unless"].AsString() };
+            }
             _items.Add(item);
             _byId[item.Id] = item;
         }
@@ -93,8 +101,35 @@ public static class Clothes
     static List<string> Stacked(IEnumerable<string> ids, List<string> order) =>
         ids.OrderBy(id => _byId[id].Slots.Min(s => order.IndexOf(s))).ThenBy(id => id, StringComparer.Ordinal).ToList();
 
-    /// <summary>Worn things, back to front, as they lie in a side view: what hangs down her back is over her top and bottom.</summary>
-    public static List<string> SideOn(IEnumerable<string> worn) { Load(); return Stacked(worn, _orderSide); }
+    /// <summary>
+    /// Worn things, back to front, as they lie in this frame: in side views and from behind (the climb into the bin, the
+    /// dive) what hangs down her back is over her top and bottom. Bent into the bin, a cape also holds her tail down, so what
+    /// is tied to the tail is left out.
+    /// </summary>
+    public static List<string> Laid(IReadOnlyList<string> worn, string file)
+    {
+        Load();
+        if (file.Contains("_side_")) return Stacked(worn, _orderSide);
+        if (!IsBackView(file)) return worn.ToList();
+        if (!file.StartsWith("dive_climb_") && worn.Any(id => _byId[id].Slots.Contains("back")))
+            worn = worn.Where(id => !(_byId[id].Slots is ["tail"])).ToList();
+        return Stacked(worn, _orderBack);
+    }
+
+    static bool IsBackView(string file) =>
+        file.StartsWith("dive_climb_") || (file.StartsWith("dive_") && file.Length > 5 && char.IsDigit(file[5]));
+
+    /// <summary>The sheets of art to lay on for these worn things, in their order, loose parts with them.</summary>
+    public static IEnumerable<(string Sheet, Item Item)> Sheets(IReadOnlyList<string> worn)
+    {
+        Load();
+        foreach (var id in worn)
+        {
+            var item = _byId[id];
+            yield return (id, item);
+            if (item.Loose != null && !worn.Contains(item.Unless!)) yield return (item.Loose, item);
+        }
+    }
 
     /// <summary>The loadout's key (see above).</summary>
     public static string Key(IEnumerable<string> ids)

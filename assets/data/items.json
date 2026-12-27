@@ -1,5 +1,5 @@
 {
-  "about": "The single things she can wear. 'slots': where an item sits (several: it takes all of them). 'order': the slots back to front, as the layers are stacked (an item of several goes at its first). 'order_side': the same for side views ('*_side_*' frames), where a cape hangs over her clothes. 'always': slots that are never empty, and what fills them when nothing else does. The art of an item is assets/sprites/items/<id>/ (Art/Pipeline/lily_items.py draws it under the same id); which items make up an outfit is in outfits.json.",
+  "about": "The single things she can wear. 'slots': where an item sits (several: it takes all of them). 'order': the slots back to front, as the layers are stacked (an item of several goes at its first). 'order_side': the same for side views ('*_side_*' frames), where a cape hangs over her clothes. 'order_back': for the frames that show her from behind (dive_*, dive_climb_*), where a cape covers her top, belt, pouch and tail. 'always': slots that are never empty, and what fills them when nothing else does. 'loose': one more sheet of art the item shows while the thing 'unless' is not worn (the cloak's hood lying down her back). The art of an item is assets/sprites/items/<id>/ (Art/Pipeline/lily_items.py draws it under the same id); which items make up an outfit is in outfits.json.",
   "slots": [
     {"id": "head", "name": "Head"},
     {"id": "face", "name": "Face"},
@@ -15,6 +15,7 @@
   ],
   "order": ["back", "legs", "feet", "bottom", "top", "pouch", "arms", "tail", "neck", "face", "head"],
   "order_side": ["legs", "feet", "bottom", "top", "pouch", "back", "arms", "tail", "neck", "face", "head"],
+  "order_back": ["legs", "feet", "bottom", "top", "pouch", "arms", "tail", "back", "neck", "face", "head"],
   "always": {"top": "own_top", "bottom": "own_bottom", "pouch": "own_pouch"},
   "items": [
     {"id": "own_top", "name": "Her bandeau", "slots": ["top"]},
@@ -59,7 +60,7 @@
     {"id": "ice_scarf", "name": "Winter scarf", "slots": ["neck"]},
     {"id": "rosette", "name": "Birthday rosette", "slots": ["neck"]},
     {"id": "witch_cape", "name": "Witch cape", "slots": ["back"]},
-    {"id": "rain_cloak", "name": "Rain cloak", "slots": ["neck", "back"]},
+    {"id": "rain_cloak", "name": "Rain cloak", "slots": ["neck", "back"], "loose": {"sheet": "rain_cloak_down", "unless": "rain_hood"}},
     {"id": "ice_mittens", "name": "Mittens", "slots": ["arms"]},
     {"id": "striped_stockings", "name": "Striped stockings", "slots": ["legs"]},
     {"id": "leg_warmers", "name": "Leg warmers", "slots": ["legs"]},

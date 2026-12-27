@@ -163,6 +163,7 @@ def body_back(reach=0.0, head_dy=0, tail_sway=0.0, lift=0):
         hands |= near if side == "L" else mirror(near)
     dw.body(cv, {"hands": hands, "shins": (u | mirror(u)) & (np.mgrid[0:H, 0:W][0] >= 90 - lift)})
     tail_back(((35.5, 75), (30, 90), (16 + tail_sway, 100), (10 + tail_sway * 1.5, 88 - abs(tail_sway))), cv)
+    dw.over_tail(cv, {})
     cv.px[:] = np.roll(cv.px, SH, axis=0)
     cv.blit(head_back(head_dy))
     return cv
@@ -197,7 +198,11 @@ def legs_over(t):
         cv.px[line([(CX - 9, RIM + 10), (CX, RIM + 14), (CX + 9, RIM + 10)])] = col("mustard", 1)
     dw.bent(cv, {"rim": RIM, "shins": (legs[0][0] | legs[1][0]) & (np.mgrid[0:H, 0:W][0] >= RIM + 13)})
     s = math.sin(a)
-    tail_back(((CX, RIM - 3), (CX - 4, RIM - 26), (CX - 20 + 5 * s, RIM - 30), (CX - 24 + 9 * s, RIM - 18 - 3 * abs(s))), cv)
+    if dw.holds_tail():                     # under a cloak: it hangs down, its tip out below the hem
+        tail_back(((CX, RIM - 2), (CX, RIM + 8), (CX + 3 * s, RIM + 19), (CX + 9 * s, RIM + 25)), cv)
+    else:
+        tail_back(((CX, RIM - 3), (CX - 4, RIM - 26), (CX - 20 + 5 * s, RIM - 30), (CX - 24 + 9 * s, RIM - 18 - 3 * abs(s))), cv)
+    dw.over_tail(cv, {"rim": RIM, "sway": s})
     return cv
 
 

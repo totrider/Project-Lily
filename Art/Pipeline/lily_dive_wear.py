@@ -124,6 +124,13 @@ def _cloak(mat, hem):
     return go
 
 
+def _hood_down(cv, info):
+    m = poly((27, 43), (44, 43), (45, 48), (41, 55), (35.5, 60), (30, 55), (26, 48))
+    cv.paint(m, "forest")
+    cv.px[line([(29, 45), (35.5, 47), (42, 45)], 2)] = lo.col("forest", 3)
+    cv.px[line([(35.5, 50), (35.5, 57)])] = lo.col("forest", 2)
+
+
 def _hands(mat):
     def go(cv, info):
         lo.recolor(cv, info["hands"], mat)
@@ -154,21 +161,44 @@ def _bow(mat):
 
 BODY = {   # over her back, under the tail
     "autumn_scarf": _band("mustard", "rust", tail=True), "ice_scarf": _band("ice", "fur", tail=True), "garland": _garland,
-    "witch_collar": _collar, "witch_cape": _cloak("purple", 101), "rain_cloak": _cloak("forest", 99),
+    "witch_collar": _collar, "rain_cloak_down": _hood_down,
     "ice_mittens": _hands("ice"), "striped_stockings": _shins("purple", "black"), "leg_warmers": _shins("fur", stripes="ice"),
 }
+OVER_TAIL = {"witch_cape": _cloak("purple", 101), "rain_cloak": _cloak("forest", 99)}   # her tail comes out from under these
 TAIL = {"tail_bell": _bell, "pink_bow": _bow("pink"), "aqua_bow": _bow("aqua")}
+def _cloak_bent(mat):
+    """Bent over, the cloak falls over her hips, down past the back cloth, and holds her tail down: a ridge runs where the
+    tail lies, toward the tip that hangs out under the hem (info "sway", -1..1)."""
+    def go(cv, info):
+        rim, s = info["rim"], info.get("sway", 0.0)
+        m = poly((CX - 14, rim - 9), (CX + 14, rim - 9), (CX + 18, rim + 15), (CX + 9 + 2 * s, rim + 13), (CX + 5 * s, rim + 18),
+                 (CX - 9 + 2 * s, rim + 13), (CX - 18, rim + 15))
+        cv.paint(m, mat)
+        cv.px[line([(CX - 2, rim - 6), (CX - 2 + 2 * s, rim + 5), (CX - 2 + 5 * s, rim + 14)])] = lo.col(mat, 0)
+        cv.px[line([(CX + 3, rim - 6), (CX + 3 + 2 * s, rim + 5), (CX + 3 + 5 * s, rim + 14)])] = lo.col(mat, 2)
+    return go
+
+
+BENT_OVER_TAIL = {"witch_cape": _cloak_bent("purple"), "rain_cloak": _cloak_bent("forest")}
 BENT = {
-    "witch_cape": lambda cv, info: cv.paint(poly((CX - 14, info["rim"] - 9), (CX + 14, info["rim"] - 9), (CX + 17, info["rim"] + 6),
-                                                 (CX, info["rim"] + 1), (CX - 17, info["rim"] + 6)), "purple"),
-    "rain_cloak": lambda cv, info: cv.paint(poly((CX - 14, info["rim"] - 9), (CX + 14, info["rim"] - 9), (CX + 17, info["rim"] + 6),
-                                                 (CX, info["rim"] + 1), (CX - 17, info["rim"] + 6)), "forest"),
     "striped_stockings": _shins("purple", "black"), "leg_warmers": _shins("fur", stripes="ice"),
 }
 
 
 def body(cv, info):
     f = worn() and BODY.get(worn()["name"])
+    if f:
+        f(cv, info)
+
+
+def holds_tail():
+    """True when what is on keeps her tail down while she is bent over."""
+    return bool(worn()) and worn()["name"] in BENT_OVER_TAIL
+
+
+def over_tail(cv, info):
+    """What lies over her tail too, drawn after it: the cloaks (bent over, when info has "rim")."""
+    f = worn() and (BENT_OVER_TAIL if "rim" in info else OVER_TAIL).get(worn()["name"])
     if f:
         f(cv, info)
 

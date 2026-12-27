@@ -156,6 +156,18 @@ public partial class AppQuietTest
                 "slots: a single thing has its own key, and an unknown one is refused");
             var two = Clothes.Dress(new[] { "rain_cloak", "autumn_scarf" });
             Check(two.Contains("rain_cloak") && !two.Contains("autumn_scarf"), "slots: two things for one slot: only the first is worn");
+            List<string> Art(params string[] ids) => Clothes.Sheets(Clothes.Dress(ids)).Select(s => s.Sheet).ToList();
+            Check(Art("rain_cloak").Contains("rain_cloak_down") && !Art("rain_cloak", "rain_hood").Contains("rain_cloak_down") && Art("rain_cloak", "santa_hat").Contains("rain_cloak_down")
+                && Clothes.Installed("rain_cloak") && FileAccess.FileExists($"{Clothes.ItemRoot}/rain_cloak_down.json"),
+                "slots: the cloak's hood hangs down her back unless the rain hood is up");
+            var cloaked = Clothes.Dress(new[] { "rain_cloak" });
+            bool OverHerClothes(string file) => Clothes.Laid(cloaked, file) is var l && l.IndexOf("rain_cloak") > l.IndexOf("own_pouch") && l.IndexOf("rain_cloak") > l.IndexOf("own_top");
+            Check(OverHerClothes("dive_climb_00.png") && OverHerClothes("dive_03.png") && !OverHerClothes("dive_up_00.png") && !OverHerClothes("idle_00.png"),
+                "slots: seen from behind, the cloak covers her top, belt and pouch; from the front it does not");
+            var bowed = Clothes.Dress(new[] { "rain_cloak", "pink_bow" });
+            Check(!Clothes.Laid(bowed, "dive_03.png").Contains("pink_bow") && Clothes.Laid(bowed, "idle_00.png").Contains("pink_bow")
+                && Clothes.Laid(Clothes.Dress(new[] { "pink_bow" }), "dive_03.png").Contains("pink_bow"),
+                "slots: bent into the bin under a cloak, her tail bow is out of sight");
             Check(_sprite.SetOutfit("head=santa_hat,neck=autumn_scarf") && !Idle().SequenceEqual(ownIdle) && _sprite.HasLids("idle", "closed") && _sprite.SetFace("sly") && _sprite.FaceShowing,
                 "slots: a mix goes on, with lids and faces");
             _sprite.SetFace(null);

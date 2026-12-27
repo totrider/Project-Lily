@@ -105,3 +105,5 @@ surprise.
   - her own things rebuilt from the bare frames differ from `lily/` in a few frames, mostly by a few pixels (never
     shown: the default uses `lily/`, but it applies to mixes);
   - in side views the pouch now lies over skirts and the sarong (before, the skirt hid it).
+- The rain cloak has a loose part (items.json "loose": sheet `rain_cloak_down`): its hood lying down her back, shown unless the
+  rain hood is worn.

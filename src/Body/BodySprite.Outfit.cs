@@ -96,11 +96,11 @@ public partial class BodySprite
         if (_composed.TryGetValue(file, out var done)) return done;
         var sheets = new List<Sheet>();
         var changed = false;
-        foreach (var item in file.Contains("_side_") ? Clothes.SideOn(_worn) : _worn)
+        foreach (var (name, item) in Clothes.Sheets(Clothes.Laid(_worn, file)))
         {
-            var sheet = ItemSheet(item);
+            var sheet = ItemSheet(name);
             if (!sheet.Cells.ContainsKey(file)) continue;
-            changed |= !Clothes.IsOwn(item);
+            changed |= !Clothes.IsOwn(item.Id);
             sheets.Add(sheet);
         }
         // nothing but her own things touch this picture, and all of them that do are on: it is her own frame
@@ -129,10 +129,10 @@ public partial class BodySprite
     List<Sheet>? CoverOf(string file)
     {
         List<Sheet>? covers = null;
-        foreach (var id in _worn)
+        foreach (var (name, item) in Clothes.Sheets(_worn))
         {
-            if (!Clothes.Find(id)!.Slots.Any(s => s is "head" or "face" or "neck" or "back")) continue;
-            var sheet = ItemSheet(id);
+            if (!item.Slots.Any(s => s is "head" or "face" or "neck" or "back")) continue;
+            var sheet = ItemSheet(name);
             if (sheet.Cells.ContainsKey(file)) (covers ??= new()).Add(sheet);
         }
         return covers;

@@ -523,6 +523,31 @@ def rain_hood_down(cv, mat="olive"):
     cv.px[line([(46, 56), (42, 54)])] = col(mat, 2)
 
 
+def cloak_hood_back(cv, mat="forest"):
+    """The cloak's hood when she does not wear it: bunched on her shoulders, standing up in a fold on each side of her neck,
+    its dark inside showing."""
+    for side in (lambda m: m, mirror):
+        cv.paint(side(poly((15, 60), (15.5, 53), (19, 48.5), (24, 46.5), (30, 49), (36, 53), (36, 62), (22, 63))), mat)
+        inside = side(poly((18.5, 53), (23.5, 49.5), (29, 51.5), (33, 55), (24, 56)))
+        cv.px[inside] = col(mat, 3)
+    for lip in (((18, 53), (23.5, 49), (29.5, 51), (33.5, 55)), ((53, 53), (47.5, 49), (41.5, 51), (37.5, 55))):
+        cv.px[line(list(lip))] = col(mat, 0)
+
+
+def side_hood_down(mat="forest"):
+    """The same in profile: a full bag of cloth on her upper back, open at the top."""
+    def go(cv, info):
+        t = Canvas()
+        m = poly((42, 56), (47, 53.5), (53, 54.5), (57.5, 60), (58.5, 68), (56.5, 77), (53, 73), (49, 68), (45, 63))
+        t.paint(m, mat)
+        t.px[poly((46.5, 56), (52, 55.5), (55, 58.5), (49.5, 59)) & m] = col(mat, 3)    # the opening
+        t.px[line([(45.5, 57), (49.5, 60), (56.5, 59.5)]) & m] = col(mat, 0)            # its lit lip
+        t.px[line([(54.5, 64), (56, 75)]) & m] = col(mat, 2)                            # the fold down to its point
+        t.px[:] = np.roll(t.px, (info.sd[1], info.sd[0]), axis=(0, 1))
+        cv.blit(t)
+    return go
+
+
 def rain_cloak_back(cv, mat="olive", hem=110):
     """The cloak hanging behind her, to the given row: lit edges, the lining dark between her arms and legs."""
     m = poly((22, 59), (49, 59), (57, 78), (60, hem - 3), (52, hem), (44, hem - 2), (35.5, hem), (27, hem - 2), (19, hem),

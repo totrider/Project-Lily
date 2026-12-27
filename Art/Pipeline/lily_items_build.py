@@ -25,6 +25,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 SPRITES = os.path.join(ROOT, "assets", "sprites")
 OWN = os.path.join(SPRITES, "lily")
 FRAME = re.compile(r"^(?!face-).*_\d\d\.png$")      # face strips are not layered: the game masks them by what is over them
+BACK_VIEW = re.compile(r"^dive(_climb)?_\d\d\.png$")   # frames that show her from behind
+BENT_VIEW = re.compile(r"^dive_\d\d\.png$")          # bent over into the bin
 ERASE = np.array((255, 0, 255, 1), np.uint8)
 
 
@@ -72,10 +74,12 @@ def ordered(ids):
 
 
 def for_frame(ids, f):
-    """The stacking for this frame: in side views what hangs down her back lies over her top and bottom (li.ORDER_SIDE)."""
-    if "_side_" not in f:
-        return ids
-    return sorted(ids, key=lambda i: min(li.ORDER_SIDE.index(s) for s in li.ITEMS[i]["slots"].split()))
+    """The stacking for this frame: in side views and from behind, what hangs down her back lies over her top and bottom
+    (li.ORDER_SIDE, li.ORDER_BACK)."""
+    if BENT_VIEW.match(f) and any("back" in li.ITEMS[i]["slots"].split() for i in ids):
+        ids = [i for i in ids if li.ITEMS[i]["slots"] != "tail"]     # her tail is under the cape: nothing tied to it shows
+    order = li.ORDER_SIDE if "_side_" in f else li.ORDER_BACK if BACK_VIEW.match(f) else None
+    return ids if order is None else sorted(ids, key=lambda i: min(order.index(s) for s in li.ITEMS[i]["slots"].split()))
 
 
 def loadout(ids):
