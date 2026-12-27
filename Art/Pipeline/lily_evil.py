@@ -63,19 +63,21 @@ def swirl_fruit(a):
               (11, 2), (12, 2), (13, 2), (14, 1), (15, 1), (16, 1), (17, 2)])
 
 
-# One flame of the flame fruit's skin: a short tip curling over, a side lick, a round foot.
+# One flame of the flame fruit's skin: a long tip curling over, a side lick, a round foot.
 FLAME = [
+    "....##.",
     "...##..",
     "..##...",
-    "..##...",
-    "#.###..",
-    "#####..",
+    "..###..",
+    "#.####.",
+    "##.###.",
     "######.",
-    "######.",
-    ".####..",
+    "#######",
+    ".#####.",
+    "..###..",
 ]
 # where the flames sit (top left corners), painted in this order so each lies over the ones before; True = mirrored
-FLAMES = [(2, 5, False), (12, 5, True), (7, 7, False), (0, 11, False), (14, 11, True), (4, 13, False), (10, 13, True)]
+FLAMES = [(1, 4, False), (13, 4, True), (7, 6, False), (-1, 10, False), (15, 10, True), (4, 12, False), (10, 12, True)]
 
 
 def flame_fruit(a):
