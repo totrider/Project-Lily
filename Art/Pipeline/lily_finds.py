@@ -82,7 +82,7 @@ M.update({
     "tungsten": ("a8b4a4", "56645c", "333e3a", "101614"),
     "demonite": ("b8a0e8", "6a4cb0", "3e2a72", "160c30"),
     "crimtane": ("e8787c", "9c1c2c", "5e0c1a", "240208"),
-    "nitra": ("f08868", "b03020", "701410", "2c0604"),
+    "nitra": ("ff9080", "d22018", "800a10", "1c0408"),
     "sugar": ("ffc4cc", "ff4060", "c0103c", "500418"),
     "unobt": ("ffffff", "c4ccd8", "8892a6", "3a4256"),
     "krypt": ("eaffb0", "7cf23a", "2eac1e", "0a4a10"),
@@ -690,14 +690,21 @@ def crimtane(a, m):
 
 
 def nitra(a, m):
-    """A bristling ball of short dark red shards."""
-    a.fill(a.mask("ellipse", [4, 4, 12, 12]), m, 2)
-    for base, tip in (((8, 5), (8, 0)), ((10, 6), (14, 2)), ((11, 8), (16, 8)), ((10, 10), (14, 14)), ((8, 11), (7, 16)), ((6, 10), (2, 14)),
-                      ((5, 8), (0, 9)), ((6, 6), (2, 2))):
-        a.fill(a.mask("line", [base, tip], 2), m, 1)
-        a.put(tip[0], tip[1], m, 0)
-    for x, y in ((6, 6), (10, 7), (7, 10), (9, 5)):
-        a.put(x, y, m, 0), a.put(x + 1, y + 1, m, 3)
+    """Flat-faced red pyramids after the user's reference: a tall one leaning, a lower one beside it, a small one in front."""
+    P(a, [(5, 4), (0, 12), (6, 13)], m, 1)                                           # the low one on the left
+    P(a, [(5, 4), (6, 13), (9, 11), (8, 6)], m, 2)
+    a.fill(a.mask("line", [(5, 4), (0, 12)], 1), m, 0)
+    a.fill(a.mask("poly", [(4, 7), (3, 10), (5, 9)]), m, 0)
+    P(a, [(12, 0), (14, 1), (16, 13), (11, 9), (6, 13)], m, 1)                        # the tall one
+    P(a, [(12, 0), (11, 9), (6, 13)], m, 1)
+    P(a, [(14, 1), (16, 13), (11, 9)], m, 2)
+    a.fill(a.mask("line", [(12, 0), (6, 13)], 1), m, 0)
+    a.fill(a.mask("line", [(12, 1), (11, 9), (16, 13)], 1), m, 3)
+    a.fill(a.mask("poly", [(12, 3), (10, 7), (11, 7)]), m, 0)
+    a.fill(a.mask("poly", [(8, 9), (13, 14), (9, 16), (4, 14)]), m, 3)               # a dark gap round the front piece
+    P(a, [(8, 10), (12, 14), (9, 16), (5, 14)], m, 1)
+    P(a, [(8, 10), (5, 14), (8, 13)], m, 0)
+    P(a, [(8, 10), (12, 14), (8, 13)], m, 2)
 
 
 def red_sugar(a, m):
