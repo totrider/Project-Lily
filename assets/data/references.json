@@ -649,6 +649,15 @@
     {"id": "gta_window", "franchise": "Grand Theft Auto", "subtlety": "overt", "on": "window", "game": true, "match": ["san andreas", "grand theft auto", "gta"], "say": ["all you had to do was follow the train, {you}!"]},
     {"id": "gta_again", "franchise": "Grand Theft Auto", "subtlety": "overt", "on": ["pop", "grabbed", "tumble"], "say": ["ah shit, here we go again.", "ah shit, here we go again. mind the tail this time."]},
     {"id": "gta_order", "franchise": "Grand Theft Auto", "subtlety": "overt", "on": "food_dive", "say": ["right, what are we having? two number 9s, a large one, and whatever's at the bottom.", "one number 6 with extra dip, please. ...it's a bin. the bin has no dip.", "I'll have two number 45s, one with cheese. or whatever's in here."]},
-    {"id": "gta_order_window", "franchise": "Grand Theft Auto", "subtlety": "overt", "on": ["window", "idle"], "theme": "food", "say": ["are you ordering? get me two number 9s and a large soda. I'm not sharing."]}
+    {"id": "gta_order_window", "franchise": "Grand Theft Auto", "subtlety": "overt", "on": ["window", "idle"], "theme": "food", "say": ["are you ordering? get me two number 9s and a large soda. I'm not sharing."]},
+    {"id": "bb_dig", "franchise": "Breaking Bad", "subtlety": "subtle", "on": "dig_rare", "say": ["shame it isn't blue. still very pure. and no, I'm not selling it."]},
+    {"id": "bb_science", "franchise": "Breaking Bad", "subtlety": "overt", "on": ["forge", "cube"], "say": ["yeah, science! ...I shook a box."]},
+    {"id": "bb_name", "franchise": "Breaking Bad", "subtlety": "overt", "on": "ignored", "say": ["say my name. it's Lily. you do remember, right?"]},
+    {"id": "bb_peek", "franchise": "Breaking Bad", "subtlety": "overt", "on": "peek", "say": ["I am the one who peeks."]},
+    {"id": "bb_pizza", "franchise": "Breaking Bad", "subtlety": "subtle", "on": ["eat", "food_dive"], "say": ["somebody threw a whole pizza on a roof once. what a waste. I'd have climbed up."]},
+    {"id": "bb_fly", "franchise": "Breaking Bad", "subtlety": "subtle", "on": "steal", "say": ["there's a fly in my lab, and I'm not sleeping until I catch it."]},
+    {"id": "bb_magnets", "franchise": "Breaking Bad", "subtlety": "subtle", "on": "special_hook", "say": ["magnets would be easier. SCIENCE magnets."]},
+    {"id": "bb_money", "franchise": "Breaking Bad", "subtlety": "subtle", "on": ["window", "idle"], "theme": "treasure", "say": ["too many gems to count. I stopped counting and started lying on them."]},
+    {"id": "bb_saul", "franchise": "Better Call Saul", "subtlety": "subtle", "on": "landed_hard", "say": ["ow. I'd better call somebody."]}
   ]
 }
