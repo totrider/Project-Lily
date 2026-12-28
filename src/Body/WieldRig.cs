@@ -125,10 +125,10 @@ public sealed class WieldRig
             at = Vector2.FromAngle(Mathf.LerpAngle(a.At.Angle(), b.At.Angle(), e)) * Mathf.Lerp(a.At.Length(), b.At.Length(), e);
         return new Hold(half ? b.Frame : a.Frame, at, Mathf.Lerp(a.Angle, b.Angle, e), half ? b.Free : a.Free,
             a.Free && b.Free ? a.FreeAt.Lerp(b.FreeAt, e) : half ? b.FreeAt : a.FreeAt, half ? b.Flip : a.Flip, Mathf.Lerp(a.Step, b.Step, e),
-            Mathf.Lerp(a.Up, b.Up, e), Mathf.Lerp(a.Fwd, b.Fwd, e), Mathf.Lerp(a.Roll, b.Roll, e), a.Beside > 0f ? a.Beside : b.Beside);
+            Mathf.Lerp(a.Up, b.Up, e), Mathf.Lerp(a.Fwd, b.Fwd, e), Mathf.Lerp(a.Roll, b.Roll, e), a.Beside != 0f ? a.Beside : b.Beside);
     }
 
     /// <summary>A hold as a pose of the swing rig.</summary>
     public SwingRig.Pose PoseOf(SwingRig rig, Hold h) =>
-        new(h.Frame, rig.Shoulder(h.Frame) + h.At, Mathf.DegToRad(h.Angle), -(h.Beside > 0f ? h.Beside : Beside), h.Free, h.FreeAt, h.Flip);
+        new(h.Frame, rig.Shoulder(h.Frame) + h.At, Mathf.DegToRad(h.Angle), -(h.Beside != 0f ? h.Beside : Beside), h.Free, h.FreeAt, h.Flip);
 }

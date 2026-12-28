@@ -91,6 +91,8 @@ STANCES = {
     "long_guard": K(3, -17, 8, 34, name="long guard"),                          # both hands well out from her hip, the point up at the foe
     "staff_rest": K(0, -18, 6, 88, other="free", name="staff stood upright"),
     "cast_ready": K(3, -17, 6, 24, other="free", free_at=(-8, 12), name="staff held out"),
+    "guitar_rest": K(0, -4, 14, 40, name="hugged to her"),                       # the guitar: the near hand strums, the far one frets
+    "guitar_ready": K(3, -5, 13, 28, name="ready to play"),
     "great_guard": K(3, -14, 4, 56, name="point to the sky"),                    # both hands well out, the great blade standing up ahead of her
 }
 
@@ -188,6 +190,32 @@ ATTACKS = {
         K(5, -4, -21, 130, 0.12, other="free", free_at=(-9, 9), name="over", arc=True),
         K(4, -22, 0, 4, 0.08, "in", hit=True, other="free", free_at=(8, 13), name="CAST", arc=True),
         K(4, -22, 0, 4, 0.22, other="free", free_at=(8, 13), name="held"),
+    ],
+    "riff": [
+        K(3, -5, 9, 28, 0.14, "out", name="hand up"),
+        K(1, -4, 17, 26, 0.07, "in", hit=True, name="strum"),
+        K(3, -5, 9, 30, 0.12, "out", name="hand up"),
+        K(1, -4, 17, 27, 0.07, "in", hit=True, name="strum"),
+        K(3, -5, 9, 32, 0.12, "out", name="hand up"),
+        K(1, -4, 17, 28, 0.07, "in", hit=True, name="STRUM"),
+        K(1, -4, 17, 28, 0.16, name="let it ring"),
+    ],
+    "power_chord": [
+        K(5, -2, -10, 48, 0.3, "out", name="arm high"),
+        K(5, -2, -13, 52, 0.14, name="waits"),
+        K(6, -6, 18, 14, 0.08, "in", hit=True, name="CHORD", arc=True),
+        K(6, -6, 18, 14, 0.36, name="ringing"),
+    ],
+    "solo": [
+        K(5, -6, 10, 52, 0.22, "out", name="leans back"),
+        K(5, -5, 14, 56, 0.06, "in", hit=True, name="pick"),
+        K(5, -6, 10, 60, 0.07, name="pick"),
+        K(5, -5, 14, 58, 0.06, "in", hit=True, name="pick"),
+        K(5, -6, 10, 66, 0.07, name="pick"),
+        K(5, -5, 14, 70, 0.06, "in", hit=True, name="pick"),
+        K(5, -6, 10, 66, 0.07, name="pick"),
+        K(6, -5, 15, 44, 0.1, "in", hit=True, name="LAST NOTE"),
+        K(6, -5, 15, 44, 0.3, name="held"),
     ],
     "prod": [
         K(5, 5, 4, 6, 0.2, "out", other="free", free_at=(-10, 8), name="draws back"),
@@ -439,6 +467,8 @@ for _type, _ids in (("sword", ["w_energy_sword"] + [f"w_saber_{c}" for c in ("re
 # a short rod is carried loose, not stood beside her
 for _id in ("w_puppet_rod", "w_fire_rod"):
     BY_WEAPON[_id] = dict(carry="relaxed")
+# her guitar: not swung but played ("beside" below zero = the far hand is that far toward the head, on the neck)
+BY_WEAPON["w_metal_guitar"] = dict(carry="guitar_rest", stance="guitar_ready", attacks=["riff", "power_chord", "solo"], recover=0.25, weight=0.0, beside=-22.0)
 # two blades, one in each hand ("pair": the far hand has one too) or joined into one long one ("other": she picks which each time)
 BY_WEAPON["w_angel_blades"] = dict(BY_TYPE["dagger"], pair=True, other="w_angel_joined")
 BY_WEAPON["w_angel_joined"] = dict(BY_TYPE["spear"], attacks=["spear_sweep", "spear_flurry", "spear_thrust"])

@@ -651,6 +651,7 @@ public partial class BodyController
         }
         var pointer = plan.DartTarget;
         if (DartWindow.Spells.TryGetValue(plan.Weapon, out var colours)) dart.Spell = colours;
+        dart.Lightning = DartWindow.IsLightning(plan.Weapon);
         if (plan.DartFixed && pointer != null) { var spot = pointer(); pointer = () => spot; }      // (the place it was aimed at, and not where that is by the time it arrives)
         dart.Launch(shot.At, dir, plan.ShotBounds?.Invoke() ?? new Rect2(area.Position, area.Size), pointer, plan.DartRadius, (at, dir) =>
         {

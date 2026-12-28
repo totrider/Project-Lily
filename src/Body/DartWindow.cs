@@ -26,7 +26,10 @@ public partial class DartWindow : OverlayWindow
         ["w_white_staff"] = (new("fff2b0"), new("ffffff")), ["w_grey_staff"] = (new("8ac8ff"), new("eaf6ff")), ["w_black_staff"] = (new("8a30c8"), new("e0b0ff")),
         ["w_sky_staff"] = (new("3c8cff"), new("c8e8ff")), ["w_triangle_staff"] = (new("f0b818"), new("fff4b0")), ["w_puppet_rod"] = (new("e8e060"), new("fffef0")),
         ["w_fire_rod"] = (new("f0381c"), new("ffc040")),
+        ["w_metal_guitar"] = (new("9a70ff"), new("f4ecff")),
     };
+    /// <summary>What throws lightning instead of a ball of light.</summary>
+    public static bool IsLightning(string weapon) => weapon == "w_metal_guitar";
     public static Ammo AmmoOf(string weapon) => weapon switch { "w_portal_gun" => Ammo.Hole, "w_gravity_gun" => Ammo.Beam, _ => Spells.ContainsKey(weapon) ? Ammo.Spell : Ammo.Dart };
     public static float SpeedOf(Ammo ammo) => ammo switch { Ammo.Spell => 1300f, Ammo.Hole => 1700f, Ammo.Beam => 2300f, _ => Speed };
     public static float GravityOf(Ammo ammo) => ammo == Ammo.Dart ? Gravity : 0f;
@@ -53,6 +56,8 @@ public partial class DartWindow : OverlayWindow
     int _wake, _shots;
     Ammo _ammo;
     (Color Glow, Color Core) _spell;
+    /// <summary>The next spell is a bolt of lightning.</summary>
+    public bool Lightning { get; set; }
     /// <summary>The colours of the next spell.</summary>
     public (Color Glow, Color Core) Spell { set => _spell = value; }
     float _speed = Speed, _gravity = Gravity;
@@ -198,6 +203,28 @@ public partial class DartWindow : OverlayWindow
             // a ball of light with a tail and a few sparks circling it; where it stops it widens into a ring as it fades
             var (glow, core) = _spell;
             var burst = Bounced ? (_age - _fadeFrom) / FadeSeconds : 0f;
+            if (Lightning)
+            {
+                // a jagged bolt behind a bright point, its kinks new many times a second; where it stops, short forks flash out
+                var side = dir.Orthogonal();
+                var seed = (int)(_age * 24f);
+                float Kink(int i) => ((seed * 31 + i * 17) % 9 - 4) * px;
+                void Bolt(Vector2 from, Vector2 to, int salt)
+                {
+                    var last = from;
+                    for (var i = 1; i <= 5; i++)
+                    {
+                        var next = from.Lerp(to, i / 5f) + (i < 5 ? side * Kink(i + salt) : Vector2.Zero);
+                        _art.DrawLine(last, next, new Color(glow, 0.55f * fade), 2.2f * px);
+                        _art.DrawLine(last, next, new Color(core, fade), 0.8f * px);
+                        last = next;
+                    }
+                }
+                if (!Bounced) Bolt(-dir * 34f * px, Vector2.Zero, 0);
+                else for (var i = 0; i < 4; i++) Bolt(Vector2.Zero, Vector2.FromAngle(i * Mathf.Pi / 2f + 0.6f) * (8f + 12f * burst) * px, i * 3);
+                _art.DrawCircle(Vector2.Zero, 2f * px * fade, new Color(core, fade));
+                return;
+            }
             if (!Bounced) _art.DrawLine(-dir * 14f * px, Vector2.Zero, new Color(glow, 0.4f), 2.6f * px);
             _art.DrawCircle(Vector2.Zero, (5f + 6f * burst) * px, new Color(glow, 0.3f * fade));
             _art.DrawCircle(Vector2.Zero, 3f * px * fade, new Color(glow, fade));

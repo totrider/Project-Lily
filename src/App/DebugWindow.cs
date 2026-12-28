@@ -193,6 +193,12 @@ public partial class DebugWindow : Window
             var run = doIt;
             Button(box, label, () => Run(() => run(this)));
         }
+        box = Group(mischief, "Guitar");
+        foreach (var (label, doIt) in GuitarActs)
+        {
+            var run = doIt;
+            Button(box, label, () => Run(() => run(this)));
+        }
         // the foam guns: aimed and fired, never swung; at the pointer she aims up or down at it and each dart that lines up knocks it a little
         box = Group(mischief, "Foam guns (a random foam gun each press)");
         foreach (var (label, doIt) in GunActs)
@@ -790,6 +796,24 @@ public partial class DebugWindow : Window
         ("Forge one and hold it up", w => w._brain.DebugForge("cast")),
     };
 
+    /// <summary>What she can play on her guitar.</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] GuitarActs =
+    {
+        ("Take it out and play (her pick; lent if she has not made it)", w => w._brain.DebugWield("w_metal_guitar")),
+        ("Play: a riff", w => w._brain.DebugWield("w_metal_guitar", "riff")),
+        ("Play: one big chord", w => w._brain.DebugWield("w_metal_guitar", "power_chord")),
+        ("Play: a solo", w => w._brain.DebugWield("w_metal_guitar", "solo")),
+    };
+
+    /// <summary>What she can do with the foam guns: each is tried with a random gun (the one that has the move). She is given what the action needs first.</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] GunActs =
+    {
+        ("Shoot at the pointer: go up to it, aim and fire (lent if she has not made it)", w => w._brain.DebugMelee("gun")),
+        ("Take one out and fire it straight ahead", w => w._brain.DebugWield("gun")),
+        ("Shots: one dart", w => w._brain.DebugWield("gun", "shoot")),
+        ("Shots: a quick double (the revolver)", w => w._brain.DebugWield("gun", "double")),
+        ("Shots: a burst of three (the burst rifle)", w => w._brain.DebugWield("gun", "burst")),
+        ("Shots: boom and rack the pump (the shotgun)", w => w._brain.DebugWield("gun", "pump")),
         ("Shots: hold her breath, then one big shot (the marksman rifle)", w => w._brain.DebugWield("gun", "snipe")),
         ("Forge one and hold it up", w => w._brain.DebugForge("gun")),
     };

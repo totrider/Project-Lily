@@ -557,6 +557,50 @@ def metal_axe(a):
     line(a, [(103, c - 4), (107, c - 4)], "w2_hilt", 0), line(a, [(105, c - 3), (105, c + 3)], "w2_wire", 2)
 
 
+def metal_guitar(a):
+    """A black flying V with red flames on its wings, a tread-plate guard, two black pickups and four knobs, a dark neck and a
+    pointed black head with three pegs a side. The head points left."""
+    c = a.h // 2
+    for s in (-1, 1):
+        at = lambda pts: [(x, c + s * y) for x, y in pts]
+        poly(a, at([(40, 0), (40, 4), (63, 16), (73, 16), (74, 14), (62, 3), (59, 0)]), "w2_black", 1 if s < 0 else 2)          # a wing
+        line(a, at([(40, 4), (63, 16), (73, 16)]), "w2_black", 0 if s < 0 else 1)
+        line(a, at([(60, 7), (63, 8), (64, 11), (68, 12), (70, 14)]), "w2_polered", 1)                                         # its flames
+        line(a, at([(64, 8), (67, 9), (68, 11)]), "w2_polered", 0)
+        line(a, at([(63, 12), (65, 14)]), "w2_polered", 2)
+    plate = [(42, c - 3), (47, c - 5), (61, c - 11), (64, c - 9), (56, c - 1), (56, c + 2), (47, c + 4), (42, c + 3)]          # the guard
+    poly(a, plate, "w2_wire", 0)
+    inside = a.mask("poly", plate)
+    for x in range(42, 65, 3):
+        for y in range(c - 12, c + 5, 3):
+            for dx, dy in ((x, y), (x + 1, y + 1)):
+                if inside[dy, dx]:
+                    a.put(dx, dy, "w2_wire", 1)
+    for x in (44, 52):                                                                                                        # the pickups
+        rect(a, [x, c - 4, x + 2, c + 4], "w2_black", 2)
+        for y in range(c - 3, c + 4, 2):
+            a.put(x + 1, y, "w2_hilt", 0)
+    rect(a, [57, c - 3, 58, c + 3], "w2_black", 1)                                                                            # the bridge
+    for x, y in ((59, -8), (62, -10), (57, -6), (60, -6)):                                                                    # the knobs
+        disc(a, x, c + y, 1, "w2_hilt", 1)
+    rect(a, [13, c - 2, 42, c + 2], "w2_black", 2)                                                                            # the neck
+    line(a, [(13, c + 2), (41, c + 2)], "w2_exgold", 0)
+    for x in range(16, 41, 3):
+        line(a, [(x, c - 2), (x, c + 1)], "w2_wire", 1)
+    for x in (20, 26, 32):
+        a.put(x + 1, c - 1, "w2_hilt", 0)
+    line(a, [(13, c - 2), (13, c + 2)], "w2_hilt", 0)
+    poly(a, [(1, c), (5, c - 4), (12, c - 4), (13, c - 2), (13, c + 2), (12, c + 4), (5, c + 4)], "w2_black", 1)               # the head
+    line(a, [(1, c), (5, c - 4), (12, c - 4)], "w2_black", 0)
+    line(a, [(4, c), (7, c - 1), (9, c + 1), (11, c)], "w2_polered", 1)
+    for x in (5, 8, 11):
+        for s in (-1, 1):
+            rect(a, [x, c + s * 6 - (0 if s > 0 else 0), x + 1, c + s * 6], "w2_hilt", 0)
+            a.put(x, c + s * 5, "w2_wire", 1)
+    for y in (-1, 1):                                                                                                         # the strings
+        line(a, [(8, c + y), (57, c + y)], "w2_hilt", 1)
+
+
 # what the game takes, as lily_finds.WEAPONS: id, label, drawing, canvas, where her fist closes, how far it is tipped up on the
 # sheet. The "_off" ones are not weapons of their own: the picture one has before it wakes in her hands (lily_wield.ASLEEP).
 WEAPONS = [(f"w_saber_{n}", f"Beam sword, {n}", saber(n), (SW, SH), (54, SH // 2), 35) for n in BEAMS] + [
@@ -575,6 +619,7 @@ WEAPONS = [(f"w_saber_{n}", f"Beam sword, {n}", saber(n), (SW, SH), (54, SH // 2
     ("w_thunder_hammer", "Thunder hammer", thunder_hammer, (99, 45), (78, 22), 30),
     ("w_wicked_knife", "Wicked knife", wicked_knife, (69, 25), (47, 12), 35),
     ("w_metal_axe", "Metal axe", metal_axe, (111, 57), (88, 28), 40),
+    ("w_metal_guitar", "Metal guitar", metal_guitar, (76, 41), (52, 20), 25),
     ("w_white_staff", "White staff", staff_white, (107, 13), (70, 6), 65),
     ("w_grey_staff", "Grey staff", staff_grey, (107, 23), (70, 11), 65),
     ("w_black_staff", "Black staff", staff_black, (107, 19), (70, 9), 65),
@@ -591,7 +636,7 @@ GREAT = {"w_sun_sword", "w_thunder_hammer", "w_metal_axe"}
 # what casts: the bolt's colour (the glow) and its heart
 CASTERS = {"w_white_staff": ("fff2b0", "ffffff"), "w_grey_staff": ("8ac8ff", "eaf6ff"), "w_black_staff": ("8a30c8", "e0b0ff"),
            "w_sky_staff": ("3c8cff", "c8e8ff"), "w_triangle_staff": ("f0b818", "fff4b0"), "w_puppet_rod": ("e8e060", "fffef0"),
-           "w_fire_rod": ("f0381c", "ffc040")}
+           "w_fire_rod": ("f0381c", "ffc040"), "w_metal_guitar": ("9a70ff", "f4ecff")}
 
 # title, picture, where her fist closes, tip up on the sheet (None = no hand view), note
 ROWS = [

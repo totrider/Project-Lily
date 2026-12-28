@@ -156,3 +156,4 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_angel_blades | angel blades | Pit's bow blades | yes | cannot fly without permission, sorry to keep you waiting |
 | w_hidden_blade | hidden blade | Assassin's Creed | yes | nothing is true, requiescat, haystack |
 | w_metal_axe | heavy metal axe | The Separator, Eddie Riggs's axe (Brutal Legend) | yes | rock, roadies, separating, guitar solos |
+| w_metal_guitar | heavy metal guitar | Clementine, Eddie Riggs's guitar (Brutal Legend) | yes | front row, face melting, solos |

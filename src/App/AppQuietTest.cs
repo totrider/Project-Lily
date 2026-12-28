@@ -3960,7 +3960,7 @@ public partial class AppQuietTest : Node
         await Delay(0.3);
         _body.WieldSpeed = 1;
         // the staffs and rods: aimed like a gun, a spell flies
-        var casters = DartWindow.Spells.Keys.ToArray();
+        var casters = DartWindow.Spells.Keys.Where(id => !DartWindow.IsLightning(id)).ToArray();
         Check(casters.Length == 7 && casters.All(id => _body.WieldClass(id) == "cast" && _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" })
             && DartWindow.AmmoOf(id) == DartWindow.Ammo.Spell && finds.ById(id) is { Made: true, Spar.Length: > 0 }),
             "seven staffs and rods are forged weapons that cast, each with its own lines");
@@ -3982,6 +3982,13 @@ public partial class AppQuietTest : Node
         var castSaid = brain.DebugWield("w_fire_rod", "cast");
         var cast = await Watch();
         Check(cast.Darts >= 1 && !_body.Wielding, $"the fire rod casts a bolt ({castSaid}; most in the air {cast.Darts})");
+        // the guitar: played, not swung; a bolt leaves its head on each strum
+        bubble.Fade();
+        var playSaid = brain.DebugWield("w_metal_guitar", "solo");
+        var played = await Watch();
+        Check(_body.WieldClass("w_metal_guitar") == "cast" && _body.WieldAttacks("w_metal_guitar").SequenceEqual(new[] { "riff", "power_chord", "solo" })
+            && finds.ById("w_metal_guitar") is { Made: true, Spar.Length: > 0 } && played.Darts >= 2 && !_body.Wielding,
+            $"a solo on the guitar throws one bolt after another ({playSaid}; most in the air {played.Darts})");
         // the two blades: one in each hand, or joined into one long one
         bubble.Fade();
         brain.JoinedShape = false;

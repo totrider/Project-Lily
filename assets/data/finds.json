@@ -1488,6 +1488,23 @@
       "so slow to swing. you start now and it lands on thursday.",
       "I ate before this. you always eat before a hunt."
     ], "spar_after": [
+    { "id": "w_metal_guitar", "category": "weapon", "rarity": "legendary", "name": "heavy metal guitar", "a": "a", "recipe": {"silver": 2, "ruby": 1, "stick": 2, "twine": 2}, "say": [
+      "a guitar! black, pointy, on fire a bit. painted fire.",
+      "six strings and a lot of attitude. I only need three."
+    ], "spar": [
+      "this one goes out to the pointer in the front row.",
+      "face: prepare to be melted.",
+      "ONE, two, one two three four!"
+    ], "spar_after": [
+      "thank you, taskbar! you have been beautiful!",
+      "my claws are smoking. that is normal."
+    ], "hit": [
+      "zapped by rock!",
+      "struck by a power chord."
+    ], "miss": [
+      "that was a wrong note.",
+      "feedback. totally on purpose."
+    ] },
       "nothing to carve. I checked three times anyway.",
       "hunt done. back to camp. the camp is the pouch."
     ] },
