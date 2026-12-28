@@ -643,10 +643,10 @@
     {"id": "cillit_dig", "franchise": "Memes", "subtlety": "subtle", "on": ["dig_find", "dig_rare"], "say": ["BANG! and the dirt is gone! ...I spat on it."]},
     {"id": "chocrain_window", "franchise": "Memes", "subtlety": "overt", "on": "window", "match": ["chocolate rain", "tay zonday"], "say": ["chocolate raaain... *leans away to breathe*"]},
     {"id": "chocrain_food", "franchise": "Memes", "subtlety": "subtle", "on": ["window", "idle"], "theme": "food", "say": ["if it ever rains chocolate, I am not bringing an umbrella.", "chocolate rain. I would stand in it with my mouth open."]},
-    {"id": "miraclewhip_window", "franchise": "Memes", "subtlety": "overt", "on": "window", "match": ["miracle whip"], "say": ["it is good on its own. five stars.", "I tried it on its own. with a claw. it is good."]},
-    {"id": "miraclewhip_food", "franchise": "Memes", "subtlety": "subtle", "on": ["window", "idle"], "theme": "food", "say": ["miracle whip. good on its own. no bread needed.", "my review: good on its own. I checked several times. the jar is empty."]},
+    {"id": "miraclewhip_window", "franchise": "Memes", "subtlety": "overt", "on": "window", "match": ["miracle whip"], "say": ["it is good on its own. five stars.", "it is a very strong, very strong taste. overall? still Miracle Whip.", "I tried it on its own. with a claw. it is good."]},
+    {"id": "miraclewhip_food", "franchise": "Memes", "subtlety": "subtle", "on": ["window", "idle"], "theme": "food", "say": ["miracle whip. good on its own. no bread needed.", "my review: good on its own. I checked several times. the jar is empty.", "a bit hard to digest. I could eat a little bit more."]},
     {"id": "gta_window", "franchise": "Grand Theft Auto", "subtlety": "overt", "on": "window", "game": true, "match": ["san andreas", "grand theft auto", "gta"], "say": ["ah shit, here we go again.", "all you had to do was follow the train!"]},
     {"id": "gta_again", "franchise": "Grand Theft Auto", "subtlety": "overt", "on": ["pop", "grabbed", "tumble"], "say": ["ah shit, here we go again.", "here we go again."]},
-    {"id": "gta_order", "franchise": "Grand Theft Auto", "subtlety": "overt", "on": ["window", "idle"], "theme": "food", "say": ["I'll have two number 9s. and then a number 9. and gems.", "two number 9s, a large one, and one with extra dip. that is just for me."]}
+    {"id": "gta_order", "franchise": "Grand Theft Auto", "subtlety": "overt", "on": ["window", "idle"], "theme": "food", "say": ["I'll have two number 9s. and then a number 9. and gems.", "two number 9s, a large one, and one with extra dip. that is just for me.", "a number 7. two number 45s, one with gems. and a large soda."]}
   ]
 }
