@@ -23,12 +23,14 @@ import lily_swing as lsw
 GUNS = set()                                                   # (the hole gun and the junk flinger are guns now: see lily_finds.GUN_BORE)
 FOAM = set(lf.GUN_BORE)                                         # the guns (foam, hole, junk): the "gun" class, aimed along the bore and fired, never swung
 TWO = {"w_gunblade", "w_water_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
-       "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) in ("spear", "longsword")}
+       "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima",
+       "w_king_sword", "w_reforged_sword", "w_wizard_sword", "w_trident", "w_stretch_pole"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) in ("spear", "longsword")}
 
 
 # Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
 # not a weapon of its own (the user's rule: on and off are the same weapon).
-ASLEEP = {"w_light_on": "w_light_off"}
+ASLEEP = {"w_light_on": "w_light_off", "w_energy_sword": "w_energy_off", "w_glow_dagger": "w_glow_dagger_off",
+          **{f"w_saber_{c}": "w_saber_off" for c in ("red", "green", "blue", "yellow", "purple")}}
 
 
 def class_of(weapon):
@@ -401,6 +403,16 @@ BY_WEAPON = {
     "w_core_fire": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
     "w_core_light": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
 }
+
+
+# the special weapons that are held and used like one of the basic types
+for _type, _ids in (("sword", ["w_energy_sword"] + [f"w_saber_{c}" for c in ("red", "green", "blue", "yellow", "purple")]),
+                    ("longsword", ["w_king_sword", "w_reforged_sword", "w_wizard_sword"]),
+                    ("spear", ["w_trident", "w_stretch_pole"]), ("dagger", ["w_glow_dagger", "w_wicked_knife"]),
+                    ("greatsword", ["w_sun_sword"]), ("hammer", ["w_thunder_hammer"])):
+    for _id in _ids:
+        BY_WEAPON[_id] = dict(BY_TYPE[_type])
+BY_WEAPON["w_battle_pan"] = dict(stance="mace_ready", attacks=["bonk", "swat", "backhand"], recover=0.22, weight=0.2)
 
 
 def style_of(weapon):

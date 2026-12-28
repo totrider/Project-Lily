@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 
 import lily_basic
 import lily_evil
+import lily_weapons2
 import lily_hook as lh
 from lily_hook import Art, big, over
 from lily_pixels import rgb
@@ -5329,6 +5330,8 @@ WEAPONS = [
 
 WEAPONS += lily_basic.WEAPONS                                      # the basic weapons: each type in each material
 WEAPONS += [lily_evil.WEAPON]
+WEAPONS += lily_weapons2.WEAPONS
+GREAT |= lily_weapons2.GREAT
 GREAT |= lily_basic.GREAT
 
 

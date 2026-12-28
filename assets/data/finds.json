@@ -1156,6 +1156,182 @@
       "I saw that going well. and it did.",
       "back to sleep, red sword. good work."
     ] },
+    { "id": "w_saber_red", "category": "weapon", "rarity": "epic", "name": "red beam sword", "a": "a", "recipe": {"kyber": 1, "ruby": 1}, "say": [
+      "a red one. it hums. I feel like breathing loudly.",
+      "red light on a stick. I am definitely one of the good ones. definitely."
+    ], "spar": [
+      "join me, pointer. we have biscuits.",
+      "I find your lack of treats disturbing.",
+      "vvvmm. vwoom. it makes the noise itself but I am helping."
+    ], "spar_after": [
+      "you have been spared. this time.",
+      "switching off. the noise stops. I do the noise."
+    ] },
+    { "id": "w_saber_green", "category": "weapon", "rarity": "epic", "name": "green beam sword", "a": "a", "recipe": {"kyber": 1, "emerald": 1}, "say": [
+      "a green one! calm, I am. very calm. LOOK AT IT.",
+      "green light. I feel wise already. and short."
+    ], "spar": [
+      "do or do not. I am doing.",
+      "patience, young pointer.",
+      "vwoom. a small green master, that is me."
+    ], "spar_after": [
+      "much to learn, you still have.",
+      "the force was with me. or the arm was."
+    ] },
+    { "id": "w_saber_blue", "category": "weapon", "rarity": "epic", "name": "blue beam sword", "a": "a", "recipe": {"kyber": 1, "sapphire": 1}, "say": [
+      "a blue one, hand made. an elegant tool, from a more civilised drawer.",
+      "blue light! my father did not leave me this. I made it."
+    ], "spar": [
+      "hello there.",
+      "I have the high ground. I climbed a window for it.",
+      "vvvmm. stay on target, pointer."
+    ], "spar_after": [
+      "the blue light goes to bed.",
+      "that was not a fair fight. you had no sword."
+    ] },
+    { "id": "w_saber_yellow", "category": "weapon", "rarity": "epic", "name": "yellow beam sword", "a": "a", "recipe": {"kyber": 1, "topaz": 1}, "say": [
+      "a yellow one. rare colour. I looked it up in my head.",
+      "yellow light! for guarding temples. or this taskbar."
+    ], "spar": [
+      "halt. temple guard. state your business.",
+      "sunny side out. vwoom.",
+      "nobody passes. except you, I suppose. it is your screen."
+    ], "spar_after": [
+      "the taskbar is safe.",
+      "guard duty over. snack duty begins."
+    ] },
+    { "id": "w_saber_purple", "category": "weapon", "rarity": "epic", "name": "purple beam sword", "a": "a", "recipe": {"kyber": 1, "amethyst": 1}, "say": [
+      "a purple one. I asked for this colour. nobody argued.",
+      "purple! only one very serious person has this colour. and me."
+    ], "spar": [
+      "this party is over. which party? any party.",
+      "I have had it with these pointers on this screen.",
+      "vwoom. serious face. very serious."
+    ], "spar_after": [
+      "I stayed serious the whole time.",
+      "purple goes back in the pouch, looking cool."
+    ] },
+    { "id": "w_king_sword", "category": "weapon", "rarity": "legendary", "name": "king's sword", "a": "a", "recipe": {"gold_coin": 2, "sapphire": 1, "iron_ore": 2, "crown": 1}, "say": [
+      "I pulled it out of the cube. that makes me king. those are the rules.",
+      "a sword for a king. or a queen. or a kobold, it did not check."
+    ], "spar": [
+      "strange women in ponds did not give me this. I made it.",
+      "bow, pointer. I am your rightful ruler now.",
+      "round table. I only have a flat one. it will do."
+    ], "spar_after": [
+      "a fair and just fight. I won the justice part.",
+      "back to the lake with you. the lake is the pouch."
+    ] },
+    { "id": "w_reforged_sword", "category": "weapon", "rarity": "legendary", "name": "reforged sword", "a": "a", "recipe": {"silver": 2, "meteorite": 1, "iron_ore": 2, "star_shard": 1}, "say": [
+      "the sword that was broken is fixed. I did not break it, for once.",
+      "forged again from the pieces. it looks very pleased about it."
+    ], "spar": [
+      "you have my sword. and my tail. mostly my tail.",
+      "for the little folk! I mean, for biscuits.",
+      "a day may come when I stop swinging this. it is not this day."
+    ], "spar_after": [
+      "the crownless has gone to have a sit down.",
+      "not all who wander are lost. I was only circling you."
+    ] },
+    { "id": "w_wizard_sword", "category": "weapon", "rarity": "epic", "name": "wizard's sword", "a": "a", "recipe": {"silver": 2, "sapphire": 1, "scrap": 2}, "say": [
+      "an old sword, the kind a wizard carries when the stick is not enough.",
+      "they call it the foe hammer. I am calling it mine."
+    ], "spar": [
+      "you shall not pass. you may go round.",
+      "a wizard is never late. I swing exactly when I mean to.",
+      "fly, you fools. or hover. hover is fine."
+    ], "spar_after": [
+      "all we have to decide is what to do with the time. I decided snack.",
+      "that was a good fight. I shall now look thoughtfully into the distance."
+    ] },
+    { "id": "w_glow_dagger", "category": "weapon", "rarity": "rare", "name": "little elven blade", "a": "a", "recipe": {"silver": 1, "aquamarine": 1, "twine": 1}, "say": [
+      "a small blade that shines blue. it is telling me something. maybe about you.",
+      "my size! and it glows when trouble is near. it is glowing. hello, trouble."
+    ], "spar": [
+      "it is blue. there are orcs. or one pointer.",
+      "there and back again. mostly there. stab.",
+      "a small sword for a small hero. with a big breakfast, second one."
+    ], "spar_after": [
+      "it has stopped glowing. it has decided you are all right.",
+      "back in the pouch. no spiders today."
+    ] },
+    { "id": "w_energy_sword", "category": "weapon", "rarity": "epic", "name": "energy sword", "a": "an", "recipe": {"kyber": 1, "cobalt": 2, "gear": 1}, "say": [
+      "two blades of blue lightning and a handle. which end do I not touch?",
+      "it goes BZZZ. I have found my people."
+    ], "spar": [
+      "wort wort wort.",
+      "one swing, one win. those are the rules of this one.",
+      "stay still, pointer. I want to lunge at you from far too far away."
+    ], "spar_after": [
+      "finish the fight, they said. I finished it.",
+      "it switches off with a little sigh. me too."
+    ] },
+    { "id": "w_battle_pan", "category": "weapon", "rarity": "uncommon", "name": "battle frying pan", "a": "a", "recipe": {"frying_pan": 1, "iron_ore": 1, "scrap": 1}, "say": [
+      "a frying pan, but angry.",
+      "it cooks and it bonks. who needs a sword?"
+    ], "spar": [
+      "BONG. did you hear that one? beautiful.",
+      "who knew? frying pans. great weapons.",
+      "it blocks arrows too. do not test it."
+    ], "spar_after": [
+      "now it goes back to eggs. it will not talk about what it saw.",
+      "not a dent in it. a few in you."
+    ] },
+    { "id": "w_trident", "category": "weapon", "rarity": "rare", "name": "sea trident", "a": "a", "recipe": {"turquoise": 1, "aquamarine": 1, "fish_bone": 2, "scrap": 1}, "say": [
+      "three points, straight from the sea. or from a very square ocean.",
+      "a trident! I am ready for wet enemies."
+    ], "spar": [
+      "throw it? and hope it comes back? absolutely not.",
+      "I fought a drowned one for this. in my head. won easily.",
+      "stormy weather is coming. I brought the fork."
+    ], "spar_after": [
+      "back to dry land, both of us.",
+      "no fish were harmed. I did look for some."
+    ] },
+    { "id": "w_stretch_pole", "category": "weapon", "rarity": "epic", "name": "stretching pole", "a": "a", "recipe": {"ruby": 1, "gold_coin": 2, "stick": 2}, "say": [
+      "a red stick with gold ends. it says it can grow. it has not. yet.",
+      "a magic pole. from a monkey king, or a boy with a tail. I have a tail."
+    ], "spar": [
+      "grow, pole, grow! ...it is thinking about it.",
+      "my power level with this is very high. do not measure it.",
+      "it reaches the moon, they say. today it reaches you."
+    ], "spar_after": [
+      "shrink. good pole.",
+      "I did not even go golden. maybe next time."
+    ] },
+    { "id": "w_sun_sword", "category": "weapon", "great": true, "rarity": "legendary", "name": "sun sword", "a": "a", "recipe": {"gold_coin": 2, "emerald": 1, "diamond": 1, "star_shard": 1}, "say": [
+      "a sword with a whole sun on it. the sun did not mind.",
+      "SIX times the glory of an ordinary king sword. at least."
+    ], "spar": [
+      "for the future! the near future. this swing.",
+      "I am the chosen one. I chose me.",
+      "fear the golden shine. also the pointy part."
+    ], "spar_after": [
+      "glory achieved. putting the sun away.",
+      "the prophecy said I would win. I wrote it."
+    ] },
+    { "id": "w_thunder_hammer", "category": "weapon", "great": true, "rarity": "epic", "name": "thunder hammer", "a": "a", "recipe": {"tungsten": 2, "emerald": 1, "rune_stone": 1, "stick": 1}, "say": [
+      "so much glory in one hammer! it crackles. I feel a song coming on, a loud one.",
+      "a rock on a stick, with lightning. the best kind of rock."
+    ], "spar": [
+      "for the eternal kingdom of the taskbar!",
+      "hoots, pointer! taste glorious thunder.",
+      "lightning! steel! and one small kobold!"
+    ], "spar_after": [
+      "the kingdom is saved. until the second album.",
+      "the unicorns may stand down."
+    ] },
+    { "id": "w_wicked_knife", "category": "weapon", "rarity": "epic", "name": "wicked knife", "a": "a", "recipe": {"obsidian": 2, "ruby": 1, "dino_tooth": 1}, "say": [
+      "a knife with a dragon on the end. it looks evil. we are only friends.",
+      "an evil knife! I will use it for good. and bread."
+    ], "spar": [
+      "an evil wizard had this. I am only borrowing the laugh.",
+      "tremble before me. a bit. a polite tremble.",
+      "the dragon on the handle is watching. hello, cousin."
+    ], "spar_after": [
+      "I feel only slightly evil. it wears off.",
+      "back in the pouch before it gets ideas."
+    ] },
     { "id": "w_bone_blade", "category": "weapon", "great": true, "rarity": "epic", "name": "bone blade", "a": "a", "recipe": {"bone": 3, "skull": 1, "fish_bone": 1, "twine": 1}, "say": [
       "made of something very big that somebody hunted. I only had small bones. it worked anyway.",
       "a bone blade. you carve it, you do not buy it."

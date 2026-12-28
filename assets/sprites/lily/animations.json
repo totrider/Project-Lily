@@ -10377,6 +10377,462 @@
           "ease": -22.0
         },
         "bare": true
+      },
+      "w_saber_red": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.24,
+        "weight": 0.0,
+        "grip": [
+          52.5,
+          10.5
+        ],
+        "angles": {
+          "slam": -52.0,
+          "trail": 229.5,
+          "rest": -50.5,
+          "ease": -22.0
+        },
+        "asleep": {
+          "id": "w_saber_off",
+          "grip": [
+            9.5,
+            10.5
+          ]
+        }
+      },
+      "w_saber_green": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.24,
+        "weight": 0.0,
+        "grip": [
+          52.5,
+          10.5
+        ],
+        "angles": {
+          "slam": -52.0,
+          "trail": 229.5,
+          "rest": -50.5,
+          "ease": -22.0
+        },
+        "asleep": {
+          "id": "w_saber_off",
+          "grip": [
+            9.5,
+            10.5
+          ]
+        }
+      },
+      "w_saber_blue": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.24,
+        "weight": 0.0,
+        "grip": [
+          52.5,
+          10.5
+        ],
+        "angles": {
+          "slam": -52.0,
+          "trail": 229.5,
+          "rest": -50.5,
+          "ease": -22.0
+        },
+        "asleep": {
+          "id": "w_saber_off",
+          "grip": [
+            9.5,
+            10.5
+          ]
+        }
+      },
+      "w_saber_yellow": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.24,
+        "weight": 0.0,
+        "grip": [
+          52.5,
+          10.5
+        ],
+        "angles": {
+          "slam": -52.0,
+          "trail": 229.5,
+          "rest": -50.5,
+          "ease": -22.0
+        },
+        "asleep": {
+          "id": "w_saber_off",
+          "grip": [
+            9.5,
+            10.5
+          ]
+        }
+      },
+      "w_saber_purple": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.24,
+        "weight": 0.0,
+        "grip": [
+          52.5,
+          10.5
+        ],
+        "angles": {
+          "slam": -52.0,
+          "trail": 229.5,
+          "rest": -50.5,
+          "ease": -22.0
+        },
+        "asleep": {
+          "id": "w_saber_off",
+          "grip": [
+            9.5,
+            10.5
+          ]
+        }
+      },
+      "w_king_sword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "long_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          80.5,
+          13.5
+        ],
+        "angles": {
+          "slam": -31.0,
+          "trail": 209.5,
+          "rest": -30.0,
+          "ease": -22.0
+        },
+        "beside": 6.0
+      },
+      "w_reforged_sword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "long_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          85.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -29.0,
+          "trail": 208.0,
+          "rest": -28.5,
+          "ease": -22.0
+        },
+        "beside": 6.0
+      },
+      "w_wizard_sword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "long_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          87.5,
+          14.5
+        ],
+        "angles": {
+          "slam": -28.5,
+          "trail": 207.5,
+          "rest": -27.5,
+          "ease": -22.0
+        },
+        "beside": 6.0
+      },
+      "w_glow_dagger": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "dagger_guard",
+        "attacks": [
+          "stab",
+          "flick",
+          "lunge_stab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.16,
+        "weight": 0.0,
+        "grip": [
+          47.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -62.5,
+          "trail": 238.5,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "asleep": {
+          "id": "w_glow_dagger_off",
+          "grip": [
+            47.5,
+            12.5
+          ]
+        }
+      },
+      "w_energy_sword": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.24,
+        "weight": 0.0,
+        "grip": [
+          52.5,
+          17.5
+        ],
+        "angles": {
+          "slam": -50.0,
+          "trail": 227.0,
+          "rest": -48.5,
+          "ease": -22.0
+        },
+        "asleep": {
+          "id": "w_energy_off",
+          "grip": [
+            7.5,
+            17.5
+          ]
+        }
+      },
+      "w_battle_pan": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "mace_ready",
+        "attacks": [
+          "bonk",
+          "swat",
+          "backhand",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.22,
+        "weight": 0.2,
+        "grip": [
+          36.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        }
+      },
+      "w_trident": {
+        "class": "two",
+        "carry": "spear_rest",
+        "stance": "spear_guard",
+        "attacks": [
+          "spear_thrust",
+          "spear_flurry",
+          "spear_sweep",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.3,
+        "grip": [
+          66.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -32.5,
+          "trail": 211.0,
+          "rest": -31.5,
+          "ease": -22.0
+        },
+        "beside": 9.0
+      },
+      "w_stretch_pole": {
+        "class": "two",
+        "carry": "spear_rest",
+        "stance": "spear_guard",
+        "attacks": [
+          "spear_thrust",
+          "spear_flurry",
+          "spear_sweep",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.3,
+        "grip": [
+          62.5,
+          4.5
+        ],
+        "angles": {
+          "slam": -39.5,
+          "trail": 217.5,
+          "rest": -38.0,
+          "ease": -22.0
+        },
+        "beside": 9.0
+      },
+      "w_sun_sword": {
+        "class": "great",
+        "carry": "shoulder",
+        "stance": "great_guard",
+        "attacks": [
+          "heavy",
+          "great_cleave",
+          "great_rise",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.75,
+        "weight": 1.0,
+        "grip": [
+          127.5,
+          23.5
+        ],
+        "angles": {
+          "slam": -18.0,
+          "trail": 197.0,
+          "rest": -17.0,
+          "ease": -17.0
+        },
+        "beside": 8.0
+      },
+      "w_thunder_hammer": {
+        "class": "great",
+        "carry": "shoulder_one",
+        "stance": "hammer_ready",
+        "attacks": [
+          "heavy",
+          "upswing",
+          "knock",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.7,
+        "weight": 1.0,
+        "grip": [
+          78.5,
+          22.5
+        ],
+        "angles": {
+          "slam": -17.0,
+          "trail": 194.5,
+          "rest": -16.5,
+          "ease": -16.5
+        },
+        "beside": 7.0
+      },
+      "w_wicked_knife": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "dagger_guard",
+        "attacks": [
+          "stab",
+          "flick",
+          "lunge_stab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.16,
+        "weight": 0.0,
+        "grip": [
+          47.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -62.5,
+          "trail": 238.5,
+          "rest": -52.0,
+          "ease": -22.0
+        }
       }
     }
   },
