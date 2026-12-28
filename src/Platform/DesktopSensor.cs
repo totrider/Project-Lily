@@ -61,6 +61,15 @@ public interface IDesktopSensor : IDisposable
     /// <summary>Starts or stops watching for the click / Escape that takes the pointer back. Off unless she is holding it.</summary>
     void SetCursorGrab(bool on);
 
+    /// <summary>
+    /// A left click on some window, as the top-level window under it and where (desktop px). Raised only while
+    /// <see cref="SetClickWatch"/> is on.
+    /// </summary>
+    event Action<WindowId, int, int>? WindowClicked;
+
+    /// <summary>Starts or stops watching left clicks. Off unless something waits for one (a ranged trap).</summary>
+    void SetClickWatch(bool on);
+
     void Start();
 
     /// <summary>

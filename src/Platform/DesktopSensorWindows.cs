@@ -34,6 +34,7 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
         _proc = OnWinEvent;
         _keyProc = OnKey;
         _grabMouseProc = OnGrabMouse;
+        _clickProc = OnClick;
         _grabKeyProc = OnGrabKey;
         _recorderProc = OnRecorderEvent;
     }
@@ -78,6 +79,45 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
         if (code >= 0 && wParam.ToInt32() is WM_KEYDOWN or WM_SYSKEYDOWN && System.Runtime.InteropServices.Marshal.ReadInt32(lParam) == VK_ESCAPE)
             CursorGrabEnded?.Invoke();
         return CallNextHookEx(_grabKeyHook, code, wParam, lParam);
+    }
+
+    public event Action<WindowId, int, int>? WindowClicked;
+    readonly LowLevelProc _clickProc;
+    IntPtr _clickHook;
+
+    /// <summary>
+    /// Low-level mouse hook, installed only while clicks are waited for. It reads where the left button went down and which
+    /// window is there, nothing else. The event is handed on after the hook has returned, so the click is not held up.
+    /// </summary>
+    public void SetClickWatch(bool on)
+    {
+        if (PretendCursor != null) return;
+        if (on && _clickHook == IntPtr.Zero)
+            _clickHook = SetWindowsHookExW(WH_MOUSE_LL, _clickProc, GetModuleHandleW(null), 0);
+        else if (!on && _clickHook != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_clickHook);
+            _clickHook = IntPtr.Zero;
+        }
+    }
+
+    IntPtr OnClick(int code, IntPtr wParam, IntPtr lParam)
+    {
+        try
+        {
+            if (code >= 0 && wParam.ToInt32() == WM_LBUTTONDOWN)
+            {
+                // MSLLHOOKSTRUCT starts with the point
+                var at = new POINT { X = System.Runtime.InteropServices.Marshal.ReadInt32(lParam), Y = System.Runtime.InteropServices.Marshal.ReadInt32(lParam, 4) };
+                var root = GetAncestor(WindowFromPoint(at), GA_ROOT).ToInt64();
+                if (root != 0) Godot.Callable.From(() => WindowClicked?.Invoke(new WindowId(root), at.X, at.Y)).CallDeferred();
+            }
+        }
+        catch (Exception e)
+        {
+            Godot.GD.PushError($"DesktopSensorWindows click event failed: {e}");
+        }
+        return CallNextHookEx(_clickHook, code, wParam, lParam);
     }
 
     /// <summary>
@@ -377,6 +417,7 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
     {
         SetKeyWatch(false);
         SetCursorGrab(false);
+        SetClickWatch(false);
         StopRecorderWatch();
         foreach (var h in _hooks) UnhookWinEvent(h);
         _hooks.Clear();

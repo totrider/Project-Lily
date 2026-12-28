@@ -9,13 +9,14 @@ namespace Lily.Behavior;
 
 /// <summary>
 /// Window traps (assets/data/traps.json): while she stands on a window she now and then rigs a bucket or a party popper on its
-/// top edge, then hops off and keeps off that window. Moving, resizing, minimising or closing it, or pointing at the trap, springs
-/// it. Still standing on the window she is caught and thrown off; otherwise she is delighted. Mischief, so it needs the contract at
-/// Cheeky or Gremlin. It looks only at the window's rectangle and where the pointer is.
+/// top edge, then hops off and keeps off that window. Moving, resizing, minimising or closing it springs it. A trap that throws
+/// something ("ranged") is also sprung by a click in that window well away from it, and throws at the click; the others by the
+/// pointer going over them. Still standing on the window she is caught and thrown off; otherwise she is delighted. Mischief, so it
+/// needs the contract at Cheeky or Gremlin. It looks only at the window's rectangle, where the pointer is and where a click lands.
 /// </summary>
 public partial class Brain
 {
-    sealed record TrapKind(string Id, string[] Rig, string[] Delighted, string[] Poked, string[] Caught);
+    sealed record TrapKind(string Id, bool Ranged, string[] Rig, string[] Delighted, string[] Poked, string[] Caught);
 
     readonly List<TrapKind> _trapKinds = new();
     string[] _trapPacked = Array.Empty<string>();
@@ -31,6 +32,10 @@ public partial class Brain
     public double TrapChance { get; set; } = 0.1;
     public double TrapCooldown { get; set; } = 900;
     public double TrapPatience { get; set; } = 600;
+    /// <summary>A click nearer a ranged trap than this (art px) does not spring it: thrown that short it looks like nothing.</summary>
+    public float TrapRange { get; set; } = 100;
+    /// <summary>Clicks count only after this long (seconds), so she has hopped off first.</summary>
+    public double TrapClickDelay { get; set; } = 3;
     /// <summary>True while a trap stands armed, and what kind.</summary>
     public bool TrapArmed => !_trapOn.IsNone;
     public string TrapKindArmed => TrapArmed ? _trap?.Kind ?? "" : "";
@@ -51,13 +56,14 @@ public partial class Brain
         TrapChance = Num("chance", TrapChance);
         TrapCooldown = Num("cooldown", TrapCooldown);
         TrapPatience = Num("patience", TrapPatience);
+        TrapRange = (float)Num("range", TrapRange);
         _trapPacked = Lines(d, "packed");
         _trapKinds.Clear();
         if (d.ContainsKey("kinds"))
             foreach (var v in d["kinds"].AsGodotArray())
             {
                 var k = v.AsGodotDictionary();
-                _trapKinds.Add(new TrapKind(k["id"].AsString(), Lines(k, "rig"), Lines(k, "delighted"), Lines(k, "poked"), Lines(k, "caught")));
+                _trapKinds.Add(new TrapKind(k["id"].AsString(), k.ContainsKey("ranged") && k["ranged"].AsBool(), Lines(k, "rig"), Lines(k, "delighted"), Lines(k, "poked"), Lines(k, "caught")));
             }
         _trapTimer = new Timer { WaitTime = _trapCheck, Autostart = true };
         _trapTimer.Timeout += OnTrapCheck;
@@ -69,11 +75,14 @@ public partial class Brain
         _sensor.WindowMoved += OnTrapWindowMoved;
         _sensor.WindowGone += OnTrapWindowGone;
         _sensor.ForegroundChanged += OnTrapForeground;       // something may now lie over it, or no longer
+        _sensor.WindowClicked += OnTrapClick;
         TreeExiting += () =>
         {
             _sensor.WindowMoved -= OnTrapWindowMoved;
             _sensor.WindowGone -= OnTrapWindowGone;
             _sensor.ForegroundChanged -= OnTrapForeground;
+            _sensor.WindowClicked -= OnTrapClick;
+            _sensor.SetClickWatch(false);
         };
     }
 
@@ -130,6 +139,19 @@ public partial class Brain
 
     Vector2I TrapFoot(DesktopRect r) => new(r.X + _trapOffset, r.Y);
 
+    bool TrapFarEnough(Vector2I at, Vector2I foot) => ((Vector2)(at - foot)).Length() >= TrapRange * BodySprite.ArtScale;
+
+    /// <summary>A click in the window a ranged trap stands on springs it, at the click.</summary>
+    void OnTrapClick(WindowId id, int x, int y)
+    {
+        if (!TrapArmed || !_trapKinds.First(k => k.Id == _trapArmedKind).Ranged || Seconds() - _trapSince < TrapClickDelay) return;
+        // on a ledge inside a window, the click is on that window
+        if (id != (_sensor is LedgeSensor ledges && ledges.IsLedge(_trapOn) ? ledges.ParentOf(_trapOn) : _trapOn)) return;
+        var rect = _sensor.TryGetBounds(_trapOn, out var now) ? now : _trapRect;
+        var at = new Vector2I(x, y);
+        if (TrapFarEnough(at, TrapFoot(rect))) SpringTrap(rect, at);
+    }
+
     /// <summary>She gets out of her own trap's way: down off the window it stands on.</summary>
     void LeaveTrap()
     {
@@ -164,7 +186,8 @@ public partial class Brain
             (_trapOn, _trapRect, _trapOffset, _trapArmedKind, _trapSince) = (on, now, offset, kind.Id, Seconds());
             _trap!.Arm(kind.Id, TrapFoot(now));
             _trapHoverReady = false;
-            _trapHover!.Start();
+            if (kind.Ranged) _sensor.SetClickWatch(true);
+            else _trapHover!.Start();
             GetTree().CreateTimer(1.4).Timeout += LeaveTrap;          // a moment to admire it first
             SayWithFace(TrapLine(kind.Rig), "dig_keep");
             Changed?.Invoke();
@@ -193,13 +216,18 @@ public partial class Brain
         var caught = !_body.Asleep && (_body.Perch == _trapOn || (_body.State == BodyController.BodyState.Falling && _body.HeadPoint.Y < rect.Y
             && _body.CentreX >= rect.X && _body.CentreX <= rect.Right));
         _trapOn = WindowId.None;
+        _sensor.SetClickWatch(false);
         _trapDone = Seconds();
         _trapOffset = Math.Clamp(_trapOffset, 0, Math.Max(0, rect.Width));
         var foot = TrapFoot(rect);
         var ground = _body.UsableRect().End.Y;
         var head = _body.HeadPoint;
         var side = _rng.Randf() < 0.5f ? -1 : 1;
-        var target = caught ? (Vector2)head : poked is { } at ? (Vector2)at : new Vector2(foot.X + side * 70, foot.Y + 160);
+        // thrown with nothing to aim at it goes for the pointer, or a long way to one side
+        var pointer = _body.Pointer();
+        var target = caught ? (Vector2)head : poked is { } at ? (Vector2)at
+            : !kind.Ranged ? new Vector2(foot.X + side * 70, foot.Y + 160)
+            : TrapFarEnough(pointer, foot) ? (Vector2)pointer : new Vector2(foot.X + side * TrapRange * 1.6f * BodySprite.ArtScale, foot.Y + 160);
         if (!_trap.Active) _trap.Arm(kind.Id, foot);
         _trap.Spring(foot, target, ground);
         LastTrapCaughtHer = caught;
@@ -214,6 +242,7 @@ public partial class Brain
     {
         var was = TrapArmed;
         _trapOn = WindowId.None;
+        _sensor.SetClickWatch(false);
         _trapDone = Seconds();
         _trap?.PutAway();
         if (was && say) SayWithFace(TrapLine(_trapPacked), "dig_toss");
@@ -233,7 +262,7 @@ public partial class Brain
             return "she hops onto the last window you used: press again when she has landed";
         var why = TrapBlocked();
         if (why.Length > 0) return "she does not: " + why;
-        return RigTrap(kind) ? $"she rigs the {kind.Id}: now move or close that window" : "she cannot right now";
+        return RigTrap(kind) ? $"she rigs the {kind.Id}: now move or close that window, or {(kind.Ranged ? "click in it away from the trap" : "point at the trap")}" : "she cannot right now";
     }
 
     /// <summary>Debug: she takes the trap down.</summary>

@@ -72,7 +72,7 @@ public partial class AppQuietTest
         window = _desk.Open(rect);
         Check(await GetUp(), "up for a third");
         _pointer = Screen.Position;
-        brain.DebugTrap("bucket");
+        brain.DebugTrap("popper");
         await WaitUntil(() => brain.TrapArmed, 10);
         await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 15);
         Check(brain.TrapArmed && _body.Perch.IsNone && _body.OffLimits(window), "she hops off her own trap and keeps off that window");
@@ -84,6 +84,32 @@ public partial class AppQuietTest
         _pointer = Screen.Position;
         await WaitUntil(() => !trap.Active, 15);
         _desk.Close(window);
+
+        // the ones that throw are set off by a click in the window, well away from them
+        brain.TrapClickDelay = 0;
+        foreach (var kind in new[] { "pie", "bucket", "balloon" })
+        {
+            window = _desk.Open(rect);
+            Check(await GetUp(), "up for a throwing one");
+            brain.DebugTrap(kind);
+            await WaitUntil(() => brain.TrapArmed, 10);
+            await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 15);
+            Check(_desk.ClickWatch, $"with the {kind} set, clicks are watched");
+            _pointer = trap.Foot - new Vector2I(0, 20);
+            await Delay(0.4);
+            Check(brain.TrapArmed, "the pointer on it does not set it off");
+            _desk.Click(window, trap.Foot.X + 30, trap.Foot.Y + 30);
+            Check(brain.TrapArmed, "nor a click close by");
+            var far = new Vector2I(trap.Foot.X < rect.X + rect.Width / 2 ? rect.Right - 20 : rect.X + 20, rect.Y + 250);
+            _desk.Click(new WindowId(window.Value + 1000), far.X, far.Y);
+            Check(brain.TrapArmed, "nor a click in another window");
+            _desk.Click(window, far.X, far.Y);
+            Check(!brain.TrapArmed && trap.Springing && brain.LastTrapCaughtHer == false, $"a click across the window does ({brain.LastTrapLine})");
+            Check(!_desk.ClickWatch, "and clicks are no longer watched");
+            _pointer = Screen.Position;
+            await WaitUntil(() => !trap.Active, 15);
+            _desk.Close(window);
+        }
 
         window = _desk.Open(rect);
         Check(await GetUp(), "a new window");

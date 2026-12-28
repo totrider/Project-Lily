@@ -34,6 +34,11 @@ public sealed class DesktopSensorFake : IDesktopSensor
     public event Action? CursorGrabEnded;
     public bool CursorGrab { get; private set; }
     public void SetCursorGrab(bool on) => CursorGrab = on;
+    public event Action<WindowId, int, int>? WindowClicked;
+    public bool ClickWatch { get; private set; }
+    public void SetClickWatch(bool on) => ClickWatch = on;
+    /// <summary>A test clicks in a window; like the real hook, nothing is raised unless clicks are watched.</summary>
+    public void Click(WindowId id, int x, int y) { if (ClickWatch) WindowClicked?.Invoke(id, x, y); }
     /// <summary>A test clicks (or presses Escape); like the real hook, nothing is raised unless she is holding the pointer.</summary>
     public void UserTakesCursorBack() { if (CursorGrab) CursorGrabEnded?.Invoke(); }
 

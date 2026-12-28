@@ -16,7 +16,8 @@ public partial class TrapWindow : OverlayWindow
     const float SpringSeconds = 1.8f;
     /// <summary>The trap picture's side, in art pixels.</summary>
     public const float PictureSize = 32f;
-    const float Flight = 0.55f, Fall = 1800f;
+    const float Flight = 0.55f, FlightMax = 1.1f, FlightPace = 1100f, Fall = 1800f;
+    float _flight = Flight;                     // how long this throw is in the air: longer for a longer one
 
     readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
     Vector2I _foot;                             // where it stands (desktop px)
@@ -66,9 +67,11 @@ public partial class TrapWindow : OverlayWindow
         _foot = foot;
         Springing = true;
         var reach = (int)(110 * Art);
+        _flight = Math.Clamp(((Vector2)foot - target).Length() / FlightPace, Flight, FlightMax);
+        var arc = (int)(Fall * _flight * _flight / 8);             // how far a throw rises above the straight line
         var bottom = (int)Math.Min(groundY, Math.Max(foot.Y, target.Y) + reach * 2);
         var left = (int)Math.Min(foot.X, target.X) - reach;
-        var top = (int)Math.Min(foot.Y, target.Y) - reach;           // a splash on her head flies well above the edge
+        var top = (int)Math.Min(foot.Y, target.Y) - reach - arc;     // a splash on her head flies well above the edge
         var box = new Rect2I(left, top, (int)Math.Max(foot.X, target.X) + reach - left, Math.Max(reach + 20, bottom - top));
         Move(box);
         var origin = (Vector2)Position;
@@ -83,7 +86,7 @@ public partial class TrapWindow : OverlayWindow
         }
         var rng = new RandomNumberGenerator();
         rng.Randomize();
-        _life = SpringSeconds;
+        _life = SpringSeconds + _flight - Flight;
         var to = target - origin;
         switch (Kind)
         {
@@ -112,7 +115,7 @@ public partial class TrapWindow : OverlayWindow
                 var colours = Kind == "pie" ? new[] { "fdeecb", "ffffff", "fdeecb", "cc8a3a", "d8303c" } : new[] { "62b8f0", "cdeeff", "62b8f0", "5cb840" };
                 _painter.Things.Add(new Thing
                 {
-                    Picture = moving, At = from, Velocity = Lob(from, to), Gravity = Fall, Zoom = Art, Life = Flight,
+                    Picture = moving, At = from, Velocity = Lob(from, to), Gravity = Fall, Zoom = Art, Life = _flight,
                     Spin = Kind == "pie" ? (to.X >= from.X ? 1 : -1) * 5f : 0f, Burst = colours,
                 });
                 break;
@@ -158,8 +161,8 @@ public partial class TrapWindow : OverlayWindow
         Reveal(generation);
     }
 
-    /// <summary>The speed that carries a thrown thing from one point to the other in <see cref="Flight"/> seconds.</summary>
-    static Vector2 Lob(Vector2 from, Vector2 to) => new((to.X - from.X) / Flight, (to.Y - from.Y) / Flight - Fall / 2 * Flight);
+    /// <summary>The speed that carries a thrown thing from one point to the other in the time of this throw.</summary>
+    Vector2 Lob(Vector2 from, Vector2 to) => new((to.X - from.X) / _flight, (to.Y - from.Y) / _flight - Fall / 2 * _flight);
 
     void Confetti(RandomNumberGenerator rng, Vector2 from, int bits)
     {

@@ -58,6 +58,7 @@ public sealed class LedgeSensor : IDesktopSensor
         _inner.PointerMoved += () => PointerMoved?.Invoke();
         _inner.KeyActivity += () => KeyActivity?.Invoke();
         _inner.CursorGrabEnded += () => CursorGrabEnded?.Invoke();
+        _inner.WindowClicked += (id, x, y) => WindowClicked?.Invoke(id, x, y);
         _inner.RecorderChanged += () => RecorderChanged?.Invoke();
     }
 
@@ -178,6 +179,7 @@ public sealed class LedgeSensor : IDesktopSensor
     public event Action? PointerMoved;
     public event Action? KeyActivity;
     public event Action? CursorGrabEnded;
+    public event Action<WindowId, int, int>? WindowClicked;
 
     public bool TryGetBounds(WindowId id, out DesktopRect bounds)
     {
@@ -271,6 +273,7 @@ public sealed class LedgeSensor : IDesktopSensor
     public void SetRecorderWatch(IReadOnlyCollection<string>? programs) => _inner.SetRecorderWatch(programs);
     public void MoveCursor(int x, int y) => _inner.MoveCursor(x, y);
     public void SetCursorGrab(bool on) => _inner.SetCursorGrab(on);
+    public void SetClickWatch(bool on) => _inner.SetClickWatch(on);
     public void Start() => _inner.Start();
     public void ConfigureOverlayWindow(long nativeHandle) => _inner.ConfigureOverlayWindow(nativeHandle);
     public void RaiseOverlay(long nativeHandle) => _inner.RaiseOverlay(nativeHandle);
