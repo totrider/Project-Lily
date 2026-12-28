@@ -1,5 +1,5 @@
 {
-  "about": "Her six skills, shown on the Skills page of her character window. Levels use the same table as digging (finds.json 'levels'). 'acts' = what one go of something is worth, counted in ordinary digs: a level takes as many of those as a digging level does. 'how' = the words under the skill. Digging's experience is her collection's (finds.json), so it has no 'acts'. 'up' = what she says on a new level ({skill}, {level}). Levels change nothing yet.",
+  "about": "Her seven skills, shown on the Skills page of her character window. Levels use the same table as digging (finds.json 'levels'). 'acts' = what one go of something is worth, counted in ordinary digs: a level takes as many of those as a digging level does. 'how' = the words under the skill. Digging's experience is her collection's (finds.json), so it has no 'acts'. 'up' = what she says on a new level ({skill}, {level}). Levels change nothing yet.",
   "up": ["{skill} level {level}!", "level up! {skill}: {level}.", "ding! {skill} level {level}."],
   "skills": [
     {"id": "digging", "name": "Digging", "how": "digging things up and opening loot boxes"},
@@ -7,6 +7,7 @@
     {"id": "adventuring", "name": "Adventuring", "how": "going on expeditions while you are away", "acts": {"trip": 3, "haul": 0.5}},
     {"id": "crafting", "name": "Crafting", "how": "using the cube and forging weapons", "acts": {"cube": 3, "forge": 10}},
     {"id": "combat", "name": "Combat", "how": "practising with weapons, fighting the pointer, hitting it with arrows", "acts": {"practice": 2, "fight": 2, "hit": 0.5}},
+    {"id": "fishing", "name": "Fishing", "how": "catching fish", "acts": {"fish": 2}},
     {"id": "scavenging", "name": "Scavenging", "how": "diving into dumpsters", "acts": {"dive": 3}}
   ]
 }

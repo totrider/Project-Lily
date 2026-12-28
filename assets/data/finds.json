@@ -820,6 +820,10 @@
       "a frying pan! now I only need things to fry.",
       "my own pan. PANCAKES are possible."
     ] },
+    { "id": "fishing_rod", "category": "tool", "rarity": "uncommon", "name": "fishing rod", "a": "a", "recipe": {"stick": 1, "twine": 1, "nail": 1}, "say": [
+      "a fishing rod! stick, string, bent nail. it is the finest rod there is.",
+      "my own rod. the fish do not know yet."
+    ] },
     { "id": "w_portal_gun", "category": "tool", "rarity": "epic", "name": "hole gun", "a": "a", "recipe": {"tin_can": 1, "plush_turret": 1, "gear": 1, "topaz": 1, "citrine": 1, "wire": 1}, "say": [
       "it makes two holes. you go in one and come out the other. I have not dared yet.",
       "a hole gun! now I am thinking with holes."

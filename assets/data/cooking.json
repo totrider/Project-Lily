@@ -1,16 +1,37 @@
 {
-  "_about": "Cooking (Brain.Cooking.cs). She brings ingredients up from a dumpster dive on top of the food ('haul': 'chance' that a finished dive yields any, 'count' how many; the kinds she has fewest of are likelier). With a recipe's ingredients and its 'tool' (a find she forges, finds.json) she now and then cooks on the ground ('cook': 'chance' per pause, at most every 'cooldown' seconds): 'makes' (food.json) goes into her stash. 'flips' = how often she flips, 'on_head' = the chance that one lands on her head, 'eat_below' = with less energy than this she eats it there and then. Ingredients are used up when the food is done, so a run cut short costs nothing. Art: Art/Pipeline/lily_cooking.py. Another dish or drink is another recipe; all of them use the same pan animation. {dish} in a line = what she is making. With several she can cook, she picks one.",
+  "_about": "Cooking (Brain.Cooking.cs). She brings ingredients up from a dumpster dive on top of the food ('haul': 'chance' that a finished dive yields any, 'count' how many; the kinds she has fewest of are likelier; one with 'haul': false never comes out of a bin, like the fish she catches, fishing.json). With a recipe's ingredients and its 'tool' (a find she forges, finds.json) she now and then cooks on the ground ('cook': 'chance' per pause, at most every 'cooldown' seconds): 'makes' (food.json) goes into her stash. 'flips' = how often she flips, 'on_head' = the chance that one lands on her head, 'eat_below' = with less energy than this she eats it there and then. Ingredients are used up when the food is done, so a run cut short costs nothing. Art: Art/Pipeline/lily_cooking.py. Another dish or drink is another recipe; all of them use the same pan animation: 'pan' = what lies in it (cook_<pan>_00/01.png, else the pancake), 'flips' and 'say' override the general ones. A need may name a group ('groups': any one of 'of', the kind she has most of). {dish} in a line = what she is making. With several she can cook, she picks one.",
   "haul": { "chance": 0.85, "count": [1, 2] },
   "cook": { "chance": 0.08, "cooldown": 600, "flips": [2, 4], "on_head": 0.25, "eat_below": 0.45 },
   "ingredients": [
     { "id": "flour", "name": "flour", "a": "some flour", "about": "a bag with most of the flour still in it. some of it is on me." },
     { "id": "egg", "name": "egg", "a": "an egg", "about": "not broken. I am being very careful. do not talk to me." },
     { "id": "milk", "name": "milk", "a": "some milk", "about": "I sniffed it. it is fine. I sniffed it twice." },
-    { "id": "butter", "name": "butter", "a": "butter", "about": "the golden brick. everything is better on it." }
+    { "id": "butter", "name": "butter", "a": "butter", "about": "the golden brick. everything is better on it." },
+    { "id": "fillet_oasis", "name": "oasis fillet", "a": "an oasis fillet", "haul": false, "about": "comes with its own date. very generous." },
+    { "id": "fillet_quicksand", "name": "quicksand fillet", "a": "a quicksand fillet", "haul": false, "about": "already crumbed. saves me a job." },
+    { "id": "fillet_crystal", "name": "crystal fillet", "a": "a crystal fillet", "haul": false, "about": "crunchy? we will find out." },
+    { "id": "fillet_void", "name": "void fillet", "a": "a void fillet", "haul": false, "about": "there are stars in it. do not ask." },
+    { "id": "fillet_radiant", "name": "radiant fillet", "a": "a radiant fillet", "haul": false, "about": "it glows. the pan will not need lighting." },
+    { "id": "fillet_river", "name": "river fillet", "a": "a river fillet", "haul": false, "about": "cold and fresh. it was swimming against things all day." },
+    { "id": "fillet_lake", "name": "lake fillet", "a": "a lake fillet", "haul": false, "about": "pale and flaky. a calm fillet." },
+    { "id": "fillet_ocean", "name": "ocean fillet", "a": "an ocean fillet", "haul": false, "about": "tastes of the sea. I have been told. I licked it." },
+    { "id": "fillet_swamp", "name": "swamp fillet", "a": "a swamp fillet", "haul": false, "about": "it smells... earthy. cooking will help. I hope." },
+    { "id": "fillet_cave", "name": "cave fillet", "a": "a cave fillet", "haul": false, "about": "very white. it has never had a tan." },
+    { "id": "fillet_deepwater", "name": "deepwater fillet", "a": "a deepwater fillet", "haul": false, "about": "from all the way down. still a bit surprised." },
+    { "id": "fillet_lava", "name": "lava fillet", "a": "a lava fillet", "haul": false, "about": "still warm. it may be cooking itself." },
+    { "id": "fillet_slime", "name": "slime fillet", "a": "a slime fillet", "haul": false, "about": "wobbly. is it meat? it is now." }
   ],
+  "groups": { "any_fish": { "name": "any fillet", "of": ["fillet_river", "fillet_lake", "fillet_ocean", "fillet_swamp", "fillet_cave", "fillet_deepwater", "fillet_lava", "fillet_slime", "fillet_oasis", "fillet_quicksand", "fillet_crystal", "fillet_void", "fillet_radiant"] },
+              "pond_fish": { "name": "river or lake fillet", "of": ["fillet_river", "fillet_lake"] } },
   "recipes": [
     { "id": "pancakes", "tool": "frying_pan", "makes": "pancakes", "needs": { "flour": 1, "egg": 1, "milk": 1, "butter": 1 } },
-    { "id": "waffles", "tool": "frying_pan", "makes": "waffles", "needs": { "flour": 1, "egg": 2, "butter": 1 } }
+    { "id": "waffles", "tool": "frying_pan", "makes": "waffles", "needs": { "flour": 1, "egg": 2, "butter": 1 } },
+    { "id": "grilled_fish", "tool": "frying_pan", "makes": "grilled_fish", "pan": "fish", "needs": { "any_fish": 1 } },
+    { "id": "fish_and_chips", "tool": "frying_pan", "makes": "fish_and_chips", "pan": "fish", "needs": { "any_fish": 1, "flour": 1, "butter": 1 } },
+    { "id": "fish_stew", "tool": "frying_pan", "makes": "fish_stew", "pan": "stew", "flips": [0, 0], "needs": { "pond_fish": 1, "milk": 1, "butter": 1 },
+      "say": { "pour": ["in goes the fish.", "stir, stir. stew does not flip."], "done": ["fish stew! warm all the way down.", "stew! I did not spill. much."] } },
+    { "id": "sea_surprise", "tool": "frying_pan", "makes": "sea_surprise", "pan": "fish", "needs": { "fillet_ocean": 1, "egg": 1 },
+      "say": { "start": ["sea surprise. nobody move.", "this one is fancy. I have read about it. half of it."], "pour": ["careful... careful...", "a little egg hat. important."], "done": ["sea surprise! the surprise is that it is good.", "sea surprise! it tastes like a holiday."] } }
   ],
   "say": {
     "haul": ["and {things}!", "also {things}. for cooking.", "ooh, {things} too."],

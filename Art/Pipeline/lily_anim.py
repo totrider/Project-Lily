@@ -9,6 +9,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lily_cache
+lily_cache.record()          # (before the other imports: it notes what a draw reads, so an unchanged one is not run again)
 import numpy as np
 from PIL import Image
 
@@ -455,6 +457,9 @@ if __name__ == "__main__":
     for name, im in hang_parts().items():
         hang_boxes[name] = tuple(like["hang_rig"]["boxes"][name]) if outfit else im.getchannel("A").getbbox()
         im.crop(hang_boxes[name]).save(os.path.join(out_dir, f"hangpart_{name}_00.png"))
+    if "--frames-only" in sys.argv:          # the clothes layers need no face strips or preview sheet
+        print(f"{len(sheet_frames)} frames")
+        sys.exit(0)
     # Facial expressions: small overlay strips for the front-facing animations (see lily_faces.export_overlays).
     import lily_faces as lf
     face_builders = {"idle": idle, "present": lambda: present_set()[1], "fall": fall, "fall_plain": lambda: fall(True), "grab1": lambda: grab_set(1)[1], "grab2": lambda: grab_set(2)[1],
@@ -554,6 +559,7 @@ if __name__ == "__main__":
         print("walk start frames", cfg["walk_side"]["turn_frame"], cfg["walkp_side"]["turn_frame"])
         for stale in [k for k in cfg if k.startswith("shoot") and not k.startswith("shootbody")]:
             cfg.pop(stale)                                  # the pre-drawn aim sets of an earlier version
+        import lily_finds                   # (first: it adds colours to the shared table, and the arrows are painted with them)
         part_info = lbow.write_parts(os.path.dirname(os.path.abspath(sys.argv[1])) if False else out_dir)
         sh = lbow.shoulder()
         cfg["bow_rig"] = {

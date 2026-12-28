@@ -38,6 +38,11 @@ def seg(a, b, r0, r1, n=10):
 
 # ---------------------------------------------------------------- legs
 LT, LS, LF = 14.5, 13.5, 11.0     # thigh, shin (knee to hock), foot (hock to toe)
+# scale patches on the near thigh: (share of the way from hip to knee, pixels off the bone, the patch's own pixels)
+CHEEK_FROM = 92            # above this row the tail runs into the back with no line; from it down the cheek is outlined
+BELLY_TAPER = (82, 95)     # the belly stripe is full down to the first row and gone by the second
+THIGH_PATCHES = ((0.56, 1.0, ((0, 1), (1, 1), (1, 0), (2, 0))),
+                 (0.90, -1.5, ((0, 0), (1, 0), (1, 1), (2, 1))))
 
 
 def leg_joints(hip, toe, foot_angle):
@@ -95,6 +100,17 @@ def torso_mask(lean=0.0):
     return poly(*([(CX - ff - s, y) for ff, s, y in zip(f, sh, ys)] + [(CX + bb - s, y) for bb, s, y in zip(b[::-1], sh[::-1], ys[::-1])]))
 
 
+RUMP_TOP = 76     # from this row down the back half of the torso follows the rump curve instead of the BACK table
+
+
+def rump_mask():
+    """The rear as one round curve, leaving the straight of the back without a step, fullest just above the hip joint and
+    tucked back in by the crotch row (98) into the back of the thigh. The BACK table alone ended flat at the hips."""
+    curve = (lb.cubic((CX + 5.6, RUMP_TOP), (CX + 5.8, 86.0), (CX + 10.7, 89.0), (CX + 10.7, 94.0), 16)
+             + lb.cubic((CX + 10.7, 94.0), (CX + 10.7, 97.5), (CX + 8.0, 99.4), (CX + 4.0, 99.4), 12))
+    return poly(*(curve + [(CX, 99.4), (CX, RUMP_TOP)]))
+
+
 ARM_UPPER, ARM_FORE = 10.5, 9.5      # arm segment lengths (the hand ends level with the front view's)
 BUST_DY = 3          # the template bust is moved this many rows down, to the front view's bust height
 
@@ -131,11 +147,12 @@ def arm_mask(j):
 def tail_path(sway=0.0, lag=0.0, bob=0.0):
     """The tail follows the hips with a delay: the root rises and falls with the hips, the middle swings up and down by
     `sway`, and the tip swings forward and back by `lag`, so it whips instead of moving as one stiff piece."""
-    p0 = (CX + 3.0, 94.0 + bob)
-    p1 = (CX + 14.0 + lag * 0.8, 95.0 + sway * 0.4 + bob * 0.5)
-    p2 = (CX + 22.0 + lag * 1.6, 102.0 + sway * 0.8)
-    p3 = (CX + 24.5 + lag * 2.4, 111.0 + sway * 1.0)
-    return lb.cubic(p0, p1, p2, p3, 28)
+    # the shape of the reference model's tail (thick at the back, a fine point), hanging relaxed: the model itself holds a stiff bind pose
+    p0 = (CX + 3.0, 92.0 + bob)
+    p1 = (CX + 14.0 + lag * 0.6, 92.0 + sway * 0.3 + bob * 0.5)
+    p2 = (CX + 17.0 + lag * 1.0, 114.0 + sway * 0.7)
+    p3 = (CX + 29.0 + lag * 1.0, 113.0 + sway * 1.0)
+    return lb.cubic(p0, p1, p2, p3, 80)
 
 
 # ---------------------------------------------------------------- head (profile)
@@ -667,6 +684,67 @@ def shade_body(cv, top=SHADE_TOP):
     cv.px[dark] = (*rgb(MAT["red"][2]), 255)
 
 
+def tail_underside(cv, tail, path):
+    """Seen from the side, the cream underside runs right out to the tail's lower edge, outlined in its own dark tone. A red
+    rim below the cream showed the far side of the tail, as if it were rolled toward the viewer."""
+    pts = np.array(path, dtype=float)
+    under = np.zeros_like(tail)
+    for y, x in zip(*np.nonzero(tail)):
+        i = int(np.argmin(((pts - (x, y)) ** 2).sum(axis=1)))
+        a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        tx, ty = (b - a) / np.linalg.norm(b - a)
+        under[y, x] = i > 2 and tx * (y - pts[i][1]) - ty * (x - pts[i][0]) > 0.22 * (6.2 - 5.5 * i / (len(pts) - 1))      # the underside: a share of the width there
+    cv.px[under] = (*rgb(MAT["cream"][1]), 255)
+    # the outline lies just OUTSIDE the tail's shape: under the cream it takes the cream's own dark tone
+    dark = (cv.px[..., :3] == np.array(rgb(MAT["red"][3]))).all(axis=-1) & (cv.px[..., 3] > 0)
+    beside = np.zeros_like(tail)
+    for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        beside |= np.roll(under, (dy, dx), (0, 1))
+    cv.px[beside & dark & ~tail] = (*rgb(MAT["cream"][3]), 255)
+
+def blend_tail_root(cv, torso, tail, leg, seat=None):
+    rows = np.mgrid[0:H, 0:W][0]
+    # the tail grows out of the lower back: no outline or rim shade where the two shapes meet (only the outer edge has one)
+    inside = ~grow(~(torso | leg | tail))
+    seam = inside & grow(grow(grow(tail))) & grow(grow(grow(torso))) & (rows < 97)
+    for tone in (2, 3):
+        cv.px[seam & (cv.px[..., :3] == np.array(rgb(MAT["red"][tone]))).all(axis=-1)] = (*rgb(MAT["red"][1]), 255)
+    # ...but lower down the cheek lies in front of the tail, and its edge is drawn
+    # `seat` = the shape whose back edge is the cheek: the profile's own rump, else (the turn poses) her torso and leg
+    rump = rump_mask() if seat is None else seat
+    edge = np.zeros_like(rump)
+    for y in range(CHEEK_FROM, 97):                                  # down the back of the cheek: one pixel a row
+        xs = np.flatnonzero(rump[y])
+        if len(xs):
+            edge[y, xs[-1]] = True
+    for x in range(int(CX) + 6, int(CX) + 11) if seat is None else ():                               # round under it: one pixel a column
+        ys = np.flatnonzero(rump[:, x])
+        if len(ys):
+            edge[ys[-1], x] = True
+    cheek = edge & grow(tail & ~(torso | leg))                       # only where the tail is behind it
+    cv.px[cheek] = (*rgb(MAT["red"][3]), 255)
+
+def tail_rim(cv, torso, tail, leg):
+    # the rump's own outline is drawn after the tail: where it runs under the cream it takes the cream's dark tone too
+    cream = (cv.px[..., :3] == np.array(rgb(MAT["cream"][1]))).all(axis=-1) & grow(tail)
+    under_rim = (cv.px[..., :3] == np.array(rgb(MAT["red"][3]))).all(axis=-1) & (cv.px[..., 3] > 0) & grow(~(cv.px[..., 3] > 0))
+    cv.px[under_rim & (np.roll(cream, 1, 0) | np.roll(cream, -1, 1))] = (*rgb(MAT["cream"][3]), 255)
+    edge = (cv.px[..., :3] == np.array(rgb(MAT["cream"][3]))).all(axis=-1) & grow(grow(tail))
+    cv.px[under_rim & np.roll(edge, 1, 0)] = 0          # a red line left hanging under the cream's outline
+    solid = cv.px[..., 3] > 0
+    held = np.roll(solid, 1, 0) | np.roll(solid, -1, 0) | np.roll(solid, 1, 1) | np.roll(solid, -1, 1)
+    cv.px[solid & ~held & grow(grow(grow(tail)))] = 0      # outline dots cut loose by the lines above
+    # single pixels sticking out of the outline: nothing beside them but one other outline pixel
+    line_ = np.zeros_like(tail)
+    for tone in (MAT["red"][3], MAT["cream"][3]):
+        line_ |= (cv.px[..., :3] == np.array(rgb(tone))).all(axis=-1) & (cv.px[..., 3] > 0)
+    solid = cv.px[..., 3] > 0
+    sides = [np.roll(solid, d, a) for d in (1, -1) for a in (0, 1)]
+    onto_line = [np.roll(line_, d, a) for d in (1, -1) for a in (0, 1)]
+    spur = line_ & (sum(s.astype(int) for s in sides) == 1) & np.logical_or.reduce(onto_line) & grow(grow(tail))
+    cv.px[spur] = 0
+
+
 # ---------------------------------------------------------------- the whole figure
 def draw_side(walk=None, blink=False, pose=None):
     """walk: dict(f=phase 0..1) or None for a standing pose. pose: optional overrides for a standing pose (near_arm_a, near_bend,
@@ -748,22 +826,30 @@ def draw_side(walk=None, blink=False, pose=None):
     if pose and "tail" in pose:      # the tail on its own: (sway, lag, root drop, whole-tail shift), see lily_swing.body_frame
         t_sway, t_lag, t_bob, t_dy = pose["tail"]
         tpath = [(x, y + t_dy) for x, y in tail_path(t_sway, t_lag, t_bob)]
-    tail = tube(tpath, 4.6, 0.8)
+    tail = lb.smooth_tube(tpath, 6.2, 0.7)
     cv.paint(tail, "red")
-    cv.px[tube([(x, y + 1.6) for x, y in tpath[3:-5]], 1.1, 0.5) & tail & ~grow(~tail)] = (*rgb(MAT["cream"][1]), 255)
+    tail_underside(cv, tail, tpath)
 
     # --- torso with the near thigh/leg as one silhouette
-    torso = torso_mask(lean)
+    yy_, xx_ = np.mgrid[0:H, 0:W]
+    torso = (torso_mask(lean) & ~((xx_ > CX) & (yy_ >= RUMP_TOP))) | rump_mask()
     nl = leg_mask(j_near)
     hg = head_geometry(head_bob if walk else 0.0, head_tilt if walk else 0.0)
     cv.paint(torso | nl | hg["head"] | hg["neck"], "red", rim=2)   # head, neck, torso and near leg: one silhouette
     draw_head_details(cv, hg, blink)
     leg_details(cv, j_near, False)
+    blend_tail_root(cv, torso, tail, nl)
     band = np.zeros((H, W), dtype=bool)
     ys0 = np.arange(60, 99)
     # cream front band: a strip along the front edge of the torso
-    front = torso & ~lb.shift(torso, 5, 0)
-    cv.px[front & (np.mgrid[0:H, 0:W][0] > TORSO_TOP) & ~grow(~torso)] = (*rgb(MAT["cream"][1]), 255)
+    belly = torso_mask(lean)          # not the rump: its hidden front edge would get a cream stripe across the hip
+    front = belly & ~lb.shift(belly, 5, 0)
+    front &= (np.mgrid[0:H, 0:W][0] > TORSO_TOP) & ~grow(~torso)
+    for y in np.nonzero(front.any(axis=1))[0]:
+        xs_ = np.nonzero(front[y])[0]
+        # the stripe narrows over the lower belly and is gone before the crotch, so none shows below the loincloth
+        width = len(xs_) if y <= BELLY_TAPER[0] else int(round(len(xs_) * (BELLY_TAPER[1] - y) / (BELLY_TAPER[1] - BELLY_TAPER[0])))
+        cv.px[y, xs_[:max(width, 0)]] = (*rgb(MAT["cream"][1]), 255)
     body_snap = cv.px.copy()      # torso and near leg as painted: the near leg goes back in front of the loincloth afterwards
 
     # --- outfit: teal bandeau over the bust, leather harness strap + gem, V belt, loincloth flap, pouch
@@ -804,15 +890,17 @@ def draw_side(walk=None, blink=False, pose=None):
         cv.paint(bandeau, "teal")
         cv.px[line([(CX - 6, 64), (CX + 6, 77)])] = (*rgb(MAT["leather"][3]), 255)
         cv.paint(ell(CX - 11.5, 69.0, CX - 8.0, 73.0), "gem")
-    belt = line([(CX - 9, 89.0), (CX - 1, 88.0), (CX + 12, 84.5)], 4) & (torso | grow(torso))
+    belt = line([(CX - 9, 89.0), (CX - 1, 88.5), (CX + 14, 87.0)], 4) & (torso | grow(torso))
+    yy_, xx_ = np.mgrid[0:H, 0:W]
+    belt &= torso | (xx_ <= CX)         # at the back it ends flush with her: a pixel past the rump it stood out as a knob
     buckle = ell(CX - 9, 86.5, CX - 5, 91.5)
     flap_dx = -3.0 * lag if walk else 0.0                   # the loincloth swings forward and back, lagging the legs
     flap = poly((CX - 9, 90), (CX - 3, 89), (CX - 3 + flap_dx, 110), (CX - 8 + flap_dx, 108))
     if LOIN and lily_wear.BOTTOM:
         cv.paint(belt, "leather")
-        cv.paint(buckle, "mustard")
         cv.paint(flap, "teal")
         cv.px[line([(CX - 8 + flap_dx, 108), (CX - 3 + flap_dx, 110)])] = (*rgb(MAT["mustard"][1]), 255)
+        cv.paint(buckle, "mustard")                                  # last: it sits on top of the cloth, as from the front
         # the loincloth hangs BETWEEN the legs: the near leg (closer to us) is in front of it, the far leg behind it
         back = grow(nl) & grow(flap) & (body_snap[..., 3] > 0) & (np.mgrid[0:H, 0:W][0] >= 95)
         cv.px[back] = body_snap[back]
@@ -852,13 +940,17 @@ def draw_side(walk=None, blink=False, pose=None):
     def is_red(y, x):
         return cv.px[y, x, 3] > 0 and any((cv.px[y, x, :3] == c).all() for c in reds)
 
-    for y0, dx in ((102, 0), (103, 0), (108, 2), (109, 2), (104, 0), (110, 2)):
-        xs_ = np.nonzero(nl[y0])[0]
-        if len(xs_):
-            xm = int(np.median(xs_)) + dx
-            for x in range(xm - 1, xm + 1):
-                if is_red(y0, x):
-                    cv.px[y0, x] = (*rgb(MAT["patch"][1]), 255)
+    # The patches ride on the thigh bone (a share of the way from hip to knee, and a step off it), so they stay put on the
+    # leg while it swings. Placed by screen row they slid over the skin from frame to frame.
+    hip_j, knee_j = np.array(j_near[0]), np.array(j_near[1])
+    along = (knee_j - hip_j) / np.linalg.norm(knee_j - hip_j)
+    across = np.array((-along[1], along[0]))
+    for t, off, shape in THIGH_PATCHES:
+        px_c, py_c = hip_j + along * (t * LT) + across * off
+        x0, y0 = int(round(px_c - 1.5)), int(round(py_c - 1.0))     # the shape itself is not turned: it would shimmer
+        for dx, dy in shape:
+            if nl[y0 + dy, x0 + dx] and is_red(y0 + dy, x0 + dx):
+                cv.px[y0 + dy, x0 + dx] = (*rgb(MAT["patch"][1]), 255)
     JOINTS.update(near=near_arm, far=far_arm)
     LAST["legs"] = (j_near, j_far)     # hip, knee, hock, toe: legwear is measured along these (lily_outfits.side_legs)
     LAST.update(torso=torso, near_leg=nl, far_leg=fl, near_arm=na, far_arm=fa, tail=tail, flap=flap, belt=belt, buckle=buckle,
@@ -866,6 +958,7 @@ def draw_side(walk=None, blink=False, pose=None):
     despeckle(cv, TORSO_TOP, TORSO_TOP + 24)
     fix_chest_slope(cv, na)
     close_outlines(cv, TORSO_TOP - 12, 100)
+    tail_rim(cv, torso, tail, nl)
     if SHADE_BODY:
         shade_body(cv)
     return cv

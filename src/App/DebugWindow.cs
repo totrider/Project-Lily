@@ -385,6 +385,27 @@ public partial class DebugWindow : Window
         }
         Button(diving, "Put one of each ingredient in her larder", () => Run(() => _brain.DebugStock()));
         Button(diving, "What can she cook?", () => Run(_brain.CookingSummary));
+        var fishing = Section("fishing", "Fishing (on the ground)");
+        Button(fishing, "Fish now (rod given; one cast)", () => Run(() => _brain.DebugFish()));
+        Button(fishing, "Help with the bite (as a click on the pond)", () => Run(() => _brain.DebugHelpFish()));
+        foreach (var water in _brain.FishingData.Waters)
+        {
+            var there = Group(fishing, $"At the {water.Name}");
+            var waterId = water.Id;
+            Button(there, "whatever bites", () => Run(() => _brain.DebugFish(waterId)));
+            foreach (var fish in _brain.FishingData.Kinds.Where(f => f.Water == waterId))
+            {
+                var id = fish.Id;
+                Button(there, fish.Name, () => Run(() => _brain.DebugFish(id)));
+            }
+        }
+        var bites = Group(fishing, "Junk");
+        foreach (var rubbish in _brain.FishingData.JunkFinds)
+        {
+            var id = rubbish;
+            Button(bites, id.Replace('_', ' '), () => Run(() => _brain.DebugFish(id)));
+        }
+        Button(fishing, "What has she caught?", () => Run(_brain.FishingSummary));
         var digging = Section("digging", "Digging (on the ground)");
         box = Group(digging, "Dig now");
         Button(box, "Dig (her own dice: rarity first, then what kind of thing)", () => Run(() => _brain.DebugDig()));

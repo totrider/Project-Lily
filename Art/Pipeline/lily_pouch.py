@@ -33,8 +33,8 @@ MOUTH = (ls.CX + 2.0, 87.0)      # the pouch's opening, canvas pixels (see lily_
 ITEMS = {   # picture pointing left (the aim direction) and where her hand grips it; `both` = the other hand joins at the grip
     "bow": dict(image=lambda: lbow.bow_part()[0], grip=lambda: lbow.bow_part()[1], ready=-20.0, other=0.0),
     "hook": dict(image=lambda: lh.device(lh.CHOSEN), grip=lambda: (lh.GRIP[0] + 0.5, lh.CY + 0.5), ready=-50.0, other=2.0),
-    # the pickaxe (the swing's tool, lily_swing.TOOLS): held by the end of its haft, both hands there; the swing takes over from that pose
-    "pickaxe": dict(image=lambda: lsw.TOOLS["pickaxe"]["image"](), grip=lambda: lsw.TOOLS["pickaxe"]["grip"], ready=20.0, other=0.0),
+    # the pickaxe (the swing's tool, lily_swing.tools()): held by the end of its haft, both hands there; the swing takes over from that pose
+    "pickaxe": dict(image=lambda: lsw.tools()["pickaxe"]["image"](), grip=lambda: lsw.tools()["pickaxe"]["grip"], ready=20.0, other=0.0),
     # one arrow (the picture points RIGHT, held by its nock): fetched by the draw hand while the bow is out, see nock()
     "arrow": dict(image=lambda: np.array(lbow.make_arrow()), grip=lambda: (lbow.ARROW_NOCK[0], lbow.ARROW_NOCK[1]), ready=160.0, other=0.0),
     # any small thing she keeps in there (a gem, a find): the game supplies the picture; it sits on her open hand, held out

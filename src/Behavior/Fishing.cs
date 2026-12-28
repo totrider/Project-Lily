@@ -1,0 +1,66 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Lily.Behavior;
+
+/// <summary>What bites and how often (assets/data/fishing.json, which explains the numbers).</summary>
+public sealed class FishingData
+{
+    public const string Path = "res://assets/data/fishing.json";
+    /// <summary>The find she needs (finds.json).</summary>
+    public const string Rod = "fishing_rod";
+    /// <summary>The larder ingredient the fish of a water become (cooking.json).</summary>
+    public static string Fillet(string water) => $"fillet_{water}";
+
+    public sealed record Gift(string[] From, string AtLeast, double Luck);
+    public sealed record Fish(string Id, string Name, string Rarity, int Meat, string[] Say, Gift? Thanks = null, string Water = "river", bool Upright = false);
+    /// <summary>A body of water: how often the pond is one, and what she says on setting up there.</summary>
+    public sealed record Water(string Id, string Name, double Weight, string[] Say);
+
+    public readonly List<Fish> Kinds = new();
+    public readonly List<Water> Waters = new();
+    public readonly Dictionary<string, string[]> Lines = new();
+    public string[] JunkFinds = System.Array.Empty<string>();
+    public double Chance = 0.04, Cooldown = 900, Window = 2.5, Luck = 3, Slip = 0.35, Junk = 0.12;
+    public (int Min, int Max) Casts = (1, 3);
+    public (double Min, double Max) Wait = (5, 18);
+
+    public Fish? ById(string id) => Kinds.FirstOrDefault(f => f.Id == id);
+
+    public static FishingData Load(string path = Path)
+    {
+        var data = new FishingData();
+        var parsed = Json.ParseString(FileAccess.GetFileAsString(path));
+        if (parsed.VariantType != Variant.Type.Dictionary) { GD.PushWarning($"Lily: cannot read {path}"); return data; }
+        var d = parsed.AsGodotDictionary();
+        Godot.Collections.Dictionary Part(string key) => d.ContainsKey(key) ? d[key].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        static double Num(Godot.Collections.Dictionary from, string key, double fallback) => from.ContainsKey(key) ? from[key].AsDouble() : fallback;
+        static string[] Strings(Variant v) => v.AsGodotArray().Select(x => x.AsString()).ToArray();
+        var fish = Part("fish");
+        data.Chance = Num(fish, "chance", data.Chance);
+        data.Cooldown = Num(fish, "cooldown", data.Cooldown);
+        data.Window = Num(fish, "window", data.Window);
+        data.Luck = Num(fish, "luck", data.Luck);
+        data.Slip = Num(fish, "slip", data.Slip);
+        data.Junk = Num(fish, "junk", data.Junk);
+        if (fish.ContainsKey("casts") && fish["casts"].AsGodotArray() is { Count: 2 } c) data.Casts = ((int)c[0].AsDouble(), (int)c[1].AsDouble());
+        if (fish.ContainsKey("wait") && fish["wait"].AsGodotArray() is { Count: 2 } w) data.Wait = (w[0].AsDouble(), w[1].AsDouble());
+        if (d.ContainsKey("junk_finds")) data.JunkFinds = Strings(d["junk_finds"]);
+        foreach (var v in d.ContainsKey("kinds") ? d["kinds"].AsGodotArray() : new Godot.Collections.Array())
+        {
+            var f = v.AsGodotDictionary();
+            Gift? gift = null;
+            if (f.ContainsKey("gift") && f["gift"].AsGodotDictionary() is { } g)
+                gift = new Gift(Strings(g["from"]), g["at_least"].AsString(), Num(g, "luck", 1));
+            data.Kinds.Add(new Fish(f["id"].AsString(), f["name"].AsString(), f["rarity"].AsString(), (int)Num(f, "meat", 1), Strings(f["say"]), gift, f["water"].AsString(), f.ContainsKey("upright") && f["upright"].AsBool()));
+        }
+        foreach (var v in d.ContainsKey("waters") ? d["waters"].AsGodotArray() : new Godot.Collections.Array())
+        {
+            var row = v.AsGodotDictionary();
+            data.Waters.Add(new Water(row["id"].AsString(), row["name"].AsString(), Num(row, "weight", 1), Strings(row["say"])));
+        }
+        foreach (var (k, v) in Part("say")) data.Lines[k.AsString()] = Strings(v);
+        return data;
+    }
+}

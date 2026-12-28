@@ -359,6 +359,12 @@ public partial class AppMain : Node
                 inventory.Pantry = brain.Pantry;
                 brain.StartCooking();
                 inventory.Cooking = brain.CookingData;
+                // fishing: the pond she casts into
+                var pond = new FishingWindow();
+                AddChild(pond);
+                pond.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartFishing(pond);
+                inventory.Fishing = brain.FishingData;
                 tray.HiddenChanged += hidden => { if (hidden) gull.PutAway(); };
                 // expeditions: off she goes while the user is away
                 var sign = new SignWindow();

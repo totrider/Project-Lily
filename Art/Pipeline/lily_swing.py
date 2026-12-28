@@ -2,7 +2,7 @@
 is a few still frames without arms (upright, half crouched, crouched), and the game (src/Body/SwingRig.cs) turns the bow's arm
 parts and one tool picture at run time. A swing is data: key poses of where the hand at the haft's end is, the tool's angle and
 how far along the haft the other hand holds it. The strike pose is solved here so the tool's strike point lands exactly on the
-ground row. Another tool = another picture with a grip and a strike point in TOOLS; its swing is solved the same way.
+ground row. Another tool = another picture with a grip and a strike point in tools(); its swing is solved the same way.
 Usage: python -I lily_swing.py <out_dir>   -> strip.png (the key poses, for checking) and the tool pictures
 """
 import math
@@ -14,24 +14,26 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import lily_bow as lbow
-import lily_finds as lf
 import lily_side as ls
 import side_lighting as sl
 
 # The body stills. 0-2 = upright, half crouched, crouched (feet together: the pickaxe uses these). 3-6 are for weapons, with the
 # feet apart: 3 planted (a fighting stance), 4 lunge (front foot far out, weight forward), 5 leaning back (wound up),
 # 6 deep crouch (a heavy landing).
-CROUCH = [0, 5, 10, 3, 5, 2, 11]            # how far the hips and everything above them are lowered (the knees bend)
-LEAN = [-1.0, 1.0, 2.5, 0.5, 3.5, -3.0, 3.0]   # how far the shoulders lean forward
+CROUCH = [0, 5, 10, 3, 5, 2, 11, 11]            # how far the hips and everything above them are lowered (the knees bend)
+LEAN = [-1.0, 1.0, 2.5, 0.5, 3.5, -3.0, 3.0, 0.5]   # how far the shoulders lean forward
 FEET = [None, None, None,                   # ((near toe dx, foot angle), (far toe dx, foot angle)); None = standing as usual
-        ((-5.0, 52.0), (7.0, 60.0)), ((-10.0, 50.0), (11.0, 74.0)), ((-2.0, 54.0), (9.0, 52.0)), ((-4.0, 50.0), (8.0, 62.0))]
+        ((-5.0, 52.0), (7.0, 60.0)), ((-10.0, 50.0), (11.0, 74.0)), ((-2.0, 54.0), (9.0, 52.0)), ((-4.0, 50.0), (8.0, 62.0)),
+        ((-13.0, 50.0), (-8.0, 54.0))]           # 7: sitting (fishing): hips low, shins forward
 ARM_U, ARM_F, HAND = ls.ARM_UPPER, ls.ARM_FORE, lbow.HAND
 GROUND = ls.GROUND + 1         # the row under her soles' outline (lily_anim passes the real one)
 
-TOOLS = {   # picture (haft along a row, head at the left), where the end hand grips it, the point that strikes
-    "pickaxe": dict(image=lambda: lf.pickaxe(lf.CHOSEN), grip=(lf.GRIP_NEAR[0] + 0.5, lf.GRIP_NEAR[1] + 0.5),
-                    strike=(lf.STRIKE[0] + 0.5, lf.STRIKE[1] + 0.5)),
-}
+def tools():
+    """Each tool: picture (haft along a row, head at the left), where the end hand grips it, the point that strikes.
+    lily_finds is only imported here: the clothes draws need the body stills alone, and editing a find must not redraw them."""
+    import lily_finds as lf
+    return {"pickaxe": dict(image=lambda: lf.pickaxe(lf.CHOSEN), grip=(lf.GRIP_NEAR[0] + 0.5, lf.GRIP_NEAR[1] + 0.5),
+                            strike=(lf.STRIKE[0] + 0.5, lf.STRIKE[1] + 0.5))}
 
 
 def body_frame(i, pouch):
@@ -92,7 +94,7 @@ def swings(ground=GROUND):
         s = shoulder(i)
         return (round(s[0] + dx, 1), round(s[1] + dy, 1))
 
-    tool = TOOLS["pickaxe"]
+    tool = tools()["pickaxe"]
     hit = strike_grip(tool, 2, 8.0, ground)
     a_hit = STRIKE_ANGLE
 
@@ -125,12 +127,12 @@ def rig(ground=GROUND, off=(0.0, 0.0)):
     return dict(
         shoulders=[pt(shoulder(i)) for i in range(len(CROUCH))], far_shoulder=[0.5, 0.5],
         upper=ARM_U, fore=ARM_F, hand=HAND, ground=ground + off[1],
-        tools={n: dict(file=f"swingtool_{n}_00.png", grip=list(t["grip"]), strike=list(t["strike"])) for n, t in TOOLS.items()},
+        tools={n: dict(file=f"swingtool_{n}_00.png", grip=list(t["grip"]), strike=list(t["strike"])) for n, t in tools().items()},
         swings=sw)
 
 
 def write_parts(out_dir):
-    for n, t in TOOLS.items():
+    for n, t in tools().items():
         Image.fromarray(t["image"](), "RGBA").save(os.path.join(out_dir, f"swingtool_{n}_00.png"))
 
 
@@ -174,7 +176,8 @@ def pose_points(tool, pose):
 
 
 def render_pose(pose, tool_name, pouch=False, ox=46, oy=24, size=(190, 170)):
-    tool = TOOLS[tool_name]
+    import lily_finds as lf
+    tool = tools()[tool_name]
     out = np.zeros((size[1], size[0], 4), dtype=np.uint8)
     body = body_frame(pose["frame"], pouch)
     s = shoulder(pose["frame"])
@@ -195,6 +198,7 @@ def render_pose(pose, tool_name, pouch=False, ox=46, oy=24, size=(190, 170)):
 
 
 def strip(path, ground=GROUND):
+    import lily_finds as lf
     sw = swings(ground)["dig"]
     names = ["carried", "lift", "top", "top (held)", "down", "STRIKE", "rebound"]
     K = 4

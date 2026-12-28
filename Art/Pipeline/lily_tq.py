@@ -133,11 +133,16 @@ def draw_body(pouch=False, tail_scale=1.0):
     red = lambda i: (*rgb(MAT["red"][i]), 255)
 
     # --- tail: goes back (to the right) and down, flicking up at the tip like the front view's
-    t = tail_scale                           # 1 = the tail trails out behind; less = still tucked behind the legs (a right turn)
-    tpath = lb.cubic((AXIS + 4, 94), (AXIS + 4 + 11 * t, 98), (AXIS + 4 + 19 * t, 108), (AXIS + 4 + 25 * t, 102), 28)
-    tail = lb.tube(tpath, 4.6, 0.8)
+    # tail_scale: 1 = the tail trails out behind; less = still tucked behind the legs (a right turn)
+    # from the front view's tail to the side view's as she turns (both as offsets from the body's middle line)
+    k = min(1.0, max(0.0, (TURN - 4.0) / 70.0))
+    front = ((0.0, 97.0), (20.0, 96.0), (14.0, 121.0), (30.0, 112.0))
+    side = ((3.0, 92.0), (14.0, 92.0), (17.0, 114.0), (29.0, 114.0))
+    pts = [(AXIS + (f[0] + (s_[0] - f[0]) * k) * tail_scale, f[1] + (s_[1] - f[1]) * k) for f, s_ in zip(front, side)]
+    tpath = lb.cubic(*pts, n=80)
+    tail = lb.smooth_tube(tpath, 5.8 + 0.4 * k, 0.7)
     cv.paint(tail, "red")
-    cv.px[lb.tube([(x, y + 1.6) for x, y in tpath[3:-5]], 1.1, 0.5) & tail & ~grow(~tail)] = (*rgb(MAT["cream"][1]), 255)
+    ls.tail_underside(cv, tail, tpath)
 
     # --- far limbs (her right side), a step darker as in the side view
     far_leg, far_j = leg(-6.6, 4.0, far=True)
@@ -156,6 +161,7 @@ def draw_body(pouch=False, tail_scale=1.0):
     near_leg, near_j = leg(6.6)
     neck = lb.tube(lb.bez((AXIS - 2.5, 52.0), (AXIS - 1.5, 57.0), (AXIS - 0.5, ls.TORSO_TOP + 3.0), 12), 5.6, 6.6)
     cv.paint(torso | near_leg | neck, "red", rim=2)
+    ls.blend_tail_root(cv, torso, tail, near_leg, seat=torso)
     nails(cv, near_j[3])
     # dark scale patches on the near thigh, as in the other views
     for (x0, y0) in ((near_j[0][0] + 2.0, 101.5), (near_j[0][0] + 0.5, 107.5)):
@@ -350,6 +356,7 @@ def render(head=None, pouch=False, tail_scale=1.0):
         import lily_tq_head as th
         th.draw(cv, head)
     outline_fix(cv, 20, GROUND + 1)
+    ls.tail_rim(cv, LAST["torso"], LAST["tail"], LAST["near_leg"])
     return cv
 
 

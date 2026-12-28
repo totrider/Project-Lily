@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,6 +20,7 @@ sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image
 
+import lily_cache as cache
 import lily_items as li
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -35,8 +37,8 @@ SETTLE_LIMIT = 48       # pixels in one frame that may be settled; more than tha
 def draw(work, name):
     out = os.path.join(work, name)
     shutil.rmtree(out, ignore_errors=True)
-    r = subprocess.run([sys.executable, os.path.join(HERE, "lily_anim.py"), out, f"--outfit={name}", f"--like={OWN}/animations.json"],
-                       capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    r = subprocess.run([sys.executable, os.path.join(HERE, "lily_anim.py"), out, f"--outfit={name}", f"--like={OWN}/animations.json", "--frames-only"],
+                       capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1", LILY_DEPS=out + ".deps"))
     if r.returncode:
         raise RuntimeError(f"{name}: {r.stderr[-3000:]}")
     return out
@@ -155,12 +157,38 @@ def save_sheet(path, images):
     return 1
 
 
+STAMP = "stamp.json"
+
+
+def installed():
+    """The sheets the game loads."""
+    folder = os.path.join(SPRITES, "items")
+    paths = [os.path.join(SPRITES, "lily_base" + e) for e in (".png", ".json")]
+    return paths + [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith((".png", ".json"))]
+
+
+def state(deps, own_names):
+    """Everything the layers come from and what was installed: the same as last time = nothing to draw."""
+    like = json.load(open(os.path.join(OWN, "animations.json")))
+    return {"inputs": cache.fingerprint(deps), "own": cache.fingerprint(os.path.join(OWN, f) for f in own_names),
+            "like": [like["crop_box"], like["grab_shift"], like["hang_rig"]["boxes"]],
+            "items": list(li.ITEMS), "sheets": cache.fingerprint(installed())}
+
+
 def main():
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     work = opt.get("work", os.path.join(ROOT, "Art", "Work", "items"))
     names = [a for a in sys.argv[1:] if not a.startswith("--")] or [n for n in li.ITEMS if n != "bare"]
     if any(n in OWN_ITEMS for n in names):          # they are settled together
         names += [n for n in OWN_ITEMS if n not in names]
+    whole_run = len(sys.argv) == 1 or all(a.startswith("--work=") or a == "--force" for a in sys.argv[1:])
+    stamp = os.path.join(work, STAMP)
+    if whole_run and "--force" not in sys.argv and os.path.exists(stamp):
+        old = json.load(open(stamp))
+        if old["state"] == state(old["deps"], old["own_names"]):
+            print("clothes layers: nothing they are drawn from has changed")
+            return
+    started = time.time()
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 4) - 2)) as pool:
         dirs = dict(zip(["bare"] + names, pool.map(lambda n: draw(work, n), ["bare"] + names)))
     bare = frames(dirs["bare"])
@@ -200,6 +228,13 @@ def main():
             n += save_sheet(os.path.join(SPRITES, "items", name), layers[name])
         print("installed,", n, "sheets new or changed")
     print("done", bad, "frames differ")
+    if whole_run and not bad:
+        deps = set()
+        for d in dirs.values():
+            deps.update(json.load(open(d + ".deps")))
+        deps.update(cache.always())
+        if not cache.changed_since(deps, started):
+            json.dump({"deps": sorted(deps), "own_names": sorted(own), "state": state(deps, sorted(own))}, open(stamp, "w"), indent=1)
 
 
 if __name__ == "__main__":

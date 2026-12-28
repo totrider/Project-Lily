@@ -49,6 +49,7 @@ public partial class BodySprite
         AddChild(_feed);
         _digRng.Randomize();
         LoadCook();
+        LoadFish();
     }
 
     /// <summary>The picture of a find (assets: find_&lt;id&gt;_00.png), or null.</summary>

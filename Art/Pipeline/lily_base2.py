@@ -113,6 +113,29 @@ def cubic(p0, p1, p2, p3, n=24):
             for u in np.linspace(0, 1, n)]
 
 
+def smooth_tube(path, r0, r1, fine=5):
+    """The mask of a tapering tube with even edges: worked out `fine` times larger than the canvas, a pixel is in when at
+    least half of it is. Stamping circles at the canvas's own size left the tail lumpy, which read as crooked."""
+    p = np.array(path, dtype=float)
+    u = np.linspace(0, 1, 160)
+    at = np.linspace(0, 1, len(p))
+    px_, py_ = np.interp(u, at, p[:, 0]), np.interp(u, at, p[:, 1])
+    r = r0 + (r1 - r0) * u
+    out = np.zeros((lp.H, lp.W), dtype=bool)
+    x0, x1 = max(int(px_.min() - r0) - 1, 0), min(int(px_.max() + r0) + 2, lp.W)
+    y0, y1 = max(int(py_.min() - r0) - 1, 0), min(int(py_.max() + r0) + 2, lp.H)
+    step = (np.arange(fine) + 0.5) / fine - 0.5
+    xs = (np.arange(x0, x1)[:, None] + step).ravel()
+    ys = (np.arange(y0, y1)[:, None] + step).ravel()
+    inside = np.zeros((len(ys), len(xs)), dtype=bool)
+    for cx, cy, rr in zip(px_, py_, r):          # each circle is tested only around itself: the whole box every time was slow
+        a, b = np.searchsorted(xs, (cx - rr - 0.01, cx + rr + 0.01))
+        c, d = np.searchsorted(ys, (cy - rr - 0.01, cy + rr + 0.01))
+        inside[c:d, a:b] |= (xs[a:b] - cx) ** 2 + (ys[c:d, None] - cy) ** 2 <= rr ** 2
+    out[y0:y1, x0:x1] = inside.reshape(y1 - y0, fine, x1 - x0, fine).mean(axis=(1, 3)) >= 0.5
+    return out
+
+
 # arm pose ideas (left-side coordinates): control points of the arm curve, wrist, hand curl. Right arm differs slightly.
 ARM_POSES = {
     "A1": dict(  # gentle S: bows out at the elbow, then curves back in at the wrist, hand curls inward
@@ -137,7 +160,7 @@ ARM_POSES = {
 # tail ideas: cubic control points, from behind the hips down and out to her left (the viewer's right)
 TAILS = {
     "T1": ((40, 80), (52, 86), (54, 100), (62, 110)),     # drops behind the thigh, bends outward at the bottom
-    "T2": ((38, 82), (50, 92), (58, 98), (63, 91)),       # dips low, then flicks up and out
+    "T2": ((36, 80), (56, 79), (50, 104), (66, 95)),       # out beside the hip, down, the tip lifting
     "T3": ((44, 82), (50, 84), (50, 102), (58, 111)),     # hugs the outside of the thigh, kicks out near the ground
 }
 
@@ -321,18 +344,27 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
               hide_arms=()):
     cv = Canvas()
     # tail: out to her left (viewer's right) and down, long and tapered
-    tpath = cubic(*(tail_pts or TAILS[tail_style]), n=30)   # the root is hidden behind the hips and thigh
-    tail = tube(tpath, 4.6, 0.8)
+    tpath = cubic(*(tail_pts or TAILS[tail_style]), n=80)   # the root is hidden behind the hips and thigh
+    tail = smooth_tube(tpath, 5.8, 0.7)
     cv.paint(tail, "red")
-    # cream underside: a thin stripe along the edge that faces the body / the ground, one pixel inside the outline
+    # cream underside, as broad as the profile's: everything below the middle line, out to the edge
     pts = np.array(tpath)
     tang = np.gradient(pts, axis=0)
     nrm = np.stack([tang[:, 1], -tang[:, 0]], axis=1)
     nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-6)
     sign = np.where(-nrm[:, 0] * 0.7 + nrm[:, 1] * 0.5 >= 0, 1.0, -1.0)[:, None]
-    off = pts + nrm * sign * 1.5
-    under = tube([tuple(p) for p in off[4:-5]], 1.3, 0.5) & tail & ~grow(~tail)
+    under = np.zeros_like(tail)
+    for y, x in zip(*np.nonzero(tail)):
+        i = int(np.argmin(((pts - (x, y)) ** 2).sum(axis=1)))
+        below = float(((x, y) - pts[i]) @ (nrm[i] * sign[i]))
+        under[y, x] = 0.06 * len(pts) < i < 0.94 * len(pts) and below > 0.1 * (5.8 - 5.1 * i / (len(pts) - 1))
     cv.px[under] = (*rgb(MAT["cream"][1]), 255)
+    # the outline lies just outside the tail: under the cream it takes the cream's own dark tone
+    dark = (cv.px[..., :3] == np.array(rgb(MAT["red"][3]))).all(axis=-1) & (cv.px[..., 3] > 0)
+    beside = np.zeros_like(tail)
+    for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        beside |= np.roll(under, (dy, dx), (0, 1))
+    cv.px[beside & dark & ~tail] = (*rgb(MAT["cream"][3]), 255)
     # legs: thick at the thigh, slim below, long clawed feet (left drawn, mirrored)
     ys = np.arange(80, 105)
     hw = np.interp(ys, [80, 88, 94, 98, 101, 104], [7.2, 6.4, 5.2, 4.7, 2.9, 3.3])  # thigh, calf bulge, slim ankle

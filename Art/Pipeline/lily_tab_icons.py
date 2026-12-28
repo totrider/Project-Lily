@@ -151,11 +151,22 @@ def flour_sack(d):
     d.line([(3, 16), (15, 16)], SHADE)
 
 
+def fish(d):
+    d.polygon([(12, 9), (18, 3), (16, 9), (18, 15)], SHADE)     # the tail
+    d.polygon([(6, 5), (9, 1), (12, 6)], SHADE)                 # back fin
+    d.polygon([(7, 13), (10, 17), (11, 13)], SHADE)
+    d.ellipse([0, 4, 14, 14], BASE)
+    d.arc([1, 5, 13, 13], 190, 300, LIGHT)
+    d.arc([2, 4, 8, 14], 300, 60, SHADE)                        # the gill
+    d.point([(3, 8), (4, 8), (3, 7), (4, 7)], LINE)
+    d.point([(3, 7)], LIGHT)
+
+
 # (the tab's id in the game, its name on the sheet, the painter)
 ICONS = [("gem", "gems", loupe), ("ore", "ores", cart), ("treasure", "treasure", open_chest),
          ("fossil", "archaeology", brush), ("keepsake", "keepsakes", locket), ("plush", "plushies", teddy),
          ("misc", "misc", button_and_bits), ("weapon", "weapons", swords), ("tool", "tools", tools),
-         ("food", "food", cloche), ("ingredients", "ingredients", flour_sack)]
+         ("food", "food", cloche), ("ingredients", "ingredients", flour_sack), ("fish", "fish", fish)]
 
 
 def icon(paint):
@@ -181,8 +192,8 @@ def dimmed(art):
 
 
 def tab_bar(sheet, d, y, open_tab, scale):
-    """The window's row of tabs: 640 wide, 11 tabs of 52 high."""
-    w = 55 * scale
+    """The window's row of tabs: 640 wide, 12 tabs of 52 high."""
+    w = 49 * scale
     for i, (_, _, paint) in enumerate(ICONS):
         x = 16 + i * (w + 4 * scale)
         on = i == open_tab

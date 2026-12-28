@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Lily.Body;
 
@@ -34,23 +35,24 @@ public partial class Brain
         _body.CookOnWander = null;
     }
 
-    string CookLine(string moment)
+    /// <summary>A line for a moment of cooking; the recipe's own where it has one.</summary>
+    string CookLine(string moment, CookingData.Recipe? recipe = null)
     {
-        if (!CookingData.Lines.TryGetValue(moment, out var lines) || lines.Length == 0) return "";
+        if (recipe?.Say?.GetValueOrDefault(moment) is not { Length: > 0 } lines && !CookingData.Lines.TryGetValue(moment, out lines) || lines.Length == 0) return "";
         return lines[_rng.RandiRange(0, lines.Length - 1)];
     }
 
     /// <summary>One of the recipes she has the tool and the ingredients for; null = none.</summary>
     public CookingData.Recipe? Cookable()
     {
-        var can = CookingData.Recipes.Where(r => Collection.Count(r.Tool) > 0 && Pantry.Has(r.Needs)).ToList();
+        var can = CookingData.Recipes.Where(r => Collection.Count(r.Tool) > 0 && CookingData.Resolve(r, Pantry.Stock) != null).ToList();
         return can.Count == 0 ? null : can[_rng.RandiRange(0, can.Count - 1)];
     }
 
     /// <summary>After a dive: now and then ingredients too. Returns what she says about them ("" = none).</summary>
     string HaulIngredients()
     {
-        var all = CookingData.Ingredients;
+        var all = CookingData.Ingredients.Where(i => i.Haul).ToList();
         if (!_cookWired || all.Count == 0 || _rng.Randf() >= CookingData.HaulChance) return "";
         var n = _rng.RandiRange(CookingData.HaulCount.Min, CookingData.HaulCount.Max);
         var got = new System.Collections.Generic.List<string>();
@@ -70,11 +72,13 @@ public partial class Brain
     {
         if (_body.Asleep || _busy || FoodData.ById(recipe.Makes) is not { } dish) return false;
         var pan = BodySprite.Part("cook_pan_00.png");
-        var batter = BodySprite.Part("cook_cake_00.png");
-        var golden = BodySprite.Part("cook_cake_01.png");
+        var batter = BodySprite.Part($"cook_{recipe.Pan}_00.png");
+        var golden = BodySprite.Part($"cook_{recipe.Pan}_01.png");
         var served = BodySprite.FoodPicture(dish.Id);
         var fire = Enumerable.Range(0, 4).Select(i => BodySprite.Part($"cook_fire_{i:00}.png")).ToList();
-        var feed = recipe.Needs.SelectMany(n => Enumerable.Repeat(BodySprite.Part($"ingredient_{n.Key}_00.png"), n.Value)).ToList();
+        if (CookingData.Resolve(recipe, Pantry.Stock) is not { } used) return false;
+        var feed = used.SelectMany(n => Enumerable.Repeat(BodySprite.Part($"ingredient_{n.Key}_00.png"), n.Value)).ToList();
+        var flips = recipe.Flips ?? CookingData.Flips;
         if (pan == null || batter == null || golden == null || served == null || fire.Any(f => f == null) || feed.Any(f => f == null)) return false;
         MoodTick();
         var eat = Energy < CookingData.EatBelow;
@@ -83,20 +87,20 @@ public partial class Brain
 
         void Say(string moment, double seconds, string face = "")
         {
-            if (CookLine(moment).Replace("{dish}", dish.Name) is { Length: > 0 } line)
+            if (CookLine(moment, recipe).Replace("{dish}", dish.Name) is { Length: > 0 } line)
                 _bubble.Say(line, seconds, _body.FindLift);
             if (face.Length > 0) Face(face);
         }
 
         return start(new BodyController.CookPlan(pan, fire!, feed!, batter, golden, served,
-            _rng.RandiRange(CookingData.Flips.Min, CookingData.Flips.Max), _rng.Randf() < CookingData.OnHead, eat,
+            _rng.RandiRange(flips.Min, flips.Max), _rng.Randf() < CookingData.OnHead, eat,
             Started: () => Say("start", 2.0, "dig_ponder"),
             Poured: () => Say("pour", 2.2),
             Flipped: () => Say("flip", 0.9),
             OnHead: () => Say("head", 2.4, "dig_toss"),
             Served: () =>
             {
-                if (!Pantry.Cook(recipe.Needs, recipe.Makes)) return;
+                if (!Pantry.Cook(used, recipe.Makes)) return;
                 made = true;
                 LastDish = dish;
                 Practise(Skills.Cooking, "dish");
@@ -132,8 +136,11 @@ public partial class Brain
         if (_body.Asleep || _busy) return "she is busy";
         if (CookingData.Recipes.FirstOrDefault(r => r.Id == id) is not { } recipe) return $"no recipe called {id}";
         if (Collection.Count(recipe.Tool) == 0) Collection.Add(recipe.Tool);
-        foreach (var (thing, n) in recipe.Needs)
-            while (Pantry.Stock(thing) < n) Pantry.AddStock(thing);
+        foreach (var (need, n) in recipe.Needs)
+        {
+            var thing = CookingData.Groups.TryGetValue(need, out var g) ? g.Of[0] : need;
+            while (CookingData.Have(need, Pantry.Stock) < n) Pantry.AddStock(thing);
+        }
         var said = "she has no picture for what she cooks with";
         BeginCook(recipe, plan => { said = _body.DebugCook(plan); return true; });
         return said;

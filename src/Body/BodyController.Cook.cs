@@ -102,6 +102,17 @@ public partial class BodyController
             // the batter spreads and sizzles
             _tween.TweenMethod(Callable.From<float>(f => { if (Live()) _sprite.MoveFind(rest, Mathf.Lerp(0.3f, 1f, f)); }), 0f, 1f, 0.5 / speed);
             _tween.TweenInterval(1.4 / speed);
+            // a stew is not flipped: it bubbles, then changes colour
+            if (plan.Flips == 0)
+            {
+                for (var bubble = 0; bubble < 4; bubble++)
+                {
+                    _tween.TweenCallback(Callable.From(() => { if (Live()) _sprite.Chips(rest, 2); }));
+                    _tween.TweenInterval(0.7 / speed);
+                }
+                _tween.TweenCallback(Callable.From(() => { if (Live()) _sprite.TurnFind(plan.Golden, rest); }));
+                _tween.TweenInterval(1.0 / speed);
+            }
             for (var n = 1; n <= plan.Flips; n++)
             {
                 var number = n;

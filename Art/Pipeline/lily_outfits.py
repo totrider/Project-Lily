@@ -817,9 +817,9 @@ def side_clothes(px, masks, info):
             if not bk.any():                                  # (hidden in this frame)
                 return
             ys, xs = np.nonzero(bk)
-            px[bk] = col(l["belt"], 1)
-            t = Canvas()
-            heart(t, int(xs.min()) - 1, int(ys.min()))
+            px[bk] = col("xmas", 3)                           # the buckle's own shape becomes the heart's outline...
+            t = Canvas()                                      # ...and the heart sits in the middle of it
+            heart(t, (int(xs.min()) + int(xs.max()) - len(HEART[0]) + 1) // 2, (int(ys.min()) + int(ys.max()) - len(HEART) + 1) // 2)
             m = (t.px[..., 3] > 0) & (px[..., 3] > 0)
             px[m] = t.px[m]
         elif l["buckle"] and l["buckle"] != "mustard":
@@ -939,12 +939,34 @@ def side_capelet(mat, clasp="mustard"):
     return go
 
 
-def side_cloak(mat, hem=110, jag=False):
-    """Hanging down her back and over the back of her hips and the tail's root; her near arm is in front."""
+def side_cloak(mat, hem=110, jag=False, reach=0.5, fall=9):
+    """Hanging down her back, then lying on her tail and following it halfway out; her near arm is in front. `reach` = how far
+    along the tail, `fall` = how far it hangs below the tail's top edge at its end. A pose whose tail does not stick out far
+    enough for that (tucked behind her) gets the straight hang down to row `hem`."""
     def go(cv, info):
-        z = hem - (4 if jag else 0)
-        m = poly((43, 58), (49, 60), (53, 78), (57.5, hem - 2), (54, z), (51, hem), (48.5, z), (47, hem - 3), (46.5, 98), (43.5, 87), (42, 70))
-        m = moved(m, info.sd)
+        dx, dy = info.sd
+        tail = info.masks["tail"]
+        cols = np.nonzero(tail.any(axis=0))[0]
+        top = lambda x: int(np.nonzero(tail[:, x])[0].min()) - 2
+        end = int(55 + dx + reach * (cols.max() - 55 - dx)) if len(cols) else 0
+        run = [x for x in range(54 + dx, end + 1, 3) if x in cols]
+        if end in cols and end >= 58 + dx:
+            if not run or run[-1] != end:
+                run.append(end)
+            ex, ey = end, top(end)
+            low = ey + fall
+            if jag:
+                edge = [(ex, low + 1), (ex - 3, low - 6), (ex - 5, low - 1), (ex - 8, low - 9), (ex - 10, low - 5), (ex - 12, low - 11)]
+            else:
+                edge = [(ex - 1, low), (ex - 4, low - 3), (ex - 6, low - 1), (ex - 10, low - 6)]
+            m = poly(*([(43 + dx, 58 + dy), (49 + dx, 60 + dy), (52 + dx, 73 + dy), (52 + dx, 84 + dy)] + [(x, top(x)) for x in run]
+                       + edge + [(50 + dx, 101), (45 + dx, 99), (43 + dx, 87 + dy), (42 + dx, 70 + dy)]))
+            fold = line([(50 + dx, 70 + dy), (53 + dx, 90), (ex - 6, ey + 1)])
+        else:
+            z = hem - (4 if jag else 0)
+            m = moved(poly((43, 58), (49, 60), (53, 78), (57.5, hem - 2), (54, z), (51, hem), (48.5, z), (47, hem - 3), (46.5, 98),
+                           (43.5, 87), (42, 70)), info.sd)
+            fold = moved(line([(52, 80), (54.5, hem - 6)]), info.sd)
         L = info.masks
         arm = grow(L["near_arm"])                                 # its front edge is the polygon's own: no cut-outs along the legs
         m &= ~arm
@@ -952,9 +974,9 @@ def side_cloak(mat, hem=110, jag=False):
             m[y, :np.nonzero(arm[y])[0][0]] = False
         if "pouch_at" in L:                                   # (the turn poses have no such mask)
             m &= ~L["pouch_at"]
-        m[:info.sd[1] + 58] = False
+        m[:max(0, dy + 58)] = False
         cv.paint(m, mat)
-        cv.px[moved(line([(52, 80), (54.5, hem - 6)]), info.sd) & m] = col(mat, 2)
+        cv.px[fold & m] = col(mat, 2)
     return go
 
 

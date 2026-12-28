@@ -53,6 +53,9 @@ def blur(h, n=1):
     return h
 
 
+HIP_ROW, HIP_X = 81, 44      # top of the dome over the hips, canvas pixels
+
+
 def parts(a, L, head_end):
     """Label each skin pixel with the part it belongs to (nearer parts win)."""
     skin = skin_mask(a)
@@ -79,7 +82,7 @@ def light_pass(a, L, light=(-0.55, -0.65, 0.55), radius=5.0, gain=1.6, bias=0.0,
         if m.sum() < 6:
             continue
         r = radius * (1.5 if i in (4, 7) else 1.0)       # head and torso are fatter than limbs
-        d = distance(m)
+        d = distance(m | (lab == 4) if i == 2 else m)       # the tail runs on into the torso: no rim where they meet
         h = np.sqrt(np.clip(d, 0, r) / r)                # a rounded profile: steep at the rim, flat in the middle
         hs = blur(np.where(m, h, 0.0), 1)
         gy, gx = np.gradient(hs)
@@ -102,6 +105,10 @@ def light_pass(a, L, light=(-0.55, -0.65, 0.55), radius=5.0, gain=1.6, bias=0.0,
             vals = [n_[y, x] for n_ in nb if n_[y, x] >= 0]
             if len(vals) >= 3 and vals.count(idx[y, x]) == 0:
                 idx[y, x] = max(set(vals), key=vals.count)
+    # Hips and rump keep the flat shading of the thigh, or the two do not read as one body. They still count as torso above
+    # when its roundness is worked out (cut off before that, the waist got a dark rim along the cut).
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    idx[(lab == 4) & (yy >= HIP_ROW + (xx - HIP_X) ** 2 / 16.0)] = -1       # a dome, so the change has no straight edge
     for k in range(len(ramp)):
         out[(idx == k)] = (*ramp[k], 255)
     return out

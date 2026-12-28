@@ -1,5 +1,6 @@
 # Regenerates every Lily sprite: pixel-art generator -> Godot assets -> Godot import, then checks the import.
 # Run from anywhere:  powershell -File Art\Pipeline\make_sprites.ps1
+param([switch]$Force)
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $godot = "C:\Godot\Godot_v4.7.2-stable_mono_win64_console.exe"
 $tmp = "$root\Art\Work\drawn"
@@ -7,53 +8,50 @@ $out = "$root\assets\sprites\lily"
 $imported = "$root\.godot\imported"
 New-Item -ItemType Directory -Force $tmp, $out | Out-Null
 
-# 1. Draw the frames into an empty work folder (old frames there would be installed again).
-Remove-Item "$tmp\*.png" -ErrorAction SilentlyContinue
-python -I "$root\Art\Pipeline\lily_anim.py" $tmp "$out\animations.json"
+# 1. Draw. Her own frames are only drawn again when something they are drawn from has changed (lily_cache.py; -Force draws
+#    everything). The smaller generators are quick and always run, into the emptied work folder.
+$own = "$root\Art\Work\drawn_own"
+python -I "$root\Art\Pipeline\lily_cache.py" $own "$out\animations.json" $(if ($Force) { "--force" })
 if ($LASTEXITCODE -ne 0) { Write-Error "The sprite generator failed; nothing was installed."; exit 1 }
-# The art with generators of their own goes through the same work folder, or step 2 would remove it.
-foreach ($extra in "lily_presents", "lily_traps", "lily_thief", "lily_expedition", "lily_food", "lily_cooking") {
+Remove-Item "$tmp\*.png" -ErrorAction SilentlyContinue
+foreach ($extra in "lily_presents", "lily_traps", "lily_thief", "lily_expedition", "lily_food", "lily_cooking", "lily_fishing", "lily_waters") {
     python -I "$root\Art\Pipeline\$extra.py" $tmp | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Error "The generator $extra failed; nothing was installed."; exit 1 }
 }
-$frames = Get-ChildItem "$tmp\*_[0-9][0-9].png"
-if (-not $frames) { Write-Error "The generator wrote no frames; nothing was installed."; exit 1 }
 
-# 2. Install: remove frames that no longer exist (with their .import files), then copy the new ones.
-$names = $frames | ForEach-Object { $_.Name }
-Get-ChildItem "$out\*.png" | Where-Object { $names -notcontains $_.Name } | ForEach-Object {
-    Remove-Item $_.FullName, "$($_.FullName).import" -Force -ErrorAction SilentlyContinue
-}
-$frames | Copy-Item -Destination $out -Force
+# 2. Install: only frames whose pixels changed are copied; frames that no longer exist are removed.
+python -I "$root\Art\Pipeline\lily_install.py" $out $own $tmp
+if ($LASTEXITCODE -ne 0) { Write-Error "Installing the frames failed."; exit 1 }
 
 # 2b. Her clothes as layers (lily_items_build.py): the bare frames she is put together on (assets/sprites/lily_base) and what
 #     each item changes (assets/sprites/items/<id>), one sheet each. Run it after her own frames are installed: it measures against them.
-python "$root\Art\Pipeline\lily_items_build.py"
+python "$root\Art\Pipeline\lily_items_build.py" $(if ($Force) { "--force" })
 if ($LASTEXITCODE -ne 0) { Write-Error "Building the clothes layers failed."; exit 1 }
 
-# 3. Import. Godot's cached textures for these frames are deleted first, so every frame is converted again, and the import
-#    runs headless with the call operator (Start-Process split the project path at its space, so Godot exited at once).
-if (Test-Path $imported) {
-    foreach ($n in $names) { Get-ChildItem $imported -Filter "$n-*" | Remove-Item -Force }
+# 3. Import what is new: a picture with no imported texture at least as new as itself. Its old texture is deleted first, so it
+#    is converted again. The import runs headless with the call operator (Start-Process split the project path at its space).
+function Get-Stale {
+    $done = @{}
+    Get-ChildItem $imported -Filter "*.ctex" -ErrorAction SilentlyContinue | ForEach-Object {
+        $key = $_.Name -replace '-[0-9a-f]+(\.\w+)?\.ctex$', ''
+        if (-not $done[$key] -or $done[$key] -lt $_.LastWriteTime) { $done[$key] = $_.LastWriteTime }
+    }
+    Get-ChildItem "$out\*.png", "$root\assets\sprites\items\*.png", "$root\assets\sprites\lily_base.png" |
+        Where-Object { -not (Test-Path "$($_.FullName).import") -or -not $done[$_.Name] -or $done[$_.Name] -lt $_.LastWriteTime }
 }
-$stale = $names
-foreach ($pass in 1, 2, 3) {
+$stale = @(Get-Stale)
+$new = $stale.Count
+$pass = 0
+while ($stale.Count -gt 0 -and $pass -lt 3) {
+    $pass++
+    foreach ($s in $stale) { Get-ChildItem $imported -Filter "$($s.Name)-*" -ErrorAction SilentlyContinue | Remove-Item -Force }
     & $godot --headless --path $root --import 2>&1 | Out-Null
-    $stale = @($names | Where-Object {
-        $png = Get-Item "$out\$_"
-        -not (Get-ChildItem $imported -Filter "$_-*.ctex" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $png.LastWriteTime })
-    })
-    $layerStale = @(Get-ChildItem "$root\assets\sprites\items\*.png", "$root\assets\sprites\lily_base.png" | Where-Object { -not (Test-Path "$($_.FullName).import") })
-    if ($stale.Count -eq 0 -and $layerStale.Count -eq 0) { break }
+    $stale = @(Get-Stale)
 }
 
 # 4. Report honestly.
 if ($stale.Count -gt 0) {
-    Write-Error "$($stale.Count) of $($names.Count) frames were NOT imported (first: $($stale[0])). The game would show old art."
+    Write-Error "$($stale.Count) of $new pictures were NOT imported (first: $($stale[0].Name)). The game would show old art."
     exit 1
 }
-if ($layerStale.Count -gt 0) {
-    Write-Error "$($layerStale.Count) clothes layers were NOT imported (first: $($layerStale[0].FullName))."
-    exit 1
-}
-"sprites updated in $out ($($names.Count) frames, all imported, $pass import pass(es))"
+"sprites up to date ($new pictures imported, $pass import pass(es))"

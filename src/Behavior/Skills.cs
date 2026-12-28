@@ -13,7 +13,8 @@ public sealed class Skills
 {
     public const string DataPath = "res://assets/data/skills.json";
     public const string Digging = "digging", Cooking = "cooking", Adventuring = "adventuring", Crafting = "crafting",
-        Combat = "combat", Scavenging = "scavenging";
+        Combat = "combat", Scavenging = "scavenging",
+        Fishing = "fishing";
 
     public sealed record Skill(string Id, string Name, string How, IReadOnlyDictionary<string, double> Acts);
 

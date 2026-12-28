@@ -71,7 +71,7 @@ public sealed class FoodData
 public sealed class Pantry
 {
     readonly string _path;
-    readonly Dictionary<string, int> _stash = new(), _eaten = new(), _larder = new();
+    readonly Dictionary<string, int> _stash = new(), _eaten = new(), _larder = new(), _caught = new();
 
     public Pantry(string path = "user://pantry.json")
     {
@@ -80,9 +80,15 @@ public sealed class Pantry
         var parsed = Json.ParseString(FileAccess.GetFileAsString(path));
         if (parsed.VariantType != Variant.Type.Dictionary) return;
         var d = parsed.AsGodotDictionary();
-        foreach (var (key, into) in new[] { ("stash", _stash), ("eaten", _eaten), ("larder", _larder) })
+        foreach (var (key, into) in new[] { ("stash", _stash), ("eaten", _eaten), ("larder", _larder), ("caught", _caught) })
             if (d.ContainsKey(key))
                 foreach (var (k, v) in d[key].AsGodotDictionary()) into[k.AsString()] = (int)v.AsDouble();
+        // earlier fishing builds kept "raw fish", then each species, then fresh- and saltwater fillets
+        foreach (var (was, now) in new[] { ("fish", "lake"), ("fish_minnow", "river"), ("fish_perch", "lake"), ("fish_catfish", "swamp"),
+                     ("fish_pufferfish", "ocean"), ("fillet_fresh", "lake"), ("fillet_salt", "ocean") })
+            if (_larder.Remove(was, out var old)) _larder[FishingData.Fillet(now)] = Stock(FishingData.Fillet(now)) + old;
+        foreach (var (was, now) in new[] { ("catfish_stew", "fish_stew"), ("puffer_surprise", "sea_surprise") })
+            if (_stash.Remove(was, out var made)) _stash[now] = Count(now) + made;
     }
 
     public int Count(string id) => _stash.GetValueOrDefault(id);
@@ -95,6 +101,16 @@ public sealed class Pantry
     public int Stock(string id) => _larder.GetValueOrDefault(id);
     public int Stocked => _larder.Values.Sum();
     public void AddStock(string id) { _larder[id] = Stock(id) + 1; Save(); }
+
+    /// <summary>How many of a kind of fish she has ever caught (fishing.json).</summary>
+    public int Caught(string id) => _caught.GetValueOrDefault(id);
+    /// <summary>A fish out of the water: counted, and if she keeps it, it goes into the larder as a fillet of its water.</summary>
+    public void Catch(string id, int meat, string water)
+    {
+        _caught[id] = Caught(id) + 1;
+        if (meat > 0) _larder[FishingData.Fillet(water)] = Stock(FishingData.Fillet(water)) + meat;
+        Save();
+    }
 
     public bool Has(IReadOnlyDictionary<string, int> needs) => needs.All(n => Stock(n.Key) >= n.Value);
 
@@ -123,6 +139,7 @@ public sealed class Pantry
         _stash.Clear();
         _eaten.Clear();
         _larder.Clear();
+        _caught.Clear();
         if (FileAccess.FileExists(_path)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(_path));
     }
 
@@ -135,6 +152,6 @@ public sealed class Pantry
             return d;
         }
         using var f = FileAccess.Open(_path, FileAccess.ModeFlags.Write);
-        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["stash"] = Of(_stash), ["eaten"] = Of(_eaten), ["larder"] = Of(_larder) }, "  "));
+        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["stash"] = Of(_stash), ["eaten"] = Of(_eaten), ["larder"] = Of(_larder), ["caught"] = Of(_caught) }, "  "));
     }
 }

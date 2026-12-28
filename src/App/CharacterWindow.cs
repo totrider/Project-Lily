@@ -38,10 +38,12 @@ public partial class CharacterWindow : Window
     string _asked = "", _refusedDie = "", _refusal = "";
     int _rollsBefore;
 
-    const string FoodTab = "food", CookTab = "ingredients", ToolTab = "tool", CubeSlot = "cube";
+    const string FoodTab = "food", CookTab = "ingredients", FishTab = "fish", ToolTab = "tool", CubeSlot = "cube";
 
     /// <summary>What she cooks with (null: no Ingredients tab). Set before the window is first opened.</summary>
     public CookingData? Cooking { get; set; }
+    /// <summary>The fish there are (null: no Fish tab). Her catches are counted in <see cref="Pantry"/>.</summary>
+    public FishingData? Fishing { get; set; }
 
     /// <summary>The food there is and her stash (null: no Food tab). Set before the window is first opened.</summary>
     public FoodData? Food { get; set; }
@@ -151,6 +153,8 @@ public partial class CharacterWindow : Window
             AddTab(tabs, FoodTab, "food");
         if (Cooking is { Ingredients.Count: > 0 } && Pantry != null)
             AddTab(tabs, CookTab, "ingredients");
+        if (Fishing is { Kinds.Count: > 0 } && Pantry != null)
+            AddTab(tabs, FishTab, "fish");
         _heading = Text("", 16, Ink);
         page.AddChild(_heading);
 
@@ -245,7 +249,7 @@ public partial class CharacterWindow : Window
     void ShowRoll()
     {
         if (!_built) return;
-        SaveButton.Visible = Tab != FoodTab && Tab != CookTab && _finds.ById(Selected) is { Recipe.Count: > 0 } && _have.Count(Selected) == 0;
+        SaveButton.Visible = Tab != FoodTab && Tab != CookTab && Tab != FishTab && _finds.ById(Selected) is { Recipe.Count: > 0 } && _have.Count(Selected) == 0;
         if (SaveButton.Visible) SaveButton.Text = SaveWords(Selected);
         _rollRow.Visible = Her != null && _finds.ById(Selected) is { Sides: > 0 } && _have.Count(Selected) > 0;
         if (!_rollRow.Visible) return;
@@ -276,6 +280,13 @@ public partial class CharacterWindow : Window
             var ids = CookIds();
             if (changed || !ids.Contains(Selected)) Selected = ids[0];
             FillCooking();
+            if (changed) _scroll.ScrollVertical = 0;
+            return;
+        }
+        if (id == FishTab)
+        {
+            if (changed || Fishing!.ById(Selected) == null) Selected = (Fishing!.Kinds.FirstOrDefault(f => Pantry!.Caught(f.Id) > 0) ?? Fishing.Kinds[0]).Id;
+            FillFish();
             if (changed) _scroll.ScrollVertical = 0;
             return;
         }
@@ -376,6 +387,45 @@ public partial class CharacterWindow : Window
         ShowFoodDetail();
     }
 
+    /// <summary>What she has caught: a slot per fish with how many; one never caught is a shadow.</summary>
+    void FillFish()
+    {
+        foreach (var child in _grid.GetChildren()) { _grid.RemoveChild(child); child.QueueFree(); }
+        Slots.Clear();
+        _heading.Text = $"Fish   {Fishing!.Kinds.Count(f => Pantry!.Caught(f.Id) > 0)} of {Fishing.Kinds.Count} caught";
+        foreach (var fish in Fishing.Kinds)
+        {
+            var id = fish.Id;
+            var count = Pantry!.Caught(id);
+            var picked = id == Selected;
+            var colour = _finds.Rarities.FirstOrDefault(r => r.Id == fish.Rarity)?.Colour ?? Gold;
+            var slot = new Button { CustomMinimumSize = new Vector2(U(72), U(72)) };
+            Plain(slot, Box(count > 0 ? Slot : Empty, picked ? Ink : count > 0 ? colour : Empty.Lightened(0.15f), picked ? 3 : 2, 4),
+                Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
+            var icon = Picture(BodySprite.Part($"fish_{id}_00.png"));
+            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
+            if (count == 0) icon.Modulate = new Color(0, 0, 0, 0.55f);
+            slot.AddChild(icon);
+            slot.Pressed += () => Select(id);
+            _grid.AddChild(slot);
+            Slots.Add((id, count, slot));
+        }
+        ShowFishDetail();
+    }
+
+    void ShowFishDetail()
+    {
+        ShowRoll();
+        if (Fishing!.ById(Selected) is not { } fish) return;
+        var count = Pantry!.Caught(fish.Id);
+        _big.Texture = BodySprite.Part($"fish_{fish.Id}_00.png");
+        _big.Modulate = count > 0 ? Colors.White : new Color(0, 0, 0, 0.55f);
+        _name.Text = count > 0 ? fish.Name : "???";
+        _name.AddThemeColorOverride("font_color", _finds.Rarities.FirstOrDefault(r => r.Id == fish.Rarity)?.Colour ?? Gold);
+        _kind.Text = $"{fish.Water}   {fish.Rarity}   {(count > 0 ? $"caught {count}" : "never caught")}";
+        _about.Text = count == 0 ? "" : fish.Meat == 0 ? "she always lets this one go." : $"{fish.Water} fillets in the larder: {Pantry.Stock(FishingData.Fillet(fish.Water))}";
+    }
+
     /// <summary>The slots of the Ingredients tab.</summary>
     List<string> CookIds() => Cooking!.Ingredients.Select(i => i.Id).ToList();
 
@@ -421,9 +471,9 @@ public partial class CharacterWindow : Window
         _big.Texture = BodySprite.Part($"ingredient_{thing.Id}_00.png");
         if (count == 0) _big.Modulate = new Color(0, 0, 0, 0.55f);
         _name.Text = thing.Name;
-        _kind.Text = count > 0 ? $"she has {count}" : "none: she finds it in dumpsters";
-        var uses = Cooking.Recipes.Where(r => r.Needs.ContainsKey(thing.Id)).Select(r => Food?.ById(r.Makes)?.Name ?? r.Makes);
-        _about.Text = $"{thing.About}\n\n[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]";
+        _kind.Text = count > 0 ? $"she has {count}" : thing.Haul ? "none: she finds it in dumpsters" : "none: she catches it";
+        var uses = Cooking.Recipes.Where(r => Cooking.Uses(r, thing.Id)).Select(r => Food?.ById(r.Makes)?.Name ?? r.Makes);
+        _about.Text = thing.About + (uses.Any() ? $"\n\n[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]" : "");
     }
 
     void ShowFoodDetail()
@@ -447,7 +497,7 @@ public partial class CharacterWindow : Window
         Selected = id;
         _refusal = "";
         var scrolled = _scroll.ScrollVertical;
-        if (Tab == FoodTab) FillFood(); else if (Tab == CookTab) FillCooking(); else Fill(InCategory(Tab));
+        if (Tab == FoodTab) FillFood(); else if (Tab == CookTab) FillCooking(); else if (Tab == FishTab) FillFish(); else Fill(InCategory(Tab));
         _scroll.ScrollVertical = scrolled;
     }
 
@@ -496,7 +546,7 @@ public partial class CharacterWindow : Window
         if (Cooking != null && Pantry != null)
             foreach (var dish in Cooking.Recipes.Where(r => r.Tool == find.Id))
                 lines.Add($"{Food?.ById(dish.Makes)?.Name ?? dish.Makes}: " + string.Join(",  ", dish.Needs.Select(n =>
-                    $"[color={Hex(Pantry.Stock(n.Key) >= n.Value ? Enough : Lacking)}]{Cooking.ById(n.Key)?.Name ?? n.Key} {Math.Min(Pantry.Stock(n.Key), n.Value)}/{n.Value}[/color]")));
+                    $"[color={Hex(Cooking.Have(n.Key, Pantry.Stock) >= n.Value ? Enough : Lacking)}]{Cooking.NameOf(n.Key)} {Math.Min(Cooking.Have(n.Key, Pantry.Stock), n.Value)}/{n.Value}[/color]")));
         _about.Text = string.Join("\n\n", lines);
     }
 
@@ -504,7 +554,7 @@ public partial class CharacterWindow : Window
     public void Refresh()
     {
         if (!_built) return;
-        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}"))) + (Cooking == null || Pantry == null ? "" : string.Join(",", Cooking.Ingredients.Select(i => Pantry.Stock(i.Id)))) + "|" + string.Join(",", _have.Saved);
+        var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}"))) + (Cooking == null || Pantry == null ? "" : string.Join(",", Cooking.Ingredients.Select(i => Pantry.Stock(i.Id)))) + "|" + string.Join(",", _have.Saved) + (Fishing == null || Pantry == null ? "" : "|" + string.Join(",", Fishing.Kinds.Select(f => Pantry.Caught(f.Id))));
         if (state == _state) return;
         _state = state;
         _summary.Text = $"{_have.Total} things   ·   {_finds.All.Count(f => _have.Known(f.Id))} of {_finds.All.Count} kinds";

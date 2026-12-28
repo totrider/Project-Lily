@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Lily.Body;
+
+namespace Lily.Behavior;
+
+/// <summary>
+/// Fishing (assets/data/fishing.json): with the rod she forged she now and then fishes into a little pond
+/// (BodyController.Fish.cs). The user may click when the float goes under. Fish are counted in her pantry, and the kinds she keeps go
+/// into the larder; now and then it is junk. Needs no contract.
+/// </summary>
+public partial class Brain
+{
+    bool _fishWired;
+
+    public FishingData FishingData { get; set; } = FishingData.Load();
+    /// <summary>What came of the last bite: a fish id, a junk find's id, or "slipped"; "" before any.</summary>
+    public string LastCatch { get; private set; } = "";
+    /// <summary>The find the last released fish left as thanks; "" if none.</summary>
+    public string LastGift { get; private set; } = "";
+
+    /// <summary>What a released fish leaves behind: added to her finds now, shown and remarked on when it comes up.</summary>
+    Finds.Find? Thanks(FishingData.Gift gift)
+    {
+        var least = Math.Max(0, Finds.Rarities.ToList().FindIndex(r => r.Id == gift.AtLeast));
+        var rarity = Math.Max(least, Finds.RollRarity(_rng.Randf, gift.Luck));
+        var found = Finds.Pick(_rng.Randf, rarity: rarity, among: gift.From);
+        if (found == null || BodySprite.FindPicture(found.Id) == null) return null;
+        Collection.Add(found.Id);
+        return found;
+    }
+
+    /// <summary>Gives her a pond to fish in (after <see cref="StartFood"/>).</summary>
+    public void StartFishing(FishingWindow water)
+    {
+        _fishWired = true;
+        _body.UseWater(water);
+        _body.FishChance = FishingData.Chance;
+        _body.FishCooldown = FishingData.Cooldown;
+        _body.FishOnWander = () => !_busy && !_bubble.Showing && Collection.Count(FishingData.Rod) > 0 && BeginFish(_body.Fish);
+    }
+
+    void ExitFishing()
+    {
+        if (!_fishWired) return;
+        _fishWired = false;
+        _body.FishOnWander = null;
+    }
+
+    string FishLine(string[]? lines, string fish = "") =>
+        lines is not { Length: > 0 } ? "" : lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{fish}", fish);
+    string FishLine(string moment, string fish = "") => FishLine(FishingData.Lines.GetValueOrDefault(moment), fish);
+
+    /// <summary>The water of the go going on (or the last one).</summary>
+    public string LastWater { get; private set; } = "";
+
+    string RollWater()
+    {
+        if (FishingData.Waters.Count == 0) return "";
+        var roll = _rng.Randf() * FishingData.Waters.Sum(w => w.Weight);
+        return (FishingData.Waters.FirstOrDefault(w => (roll -= w.Weight) <= 0) ?? FishingData.Waters[^1]).Id;
+    }
+
+    /// <summary>One of the fish of a water, by the finds' rarity shares; <paramref name="luck"/> multiplies those above common.</summary>
+    FishingData.Fish? RollFish(double luck)
+    {
+        var shares = Finds.Rarities.Select((r, i) => (r.Id, Share: r.Chance * (i == 0 ? 1 : luck)))
+            .Where(r => FishingData.Kinds.Any(f => f.Water == LastWater && f.Rarity == r.Id)).ToList();
+        if (shares.Count == 0) return null;
+        var roll = _rng.Randf() * shares.Sum(s => s.Share);
+        var rarity = shares.FirstOrDefault(s => (roll -= s.Share) <= 0).Id ?? shares[^1].Id;
+        var there = FishingData.Kinds.Where(f => f.Water == LastWater && f.Rarity == rarity).ToList();
+        return there[_rng.RandiRange(0, there.Count - 1)];
+    }
+
+    /// <summary>The float went under and she yanked. <paramref name="forced"/>: a fish or junk find the debug window asks for.</summary>
+    BodyController.FishCatch Reel(bool helped, string forced)
+    {
+        void Say(string line, string face = "")
+        {
+            if (line.Length > 0) _bubble.Say(line, 2.0 + line.Length * 0.04);
+            if (face.Length > 0) Face(face);
+        }
+
+        var junk = FishingData.JunkFinds.Contains(forced) ? forced : "";
+        if (forced.Length == 0 && !helped && _rng.Randf() < FishingData.Slip)
+        {
+            LastCatch = "slipped";
+            Say(FishLine("slipped"), "dig_toss");
+            return new BodyController.FishCatch(null, false, 0);
+        }
+        if (forced.Length == 0 && junk.Length == 0 && FishingData.JunkFinds.Length > 0 && _rng.Randf() < FishingData.Junk)
+            junk = FishingData.JunkFinds[_rng.RandiRange(0, FishingData.JunkFinds.Length - 1)];
+        if (junk.Length > 0 && Finds.ById(junk) is { } thing)
+        {
+            LastCatch = junk;
+            Collection.Add(junk);
+            Say(FishLine("junk", thing.Name), "dig_junk");
+            Changed?.Invoke();
+            return new BodyController.FishCatch(BodySprite.FindPicture(junk), false, 1.8, true);
+        }
+        var fish = FishingData.ById(forced) ?? RollFish(helped ? FishingData.Luck : 1);
+        if (fish == null) return new BodyController.FishCatch(null, false, 0);
+        LastCatch = fish.Id;
+        LastGift = "";
+        Pantry.Catch(fish.Id, fish.Meat, fish.Water);
+        Practise(Skills.Fishing, "fish");
+        var excitement = Finds.Rarities.FirstOrDefault(r => r.Id == fish.Rarity)?.Excitement ?? 0;
+        var words = FishLine(fish.Say);
+        if (helped && excitement == 0 && _rng.Randf() < 0.5f) words = FishLine("helped");
+        Say(words, excitement >= 2 ? "dig_rare" : "dig_keep");
+        var thanks = fish.Meat == 0 && fish.Thanks != null ? Thanks(fish.Thanks) : null;
+        LastGift = thanks?.Id ?? "";
+        Changed?.Invoke();
+        return new BodyController.FishCatch(BodySprite.Part($"fish_{fish.Id}_00.png"), fish.Meat == 0, 2.0 + excitement * 0.6, fish.Upright,
+            thanks == null ? null : BodySprite.FindPicture(thanks.Id),
+            thanks == null ? null : () => Say(FishLine("gift").Replace("{a}", thanks.A), "dig_rare"));
+    }
+
+    bool BeginFish(Func<BodyController.FishPlan, bool> start, string forced = "", int casts = 0)
+    {
+        if (_body.Asleep || _busy) return false;
+        if (casts <= 0) casts = _rng.RandiRange(FishingData.Casts.Min, FishingData.Casts.Max);
+        void Say(string moment, double seconds)
+        {
+            if (FishLine(moment) is { Length: > 0 } line) _bubble.Say(line, seconds);
+        }
+        // where the pond is from: a fish asked for brings its own water, a water may be asked for by name
+        LastWater = FishingData.ById(forced)?.Water ?? (FishingData.Waters.Any(w => w.Id == forced) ? forced : RollWater());
+        if (FishingData.Waters.Any(w => w.Id == forced)) forced = "";
+        var water = FishingData.Waters.FirstOrDefault(w => w.Id == LastWater);
+        return start(new BodyController.FishPlan(LastWater, casts,
+            () => _rng.RandfRange((float)FishingData.Wait.Min, (float)FishingData.Wait.Max), FishingData.Window,
+            helped => Reel(helped, forced),
+            Started: () =>
+            {
+                if (FishLine(water?.Say) is { Length: > 0 } line) _bubble.Say(line, 2.5);
+                else Say("start", 2.0);
+            },
+            Cast: () => { if (!_bubble.Showing) Say("cast", 0.9); },
+            Bite: () => Say("bite", FishingData.Window),
+            Ended: done => { if (done) Say("done", 2.0); }));
+    }
+
+    /// <summary>What she has caught; for the debug window.</summary>
+    public string FishingSummary()
+    {
+        var caught = string.Join(", ", FishingData.Kinds.Select(f => $"{f.Name} {Pantry.Caught(f.Id)}"));
+        var rod = Collection.Count(FishingData.Rod) > 0;
+        return $"{caught}; fillets: {string.Join(", ", FishingData.Waters.Select(w => $"{Pantry.Stock(FishingData.Fillet(w.Id))} {w.Name}"))}; rod: {(rod ? "yes" : "no (she forges it from a stick, twine and a bent nail)")}";
+    }
+
+    /// <summary>Debug: she fishes now (one cast; the rod is given to her first if she lacks it). <paramref name="forced"/> = what bites.</summary>
+    public string DebugFish(string forced = "")
+    {
+        if (!_fishWired) return "no fishing in this mode";
+        if (_body.Asleep || _busy) return "she is busy";
+        if (Collection.Count(FishingData.Rod) == 0) Collection.Add(FishingData.Rod);
+        var said = "she cannot fish right now";
+        BeginFish(plan => { said = _body.DebugFish(plan with { Wait = () => 2.0 }); return true; }, forced, 1);
+        return said;
+    }
+
+    /// <summary>Debug: help with the bite, as a click on the pond does.</summary>
+    public string DebugHelpFish() => _body.HelpFish() ? "helped" : "nothing is biting";
+}

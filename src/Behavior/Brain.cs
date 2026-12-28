@@ -241,6 +241,7 @@ public partial class Brain : Node
         ExitDig();
         ExitFood();
         ExitCooking();
+        ExitFishing();
         ExitProps();
         ExitCube();
         ExitWield();
