@@ -392,6 +392,8 @@ public partial class AppQuietTest
         window.PickCosmetic("wings_angel");
         Check(window.CosmeticText.Contains("to make it:") && window.MakeButton.Visible && window.MakeButton.Disabled && !brain.Collection.HasPerk("wings_angel"),
             $"wardrobe: locked wings show their cost and cannot be made yet ({window.CosmeticText})");
+        await Delay(0.2);                        // the panel takes its size
+        Check(window.GridHeight >= window.GridRows(2), $"wardrobe: with a thing to make picked, two rows of things still show ({window.GridHeight} of {window.GridRows(2)})");
         window.PickCosmetic("wings_drake");
         Check(brain.OutfitCosmetic("main2", "wings") == "wings_drake" && _sprite.WingSet == "" && !window.MakeButton.Visible,
             "wardrobe: wings go into the outfit being changed, not on her while she wears another");

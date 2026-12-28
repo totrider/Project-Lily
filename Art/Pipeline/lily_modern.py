@@ -363,6 +363,9 @@ def tail_sleeve(cv, tail, pattern):
 
 def fishnet_front(cv, info):
     lo.retint(cv.px, front_legs(info, 101, False) & band(101, 116) & skin(cv), "tee", only=net)
+
+
+def fishnet_tail_front(cv, info):
     tail_sleeve(cv, info.tailm, net)
 
 
@@ -370,7 +373,11 @@ def fishnet_masks(cv, info):
     ox, oy = info.sd
     at = lambda x, y: net(x - ox, y - oy)
     cloth(cv, legs_of(info) & band(101, 116, oy), "tee", only=at)
-    tail_sleeve(cv, part(info, "tail"), at)
+
+
+def fishnet_tail_masks(cv, info):
+    ox, oy = info.sd
+    tail_sleeve(cv, part(info, "tail"), lambda x, y: net(x - ox, y - oy))
 
 
 GLOVE_TOP = 65              # the hem of the fishnet sleeves, just under her shoulders
@@ -781,7 +788,7 @@ BACK_BODY = {"band_tee": back_tee, "goth_corset": back_corset, "cottage_blouse":
              "apron_skirt": back_apron, "choker": back_choker, "studded_wristbands": back_wristbands,
              "sweatbands": back_sweatbands, "fishnet_sleeves": back_gloves, "fishnets": back_fishnets,
              "goth_boots": back_boots, "sneakers": back_sneakers}
-BACK_OVER_TAIL = {"fishnets": back_fishnet_tail}
+BACK_OVER_TAIL = {"fishnet_tail": back_fishnet_tail}
 BACK_BENT = {"ripped_shorts": bent_shorts("denim", "tee"), "running_shorts": bent_shorts("navy", "coral"),
              "ragged_skirt": bent_skirt("tee", "plum", "plum", True), "apron_skirt": bent_skirt("sage", "cream2", "rose", False),
              "fishnets": bent_fishnets, "goth_boots": bent_boots, "sneakers": bent_sneakers}

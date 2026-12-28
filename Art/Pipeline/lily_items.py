@@ -106,7 +106,8 @@ piece("studded_wristbands", "arms", md.wristbands_front, md.wristbands_masks, ar
 piece("choker", "neck", md.choker_front, md.choker_masks)
 piece("goth_corset", "top", md.corset_front, md.corset_masks)
 piece("ragged_skirt", "bottom", md.goth_skirt_front, md.goth_skirt_masks, arms_front=True)
-piece("fishnets", "legs tail", md.fishnet_front, md.fishnet_masks)
+piece("fishnets", "legs", md.fishnet_front, md.fishnet_masks)
+piece("fishnet_tail", "tail", md.fishnet_tail_front, md.fishnet_tail_masks)
 piece("fishnet_sleeves", "arms", md.gloves_front, md.gloves_masks,
       arm=dict(upper=("tee", 1.0), fore=("tee", 0.0, 1.0), hand="tee", net=True))
 piece("goth_boots", "feet", md.boots_front, md.boots_masks)

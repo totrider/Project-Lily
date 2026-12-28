@@ -62,7 +62,7 @@ public partial class CharacterWindow
         });
         page.AddChild(AutoTick);
 
-        var top = new HBoxContainer { CustomMinimumSize = new Vector2(0, U(300)) };
+        var top = new HBoxContainer { CustomMinimumSize = new Vector2(0, U(270)) };
         top.AddThemeConstantOverride("separation", U(8));
         page.AddChild(top);
 
@@ -127,8 +127,14 @@ public partial class CharacterWindow
             tabs.AddChild(tab);
             PartTabs[slot] = tab;
         }
+        // the name and the crafting buttons share a row, so the panel below leaves the things their room
+        var named = new HBoxContainer { CustomMinimumSize = new Vector2(0, U(30)) };
+        named.AddThemeConstantOverride("separation", U(8));
+        page.AddChild(named);
         _pieceName = Text("", 15, Ink);
-        page.AddChild(_pieceName);
+        _pieceName.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _pieceName.ClipText = true;
+        named.AddChild(_pieceName);
         var things = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         page.AddChild(things);
         _pieces = new GridContainer { Columns = Columns, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -136,7 +142,7 @@ public partial class CharacterWindow
         _pieces.AddThemeConstantOverride("v_separation", U(6));
         things.AddChild(_pieces);
         _things = things;
-        BuildCosmeticDetail(page);
+        BuildCosmeticDetail(page, named);
 
         Editing = Brain.MainId(her.MainOutfit);
         her.OutfitChoiceChanged += FillWardrobe;
@@ -208,8 +214,7 @@ public partial class CharacterWindow
         CosmeticSlots.Clear();
         var detail = CosmeticPart || trying != null;
         _cosDetail.Visible = detail;
-        _things.SizeFlagsVertical = detail ? Control.SizeFlags.Fill : Control.SizeFlags.ExpandFill;
-        _things.CustomMinimumSize = new Vector2(0, detail ? U(86) : 0);
+        MakeButton.Visible = CosmeticSave.Visible = false;                 // (FillCraft shows them for a thing to be made)
         if (CosmeticPart) { FillCosmetics(); return; }
         var on = items.FirstOrDefault(i => Clothes.Find(i)?.Slots.Contains(Part) == true);
         var own = Clothes.Items.FirstOrDefault(i => Clothes.IsOwn(i.Id) && i.Slots.Contains(Part));

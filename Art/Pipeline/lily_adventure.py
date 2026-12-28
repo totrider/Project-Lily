@@ -85,15 +85,22 @@ def belt_pocket(cv, info, dx=0, dy=0):
     put(cv, [(46 + dx, 86 + dy)], "brass", 0)
 
 
+def trouser_cloth(cv, mask):
+    """The trousers' cloth: her pale belly under it does not show through as a lighter patch."""
+    pale = lo.is_mat(cv.px, "cream", (0, 1))
+    done = cloth(cv, mask, "homespun")
+    cv.px[done & pale] = col("homespun", 1)
+
+
 def trousers_front(cv, info):
-    cloth(cv, on_body(front_legs(info, 90, False) & band(90, 119), info), "homespun")
+    trouser_cloth(cv, on_body(front_legs(info, 83, False) & band(83, 119), info))        # from under the belt
     belt_front(cv, info)
     belt_pocket(cv, info)
 
 
 def trousers_masks(cv, info):
     dy = info.sd[1]
-    cloth(cv, hips_of(info) & band(80, 119, dy), "homespun")
+    trouser_cloth(cv, hips_of(info) & band(80, 119, dy))
     wrap(cv, info, belt_front)
     info_ = lo.Ctx()
     info_.arms, info_.hands = arms_of(info), np.zeros((H, W), bool)

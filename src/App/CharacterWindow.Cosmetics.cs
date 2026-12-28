@@ -48,29 +48,30 @@ public partial class CharacterWindow
         ShowRoll();
     }
 
-    /// <summary>The panel under the grid on a cosmetic tab.</summary>
-    void BuildCosmeticDetail(VBoxContainer page)
+    /// <summary>How tall the grid of things is, and how tall that many rows of it are (for the self-test).</summary>
+    public float GridHeight => _things.Size.Y;
+    public float GridRows(int rows) => rows * U(78) + (rows - 1) * U(6);
+
+    /// <summary>The panel under the grid on a cosmetic tab, as tall as its words; its buttons sit on the name's row.</summary>
+    void BuildCosmeticDetail(VBoxContainer page, HBoxContainer named)
     {
-        _cosDetail = new VBoxContainer { Visible = false, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _cosDetail = new VBoxContainer { Visible = false };
         _cosDetail.AddThemeConstantOverride("separation", U(4));
         page.AddChild(_cosDetail);
-        _cosAbout = new RichTextLabel { BbcodeEnabled = true, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _cosAbout = new RichTextLabel { BbcodeEnabled = true, FitContent = true };
         _cosAbout.AddThemeFontSizeOverride("normal_font_size", U(14));
         _cosAbout.AddThemeColorOverride("default_color", Ink);
         _cosDetail.AddChild(_cosAbout);
         _cosSays = Text("", 14, Gold);
         _cosDetail.AddChild(_cosSays);
-        var buttons = new HBoxContainer();
-        buttons.AddThemeConstantOverride("separation", U(8));
-        _cosDetail.AddChild(buttons);
         MakeButton = SmallButton("Make it", () =>
         {
             _cosRefusal = Her!.AskMake(Cosmetic) ?? "";
             FillWardrobe();
         });
-        buttons.AddChild(MakeButton);
+        named.AddChild(MakeButton);
         CosmeticSave = SmallButton("", () => { _have.SetSaved(Cosmetic, !_have.IsSaved(Cosmetic)); FillWardrobe(); });
-        buttons.AddChild(CosmeticSave);
+        named.AddChild(CosmeticSave);
     }
 
     /// <summary>Picks a cosmetic on the tab showing: one she has goes on, one she does not is shown on her to see.</summary>
@@ -132,8 +133,9 @@ public partial class CharacterWindow
                 var got = Math.Min(_have.Count(r.Key), r.Value + 1);
                 return $"[color={Hex(got > r.Value ? Enough : Lacking)}]{_finds.ById(r.Key)?.Name ?? r.Key} {got}/{r.Value + 1}[/color]";
             })) + $"   [color={Hex(Faint)}](she keeps one of each)[/color]");
-        _cosAbout.Text = string.Join("\n\n", lines);
+        _cosAbout.Text = string.Join("\n", lines);
         _cosSays.Text = _cosRefusal;
+        _cosSays.Visible = _cosRefusal.Length > 0;
         var craft = picked is { Recipe: not null } && !owned;
         MakeButton.Visible = CosmeticSave.Visible = craft;
         if (!craft) return;

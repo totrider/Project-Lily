@@ -197,7 +197,7 @@ def body(cv, info):
 
 def holds_tail():
     """True when what is on keeps her tail down while she is bent over."""
-    return bool(worn()) and worn()["name"] in ("witch_cape", "rain_cloak")
+    return bool(worn()) and worn()["name"] in ("witch_cape", "rain_cloak", "night_cape", "crimson_train")
 
 
 def over_tail(cv, info):
@@ -270,6 +270,7 @@ OVER_TAIL.update(ry.BACK_OVER_TAIL)
 BENT.update(ry.BACK_BENT)
 BENT_OVER_TAIL.update(ry.BACK_OVER_TAIL)
 HEADS.update(ry.BACK_HEADS)
+BENT_OVER_TAIL.update(night_cape=_cloak_bent("r_violet"), crimson_train=_cloak_bent("r_crimson"))
 
 
 def head(cv, dy):

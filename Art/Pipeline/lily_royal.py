@@ -506,7 +506,7 @@ def back_crimson_gown(cv, info):
 
 
 def back_crimson_train(cv, info):
-    m = poly((28, 78), (43, 78), (52, 92), (57, 107), (46, 105), (35.5, 109), (25, 105), (14, 107), (19, 92))
+    m = poly((30, 70), (41, 70), (45, 76), (52, 92), (57, 107), (46, 105), (35.5, 109), (25, 105), (14, 107), (19, 92), (26, 76))
     cv.paint(m, "r_crimson")
     cv.px[line([(15, 106), (25, 103), (35.5, 107), (46, 103), (56, 106)])] = col("brass", 1)
     for a, b in (((31, 82), (24, 101)), ((40, 82), (47, 101))):
@@ -605,11 +605,12 @@ def bent_gown(mat, trim):
     return md.bent_skirt(mat, trim, trim, False)
 
 
-BACK_BODY = {"crimson_bodice": back_crimson_top, "crimson_gown": back_crimson_gown, "crimson_train": back_crimson_train,
+BACK_BODY = {"crimson_bodice": back_crimson_top, "crimson_gown": back_crimson_gown,
              "crimson_bangles": back_bangles, "jade_robe": back_jade_robe, "jade_skirt": back_jade_skirt,
              "jade_bangles": back_jade_bangles, "night_bodice": back_night_bodice, "night_gown": back_night_gown,
-             "night_cape": back_night_cape, "night_gloves": back_gloves}
-BACK_OVER_TAIL = {"jade_tail_ring": back_jade_ring}
+             "night_gloves": back_gloves}
+BACK_OVER_TAIL = {"jade_tail_ring": back_jade_ring, "crimson_train": back_crimson_train,     # her tail is under
+                  "night_cape": back_night_cape}                                            # the cape and the train
 BACK_BENT = {"crimson_gown": bent_gown("r_crimson", "brass"), "jade_skirt": bent_gown("r_jade", "brass"),
              "night_gown": bent_gown("r_night", "r_silver")}
 BACK_HEADS = {"royal_crown": back_crown, "jade_headdress": back_headdress, "moon_tiara": back_tiara}
