@@ -7,6 +7,7 @@ rows round the rim, head painters on the canvas as the front view's hats do."""
 import numpy as np
 
 import lily_base2 as lb
+import lily_nods as nods
 import lily_outfits as lo
 from lily_pixels import Canvas, ell, grow, line, mirror, poly, rect
 
@@ -244,6 +245,8 @@ def _flower(cv, ctx):
 HEADS = {
     "santa_hat": lo.santa_hat, "witch_hat": lo.witch_hat, "bunny_ears": _ears, "wreath": lo.wreath, "earmuffs": lo.earmuffs,
     "tricorn": _tricorn, "beach_flower": _flower, "rain_hood": _hood,
+    "straw_hat": nods.back_straw_hat, "yellow_spikes": nods.back_yellow_spikes, "golden_spikes": nods.back_golden_spikes,
+    "golden_mane": nods.back_golden_mane,
     "navy_party_hat": lambda cv, ctx: lo.party_hat(cv, "navy", "silver", "mustard", tilt=-1),
     "pink_party_hat": lambda cv, ctx: lo.party_hat(cv, "pink", "butter", "aqua", tilt=1, streamers=("aqua", "butter")),
 }

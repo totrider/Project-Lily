@@ -14,15 +14,13 @@ from PIL import Image, ImageDraw
 import lily_base2 as lb
 import lily_outfits as lo
 import lily_wear
+from lily_nods import golden_mane, golden_spikes, mane_back, straw_hat, yellow_spikes
 from lily_pixels import MAT, Canvas, ell, grow, line, mirror, poly, rect
 
 W, H, SH = lb.W, lb.H, lb.BODY_SHIFT
 col, put, box = lo.col, lo.put, lo.box
 
 MAT.update({   # (highlight, base, shade, line)
-    "straw": ("ffeaa0", "eecb62", "c49a38", "6e521a"),
-    "yellow": ("fff6c8", "f1d67a", "c29a44", "5e4416"),
-    "gold": ("fff6a8", "ffd730", "eda314", "8e560a"),
     "steel": ("e8eef6", "aab4c4", "737d92", "333a4c"),
     "brass": ("ffe6a0", "d9ab48", "a67a26", "57390c"),
     "tee": ("4c4a55", "2e2c35", "1f1d25", "0c0b10"),
@@ -35,7 +33,6 @@ MAT.update({   # (highlight, base, shade, line)
     "plum": ("a678d0", "7c4cae", "58327f", "2a1545"),
     "plum2": ("7a54a8", "573685", "3d245f", "1d0f33"),
     "white2": ("ffffff", "eef1f6", "bcc3d0", "5c6374"),
-    "red2": ("ff6a5a", "d8322c", "a01e22", "540a10"),
 })
 
 
@@ -107,104 +104,6 @@ def sleeves(cv, mat, hem):
     region = grow(arms(58, hem)) | (ell(21, 59, 30, 68) | ell(41, 59, 50, 68))
     lo.retint(cv.px, region & box(0, 58, W, hem), mat)
     cv.px[grow(arms(hem - 1, hem)) & box(0, hem - 1, W, hem)] = col(mat, 3)
-
-
-# ------------------------------------------------------------------------------- A. nods
-def straw_hat(cv, head):
-    """Pulled down to just above her lashes: the crown is as wide and as round as the top of her skull, over her horns."""
-    cv.paint(ell(16.5, 33, 54.5, 37.6), "straw")
-    crown = ell(24.5, 27, 46.5, 44) & box(0, 0, W, 35)
-    cv.paint(crown, "straw")
-    cv.paint(crown & box(0, 33, W, 35), "red2", outline=False, rim=1)
-    for x, y in ((29, 30), (35, 29), (40, 30), (20, 35), (50, 35), (27, 36), (43, 36)):
-        put(cv, [(x, y), (x + 1, y)], "straw", 2)
-    cv.px[line([(19, 36), (28, 37), (43, 37), (52, 36)])] = col("straw", 0)
-
-
-def spike(cv, pts, mat):
-    cv.paint(poly(*pts), mat, rim=1)
-
-
-def lock(cv, root, tip, width, bend=0.0, streak=True, mat="gold"):
-    """One flame-shaped lock: broad at the root, swelling a little, ending in a point. bend pushes its middle sideways
-    (pixels, to the right as seen from root to tip). A pale streak runs along one side."""
-    r, t = np.array(root, float), np.array(tip, float)
-    d = t - r
-    n = np.array((-d[1], d[0])) / (np.hypot(*d) or 1.0)
-    u = np.linspace(0, 1, 14)
-    mid = [r + d * v + n * bend * 4 * v * (1 - v) for v in u]
-    half = [width / 2 * (1 - v ** 1.7) * (1 + 0.5 * v * (1 - v)) for v in u]
-    left = [tuple(m + n * h) for m, h in zip(mid, half)]
-    right = [tuple(m - n * h) for m, h in zip(mid, half)]
-    mask = poly(*(left + right[::-1]))
-    cv.paint(mask, mat, rim=1)
-    edge = [tuple(m + n * h * 0.45) for m, h in zip(mid, half)]
-    cv.px[poly(*(edge + left[::-1])) & mask & ~grow(~mask)] = col(mat, 2)         # a warm edge down one side
-    if streak and width >= 6:
-        cv.px[line([tuple(mid[i] - n * half[i] * 0.4) for i in range(3, 11)]) & mask & ~grow(~mask)] = col(mat, 0)
-
-
-def golden_spikes(cv, head):
-    """One great spike made of long locks: wide at her forehead, closing to a single point. The longest lock is at the
-    back in the middle; each pair painted after it is shorter and lies over its lower part, so the tips step down both
-    sides of the cone. Curled bangs over the forehead. It lies over her horns, which are swept back."""
-    cv.paint(poly((25, 37), (20, 31), (24, 22), (30, 14), (36, 6), (42, 14), (48, 22), (51, 31), (46, 37)), "gold")
-    lock(cv, (35.5, 30), (36, 0), 16, 0)                           # the peak
-    for root, tip, w, bend in (                                    # pairs, from high to low
-            ((32, 33), (27, 7), 13, -2.5), ((39, 33), (45, 8), 13, 2.5),
-            ((31, 35), (20, 16), 13, -3.5), ((40, 35), (52, 17), 13, 3.5),
-            ((30, 37), (15, 28), 11, -3.5), ((41, 37), (57, 29), 11, 3.5),
-            ((34, 37), (30, 16), 11, -2), ((38, 37), (42, 18), 11, 2),
-            ((28, 38), (18, 39), 6, 2), ((43, 38), (54, 39), 6, -2)):
-        lock(cv, root, tip, w, bend)
-    for root, tip, w, bend in (                                    # bangs
-            ((31, 33), (24.5, 45), 7, 3), ((41, 33), (46, 43), 6, -3), ((36, 29), (33.5, 41), 8, 2.5)):
-        lock(cv, root, tip, w, bend, streak=False)
-
-
-def yellow_spikes(cv, head):
-    """Not symmetrical: from a parting right of the middle everything sweeps to the viewer's left, long spikes up and
-    out that way, short ones on the other side; the bangs fall across, and a strand hangs by each cheek."""
-    close = lambda pts: [(35.5 + (x - 35.5) * 0.78, y if y >= 36 else 36 + (y - 36) * 0.84) for x, y in pts]     # in to her head
-    edge = [(24, 52), (22.5, 44), (18, 47), (20.5, 40), (11, 40), (20, 34),       # left strand and low spikes
-            (8, 26), (22, 28), (12, 14), (28, 23),                                  # the two long sweeping spikes
-            (24, 11), (35, 21), (38, 15), (40, 24), (47, 21), (45, 28),             # the crest and the short ones
-            (54, 29), (47.5, 34), (55, 42), (47, 40), (48, 51), (45, 44),           # right side and right strand
-            (43, 37), (45, 44), (41, 37), (39.5, 33), (38, 38), (35.5, 44),         # bangs, from the parting
-            (34.5, 37), (30, 39), (27, 46), (27, 40), (26, 45)]
-    m = poly(*close(edge))
-    cv.paint(m, "yellow", shade=False)
-    inner = m & ~grow(~m)
-    strands = [((39, 30), (34, 19), (24, 11)), ((38, 31), (27, 19), (12, 14)), ((37, 33), (23, 24), (8, 26)),
-               ((35, 35), (22, 32), (11, 40)), ((31, 37), (23, 39), (18, 47)), ((27, 37), (23, 44), (24, 52)),
-               ((40, 30), (38, 21), (38, 15)), ((41, 31), (44, 25), (47, 21)), ((41, 32), (48, 29), (54, 29)),
-               ((42, 34), (50, 35), (55, 42)), ((44, 36), (47, 43), (48, 51)),
-               ((40, 31), (31, 33), (27, 46)), ((40, 32), (37, 36), (35.5, 44)), ((40, 32), (42, 36), (45, 44))]
-    for root, ctrl, tip in strands:                  # each strand: a shaded line with the light just above it
-        u = np.linspace(0, 1, 24)
-        pts = [tuple(np.array(root) * (1 - v) ** 2 + np.array(ctrl) * 2 * v * (1 - v) + np.array(tip) * v ** 2) for v in u]
-        pts = close(pts)
-        cv.px[line(pts) & inner] = col("yellow", 2)
-        cv.px[line([(x + 1, y + 1) for x, y in pts[6:]]) & inner] = col("yellow", 2)
-        cv.px[line([(x - 1, y - 1) for x, y in pts[4:18]]) & inner] = col("yellow", 0)
-    cv.px[line([(40, 25), (40, 31)]) & inner] = col("yellow", 3)                    # the parting
-
-
-def mane_back(cv):
-    """The long mane behind her: a solid fall of hair with long locks over it."""
-    cv.paint(poly((28, 32), (43, 32), (52, 42), (55, 60), (56, 80), (48, 88), (35.5, 80), (23, 88), (15, 80), (16, 60), (19, 42)), "gold")
-    for side in (1, -1):
-        for root, tip, w, bend in (((28, 36), (8, 66), 12, -5), ((27, 44), (12, 90), 13, -4), ((29, 52), (16, 104), 12, -3),
-                                   ((31, 56), (27, 98), 10, -1)):
-            flip = (lambda pt: pt) if side == 1 else (lambda pt: (71 - pt[0], pt[1]))
-            lock(cv, flip(root), flip(tip), w, bend * side)
-
-
-def golden_mane(cv, head):
-    """The longest form: the same crown, swept higher and further back, and locks falling past her shoulders."""
-    golden_spikes(cv, head)
-    for root, tip, w, bend in (((27, 36), (20, 62), 7, 3), ((44, 36), (51, 62), 7, -3)):
-        lock(cv, root, tip, w, bend)
 
 
 # ------------------------------------------------------------------------------- B. modern

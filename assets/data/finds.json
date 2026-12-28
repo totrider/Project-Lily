@@ -42,6 +42,14 @@
     }
   },
   "cosmetics": [
+    { "id": "straw_hat", "slot": "clothes", "rarity": "uncommon", "name": "Straw hat", "about": "a round straw hat with a red band.",
+      "recipe": {"stick": 4, "twine": 2, "garnet": 1}, "say": "a hat! I am going to be king of something. the taskbar, probably." },
+    { "id": "yellow_spikes", "slot": "clothes", "rarity": "rare", "name": "Spiky yellow hair", "about": "a swept mop of yellow spikes.",
+      "recipe": {"amber": 3, "feather_gold": 1, "twine": 2}, "say": "my hair is enormous. I feel like brooding about something." },
+    { "id": "golden_spikes", "slot": "clothes", "rarity": "epic", "name": "Golden spikes", "about": "golden hair that stands up in one great flame.",
+      "recipe": {"gold_coin": 4, "topaz": 3, "amber": 3}, "say": "HAAAAA. ...nothing exploded. the hair is still very good." },
+    { "id": "golden_mane", "slot": "clothes", "rarity": "legendary", "name": "Golden mane", "about": "the same golden flame, and a mane down her back.",
+      "recipe": {"gold_nugget": 1, "gold_coin": 4, "topaz": 3, "feather_gold": 2}, "say": "so much hair. so much gold. I may never turn my head again." },
     { "id": "wings_drake", "slot": "wings", "rarity": "rare", "name": "Drake wings", "about": "red arm bones, three fingers, a claw at the wrist.",
       "recipe": { "dino_tooth": 2, "obsidian": 3, "garnet": 4 }, "say": "WINGS. proper drake ones. I am going to flap so much." },
     { "id": "wings_angel", "slot": "wings", "rarity": "epic", "name": "Angel wings", "about": "soft white feathers, three rows of them.",

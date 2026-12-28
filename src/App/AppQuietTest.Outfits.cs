@@ -147,7 +147,8 @@ public partial class AppQuietTest
 
         // ---- the slots: single things, mixed ----
         Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || Clothes.Installed(i.Id)), "slots: the layers of every item are installed");
-        Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || wardrobe.All.Any(o => o.Items.Contains(i.Id))), "slots: every item is part of an outfit");
+        Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || Finds.Load().CosmeticById(i.Id) != null || wardrobe.All.Any(o => o.Items.Contains(i.Id))),
+            "slots: every item is part of an outfit, or one she crafts");
         {
             var bare = Clothes.Dress(Array.Empty<string>());
             Check(bare.Contains("own_top") && bare.Contains("own_bottom") && bare.Contains("own_pouch") && Clothes.Key(bare) == "", "slots: with nothing chosen she has her own top, bottom and pouch on");

@@ -1,6 +1,7 @@
 """Her wardrobe as single items: one piece per slot, cut out of the outfits of lily_outfits.py. An item is drawn with nothing
 else on (lily_wear), so that lily_items_build.py can keep just what it changes. The same ids, with their names and slots, are
 in assets/data/items.json for the game."""
+import lily_nods as nods
 import lily_outfits as lo
 from lily_outfits import TQ_HEAD, _rain  # noqa: F401
 
@@ -82,6 +83,13 @@ item("sunglasses", "face", head=lo.sunglasses, side=dict(head=_side_shades),
               "H60": (None, lo.seq(lo._shades(((33, 39),), 33, (None,)),
                                    lambda cv, ctx: cv.px.__setitem__(lo.line([(40, 35), (46, 36)]), lo.col("black", 3))))})
 item("moustache_glasses", "face", head=of("april_fools")["head"], side=dict(head=lo.side_fools), tq_head=TQ_HEAD["april_fools"])
+
+# the nods: a hat and hair (drawn in lily_nods, every view)
+for id, front, side, behind in (("straw_hat", nods.straw_hat, nods.side_straw_hat, None),
+                                ("yellow_spikes", nods.yellow_spikes, nods.side_yellow_spikes, None),
+                                ("golden_spikes", nods.golden_spikes, nods.side_golden_spikes, None),
+                                ("golden_mane", nods.golden_mane, nods.side_golden_mane, nods.mane_back)):
+    item(id, "head", head=front, behind=behind, side=dict(head=side), tq_head=nods.turn_yellow() if id == "yellow_spikes" else nods.turn(front, side, clear=36 if id == "straw_hat" else 33))
 
 # ---- neck and back
 item("witch_collar", "neck", body=lambda cv, info: lo.cape_collar(cv, "purple", "orange"),

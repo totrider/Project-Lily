@@ -4034,7 +4034,7 @@ public partial class AppQuietTest : Node
         // a cosmetic craft: made in her cube when asked
         bubble.Fade();
         var drake = finds.CosmeticById("wings_drake")!;
-        Check(finds.Cosmetics.Count == 6 && finds.Cosmetics.All(c => Brain.CosmeticArt(c.Id) != null
+        Check(finds.Cosmetics.Count(c => c.Slot != Finds.ClothesSlot) == 6 && finds.Cosmetics.All(c => (Brain.CosmeticArt(c.Id) ?? _body.ItemPicture(c.Id)) != null
                 && (c.Recipe?.Keys.All(k => finds.ById(k) != null) ?? c.How.Length > 0)),
             "cosmetics: each has a picture and either a recipe of real finds or how it is got");
         Check(brain.AskMake("wings_drake") != null && brain.AskMake("wings") != null && !_body.Digging, "cosmetics: not made without the things, and a wish's gift never");
