@@ -1,6 +1,7 @@
 """Her wardrobe as single items: one piece per slot, cut out of the outfits of lily_outfits.py. An item is drawn with nothing
 else on (lily_wear), so that lily_items_build.py can keep just what it changes. The same ids, with their names and slots, are
 in assets/data/items.json for the game."""
+import lily_adventure as ad
 import lily_modern as md
 import lily_nods as nods
 import lily_outfits as lo
@@ -117,6 +118,24 @@ piece("running_shorts", "bottom", md.sport_shorts_front, md.sport_shorts_masks, 
 piece("sweatbands", "arms", md.sweatbands_front, md.sweatbands_masks, arm=dict(fore=("coral", 0.65, 0.95)))
 piece("sneakers", "feet", md.sneakers_front, md.sneakers_masks)
 item("sport_cap", "head", **md.cap_views())
+
+# ---- the adventure sets (lily_adventure)
+piece("ranger_tunic", "top", ad.tunic_front, ad.tunic_masks, arm=dict(upper=("tunic", 0.8)))
+piece("ranger_trousers", "bottom", ad.trousers_front, ad.trousers_masks, arms_front=True)
+piece("leather_bracers", "arms", ad.bracers_front, ad.bracers_masks, arm=dict(fore=("boot", 0.35, 0.95)))
+piece("leather_boots", "feet", ad.ranger_boots_front, ad.ranger_boots_masks)
+item("quiver", "back", behind=ad.quiver_behind, body=ad.strap_front, side=dict(body=ad.quiver_masks))
+ITEMS["quiver"]["own_front"] = True
+item("ranger_cap", "head", **ad.cap_views())
+piece("breastplate", "top", ad.plate_front, ad.plate_masks, arm=dict(upper=("steel", 0.45)))
+piece("plate_faulds", "bottom", ad.war_bottom_front, ad.war_bottom_masks, arms_front=True)
+piece("vambraces", "arms", ad.vambraces_front, ad.vambraces_masks, arm=dict(fore=("steel", 0.3, 0.95)))
+piece("greaves", "feet", ad.greaves_front, ad.greaves_masks)
+piece("tail_plates", "tail", ad.tail_front, ad.tail_masks)
+item("plate_helm", "head", **ad.helm_views())
+piece("mage_robe", "top", ad.robe_top_front, ad.robe_top_masks, arm=dict(upper=("plum", 1.0), fore=("plum", 0.0, 0.85)))
+piece("mage_skirt", "bottom", ad.robe_skirt_front, ad.robe_skirt_masks, arms_front=True)
+item("mage_hood", "head", **ad.hood_views())
 
 # ---- neck and back
 item("witch_collar", "neck", body=lambda cv, info: lo.cape_collar(cv, "purple", "orange"),

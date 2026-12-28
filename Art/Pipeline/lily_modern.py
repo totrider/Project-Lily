@@ -153,7 +153,7 @@ def texture(front):
     """The whole garment as the front view draws it, with no arms or tail in front of it."""
     if front not in _TEXTURE:
         info = lo.Ctx()
-        info.arms = info.hands = info.tailm = np.zeros((H, W), bool)
+        info.arms = info.hands = info.tailm = info.tail_whole = np.zeros((H, W), bool)
         info.lift_l = info.lift_r = 0
         cv = Canvas()
         front(cv, info)
@@ -161,7 +161,7 @@ def texture(front):
     return _TEXTURE[front]
 
 
-def wrap(cv, info, front, legs=False, loose=False):
+def wrap(cv, info, front, legs=False, loose=False, ragged=True):
     """Every row of the front design, laid round her body as it stands in this frame. legs: it goes round her legs too;
     loose: it hangs free (a skirt) and keeps its own width, else it follows her outline."""
     import lily_tq as tq
@@ -187,7 +187,7 @@ def wrap(cv, info, front, legs=False, loose=False):
         mid, half = (cols[0] + cols[-1] + 1) / 2.0, (cols[-1] + 1 - cols[0]) / 2.0
         if loose:
             xl, xr = int(round(centre - half * 0.8)), int(round(centre + half * 0.8)) - 1
-            solid = len(cols) >= 0.85 * (tex[..., 3] > 0).sum(1).max()           # below that: the hem's teeth
+            solid = not ragged or len(cols) >= 0.85 * (tex[..., 3] > 0).sum(1).max()           # below that: the hem's teeth
             row = np.nonzero(hips[y])[0]                        # never narrower than what it is worn over
             if not solid and last:                              # the teeth of a ragged hem hang as wide as the cloth
                 xl, xr, mid, half = last

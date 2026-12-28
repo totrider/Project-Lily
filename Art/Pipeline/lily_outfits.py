@@ -1568,7 +1568,8 @@ def _draw_body(*args, **kw):
     mr = np.zeros_like(mr) if "R" in a["hide_arms"] else mr
     info.arms = np.roll(ml | mr, SH, axis=0)
     tpath = lb.cubic(*(a["tail_pts"] or lb.TAILS[a["tail_style"]]), n=80)
-    info.tailm = np.roll(lb.smooth_tube(tpath, 6.4, 1.4), SH, axis=0) & box(49, 0, W, H)
+    info.tail_whole = np.roll(lb.smooth_tube(tpath, 6.4, 1.4), SH, axis=0)
+    info.tailm = info.tail_whole & box(49, 0, W, H)          # what shows of it beside her
     cv = Canvas()
     if o["behind"]:
         o["behind"](cv)

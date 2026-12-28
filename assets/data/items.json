@@ -87,6 +87,21 @@
     {"id": "running_shorts", "name": "Running shorts", "slots": ["bottom"]},
     {"id": "sweatbands", "name": "Sweatbands", "slots": ["arms"]},
     {"id": "sneakers", "name": "Sneakers", "slots": ["feet"]},
-    {"id": "sport_cap", "name": "Cap", "slots": ["head"]}
+    {"id": "sport_cap", "name": "Cap", "slots": ["head"]},
+    {"id": "quiver", "name": "Quiver", "slots": ["back"]},
+    {"id": "ranger_tunic", "name": "Ranger tunic", "slots": ["top"]},
+    {"id": "ranger_trousers", "name": "Ranger trousers", "slots": ["bottom"]},
+    {"id": "leather_bracers", "name": "Leather bracers", "slots": ["arms"]},
+    {"id": "leather_boots", "name": "Leather boots", "slots": ["feet"]},
+    {"id": "ranger_cap", "name": "Ranger cap", "slots": ["head"]},
+    {"id": "breastplate", "name": "Breastplate", "slots": ["top"]},
+    {"id": "plate_faulds", "name": "Plate faulds", "slots": ["bottom"]},
+    {"id": "vambraces", "name": "Vambraces", "slots": ["arms"]},
+    {"id": "greaves", "name": "Greaves", "slots": ["feet"]},
+    {"id": "tail_plates", "name": "Tail armour", "slots": ["tail"]},
+    {"id": "plate_helm", "name": "Winged helm", "slots": ["head"]},
+    {"id": "mage_robe", "name": "Mage robe", "slots": ["top"]},
+    {"id": "mage_skirt", "name": "Robe skirt", "slots": ["bottom"]},
+    {"id": "mage_hood", "name": "Mage hood", "slots": ["head"]}
   ]
 }
