@@ -1,0 +1,29 @@
+Project Lily, or Lily in short, is a lightweight Unity-based desktop companion app for Windows and Linux, that starts up as a process with your computer, unless you "turn her off". 
+
+About her
+She is a kobold, and has red scales, with tan belly/palm skin and bright emerald green eyes, she has white freckles on her cheeks and a medium long tail. her appearance is based on the red kobold made for another game, but in sprite form and without the black horns, but instead red horns built into her head shape.
+
+She is a bit sarcastic and fun, and "mostly" helpful - when she feels like it. She will wander around your desktop, jump onto windows and hang out. She loves gnashing on gemstones, and is curious about what you do on your computer. She has a tendency to come up with suggestions, or comment on stuff based on what she sees on your computer desktop, windows, active programs and Claude Code projects. She is aware of any other desktop companions, and is able to react to their physical presence and if possible, what they do as well.
+
+The first time you start her up, a crystal will manifest out of a portal, onto your desktop. Click it a couple times, and she will appear. At first, she will give you a hello, and ask if you would mind if she hung around your computer, and will assure the owner that she will do her best to behave. She will mention some of the things she can do and such. If you interupt her during the intro, she will get a bit miffed, and eventually steal your cursor if you poke her, or begin dragging her all over the place. If you close her early in her first startup, she will be a bit dissapointed - if you do it twice she will get a bit miffed again. Once the intro is through, she will present the user with a kobold companion contract with some silly legal wording on what the contract entails - the user can draw the contract form signature with their mouse, and it is saved inside her program for future reference.
+
+She should also try to be context aware, and get an idea on what the user is up to on their computer, and put a bit of emphasis in learning about the personality of the person as well. Over time, she might pick up on the way their owner types to both her, and in other programs.
+
+Things she can do
+- you can chat with her
+- You can adjust her behavior by chatting with her
+- she will rest in a crystal until awoken, and when "asleep" she phases into it again. The color of the crystal depends on the average desktop background colors.
+- provide thoughtful suggestions on Claude Code / ChatGPT projects.
+- interesting gemstone facts
+- might hum lyrics from music in your music folder or music lyrics provided with her base programming (based on the owner's own music folder)
+- will make context-based comments on certain trigger words, phrases or stuff similar to things she in her commenting programming (built in references)
+- do an occational mining animation if playing Minecraft and showing off her findings.
+- might get naughty and play tricks on you.
+- disrupt your work like hanging onto your mouse until you shake her off.
+- grab onto your mouse or kick your windows to the side if she is neglected for too long.
+- if you minimize or close a window she is sitting on top of, she will fall off.
+- she can "jump" between monitors when walking across the desktop.
+- she will comment on the weather outside.
+- she will comment on the time of day, once she gets a feel for your active hours and schedule.
+- she can see your Steam client if open, and react to the various games you play.
+

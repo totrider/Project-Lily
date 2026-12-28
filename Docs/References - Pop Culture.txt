@@ -1,0 +1,222 @@
+Things Lily can reference in pop culture doesn't have to strictly stick to quotes, but some generalized animations where she pulls an object from her pouch or finds it on the ground etc., can be used to "spawn" objects that she can carry around, put into her bag, or throw around at will.
+
+Lily can also infer references based off of which applications and games she notices, or provide random comments to different aspect of the users PC configuration, apps or otherwise.
+
+Lily should also be able to do references that are less "on the nose", so subtle implementations of things that are clearly inspired, like items she can use, comments she makes etc.
+
+Some of the references can also blend between each other where it seems relevant, and can synergize.
+
+This is a non-exhaustive list of ideas and suggestions on the direction for the references, extensions into related franchises or ideas is welcome, but needs approval. Any suggestions need to be implemented into the lists of ideas for future book keeping. New unsorted ideas can be found at the bottom of the document.
+
+# Ideas for references:
+
+## Games
+Minecraft
+- villagers
+- items and object
+- herobrine
+
+Half-Life
+- pick up that can
+
+Kingdom Hearts (including Disney worlds cannon overlap)
+- Lots of quotes or silly things
+- Mentions darkness in a lot of contexts
+- Organization 13
+- May the heart be your guiding key
+- Silly memes
+- "This might be a good spot to find some ingredients"
+- "lucky emblem over here" - variants
+
+The Legend of Zelda
+- Rupees
+- Breaking pots
+- Running from cuccos
+- Pulling out the master sword
+- Triforce
+- quotes/tropes
+
+Crash Bandicoot
+- Wumpa fruits
+- Silly "death" animations?
+- "Woah"
+- Crates
+
+Spyro
+- Gems
+- Other collectables
+- World portals
+
+Command & Conquer franchise
+- Low power, unit ready and other game related tropes
+- Tiberium
+- Character/unit quotes
+
+Super Mario
+- Items
+- Tropes/ quotes
+
+Final Fantasy 7,8,10,15 (specifically)
+- Mostly Final Fantasy 7 quotes, tropes, items, objects, abilities
+
+Xenoblade Chronicles 1,2,3
+- Reyn (XC1): "aw, that is absolutely mint!" (in game 2026-12-05: after a hit and after a theft)
+
+Guitar Hero
+- song lyric references?
+
+Warcraft (I, II, III and Frozen Throne, World of Warcraft)
+- Quotes (unit click lines, "work work", "job's done")
+- Tropes
+- Story references
+- Kobolds: "You no take candle!" (she is a kobold herself)
+
+Skyrim (approved 2026-12-05)
+- Arrow to the knee (she has a bow)
+- "It must have been the wind" (added 2026-12-27; lines in game: peeking from hiding, a missed arrow)
+
+Metal Gear (approved 2026-12-05)
+- The "!" alert when she is spotted or startled
+- A cardboard box for hiding
+
+Portal (approved 2026-12-05)
+- The cake (a lie)
+- Companion cube as an object
+
+Dark Souls (approved 2026-12-05)
+- "You Died" on a hard tumble
+- Praise the sun
+
+Deep Rock Galactic (approved 2026-12-05)
+- "Rock and Stone!" while digging
+
+Doom (added 2026-12-05; lines in game)
+- Lines: rip and tear, "can it run on me?", the very big gun
+- Objects for later (props / weapons sheet): weapons, pickups, Doomslayer armour pieces (helmet as a dig find?)
+
+Diablo (added 2026-12-05; lines in game)
+- Lines: stay a while and listen, the wooden leg, no cow level, town portal, identify scroll
+- Objects for later (finds / props): Wirt's leg, Horadric cube, soulstone shard
+- Blend: the cube and her pouch ("everything goes in, something better comes out")
+- In game 2026-12-05: her own cube (a bronze rune box, her design): three spares of a find go in, one better find comes out; three of the same junk become something ordinary
+
+Titan Quest and ancient myths (added 2026-12-05; lines in game, theme "myth")
+- Related games (approved 2026-12-05; lines in game): Age of Mythology ("prostagma?", favour), Valheim (happy bees, falling trees, the cart; also Norse and digging)
+- Lines: the snake lady's eyes, flying too close to the sun, the three-headed dog, the box nobody should open
+- Objects for later: artifacts and relics as dig finds (a golden fleece scrap, a tiny lyre, a winged sandal)
+
+Runescape (added 2026-12-05; lines in game)
+- Lines: 92 is half of 99, "buying gems", skill capes, mining level three, the grind
+- In game 2026-12-05: a digging level (1-99, experience for every dig by rarity, the real curve scaled so 92 is half of 99), announced like a level-up, with her true level in the lines; a skill cape at 99 is still only an idea
+
+Pokemon (added 2026-12-05; lines in game)
+- Lines: a wild kobold appeared, super effective / missed (her arrows), caught (picked up), "return!" (sucked into the crystal), "go! Lily!" (popping out), the pointer fled
+- Blend: her crystal works like the ball
+
+Yu-Gi-Oh (added 2026-12-05; lines in game)
+- Lines: time to d-d-d-dig, heart of the cards, summoning herself, trap card when picked up, direct attack, the white dragon with blue eyes as a cousin
+
+Digimon (added 2026-12-05; lines in game)
+- Lines: "Lily digivolve to... Lily", monsters that live inside a computer (so does she)
+
+Brütal Legend (approved 2026-12-05; lines in game)
+- Jack Black and heavy metal in one game: the roadie, the world made of metal
+
+One Piece (anime; added 2026-12-27; lines in game)
+- Devil fruits: a fruit with swirls on it, the stretchy power, not swimming, king of the pirates
+- In the game 2026-12-27: the swirly fruit (dig find)
+
+Grand Theft Auto: San Andreas (added 2026-12-28; lines in game)
+- "Ah shit, here we go again" (popping out, picked up, thrown)
+- The long drive-through order, "two number 9s" (food windows, out of the blue)
+  - Source (from the user's paste): Big Smoke, mission "Drive-Thru": two 9s, a 9 large, a 6 with extra dip, a 7, two 45s (one with cheese), a large soda
+
+## Movies
+- The Matrix
+- Falling Down
+- Arnold Swarzenegger: Terminator, Conan, Predator, Total Recall
+- Monty Python
+- Alien
+- Jack Black: Pick of Destiny, School of Rock
+- Pirates of the Carribean
+- Lord of the Rings
+  - "my precious" (in game: stealing the pointer, talking to a gem, losing the pointer again)
+  - The Hobbit: Smaug woken on his hoard (in game: disturbed during her nap)
+- Harry Potter
+- Star Wars
+- Dude, Where's My Car? (added 2026-12-05; lines in game)
+  - "dude, where is your pointer?" when she steals it; "and then?"
+- Mel Brooks: Spaceballs, Men in Tights, Blazing Saddles and his other films (added 2026-12-05; lines in game)
+  - Ludicrous speed / gone to plaid (thrown, fast typing), the schwartz, merchandising, combing the desert (digging)
+- Treasure Planet (added 2026-12-05; lines in game)
+  - The loot of a thousand worlds, the map that is a ball
+  - Object for later: the map orb as a find or prop (glows, she turns it in her hands)
+- The Road to El Dorado (added 2026-12-05; lines in game)
+  - "both? both. both is good" (gold or gems), the plan that was no plan
+- Shrek (added 2026-12-05; lines in game)
+  - Her swamp (the desktop), onions and layers, "are we there yet?", "pick me!", parfait
+- This Is Spinal Tap (approved 2026-12-05; lines in game)
+  - "goes to eleven" (metal and music themes, fast typing)
+- Evil Dead (added 2026-12-27; lines in game)
+  - Groovy, the boom stick (her bow), hail to the queen, klaatu barada, the book and the cabin
+  - "I'll swallow your soul", a shop slogan made hers ("shop L-Mart")
+  - In the game 2026-12-27: the grim book (dig find) and the saw hand (forged weapon)
+- Atlantis: The Lost Empire (approved 2026-12-05; lines in game)
+  - The city of crystals under the sea, the digger who loves dirt, their crystals and hers
+- Kung Fury (added 2026-12-05; lines in game)
+  - Hackerman on fast typing, hacking time, the dinosaur policeman
+
+## Series and cartoons
+- Metalocalypse (added 2026-12-05; lines in game)
+  - "brutal" (also on a hard landing), "your favourite thing, disappointment" (also when ignored), the rock and roll clown
+- Anime in general (added 2026-12-27; lines in game)
+  - Shouting the name of a special move: a leaping cut, a spin, a rising cut, a heavy slam, and now and then as she draws the bow
+  - Also (2026-12-27): swinging off on the claw line, pouncing at the pointer
+
+## Music
+- Power metal / heavy metal attitude (added 2026-12-05; lines in game, theme "metal": on while a metal band or genre is in the window title)
+  - For glory and steel, horns up (she has horns), every song is about dragons or swords, guitar solos, riding at dawn
+  - Approved 2026-12-05, not built (needs art): a horns-up pose and headbanging while a metal theme is on
+- The duck that asks for grapes (meme song; added 2026-12-05; lines in game). No lyrics, only the idea: she asks for grapes and waddles away.
+- "Hvad ville du gøre hvis du havde 80 år tilbage at leve i?" (Danish parody of "En dag tilbage", Nik & Jay, 2004; added 2026-12-05; lines in game, in English and only as the idea: eighty years left, no hurry)
+
+## Memes
+- How they are used (user, 2026-12-28): worked into a natural sentence, said in a situation that fits, not the bare quote
+- Potion seller (added 2026-12-27; lines in game): "I need your strongest potions" (potion, alchemy and magic windows, out of the blue)
+- Oiiai spinning cat (in game 2026-12-05: when she is spun round while carried), firing lazors (in game: her arrow), "I am in your desktop", "I can has gem?", "this is fine" (in game)
+- Approved 2026-12-05, lines in game: "all your base", "over 9000", "do a barrel roll" (spun), Leeroy Jenkins (stealing), nyan cat, doge
+
+- Flex Tape / Flex Seal (added 2026-12-28; lines in game): "that is a lot of damage", sawing things in half (a hard landing, a missed arrow)
+- Cillit Bang (added 2026-12-28; lines in game): "Bang! and the dirt is gone" (slam, cleaning off a find), the presenter's hello
+- Chocolate Rain (added 2026-12-28; lines in game, only as the idea, no lyrics): leaning away to breathe, hoping for chocolate weather
+- Miracle Whip "good on its own" review meme (added 2026-12-28; lines in game)
+  - Source (from the user's paste): a kid's 2016 spoonful review on YouTube; "very strong taste, hard to digest, but still Miracle Whip". No name in her lines.
+
+## Other Ideas
+- Random Seagull reference (a running joke about seagulls and their love of french fries). Ideas, none chosen yet:
+  - She digs up a cold french fry (a dud find), holds it up, then looks nervously at the sky and stuffs it in her pouch quickly
+  - Rarely, a seagull flies in from the screen edge and snatches the fry out of her hand; she shakes a fist, or sends an arrow after it and misses
+  - A seagull feather as a dig find, with a suspicious remark about who has been here
+  - Lines: "No fries here. Tell your friend.", "I heard wings. Hide the chips."
+  - Blend: a seagull that takes her fry makes her mutter about thieves (while she steals pointers herself)
+  - Blend (approved 2026-12-05; lines in game): the seagull and the grape duck, two birds after her food
+- Dragon references
+- tabletop rpg/dungeon & dragons tropes/concept like dice rolls or ability checks
+- Magic the Gathering tropes and concepts
+- Fun rhymes or short poems phrases
+- Word plays or other common phrases and jokes
+- Leet speak
+- Seasonal references, Haloween, Christmas
+  - Picked up in December: she is not a Christmas decoration (added 2026-12-27; lines in game, 1-31 December)
+- Nordic myths (added 2026-12-05; lines in game, theme "myth")
+  - Lines: the hammer only the worthy can lift, the big wolf and the world snake as cousins, the end of the world (or just Monday), the two ravens, the boat burial with all the gems
+  - Objects for later: a small hammer, a rune stone, a drinking horn as dig finds
+
+## Moments references can hook into (code)
+- Added 2026-12-05: starting to dig, what came up (ordinary / rare and better / junk), going into hiding, peeking out, spun or upside down while carried
+- Added 2026-12-10: disturbed in her sleep (nap_woken), waking up by herself (nap_wake)
+- Added 2026-12-28: eating a snack (eat), diving for food (food_dive), forging (forge), rain (weather_rain)
+- Added 2026-12-27: special moves with a weapon (special_leap, special_spin, special_rising, special_slam)
+- Not yet: special arrows by kind
+
+## New Unsorted additions

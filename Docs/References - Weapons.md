@@ -1,0 +1,157 @@
+# References: weapons
+
+Which original each of Lily's weapons stands for. In the game and in every tracked
+file a weapon has only its neutral name; her lines nod to the origin and never name the game or the character.
+
+- Ids and pictures: `Art/Pipeline/lily_finds.py` (`WEAPONS`).
+- Names, forge lines (`say`) and sparring lines (`spar`, `spar_after`): `assets/data/finds.json`.
+- "Sure" = how sure the origin is. **yes** = clear from the user's reference pictures or earlier decisions; **guess** = worked
+  out by Claude from the drawing and the lines, not confirmed; **?** = not known, lines are about the sword itself.
+
+When a weapon is added or its lines change, update its row here.
+
+## Key swords (Kingdom Hearts)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_key_gold | key sword | Kingdom Key (Sora) | yes | friends are my power, keyholes, big yellow shoes, "simple and clean" |
+| w_key_gold_d | plain key sword, the other one | Kingdom Key D (King Mickey) | yes | the small king with big ears, his laugh, the door shut from both sides |
+| w_key_white | star key sword | Oathkeeper | yes | a promise, the lucky charm, a faraway friend |
+| w_key_black | black key sword | Oblivion | yes | lost memories, forgetting, pairs with the white one |
+| w_key_flame | flame key sword | Bond of Flame (Axel) | yes | "got it memorized?", thrown wheels, sea-salt ice cream on the tower |
+| w_key_pumpkin | pumpkin key sword | Pumpkinhead (Halloween Town) | yes | the pumpkin king, "this is practice" after the song's idea (no lyrics) |
+| w_key_twin | black and white key sword | Two Become One (Roxas) | yes | "I am me", the summer holiday ending, two halves |
+| w_key_eye | watching key sword | the gazing-eye key sword (Master of Masters / Xehanort's) | yes | the eye watches and sees what comes |
+| w_key_ultima | last key sword | Ultima Weapon | yes | the last and best one, costs every rare material |
+| w_key_dawn | dawn key sword | Way to the Dawn (Riku) | yes | not afraid of the dark, the blindfold, the road to dawn |
+| w_key_honey | honey key sword | Sweet Memories (KH2, the Pooh key sword) | yes | "oh bother", "think, think, think", a smackerel |
+| w_key_cross | crossed key sword (great) | the χ-blade | yes | seven lights and thirteen darknesses, the door at the end, said like "key", unfinished, the great war |
+
+## Final Fantasy
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_slab_sword | slab sword | Buster Sword (FF7, Cloud / Zack; Zack quotes welcome) | yes | mercenary, spiky hair, carried as a promise, "not interested"; Zack: honour, "embrace your dreams", squats, wanting to be a hero; Angeal: wear, tear and rust |
+| w_long_katana | very long sword | Masamune (FF7, Sephiroth) | yes (the user called it Sephiroth's) | one wing, walking out of flames, the choir, "I will never be a memory", the hair |
+| w_gunblade | gun sword | Gunblade, Revolver (FF8, Squall) | yes | trigger on the hit, the scar, "...whatever", "go talk to a wall" |
+| w_water_sword | water sword | Brotherhood (FF10, Tidus; Wakka's gift, his brother's sword) | yes | the big man with the ball and "ya?", his brother's sword, the underwater ball game, growing stronger over the journey, the island |
+| w_wave_sword | wave sword | Caladbolg (FF10, Tidus) | yes | the chocobo race in zero seconds, "this is my story", strongest at full health |
+
+## The Legend of Zelda
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_hero_sword | hero's sword | Master Sword | yes | the stone in the forest, "dangerous to go alone", cutting grass, pots, the shouts |
+| w_forest_sword | forest sword | Kokiri Sword (Ocarina of Time) | yes | first sword, the spin, "hey! listen!", the wooden shield |
+| w_gilded_sword | gilded sword | Gilded Sword (Majora's Mask) | yes | gold dust, the smith, three days, the moon |
+| w_fairy_sword | great fairy sword | Great Fairy's Sword (Majora's Mask) | yes | the great fairy and her scattered pieces, no hand for a shield |
+| w_deity_sword | twin-bladed sword | Fierce Deity's sword (Majora's Mask) | yes | the mask, sword beams, "who is the bad one", "a terrible fate" |
+
+## Xenoblade Chronicles
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_light_on (asleep: w_light_off) | sword of light | Monado, asleep and awake (XC1, Shulk) | yes | "really feeling it", "now it's my time", seeing the future, "a good result" |
+| w_light_two | sword of light, second shape | Monado II | yes | it grew, cuts what it could not before |
+| w_light_true | true sword of light | Monado III | yes | choosing your own future, a world with no gods |
+| w_light_dark | sword of light, the copy | Zanza's Monado | yes | a god's sword that wants to decide everything |
+| w_light_twin | joined twin swords | Meyneth's Monado | yes | made by a machine, the two come apart |
+| w_core_fire | fire core blade | Pyra's Monado (her Aegis sword, XC2) | yes | "burning sword", cooking, warm and kind |
+| w_core_light | light core blade | Mythra's Monado (her Aegis sword, XC2) | yes | not to be called sleepy, foresight, light from the sky, cannot cook |
+| w_core_true | core blade, the two as one | Pneuma's Monado (XC2) | yes | the two together, green light, the tree |
+| w_core_dark | dark core blade | Malos's Monado (XC2) | yes | wants to erase everything, smug |
+
+## Monster Hunter
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_bone_blade | bone blade | bone great sword | yes | sharpen first, slow swings, eating before the hunt, carving, camp |
+| w_hunter_hammer | hunter's hammer | hammer | yes | charging, aim for the head, seeing stars, the reward screen |
+
+## Valve
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_portal_gun | hole gun | Portal gun | yes | "thinking with portals" (not swung, so no sparring lines) |
+| w_gravity_gun | junk flinger | Gravity gun (Half-Life 2) | yes | flinging junk (not swung, so no sparring lines) |
+| w_crowbar | red crowbar (one hand, a club: bonk, swat, jab) | Crowbar (Half-Life) | yes | smashing crates, things that jump at heads, the silent man with the glasses, "rise and shine", waiting for part three, unforeseen consequences. Forged only: the dug-up keepsake `crowbar` is gone (2026-12-10) |
+
+## Evil Dead
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_saw_hand | saw hand | Ash's chainsaw hand | yes | groovy, the boom stick, "swallow your soul", a shop slogan made hers ("L-Mart"); worn over the hand, so no fist is drawn |
+
+## Soulcalibur
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_spirit_sword | crystal sword | Soul Calibur | yes | a tale of souls and swords retold, "the soul still burns", made to stop the evil sword, ring-outs, its wish for frozen order |
+| w_evil_sword | living sword (great) | Soul Edge | yes | hungers for souls, the rolling eye, "the bad sword" beside the crystal one, who holds who, whispers |
+
+## Ideas, not built (user's list, 2026-12-28)
+
+Pictures are kept privately (Weapon ideas). None approved for building yet.
+
+| Idea | Original | Pictures |
+|---|---|---|
+| extending pole (polearm) | Goku's Power Pole (Dragon Ball) | none |
+| twin blades that join into a bow | Pit's bow (Kid Icarus) | 1, 2 |
+| orb staff | Palutena's staff (Kid Icarus) | 3, 4, 5 |
+| triangle-topped staff | Hilda's staff (A Link Between Worlds) | 6 |
+| puppet rod | Dominion Rod (Twilight Princess) | 7, 8 |
+| magic rod | Zelda's rods (picture 9 is Link with the red Fire Rod) | 9 |
+| energy sword | Halo | 10, 11 |
+| hidden blade / daggers | Altair (Assassin's Creed) | none |
+
+### Decided in talk (2026-12-28)
+
+- Lightsabers: five, one per colour, forged from a kyber crystal + a gem (red ruby, green emerald, blue sapphire,
+  yellow topaz, purple amethyst).
+- The other ideas above are liked, also the frying pan, Power Pole and energy sword.
+- A magic weapon category (casting) for staffs and rods.
+- Pit's blades: ONE weapon with two ways of holding it, she picks: two one-handed blades, or joined as a two-handed polearm.
+- Two one-handed blades: the user suggests reusing the one-hand dagger stances and attacks, the other hand carrying a second one.
+- More swords: Excalibur, Anduril, Sting (Sting as a dagger).
+
+### First draft sheet (2026-12-28, awaiting review)
+
+`python -I Art\Pipeline\lily_weapons2.py Art\Work\weapons2`. Nothing in the game yet. Origins: beam swords = lightsabers
+(Star Wars); Excalibur (Arthurian legend); Anduril and Sting (Tolkien); energy sword (Halo); frying pan (TF2 / Tangled /
+Peach); trident (Minecraft, the user's addition); extending pole (Goku, Dragon Ball). In the game they get neutral names.
+
+User's review of the first draft: Anduril and Sting looked weak. Pictures are kept privately (Weapon ideas): 12 Anduril,
+13 and 14 Sting (14 = glowing), 15 Glamdring, 16 Gandalf's white staff, 17 his grey staff, 18 Saruman's staff.
+The three staffs belong to the magic (casting) category; Glamdring is a two-handed sword.
+
+Second batch of pictures: 19 Excalibur; 20, 21 Sixcalibur (Angus McSix); 22-24 the Hammer of Glory (Gloryhammer; 23 is
+the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-28.
+
+## In the game since 2026-12-28 (second round)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_saber_red / green / blue / yellow / purple | (colour) beam sword | lightsabers (Star Wars) | yes | the hum, the small green master, "hello there", the high ground, temple guard |
+| w_king_sword | king's sword | Excalibur | yes | the lake, strange women in ponds, round table |
+| w_reforged_sword | reforged sword | Anduril (Lord of the Rings) | yes | the sword that was broken, "you have my sword" |
+| w_wizard_sword | wizard's sword | Glamdring (Gandalf) | yes | foe hammer, "you shall not pass", never late |
+| w_glow_dagger | little elven blade | Sting | yes | glows blue, there and back again |
+| w_energy_sword | energy sword | Halo | yes | wort wort, finish the fight, the lunge |
+| w_battle_pan | battle frying pan | TF2 / Tangled / Peach | yes | BONG |
+| w_trident | sea trident | Minecraft trident | yes | square ocean, drowned, throwing it |
+| w_stretch_pole | stretching pole | Power Pole (Dragon Ball) | yes | monkey king, power level |
+| w_sun_sword | sun sword | Sixcalibur (Angus McSix) | yes | six times the glory, chosen one |
+| w_thunder_hammer | thunder hammer | Hammer of Glory (Gloryhammer) | yes | hoots, unicorns, the taskbar kingdom |
+| w_wicked_knife | wicked knife | Knife of Evil (Gloryhammer) | yes | evil wizard, the dragon handle |
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_white_staff | white staff | Gandalf the White | yes | returned at the turn of the tide, look to the east |
+| w_grey_staff | grey staff | Gandalf the Grey | yes | you shall not pass, speak friend, second breakfast |
+| w_black_staff | black staff | Saruman | yes | the tower, the voice, many colours |
+| w_sky_staff | sky staff | Palutena's staff | yes | goddess of light, power of flight |
+| w_triangle_staff | triangle staff | Hilda's staff (inverted triforce) | yes | Lorule, flattened onto a wall |
+| w_puppet_rod | puppet rod | Dominion Rod | yes | statues copying her, city in the sky |
+| w_fire_rod | fire rod | Fire Rod (Zelda) | yes | burn the bushes, magic meter, cutting grass |
+| w_angel_blades | angel blades | Pit's bow blades | yes | cannot fly without permission, sorry to keep you waiting |
+| w_hidden_blade | hidden blade | Assassin's Creed | yes | nothing is true, requiescat, haystack |
