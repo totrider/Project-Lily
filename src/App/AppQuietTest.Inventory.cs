@@ -31,6 +31,11 @@ public partial class AppQuietTest
         inventory.Select("diamond");
         Check(inventory.DetailName == "???", $"what she has not found keeps its secret ({inventory.DetailName})");
         inventory.ShowTab("weapon");
+        var armoury = finds.All.Where(f => f.Tab == "weapon").Select(f => f.Id).ToHashSet();
+        var shown = inventory.Slots.Select(s => s.Id).ToList();
+        Check(shown.Count == armoury.Count && armoury.SetEquals(shown)
+            && shown.Take(5).SequenceEqual(new[] { "w_wood_dagger", "w_bronze_dagger", "w_steel_dagger", "w_gold_dagger", "w_gem_dagger" }),
+            $"every weapon stands once on a shelf, the basic ones first, a row per type ({shown.Count} of {armoury.Count}: {string.Join(", ", shown.Take(6))})");
         var gun = finds.All.First(f => f.Category == "weapon" && f.Recipe is { Count: > 0 });
         inventory.Select(gun.Id);
         Check(inventory.DetailName == gun.Name && inventory.DetailText.Contains("to forge it:") && gun.Recipe!.Keys.All(k => inventory.DetailText.Contains(finds.ById(k)!.Name)),

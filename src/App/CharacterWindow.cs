@@ -159,7 +159,12 @@ public partial class CharacterWindow : Window
         _grid = new GridContainer { Columns = Columns, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _grid.AddThemeConstantOverride("h_separation", U(6));
         _grid.AddThemeConstantOverride("v_separation", U(6));
-        _scroll.AddChild(_grid);
+        _shelves = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Visible = false };
+        _shelves.AddThemeConstantOverride("separation", U(8));
+        var both = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        both.AddChild(_grid);
+        both.AddChild(_shelves);                     // (the weapons tab's, in place of the grid)
+        _scroll.AddChild(both);
 
         var detail = new PanelContainer { CustomMinimumSize = new Vector2(0, U(200)) };
         detail.AddThemeStyleboxOverride("panel", Box(Panel, Gold, 1, 10));
@@ -255,6 +260,8 @@ public partial class CharacterWindow : Window
         if (!_built || !Tabs.ContainsKey(id)) return;
         var changed = Tab != id;
         Tab = id;
+        _shelves.Visible = id == WeaponTab;
+        _grid.Visible = !_shelves.Visible;
         foreach (var (key, icon) in TabIcons) icon.Modulate = new Color(1, 1, 1, key == id ? 1f : 0.72f);
         foreach (var (key, tab) in Tabs) Plain(tab, Box(key == id ? Slot : Panel, key == id ? Gold : Panel, 2, 2), Box(Slot, Gold, 2, 2));
         if (id == FoodTab)
@@ -287,34 +294,37 @@ public partial class CharacterWindow : Window
         var word = finds.All(f => f.Made) ? " made" : finds.Any(f => f.Made) ? "" : " found";      // (the tools are both)
         _heading.Text = $"{char.ToUpper(category.Name[0])}{category.Name[1..]}   {found} of {finds.Count}{word}";
         if (Tab == ToolTab) AddCubeSlot();
-        foreach (var find in finds)
-        {
-            var id = find.Id;
-            var count = _have.Count(id);
-            var known = _have.Known(id);
-            var colour = _finds.RarityOf(find).Colour;
-            var slot = new Button { CustomMinimumSize = new Vector2(U(72), U(72)) };
-            var picked = id == Selected;
-            Plain(slot, Box(count > 0 ? Slot : Empty, picked ? Ink : count > 0 ? colour : Empty.Lightened(0.15f), picked ? 3 : 2, 4),
-                Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
-            var icon = Picture(BodySprite.FindPicture(id));
-            icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
-            if (count == 0) icon.Modulate = known ? Spent : new Color(0, 0, 0, 0.55f);
-            slot.AddChild(icon);
-            if (count > 1)
-            {
-                var number = Text(count.ToString(), 14, Ink, HorizontalAlignment.Right);
-                number.VerticalAlignment = VerticalAlignment.Bottom;
-                number.AddThemeColorOverride("font_outline_color", Back);
-                number.AddThemeConstantOverride("outline_size", U(5));
-                number.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(4));
-                slot.AddChild(number);
-            }
-            slot.Pressed += () => Select(id);
-            _grid.AddChild(slot);
-            Slots.Add((id, count, slot));
-        }
+        if (Tab == WeaponTab) FillWeapons(finds);
+        else foreach (var find in finds) AddSlot(_grid, find);
         ShowDetail();
+    }
+
+    void AddSlot(GridContainer grid, Finds.Find find)
+    {
+        var id = find.Id;
+        var count = _have.Count(id);
+        var known = _have.Known(id);
+        var colour = _finds.RarityOf(find).Colour;
+        var slot = new Button { CustomMinimumSize = new Vector2(U(72), U(72)) };
+        var picked = id == Selected;
+        Plain(slot, Box(count > 0 ? Slot : Empty, picked ? Ink : count > 0 ? colour : Empty.Lightened(0.15f), picked ? 3 : 2, 4),
+            Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
+        var icon = Picture(BodySprite.FindPicture(id));
+        icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
+        if (count == 0) icon.Modulate = known ? Spent : new Color(0, 0, 0, 0.55f);
+        slot.AddChild(icon);
+        if (count > 1)
+        {
+            var number = Text(count.ToString(), 14, Ink, HorizontalAlignment.Right);
+            number.VerticalAlignment = VerticalAlignment.Bottom;
+            number.AddThemeColorOverride("font_outline_color", Back);
+            number.AddThemeConstantOverride("outline_size", U(5));
+            number.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(4));
+            slot.AddChild(number);
+        }
+        slot.Pressed += () => Select(id);
+        grid.AddChild(slot);
+        Slots.Add((id, count, slot));
     }
 
     /// <summary>The crafting cube, first among her tools.</summary>
