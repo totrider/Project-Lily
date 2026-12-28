@@ -1482,10 +1482,11 @@ def activate(outfit):
     lb.draw_arm = _draw_arm
     import lily_bow
     lily_bow.DRESS = _dress_bow_arm
+    own_front = o.get("own_front")          # the piece paints its front itself: the data is for the other views only
     if o["chest"]:
-        lb.paint_chest = lambda cv, variant: paint_top(cv, o["chest"])
+        lb.paint_chest = lambda cv, variant: None if own_front else paint_top(cv, o["chest"])
     if o["loin"]:
-        lb.paint_loin = lambda cv, variant, body: paint_hips(cv, body, o["loin"])
+        lb.paint_loin = lambda cv, variant, body: None if own_front else paint_hips(cv, body, o["loin"])
     lb.draw_body, lb.draw_head = _draw_body, _draw_head
     import lily_side as ls
     import side_lighting as sl
@@ -1561,6 +1562,13 @@ def _draw_body(*args, **kw):
     if "R" in a["hide_arms"]:
         hr = np.zeros_like(hr)
     info.hands = np.roll(grow(grow(hl | hr)), SH, axis=0)
+    ml = lb.arm_parts(**poses["L"])["mask"] & ~hl           # her arms in this pose, without the hands, and the tail
+    mr = mirror(lb.arm_parts(**poses["R"])["mask"]) & ~hr
+    ml = np.zeros_like(ml) if "L" in a["hide_arms"] else ml
+    mr = np.zeros_like(mr) if "R" in a["hide_arms"] else mr
+    info.arms = np.roll(ml | mr, SH, axis=0)
+    tpath = lb.cubic(*(a["tail_pts"] or lb.TAILS[a["tail_style"]]), n=80)
+    info.tailm = np.roll(lb.smooth_tube(tpath, 6.4, 1.4), SH, axis=0) & box(49, 0, W, H)
     cv = Canvas()
     if o["behind"]:
         o["behind"](cv)
@@ -1581,13 +1589,20 @@ def _draw_arm(pose, side="L", front=False):
         along = _along_arm(pose, side)          # 0 at the shoulder, 0.5 at the elbow, 1 at the wrist
         for key, start, end in _sleeve_spans(spec):
             mat = spec[key][0]
-            cloth = retint(cv.px, (along >= start) & (along < end), mat)
+            cloth = retint(cv.px, (along >= start) & (along < end), mat, spec.get("net") and _net)
             cv.px[cloth & (along >= end - 0.05) & ~is_mat(cv.px, mat, (3,))] = col(mat, 3)       # its hem
     if "hand" in spec:
         hand = lb.arm_parts(**pose, deltoid=False)["hand"]
         hand = np.roll(grow(grow(mirror(hand) if side == "R" else hand)), SH, axis=0)
-        recolor(cv, hand, spec["hand"])
+        if spec.get("net"):
+            retint(cv.px, hand, spec["hand"], _net)
+        else:
+            recolor(cv, hand, spec["hand"])
     return cv
+
+
+def _net(x, y):
+    return (x + y) % 3 == 0 or (x - y) % 3 == 0
 
 
 def arm_spec(o):
@@ -1633,10 +1648,10 @@ def _dress_bow_arm(cv, part, mask, shoulder_y, elbow_y, wrist_y):
         else:
             top, bottom = (elbow_y + (wrist_y - elbow_y) * t for t in spec[part][1:])
             top -= 2 if spec[part][1] <= 0 else 0
-        cloth = retint(cv.px, mask & (rows >= top) & (rows < bottom), mat)
+        cloth = retint(cv.px, mask & (rows >= top) & (rows < bottom), mat, spec.get("net") and _net)
         cv.px[cloth & (rows >= bottom - 1)] = col(mat, 3)
     if "hand" in spec and part == "fore":
-        retint(cv.px, mask & (rows >= wrist_y - 1), spec["hand"])
+        retint(cv.px, mask & (rows >= wrist_y - 1), spec["hand"], spec.get("net") and _net)
 
 
 def _draw_head(*args, **kw):

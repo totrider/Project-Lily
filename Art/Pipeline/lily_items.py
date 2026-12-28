@@ -1,6 +1,7 @@
 """Her wardrobe as single items: one piece per slot, cut out of the outfits of lily_outfits.py. An item is drawn with nothing
 else on (lily_wear), so that lily_items_build.py can keep just what it changes. The same ids, with their names and slots, are
 in assets/data/items.json for the game."""
+import lily_modern as md
 import lily_nods as nods
 import lily_outfits as lo
 from lily_outfits import TQ_HEAD, _rain  # noqa: F401
@@ -90,6 +91,32 @@ for id, front, side, behind in (("straw_hat", nods.straw_hat, nods.side_straw_ha
                                 ("golden_spikes", nods.golden_spikes, nods.side_golden_spikes, None),
                                 ("golden_mane", nods.golden_mane, nods.side_golden_mane, nods.mane_back)):
     item(id, "head", head=front, behind=behind, side=dict(head=side), tq_head=nods.turn_yellow() if id == "yellow_spikes" else nods.turn(front, side, clear=36 if id == "straw_hat" else 33))
+
+# ---- the modern sets (lily_modern): a front painter, and one painter for the side walk and the turn poses
+def piece(id, slots, front, masks, **kw):
+    item(id, slots, body=front, side=dict(body=masks), turn_body=[masks], **kw)
+    ITEMS[id]["own_front"] = True
+
+
+piece("band_tee", "top", md.tee_front, md.tee_masks, arm=dict(upper=("tee", 0.8)))
+piece("ripped_shorts", "bottom", md.shorts_front, md.shorts_masks, arms_front=True)
+piece("studded_wristbands", "arms", md.wristbands_front, md.wristbands_masks, arm=dict(fore=("tee", 0.65, 0.95)))
+piece("choker", "neck", md.choker_front, md.choker_masks)
+piece("goth_corset", "top", md.corset_front, md.corset_masks)
+piece("ragged_skirt", "bottom", md.goth_skirt_front, md.goth_skirt_masks, arms_front=True)
+piece("fishnets", "legs tail", md.fishnet_front, md.fishnet_masks)
+piece("fishnet_sleeves", "arms", md.gloves_front, md.gloves_masks,
+      arm=dict(upper=("tee", 1.0), fore=("tee", 0.0, 1.0), hand="tee", net=True))
+piece("goth_boots", "feet", md.boots_front, md.boots_masks)
+piece("cottage_blouse", "top", md.blouse_front, md.blouse_masks,
+      arm=dict(upper=("cream2", 1.0), fore=("cream2", 0.0, 0.3)))
+piece("apron_skirt", "bottom", md.apron_front, md.apron_masks, arms_front=True)
+item("kerchief", "head", **md.head_views(md.kerchief, md.side_kerchief))
+piece("sport_tank", "top", md.tank_front, md.tank_masks)
+piece("running_shorts", "bottom", md.sport_shorts_front, md.sport_shorts_masks, arms_front=True)
+piece("sweatbands", "arms", md.sweatbands_front, md.sweatbands_masks, arm=dict(fore=("coral", 0.65, 0.95)))
+piece("sneakers", "feet", md.sneakers_front, md.sneakers_masks)
+item("sport_cap", "head", **md.cap_views())
 
 # ---- neck and back
 item("witch_collar", "neck", body=lambda cv, info: lo.cape_collar(cv, "purple", "orange"),

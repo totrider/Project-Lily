@@ -70,6 +70,23 @@
     {"id": "leg_warmers", "name": "Leg warmers", "slots": ["legs"]},
     {"id": "tail_bell", "name": "Tail bell", "slots": ["tail"]},
     {"id": "pink_bow", "name": "Pink bow", "slots": ["tail"]},
-    {"id": "aqua_bow", "name": "Blue bow", "slots": ["tail"]}
+    {"id": "aqua_bow", "name": "Blue bow", "slots": ["tail"]},
+    {"id": "band_tee", "name": "Band tee", "slots": ["top"]},
+    {"id": "ripped_shorts", "name": "Ripped shorts", "slots": ["bottom"]},
+    {"id": "studded_wristbands", "name": "Studded wristbands", "slots": ["arms"]},
+    {"id": "choker", "name": "Choker", "slots": ["neck"]},
+    {"id": "goth_corset", "name": "Corset", "slots": ["top"]},
+    {"id": "ragged_skirt", "name": "Ragged skirt", "slots": ["bottom"]},
+    {"id": "fishnets", "name": "Fishnets", "slots": ["legs", "tail"]},
+    {"id": "fishnet_sleeves", "name": "Fishnet sleeves", "slots": ["arms"]},
+    {"id": "goth_boots", "name": "Black boots", "slots": ["feet"]},
+    {"id": "cottage_blouse", "name": "Cottage blouse", "slots": ["top"]},
+    {"id": "apron_skirt", "name": "Apron skirt", "slots": ["bottom"]},
+    {"id": "kerchief", "name": "Kerchief", "slots": ["head"]},
+    {"id": "sport_tank", "name": "Sport tank", "slots": ["top"]},
+    {"id": "running_shorts", "name": "Running shorts", "slots": ["bottom"]},
+    {"id": "sweatbands", "name": "Sweatbands", "slots": ["arms"]},
+    {"id": "sneakers", "name": "Sneakers", "slots": ["feet"]},
+    {"id": "sport_cap", "name": "Cap", "slots": ["head"]}
   ]
 }

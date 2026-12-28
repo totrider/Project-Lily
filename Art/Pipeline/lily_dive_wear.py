@@ -7,6 +7,7 @@ rows round the rim, head painters on the canvas as the front view's hats do."""
 import numpy as np
 
 import lily_base2 as lb
+import lily_modern as md
 import lily_nods as nods
 import lily_outfits as lo
 from lily_pixels import Canvas, ell, grow, line, mirror, poly, rect
@@ -194,7 +195,7 @@ def body(cv, info):
 
 def holds_tail():
     """True when what is on keeps her tail down while she is bent over."""
-    return bool(worn()) and worn()["name"] in BENT_OVER_TAIL
+    return bool(worn()) and worn()["name"] in ("witch_cape", "rain_cloak")
 
 
 def over_tail(cv, info):
@@ -250,6 +251,13 @@ HEADS = {
     "navy_party_hat": lambda cv, ctx: lo.party_hat(cv, "navy", "silver", "mustard", tilt=-1),
     "pink_party_hat": lambda cv, ctx: lo.party_hat(cv, "pink", "butter", "aqua", tilt=1, streamers=("aqua", "butter")),
 }
+
+
+BODY.update(md.BACK_BODY)
+OVER_TAIL.update(md.BACK_OVER_TAIL)
+BENT.update(md.BACK_BENT)
+BENT_OVER_TAIL.update(md.BACK_OVER_TAIL)        # (the same net: its painter reads only the tail's mask)
+HEADS.update(md.BACK_HEADS)
 
 
 def head(cv, dy):

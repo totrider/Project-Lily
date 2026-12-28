@@ -161,9 +161,11 @@ def body_back(reach=0.0, head_dy=0, tail_sway=0.0, lift=0):
         wx, wy = poses[side]["wrist"]
         near = m & ell(wx - 5, wy - 4, wx + 5, wy + 7)
         hands |= near if side == "L" else mirror(near)
-    dw.body(cv, {"hands": hands, "shins": (u | mirror(u)) & (np.mgrid[0:H, 0:W][0] >= 90 - lift)})
+    dw.body(cv, {"hands": hands, "shins": (u | mirror(u)) & (np.mgrid[0:H, 0:W][0] >= 90 - lift),
+                 "torso": torso, "arms": arm_l["mask"] | mirror(arm_r["mask"]), "legs": u | mirror(u)})
+    before = cv.px.copy()
     tail_back(((35.5, 75), (30, 90), (16 + tail_sway, 100), (10 + tail_sway * 1.5, 88 - abs(tail_sway))), cv)
-    dw.over_tail(cv, {})
+    dw.over_tail(cv, {"tail": (cv.px != before).any(-1)})
     cv.px[:] = np.roll(cv.px, SH, axis=0)
     cv.blit(head_back(head_dy))
     return cv
@@ -196,13 +198,15 @@ def legs_over(t):
         cv.paint(line([(CX - 16, RIM - 5), (CX, RIM - 2), (CX + 16, RIM - 5)], 4), "leather", clip=hips)
         cv.paint(poly((CX - 7, RIM - 1), (CX + 7, RIM - 1), (CX + 9, RIM + 10), (CX, RIM + 14), (CX - 9, RIM + 10)), "teal")
         cv.px[line([(CX - 9, RIM + 10), (CX, RIM + 14), (CX + 9, RIM + 10)])] = col("mustard", 1)
-    dw.bent(cv, {"rim": RIM, "shins": (legs[0][0] | legs[1][0]) & (np.mgrid[0:H, 0:W][0] >= RIM + 13)})
+    dw.bent(cv, {"rim": RIM, "shins": (legs[0][0] | legs[1][0]) & (np.mgrid[0:H, 0:W][0] >= RIM + 13),
+                 "hips": hips | legs[0][0] | legs[1][0]})
     s = math.sin(a)
+    before = cv.px.copy()
     if dw.holds_tail():                     # under a cloak: it hangs down, its tip out below the hem
         tail_back(((CX, RIM - 2), (CX, RIM + 8), (CX + 3 * s, RIM + 19), (CX + 9 * s, RIM + 25)), cv)
     else:
         tail_back(((CX, RIM - 3), (CX - 4, RIM - 26), (CX - 20 + 5 * s, RIM - 30), (CX - 24 + 9 * s, RIM - 18 - 3 * abs(s))), cv)
-    dw.over_tail(cv, {"rim": RIM, "sway": s})
+    dw.over_tail(cv, {"rim": RIM, "sway": s, "tail": (cv.px != before).any(-1)})
     return cv
 
 
