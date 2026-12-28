@@ -523,6 +523,40 @@ def wicked_knife(a):
     a.put(60, c - 5, "ruby", 1), a.put(61, c - 5, "ruby", 0)
 
 
+def metal_axe(a):
+    """A great double axe: two horned crescent blades with flames engraved in them, a long spike past them, ringed steel collars
+    and a haft wrapped in red leather."""
+    c = a.h // 2
+    for s in (-1, 1):
+        at = lambda pts: [(x, c + s * y) for x, y in pts]
+        blade = at([(51, 15), (46, 21), (40, 25), (33, 27), (26, 26), (18, 22), (10, 13), (17, 15), (23, 14), (27, 10), (28, 2),
+                    (44, 2), (45, 9), (48, 13)])
+        poly(a, blade, "w2_wire", 1 if s < 0 else 2)
+        line(a, at([(51, 15), (46, 21), (40, 25), (33, 27), (26, 26), (18, 22), (10, 13)]), "w2_blade", 0 if s < 0 else 1, 2)    # the ground edge
+        line(a, at([(10, 13), (17, 15), (23, 14), (27, 10), (28, 3)]), "w2_blade", 1 if s < 0 else 2)
+        line(a, at([(44, 3), (45, 9), (48, 13), (51, 15)]), "w2_blade", 1 if s < 0 else 2)
+        inside = a.mask("poly", blade)                                    # the flames stay off the ground edge
+        for dx, dy in ((3, 0), (-3, 0), (0, 3), (2, 2), (-2, 2)):
+            inside = inside & np.roll(a.mask("poly", blade), (s * -dy, dx), (0, 1))
+        for flame in ([(30, 3), (35, 3), (34, 8), (30, 12), (29, 15), (30, 19), (25, 17), (24, 13), (27, 9), (30, 7)],   # three tongues,
+                      [(39, 3), (43, 3), (44, 8), (41, 12), (37, 16), (37, 23), (33, 18), (34, 13), (38, 9)],             # each curling
+                      [(45, 6), (47, 9), (46, 13), (43, 17), (44, 21), (40, 18), (41, 13), (44, 10)],                     # to a point
+                      [(28, 5), (27, 9), (22, 12), (17, 12), (21, 9), (25, 8)]):
+            a.fill(a.mask("poly", at(flame)) & inside, "w2_black", 1 if s < 0 else 2)
+    shaft(a, 14, 55, c, 2, "w2_wire")
+    poly(a, [(1, c), (10, c - 3), (15, c - 3), (15, c + 3), (10, c + 3)], "w2_blade", 1)      # the spike
+    line(a, [(1, c), (15, c)], "w2_blade", 0)
+    for x, h in ((16, 4), (27, 4), (40, 4), (53, 3)):                                            # the collars
+        rect(a, [x, c - h, x + 3, c + h], "w2_hilt", 1), line(a, [(x, c - h), (x + 3, c - h)], "w2_hilt", 0)
+        line(a, [(x, c + h), (x + 3, c + h)], "w2_hilt", 2)
+    shaft(a, 57, 102, c, 2, "leather")
+    for x in range(58, 102, 5):                                                                   # the red leather, wound on a slant
+        line(a, [(x, c + 2), (x + 3, c - 2)], "w2_polered", 1, 2)
+        line(a, [(x + 3, c + 2), (x + 4, c + 1)], "w2_polered", 2)
+    rect(a, [102, c - 3, 109, c + 3], "w2_wire", 1), rect(a, [103, c - 4, 107, c + 4], "w2_wire", 1)        # the pommel
+    line(a, [(103, c - 4), (107, c - 4)], "w2_hilt", 0), line(a, [(105, c - 3), (105, c + 3)], "w2_wire", 2)
+
+
 # what the game takes, as lily_finds.WEAPONS: id, label, drawing, canvas, where her fist closes, how far it is tipped up on the
 # sheet. The "_off" ones are not weapons of their own: the picture one has before it wakes in her hands (lily_wield.ASLEEP).
 WEAPONS = [(f"w_saber_{n}", f"Beam sword, {n}", saber(n), (SW, SH), (54, SH // 2), 35) for n in BEAMS] + [
@@ -540,6 +574,7 @@ WEAPONS = [(f"w_saber_{n}", f"Beam sword, {n}", saber(n), (SW, SH), (54, SH // 2
     ("w_sun_sword", "Sun sword", sun_sword, (147, 47), (127, 23), 35),
     ("w_thunder_hammer", "Thunder hammer", thunder_hammer, (99, 45), (78, 22), 30),
     ("w_wicked_knife", "Wicked knife", wicked_knife, (69, 25), (47, 12), 35),
+    ("w_metal_axe", "Metal axe", metal_axe, (111, 57), (88, 28), 40),
     ("w_white_staff", "White staff", staff_white, (107, 13), (70, 6), 65),
     ("w_grey_staff", "Grey staff", staff_grey, (107, 23), (70, 11), 65),
     ("w_black_staff", "Black staff", staff_black, (107, 19), (70, 9), 65),
@@ -552,7 +587,7 @@ WEAPONS = [(f"w_saber_{n}", f"Beam sword, {n}", saber(n), (SW, SH), (54, SH // 2
     ("w_hidden_blade", "Hidden blade", hidden_blade, (53, 11), (33, 5), 20),
     ("w_hidden_blade_off", "Hidden blade, drawn in", hidden_blade_off, (53, 11), (33, 5), 20),
 ]
-GREAT = {"w_sun_sword", "w_thunder_hammer"}
+GREAT = {"w_sun_sword", "w_thunder_hammer", "w_metal_axe"}
 # what casts: the bolt's colour (the glow) and its heart
 CASTERS = {"w_white_staff": ("fff2b0", "ffffff"), "w_grey_staff": ("8ac8ff", "eaf6ff"), "w_black_staff": ("8a30c8", "e0b0ff"),
            "w_sky_staff": ("3c8cff", "c8e8ff"), "w_triangle_staff": ("f0b818", "fff4b0"), "w_puppet_rod": ("e8e060", "fffef0"),

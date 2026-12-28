@@ -11161,6 +11161,32 @@
           "ease": -22.0
         }
       },
+      "w_metal_axe": {
+        "class": "great",
+        "carry": "shoulder",
+        "stance": "great_guard",
+        "attacks": [
+          "heavy",
+          "great_cleave",
+          "great_rise",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.75,
+        "weight": 1.0,
+        "grip": [
+          88.5,
+          28.5
+        ],
+        "angles": {
+          "slam": -14.5,
+          "trail": 192.0,
+          "rest": -13.5,
+          "ease": -13.5
+        },
+        "beside": 8.0
+      },
       "w_white_staff": {
         "class": "cast",
         "carry": "staff_rest",

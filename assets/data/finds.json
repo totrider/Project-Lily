@@ -1477,6 +1477,25 @@
       "a hammer for hitting monsters on the head until they see stars.",
       "so heavy. so good. bonk."
     ], "spar": [
+    { "id": "w_metal_axe", "category": "weapon", "great": true, "rarity": "legendary", "name": "heavy metal axe", "a": "a", "recipe": {"tungsten": 2, "iron_ore": 2, "ruby": 1, "stick": 1}, "say": [
+      "the most metal axe there is. it has FLAMES on it. engraved ones.",
+      "two blades, one spike, all rock. I need a longer jacket."
+    ], "spar": [
+      "for rock! and for the roadies, who do all the work.",
+      "separate yourself from that pointer. or I will.",
+      "somewhere a guitar solo just started. I can hear it."
+    ], "spar_after": [
+      "that was legendary. brutally so.",
+      "now I just need a hot rod and a face-melting riff."
+    ] },
+    { "id": "w_bone_blade", "category": "weapon", "great": true, "rarity": "epic", "name": "bone blade", "a": "a", "recipe": {"bone": 3, "skull": 1, "fish_bone": 1, "twine": 1}, "say": [
+      "made of something very big that somebody hunted. I only had small bones. it worked anyway.",
+      "a bone blade. you carve it, you do not buy it."
+    ], "spar": [
+      "sharpen first. always sharpen first. ...there. now.",
+      "so slow to swing. you start now and it lands on thursday.",
+      "I ate before this. you always eat before a hunt."
+    ], "spar_after": [
       "charge. charge. chaaarge. bonk.",
       "aim for the head. always the head. pointer, where is your head?",
       "spin, spin, spin, and up!"

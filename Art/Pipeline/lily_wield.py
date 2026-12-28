@@ -433,7 +433,7 @@ BY_WEAPON = {
 for _type, _ids in (("sword", ["w_energy_sword"] + [f"w_saber_{c}" for c in ("red", "green", "blue", "yellow", "purple")]),
                     ("longsword", ["w_king_sword", "w_reforged_sword", "w_wizard_sword"]),
                     ("spear", ["w_trident", "w_stretch_pole"]), ("dagger", ["w_glow_dagger", "w_wicked_knife"]),
-                    ("greatsword", ["w_sun_sword"]), ("hammer", ["w_thunder_hammer"])):
+                    ("greatsword", ["w_sun_sword", "w_metal_axe"]), ("hammer", ["w_thunder_hammer"])):
     for _id in _ids:
         BY_WEAPON[_id] = dict(BY_TYPE[_type])
 # a short rod is carried loose, not stood beside her
