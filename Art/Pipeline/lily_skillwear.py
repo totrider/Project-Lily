@@ -341,10 +341,14 @@ def scav_back(cv):                                          # a bulging sack of 
     cv.paint(ell(42, 32, 48, 38), "c_steel", rim=1)
 
 
-def scav_top(cv, body):                                     # an oversized patched jacket, open
-    m = poly((25, 59), (31, 57), (35.5, 62), (40, 57), (46, 59), (49, 68), (46.5, 80), (50, 91), (41, 88), (39, 72), (35.5, 68),
-             (32, 72), (30, 88), (21, 91), (24.5, 80), (22, 68))
-    cv.paint(m, "c_moss")
+def scav_top(cv, body):                                     # an oversized patched jacket, open over a worn shirt
+    shirt = poly((28, 59), (32, 57.5), (35.5, 61), (39, 57.5), (43, 59), (45, 68), (43, 78), (44.5, 84), (26.5, 84), (28, 78), (26, 68))
+    cv.paint(shirt, "c_cream")
+    cv.px[line([(32, 58), (35.5, 61.5), (39, 58)])] = col("c_cream", 2)
+    for side in BOTH:                                      # the two fronts, apart from collar to hem
+        panel = side(poly((25, 59), (31, 57), (33, 62), (31.5, 72), (30, 88), (21, 91), (24.5, 80), (22, 68)))
+        cv.paint(panel, "c_moss")
+        cv.paint(side(poly((31, 57), (33.5, 62), (29.5, 67), (28, 60))), "c_moss", rim=1)   # the lapel, turned back
     for side in "LR":
         cv.paint(arm_mask(side, 58, 78), "c_moss", rim=1)
     cv.paint(ell(19, 58, 30, 68) | ell(41, 58, 52, 68), "c_moss", rim=1)
