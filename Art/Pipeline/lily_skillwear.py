@@ -78,6 +78,23 @@ def behind_hands(paint):
     return bottom
 
 
+def two_legs(cv, mat, crotch=95, hem=119):
+    """Trousers or shorts painted as one mass, made into two legs: each rounded on its own, creases at the hips, a dark
+    split from the crotch down and daylight between the lower halves."""
+    cloth_ = lo.is_mat(cv.px, mat)
+    for side in BOTH:
+        cv.px[side(rect(32, crotch + 1, 34, min(hem, 116))) & cloth_] = col(mat, 2)
+    cv.px[poly((35, crotch), (36, crotch), (38, crotch + 9), (38, hem), (33, hem), (33, crotch + 9)) & cloth_] = col(mat, 3)
+    if hem > crotch + 7:
+        cv.px[poly((35, crotch + 6), (36, crotch + 6), (37, crotch + 11), (37, hem), (34, hem), (34, crotch + 11)) & cloth_] = 0
+    for side in BOTH:
+        cv.px[side(line([(29, crotch - 3), (33.5, crotch + 0.5), (35.5, crotch)])) & cloth_] = col(mat, 3)
+
+
+def shade_behind_boots(cv, mat):
+    cv.px[box(0, 110, W, H) & lo.is_mat(cv.px, mat)] = col(mat, 3)
+
+
 # ------------------------------------------------------------------------------- digging: the miner
 def dig_top(cv, body):
     m = poly((27, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44, 59), (47, 65), (45, 78), (46, 84), (25, 84), (26, 78), (24, 65))
@@ -87,6 +104,7 @@ def dig_top(cv, body):
 
 def dig_bottom(cv, body):                                  # canvas dungarees with a bib
     legwear(cv, "c_earth", 83, 116)
+    two_legs(cv, "c_earth", 96, 116)
     cv.paint(poly((28.5, 69), (42.5, 69), (43.5, 79), (45.5, 84), (25.5, 84), (27.5, 79)), "c_earth")
     for x0, x1 in ((29, 30), (42, 41)):
         cv.px[line([(x0, 70), (x1, 58)], 2)] = col("c_earth", 1)
@@ -104,6 +122,7 @@ def dig_bottom(cv, body):                                  # canvas dungarees wi
 def dig_extra(cv, body):
     gloves(cv, "c_hide", cuff="c_patch")
     boots(cv, "c_hide", top=110, cuff="c_patch")
+    shade_behind_boots(cv, "c_earth")
 
 
 def dig_head(cv, head):
@@ -131,6 +150,7 @@ def cook_top(cv, body):
 
 def cook_bottom(cv, body):
     legwear(cv, "c_steel", 84, 116)
+    two_legs(cv, "c_steel", 100, 116)
     cv.px[box(19, 84, 51, 116) & lo.is_mat(cv.px, "c_steel", (1,)) & (np.mgrid[0:H, 0:W][1] % 4 == 0)] = col("c_steel", 2)
     apron = poly((27, 83), (44, 83), (47, 101), (24, 101))
     cv.paint(apron, "c_red")
@@ -182,6 +202,7 @@ def adv_bottom(cv, body):
     for x0, x1 in ((21, 33), (38, 50)):
         cv.px[line([(x0, 98), (x1, 98)])] = col("c_navy", 2)
     cv.px[line([(35.5, 86), (35.5, 93)])] = col("c_navy", 3)
+    two_legs(cv, "c_navy", 93, 101)
     belt(cv)
     cv.paint(ell(42, 84, 49.5, 92), "brass", rim=1)                               # compass
     cv.paint(ell(43.5, 85.5, 48, 90.5), "c_cream", rim=1)
@@ -214,6 +235,7 @@ def craft_top(cv, body):
 
 def craft_bottom(cv, body):                                 # a heavy leather apron, bib to shin
     legwear(cv, "tee", 84, 116)
+    two_legs(cv, "tee", 100, 116)
     cv.paint(poly((29, 66), (42, 66), (43.5, 79), (48, 90), (50, 108), (35.5, 110), (21, 108), (23, 90), (27.5, 79)), "c_copper")
     for x0, x1 in ((30, 31), (41, 40)):
         cv.px[line([(x0, 66), (x1, 58)], 2)] = col("c_hide", 1)
@@ -259,6 +281,7 @@ def combat_bottom(cv, body):
         cv.paint(side(poly((23.5, 105), (32, 105), (31, 115), (25, 115))), "c_cream", rim=1)
         for y in (108, 111):
             cv.px[side(line([(24, y), (31, y + 2)]))] = col("c_cream", 2)
+    two_legs(cv, "c_navy", 95, 110)
     cv.paint(rect(25.5, 80, 45.5, 85.5), "c_gold", rim=1)                         # the sash, knotted
     cv.paint(poly((38, 84), (43, 84), (46, 100), (42, 98)), "c_gold", rim=1)
     cv.paint(poly((37, 84), (40, 84), (40, 97), (37, 99)), "c_gold", rim=1)
@@ -316,19 +339,12 @@ def fish_bottom(cv, body):                                  # chest waders
     cv.paint(rect(31.5, 75, 39.5, 80.5), "c_sea", rim=1)
     cv.px[line([(32, 76), (39, 76)])] = col("c_cream", 1)
     cv.px[box(20, 84, 51, 85) & lo.is_mat(cv.px, "c_sea")] = col("c_sea", 3)
-    wader = lo.is_mat(cv.px, "c_sea")
-    for side in BOTH:                                      # two legs: each rounded on its own, parted from the crotch down
-        inner = side(poly((32, 98), (34, 96), (34, 116), (32, 116))) & wader
-        cv.px[inner] = col("c_sea", 2)
-    split = poly((35, 95), (36, 95), (38, 104), (38, 119), (33, 119), (33, 104))
-    cv.px[split & wader] = col("c_sea", 3)
-    cv.px[poly((35, 101), (36, 101), (37, 106), (37, 119), (34, 119), (34, 106))] = 0       # daylight between them
-    cv.px[line([(29, 92), (33.5, 95.5), (35.5, 95)]) | line([(42, 92), (37.5, 95.5), (35.5, 95)])] = col("c_sea", 3)
+    two_legs(cv, "c_sea")
 
 
 def fish_extra(cv, body):
     boots(cv, "c_moss", top=108, cuff="c_hide", sole="c_hide")
-    cv.px[box(0, 110, W, H) & lo.is_mat(cv.px, "c_sea")] = col("c_sea", 3)      # the leg behind each boot, in its shadow
+    shade_behind_boots(cv, "c_sea")
 
 
 def fish_head(cv, head):                                    # a bucket hat with a lure in the band
@@ -372,6 +388,7 @@ def scav_bottom(cv, body):
     legwear(cv, "c_earth", 83, 101)
     for x in (21, 25, 30, 40, 45, 49):                       # torn short legs
         put(cv, [(x, 101), (x, 102)], "c_earth", 1)
+    two_legs(cv, "c_earth", 93, 101)
     cv.paint(rect(40, 90, 46, 96), "c_patch", rim=1)
     cv.px[line([(25.5, 83), (35.5, 85), (45.5, 82)], 3)] = col("c_patch", 2)       # a rope for a belt
     cv.px[line([(33, 85), (31, 94)])] = col("c_patch", 1)
