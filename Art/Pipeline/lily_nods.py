@@ -1,7 +1,10 @@
 """The nod head pieces (straw hat, spiky yellow hair, golden hair in two lengths), in every view: front, side, the turning
 heads and from behind. The front painters take canvas rows; the side ones the walk frame's head pixels (see lily_outfits).
 Her horns are swept back, so hats and hair lie over them."""
+import os
+
 import numpy as np
+from PIL import Image
 
 import lily_outfits as lo
 from lily_pixels import MAT, Canvas, ell, grow, line, poly, rect
@@ -146,21 +149,14 @@ def _strands(cv, m, mat, strands):
         cv.px[line([(x, y - 1) for x, y in pts[4:18]]) & inner] = col(mat, 0)
 
 
+# drawn by hand (72x128, the walk frame's head pixels): taken as it is
+_SIDE_YELLOW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Base", "Lily_Hair_Yellow_Side.png")
+
+
 def side_yellow_spikes(cv, info):
-    """The wild of it is in front: a crest reaching over her brow and locks hanging before her face. Behind, the hair runs
-    together into one finely ragged tip, like the end of a coconut. Drawn large, then in toward her skull."""
-    at = lambda p: (36 + (p[0] - 36) * 0.85, 40 + (p[1] - 40) * 0.85)
-    crest = [(21, 37), (25, 33), (15, 30), (26, 29), (17, 19), (29, 24), (27, 17), (36, 22), (42, 17), (43, 24)]
-    back = [(46, 25), (50, 28), (52, 31), (54, 32), (55, 35), (58, 37), (57, 38), (61, 41),                  # the tip
-            (57, 42), (58, 44), (54, 44), (54, 46), (50, 46), (50, 49), (47, 48), (44, 49), (43, 45), (40, 40)]
-    locks = [(40, 52), (36, 42), (35, 37), (31, 37), (29, 43), (28, 37), (25, 45), (25, 37)]                # before her face
-    m = poly(*map(at, crest + back + locks))
-    cv.paint(m, "yellow", shade=False)
-    strands = (((36, 33), (27, 29), (15, 30)), ((37, 31), (27, 23), (17, 19)), ((38, 30), (33, 22), (27, 17)),
-               ((39, 30), (40, 22), (42, 17)), ((34, 34), (27, 36), (25, 45)), ((38, 37), (38, 45), (40, 52)),
-               ((39, 29), (51, 29), (60, 40)), ((38, 33), (49, 35), (59, 41)), ((39, 38), (48, 42), (59, 42)),
-               ((40, 43), (46, 46), (56, 43)))
-    _strands(cv, m, "yellow", [tuple(map(at, t)) for t in strands])
+    """The wild of it in front, a crest reaching over her brow and locks before her face; behind, one tapering tip."""
+    hair = np.array(Image.open(_SIDE_YELLOW).convert("RGBA"))
+    cv.px[hair[..., 3] > 0] = hair[hair[..., 3] > 0]
 
 
 def side_golden_spikes(cv, info):
