@@ -1,6 +1,7 @@
 """Her wardrobe as single items: one piece per slot, cut out of the outfits of lily_outfits.py. An item is drawn with nothing
 else on (lily_wear), so that lily_items_build.py can keep just what it changes. The same ids, with their names and slots, are
 in assets/data/items.json for the game."""
+import lily_royal as ry
 import lily_adventure as ad
 import lily_modern as md
 import lily_nods as nods
@@ -136,6 +137,23 @@ item("plate_helm", "head", **ad.helm_views())
 piece("mage_robe", "top", ad.robe_top_front, ad.robe_top_masks, arm=dict(upper=("plum", 1.0), fore=("plum", 0.0, 0.85)))
 piece("mage_skirt", "bottom", ad.robe_skirt_front, ad.robe_skirt_masks, arms_front=True)
 item("mage_hood", "head", **ad.hood_views())
+
+# ---- the royal sets (lily_royal)
+piece("crimson_bodice", "top", ry.crimson_top_front, ry.crimson_top_masks, arm=dict(upper=("r_crimson", 0.35)))
+piece("crimson_gown", "bottom", ry.crimson_gown_front, ry.crimson_gown_masks, arms_front=True)
+item("crimson_train", "back", behind=ry.crimson_train_behind, side=dict(body=ry.crimson_train_masks))
+piece("crimson_bangles", "arms", ry.bangles_front, ry.bangles_masks, arm=dict(fore=("brass", 0.7, 0.9)))
+item("royal_crown", "head", **ry.crown_set())
+piece("jade_robe", "top", ry.jade_top_front, ry.jade_top_masks, arm=dict(upper=("r_jade", 1.0), fore=("r_jade", 0.0, 0.85)))
+piece("jade_skirt", "bottom", ry.jade_skirt_front, ry.jade_skirt_masks, arms_front=True)
+piece("jade_bangles", "arms", ry.jade_bangles_front, ry.jade_bangles_masks, arm=dict(fore=("r_jade", 0.7, 0.9)))
+piece("jade_tail_ring", "tail", ry.jade_ring_front, ry.jade_ring_masks)
+item("jade_headdress", "head", **ry.headdress_set())
+piece("night_bodice", "top", ry.night_body, ry.night_top_masks)
+piece("night_gown", "bottom", ry.night_gown_front, ry.night_gown_masks, arms_front=True)
+item("night_cape", "back", behind=ry.night_cape_behind, side=dict(body=ry.night_cape_masks))
+piece("night_gloves", "arms", ry.gloves_front, ry.gloves_masks, arm=dict(fore=("r_night", 0.0, 1.0), hand="r_night"))
+item("moon_tiara", "head", **ry.tiara_set())
 
 # ---- neck and back
 item("witch_collar", "neck", body=lambda cv, info: lo.cape_collar(cv, "purple", "orange"),

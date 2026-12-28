@@ -421,6 +421,193 @@ def mage_head(cv, head):
     cv.paint(ell(34, 33, 37, 36.5), "gem", rim=1)
 
 
+# ------------------------------------------------------------------------------- D. royal dragoness
+MAT.update({
+    "r_crimson": ("e8555c", "b5263c", "7f1530", "3c0613"),
+    "r_jade": ("62d3a4", "25996f", "156a50", "063326"),
+    "r_night": ("5f68bc", "383f88", "23285a", "0e102e"),
+    "r_violet": ("9a86d8", "6c58b0", "4b3a84", "231a48"),
+    "r_silver": ("ffffff", "cdd6e8", "8d99b6", "424a66"),
+})
+
+
+def tail_ring(cv, mat, gem, at=(0.62,)):
+    path = lb.cubic(*lb.TAILS["T2"], n=80)
+    tail = np.roll(lb.smooth_tube(path, 6.4, 1.4), SH, axis=0)
+    for t in at:
+        i = int(t * 79)
+        (x, y), (nx, ny) = path[i], path[min(79, i + 3)]
+        d = np.array((nx - x, ny - y))
+        d /= np.linalg.norm(d)
+        yy, xx = np.mgrid[0:H, 0:W]
+        u = (xx + 0.5 - x) * d[0] + (yy + 0.5 - y - SH) * d[1]
+        band_ = tail & (np.abs(u) <= 1.6) & (xx > x - 7) & (xx < x + 7)
+        cv.paint(band_, mat, rim=1)
+        put(cv, [(int(x), int(y) + SH)], gem, 0)
+
+
+def bracelets(cv, mat, gem=None, top=79, bottom=83):
+    for side in "LR":
+        m = arm_mask(side, top, bottom)
+        cv.paint(m, mat, rim=1)
+        ys, xs = np.nonzero(m)
+        if gem and len(xs):
+            put(cv, [(int(np.median(xs)), int(np.median(ys)))], gem, 0)
+
+
+def bodice(cv, mat, neck, trim="brass"):
+    """A fitted off-shoulder bodice: bare shoulders, a shaped neckline, nipped in at the waist."""
+    m = poly((26, 63), (31, 61.5), (35.5, 65), (40, 61.5), (45, 63), (46.5, 69), (43, 79), (44.5, 86), (26.5, 86), (28, 79),
+             (24.5, 69))
+    cv.paint(m, mat)
+    cv.px[line(neck)] = col(trim, 0)
+    cv.px[line([(x, y + 1) for x, y in neck])] = col(trim, 2)
+    for x0, x1 in ((28, 31), (43, 40)):
+        cv.px[line([(x0, 70), (x1, 81)])] = col(mat, 2)
+
+
+def gown(cv, mat, wide=19.5, hem=118):
+    """The long skirt: close at the hips, then flaring to the floor, her claws showing under the hem."""
+    c = 35.5
+    m = poly((26, 85), (45, 85), (47.5, 94), (c + wide - 3, 108), (c + wide, hem), (c - wide, hem), (c - wide + 3, 108),
+             (23.5, 94))
+    cv.paint(m, mat)
+    for x0, x1 in ((28, c - wide + 7), (43, c + wide - 7)):
+        cv.px[line([(x0, 93), (x1, hem - 3)])] = col(mat, 2)
+        cv.px[line([(x0 + 1, 93), (x1 + 1, hem - 3)])] = col(mat, 0)
+    return m
+
+
+def crimson_back(cv):
+    cv.paint(poly((25, 84), (46, 84), (58, 108), (62, 123), (50, 121), (35.5, 124), (20, 121), (11, 123), (14, 108)), "r_crimson")
+    cv.px[line([(12, 122), (20, 120), (35.5, 123), (50, 120), (61, 122)])] = col("brass", 1)
+
+
+def crimson_top(cv, body):
+    bodice(cv, "r_crimson", [(26, 63), (31, 61.5), (35.5, 65), (40, 61.5), (45, 63)])
+    for side in (lambda m: m, mirror):                       # short puffed sleeves off the shoulder
+        cv.paint(side(ell(19.5, 62, 28, 71)), "r_crimson", rim=1)
+        cv.px[side(line([(20.5, 69), (26.5, 69.5)]))] = col("brass", 1)
+
+
+def crimson_bottom(cv, body):
+    m = gown(cv, "r_crimson")
+    panel = poly((33, 86), (38, 86), (43, 117), (28, 117))
+    cv.paint(panel, "brass", outline=False, rim=1)
+    for y in range(92, 116, 5):                              # dragon scales down the panel
+        for x in range(29 + (y % 2) * 2, 43, 4):
+            cv.px[line([(x, y), (x + 1.5, y + 1.5), (x + 3, y)]) & panel] = col("brass", 2)
+    cv.px[m & box(0, 115, W, 116)] = col("brass", 1)
+    cv.paint(poly((25.5, 84), (35.5, 87), (45.5, 84), (45.5, 87), (35.5, 90.5), (25.5, 87)), "brass", rim=1)
+    cv.paint(ell(33.5, 85.5, 37.5, 90), "red2", rim=1)
+
+
+def crimson_extra(cv, body):
+    cv.paint(poly((24.5, 59.5), (30, 58.5), (35.5, 61), (41, 58.5), (46.5, 59.5), (48.5, 64), (42, 62.5), (35.5, 64.5),
+                  (29, 62.5), (22.5, 64)), "white2", rim=1)      # an ermine collar
+    for x, y in ((25, 61), (29, 60), (42, 60), (46, 61), (32, 62), (39, 62)):
+        put(cv, [(x, y), (x, y + 1)], "tee", 3)
+    cv.paint(ell(34, 63.5, 37.5, 68), "red2", rim=1)
+    bracelets(cv, "brass", "red2")
+
+
+def crimson_head(cv, head):
+    cv.paint(poly((27, 37), (26.5, 28), (30.5, 32.5), (32, 27), (34, 31), (35.5, 24), (37, 31), (39, 27), (40.5, 32.5),
+                  (44.5, 28), (44, 37), (35.5, 35.5)), "brass", rim=1)
+    cv.paint(ell(33.8, 31.5, 37.2, 35.5), "red2", rim=1)
+    put(cv, [(29, 35), (30, 35), (41, 35), (42, 35)], "gem", 0)
+
+
+def jade_top(cv, body):
+    m = poly((27.5, 57.5), (35.5, 60), (43.5, 57.5), (45.5, 63), (46.5, 70), (43, 79), (44.5, 86), (26.5, 86), (28, 79),
+             (24.5, 70), (25.5, 63))
+    cv.paint(m, "r_jade")
+    cv.paint(poly((30.5, 56.5), (35.5, 59), (40.5, 56.5), (41, 60), (35.5, 63), (30, 60)), "brass", rim=1)   # high collar
+    cv.px[line([(35.5, 63), (35.5, 66), (42, 74), (43, 79)])] = col("brass", 1)                            # crossed front
+    for x, y in ((37, 67), (40, 71), (42, 75)):
+        put(cv, [(x, y)], "brass", 0)
+    for side in (lambda m: m, mirror):                       # long hanging sleeves, open below the elbow
+        s = side(poly((20.5, 63), (26, 62), (24, 74), (22.5, 77), (21, 94), (13.5, 97), (15, 80), (17, 70)))
+        cv.paint(s, "r_jade", rim=1)
+        cv.px[side(line([(15, 93), (21, 91)]))] = col("brass", 1)
+        cv.px[side(line([(17.5, 75), (23, 76)]))] = col("brass", 1)
+
+
+def jade_bottom(cv, body):
+    m = gown(cv, "r_jade", wide=16.5)
+    cv.paint(poly((31.5, 87), (39.5, 87), (41, 108), (35.5, 113), (30, 108)), "cream2", rim=1)      # the hanging front panel
+    cv.px[line([(30.5, 107), (35.5, 111.5), (40.5, 107)])] = col("brass", 1)
+    for y in (94, 100):
+        cv.px[line([(33, y), (35.5, y - 2), (38, y), (35.5, y + 2), (33, y)])] = col("r_jade", 1)
+    for x in range(20, 52, 5):                               # cloud curls along the hem
+        cv.px[line([(x, 115), (x + 1.5, 113), (x + 3, 115)]) & m] = col("brass", 0)
+    cv.px[m & box(0, 116, W, 117)] = col("brass", 2)
+    cv.paint(rect(26, 82.5, 45, 87.5), "brass", rim=1)
+    cv.px[box(26, 85, 45, 86)] = col("red2", 1)
+
+
+def jade_extra(cv, body):
+    cv.paint(ell(33.5, 83, 37.5, 88), "r_jade", rim=1)
+    cv.px[line([(35.5, 88), (35.5, 92)])] = col("red2", 1)
+    cv.paint(poly((34, 92), (37, 92), (37.5, 96), (33.5, 96)), "red2", rim=1)
+    bracelets(cv, "r_jade", top=80, bottom=83)
+    tail_ring(cv, "brass", "r_jade", at=(0.7,))
+
+
+def jade_head(cv, head):
+    cv.paint(poly((25.5, 36.5), (31, 34), (35.5, 33.5), (40, 34), (45.5, 36.5), (45, 38), (35.5, 36), (26, 38)), "brass", rim=1)
+    cv.paint(poly((31, 34), (30, 28), (33, 30), (35.5, 23), (38, 30), (41, 28), (40, 34)), "brass", rim=1)
+    cv.paint(ell(33.5, 28.5, 37.5, 34), "r_jade", rim=1)
+    for side in (lambda m: m, mirror):                       # pins with strings of beads
+        cv.paint(side(poly((27, 35), (19, 30), (21, 33), (26, 37))), "brass", rim=1)
+        cv.px[side(line([(21, 33), (21, 41)]))] = col("brass", 2)
+        cv.paint(side(ell(19.5, 40, 23, 43.5)), "r_jade", rim=1)
+
+
+def night_back(cv):
+    cv.paint(poly((13, 50), (27, 57), (31, 60), (40, 60), (44, 57), (58, 50), (52, 68), (56, 100), (60, 122), (49, 118), (35.5, 122),
+                  (22, 118), (11, 122), (15, 100), (19, 68)), "r_violet")                 # a cape with a standing collar
+    cv.px[line([(13.5, 50.5), (27, 57), (31, 60)]) | line([(57.5, 50.5), (44, 57), (40, 60)])] = col("r_silver", 1)
+    cv.px[line([(12, 121), (22, 117), (35.5, 121), (49, 117), (59, 121)])] = col("r_silver", 2)
+
+
+def night_top(cv, body):
+    bodice(cv, "r_night", [(26, 63), (31, 62), (35.5, 69), (40, 62), (45, 63)], trim="r_silver")
+    cv.px[line([(30, 58), (26, 63)]) | line([(41, 58), (45, 63)])] = col("r_silver", 2)
+
+
+def night_bottom(cv, body):
+    m = gown(cv, "r_night", wide=20.5)
+    over = poly((26, 86), (33, 86), (24, 117), (15.5, 117), (20, 100))
+    for side in (lambda a: a, mirror):
+        cv.paint(side(over) & m, "r_violet", outline=False, rim=1)
+        cv.px[side(line([(33, 87), (24, 116)])) & m] = col("r_silver", 1)
+    for x, y in ((35, 96), (31, 108), (40, 103), (37, 113), (19, 112), (52, 111), (27, 98)):
+        put(cv, [(x, y)], "r_silver", 0)
+    for x, y in ((36, 105), (23, 108), (47, 98)):
+        put(cv, [(x, y - 1), (x - 1, y), (x, y), (x + 1, y), (x, y + 1)], "butter", 1)
+    cv.paint(poly((26, 83.5), (35.5, 87.5), (45, 83.5), (45, 86), (35.5, 90), (26, 86)), "r_silver", rim=1)
+
+
+def night_extra(cv, body):
+    for side in "LR":                                        # long gloves
+        cv.paint(arm_mask(side, 72, 87), "r_night", rim=1)
+    for side in "LR":
+        cv.px[arm_mask(side, 72, 73)] = col("r_silver", 1)
+    cv.px[line([(30, 58), (32, 61), (35.5, 63), (39, 61), (41, 58)])] = col("r_silver", 0)
+    cv.paint(poly((35.5, 62), (38, 65), (35.5, 69), (33, 65)), "gem", rim=1)
+
+
+def night_head(cv, head):
+    cv.px[line([(26, 38), (29, 35.5), (32, 34.5), (35.5, 34), (39, 34.5), (42, 35.5), (45, 38)], 2)] = col("r_silver", 1)
+    for x, top in ((29, 31), (42, 31), (32, 29), (39, 29)):
+        cv.px[line([(x, 35), (x, top)])] = col("r_silver", 2)
+        put(cv, [(x, top - 1)], "r_silver", 0)
+    moon = ell(30.5, 22.5, 40.5, 32.5) & ~ell(31.5, 20, 39.5, 29)
+    cv.paint(moon, "r_silver", rim=1)
+    cv.paint(ell(33.8, 31, 37.2, 35), "gem", rim=1)
+
+
 # ------------------------------------------------------------------------------- the sets
 def S(name, title, top=None, bottom=None, legs=None, extra=None, back=None, head=None, tail=None):
     return dict(name=name, title=title, top=top, bottom=bottom, legs=legs, extra=extra, back=back, head=head, tail=tail)
@@ -439,6 +626,13 @@ SHEETS = {
         S("goth", "goth", top=goth_top, bottom=goth_skirt, extra=goth_extra, head=goth_head),
         S("cottage", "cottage core", top=cottage_top, bottom=cottage_skirt, head=cottage_head),
         S("sporty", "sporty", top=sport_top, bottom=sport_shorts, extra=sport_extra, head=sport_cap),
+    ],
+    "d_royal": [
+        S("own", "her own (to compare)"),
+        S("crimson", "crimson court", top=crimson_top, bottom=crimson_bottom, extra=crimson_extra, back=crimson_back,
+          head=crimson_head),
+        S("jade", "jade empress", top=jade_top, bottom=jade_bottom, extra=jade_extra, head=jade_head),
+        S("night", "night queen", top=night_top, bottom=night_bottom, extra=night_extra, back=night_back, head=night_head),
     ],
     "c_adventure": [
         S("ranger", "ranger", top=ranger_top, bottom=ranger_bottom, legs=ranger_legs, extra=ranger_extra, back=quiver_back,
@@ -500,4 +694,5 @@ if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
     for name, sets in SHEETS.items():
-        print(*sheet(out, name, sets))
+        if not sys.argv[2:] or name in sys.argv[2:]:
+            print(*sheet(out, name, sets))

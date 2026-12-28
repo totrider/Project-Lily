@@ -7,6 +7,7 @@ rows round the rim, head painters on the canvas as the front view's hats do."""
 import numpy as np
 
 import lily_base2 as lb
+import lily_royal as ry
 import lily_adventure as ad
 import lily_modern as md
 import lily_nods as nods
@@ -264,6 +265,11 @@ OVER_TAIL.update(ad.BACK_OVER_TAIL)
 BENT.update(ad.BACK_BENT)
 BENT_OVER_TAIL.update(ad.BACK_OVER_TAIL)
 HEADS.update(ad.BACK_HEADS)
+BODY.update(ry.BACK_BODY)
+OVER_TAIL.update(ry.BACK_OVER_TAIL)
+BENT.update(ry.BACK_BENT)
+BENT_OVER_TAIL.update(ry.BACK_OVER_TAIL)
+HEADS.update(ry.BACK_HEADS)
 
 
 def head(cv, dy):
