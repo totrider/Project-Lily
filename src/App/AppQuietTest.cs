@@ -3825,7 +3825,7 @@ public partial class AppQuietTest : Node
         collection.Clear();
         _body.WieldSpeed = 5;
         Check(_sprite.Wielder != null && weapons.Where(w => w.Great).All(w => _body.WieldClass(w.Id) == "great")
-            && weapons.Where(w => !w.Great && _body.WieldClass(w.Id) != null).All(w => _body.WieldClass(w.Id) is "one" or "two" or "gun")
+            && weapons.Where(w => !w.Great && _body.WieldClass(w.Id) != null).All(w => _body.WieldClass(w.Id) is "one" or "two" or "gun" or "cast")
             && _body.WieldClass("w_key_gold") == "one" && _body.WieldClass("w_light_on") == "two" && _body.WieldClass("w_portal_gun") == "gun"
             && weapons.All(w => _body.WieldClass(w.Id) != null),
             "every weapon has a class (the hole gun and the junk flinger are guns): the great ones are great, a key sword is for one hand, the sword of light for two");
@@ -3930,7 +3930,7 @@ public partial class AppQuietTest : Node
         }
         Check(greatHigh > highest + 15 && greatRolled > 2.5f && greatFits && !_body.Wielding,
             $"a great weapon does it too, with a higher leap so the blade clears the ground, inside its window ({greatLeap}; up {greatHigh:0} against {highest:0})");
-        Check(_body.WieldAttacks("w_slab_sword").Contains("rising_cut") && weapons.Where(w => _body.WieldClass(w.Id) is not (null or "gun")).All(w => _body.WieldAttacks(w.Id).Contains("jump_circle")),
+        Check(_body.WieldAttacks("w_slab_sword").Contains("rising_cut") && weapons.Where(w => _body.WieldClass(w.Id) is not (null or "gun" or "cast")).All(w => _body.WieldAttacks(w.Id).Contains("jump_circle")),
             "every weapon she can swing can do the moves that leave the ground (a gun is aimed, it does not leap)");
         // the foam guns: a class of their own, aimed and fired: a dart leaves the muzzle on every shot
         var foam = new[] { "w_foam_pistol", "w_foam_burst", "w_foam_dmr", "w_foam_shotgun" };
@@ -3959,6 +3959,62 @@ public partial class AppQuietTest : Node
             $"a burst is three shots, a dart leaves the muzzle each time and stays inside the window ({gunSaid}; shots {gunShots}, most darts in the air {gunDarts})");
         await Delay(0.3);
         _body.WieldSpeed = 1;
+        // the staffs and rods: aimed like a gun, a spell flies
+        var casters = DartWindow.Spells.Keys.ToArray();
+        Check(casters.Length == 7 && casters.All(id => _body.WieldClass(id) == "cast" && _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" })
+            && DartWindow.AmmoOf(id) == DartWindow.Ammo.Spell && finds.ById(id) is { Made: true, Spar.Length: > 0 }),
+            "seven staffs and rods are forged weapons that cast, each with its own lines");
+        async Task<(int Darts, bool Off, bool Asleep, bool Awake, float Stretched)> Watch()
+        {
+            var (darts, off, asleep, awake, far) = (0, false, false, false, 0f);
+            for (var i = 0; i < 1500 && _body.Wielding; i++)
+            {
+                await Delay(0.01);
+                darts = Math.Max(darts, _body.DartsInFlight);
+                off |= blade.Active && blade.OffShown;
+                asleep |= _body.WieldHeld && !_body.WieldAwake;
+                awake |= _body.WieldAwake;
+                far = Math.Max(far, _body.WieldStretched);
+            }
+            return (darts, off, asleep, awake, far);
+        }
+        bubble.Fade();
+        var castSaid = brain.DebugWield("w_fire_rod", "cast");
+        var cast = await Watch();
+        Check(cast.Darts >= 1 && !_body.Wielding, $"the fire rod casts a bolt ({castSaid}; most in the air {cast.Darts})");
+        // the two blades: one in each hand, or joined into one long one
+        bubble.Fade();
+        brain.JoinedShape = false;
+        var twoSaid = brain.DebugWield("w_angel_blades");
+        var two = await Watch();
+        bubble.Fade();
+        brain.JoinedShape = true;
+        var oneSaid = brain.DebugWield("w_angel_blades");
+        var held = _body.WieldClass("w_angel_joined");
+        var joined = await Watch();
+        brain.JoinedShape = null;
+        Check(two.Off && !joined.Off && held == "two" && twoSaid.Contains("(one") && oneSaid.Contains("(two") && finds.ById("w_angel_joined") == null,
+            $"the angel blades come as two, one in each hand, or joined into one ({twoSaid} / {oneSaid})");
+        bubble.Fade();
+        brain.DebugWield("w_hidden_blade", "stab");
+        var hidden = await Watch();
+        Check(hidden.Asleep && hidden.Awake, "the hidden blade comes out drawn in and springs out in her hand");
+        bubble.Fade();
+        brain.DebugWield("w_stretch_pole", "spear_thrust");
+        var pole = await Watch();
+        Check(pole.Stretched > 20f, $"the pole shoots out on the thrust ({pole.Stretched:0} art px)");
+        bubble.Fade();
+        var wasPointer = _pointer;
+        _pointer = _win.Position + new Vector2I(2000, -600);
+        brain.DebugWield("w_glow_dagger", "stab");
+        var dark = await Watch();
+        bubble.Fade();
+        _pointer = _win.Position + _win.Size / 2;
+        brain.DebugWield("w_glow_dagger", "stab");
+        var lit = await Watch();
+        _pointer = wasPointer;
+        Check(dark.Asleep && !dark.Awake && lit.Awake, "the little elven blade lights up only while the pointer is near");
+        await Delay(0.3);
 
         _body.DigStruck -= OnStrike;
         _body.DigSpeed = 1;

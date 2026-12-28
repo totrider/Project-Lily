@@ -30,7 +30,10 @@ public sealed class WieldRig
     /// "rest" = hanging at her side), and, for a weapon that sleeps, the find id of its sleeping picture and the grip in that picture.
     /// </summary>
     public sealed record Weapon(string Class, string Carry, string Stance, string[] Attacks, float Recover, float Weight, Vector2 Grip,
-        IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null, float Beside = 0f, bool Bare = false);
+        IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null, float Beside = 0f, bool Bare = false,
+        bool Pair = false, string? Other = null, int Stretch = 0, bool Glows = false);
+    // Pair = her far hand holds one too. Other = the same weapon in its other shape (two blades joined into one): she picks which. Stretch = the
+    // length (art px) of its capped end, which can shoot out and poke. Glows = its sleeping picture is shown unless the pointer is near.
     // Bare = worn over her hand (a saw): her fist is not drawn on top of it.
     // Muzzle = a gun's (class "gun") bore end in its picture: where a shot leaves it (the picture's pixels, like Grip).
     /// <summary>What the rig is asked to show: a key made whole for one weapon (angle in degrees), and blendable.</summary>
@@ -95,7 +98,8 @@ public sealed class WieldRig
             var asleep = Nil(w, "asleep") ? null : w["asleep"].AsGodotDictionary();
             weapons[name.AsString()] = new Weapon(w["class"].AsString(), carry, stance, list, (float)w["recover"].AsDouble(), (float)w["weight"].AsDouble(),
                 V(w["grip"]), angles,
-                asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero, Nil(w, "muzzle") ? null : V(w["muzzle"]), Nil(w, "beside") ? 0f : (float)w["beside"].AsDouble(), !Nil(w, "bare") && w["bare"].AsBool());
+                asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero, Nil(w, "muzzle") ? null : V(w["muzzle"]), Nil(w, "beside") ? 0f : (float)w["beside"].AsDouble(), !Nil(w, "bare") && w["bare"].AsBool(),
+                !Nil(w, "pair") && w["pair"].AsBool(), Nil(w, "other") ? null : w["other"].AsString(), Nil(w, "stretch") ? 0 : (int)w["stretch"].AsDouble(), !Nil(w, "glows") && w["glows"].AsBool());
         }
         Weapons = weapons;
     }

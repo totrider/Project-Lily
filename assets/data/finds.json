@@ -120,37 +120,37 @@
     "_about": "Practice: on a pause on the ground she now and then ('chance' per pause, 'cooldown' seconds between) takes a weapon she has forged from behind her back, holds it, swings it a few times and puts it away. How it is held and swung is its class (animations.json 'wield_rig', from Art/Pipeline/lily_wield.py): 'one' hand, 'two' hands, or 'great' (the ones marked 'great' here). 'say' = with it in her hands, 'after' = when it is away again ({name}, {a} = the weapon): only for a weapon without lines of its own. A weapon's own 'spar' and 'spar_after' lines (on the find) are used instead: they are about where that weapon comes from, never naming it.",
     "chance": 0.05,
     "cooldown": 360,
-    "say": {
+    "say": { "cast": ["{a} {name}. stand back. further.", "magic time. {name}!"],
       "one": ["en garde, pointer.", "a bit of practice with the {name}.", "swish. swish. I am very dangerous.", "watch this. no, really watch."],
       "two": ["both hands for this one.", "the {name} wants to be swung. who am I to say no.", "stand back. further. I do not know how far it goes.", "one good chop. for practice."],
       "gun": ["a bit of target practice with the {name}.", "this one shoots. it is foam. do not tell the pointer.", "steady hands. steady hands. ...oh, they are steady."],
       "great": ["hnnngh. it is. not. heavy.", "the {name}. it is bigger than me and we both know it.", "give me a moment. and room. a lot of room.", "one swing. I only have one swing in me."]
     },
-    "fight": {
+    "fight": { "cast": ["you cannot dodge magic. probably.", "I know one spell. this is it."],
       "one": ["hold still, pointer.", "en garde. you. the little arrow.", "I will be quick. you will be quicker. ...no, you will not.", "stay right there."],
       "two": ["both hands. one pointer. fair odds.", "do not move. I am going to be dramatic about this.", "the {name} and I have a word for you."],
       "gun": ["I have the sights on you, pointer.", "foam. soft. a warning shot. and then another warning shot.", "stand still. I am lining it up."],
       "great": ["this is going to be so much bigger than you.", "stand still. it takes a while to get here.", "hnnngh. okay. okay. HOLD STILL."]
     },
-    "hit": {
+    "hit": { "cast": ["zap!", "right in the pointy end.", "magic works!"],
       "one": ["tag.", "got you. ha.", "that is what you get.", "thwack. tiny thwack."],
       "two": ["clean cut.", "and that is how it is done.", "off you go."],
       "gun": ["pop. got you.", "bullseye. a foam bullseye.", "and that one was a good one."],
       "great": ["BONK. oh, that went far.", "...did you see that? it flew.", "it was meant to be a warning. it was a big warning."]
     },
-    "miss": {
+    "miss": { "cast": ["the spell had other plans.", "that one was a practice spell."],
       "one": ["it ducked.", "...the air again.", "you are quick. I will allow that."],
       "two": ["I meant to miss. dramatically.", "it moved! again!", "that was a warm-up. obviously."],
       "gun": ["it flew right past. so many darts, so little pointer.", "I was aiming. a little to the left. ...the other left.", "the darts are on the carpet now."],
       "great": ["it is hard to aim something this big.", "I hit the ground. the ground is fine.", "you got lucky. so lucky."]
     },
-    "stray": {
+    "stray": { "cast": ["you walked into my spell.", "oh! I did not mean to zap you."],
       "one": ["oh! you were in the way.", "oops. sorry, pointer.", "I did not see you there."],
       "two": ["whoa. mind the swing!", "that was not aimed at you. honest.", "you walked into my practice."],
       "gun": ["oh! stray dart. my fault.", "I was not aiming at you. this time.", "you caught that one. with your face."],
       "great": ["LOOK OUT. ...too late.", "oh no. it is a very big sword to walk into.", "I cannot stop this thing halfway!"]
     },
-    "after": {
+    "after": { "cast": ["spell done. I am very tired and very clever.", "no more magic today. maybe one."],
       "one": ["still got it.", "nothing was harmed. this time.", ""],
       "two": ["good chop. the air never saw it coming.", "that is enough for today.", ""],
       "gun": ["pew. all done.", "that is enough shooting for today.", ""],
@@ -1370,6 +1370,105 @@
       "so slow to swing. you start now and it lands on thursday.",
       "I ate before this. you always eat before a hunt."
     ], "spar_after": [
+    { "id": "w_white_staff", "category": "weapon", "rarity": "legendary", "name": "white staff", "a": "a", "recipe": {"unicorn_horn": 1, "silver": 2, "moonstone": 1, "stick": 2}, "say": [
+      "a white staff. I came back cleverer. from the pouch.",
+      "so very white. I must not touch it after snacks."
+    ], "spar": [
+      "I have returned at the turn of the tide. also of the taskbar.",
+      "a light! look to the east. or to me.",
+      "you have no power here, pointer."
+    ], "spar_after": [
+      "that is what I meant to do. wizards always mean it.",
+      "the white one rests."
+    ] },
+    { "id": "w_grey_staff", "category": "weapon", "rarity": "rare", "name": "grey staff", "a": "a", "recipe": {"stick": 3, "quartz": 1, "twine": 1}, "say": [
+      "a gnarly stick with a shiny rock. a wizard would be so jealous.",
+      "an old grey staff. it smells of pipe smoke and long walks."
+    ], "spar": [
+      "YOU. SHALL NOT. PASS.",
+      "I am a servant of the secret snack.",
+      "speak, friend, and get zapped."
+    ], "spar_after": [
+      "just an old stick again. do not take it from me.",
+      "I need a long sit and a second breakfast."
+    ] },
+    { "id": "w_black_staff", "category": "weapon", "rarity": "epic", "name": "black staff", "a": "a", "recipe": {"obsidian": 3, "moonstone": 1, "iron_ore": 2}, "say": [
+      "a black staff with sharp bits. I look very wise and a little rude.",
+      "tall, black, pointy. it wants a tower."
+    ], "spar": [
+      "join me. we have a tower and very good beard care.",
+      "my voice is very persuasive right now. listen.",
+      "not white. many colours. mostly black."
+    ], "spar_after": [
+      "that was all perfectly reasonable of me.",
+      "no trees were felled. today."
+    ] },
+    { "id": "w_sky_staff", "category": "weapon", "rarity": "legendary", "name": "sky staff", "a": "a", "recipe": {"gold_coin": 3, "sapphire": 2, "feather_gold": 1}, "say": [
+      "a staff for a goddess of light. I will fill in until she is back.",
+      "blue and gold, with a little sky on top."
+    ], "spar": [
+      "do not worry. I am watching over you. closely.",
+      "the power of flight is granted for five minutes. not really.",
+      "by the light! mind your eyes."
+    ], "spar_after": [
+      "heavens saved. you may offer snacks at my temple.",
+      "divine work is tiring."
+    ] },
+    { "id": "w_triangle_staff", "category": "weapon", "rarity": "epic", "name": "triangle staff", "a": "a", "recipe": {"gold_coin": 2, "emerald": 1, "amethyst": 2, "stick": 1}, "say": [
+      "three golden triangles on a stick. the important kind of triangles.",
+      "a staff from a sad kingdom. I will cheer it up."
+    ], "spar": [
+      "for my other kingdom! the upside down one.",
+      "I could flatten you onto a wall like a painting.",
+      "power, wisdom, courage, and me."
+    ], "spar_after": [
+      "no wishes were made. I kept my hands to myself.",
+      "back in the pouch, little triangles."
+    ] },
+    { "id": "w_puppet_rod", "category": "weapon", "rarity": "rare", "name": "puppet rod", "a": "a", "recipe": {"silver": 2, "topaz": 1, "gear": 1}, "say": [
+      "an old rod that makes statues do what you do. we have no statues. yet.",
+      "a strange rod. when I move, I feel like something else should move."
+    ], "spar": [
+      "do what I do! ...you are not doing it.",
+      "from the city in the sky, or near it.",
+      "dance, pointer puppet."
+    ], "spar_after": [
+      "the statues may stop now.",
+      "it is humming a very old tune."
+    ] },
+    { "id": "w_fire_rod", "category": "weapon", "rarity": "rare", "name": "fire rod", "a": "a", "recipe": {"ruby": 1, "flint": 2, "stick": 1}, "say": [
+      "the fire rod! I have always breathed fire. spiritually.",
+      "a stick that does fire. the best stick there is."
+    ], "spar": [
+      "burn the bushes! find the secret!",
+      "warm greetings, pointer.",
+      "fwoosh. that noise was me."
+    ], "spar_after": [
+      "nothing is on fire. I checked twice.",
+      "out of magic. I shall cut grass for more."
+    ] },
+    { "id": "w_angel_blades", "category": "weapon", "rarity": "legendary", "name": "angel blades", "a": "a pair of", "recipe": {"gold_coin": 3, "sapphire": 1, "silver": 2, "feather_gold": 1}, "say": [
+      "two golden blades. or one long one! I cannot choose, so I will not.",
+      "blades from a little angel. my wings are on order."
+    ], "spar": [
+      "I cannot fly without permission. I can swing without it.",
+      "sorry to keep you waiting!",
+      "for the goddess! and for lunch."
+    ], "spar_after": [
+      "another win for the angel. that is me now.",
+      "no wings, no problem."
+    ] },
+    { "id": "w_hidden_blade", "category": "weapon", "rarity": "epic", "name": "hidden blade", "a": "a", "recipe": {"silver": 2, "iron_ore": 1, "gear": 1, "twine": 2}, "say": [
+      "a leather cuff. just a cuff. nothing in it. *click*.",
+      "a blade that hides. I still have all my fingers, I counted."
+    ], "spar": [
+      "nothing is true. snacks are permitted.",
+      "requiescat in pace, pointer.",
+      "I was in that haystack the whole time."
+    ], "spar_after": [
+      "back in the sleeve. you saw nothing.",
+      "I shall blend in with the crowd. there is no crowd."
+    ] },
       "nothing to carve. I checked three times anyway.",
       "hunt done. back to camp. the camp is the pouch."
     ] },

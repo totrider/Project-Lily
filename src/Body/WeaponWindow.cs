@@ -31,7 +31,12 @@ public partial class WeaponWindow : OverlayWindow
         AddChild(_content);
         _content.AddChild(_frame);
         Sprite2D Part() { var s = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest }; _frame.AddChild(s); return s; }
+        _off = Part();                            // (the far hand's weapon: under the near one)
+        _offFist = Part();
         _weapon = Part();
+        Sprite2D Piece() { var s = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RegionEnabled = true, Visible = false }; _weapon.AddChild(s); return s; }
+        _shaft = Piece();                          // a stretched end: the shaft drawn out, and the cap at its new end
+        _cap = Piece();
         _chain = new HangChain { Pixel = pixel, Visible = false };
         _content.AddChild(_chain);                // in the window's own pixels: it hangs down whichever way she faces
         var arms = new Node2D();
@@ -56,14 +61,28 @@ public partial class WeaponWindow : OverlayWindow
 
     readonly Node2D _armFrame;
     readonly Sprite2D _fist;
+    readonly Sprite2D _off, _offFist, _shaft, _cap;
+    int _capLength;
+    float _stretch;
+
+    /// <summary>The length (art px) of the end that can stretch (0 = it cannot), set as the weapon comes out.</summary>
+    public int CapLength { set { _capLength = value; if (value == 0) _stretch = 0; } }
+    /// <summary>How far the end is stretched out past its ordinary place (art px).</summary>
+    public float Stretch { get => _stretch; set => _stretch = _capLength > 0 ? Math.Max(0f, value) : 0f; }
+    /// <summary>True while a second weapon shows in her far hand (for the self-test).</summary>
+    public bool OffShown => _off.Visible;
+    /// <summary>The colour of the flash at a muzzle: a foam gun's, or a spell's.</summary>
+    public Color FlashColour { set => _shots.Colour = value; }
+    /// <summary>The second weapon of a pair: where her far hand is (frame px) and its angle (radians); null = none.</summary>
+    public (Vector2 Hand, float Angle)? Off { private get; set; }
 
     /// <summary>Her fist's picture and its middle (once).</summary>
     /// <summary>False for a weapon worn over the hand: no fist is drawn on top of it.</summary>
     public bool FistShown { set => _fist.Visible = value; }
     public void SetFist(Texture2D? picture, Vector2 pivot)
     {
-        _fist.Texture = picture;
-        _fist.Offset = -pivot;
+        _fist.Texture = _offFist.Texture = picture;
+        _fist.Offset = _offFist.Offset = -pivot;
     }
     readonly DustPuffs _dust = new();
     readonly SlashTrail _trail = new();
@@ -231,6 +250,28 @@ public partial class WeaponWindow : OverlayWindow
         Copy(_fore, rig.NearFore);
         _fist.Position = pose.Grip;
         _fist.Rotation = pose.Angle;
+        _off.Visible = _offFist.Visible = Off != null;
+        if (Off is { } off)
+        {
+            _off.Texture = _weapon.Texture;
+            _off.Offset = _weapon.Offset;
+            _off.Position = _offFist.Position = off.Hand;
+            _off.Rotation = _offFist.Rotation = off.Angle;
+            _off.Scale = _weapon.Scale;
+            _off.Modulate = _weapon.Modulate;
+            _off.SelfModulate = _weapon.SelfModulate;
+        }
+        _shaft.Visible = _cap.Visible = _stretch > 0.5f;
+        if (_cap.Visible)
+        {
+            var h = _weapon.Texture!.GetSize().Y;
+            _cap.Texture = _shaft.Texture = _weapon.Texture;
+            _cap.RegionRect = new Rect2(0, 0, _capLength, h);
+            _cap.Position = new Vector2(-_grip.X - _stretch, -_grip.Y);
+            _shaft.RegionRect = new Rect2(_capLength, 0, 1, h);
+            _shaft.Position = new Vector2(-_grip.X + _capLength - _stretch, -_grip.Y);
+            _shaft.Scale = new Vector2(_stretch, 1f);
+        }
         if (_hangs)
         {
             var anchor = _frame.Transform * (pose.Grip + (_hangAt - _grip).Rotated(pose.Angle) * size);
@@ -239,7 +280,7 @@ public partial class WeaponWindow : OverlayWindow
             _chain.Follow(anchor, size, alpha);
         }
         {
-            var along = new Vector2(-_grip.X, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
+            var along = new Vector2(-_grip.X - _stretch, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
             var now = new Blade((Vector2)Position + _frame.Transform * pose.Grip, (Vector2)Position + _frame.Transform * (pose.Grip + along));
             Before = _hasBlade && TrailOn ? Edge : now;                           // the blade's last place: a fast swing is swept from there
             Edge = now;
@@ -266,6 +307,7 @@ public partial class WeaponWindow : OverlayWindow
         if (!Active || _weapon.Texture == null) return;
         _floating = true;
         _armFrame.Visible = false;
+        _off.Visible = _offFist.Visible = _shaft.Visible = _cap.Visible = false;
         _frame.Position = middle - (Vector2)Position;
         _frame.Scale = Vector2.One * pixel;
         _frame.Rotation = 0f;
@@ -302,6 +344,17 @@ public partial class WeaponWindow : OverlayWindow
         var o = (Vector2)Position;
         var box = new Rect2(_frame.Transform * _weapon.Position, Vector2.Zero);
         foreach (var c in Corners()) box = box.Expand(c - o);
+        if (_off.Visible && _off.Texture != null)
+        {
+            var size = _off.Texture.GetSize();
+            var t = _frame.Transform * _off.Transform;
+            foreach (var c in new[] { Vector2.Zero, new Vector2(size.X, 0), size, new Vector2(0, size.Y) }) box = box.Expand(t * (c - _grip));
+        }
+        if (_cap.Visible)
+        {
+            var t = _frame.Transform * _weapon.Transform;
+            foreach (var y in new[] { -_grip.Y, _weapon.Texture!.GetSize().Y - _grip.Y }) box = box.Expand(t * new Vector2(-_grip.X - _stretch, y));
+        }
         if (!_floating) box = box.Expand(_frame.Transform * _upper.Position);
         if (_hangs)
         {
@@ -331,6 +384,9 @@ public partial class WeaponWindow : OverlayWindow
         _armFrame.Visible = true;
         _before = default;
         _chain.Clear();
+        Off = null;
+        _stretch = 0f;
+        _off.Visible = _offFist.Visible = _shaft.Visible = _cap.Visible = false;
         _dust.Clear();
         _trail.Clear();
         _shots.Clear();
@@ -439,6 +495,8 @@ public partial class FoamShots : Node2D
     public Action? Moved { get; set; }
     public bool Alive => _flashes.Count > 0;
     public Rect2 Box { get; private set; }
+    /// <summary>The flash's outer colour.</summary>
+    public Color Colour { get; set; } = new(1f, 0.86f, 0.4f);
 
     public FoamShots() => SetProcess(false);
 
@@ -488,7 +546,7 @@ public partial class FoamShots : Node2D
             var k = 1f - f.Age / FlashLife;
             var side = new Vector2(-f.Dir.Y, f.Dir.X);
             var tip = f.At + f.Dir * (7f + 6f * k) * f.Px;
-            DrawColoredPolygon(new[] { f.At + side * 3.5f * f.Px, tip, f.At - side * 3.5f * f.Px, f.At - f.Dir * 2f * f.Px }, new Color(1f, 0.86f, 0.4f, 0.9f * k));
+            DrawColoredPolygon(new[] { f.At + side * 3.5f * f.Px, tip, f.At - side * 3.5f * f.Px, f.At - f.Dir * 2f * f.Px }, new Color(Colour, 0.9f * k));
             DrawColoredPolygon(new[] { f.At + side * 1.6f * f.Px, f.At + f.Dir * (4f + 3f * k) * f.Px, f.At - side * 1.6f * f.Px }, new Color(1f, 1f, 0.9f, k));
         }
     }

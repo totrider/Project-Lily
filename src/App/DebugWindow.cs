@@ -187,6 +187,12 @@ public partial class DebugWindow : Window
                 Button(box, label, () => Run(() => run(this, kind)));
             }
         }
+        box = Group(mischief, "Staffs and rods (a random one each press)");
+        foreach (var (label, doIt) in CastActs)
+        {
+            var run = doIt;
+            Button(box, label, () => Run(() => run(this)));
+        }
         // the foam guns: aimed and fired, never swung; at the pointer she aims up or down at it and each dart that lines up knocks it a little
         box = Group(mischief, "Foam guns (a random foam gun each press)");
         foreach (var (label, doIt) in GunActs)
@@ -772,6 +778,17 @@ public partial class DebugWindow : Window
         ("Shots: a quick double (the revolver)", w => w._brain.DebugWield("gun", "double")),
         ("Shots: a burst of three (the burst rifle)", w => w._brain.DebugWield("gun", "burst")),
         ("Shots: boom and rack the pump (the shotgun)", w => w._brain.DebugWield("gun", "pump")),
+    /// <summary>What she can do with the staffs and rods: aimed like a gun, but it is a spell that flies.</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] CastActs =
+    {
+        ("Cast at the pointer: go up to it, aim and cast (lent if she has not made it)", w => w._brain.DebugMelee("cast")),
+        ("Take one out and cast straight ahead", w => w._brain.DebugWield("cast")),
+        ("Cast: raise it and flick", w => w._brain.DebugWield("cast", "cast")),
+        ("Cast: a flourish first", w => w._brain.DebugWield("cast", "flourish")),
+        ("Cast: a short pop", w => w._brain.DebugWield("cast", "prod")),
+        ("Forge one and hold it up", w => w._brain.DebugForge("cast")),
+    };
+
         ("Shots: hold her breath, then one big shot (the marksman rifle)", w => w._brain.DebugWield("gun", "snipe")),
         ("Forge one and hold it up", w => w._brain.DebugForge("gun")),
     };

@@ -5332,6 +5332,7 @@ WEAPONS += lily_basic.WEAPONS                                      # the basic w
 WEAPONS += [lily_evil.WEAPON]
 WEAPONS += lily_weapons2.WEAPONS
 GREAT |= lily_weapons2.GREAT
+CASTERS = lily_weapons2.CASTERS
 GREAT |= lily_basic.GREAT
 
 

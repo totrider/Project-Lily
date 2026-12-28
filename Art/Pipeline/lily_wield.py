@@ -24,12 +24,12 @@ GUNS = set()                                                   # (the hole gun a
 FOAM = set(lf.GUN_BORE)                                         # the guns (foam, hole, junk): the "gun" class, aimed along the bore and fired, never swung
 TWO = {"w_gunblade", "w_water_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
        "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima",
-       "w_king_sword", "w_reforged_sword", "w_wizard_sword", "w_trident", "w_stretch_pole"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) in ("spear", "longsword")}
+       "w_king_sword", "w_reforged_sword", "w_wizard_sword", "w_trident", "w_stretch_pole", "w_angel_joined"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) in ("spear", "longsword")}
 
 
 # Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
 # not a weapon of its own (the user's rule: on and off are the same weapon).
-ASLEEP = {"w_light_on": "w_light_off", "w_energy_sword": "w_energy_off", "w_glow_dagger": "w_glow_dagger_off",
+ASLEEP = {"w_light_on": "w_light_off", "w_hidden_blade": "w_hidden_blade_off", "w_energy_sword": "w_energy_off", "w_glow_dagger": "w_glow_dagger_off",
           **{f"w_saber_{c}": "w_saber_off" for c in ("red", "green", "blue", "yellow", "purple")}}
 
 
@@ -38,6 +38,8 @@ def class_of(weapon):
         return None
     if weapon in FOAM:
         return "gun"
+    if weapon in lf.CASTERS:
+        return "cast"
     return "great" if weapon in lf.GREAT else "two" if weapon in TWO else "one"
 
 
@@ -87,6 +89,8 @@ STANCES = {
     "axe_ready": K(3, -14, -3, 74, other="free", free_at=(9, 11), name="axe up"),            # the head raised in front of her, edge forward
     "mace_ready": K(3, -12, 2, 104, other="free", free_at=(10, 9), name="mace cocked"),      # the head standing over her fist, ready to drop
     "long_guard": K(3, -17, 8, 34, name="long guard"),                          # both hands well out from her hip, the point up at the foe
+    "staff_rest": K(0, -18, 6, 88, other="free", name="staff stood upright"),
+    "cast_ready": K(3, -17, 6, 24, other="free", free_at=(-8, 12), name="staff held out"),
     "great_guard": K(3, -14, 4, 56, name="point to the sky"),                    # both hands well out, the great blade standing up ahead of her
 }
 
@@ -170,6 +174,25 @@ ATTACKS = {
         K(3, -14, 8, 20, 0.04, "in", hit=True, name="CRACK"),
         K(3, -16, 7, 12, 0.14, "out", name="lets it fall"),
         K(3, -18, 7, 2, 0.24, "out", name="settles"),
+    ],
+    # A staff: the point goes up and is flicked at the foe; a full circle first; or a short push. The bolt leaves on the hit.
+    "cast": [
+        K(5, -7, -18, 100, 0.26, "out", other="free", free_at=(-9, 9), name="raises it"),
+        K(5, -7, -19, 108, 0.12, other="free", free_at=(-9, 9), name="gathers"),
+        K(4, -22, -1, 2, 0.07, "in", hit=True, other="free", free_at=(8, 13), name="CAST", arc=True),
+        K(4, -22, -1, 2, 0.18, other="free", free_at=(8, 13), name="held"),
+    ],
+    "flourish": [
+        K(3, -12, 12, -40, 0.18, "out", other="free", free_at=(-7, 11), name="dips"),
+        K(3, -20, -6, 60, 0.12, other="free", free_at=(-8, 10), name="round", arc=True),
+        K(5, -4, -21, 130, 0.12, other="free", free_at=(-9, 9), name="over", arc=True),
+        K(4, -22, 0, 4, 0.08, "in", hit=True, other="free", free_at=(8, 13), name="CAST", arc=True),
+        K(4, -22, 0, 4, 0.22, other="free", free_at=(8, 13), name="held"),
+    ],
+    "prod": [
+        K(5, 5, 4, 6, 0.2, "out", other="free", free_at=(-10, 8), name="draws back"),
+        K(4, -22, -1, 2, 0.05, "in", hit=True, other="free", free_at=(8, 13), name="POP"),
+        K(4, -22, -1, 2, 0.14, other="free", free_at=(8, 13), name="held"),
     ],
     # A great weapon: slow up, a breath at the top, the hands go first and the weight follows, into the ground, stuck, two
     # tugs to get it out.
@@ -371,6 +394,7 @@ BY_CLASS = {
     "two": dict(carry="side_low", stance="low_guard", attacks=["chop", "thrust", "jump_slash", "rising_cut"], recover=0.32, weight=0.3),
     "great": dict(carry="shoulder_one", stance="low_guard", attacks=["heavy", "jump_slash"], recover=0.7, weight=1.0),
     "gun": dict(carry="relaxed", stance="aim", attacks=["shoot"], recover=0.2, weight=0.0),
+    "cast": dict(carry="staff_rest", stance="cast_ready", attacks=["cast", "flourish", "prod"], recover=0.3, weight=0.0),
 }
 # the basic weapons: how a type is held and used (every material of it the same); "beside" = how far behind the near hand
 # the far one holds, for a long shaft
@@ -412,6 +436,15 @@ for _type, _ids in (("sword", ["w_energy_sword"] + [f"w_saber_{c}" for c in ("re
                     ("greatsword", ["w_sun_sword"]), ("hammer", ["w_thunder_hammer"])):
     for _id in _ids:
         BY_WEAPON[_id] = dict(BY_TYPE[_type])
+# a short rod is carried loose, not stood beside her
+for _id in ("w_puppet_rod", "w_fire_rod"):
+    BY_WEAPON[_id] = dict(carry="relaxed")
+# two blades, one in each hand ("pair": the far hand has one too) or joined into one long one ("other": she picks which each time)
+BY_WEAPON["w_angel_blades"] = dict(BY_TYPE["dagger"], pair=True, other="w_angel_joined")
+BY_WEAPON["w_angel_joined"] = dict(BY_TYPE["spear"], attacks=["spear_sweep", "spear_flurry", "spear_thrust"])
+BY_WEAPON["w_hidden_blade"] = dict(BY_TYPE["dagger"], attacks=["stab", "lunge_stab", "flick"])
+BY_WEAPON["w_stretch_pole"]["stretch"] = 8          # the capped end (art px of its picture): it can shoot out and poke
+BY_WEAPON["w_glow_dagger"]["glows"] = True          # it lights up only while the pointer is near
 BY_WEAPON["w_battle_pan"] = dict(stance="mace_ready", attacks=["bonk", "swat", "backhand"], recover=0.22, weight=0.2)
 
 
@@ -419,7 +452,7 @@ def style_of(weapon):
     cls = class_of(weapon)
     st = dict(BY_CLASS[cls], **BY_TYPE.get(lily_basic.type_of(weapon), {}))
     st.update(BY_WEAPON.get(weapon, {}), cls=cls)
-    if st["cls"] != "gun":                                                              # (a gun does not leap about with its aim)
+    if st["cls"] not in ("gun", "cast"):                                                              # (a gun does not leap about with its aim)
         st["attacks"] = st["attacks"] + [a for a in AERIAL if a not in st["attacks"]]      # every other weapon can leave the ground
     return st
 
@@ -503,7 +536,10 @@ def rig(ground=lsw.GROUND):
             d["bare"] = True
         if "beside" in st:
             d["beside"] = st["beside"]
-        if w in lf.GUN_BORE:
+        for extra in ("pair", "other", "stretch", "glows"):
+            if st.get(extra):
+                d[extra] = st[extra]
+        if w in lf.GUN_BORE or w in lf.CASTERS:
             d["muzzle"] = [tip[0], tip[1]]                              # where a shot leaves it, in the weapon's picture
         if w in ASLEEP:
             _, g2, _ = weapon_parts(ASLEEP[w])

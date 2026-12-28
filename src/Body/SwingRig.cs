@@ -126,6 +126,8 @@ public sealed class SwingRig
     public Sprite2D NearFore => _nearFore;
     /// <summary>Where her near hand really is after <see cref="Apply"/> (frame px): the pose's grip, or as near to it as her arm reaches.</summary>
     public Vector2 Hand { get; private set; }
+    /// <summary>Where her far hand really is after <see cref="Apply"/> (frame px).</summary>
+    public Vector2 FarHand { get; private set; }
     /// <summary>False = her near arm is not drawn here (the weapon window draws it, over the grip: one arm, one place).</summary>
     public bool NearArmShown
     {
@@ -177,7 +179,10 @@ public sealed class SwingRig
         Put(_nearUpper, near, nu);
         Put(_nearFore, ne, nf);
         var far = near + _farShoulder;
-        var (fe, fu, ff) = TwoBone(far, p.Free ? far + (p.FreeAt == default ? FreeHand : p.FreeAt) : hand + along * p.Slide);
+        var other = p.Free ? far + (p.FreeAt == default ? FreeHand : p.FreeAt) : hand + along * p.Slide;
+        var reach = other - far;
+        FarHand = reach.Length() > _upper + _fore - 0.3f ? far + reach.Normalized() * (_upper + _fore - 0.3f) : other;
+        var (fe, fu, ff) = TwoBone(far, other);
         Put(_farUpper, far, fu);
         Put(_farFore, fe, ff);
         if (_held != null) StrikePoint = hand + (_held.Strike - _held.Grip).Rotated(p.Angle);

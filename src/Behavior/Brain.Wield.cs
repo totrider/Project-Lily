@@ -17,6 +17,8 @@ public partial class Brain
     /// <summary>The weapon she had out last and what she said about it.</summary>
     public Finds.Find? LastWield { get; private set; }
     public string LastWieldLine { get; private set; } = "";
+    /// <summary>Which shape a two-shaped weapon takes: true = joined, false = apart, null = she picks.</summary>
+    public bool? JoinedShape { get; set; }
 
     void InitWield()
     {
@@ -67,17 +69,21 @@ public partial class Brain
             weapon = mine[_rng.RandiRange(0, mine.Count - 1)];
         }
         if (_body.WieldClass(weapon.Id) is not { } cls || BodySprite.FindPicture(weapon.Id) is not { } picture) return false;
-        if (cls == "gun") _body.EnsureDarts();
+        if (BodyController.Aimed(cls)) _body.EnsureDarts();
+        // a weapon with two shapes (two blades, or joined into one): she picks which each time
+        var shape = weapon.Id;
+        if (_body.WieldOther(weapon.Id) is { } other && BodySprite.FindPicture(other) is { } joined && (JoinedShape ?? _rng.Randf() < 0.5f))
+            (shape, picture, cls) = (other, joined, _body.WieldClass(other) ?? cls);
         var line = Finds.WieldLine(weapon, cls, _rng.Randf);
         var after = Finds.WieldAfterLine(weapon, cls, _rng.Randf);
         var seconds = 1.0 + line.Length * 0.045;
-        var asleep = _body.WieldAsleep(weapon.Id) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
-        var swings = move.Length > 0 && _body.WieldAttacks(weapon.Id).Contains(move) ? new List<string> { move } : SwingsFor(weapon.Id);
+        var asleep = _body.WieldAsleep(shape) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
+        var swings = move.Length > 0 && _body.WieldAttacks(shape).Contains(move) ? new List<string> { move } : SwingsFor(shape);
         // a foam gun or a blade can catch a pointer that happens to be in the way (Brain.Stray.cs); the hole gun and the flinger do not
-        var foam = cls == "gun" && DartWindow.AmmoOf(weapon.Id) == DartWindow.Ammo.Dart;
+        var foam = BodyController.Aimed(cls) && DartWindow.AmmoOf(weapon.Id) is DartWindow.Ammo.Dart or DartWindow.Ammo.Spell;
         var strayed = StrayHits;
-        return start(new BodyController.WieldPlan(weapon.Id, picture, swings, seconds, Asleep: asleep,
-            Swept: cls == "gun" ? null : (now, before) => StraySweep(weapon, now, before),
+        return start(new BodyController.WieldPlan(shape, picture, swings, seconds, Asleep: asleep,
+            Swept: BodyController.Aimed(cls) ? null : (now, before) => StraySweep(weapon, now, before),
             DartTarget: foam ? StrayTarget : null,
             DartRadius: foam ? StrayRadius * BodySprite.UiFactor : 0f,
             DartHit: foam ? (_, dir) => StrayDart(weapon, dir) : null,
@@ -98,7 +104,7 @@ public partial class Brain
     }
 
     /// <summary>The words the debug buttons use for a kind of weapon: "gun" (the foam guns only), "hole" (the hole gun), "flinger" (the junk flinger), "great" or "small".</summary>
-    static bool IsWeaponKind(string what) => what is "small" or "great" or "gun" or "hole" or "flinger";
+    static bool IsWeaponKind(string what) => what is "small" or "great" or "gun" or "hole" or "flinger" or "cast";
 
     /// <summary>Debug: is this weapon of that kind? The foam guns, the hole gun and the junk flinger are three kinds, never mixed in one pick.</summary>
     bool SizeIs(Finds.Find f, string what) => what switch
@@ -106,7 +112,8 @@ public partial class Brain
         "gun" => _body.WieldClass(f.Id) == "gun" && DartWindow.AmmoOf(f.Id) == DartWindow.Ammo.Dart,
         "hole" => f.Id == "w_portal_gun",
         "flinger" => f.Id == "w_gravity_gun",
-        _ => _body.WieldClass(f.Id) != "gun" && f.Great == (what == "great"),
+        "cast" => _body.WieldClass(f.Id) == "cast",
+        _ => !BodyController.Aimed(_body.WieldClass(f.Id) ?? "") && f.Great == (what == "great"),
     };
 
     /// <summary>
@@ -136,7 +143,7 @@ public partial class Brain
         BeginWield(forced, plan =>
         {
             picked ??= Finds.ById(plan.Weapon);
-            said = $"{_body.DebugWield(plan)}: {Finds.ById(plan.Weapon)?.Name} ({_body.WieldClass(plan.Weapon)}, carried {_body.WieldCarry(plan.Weapon)}, ready {_body.WieldStance(plan.Weapon)}; {string.Join(", ", plan.Swings)})";
+            said = $"{_body.DebugWield(plan)}: {(Finds.ById(plan.Weapon) ?? picked)?.Name} ({_body.WieldClass(plan.Weapon)}, carried {_body.WieldCarry(plan.Weapon)}, ready {_body.WieldStance(plan.Weapon)}; {string.Join(", ", plan.Swings)})";
             return true;
         }, move);
         return said;

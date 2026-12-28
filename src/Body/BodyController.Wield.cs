@@ -117,6 +117,8 @@ public partial class BodyController
     /// <summary>True while she stands ready with it (between carrying it before and after): attacks happen here.</summary>
     public bool WieldReady { get; private set; }
     public string? WieldStance(string weapon) => _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? w.Stance : null;
+    /// <summary>The weapon's other shape (two blades joined into one), or null.</summary>
+    public string? WieldOther(string weapon) => _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? w.Other : null;
     /// <summary>The find id of a weapon's sleeping picture (null = it does not sleep).</summary>
     public string? WieldAsleep(string weapon) => _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? w.Asleep : null;
     /// <summary>How long a heavy weapon's landing presses her down.</summary>
@@ -148,6 +150,7 @@ public partial class BodyController
         WieldAwake = false;
         WieldStrikes = 0;
         WieldSwing = "";
+        WieldStretched = 0f;
         _lastWield = Time.GetTicksMsec() / 1000.0;
         var speed = Math.Max(0.1f, WieldSpeed);
         var right = plan.Toward is { } toward ? toward().X >= CentreX : GD.Randf() < 0.5f;
@@ -174,13 +177,16 @@ public partial class BodyController
         var (roomLeft, roomRight) = (_win.Position.X - area.Position.X, area.End.X - (_win.Position.X + _win.Size.X));
         if (travel > 0 && (right ? roomRight : roomLeft) < need && (right ? roomLeft : roomRight) > (right ? roomRight : roomLeft)) right = !right;
         var window = WeaponWin();
-        if (weapon.Class == "gun") EnsureDarts(3);
+        if (Aimed(weapon.Class)) EnsureDarts(3);
+        window.CapLength = weapon.Stretch;
+        window.FlashColour = DartWindow.Spells.TryGetValue(plan.Weapon, out var spell) ? spell.Glow : new Color(1f, 0.86f, 0.4f);
+        var offAngle = float.NaN;                                        // (a pair's second blade follows the first a moment behind)
         var sleeps = plan.Asleep != null && weapon.Asleep != null;
         double thumpAt = -1e9;
         var thump = 0f;                                                  // how hard the last landing was (0-1)
         // A gun is aimed: while she is ready with it, it is turned up or down toward the place she faces (<see cref="WieldPlan.Toward"/>), eased in
         // when she comes ready and out again when she lowers it. Elsewhere (practice) it points straight ahead.
-        var gun = weapon.Class == "gun";
+        var gun = Aimed(weapon.Class);
         double readyAt = -1e9, loweredAt = -1e9;
         var aim = 0f;                                                    // how far it is turned now (degrees, up is more)
         float AimNow()
@@ -233,9 +239,27 @@ public partial class BodyController
             WieldStep = hold.Step;
             if (gun && WieldReady) TurnToAim();
             if (gun) hold = hold with { Angle = hold.Angle + AimNow() };
+            // her far hand mirrors the near one, a little lower and behind
+            if (weapon.Pair) hold = hold with { Free = true, FreeAt = hold.At + new Vector2(-4f, 6f) };
             _sprite.ShowSwing(data.PoseOf(rig, hold));
             _sprite.SetRoll(Mathf.DegToRad(hold.Roll % 360f) * (right ? 1f : -1f) + Mathf.DegToRad(duelTilt));     // a forward roll: her head goes the way she faces (and the tilt is the screen's)
             rig.NearArmShown = !window.Ready;
+            if (weapon.Pair)
+            {
+                offAngle = float.IsNaN(offAngle) ? hold.Angle : Mathf.Lerp(offAngle, hold.Angle, 0.3f);
+                window.Off = (rig.FarHand, Mathf.DegToRad(offAngle - 16f));
+            }
+            // a blade that glows only while the pointer is near
+            if (weapon.Glows && WieldHeld && plan.Asleep != null)
+            {
+                var near = ((Vector2)Pointer() - WieldShoulder).Length() <= GlowNear * BodySprite.UiFactor;
+                if (near != WieldAwake)
+                {
+                    window.Swap(near ? plan.Picture : plan.Asleep, near ? weapon.Grip : weapon.AsleepGrip);
+                    WieldAwake = near;
+                    if (near) plan.Woke?.Invoke();
+                }
+            }
             window.Set((Vector2)_win.Position + rig.Front.Position, rig.Front.Scale, rig, alpha, size, rig.Front.Rotation);
             if (window.TrailOn && alpha > 0.99f) plan.Swept?.Invoke(window.Edge, window.Before);
         }
@@ -257,6 +281,7 @@ public partial class BodyController
             var size = plan.Picture.GetSize();
             var hang = _sprite.HangOf(plan.Weapon);
             var reach = (Math.Max(weapon.Grip.X, size.X - weapon.Grip.X) + size.Y / 2f + 28f) * BodySprite.ArtScale
+                + (weapon.Stretch > 0 ? StretchMost * BodySprite.ArtScale : 0f)
                 + (hang is { } h ? (h.Links * 2 + h.Charm.GetSize().Y) * BodySprite.ArtScale : 0);
             var shoulder = (Vector2)_win.Position + rig.Front.Position + rig.Front.Scale * rig.Shoulder(0);
             var half = Mathf.CeilToInt(reach + (data.Steps.Length > 0 ? data.Steps.Max(Math.Abs) : 0f) * BodySprite.ArtScale);
@@ -301,7 +326,7 @@ public partial class BodyController
                 window.Chain.Kick(new Vector2(right ? 260f : -260f, -120f));
                 plan.Shown?.Invoke();
             }));
-            if (sleeps)
+            if (sleeps && !weapon.Glows)
             {
                 Rest(0.5);
                 _tween.TweenCallback(Callable.From(() =>                 // in her hands it wakes
@@ -365,6 +390,21 @@ public partial class BodyController
                         }
                         plan.Struck?.Invoke(number);
                     }));
+                    // the pole shoots out at the thrust, pokes, and comes back
+                    if (weapon.Stretch > 0 && key.Hit && swing == "spear_thrust")
+                    {
+                        var pose = from;
+                        var length = 0f;
+                        _tween.TweenCallback(Callable.From(() => { if (Live()) length = StretchTo(window, plan); }));
+                        _tween.TweenMethod(Callable.From<float>(f =>
+                        {
+                            if (!Live()) return;
+                            window.Stretch = length * (f < 0.35f ? f / 0.35f : f < 0.6f ? 1f : (1f - f) / 0.4f);
+                            WieldStretched = Math.Max(WieldStretched, window.Stretch);
+                            Show(pose);
+                            if (window.Stretch > 1f) plan.Swept?.Invoke(window.Edge, window.Before);
+                        }), 0f, 1f, 0.55 / speed);
+                    }
                 }
                 // where a leap ended is where she stands now (she does not slide back), upright
                 var moved = keys.Length > 0 ? keys[^1].Fwd : 0f;
@@ -387,7 +427,7 @@ public partial class BodyController
                 _tween!.TweenCallback(Callable.From(() => { if (Live()) { WieldReady = false; loweredAt = Time.GetTicksMsec() / 1000.0; } }));
                 Move(carry, shift, "out");
                 Rest(0.3);
-                if (sleeps)
+                if (sleeps && !weapon.Glows)
                 {
                     _tween.TweenCallback(Callable.From(() =>                 // and goes dark again before it is put away
                     {
@@ -556,6 +596,28 @@ public partial class BodyController
         "jump_slash" => "leap", "jump_circle" => "spin", "rising_cut" => "rising", "heavy" => "slam", _ => null,
     };
 
+    /// <summary>True for a weapon that is aimed and shoots: a gun, or a staff that casts.</summary>
+    public static bool Aimed(string cls) => cls is "gun" or "cast";
+    /// <summary>How near (desktop px at normal size) the pointer must be for a glowing blade to light up.</summary>
+    public float GlowNear { get; set; } = 320f;
+    /// <summary>The most a stretching pole stretches (art px), and how far it went this time (for the self-test).</summary>
+    public float StretchMost { get; set; } = 220f;
+    public float WieldStretched { get; private set; }
+
+    /// <summary>How far to stretch: to the pointer if it is ahead of her and about level with the pole, else a short way for the joy of it.</summary>
+    float StretchTo(WeaponWindow window, WieldPlan plan)
+    {
+        var blade = window.Edge;
+        var along = blade.Tip - blade.Fist;
+        if (along.Length() < 1f) return 0f;
+        var to = (Vector2)Pointer() - blade.Tip;
+        var ahead = to.Dot(along.Normalized());
+        var off = Math.Abs(to.Cross(along.Normalized()));
+        var most = StretchMost * BodySprite.ArtScale;
+        var reach = ahead > 0f && ahead <= most && off <= 40f * BodySprite.UiFactor ? ahead + 8f : 60f * BodySprite.ArtScale;
+        return Math.Min(StretchMost, reach / BodySprite.ArtScale);
+    }
+
     // The darts: each flies in a small window of its own (DartWindow); a few are made when she takes a gun out and are used in turn.
     readonly List<DartWindow> _darts = new();
     /// <summary>How many darts are in the air or fading (for the self-test).</summary>
@@ -588,6 +650,7 @@ public partial class BodyController
             dir = new Vector2((target.X >= shot.At.X ? 1f : -1f) * Mathf.Cos(angle), -Mathf.Sin(angle));
         }
         var pointer = plan.DartTarget;
+        if (DartWindow.Spells.TryGetValue(plan.Weapon, out var colours)) dart.Spell = colours;
         if (plan.DartFixed && pointer != null) { var spot = pointer(); pointer = () => spot; }      // (the place it was aimed at, and not where that is by the time it arrives)
         dart.Launch(shot.At, dir, plan.ShotBounds?.Invoke() ?? new Rect2(area.Position, area.Size), pointer, plan.DartRadius, (at, dir) =>
         {

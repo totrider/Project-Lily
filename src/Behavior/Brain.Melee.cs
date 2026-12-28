@@ -55,7 +55,7 @@ public partial class Brain
     /// <summary>The weapon she takes for a pointer this far above or below her shoulder: one that reaches it (null = none does).</summary>
     Finds.Find? MeleePick(List<Finds.Find> pool, Vector2 pointer)
     {
-        var fits = pool.Where(f => _body.WieldClass(f.Id) == "gun" || _body.DuelReaches(f.Id, pointer)).ToList();     // (a gun stands back as far as it needs to; a blade may leap)
+        var fits = pool.Where(f => BodyController.Aimed(_body.WieldClass(f.Id) ?? "") || _body.DuelReaches(f.Id, pointer)).ToList();     // (a gun stands back as far as it needs to; a blade may leap)
         if (fits.Count == 0) return null;
         if (fits.Count > 1 && LastMeleeWeapon != null) fits.RemoveAll(f => f.Id == LastMeleeWeapon.Id);
         return fits[_rng.RandiRange(0, fits.Count - 1)];
@@ -72,14 +72,14 @@ public partial class Brain
         var pointer = new Vector2(p.X, p.Y);
         var weapon = forced ?? MeleePick(MeleeWeapons(lend), pointer);
         if (weapon == null) return "she does not: the pointer is out of reach of every weapon she has";
-        if (_body.WieldClass(weapon.Id) is not { } cls || cls != "gun" && !_body.DuelReaches(weapon.Id, pointer)) return "she does not: the pointer is out of reach of that weapon";
+        if (_body.WieldClass(weapon.Id) is not { } cls || !BodyController.Aimed(cls) && !_body.DuelReaches(weapon.Id, pointer)) return "she does not: the pointer is out of reach of that weapon";
         _melee = true;
         _busy = true;
         _meleeClass = cls;
-        if (cls == "gun") _body.EnsureDarts();                                       // (the darts' windows get ready while she walks up)
+        if (BodyController.Aimed(cls)) _body.EnsureDarts();                                       // (the darts' windows get ready while she walks up)
         var attempt = ++_meleeAttempt;
-        var within = Math.Max(40.0, _body.WieldReachOf(weapon.Id) * (cls == "gun" ? 0.9 : 1.1));       // near enough to start (a blade closes the rest with a lunge or a leap; a gun shoots from further off)
-        if (cls == "gun") within = Math.Max(within, gap * 1.2);                  // and far enough back that she need not aim steeply
+        var within = Math.Max(40.0, _body.WieldReachOf(weapon.Id) * (BodyController.Aimed(cls) ? 0.9 : 1.1));       // near enough to start (a blade closes the rest with a lunge or a leap; a gun shoots from further off)
+        if (BodyController.Aimed(cls)) within = Math.Max(within, gap * 1.2);                  // and far enough back that she need not aim steeply
         void Over() { if (attempt == _meleeAttempt) { _melee = false; _busy = false; } }
         var started = _body.Chase(() => _body.Pointer().X, within, ChaseMaxSeconds, null, ok =>
         {
@@ -100,7 +100,7 @@ public partial class Brain
         // A blade is a fight, not practice: no long carrying while she talks, and the line is said as she fights. How many attacks: a great weapon
         // fewer, a light one more; the seconds are only the limit.
         var great = _body.WieldClass(weapon.Id) == "great";
-        var fight = cls == "gun" ? null : new BodyController.DuelPlan(great ? _rng.RandiRange(3, 5) : _rng.RandiRange(5, 8), 14.0);
+        var fight = BodyController.Aimed(cls) ? null : new BodyController.DuelPlan(great ? _rng.RandiRange(3, 5) : _rng.RandiRange(5, 8), 14.0);
         var asleep = _body.WieldAsleep(weapon.Id) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
         _meleeHitNo = -1;
         _meleeLanded = 0;
@@ -108,10 +108,10 @@ public partial class Brain
         LastMeleeEvent = "";
         var plan = new BodyController.WieldPlan(weapon.Id, picture, swings, fight != null ? 0.05 : seconds, Asleep: asleep, Duel: fight,
             Toward: () => _body.Pointer(),
-            Swept: cls == "gun" ? null : (now, before) => MeleeSweep(weapon, now, before),
-            DartTarget: cls == "gun" ? () => { var p = _body.Pointer(); return new Vector2(p.X, p.Y); } : null,
-            DartRadius: cls == "gun" ? MeleeRadius * Lily.Body.BodySprite.UiFactor : 0f,
-            DartHit: cls == "gun" ? (at, dir) => MeleeDartHit(weapon, at, dir) : null,
+            Swept: BodyController.Aimed(cls) ? null : (now, before) => MeleeSweep(weapon, now, before),
+            DartTarget: BodyController.Aimed(cls) ? () => { var p = _body.Pointer(); return new Vector2(p.X, p.Y); } : null,
+            DartRadius: BodyController.Aimed(cls) ? MeleeRadius * Lily.Body.BodySprite.UiFactor : 0f,
+            DartHit: BodyController.Aimed(cls) ? (at, dir) => MeleeDartHit(weapon, at, dir) : null,
             Shown: () =>
             {
                 LastWield = weapon;
@@ -125,7 +125,7 @@ public partial class Brain
                 if (!done) return;
                 Practise(Skills.Combat, "fight");
                 Practise(Skills.Combat, "hit", Math.Min(_meleeLanded, 6));
-                if (cls == "gun" && _meleeLanded == 0 && _body.DartsInFlight > 0) { WaitForDart(weapon, cls); return; }     // a dart may still be on its way
+                if (BodyController.Aimed(cls) && _meleeLanded == 0 && _body.DartsInFlight > 0) { WaitForDart(weapon, cls); return; }     // a dart may still be on its way
                 if (_meleeLanded == 0)
                 {
                     LastMeleeEvent = "miss";
@@ -186,7 +186,7 @@ public partial class Brain
         LastMeleeEvent = "hit";
         if (_meleeHitNo == _body.WieldSwingNo) return;                  // (she says her line once an attack)
         _meleeHitNo = _body.WieldSwingNo;
-        var hit = Finds.HitLine(weapon, "gun", _rng.Randf);
+        var hit = Finds.HitLine(weapon, _meleeClass, _rng.Randf);
         if (hit.Length > 0) { LastMeleeLine = hit; _bubble.Say(hit, 1.6 + hit.Length * 0.05); }
         Face("poke_hit");
     }

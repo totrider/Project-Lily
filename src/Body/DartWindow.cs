@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using Lily.Platform;
 
@@ -18,9 +19,16 @@ public partial class DartWindow : OverlayWindow
     const float Restitution = 0.45f, FadeSeconds = 0.7f, MaxSeconds = 6f;
 
     /// <summary>What a gun sends: a foam dart (sags under gravity), the hole gun's orb or the junk flinger's beam (both fly dead straight, and faster).</summary>
-    public enum Ammo { Dart, Hole, Beam }
-    public static Ammo AmmoOf(string weapon) => weapon switch { "w_portal_gun" => Ammo.Hole, "w_gravity_gun" => Ammo.Beam, _ => Ammo.Dart };
-    public static float SpeedOf(Ammo ammo) => ammo switch { Ammo.Hole => 1700f, Ammo.Beam => 2300f, _ => Speed };
+    public enum Ammo { Dart, Hole, Beam, Spell }
+    /// <summary>The staffs and rods: each spell's glow and its heart (the same list as lily_weapons2.CASTERS).</summary>
+    public static readonly IReadOnlyDictionary<string, (Color Glow, Color Core)> Spells = new Dictionary<string, (Color, Color)>
+    {
+        ["w_white_staff"] = (new("fff2b0"), new("ffffff")), ["w_grey_staff"] = (new("8ac8ff"), new("eaf6ff")), ["w_black_staff"] = (new("8a30c8"), new("e0b0ff")),
+        ["w_sky_staff"] = (new("3c8cff"), new("c8e8ff")), ["w_triangle_staff"] = (new("f0b818"), new("fff4b0")), ["w_puppet_rod"] = (new("e8e060"), new("fffef0")),
+        ["w_fire_rod"] = (new("f0381c"), new("ffc040")),
+    };
+    public static Ammo AmmoOf(string weapon) => weapon switch { "w_portal_gun" => Ammo.Hole, "w_gravity_gun" => Ammo.Beam, _ => Spells.ContainsKey(weapon) ? Ammo.Spell : Ammo.Dart };
+    public static float SpeedOf(Ammo ammo) => ammo switch { Ammo.Spell => 1300f, Ammo.Hole => 1700f, Ammo.Beam => 2300f, _ => Speed };
     public static float GravityOf(Ammo ammo) => ammo == Ammo.Dart ? Gravity : 0f;
 
     /// <summary>
@@ -44,6 +52,9 @@ public partial class DartWindow : OverlayWindow
     bool _awake, _prepared, _hitDone;
     int _wake, _shots;
     Ammo _ammo;
+    (Color Glow, Color Core) _spell;
+    /// <summary>The colours of the next spell.</summary>
+    public (Color Glow, Color Core) Spell { set => _spell = value; }
     float _speed = Speed, _gravity = Gravity;
     bool _blue;
     Rect2 _bounds;
@@ -182,6 +193,22 @@ public partial class DartWindow : OverlayWindow
         var px = Body.BodySprite.ArtScale;
         var fade = Bounced ? Mathf.Clamp(1f - (_age - _fadeFrom) / FadeSeconds, 0f, 1f) : 1f;
         var dir = Vector2.FromAngle(_angle);
+        if (_ammo == Ammo.Spell)
+        {
+            // a ball of light with a tail and a few sparks circling it; where it stops it widens into a ring as it fades
+            var (glow, core) = _spell;
+            var burst = Bounced ? (_age - _fadeFrom) / FadeSeconds : 0f;
+            if (!Bounced) _art.DrawLine(-dir * 14f * px, Vector2.Zero, new Color(glow, 0.4f), 2.6f * px);
+            _art.DrawCircle(Vector2.Zero, (5f + 6f * burst) * px, new Color(glow, 0.3f * fade));
+            _art.DrawCircle(Vector2.Zero, 3f * px * fade, new Color(glow, fade));
+            _art.DrawCircle(Vector2.Zero, 1.6f * px * fade, new Color(core, fade));
+            for (var i = 0; i < 4; i++)
+            {
+                var spark = Vector2.FromAngle(_age * 9f + i * Mathf.Pi / 2f) * (6f + 12f * burst) * px;
+                _art.DrawRect(new Rect2((spark / px).Round() * px, new Vector2(px, px)), new Color(i % 2 == 0 ? core : glow, fade));
+            }
+            return;
+        }
         if (_ammo == Ammo.Hole)
         {
             // an orb with a short tail: orange or blue, a white heart
