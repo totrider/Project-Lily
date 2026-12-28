@@ -36,7 +36,7 @@ public partial class Brain
         var said = Finds.Line(weapon, 1, _rng.Randf);
         var recipe = weapon.Recipe;
         LastForge = null;
-        return CubeUp(recipe, made, tier, Finds.Excitement(weapon), Finds.ForgeStartLine(weapon, _rng.Randf), said, () =>
+        return CubeUp(recipe, made, tier, Finds.Excitement(weapon), MomentLine("forge") ?? Finds.ForgeStartLine(weapon, _rng.Randf), said, () =>
         {
             Collection.Add(weapon.Id);
             Collection.SetSaved(weapon.Id, false);

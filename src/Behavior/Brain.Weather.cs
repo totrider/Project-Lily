@@ -173,6 +173,7 @@ public partial class Brain
         if (slotOwed && line != null)
             line = (_remarks.WeatherSlot.TryGetValue(slot, out var intro) && intro.Length > 0 ? intro[_rng.RandiRange(0, intro.Length - 1)] + " " : "") + line;
         if (line == null) { _saidSky = LastSky; _saidBand = LastBand; if (slotOwed) _slotSaid = slotStart; return; }    // nothing to say about this one
+        if (LastSky == "rain" && MomentLine("weather_rain") is { } aside) line += " " + aside;       // a nod after the news, never instead of it
         if (!Say(new[] { line }, r.Place, $"{r.TempC:0}")) { _remarkTimer.Start(WeatherRetry); return; }
         _lastWeatherRemark = Seconds();
         _saidSky = LastSky;

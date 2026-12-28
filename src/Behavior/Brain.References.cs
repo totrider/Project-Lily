@@ -82,6 +82,9 @@ public partial class Brain
         return Reference(on, Refs.Chance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : null;
     }
 
+    /// <summary>For a line said straight into the bubble (eating, diving, forging): now and then a reference's line for this moment, else null.</summary>
+    string? MomentLine(string on) => Reference(on, Refs.Chance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : null;
+
     /// <summary>A reference for this moment, if the dice and the data have one.</summary>
     References.Entry? Reference(string on, double chance, WindowInfo? info = null, bool gamesOnly = false)
     {

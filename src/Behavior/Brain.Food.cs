@@ -74,7 +74,7 @@ public partial class Brain
     {
         var picture = food == null ? null : BodySprite.FoodPicture(food.Id);
         var gullComes = food != null && picture != null && _gull != null && _rng.Randf() < food.Gull;
-        var into = FoodLine("dive");
+        var into = MomentLine("food_dive") ?? FoodLine("dive");
         return new BodyController.DivePlan(4.0, food == null ? 2.0 : 0.6,
             Dived: () => _bubble.Say(into, 2.0),
             Surfaced: () => { if (food == null) _bubble.Say(LastDiveLine = FoodLine("empty"), 3.0); },
@@ -191,7 +191,7 @@ public partial class Brain
         food ??= PickSnack();
         if (food == null || _busy || Pantry.Count(food.Id) == 0 || BodySprite.FoodPicture(food.Id) is not { } picture) return false;
         var cookie = food.Id == FoodData.Cookie;
-        var line = FoodLine(cookie ? "crack" : "eat", food);
+        var line = (cookie ? null : MomentLine("eat")) ?? FoodLine(cookie ? "crack" : "eat", food);
         if (!_body.Nibble(picture, () =>
             {
                 if (!Pantry.Eat(food.Id)) return;
