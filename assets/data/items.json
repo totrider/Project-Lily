@@ -118,6 +118,13 @@
     {"id": "night_gown", "name": "Night gown", "slots": ["bottom"]},
     {"id": "night_cape", "name": "Night cape", "slots": ["back"]},
     {"id": "night_gloves", "name": "Night gloves", "slots": ["arms"]},
-    {"id": "moon_tiara", "name": "Moon tiara", "slots": ["head"]}
+    {"id": "moon_tiara", "name": "Moon tiara", "slots": ["head"]},
+    {"id": "cape_digging", "name": "Digging cape", "slots": ["neck", "back"]},
+    {"id": "cape_cooking", "name": "Cooking cape", "slots": ["neck", "back"]},
+    {"id": "cape_adventuring", "name": "Adventuring cape", "slots": ["neck", "back"]},
+    {"id": "cape_crafting", "name": "Crafting cape", "slots": ["neck", "back"]},
+    {"id": "cape_combat", "name": "Combat cape", "slots": ["neck", "back"]},
+    {"id": "cape_fishing", "name": "Fishing cape", "slots": ["neck", "back"]},
+    {"id": "cape_scavenging", "name": "Scavenging cape", "slots": ["neck", "back"]}
   ]
 }

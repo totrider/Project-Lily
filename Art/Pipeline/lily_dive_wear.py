@@ -8,6 +8,7 @@ import numpy as np
 
 import lily_base2 as lb
 import lily_royal as ry
+import lily_capes as cp
 import lily_adventure as ad
 import lily_modern as md
 import lily_nods as nods
@@ -197,7 +198,7 @@ def body(cv, info):
 
 def holds_tail():
     """True when what is on keeps her tail down while she is bent over."""
-    return bool(worn()) and worn()["name"] in ("witch_cape", "rain_cloak", "night_cape", "crimson_train")
+    return bool(worn()) and worn()["name"] in ("witch_cape", "rain_cloak", "night_cape", "crimson_train", *cp.BACK_OVER_TAIL)
 
 
 def over_tail(cv, info):
@@ -271,6 +272,8 @@ BENT.update(ry.BACK_BENT)
 BENT_OVER_TAIL.update(ry.BACK_OVER_TAIL)
 HEADS.update(ry.BACK_HEADS)
 BENT_OVER_TAIL.update(night_cape=_cloak_bent("r_violet"), crimson_train=_cloak_bent("r_crimson"))
+OVER_TAIL.update(cp.BACK_OVER_TAIL)
+BENT_OVER_TAIL.update(cp.BENT_OVER_TAIL)
 
 
 def head(cv, dy):

@@ -2,6 +2,7 @@
 else on (lily_wear), so that lily_items_build.py can keep just what it changes. The same ids, with their names and slots, are
 in assets/data/items.json for the game."""
 import lily_royal as ry
+import lily_capes as cp
 import lily_adventure as ad
 import lily_modern as md
 import lily_nods as nods
@@ -152,6 +153,11 @@ piece("jade_tail_ring", "tail", ry.jade_ring_front, ry.jade_ring_masks)
 item("jade_headdress", "head", **ry.headdress_set())
 piece("night_bodice", "top", ry.night_body, ry.night_top_masks)
 piece("night_gown", "bottom", ry.night_gown_front, ry.night_gown_masks, arms_front=True)
+# the skill capes (lily_capes): the cloth behind her and the short mantle over her shoulders
+for c in cp.CAPES:
+    item(cp.ITEM_IDS[c[0]], "neck back", behind=lambda cv, c=c: cp.front_cape(cv, c),
+         body=lambda cv, info, c=c: cp.front_mantle(cv, c), turn_neck=lambda cv, c=c: cp.front_mantle(cv, c),
+         side=dict(body=cp.side(c)))
 item("night_cape", "back", behind=ry.night_cape_behind, side=dict(body=ry.night_cape_masks))
 piece("night_gloves", "arms", ry.gloves_front, ry.gloves_masks, arm=dict(fore=("r_night", 0.0, 1.0), hand="r_night"))
 item("moon_tiara", "head", **ry.tiara_set())

@@ -222,7 +222,7 @@ public partial class CharacterWindow
         foreach (var item in Clothes.Items.Where(i => i.Slots.Contains(Part) && !Clothes.IsOwn(i.Id) && Clothes.Installed(i.Id)))
             AddPiece(item.Id, item.Id, item.Name, on == item.Id);
         _pieceName.Text = $"{Clothes.Slots.First(s => s.Id == Part).Name}: {(on != null ? Clothes.Find(on)!.Name : own?.Name ?? "nothing")}";
-        if (trying != null) FillCraft(_finds.CosmeticById(trying)!, false, "(to be made)");
+        if (trying != null && _finds.CosmeticById(trying) is { } wanted) FillCraft(wanted, false, wanted.Recipe == null ? $"({wanted.How})" : "(to be made)");
     }
 
     /// <summary>One thing to choose: <paramref name="value"/> is what is set, <paramref name="picture"/> the item drawn on it.</summary>

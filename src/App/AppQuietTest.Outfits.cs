@@ -426,6 +426,18 @@ public partial class AppQuietTest
         brain.Collection.DropPerk("sunglasses");
         brain.Finds.SetTestCosmetic("sunglasses", null);
         brain.SetOutfitPiece("main1", "face", Outfits.Nothing);
+        // a skill's cape comes with level 99 in it
+        window.ShowPart("back");
+        window.Pieces.First(x => x.Value == "cape_cooking").Button.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(brain.Locked("cape_cooking") && window.CosmeticText.Length > 0 && !window.MakeButton.Visible && !_body.Outfit.Contains("cape_cooking"),
+            $"capes: locked until level 99, and not something to craft ({window.CosmeticText})");
+        brain.Skills.Set(Skills.Cooking, brain.Finds.XpAtMax - 1);
+        Check(brain.GrantCapes() == "" && brain.Locked("cape_cooking"), "capes: not one short of it");
+        brain.Practise(Skills.Cooking, "dish", 1);
+        Check(!brain.Locked("cape_cooking") && brain.Locked("cape_fishing") && brain.SetOutfitPiece("main1", "back", "cape_cooking") && _body.Outfit.Contains("cape_cooking"),
+            $"capes: the dish that makes 99 gives her the cooking cape, and no other ({_body.Outfit})");
+        brain.SetOutfitPiece("main1", "back", Outfits.Nothing);
+        brain.Collection.DropPerk("cape_cooking");
         // her separate arms wear what she wears
         var arm = _sprite.Rig!.Arms[3].Sprite;
         var skin = arm.Texture.GetImage().GetData();

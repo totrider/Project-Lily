@@ -476,6 +476,7 @@ public partial class DebugWindow : Window
         Button(levels, "What level?", () => Run(_brain.LevelSummary));
         Button(levels, "Level up now", () => Run(() => _brain.DebugAddXp()));
         Button(levels, "Add 500 experience", () => Run(() => _brain.DebugAddXp(500)));
+        Button(levels, "Give her every skill cape", () => Run(() => _brain.DebugCapes()));
         Button(levels, "Back to level 1", () => Run(() => _brain.DebugSetLevel(1)));
         Button(levels, "Call the wish dragon (gives the seven orbs)", () => Run(_brain.DebugWish));
         Button(levels, "Her wings: the next set (then off)", () => Run(_brain.DebugNextWings));

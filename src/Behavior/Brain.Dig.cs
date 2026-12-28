@@ -39,6 +39,7 @@ public partial class Brain
         _body.DigOnWander = () => BeginDig(null, null, null, _body.Dig);
         if (!Collection.HasXp) Collection.SeedXp(id => Finds.ById(id) is { } f ? Finds.XpOf(f) : 0);      // a collection from before levels
         _saidLevel = DigLevel;
+        GrantCapes();                   // (one she earned before there were capes)
         WearPerks();
     }
 
@@ -121,13 +122,14 @@ public partial class Brain
     /// <summary>A dig is over: if she has reached a new level since she last said so, she celebrates it.</summary>
     void AnnounceLevel()
     {
+        var cape = GrantCapes();
         var level = DigLevel;
         if (level <= _saidLevel) { _saidLevel = level; return; }
         var from = _saidLevel;
         _saidLevel = level;
         var big = Finds.PassedMilestone(from, level) || level >= Finds.MaxLevel;
         if (!_body.LevelUp(Finds.LevelColour, big ? 4 : 3, big ? 4 : 2)) return;
-        var line = FillLevel(Finds.LevelLine(from, level, _rng.Randf));
+        var line = cape.Length > 0 ? cape : FillLevel(Finds.LevelLine(from, level, _rng.Randf));
         LastLevelLine = line;
         LastLevelSaid = level;
         if (line.Length > 0) _bubble.Say(line, 2.4 + line.Length * 0.05);

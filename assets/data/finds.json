@@ -98,6 +98,13 @@
     {"id": "night_cape", "slot": "clothes", "rarity": "epic", "name": "Night cape", "about": "a violet cape with a standing collar.", "recipe": {"twine": 10, "amethyst": 4, "silver": 3}, "say": "dramatic turn. did you see it?"},
     {"id": "night_gloves", "slot": "clothes", "rarity": "epic", "name": "Night gloves", "about": "long indigo gloves with silver hems.", "recipe": {"twine": 6, "silver": 3, "moonstone": 1}, "say": "for pointing at the moon politely."},
     {"id": "moon_tiara", "slot": "clothes", "rarity": "legendary", "name": "Moon tiara", "about": "a silver tiara with a crescent moon.", "recipe": {"platinum": 3, "silver": 5, "moonstone": 3, "sapphire": 2}, "say": "the moon is mine now. she agreed."},
+    {"id": "cape_digging", "slot": "clothes", "rarity": "legendary", "name": "Digging cape", "about": "earth brown, a pickaxe on the back.", "how": "level 99 in digging", "say": "99 digging. the ground and i have an understanding."},
+    {"id": "cape_cooking", "slot": "clothes", "rarity": "legendary", "name": "Cooking cape", "about": "white and red, a drumstick on the back.", "how": "level 99 in cooking", "say": "99 cooking. nothing burns anymore. unless i mean it."},
+    {"id": "cape_adventuring", "slot": "clothes", "rarity": "legendary", "name": "Adventuring cape", "about": "sunset orange, a compass star on the back.", "how": "level 99 in adventuring", "say": "99 adventuring. been there. got the cape."},
+    {"id": "cape_crafting", "slot": "clothes", "rarity": "legendary", "name": "Crafting cape", "about": "teal and copper, her cube on the back.", "how": "level 99 in crafting", "say": "99 crafting. give me a stick. watch."},
+    {"id": "cape_combat", "slot": "clothes", "rarity": "legendary", "name": "Combat cape", "about": "wine red, crossed swords on the back.", "how": "level 99 in combat", "say": "99 combat. the pointer fears me. it should."},
+    {"id": "cape_fishing", "slot": "clothes", "rarity": "legendary", "name": "Fishing cape", "about": "sea blue, a fish on the back.", "how": "level 99 in fishing", "say": "99 fishing. the fish know my name."},
+    {"id": "cape_scavenging", "slot": "clothes", "rarity": "legendary", "name": "Scavenging cape", "about": "moss green and patched, a leaf on the back.", "how": "level 99 in scavenging", "say": "99 scavenging. one kobold's trash is my cape."},
     { "id": "wings_drake", "slot": "wings", "rarity": "rare", "name": "Drake wings", "about": "red arm bones, three fingers, a claw at the wrist.",
       "recipe": { "dino_tooth": 2, "obsidian": 3, "garnet": 4 }, "say": "WINGS. proper drake ones. I am going to flap so much." },
     { "id": "wings_angel", "slot": "wings", "rarity": "epic", "name": "Angel wings", "about": "soft white feathers, three rows of them.",
@@ -1363,14 +1370,6 @@
       "I feel only slightly evil. it wears off.",
       "back in the pouch before it gets ideas."
     ] },
-    { "id": "w_bone_blade", "category": "weapon", "great": true, "rarity": "epic", "name": "bone blade", "a": "a", "recipe": {"bone": 3, "skull": 1, "fish_bone": 1, "twine": 1}, "say": [
-      "made of something very big that somebody hunted. I only had small bones. it worked anyway.",
-      "a bone blade. you carve it, you do not buy it."
-    ], "spar": [
-      "sharpen first. always sharpen first. ...there. now.",
-      "so slow to swing. you start now and it lands on thursday.",
-      "I ate before this. you always eat before a hunt."
-    ], "spar_after": [
     { "id": "w_white_staff", "category": "weapon", "rarity": "legendary", "name": "white staff", "a": "a", "recipe": {"unicorn_horn": 1, "silver": 2, "moonstone": 1, "stick": 2}, "say": [
       "a white staff. I came back cleverer. from the pouch.",
       "so very white. I must not touch it after snacks."
@@ -1470,13 +1469,6 @@
       "back in the sleeve. you saw nothing.",
       "I shall blend in with the crowd. there is no crowd."
     ] },
-      "nothing to carve. I checked three times anyway.",
-      "hunt done. back to camp. the camp is the pouch."
-    ] },
-    { "id": "w_hunter_hammer", "category": "weapon", "great": true, "rarity": "epic", "name": "hunter's hammer", "a": "a", "recipe": {"gear": 2, "bone": 1, "gold_coin": 1, "iron_ore": 1, "stick": 1}, "say": [
-      "a hammer for hitting monsters on the head until they see stars.",
-      "so heavy. so good. bonk."
-    ], "spar": [
     { "id": "w_metal_axe", "category": "weapon", "great": true, "rarity": "legendary", "name": "heavy metal axe", "a": "a", "recipe": {"tungsten": 2, "iron_ore": 2, "ruby": 1, "stick": 1}, "say": [
       "the most metal axe there is. it has FLAMES on it. engraved ones.",
       "two blades, one spike, all rock. I need a longer jacket."
@@ -1496,6 +1488,13 @@
       "so slow to swing. you start now and it lands on thursday.",
       "I ate before this. you always eat before a hunt."
     ], "spar_after": [
+      "nothing to carve. I checked three times anyway.",
+      "hunt done. back to camp. the camp is the pouch."
+    ] },
+    { "id": "w_hunter_hammer", "category": "weapon", "great": true, "rarity": "epic", "name": "hunter's hammer", "a": "a", "recipe": {"gear": 2, "bone": 1, "gold_coin": 1, "iron_ore": 1, "stick": 1}, "say": [
+      "a hammer for hitting monsters on the head until they see stars.",
+      "so heavy. so good. bonk."
+    ], "spar": [
       "charge. charge. chaaarge. bonk.",
       "aim for the head. always the head. pointer, where is your head?",
       "spin, spin, spin, and up!"

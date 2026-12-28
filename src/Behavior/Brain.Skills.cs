@@ -26,9 +26,33 @@ public partial class Brain
         Changed?.Invoke();
     }
 
+    /// <summary>A skill at the highest level has its cape (finds.json 'cosmetics': cape_&lt;skill&gt;): hers from then on, to
+    /// put on in the wardrobe. Returns the line of the last one that has just become hers ("" = none).</summary>
+    public string GrantCapes()
+    {
+        var line = "";
+        foreach (var skill in Skills.All)
+            if (SkillLevel(skill.Id) >= Finds.MaxLevel && Finds.CosmeticById("cape_" + skill.Id) is { } cape && !Collection.HasPerk(cape.Id))
+            {
+                Collection.SetPerk(cape.Id, false);
+                line = cape.Say;
+            }
+        return line;
+    }
+
+    /// <summary>Debug: every skill's cape is hers, whatever the level.</summary>
+    public string DebugCapes()
+    {
+        foreach (var skill in Skills.All)
+            if (Finds.CosmeticById("cape_" + skill.Id) != null) Collection.SetPerk("cape_" + skill.Id, false);
+        Changed?.Invoke();
+        return "she has all the skill capes: put one on in the wardrobe";
+    }
+
     /// <summary>Whatever she is at goes first: tried again for a while, then dropped.</summary>
     void AnnounceSkill(Skills.Skill skill, int tries)
     {
+        var cape = GrantCapes();
         GetTree().CreateTimer(1.5).Timeout += () =>
         {
             if (!IsInsideTree()) return;
@@ -37,8 +61,8 @@ public partial class Brain
                 if (tries > 1) AnnounceSkill(skill, tries - 1);
                 return;
             }
-            if (Skills.Up.Length == 0) return;
-            LastSkillLine = Skills.Up[_rng.RandiRange(0, Skills.Up.Length - 1)]
+            if (cape.Length == 0 && Skills.Up.Length == 0) return;
+            LastSkillLine = (cape.Length > 0 ? cape : Skills.Up[_rng.RandiRange(0, Skills.Up.Length - 1)])
                 .Replace("{skill}", skill.Name.ToLowerInvariant()).Replace("{level}", SkillLevel(skill.Id).ToString());
             _bubble.Say(LastSkillLine, 2.4 + LastSkillLine.Length * 0.05);
             Face("dig_level");
