@@ -23,7 +23,7 @@ public partial class Brain
         if (_body.Asleep) return "she is hidden";
         if (_body.State != BodyController.BodyState.Ground) return "she needs to be on the ground";
         if (_busy) return busy;
-        if (CosmeticArt(id) is not { } made) return "she has no picture for it";
+        if ((CosmeticArt(id) ?? _body.ItemPicture(id)) is not { } made) return "she has no picture for it";
         var tier = Finds.Rarities[Math.Min(item.Rarity, Finds.Rarities.Count - 1)];
         LastMade = null;
         var started = CubeUp(recipe, made, tier, tier.Excitement, Finds.CraftStartLine(item, _rng.Randf), item.Say, () =>
@@ -35,6 +35,9 @@ public partial class Brain
         }, _body.AskedCube);
         return started ? null : busy;
     }
+
+    /// <summary>A piece of clothing she has still to craft: it cannot be worn.</summary>
+    public bool Locked(string item) => Finds.CosmeticById(item)?.Slot == Finds.ClothesSlot && !Collection.HasPerk(item);
 
     /// <summary>The picture of a cosmetic (assets/ui), for the cube and for the window.</summary>
     public static Godot.Texture2D? CosmeticArt(string id)
@@ -50,6 +53,8 @@ public partial class Brain
     public void SetCosmetic(string id, bool on)
     {
         if (Finds.CosmeticById(id) is not { } item || !on && !Collection.HasPerk(id)) return;
+        var slot = item.Slot == Finds.ClothesSlot ? Clothes.Find(id)?.Slots.FirstOrDefault() : item.Slot;
+        if (slot == null) return;
         if (Wardrobe == null)
         {
             if (on)
@@ -61,7 +66,7 @@ public partial class Brain
         {
             Collection.SetPerk(id, false);                      // (hers from now on)
             var sets = new[] { MainId(MainOutfit), _wornSet }.Where(o => o.Length > 0).Distinct().ToList();
-            foreach (var set in sets) SetOutfitPiece(set, item.Slot, on ? id : Outfits.Nothing);
+            foreach (var set in sets) SetOutfitPiece(set, slot, on ? id : Outfits.Nothing);
         }
         WearPerks();
     }

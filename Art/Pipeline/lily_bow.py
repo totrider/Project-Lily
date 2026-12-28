@@ -43,6 +43,9 @@ def shoulder():
     return (ls.CX - 0.5 - 0.6 * LEAN, ls.TORSO_TOP + 4.0)
 
 
+DRESS = None     # set while clothes are drawn (lily_outfits): puts a sleeve, bracer or glove on a part
+
+
 def arm_parts(material):
     """(upper arm image, forearm+hand image, elbow pivot in the forearm image, shoulder pivot in the upper image): both drawn hanging
     straight down so the game can turn each about its top end. Returned as RGBA arrays cropped tight."""
@@ -61,6 +64,8 @@ def arm_parts(material):
         if mask is fore:
             for x, y in claws:
                 cv.px[y, x] = (*rgb(MAT["claw"][1]), 255)
+        if DRESS:
+            DRESS(cv, "upper" if mask is upper else "fore", mask, sh[1], el[1], wr[1])
         ys, xs = np.nonzero(cv.px[..., 3])
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         out.append((cv.px[y0:y1, x0:x1].copy(), (pivot[0] - x0, pivot[1] - y0)))
@@ -87,8 +92,8 @@ def magic_frames():
     return [Image.fromarray(lbd.arrow_arcane(f), "RGBA") for f in range(lbd.FRAMES)]
 
 
-def write_parts(out_dir):
-    """Writes bowpart_<name>_00.png and returns the part pivots (pixels in each part image)."""
+def write_arm_parts(out_dir):
+    """The four arm pieces alone (clothes can be on them). Returns their pivots."""
     info = {}
     for tag, mat in (("near", "red"), ("far", "red_far")):
         (up, up_p), (fo, fo_p) = arm_parts(mat)
@@ -96,6 +101,12 @@ def write_parts(out_dir):
         Image.fromarray(fo, "RGBA").save(os.path.join(out_dir, f"bowpart_fore{tag}_00.png"))
         info[f"upper{tag}"] = [round(up_p[0], 1), round(up_p[1], 1)]
         info[f"fore{tag}"] = [round(fo_p[0], 1), round(fo_p[1], 1)]
+    return info
+
+
+def write_parts(out_dir):
+    """Writes bowpart_<name>_00.png and returns the part pivots (pixels in each part image)."""
+    info = write_arm_parts(out_dir)
     bow, bp = bow_part()
     Image.fromarray(bow, "RGBA").save(os.path.join(out_dir, "bowpart_bow_00.png"))
     info["bow"] = [round(bp[0], 1), round(bp[1], 1)]

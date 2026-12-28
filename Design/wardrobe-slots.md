@@ -107,3 +107,12 @@ surprise.
   - in side views the pouch now lies over skirts and the sarong (before, the skirt hid it).
 - The rain cloak has a loose part (items.json "loose": sheet `rain_cloak_down`): its hood lying down her back, shown unless the
   rain hood is worn.
+
+## Crafted clothes and the separate arms (2026-12-28)
+
+- A piece of clothing is locked until she makes it when finds.json `cosmetics` has an entry with its id and
+  `"slot": "clothes"` (recipe, rarity, name, about, say). Locked: no outfit wears it; the wardrobe shows it greyed, on her
+  in the preview, with its cost and 'Make it' / 'Save up for this'. No item has a recipe yet.
+- The arms that are parts of their own (hanging, bow, claw line, swing) wear clothes too: `item(..., arm=dict(upper=(mat,
+  reach), fore=(mat, from, to), hand=mat))` in lily_items.py (`mittens=` is short for the hand). The layers are built like
+  any other frame's (`bowpart_*`, `hangpart_*`).

@@ -32,6 +32,13 @@ public partial class CharacterWindow
 
     bool CosmeticPart => _finds.Cosmetics.Any(c => c.Slot == Part);
 
+    /// <summary>The piece of clothing picked that she has still to craft (null: none).</summary>
+    string? TryingOn => !CosmeticPart && Cosmetic.Length > 0 && Her!.Locked(Cosmetic) && Clothes.Find(Cosmetic)?.Slots.Contains(Part) == true
+        ? Cosmetic : null;
+
+    static bool Overlaps(string worn, string other) =>
+        Clothes.Find(worn) is { } a && Clothes.Find(other) is { } b && a.Slots.Any(b.Slots.Contains);
+
     string SaveWords(string id) => _have.IsSaved(id) ? "Stop saving up" : "Save up for this";
 
     void ToggleSaved()
@@ -110,7 +117,13 @@ public partial class CharacterWindow
         var picked = _finds.CosmeticById(Cosmetic) ?? worn;
         _pieceName.Text = picked == null ? "Nothing" : $"{picked.Name}   " + (_have.HasPerk(picked.Id) ? (picked == worn ? "(in this outfit)" : "(hers)")
             : picked.Recipe == null ? $"({picked.How})" : _have.IsSaved(picked.Id) ? "(saving up)" : "(to be made)");
-        var owned = picked != null && _have.HasPerk(picked.Id);
+        FillCraft(picked, picked != null && _have.HasPerk(picked.Id), null);
+    }
+
+    /// <summary>The panel under the grid: what the picked thing is, what it takes, and its buttons.</summary>
+    void FillCraft(Finds.Cosmetic? picked, bool owned, string? heading)
+    {
+        if (heading != null) _pieceName.Text = $"{picked!.Name}   {(_have.IsSaved(picked.Id) ? "(saving up)" : heading)}";
         var lines = new List<string>();
         if (picked != null) lines.Add(picked.About);
         if (picked is { Recipe: { } recipe } && !owned)

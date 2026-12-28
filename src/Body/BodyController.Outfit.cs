@@ -9,6 +9,9 @@ public partial class BodyController
     /// <summary>What she wears ("" = her own clothes).</summary>
     public string Outfit => _sprite.Outfit;
 
+    /// <summary>A piece of clothing by itself (null: it does not show from the front).</summary>
+    public Godot.Texture2D? ItemPicture(string id) => _sprite.ItemPicture(id);
+
     /// <summary>She changed clothes (the new outfit, "" = her own).</summary>
     public event Action<string>? OutfitChanged;
 

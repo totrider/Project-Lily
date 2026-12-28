@@ -115,6 +115,13 @@ public sealed class SwingRig
     /// <summary>The near shoulder of a body still (frame px, facing left).</summary>
     public Vector2 Shoulder(int frame) => _shoulders[Math.Clamp(frame, 0, _shoulders.Length - 1)];
     /// <summary>Her near arm as placed by the last <see cref="Apply"/> (for the weapon window, which draws it once more over the grip).</summary>
+    /// <summary>The arm pieces and their files, for the clothes on them.</summary>
+    public (Sprite2D Sprite, string File)[] Arms => new[]
+    {
+        (_farUpper, "bowpart_upperfar_00.png"), (_farFore, "bowpart_forefar_00.png"),
+        (_nearUpper, "bowpart_uppernear_00.png"), (_nearFore, "bowpart_forenear_00.png"),
+    };
+
     public Sprite2D NearUpper => _nearUpper;
     public Sprite2D NearFore => _nearFore;
     /// <summary>Where her near hand really is after <see cref="Apply"/> (frame px): the pose's grip, or as near to it as her arm reaches.</summary>

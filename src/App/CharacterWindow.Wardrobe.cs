@@ -192,7 +192,8 @@ public partial class CharacterWindow
         var mine = IsMainId(Editing);
         _outfitName.Text = OutfitTitle(Editing);
         _outfitWhen.Text = mine ? (Editing == main ? "what she wears when nothing else calls" : "one of her own") : wardrobe.Find(Editing)!.When;
-        _preview.Texture = Wearer.Preview(items, Shown("wings"), Shown("halo") != null);
+        var trying = TryingOn;                  // one still to be made is shown on her, to see
+        _preview.Texture = Wearer.Preview(trying == null ? items : items.Where(i => !Overlaps(i, trying)).Append(trying), Shown("wings"), Shown("halo") != null);
         _cosState = CosmeticState();
         MayTick.Visible = !mine;
         if (!mine) MayTick.SetPressedNoSignal(her.OutfitAllowed(Editing));
@@ -205,9 +206,10 @@ public partial class CharacterWindow
         foreach (var child in _pieces.GetChildren()) { _pieces.RemoveChild(child); child.QueueFree(); }
         Pieces.Clear();
         CosmeticSlots.Clear();
-        _cosDetail.Visible = CosmeticPart;
-        _things.SizeFlagsVertical = CosmeticPart ? Control.SizeFlags.Fill : Control.SizeFlags.ExpandFill;
-        _things.CustomMinimumSize = new Vector2(0, CosmeticPart ? U(86) : 0);
+        var detail = CosmeticPart || trying != null;
+        _cosDetail.Visible = detail;
+        _things.SizeFlagsVertical = detail ? Control.SizeFlags.Fill : Control.SizeFlags.ExpandFill;
+        _things.CustomMinimumSize = new Vector2(0, detail ? U(86) : 0);
         if (CosmeticPart) { FillCosmetics(); return; }
         var on = items.FirstOrDefault(i => Clothes.Find(i)?.Slots.Contains(Part) == true);
         var own = Clothes.Items.FirstOrDefault(i => Clothes.IsOwn(i.Id) && i.Slots.Contains(Part));
@@ -215,6 +217,7 @@ public partial class CharacterWindow
         foreach (var item in Clothes.Items.Where(i => i.Slots.Contains(Part) && !Clothes.IsOwn(i.Id) && Clothes.Installed(i.Id)))
             AddPiece(item.Id, item.Id, item.Name, on == item.Id);
         _pieceName.Text = $"{Clothes.Slots.First(s => s.Id == Part).Name}: {(on != null ? Clothes.Find(on)!.Name : own?.Name ?? "nothing")}";
+        if (trying != null) FillCraft(_finds.CosmeticById(trying)!, false, "(to be made)");
     }
 
     /// <summary>One thing to choose: <paramref name="value"/> is what is set, <paramref name="picture"/> the item drawn on it.</summary>
@@ -238,7 +241,19 @@ public partial class CharacterWindow
             words.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(4));
             button.AddChild(words);
         }
-        button.Pressed += () => { Her!.SetOutfitPiece(Editing, Part, value); FillWardrobe(); };
+        var locked = Her!.Locked(value);
+        if (locked)
+        {
+            foreach (var child in button.GetChildren().OfType<Control>()) child.Modulate = Locked;
+            if (Cosmetic == value) Plain(button, Box(Empty, Ink, 3, 4), Box(Slot.Lightened(0.1f), Ink, 3, 4));
+        }
+        button.Pressed += () =>
+        {
+            _cosRefusal = "";
+            Cosmetic = locked ? value : "";
+            if (!locked) Her!.SetOutfitPiece(Editing, Part, value);
+            FillWardrobe();
+        };
         _pieces.AddChild(button);
         Pieces.Add((value, button));
     }

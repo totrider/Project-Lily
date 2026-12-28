@@ -20,6 +20,13 @@ public sealed partial class BowRig
     public Node2D Front { get; } = new();
 
     readonly Sprite2D _farUpper, _farFore, _nearUpper, _nearFore, _bow;
+
+    /// <summary>The arm pieces and their files, for the clothes on them.</summary>
+    public (Sprite2D Sprite, string File)[] Arms => new[]
+    {
+        (_farUpper, "bowpart_upperfar_00.png"), (_farFore, "bowpart_forefar_00.png"),
+        (_nearUpper, "bowpart_uppernear_00.png"), (_nearFore, "bowpart_forenear_00.png"),
+    };
     readonly Lines _lines = new();
     Vector2 _nearShoulder, _farShoulder;
     float _upper, _fore, _hand, _half, _bulge, _drawLen;

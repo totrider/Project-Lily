@@ -458,6 +458,7 @@ if __name__ == "__main__":
         hang_boxes[name] = tuple(like["hang_rig"]["boxes"][name]) if outfit else im.getchannel("A").getbbox()
         im.crop(hang_boxes[name]).save(os.path.join(out_dir, f"hangpart_{name}_00.png"))
     if "--frames-only" in sys.argv:          # the clothes layers need no face strips or preview sheet
+        lbow.write_arm_parts(out_dir)        # (the bow's, claw line's and swing's arms wear clothes too)
         print(f"{len(sheet_frames)} frames")
         sys.exit(0)
     # Facial expressions: small overlay strips for the front-facing animations (see lily_faces.export_overlays).

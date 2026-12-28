@@ -97,7 +97,7 @@ public partial class Brain
         AddChild(_outfitSayLater);
         _outfitSayLater.Timeout += () => SayOutfit();
         // wings and a halo worn before they belonged to outfits go into the main one
-        foreach (var item in Finds.Cosmetics.Where(c => Collection.PerkOn(c.Id)).ToList())
+        foreach (var item in Finds.Cosmetics.Where(c => c.Slot != Finds.ClothesSlot && Collection.PerkOn(c.Id)).ToList())
         {
             Collection.SetPerk(item.Id, false);
             SetOutfitPiece(MainId(MainOutfit), item.Slot, item.Id);
@@ -248,8 +248,11 @@ public partial class Brain
     }
 
     /// <summary>What an outfit is made of: one of her own ("main1"...) or one of the rules, as the user has it.</summary>
-    public IReadOnlyList<string> OutfitItems(string id) =>
-        _sets.TryGetValue(id, out var items) ? items : Wardrobe?.Find(id)?.Items ?? Array.Empty<string>();
+    public IReadOnlyList<string> OutfitItems(string id)
+    {
+        var items = _sets.TryGetValue(id, out var own) ? own : (IReadOnlyList<string>?)Wardrobe?.Find(id)?.Items ?? Array.Empty<string>();
+        return items.Any(Locked) ? items.Where(i => !Locked(i)).ToArray() : items;
+    }
 
     /// <summary>Has the user changed this outfit of the rules?</summary>
     public bool OutfitEdited(string id) => !IsMain(id) && _sets.ContainsKey(id);
@@ -271,10 +274,10 @@ public partial class Brain
         }
         if (Clothes.Slots.All(s => s.Id != slot)) return false;
         var item = value == Outfits.Nothing ? null : Clothes.Find(value);
-        if (value != Outfits.Nothing && (item == null || !Clothes.Installed(value) || !item.Slots.Contains(slot))) return false;
+        if (value != Outfits.Nothing && (item == null || !Clothes.Installed(value) || !item.Slots.Contains(slot) || Locked(value))) return false;
         var slots = item?.Slots ?? new[] { slot };
         // an item that loses one of its slots goes altogether; her own things are not listed, they fill what is left empty
-        var items = OutfitItems(id).Where(i => Finds.CosmeticById(i) != null || Clothes.Find(i) is { } worn && !worn.Slots.Any(slots.Contains)).ToList();
+        var items = OutfitItems(id).Where(i => Clothes.Find(i) is { } worn ? !worn.Slots.Any(slots.Contains) : Finds.CosmeticById(i) != null).ToList();
         if (item != null && !Clothes.IsOwn(item.Id)) items.Add(item.Id);
         StoreSet(id, items);
         return true;

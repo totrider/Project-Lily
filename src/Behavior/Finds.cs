@@ -159,6 +159,13 @@ public sealed class Finds
     public IReadOnlyList<Cosmetic> Cosmetics { get; private set; } = Array.Empty<Cosmetic>();
     public Cosmetic? CosmeticById(string id) => Cosmetics.FirstOrDefault(c => c.Id == id);
 
+    /// <summary>The slot of a craft that is a piece of clothing (items.json has the same id and says where it sits).</summary>
+    public const string ClothesSlot = "clothes";
+
+    /// <summary>For the self-test: a craft the data does not have (null recipe list = take it away again).</summary>
+    internal void SetTestCosmetic(string id, Cosmetic? craft) =>
+        Cosmetics = Cosmetics.Where(c => c.Id != id).Concat(craft == null ? Array.Empty<Cosmetic>() : new[] { craft }).ToArray();
+
     /// <summary>What a cosmetic craft still lacks; the user asks for it, so her stockpile is not held back (one of each is).</summary>
     public List<(Find Thing, int More)> CraftMissing(Cosmetic c, Collection has)
     {

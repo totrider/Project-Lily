@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -405,6 +405,31 @@ public partial class AppQuietTest
         window.ShowPart("halo");
         window.PickCosmetic("halo");
         Check(_sprite.HaloShowing && _sprite.WingSet == "wings_drake", "wardrobe: a halo is a piece of an outfit too");
+        // a piece of clothing with a recipe is locked until she has made it (the sunglasses stand in for one)
+        brain.SetOutfitPiece("main1", "face", "sunglasses");
+        brain.Finds.SetTestCosmetic("sunglasses", new Finds.Cosmetic("sunglasses", "Sunglasses", "test.", Finds.ClothesSlot, 0,
+            new Dictionary<string, int> { ["quartz"] = 2 }, "", "mine."));
+        brain.SetMainOutfit(0);                  // (dresses her again)
+        Check(!brain.OutfitItems("main1").Contains("sunglasses") && !brain.SetOutfitPiece("main1", "face", "sunglasses"),
+            "wardrobe: clothes still to be made are not worn, even where an outfit lists them");
+        window.ShowPart("face");
+        var plain = window.PreviewPicture!.GetImage().GetData();
+        window.Pieces.First(x => x.Value == "sunglasses").Button.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(window.CosmeticText.Contains("to make it:") && window.MakeButton.Visible && !window.PreviewPicture!.GetImage().GetData().SequenceEqual(plain)
+            && !_body.Outfit.Contains("sunglasses"), $"wardrobe: a locked piece is shown on her to see, with what it takes ({_body.Outfit})");
+        brain.SetCosmetic("sunglasses", true);
+        Check(!brain.Locked("sunglasses") && brain.OutfitItems("main1").Contains("sunglasses") && _body.Outfit.Contains("sunglasses"),
+            $"wardrobe: once made it is hers and she has it on ({_body.Outfit})");
+        brain.Collection.DropPerk("sunglasses");
+        brain.Finds.SetTestCosmetic("sunglasses", null);
+        brain.SetOutfitPiece("main1", "face", Outfits.Nothing);
+        // her separate arms wear what she wears
+        var arm = _sprite.Rig!.Arms[3].Sprite;
+        var skin = arm.Texture.GetImage().GetData();
+        brain.SetOutfitPiece("main1", "arms", "ice_mittens");
+        var gloved = !arm.Texture.GetImage().GetData().SequenceEqual(skin);
+        brain.SetOutfitPiece("main1", "arms", Outfits.Nothing);
+        Check(gloved && arm.Texture.GetImage().GetData().SequenceEqual(skin), "wardrobe: the bow's arm wears the mittens, and loses them again");
         brain.ResetOutfit("main2");
         window.ShowPart("halo");
         brain.SetOutfitPiece("main1", "halo", Outfits.Nothing);

@@ -1480,6 +1480,8 @@ def activate(outfit):
     lily_wear.TOP, lily_wear.BOTTOM, lily_wear.POUCH = o["wear"]
     _OWN.update(draw_body=lb.draw_body, draw_head=lb.draw_head, paint_chest=lb.paint_chest, paint_loin=lb.paint_loin, draw_arm=lb.draw_arm)
     lb.draw_arm = _draw_arm
+    import lily_bow
+    lily_bow.DRESS = _dress_bow_arm
     if o["chest"]:
         lb.paint_chest = lambda cv, variant: paint_top(cv, o["chest"])
     if o["loin"]:
@@ -1522,6 +1524,8 @@ def activate(outfit):
 
 def deactivate():
     global ACTIVE
+    import lily_bow
+    lily_bow.DRESS = None
     for k, v in _OWN.items():
         setattr(lb, k, v)
     _OWN.clear()
@@ -1572,12 +1576,67 @@ ARM_MITTENS = {"frost": "ice"}      # outfits whose mittens also go on the separ
 def _draw_arm(pose, side="L", front=False):
     """An arm drawn as a part of its own (the hanging rig) wears what the outfit puts on her hands."""
     cv = _OWN["draw_arm"](pose, side, front)
-    mat = ACTIVE["mittens"]
-    if mat:
+    spec = arm_spec(ACTIVE)
+    if "upper" in spec or "fore" in spec:
+        along = _along_arm(pose, side)          # 0 at the shoulder, 0.5 at the elbow, 1 at the wrist
+        for key, start, end in _sleeve_spans(spec):
+            mat = spec[key][0]
+            cloth = retint(cv.px, (along >= start) & (along < end), mat)
+            cv.px[cloth & (along >= end - 0.05) & ~is_mat(cv.px, mat, (3,))] = col(mat, 3)       # its hem
+    if "hand" in spec:
         hand = lb.arm_parts(**pose, deltoid=False)["hand"]
         hand = np.roll(grow(grow(mirror(hand) if side == "R" else hand)), SH, axis=0)
-        recolor(cv, hand, mat)
+        recolor(cv, hand, spec["hand"])
     return cv
+
+
+def arm_spec(o):
+    """What an outfit or item puts on an arm that is a part of its own (the hanging, bow, claw line and swing rigs):
+    'upper': (material, how far down the upper arm, 0-1), 'fore': (material, from, to) along the forearm, elbow 0 to wrist 1,
+    'hand': material. 'mittens' is the short way to say the hand."""
+    spec = dict(o.get("arm") or {})
+    if o.get("mittens"):
+        spec.setdefault("hand", o["mittens"])
+    return spec
+
+
+ARM_ROOT = (26.0, 47.0)      # where an arm's curve starts (lily_base2.arm_parts), left side
+
+
+def _sleeve_spans(spec):
+    """(part, start, end) along the whole arm, shoulder 0, elbow 0.5, wrist 1."""
+    out = []
+    if "upper" in spec:
+        out.append(("upper", 0.0, 0.5 * spec["upper"][1]))
+    if "fore" in spec:
+        out.append(("fore", 0.5 + 0.5 * spec["fore"][1], 0.5 + 0.5 * spec["fore"][2]))
+    return out
+
+
+def _along_arm(pose, side):
+    """For every canvas pixel, how far along the arm its nearest point of the arm's curve is."""
+    pts = np.array(lb.cubic(ARM_ROOT, pose["c1"], pose["c2"], pose["wrist"], n=60), float)
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = (xx[..., None] + 0.5 - pts[:, 0]) ** 2 + (yy[..., None] + 0.5 - pts[:, 1]) ** 2
+    t = d.argmin(-1) / (len(pts) - 1)
+    return np.roll(t[:, ::-1] if side == "R" else t, SH, axis=0)
+
+
+def _dress_bow_arm(cv, part, mask, shoulder_y, elbow_y, wrist_y):
+    """One piece of the bow rig's arm (also the claw line's and the swing's), drawn hanging straight down."""
+    spec = arm_spec(ACTIVE)
+    rows = np.arange(cv.px.shape[0])[:, None] + 0.5
+    if part in spec:
+        mat = spec[part][0]
+        if part == "upper":
+            top, bottom = shoulder_y - 4, shoulder_y + (elbow_y - shoulder_y) * spec[part][1]
+        else:
+            top, bottom = (elbow_y + (wrist_y - elbow_y) * t for t in spec[part][1:])
+            top -= 2 if spec[part][1] <= 0 else 0
+        cloth = retint(cv.px, mask & (rows >= top) & (rows < bottom), mat)
+        cv.px[cloth & (rows >= bottom - 1)] = col(mat, 3)
+    if "hand" in spec and part == "fore":
+        retint(cv.px, mask & (rows >= wrist_y - 1), spec["hand"])
 
 
 def _draw_head(*args, **kw):

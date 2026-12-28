@@ -8,10 +8,10 @@ ITEMS = {}
 
 
 def item(id, slots, *, chest=None, loin=None, behind=None, body=None, head_back=None, head=None, arms_front=False,
-         side=None, turn_neck=None, turn_body=None, tq_head=None, mittens=None, top=False, bottom=False, pouch=False):
+         side=None, turn_neck=None, turn_body=None, tq_head=None, mittens=None, arm=None, top=False, bottom=False, pouch=False):
     ITEMS[id] = dict(name=id, when="", slots=slots, chest=chest, loin=loin, behind=behind, body=body, head_back=head_back,
                      head=head, arms_front=arms_front, swap={}, side=side, turn_neck=turn_neck, turn_body=turn_body,
-                     tq_head=tq_head, mittens=mittens, wear=(top or chest is not None, bottom or loin is not None, pouch))
+                     tq_head=tq_head, mittens=mittens, arm=arm, wear=(top or chest is not None, bottom or loin is not None, pouch))
 
 
 def of(outfit):

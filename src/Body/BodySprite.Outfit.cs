@@ -128,6 +128,13 @@ public partial class BodySprite
         return ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rgba8, px));
     }
 
+    /// <summary>The bow's, claw line's and swing's arms in the clothes she wears now.</summary>
+    void DressArms()
+    {
+        foreach (var (sprite, file) in (Rig?.Arms ?? Array.Empty<(Sprite2D, string)>()).Concat(Swinger?.Arms ?? Array.Empty<(Sprite2D, string)>()))
+            if (sprite.Texture != null) sprite.Texture = Dressed(file, GD.Load<Texture2D>($"{SpriteDir}/{file}"));
+    }
+
     /// <summary>Her standing picture in these things, without putting them on (for the wardrobe).</summary>
     public Texture2D? Preview(IEnumerable<string> items, string? wings = null, bool halo = false) =>
         Preview(items) is { } dressed ? wings == null && !halo ? dressed : WithExtras(dressed, wings, halo) : null;
@@ -219,6 +226,7 @@ public partial class BodySprite
         }
         _eyeCentres = null;
         DressHang();
+        DressArms();
         _faceCache.Clear();
 
         Measure();
