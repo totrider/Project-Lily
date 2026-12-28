@@ -316,10 +316,19 @@ def fish_bottom(cv, body):                                  # chest waders
     cv.paint(rect(31.5, 75, 39.5, 80.5), "c_sea", rim=1)
     cv.px[line([(32, 76), (39, 76)])] = col("c_cream", 1)
     cv.px[box(20, 84, 51, 85) & lo.is_mat(cv.px, "c_sea")] = col("c_sea", 3)
+    wader = lo.is_mat(cv.px, "c_sea")
+    for side in BOTH:                                      # two legs: each rounded on its own, parted from the crotch down
+        inner = side(poly((32, 98), (34, 96), (34, 116), (32, 116))) & wader
+        cv.px[inner] = col("c_sea", 2)
+    split = poly((35, 95), (36, 95), (38, 104), (38, 119), (33, 119), (33, 104))
+    cv.px[split & wader] = col("c_sea", 3)
+    cv.px[poly((35, 101), (36, 101), (37, 106), (37, 119), (34, 119), (34, 106))] = 0       # daylight between them
+    cv.px[line([(29, 92), (33.5, 95.5), (35.5, 95)]) | line([(42, 92), (37.5, 95.5), (35.5, 95)])] = col("c_sea", 3)
 
 
 def fish_extra(cv, body):
     boots(cv, "c_moss", top=108, cuff="c_hide", sole="c_hide")
+    cv.px[box(0, 110, W, H) & lo.is_mat(cv.px, "c_sea")] = col("c_sea", 3)      # the leg behind each boot, in its shadow
 
 
 def fish_head(cv, head):                                    # a bucket hat with a lure in the band
