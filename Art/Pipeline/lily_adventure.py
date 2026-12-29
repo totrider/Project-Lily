@@ -559,13 +559,21 @@ def hood_views():
         cv.px[line([(30.5, 37), (34, 39), (37.5, 42)])] = col("brass", 1)
         cv.paint(ell(31, 34.5, 34.5, 38), "gem", rim=1)
 
-    far = lo.tq_hood_over("plum", ((34, 33.5), (37, 30), (41.5, 27.5), (47, 25.5), (51.5, 26.5), (52, 31), (53, 40), (52.5, 50),
-                                   (49, 58), (43, 60.5), (39.5, 58), (41.5, 50), (40, 44), (37, 40)),
-                          folds=(((44, 30), (49, 28)), ((47, 36), (48, 52))), clear=None)
+    def gemmed(over, x, y):                         # the same stone on the rim in every turned view
+        def go(cv, ctx):
+            over(cv, ctx)
+            cv.paint(ell(x - 1.5, y - 1.5, x + 1.5, y + 1.5), "gem", rim=1)
+        return go
+
+    def turned(x, y, **kw):
+        back, over = lo.hood("plum", **kw)
+        return back, gemmed(over, x, y)
+
     return dict(head_back=behind, head=head, side=dict(head=side),
-                tq_head={"H20": lo.hood("plum", c=36.5, kl=0.9, kr=1.1, oc=35.5, okl=0.96, okr=0.98, dy=-1),
-                         "H2": lo.hood("plum", c=38.5, kl=0.85, kr=0.97, oc=34.5, okl=0.65, okr=0.87, dy=-1, wrap_from=36),
-                         "H60": (None, far)})
+                tq_head={"H20": turned(35.5, 34, c=36.5, kl=0.9, kr=1.1, oc=35.5, okl=0.96, okr=0.98, dy=-1),
+                         "H2": turned(34, 34, c=38.5, kl=0.85, kr=0.97, oc=34.5, okl=0.65, okr=0.87, dy=-1, wrap_from=36),
+                         "H60": (lo.tq_hood_neck("plum", ((34, 48), (47, 48), (46.5, 51), (43, 55.5), (34, 56))),
+                                 gemmed(lo.tq_hood_leaf("plum", -3), 30.5, 34))})
 
 
 def cap_views():
