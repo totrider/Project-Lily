@@ -248,13 +248,16 @@ def _flower(cv, ctx):
     lo.flower(cv, 24, 35, "pink")          # by her left horn: on the viewer's left from behind
 
 
-def _santa(cv, ctx):
-    import lily_hats
-    lily_hats.santa(cv, "back", ctx.head)
+def _hat(name):
+    """The same hat as everywhere else (lily_hats), seen from behind."""
+    def go(cv, ctx):
+        import lily_hats
+        getattr(lily_hats, name)(cv, "back", ctx.head)
+    return go
 
 
 HEADS = {
-    "santa_hat": _santa, "witch_hat": lo.witch_hat, "bunny_ears": _ears, "wreath": lo.wreath, "earmuffs": lo.earmuffs,
+    "santa_hat": _hat("santa"), "witch_hat": _hat("witch"), "bunny_ears": _ears, "wreath": _hat("wreath"), "earmuffs": lo.earmuffs,
     "tricorn": _tricorn, "beach_flower": _flower, "rain_hood": _hood,
     "straw_hat": nods.back_straw_hat, "yellow_spikes": nods.back_yellow_spikes, "golden_spikes": nods.back_golden_spikes,
     "golden_mane": nods.back_golden_mane,

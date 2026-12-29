@@ -187,9 +187,35 @@ def angler(cv, view, head):
 _RANGER = {"front": (35, 42), "H20": (33, 40), "H2": (32, 40), "H60": (30, 38), "side": (29, 38)}
 
 
+def _sag(x, first, last, deep):
+    """How far below the brow line something tied round her head passes at this column, seen from behind."""
+    k = (x - (first + last) / 2.0) / ((last - first) / 2.0 + 1.0)
+    return int(round(deep * max(0.0, 1 - k * k)))
+
+
+def _ranger_behind(cv):
+    cols = lily_skull.BRIM["front"]
+    first, last = min(cols), max(cols)
+    low = {x: y + 1 + _sag(x, first, last, 4.5) for x, y in cols.items()}
+    quill = _RANGER["front"][1]
+    t = Canvas()
+    y, r = low[quill] - 2, quill
+    t.paint(poly((r, y), (r + 4, y - 9), (r + 8, y - 13), (r + 8, y - 9), (r + 3, y + 1)), "tunic", rim=1)
+    t.px[line([(r + 1, y), (r + 7, y - 11)])] = col("cream2", 1)
+    for x, y in low.items():
+        for dy, tone in ((3, 3), (2, 0), (1, 1), (0, 3)):
+            t.px[y - dy, x] = col("boot", tone)
+    for x in (first, last):
+        t.px[low[x] - 2:low[x], x] = col("boot", 3)
+    over = t.px[:, ::-1]                                        # drawn as from the front, then turned round
+    cv.px[over[..., 3] > 0] = over[over[..., 3] > 0]
+
+
 def ranger(cv, view, head):
     """A leather band tied round her head: its lower edge is the user's brim line, column by column, and it ends where
     that does."""
+    if view == "back":
+        return _ranger_behind(cv)
     cols = lily_skull.BRIM[view]
     gem, quill = _RANGER[view]
     t = Canvas()
@@ -240,8 +266,14 @@ def _under(view):
     return np.round(ys).astype(int)
 
 
-def witch(cv, view, head):
+def witch(cv, view, head, behind=False):
     """Wide round brim lying on the brim line; the cone stands square on it, leans back with it and bends over to a point."""
+    if view == "back":                                          # the front view's hat, turned round
+        t = Canvas()
+        witch(t, "front", head[:, ::-1], behind=True)
+        over = t.px[:, ::-1]
+        cv.px[over[..., 3] > 0] = over[over[..., 3] > 0]
+        return
     mid, row, step, x0, x1, turn = VIEWS[view]
     b = _under(view)                                            # the brim's underside: on the drawn line
     reach = 19.5
@@ -266,9 +298,10 @@ def witch(cv, view, head):
     bu = -5.0 - 1.5 * turn                                                              # the buckle stays toward her face
     (bx, by), = at((bu + 2.0, 2.8))                             # upright pixels, so it stays a clean frame
     bx, by = int(round(bx - 2.0)), int(round(by - 2.5))
-    t.paint((_XX >= bx) & (_XX <= bx + 3) & (_YY >= by) & (_YY <= by + 4), "mustard", shade=False)
-    t.px[by + 1:by + 4, bx + 1:bx + 3] = col("purple", 3)
-    for x, y in at((-2.5, 10.5), (-1.5, 11.5), (-1.5, 10.5)):                           # a patch
+    if not behind:
+        t.paint((_XX >= bx) & (_XX <= bx + 3) & (_YY >= by) & (_YY <= by + 4), "mustard", shade=False)
+        t.px[by + 1:by + 4, bx + 1:bx + 3] = col("purple", 3)
+    for x, y in () if behind else at((-2.5, 10.5), (-1.5, 11.5), (-1.5, 10.5)):         # a patch
         t.px[int(round(y)), int(round(x))] = col("orange", 1)
     for y, (a, z) in _WITCH_SLITS.get(view, {}).items():        # her near horn: the user's own openings
         t.px[y, a:z + 1] = 0
@@ -328,10 +361,12 @@ def wreath(cv, view, head):
         cv.px[y:y + edit.shape[0], x:x + edit.shape[1]][solid] = edit[solid]
         return
     mid, row, step, x0, x1, turn = VIEWS[view]
-    left = _WREATH_LEFT[view]                               # as wide as her head there, the same size in every view
-    right = left + (19 if view == "front" else 18)
+    left = _WREATH_LEFT["front" if view == "back" else view]     # as wide as her head there, the same size in every view
+    right = left + (19 if view in ("front", "back") else 18)
     across = (_XX - (left + right) / 2.0) / ((right - left) / 2.0)
     b = base(view) + np.round(2.4 * np.clip(across, -1.0, 1.0) ** 2).astype(int) - 1
+    if view == "back":
+        b = base(view) + 1 + np.round(4.0 * np.clip(1.0 - across ** 2, 0.0, 1.0)).astype(int)
     band = (_XX >= left) & (_XX <= right) & (_YY >= b - 3) & (_YY <= b)
     band &= ~(((_XX == left) | (_XX == right)) & ((_YY == b - 3) | (_YY == b)))
     t = Canvas()
@@ -1033,6 +1068,19 @@ def kerchief(cv, view, head):
     import lily_outfits as lo
     ring = _Ring(view)
     t = _cloth_dome(ring, "cream2", 8.5, full=4.0)
+    if view == "back":
+        cloth = t.px[..., 3] > 0
+        xs = np.nonzero(cloth.any(0))[0]
+        for x in xs[1:-1]:
+            ys = np.nonzero(cloth[:, x])[0]
+            cloth[ys.max():int(round(ring.base(x))) + _sag(x, xs[0], xs[-1], 5.0) + 1, x] = True
+        t = Canvas()
+        t.paint(cloth, "cream2")
+        for x, y in ((29, 33), (35, 31), (41, 34), (33, 37), (39, 39), (31, 40)):
+            t.px[y, x] = col("rose", 1)
+        cv.blit(t)
+        _tails(cv, ring, view, head, "cream2", 128, ((8, 4), (6, 8)), drop=1)
+        return
     for theta, up in ((-55, 3), (-15, 7), (20, 3), (55, 6), (90, 3), (10, 5), (125, 4)):     # the dots go round with her
         if ring.facing(theta) > 0.2:
             x = int(round(ring.x(theta)))

@@ -613,11 +613,8 @@ def cap_views():
 
 # ------------------------------------------------------------------------------- from behind (the dive)
 def back_kerchief(cv, ctx):
-    m = poly((25, 40), (25.5, 33), (30, 29.5), (36, 28.5), (42, 30), (45.5, 33), (46.5, 40), (41, 43), (35.5, 45), (30, 43))
-    cv.paint(m, "cream2")
-    for x, y in ((29, 33), (35, 31), (41, 34), (33, 37), (39, 39), (31, 41)):
-        put(cv, [(x, y)], "rose", 1)
-    cv.paint(poly((33, 44), (38, 44), (39.5, 50), (35.5, 47), (31.5, 50)), "cream2", rim=1)
+    import lily_hats
+    lily_hats.kerchief(cv, "back", ctx.head)
 
 
 def back_cap(cv, ctx):

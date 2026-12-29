@@ -700,9 +700,8 @@ def back_skirt(cv, info):
 
 
 def back_ranger_cap(cv, ctx):
-    cv.paint(poly((25.5, 35), (35.5, 33.8), (45.5, 35), (45.5, 38), (35.5, 37), (25.5, 38)), "boot", rim=1)
-    cv.paint(poly((26, 35), (18, 24), (15, 23), (17, 30), (24, 37)), "tunic", rim=1)
-    cv.px[line([(25, 35), (17, 25)])] = col("cream2", 1)
+    import lily_hats
+    lily_hats.ranger(cv, "back", ctx.head)
 
 
 def back_helm(cv, ctx):
