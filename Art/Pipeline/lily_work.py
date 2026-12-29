@@ -5,6 +5,8 @@ import math
 import numpy as np
 
 import lily_adventure as ad
+import lily_base2 as lb
+import lily_heads
 import lily_capes                                   # noqa: F401  (registers the cape colours c_*)
 import lily_modern as md
 import lily_nods as nods
@@ -370,7 +372,11 @@ def turn_dig_helmet(head):
     def rim(x):
         return row + (x - mid) // step
 
+    own = lily_heads.turn_horn(head, nods.turn_href(head)) if lb.APPROVED else None
+
     def horn(x, y):
+        if own is not None:
+            return y < rim(x) - 3 and (x - ox, y - oy) in own
         return min(starts) <= y < rim(x) - 3 and x >= starts.get(y, rest)
 
     def go(cv, ctx):

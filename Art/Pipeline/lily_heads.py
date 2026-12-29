@@ -95,6 +95,42 @@ def side(px, ox, oy, blink=False):
     return paste(px, head, x, y)
 
 
+# ---- horns, for the hats that let them through ----------------------------------------------------------------------
+# her near horn in each approved head, column: (top row, bottom row)
+HORN = {
+    "side": {19: (1, 2), 20: (1, 2), 21: (1, 2), 22: (0, 3), 23: (0, 4), 24: (0, 5), 25: (0, 6), 26: (0, 6), 27: (0, 6), 28: (1, 5), 29: (1, 4), 30: (2, 3)},
+    "H20": {20: (1, 2), 21: (1, 3), 22: (0, 4), 23: (0, 5), 24: (0, 6), 25: (0, 6), 26: (1, 6), 27: (1, 5), 28: (2, 4)},
+    "H2": {21: (1, 3), 22: (1, 4), 23: (1, 5), 24: (1, 6), 25: (0, 6), 26: (0, 6), 27: (0, 6), 28: (0, 6), 29: (1, 5), 30: (2, 4), 31: (2, 3)},
+}
+HORN["H60"] = HORN["side"]
+SIDE_SHIFT = (-1, -2)       # side-view head pieces against where they were drawn: the approved head stands 2 px taller
+
+
+def horn_pixels(view):
+    """The near horn's pixels in the view's approved head, head pixels."""
+    a = load({"side": "Side", "H20": "TQ20", "H2": "TQ35", "H60": "TQ60"}[view])
+    return {(x, y) for x, (top, low) in HORN[view].items() for y in range(top, low + 1) if a[y, x, 3]}
+
+
+def side_horn(head0):
+    """... in a side-view head piece's pixels (head0 = lily_outfits.SIDE_HEAD0)."""
+    dx, dy = head0[0] + SIDE_AT[0] - SIDE_SHIFT[0], head0[1] + SIDE_AT[1] - SIDE_SHIFT[1]
+    return {(x + dx, y + dy) for x, y in horn_pixels("side")}
+
+
+def turn_horn(name, href):
+    """... in a turned head piece's pixels (the canvas the piece is drawn on, before it is moved with the head);
+    href = the column of the head's middle that the pieces of this head were drawn at."""
+    fn, at, x, y = TURN[name]
+    import lily_tq as tq
+    was, tq.TURN = tq.TURN, at
+    try:
+        dx = x - int(round(tq.px(0.0, 5.0) - href))
+    finally:
+        tq.TURN = was
+    return {(hx + dx, hy + y) for hx, hy in horn_pixels(name)}
+
+
 # ---- turn -----------------------------------------------------------------------------------------------------------
 # name in lily_anim.TURN_STEPS -> (approved file, the body angle it was placed at, x there, y): design canvas pixels
 TURN = {"H20": ("TQ20", 10.0, 20, 32), "H2": ("TQ35", 27.0, 20, 32), "H60": ("TQ60", 50.0, 18, 32)}

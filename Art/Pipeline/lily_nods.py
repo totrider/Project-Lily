@@ -6,6 +6,8 @@ import os
 import numpy as np
 from PIL import Image
 
+import lily_base2 as lb
+import lily_heads
 import lily_outfits as lo
 from lily_pixels import MAT, Canvas, ell, grow, line, poly, rect
 from lily_base2 import H, W
@@ -95,11 +97,17 @@ def _straw(cv, name):
             "L": ("red2", 0), "R": ("red2", 1), "D": ("red2", 2)}
     (x0, y0), rows = _STRAW[name]
     gone = np.zeros(cv.px.shape[:2], bool)
+    horn = set()
+    if lb.APPROVED and name != "front":
+        horn = above_band(lily_heads.turn_horn(name, turn_href(name)), (x0, y0), rows)
+        rows = [row.replace("x", ".") for row in rows]
+        for x, y in horn:
+            gone[y, x] = False
     for j, row in enumerate(rows):
         for i, k in enumerate(row):
             if k == "x":
                 gone[y0 + j, x0 + i] = True
-            elif k != ".":
+            elif k != "." and (x0 + i, y0 + j) not in horn:
                 cv.px[y0 + j, x0 + i] = col(*keys[k])
     return gone
 
@@ -232,15 +240,38 @@ def seated(side, drop=1, back=0):
 # horn shows through, as her own pixels
 SIDE_HORN = {36: (36, 37), 37: (36, 37), 38: (36, 37), 39: (35, 38), 40: (35, 38), 41: (35, 39), 42: (35, 39), 43: (35, 39), 44: (35, 40), 45: (36, 39), 46: (36, 39), 47: (37, 38), 48: (38, 38)}
 SIDE_HORN_PIXELS = {(x, y) for x, (a, b) in SIDE_HORN.items() for y in range(a, b + 1)}
+if lb.APPROVED:
+    SIDE_HORN_PIXELS = lily_heads.side_horn(lo.SIDE_HEAD0)
+
+
+def turn_href(head):
+    """The column of the head's middle that the pieces of a turned head were drawn at (lily_outfits.head_shift)."""
+    import math
+    import lily_tq as tq
+    import lily_tq_head as th
+    return tq.AXIS - 5.0 * math.sin(math.radians(th.PATCH_TURN[head]))
+
+
+def above_band(horn, origin, rows):
+    """Of the horn's pixels, the ones her horn keeps: what is above the band in that column, so the band runs unbroken
+    under it."""
+    x0, y0 = origin
+    band = {}
+    for j, row in enumerate(rows):
+        for i, k in enumerate(row):
+            if k in "LRD":
+                band.setdefault(x0 + i, y0 + j)
+    return {(x, y) for x, y in horn if y < band.get(x, max(band.values()))}
 
 
 def pixels(cv, origin, rows, keys, horn=True):
+    open_ = above_band(SIDE_HORN_PIXELS, origin, rows) if horn and keys is _STRAW_KEYS else SIDE_HORN_PIXELS
     """A piece drawn pixel by pixel: rows of letters from `origin`, "." = nothing, `keys` = letter -> (material, tone).
     With `horn` her horn's pixels stay open."""
     x0, y0 = origin
     for j, row in enumerate(rows):
         for i, k in enumerate(row):
-            if k != "." and not (horn and (x0 + i, y0 + j) in SIDE_HORN_PIXELS):
+            if k != "." and not (horn and (x0 + i, y0 + j) in open_):
                 cv.px[y0 + j, x0 + i] = col(*keys[k])
 
 
@@ -278,7 +309,12 @@ def far_turned(draw, wrap):
         t = Canvas()
         draw(t)
         t.px[:] = np.roll(t.px, (-2, 4), axis=(0, 1))
-        for y, x in zip(*np.nonzero(TURN_HORN)):
+        horn = TURN_HORN
+        if lb.APPROVED:
+            horn = np.zeros_like(TURN_HORN)
+            for x, y in lily_heads.turn_horn("H60", turn_href("H60")):
+                horn[y, x] = True
+        for y, x in zip(*np.nonzero(horn)):
             if y < wrap(x):
                 t.px[y, x] = 0
         cv.blit(t)

@@ -1170,6 +1170,9 @@ def wear_side(px, masks, draws):
     drop = int(round(last["shoulder"][1] - first["shoulder"][1]))
     info = Ctx()
     info.hd = (first["origin"][0] - SIDE_HEAD0[0], first["origin"][1] - SIDE_HEAD0[1] + drop)
+    if lb.APPROVED:
+        import lily_heads
+        info.hd = (info.hd[0] + lily_heads.SIDE_SHIFT[0], info.hd[1] + lily_heads.SIDE_SHIFT[1])
     info.sd = (int(round(last["shoulder"][0] - SIDE_SH0[0])), int(round(last["shoulder"][1] - SIDE_SH0[1])))
     info.masks, info.joints, info.pouch = masks, last["joints"], last["pouch"]
     info.shins, info.legs = SIDE_SHINS, last["legs"]
