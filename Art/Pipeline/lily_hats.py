@@ -624,8 +624,7 @@ def smith_goggles(cv, view, head):
 
 # ---- plate helm: an open dome on the hat line, a crest over its middle, a brow plate and two cheek guards -----------
 _HELM_GUARD = {"H20": (1, -1), "H2": (2, -1), "H60": (3, -1), "side": (0, 0)}      # where her near guard hangs
-_HELM_SKIRT = {"H20": ((43, 57), (46, 54), (48, 50)), "H2": ((43, 57), (47, 54), (49, 50)),
-               "H60": ((41, 57), (44, 56), (46, 53), (46.5, 50)), "side": ((42.5, 57), (45, 54), (45, 48))}
+_HELM_SKIRT = {"H20": (43, 57), "H2": (43, 57), "H60": (41, 57), "side": (40, 57)}      # the skirt's bottom point
 _HELM_FAR = {"H20": (1, -1), "H2": (3, -1)}                                      # the far wing, behind her head
 
 
@@ -653,12 +652,16 @@ def _helm_shell(cv, ring, view, head):
             hide[y] |= on[y] & out
     else:
         back = {"H20": 43, "H2": 43, "H60": 41, "side": 39}[view]   # where the skirt starts, under the cheek guard
-        # The skirt's edge is the line the user drew for each view (column, row, bottom first), and runs on up from
-        # its top into the dome's rim.
-        pts = [(x1, base[x1] - 1)] + list(_HELM_SKIRT[view][::-1])
-        for y in range(int(base[back]) - 1, int(pts[-1][1]) + 1):
-            edge = int(round(np.interp(y, [q[1] for q in pts], [q[0] for q in pts]))) - 1
-            left = min(back, edge - 4) if y <= 54 else pts[-1][0] - 4 + (y - 54)    # the point under the guard
+        # The skirt's edge is one smooth curve, after the lines the user drew: the same in every view, hung from that
+        # view's own bottom point, and running on up from its top into the dome's rim.
+        bx, by = _HELM_SKIRT[view]
+        t = np.linspace(0.0, 1.0, 60)
+        xs = (1 - t) ** 2 * bx + 2 * t * (1 - t) * (bx + 5.0) + t ** 2 * (bx + 6.0)
+        ys = (1 - t) ** 2 * by + 2 * t * (1 - t) * (by - 1.5) + t ** 2 * (by - 8.0)
+        ys, xs = np.r_[ys, base[x1] - 1][::-1], np.r_[xs, x1][::-1]          # top first
+        for y in range(int(base[back]) - 1, by):
+            edge = int(round(np.interp(y, ys, xs))) - 1
+            left = min(back, edge - 4) if y <= by - 3 else edge - 4 + (y - (by - 3))     # rounded off at the bottom
             mask[y, int(left):edge + 1] = True
         neck = np.nonzero(on[58, :60])[0]
         neck = int(neck.max()) if len(neck) else back + 5
@@ -679,7 +682,7 @@ def _helm_shell(cv, ring, view, head):
         if xs[-1] - xs[0] > 6:
             cv.px[y, xs[-1] - 2:xs[-1] + 1][mask[y, xs[-1] - 2:xs[-1] + 1]] = col("steel", 2)
     if view != "front":
-        for top in (43, 47):                                        # the edges of the lames, dipping toward the back
+        for top in (49,):                                           # the edge of its one lame, dipping toward the back
             for x in range(back, W):
                 y = top + (x - back) // 5
                 if mask[y + 1, x]:
