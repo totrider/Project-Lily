@@ -1,6 +1,7 @@
 """The seven skill outfits as single pieces in every view (front designs as approved on the lily_skillwear sheet):
 miner, chef, explorer, smith, brawler, angler, scrounger. Built like lily_adventure: a front painter per body piece and
 a mask painter that lays it on a side or turn frame, then the views from behind."""
+import math
 import numpy as np
 
 import lily_adventure as ad
@@ -286,13 +287,61 @@ dig_gloves, dig_gloves_masks = gloves("c_hide", "c_patch")
 dig_boots, dig_boots_masks = boots("c_hide", "c_patch", "c_hide", 110, 8.0, 114)
 
 
+# The miner helmet is one round solid seen from five sides: every view draws the same dome, rim and lamp, with the same
+# shading; only the rim's slope, the ribs and the lamp turn with her head, and her near horn shows through above the rim.
+def _helmet(mid, rim, theta, lamp, horn=None):
+    """Pixels {(x, y): tone} of dome and rim. mid = middle column, rim(x) = the rim's lowest row, theta = how far she
+    is turned (degrees), horn(x, y) = the pixels left to her own horn."""
+    dome = {}
+    for x in range(mid - 11, mid + 11):
+        u = (x - mid + 0.5) / 11.0
+        top = rim(mid) - 4 - int(round(9.0 * (1 - u * u) ** 0.5))     # a level crown: the slope only cuts its base
+        for y in range(top, rim(x) - 3):
+            dome[x, y] = (u, max(0.0, (rim(mid) - 4 - y) / 9.0))
+    px = {}
+    for (x, y), (u, v) in dome.items():
+        edge = any(n not in dome and n[1] < rim(n[0]) - 3 for n in ((x - 1, y), (x + 1, y), (x, y - 1)))
+        lit, dark = v * 0.8 - u * 0.6, u * 0.8 - v * 0.25
+        px[x, y] = 3 if edge else 0 if lit > 0.52 else 2 if dark > 0.34 else 1
+    for side in (40, -40, 140, -140):                           # four ribs over the crown
+        turn = math.radians(side - theta)
+        if math.cos(turn) <= 0.1:
+            continue
+        for y in range(rim(mid) - 16, rim(mid) + 4):
+            for x in range(mid - 11, mid + 11):
+                if (x, y) in dome and px[x, y] != 3:
+                    v = dome[x, y][1]
+                    at = mid - 0.5 + 10.5 * math.sin(turn) * max(0.0, 1 - 0.8 * v * v) ** 0.5
+                    if x == int(round(at)):
+                        px[x, y] = {0: 1, 1: 2, 2: 2}[px[x, y]]
+    for x in range(mid - 13, mid + 13):                         # the rim: a flat band, never bent
+        y = rim(x)
+        px[x, y - 3] = px[x, y] = 3
+        px[x, y - 2], px[x, y - 1] = 0, 2
+    for x in (mid - 13, mid + 12):
+        px[x, rim(x) - 2] = px[x, rim(x) - 1] = 3
+    if horn:
+        for p in [p for p in px if horn(*p)]:
+            del px[p]
+        for (x, y), tone in list(px.items()):                   # no lone fleck of yellow left against the horn
+            if tone != 3 and y < rim(x) - 3 and not any(px.get(n, 3) != 3 for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))):
+                px[x, y] = 3
+    for x, y in [p for p in px if sum(n in px for n in ((p[0] - 1, p[1]), (p[0] + 1, p[1]), (p[0], p[1] - 1), (p[0], p[1] + 1))) <= 1]:
+        del px[x, y]                                            # no pixel sticking out on its own
+    return px
+
+
+def _put_helmet(cv, px, lamp, row, ox=0, oy=0):
+    for (x, y), tone in px.items():
+        cv.px[y - oy, x - ox] = col("c_hat", tone)
+    x, y = lamp - ox, row - oy                                  # the lamp stands on the rim
+    cv.paint(ell(x - 3.5, y - 3.5, x + 3, y + 3), "c_steel", rim=1)
+    cv.paint(ell(x - 2.5, y - 2.5, x + 1.5, y + 2), "butter", rim=1)
+    put(cv, [(int(x) - 1, int(y) - 1)], "white2", 0)
+
+
 def dig_head(cv, head):
-    cv.paint(poly((25, 36), (25.5, 31), (30, 27.5), (35.5, 26.5), (41, 27.5), (45.5, 31), (46, 36)), "c_hat")
-    cv.px[line([(30, 29), (30, 35)]) | line([(41, 29), (41, 35)])] = col("c_hat", 2)
-    cv.paint(poly((23, 35), (35.5, 33.5), (48, 35), (48, 37.5), (35.5, 36.5), (23, 37.5)), "c_hat", rim=1)
-    cv.paint(ell(32, 27.5, 39, 34.5), "c_steel", rim=1)
-    cv.paint(ell(33.5, 29, 37.5, 33), "butter", rim=1)
-    put(cv, [(34, 30), (35, 30), (34, 31)], "white2", 0)
+    _put_helmet(cv, _helmet(36, lambda x: 37, 0, 36), 36, 31)
 
 
 def _rim(x):
@@ -300,50 +349,23 @@ def _rim(x):
     return 36 + (x - 20) // 3
 
 
-def _dig_helmet(cv, horn=True):
-    base = _rim(36) - 4
-    px = {}
-    for x in range(27, 47):                                     # the dome, on top of her skull
-        top = base - int(round(10.5 * max(0.0, 1 - ((x - 36.5) / 10.5) ** 2) ** 0.5))
-        for y in range(top, _rim(x) - 3):
-            tone = 3 if y == top or x in (27, 46) else 0 if y <= top + 2 and x < 41 else 2 if x >= 43 or x == 39 else 1
-            px[x, y] = ("c_hat", tone)
-    for x in range(24, 50):                                     # the rim
-        y = _rim(x)
-        px[x, y - 3] = px[x, y] = ("c_hat", 3)
-        px[x, y - 2], px[x, y - 1] = ("c_hat", 0), ("c_hat", 2)
-    for x in (24, 49):
-        px[x, _rim(x) - 2] = px[x, _rim(x) - 1] = ("c_hat", 3)
-    if horn:
-        for p in nods.SIDE_HORN_PIXELS:
-            px.pop(p, None)
-        for (x, y), (mat, tone) in list(px.items()):            # no lone fleck of yellow left against the horn
-            near = ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
-            if tone != 3 and any(n in nods.SIDE_HORN_PIXELS for n in near) and not any(px.get(n, (0, 3))[1] != 3 for n in near):
-                px[x, y] = (mat, 3)
-    for (x, y), c in px.items():
-        cv.px[y, x] = col(*c)
-    cv.paint(ell(25, 28.5, 31, 35), "c_steel", rim=1)          # the lamp, standing on the rim
-    cv.paint(ell(25.5, 29.5, 29, 33.5), "butter", rim=1)
-
-
 def dig_head_side(cv, info):
-    _dig_helmet(cv)
+    px = _helmet(37, _rim, 90, 28, horn=lambda x, y: (x, y) in nods.SIDE_HORN_PIXELS)
+    _put_helmet(cv, px, 28, _rim(28) - 6)
 
 
-# the helmet on each turned head, drawn for that head (frame pixels): the rim is level on the front and slopes a step
-# more with every turn until it meets the profile's; her near horn shows through above it, as on the straw hat
+# the turned heads (frame pixels): the rim is level on the front and slopes a step more with every turn
 _HELM_TURNS = {
-    # head: frame offset of its head piece, middle column, row of the rim's middle, pixels per step, lamp column,
+    # head: frame offset of its head piece, middle column, row of the rim's middle, pixels per step, turn, lamp column,
     #       (first horn column of each row, and of every row below them)
-    "H20": ((21, -6), 58, 32, 12, 56, ({23: 68, 24: 67, 25: 65, 26: 64, 27: 64}, 63)),
-    "H2": ((21, -6), 58, 32, 7, 54, ({24: 67, 25: 64, 26: 63, 27: 62}, 61)),
-    "H60": ((19, -6), 56, 33, 4, 48, ({23: 64, 24: 62, 25: 60, 26: 59, 27: 58}, 57)),
+    "H20": ((21, -6), 58, 32, 12, 20, 55, ({23: 68, 24: 67, 25: 65, 26: 64, 27: 64}, 63)),
+    "H2": ((21, -6), 58, 32, 7, 35, 53, ({24: 67, 25: 64, 26: 63, 27: 62}, 61)),
+    "H60": ((19, -6), 56, 33, 4, 60, 48, ({23: 64, 24: 62, 25: 60, 26: 59, 27: 58}, 57)),
 }
 
 
 def turn_dig_helmet(head):
-    (ox, oy), mid, row, step, lamp, (starts, rest) = _HELM_TURNS[head]
+    (ox, oy), mid, row, step, theta, lamp, (starts, rest) = _HELM_TURNS[head]
 
     def rim(x):
         return row + (x - mid) // step
@@ -352,30 +374,7 @@ def turn_dig_helmet(head):
         return min(starts) <= y < rim(x) - 3 and x >= starts.get(y, rest)
 
     def go(cv, ctx):
-        px = {}
-        base = row - 4
-        for x in range(mid - 10, mid + 10):                     # the same dome as in profile
-            top = base - int(round(10.5 * max(0.0, 1 - ((x - mid + 0.5) / 10.5) ** 2) ** 0.5))
-            for y in range(top, rim(x) - 3):
-                tone = 3 if y == top or x in (mid - 10, mid + 9) else 0 if y <= top + 2 and x < mid + 4 \
-                    else 2 if x >= mid + 6 or x == mid + 2 else 1
-                px[x, y] = tone
-        for x in range(mid - 13, mid + 13):                     # the rim
-            y = rim(x)
-            px[x, y - 3] = px[x, y] = 3
-            px[x, y - 2], px[x, y - 1] = 0, 2
-        for x in (mid - 13, mid + 12):
-            px[x, rim(x) - 2] = px[x, rim(x) - 1] = 3
-        for p in [p for p in px if horn(*p)]:
-            del px[p]
-        for (x, y), tone in list(px.items()):                   # no lone fleck of yellow left against the horn
-            if tone != 3 and y < rim(x) - 3 and not any(px.get(n, 3) != 3 for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))):
-                px[x, y] = 3
-        for (x, y), tone in px.items():
-            cv.px[y - oy, x - ox] = col("c_hat", tone)
-        ly = rim(lamp) - 6 - oy                                 # the lamp, round toward her nose as she turns
-        cv.paint(ell(lamp - ox - 3, ly - 3, lamp - ox + 3, ly + 3.5), "c_steel", rim=1)
-        cv.paint(ell(lamp - ox - 2, ly - 2, lamp - ox + 1.5, ly + 2), "butter", rim=1)
+        _put_helmet(cv, _helmet(mid, rim, theta, lamp, horn), lamp, rim(lamp) - 6, ox, oy)
         gone = np.zeros(cv.px.shape[:2], bool)                  # nothing else of her head shows above the rim
         for x in range(mid - 16, mid + 20):
             for y in range(8, rim(x) - 3):
