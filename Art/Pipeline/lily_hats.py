@@ -222,7 +222,7 @@ def witch(cv, view, head):
     t.px[by + 1:by + 4, bx + 1:bx + 3] = col("purple", 3)
     for x, y in at((-2.5, 10.5), (-1.5, 11.5), (-1.5, 10.5)):                           # a patch
         t.px[int(round(y)), int(round(x))] = col("orange", 1)
-    cv.blit(t)                                                                          # her horns go under it
+    set_on(cv, t, view, head, b + 1)                            # her horn comes through, as on the straw hat
 
 
 # ---- tricorn --------------------------------------------------------------------------------------------------------
