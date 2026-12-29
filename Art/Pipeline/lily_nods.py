@@ -377,20 +377,37 @@ def side_golden_mane(cv, info):
 
 
 # ------------------------------------------------------------------------------- the turning heads
+_MUZZLE = {"H20": 34, "H2": 33}          # turned, her muzzle stands this far in from the far side
+
+
+def off_muzzle(name, draw):
+    """Hair drawn from the front, on a turned head: what would lie across her muzzle passes behind it instead."""
+    def go(cv, ctx):
+        t = Canvas()
+        draw(t, ctx)
+        if ctx.head is not None:
+            yy, xx = np.mgrid[0:t.px.shape[0], 0:t.px.shape[1]]
+            t.px[(ctx.head[..., 3] > 0) & (yy >= 44) & (xx < _MUZZLE[name])] = 0
+        cv.blit(t)
+    return go
+
+
 def turn_yellow(clear=33):
     """The lock between her eyes falls where each turned head has the gap (the right turn is drawn mirrored)."""
     def at(mid):
         return lambda cv, head: yellow_spikes(cv, head, mid)
     heads = turn(yellow_spikes, side_yellow_spikes, clear)
     for name, left, right, dx in (("H20", -3, 2, 1), ("H2", -6, 5, 2)):
-        heads[name] = (None, lo.pick(lo.from_front(at(left), dx, -1, clear=clear), lo.from_front(at(right), dx, -1, clear=clear)))
+        heads[name] = (None, off_muzzle(name, lo.pick(lo.from_front(at(left), dx, -1, clear=clear),
+                                                      lo.from_front(at(right), dx, -1, clear=clear))))
     return heads
 
 
 def turn(front, side, clear=33):
     """{head: (behind, over)}: the front piece moved onto the slightly turned heads, the side one onto the far turned. Hair
     lies across her face as it is drawn: cutting it away round the eyes left loose ends of locks."""
-    return {"H20": (None, lo.from_front(front, 1, -1, clear=clear)), "H2": (None, lo.from_front(front, 2, -1, clear=clear)),
+    return {"H20": (None, off_muzzle("H20", lo.from_front(front, 1, -1, clear=clear))),
+            "H2": (None, off_muzzle("H2", lo.from_front(front, 2, -1, clear=clear))),
             "H60": (None, lo.from_side(side, 4, -2, clear=clear))}
 
 
