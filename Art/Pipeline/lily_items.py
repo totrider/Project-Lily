@@ -57,14 +57,7 @@ item("rain_hood", "head", head_back=_rain_o["head_back"], head=_rain_o["head"], 
 _TRI = {"H20": lo.from_front(lo._tri(-3), 1, -1, clear=33), "H2": lo.from_front(lo._tri(-5), 2, -1, clear=33),
         "H60": lo.from_side(nods.seated(lo.side_tricorn, 2), 4, -1, clear=33)}
 item("tricorn", "head", head=lo.tricorn, side=dict(head=nods.seated(lo.side_tricorn, 2)), tq_head={h: (None, f) for h, f in _TRI.items()})
-_PATCH = {
-    "H20": lo.pick(lo._patch(((36.5, 39), (44.5, 39), (45, 44), (42, 47), (38, 45)), ((28, 34), (37, 39)), ((44, 40), (46, 38))),
-                   lo._patch(((26.5, 39), (33.5, 39), (34, 44.5), (31, 47), (27, 45)), ((33, 39), (44, 35)), ((27, 40), (26, 38)))),
-    "H2": lo.pick(lo._patch(((33.5, 39), (42, 39), (42.5, 44), (39.5, 47), (34.5, 45)), ((34, 39), (30, 35)), ((42, 40), (46, 38))),
-                  lo._patch(((26.5, 39), (30.5, 39), (31, 44), (28.5, 46), (26.5, 44)), ((30, 39), (44, 35)))),
-    "H60": lo.pick(lo._patch(((35.5, 39), (43.5, 39), (44, 44), (41, 47), (36.5, 45)), ((43, 40), (47, 38)), ((36, 39), (33, 35))),
-                   lo._patch(None, ((33, 37), (47, 36)))),
-}
+_PATCH = lo.PATCH_TQ
 item("eyepatch", "face", head=lambda cv, ctx: lo.eyepatch(cv), side=dict(head=lo.side_patch),
      tq_head={h: (None, f) for h, f in _PATCH.items()})
 

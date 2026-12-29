@@ -423,7 +423,7 @@ def tricorn(cv, ctx, badge=0):
     put(cv, [(35 + b, 32), (36 + b, 32)], "black", 3)
 
 
-def eyepatch(cv, patch=((36.5, 39), (43.5, 39), (44, 44), (41, 47), (37, 45)), straps=(((27, 35), (37, 39)), ((43, 40), (45, 38)))):
+def eyepatch(cv, patch=((37.5, 39), (44.5, 39), (45, 43.5), (42, 46), (38, 45)), straps=(((27, 35), (38, 39)), ((44, 40), (46, 38)))):
     for st in straps:
         cv.px[line(list(st))] = col("black", 3)
     if patch:
@@ -888,9 +888,9 @@ def side_wreath(cv, info):
 
 def side_patch(cv, info):
     if not info.pouch:                # the patch is on her left eye: seen only from her left side
-        cv.px[line([(35, 41), (45, 39)])] = col("black", 3)
-        cv.px[line([(27, 40), (26, 38)])] = col("black", 3)
-        cv.paint(poly((27, 40), (35.5, 40), (36, 45), (33, 48), (28, 46)), "black", rim=1)
+        cv.px[line([(36, 41), (45, 39)])] = col("black", 3)
+        cv.px[line([(28, 41), (27, 39)])] = col("black", 3)
+        cv.paint(poly((28, 40.5), (36, 40.5), (36.5, 45.5), (33.5, 48.5), (29.5, 48.5), (28.5, 47)), "black", rim=1)
     else:
         cv.px[line([(30, 38), (45, 40)])] = col("black", 3)       # the strap alone
 
@@ -1299,6 +1299,18 @@ def _patch(patch, *straps):
     return lambda cv, ctx: eyepatch(cv, patch, straps)
 
 
+# the patch on her left eye per turned head, fitted to where that eye is drawn; the second of each pair is for the right
+# turn, drawn mirrored, where her left eye is the other one (at 60 degrees only its far sliver)
+PATCH_TQ = {
+    "H20": pick(_patch(((35.5, 39), (43, 39), (43.5, 43.5), (40.5, 46), (36, 45)), ((28, 34), (36, 39)), ((42.5, 40), (46, 38))),
+                _patch(((25.5, 39), (32.5, 39), (33, 43.5), (30, 46), (26, 44.5)), ((32, 39), (44, 35)), ((26.5, 40), (25.5, 38)))),
+    "H2": pick(_patch(((34.5, 39), (41, 39), (41.5, 43.5), (38.5, 46), (35, 45)), ((35, 39), (30, 35)), ((40.5, 40), (46, 38))),
+               _patch(((26.5, 39), (32, 39), (32.5, 44), (30, 46), (27, 44.5)), ((31.5, 39), (44, 35)))),
+    "H60": pick(_patch(((30.5, 39.5), (38, 39.5), (38.5, 43.5), (35.5, 46), (31, 45)), ((37.5, 40), (47, 38)), ((31, 39), (29, 35))),
+                _patch(((26.5, 39.5), (29.5, 39.5), (29.5, 43), (28, 44.5), (26.5, 43)), ((29, 39), (47, 36)))),
+}
+
+
 def _flower(x, y):
     return lambda cv, ctx: flower(cv, x, y, "pink")
 
@@ -1348,15 +1360,9 @@ TQ_HEAD = {      # outfit: head: (behind the head, over the head)
                "H60": (None, _band((30.0, 47.5, 32.0), (38.0, 0.16, 1.0), (41.0, 0.38, 2.5), near_from=39))},
     "midsummer": {"H20": (None, from_front(wreath, 1, -1, flip=False)), "H2": (None, from_front(wreath, 2, -1, flip=False)),
                   "H60": (None, from_side(side_wreath, 3, -3))},
-    "pirate": {"H20": (None, seq(pick(_patch(((36.5, 39), (44.5, 39), (45, 44), (42, 47), (38, 45)), ((28, 34), (37, 39)), ((44, 40), (46, 38))),
-                                      _patch(((26.5, 39), (33.5, 39), (34, 44.5), (31, 47), (27, 45)), ((33, 39), (44, 35)), ((27, 40), (26, 38)))),
-                                 from_front(_tri(-3), 1, -1, clear=33))),
-               "H2": (None, seq(pick(_patch(((33.5, 39), (42, 39), (42.5, 44), (39.5, 47), (34.5, 45)), ((34, 39), (30, 35)), ((42, 40), (46, 38))),
-                                     _patch(((26.5, 39), (30.5, 39), (31, 44), (28.5, 46), (26.5, 44)), ((30, 39), (44, 35)))),
-                                from_front(_tri(-5), 2, -1, clear=33))),
-               "H60": (None, seq(pick(_patch(((35.5, 39), (43.5, 39), (44, 44), (41, 47), (36.5, 45)), ((43, 40), (47, 38)), ((36, 39), (33, 35))),
-                                      _patch(None, ((33, 37), (47, 36)))),
-                                 from_side(side_tricorn, 4, -1, clear=33)))},
+    "pirate": {"H20": (None, seq(PATCH_TQ["H20"], from_front(_tri(-3), 1, -1, clear=33))),
+               "H2": (None, seq(PATCH_TQ["H2"], from_front(_tri(-5), 2, -1, clear=33))),
+               "H60": (None, seq(PATCH_TQ["H60"], from_side(side_tricorn, 4, -1, clear=33)))},
     "april_fools": {"H20": (None, _fools(rings=((26, 33.5), (35.5, 44.5)), arms=((45, 41), (46, 40)), brows=((27, 33), (37, 44)),
                                          nose=((32.5, 45.5), (36.5, 45.5), (37.5, 48.5), (31.5, 48.5)),
                                          tash=(((34.5, 49.5), (30, 49.5), (27, 51), (26, 53.5), (30, 52.5), (34.5, 52.5)),
