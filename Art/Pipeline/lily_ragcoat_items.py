@@ -393,9 +393,28 @@ def _cover_nub(draw):
     return go
 
 
+def _over_brow(draw):
+    """60 degrees: her brow stands further forward than in profile, so the bangs come further forward with it."""
+    def go(cv, ctx):
+        t = Canvas()
+        draw(t, ctx)
+        had = t.px[..., 3] > 0
+        add = poly((31, 30), (28, 31.5), (26, 34), (25, 37), (24.5, 39.5), (26.5, 38), (27.5, 39.5), (29, 37.5), (30.5, 39),
+                   (32, 36), (33, 31)) & ~had
+        t.px[add] = col("rc_hair", 1)
+        hair = had | add
+        inside = hair & ~grow(~hair)
+        t.px[(t.px == col("rc_hair", 3)).all(axis=-1) & inside & grow(add)] = col("rc_hair", 1)   # no old edge inside
+        t.px[add & grow(~hair)] = col("rc_hair", 3)
+        t.px[line([(31, 31), (27, 36), (26, 38)]) & inside] = col("rc_hair", 0)
+        cv.blit(t)
+    return go
+
+
 def hair_views():
     turned = nods.turn(hair_front, side_hair)
     turned["H2"] = (None, _cover_nub(turned["H2"][1]))
+    turned["H60"] = (None, _over_brow(turned["H60"][1]))
     return dict(behind=hair_behind, head=hair_front, side=dict(head=side_hair), tq_head=turned)
 
 
