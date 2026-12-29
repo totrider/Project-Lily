@@ -408,7 +408,7 @@ def turn(front, side, clear=33):
     lies across her face as it is drawn: cutting it away round the eyes left loose ends of locks."""
     return {"H20": (None, off_muzzle("H20", lo.from_front(front, 1, -1, clear=clear))),
             "H2": (None, off_muzzle("H2", lo.from_front(front, 2, -1, clear=clear))),
-            "H60": (None, lo.from_side(side, 4, -2, clear=clear))}
+            "H60": (None, lo.from_side(side, 3, -2, clear=clear))}
 
 
 # ------------------------------------------------------------------------------- from behind
