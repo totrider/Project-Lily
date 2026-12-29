@@ -23,6 +23,8 @@ MAT.update({
     "c_hat": ("ffe98a", "f0c230", "bd8c14", "5a3c04"),
     "c_khaki": ("e2d2a0", "c2ac72", "917e4c", "463a1c"),
     "c_hide": ("b07848", "87532c", "5f381a", "2c170a"),
+    "c_wader": ("b4ba72", "7f8a48", "57622e", "262c10"),
+    "c_rubber": ("6c6a5c", "47463c", "2f2e27", "131209"),
 })
 
 
@@ -292,11 +294,15 @@ def combat_extra(cv, body):
         cv.paint(arm_mask(side, 72, 86) | hands(side), "c_cream", rim=1)
         for y in (75, 79, 83):
             cv.px[(arm_mask(side, y, y + 1))] = col("c_cream", 2)
-    cv.paint(poly((17, 66), (19, 59), (25, 55.5), (31, 58), (30, 66), (24, 69)), "c_steel")        # one shoulder guard
-    cv.paint(poly((17.5, 66), (29.5, 64), (28.5, 69), (23, 72), (18, 70)), "c_hide", rim=1)
-    cv.px[line([(18, 65), (24, 67), (29.5, 64)])] = col("c_gold", 1)
-    cv.px[line([(19, 61), (24, 63), (30, 60)])] = col("c_steel", 3)
-    put(cv, [(23, 58), (24, 58)], "c_gold", 0)
+    for dy, x0, x1 in ((8, 16, 27), (4, 16.5, 29)):                               # two lames down her arm, lower one first
+        lame = poly((x0, 63 + dy), (x1 - 2, 60 + dy), (x1, 64 + dy), (x0 + 5, 67 + dy), (x0, 68 + dy))
+        cv.paint(lame, "c_steel", rim=1)
+        cv.px[line([(x0 + 1, 67 + dy), (x0 + 5, 66 + dy), (x1 - 1, 63 + dy)]) & lame] = col("c_gold", 1)
+    cap = poly((16, 66), (16.5, 60), (19.5, 56), (24, 54.5), (29, 56), (31.5, 60), (30, 63.5), (23, 65))
+    cv.paint(cap, "c_steel")
+    cv.px[line([(17, 65), (23, 64), (30, 62.5)]) & cap] = col("c_gold", 1)
+    cv.paint(ell(21, 57.5, 25.5, 62), "c_gold", rim=1)                            # its boss
+    cv.paint(poly((17, 59), (13.5, 52.5), (21, 55.5)), "c_steel", rim=1)          # and a point, to give it a shape
     cv.px[line([(29, 61), (43, 76)])] = col("c_hide", 1)
 
 
@@ -329,21 +335,27 @@ def fish_top(cv, body):                                     # a striped knit swe
     cv.paint(rect(31, 56, 40, 59), "c_navy", rim=1)
 
 
-def fish_bottom(cv, body):                                  # chest waders
-    legwear(cv, "c_sea", 82, 119)
-    cv.paint(poly((27, 72), (44, 72), (43.5, 79), (46, 85), (25, 85), (27.5, 79)), "c_sea")
+def fish_bottom(cv, body):                                  # chest waders of olive oilskin
+    legwear(cv, "c_wader", 82, 119)
+    bib = poly((27, 70), (44, 70), (43.5, 79), (46, 85), (25, 85), (27.5, 79))
+    cv.paint(bib, "c_wader")
+    cv.paint(rect(26.5, 69, 44.5, 72), "c_wader", rim=1)                          # the rolled top edge
     for x0, x1 in ((28, 30), (43, 41)):
-        cv.px[line([(x0, 73), (x1, 58)], 2)] = col("c_hide", 1)
-        cv.paint(rect(x0 - 1, 72, x0 + 1.5, 75), "brass", rim=1)
-    cv.paint(rect(31.5, 75, 39.5, 80.5), "c_sea", rim=1)
-    cv.px[line([(32, 76), (39, 76)])] = col("c_cream", 1)
-    cv.px[box(20, 84, 51, 85) & lo.is_mat(cv.px, "c_sea")] = col("c_sea", 3)
-    two_legs(cv, "c_sea")
+        cv.px[line([(x0, 69), (x1, 58)], 2)] = col("c_hide", 1)
+        cv.paint(rect(x0 - 1, 70, x0 + 1.5, 73.5), "brass", rim=1)
+    cv.paint(rect(31, 74, 40, 80), "c_wader", rim=1)                              # chest pocket and its flap
+    cv.paint(poly((31, 74), (40, 74), (40, 76), (35.5, 77.5), (31, 76)), "c_hide", rim=1)
+    two_legs(cv, "c_wader", 96, 119)
+    for side in BOTH:                                      # the gloss of the oilskin, and patched knees
+        cv.px[side(line([(24, 90), (23, 97), (25, 101)])) & lo.is_mat(cv.px, "c_wader")] = col("c_wader", 0)
+        cv.paint(side(poly((24, 101.5), (32, 101.5), (31.5, 107), (24.5, 107))), "c_wader", rim=1)
+        cv.px[side(line([(25, 103), (31, 103)]))] = col("c_wader", 0)
+    cv.paint(rect(25.5, 83, 45.5, 87), "c_hide", rim=1)                           # wading belt
+    cv.paint(rect(33.5, 82.5, 37.5, 87.5), "c_steel", rim=1)
 
 
-def fish_extra(cv, body):
-    boots(cv, "c_moss", top=108, cuff="c_hide", sole="c_hide")
-    shade_behind_boots(cv, "c_sea")
+def fish_extra(cv, body):                                   # the waders end in their own boots
+    boots(cv, "c_rubber", top=112, cuff="c_wader", sole="c_hide")
 
 
 def fish_head(cv, head):                                    # a bucket hat with a lure in the band
