@@ -3,8 +3,10 @@
 A view says where her skull is in the head piece's pixels and how the hat's base runs over it: level from the front, one
 step steeper with every turn, three pixels to a step in profile. The crown stays level; the slope only cuts its base."""
 import math
+import os
 
 import numpy as np
+from PIL import Image
 
 import lily_base2 as lb
 import lily_heads
@@ -255,15 +257,18 @@ _WREATH_LEFT = {"front": 26, "H20": 28, "H2": 29, "H60": 29, "side": 28}
 
 
 def wreath(cv, view, head):
-    """A circlet lying round her head on the brim line."""
+    """A circlet lying round her head on the brim line, bent over it: its ends hang lower than its middle."""
+    if view == "H2":                                        # the user's own drawing (Art/Base/Lily_Wreath_35_Edit.png)
+        edit = np.array(Image.open(os.path.join(os.path.dirname(__file__), "..", "Base", "Lily_Wreath_35_Edit.png")).convert("RGBA"))
+        x, y = 28, 32
+        solid = edit[..., 3] > 0
+        cv.px[y:y + edit.shape[0], x:x + edit.shape[1]][solid] = edit[solid]
+        return
     mid, row, step, x0, x1, turn = VIEWS[view]
-    b = base(view)
-    if view == "front":
-        b = b + (np.abs(_XX - mid) > 7).astype(int)                                     # bent round her brow
     left = _WREATH_LEFT[view]                               # as wide as her head there, the same size in every view
     right = left + (19 if view == "front" else 18)
-    if view == "H2":                                        # its front end would run flat: bent down round her brow
-        b = b + (_XX <= left + 4).astype(int) + (_XX <= left + 1).astype(int)
+    across = (_XX - (left + right) / 2.0) / ((right - left) / 2.0)
+    b = base(view) + np.round(2.4 * np.clip(across, -1.0, 1.0) ** 2).astype(int) - 1
     band = (_XX >= left) & (_XX <= right) & (_YY >= b - 3) & (_YY <= b)
     band &= ~(((_XX == left) | (_XX == right)) & ((_YY == b - 3) | (_YY == b)))
     t = Canvas()
