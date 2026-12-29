@@ -1096,9 +1096,15 @@ def _back_headband(cv, ctx):
         cv.paint(side(poly((35, 39), (30, 51), (33, 53), (36, 41))), "c_wine", rim=1)
 
 
+def _back_goggles(cv, ctx):
+    """The same cap as everywhere else (lily_hats), seen from behind."""
+    import lily_hats
+    lily_hats.smith_goggles(cv, "back", ctx.head)
+
+
 BACK_HEADS = {
     "miner_helmet": _back_dome("c_hat", brim=True), "chef_toque": _back_toque,
-    "pith_helmet": _back_dome("c_khaki", "c_sunset", brim=True, top=26), "smith_goggles": _back_dome("c_teal", "c_hide"),
+    "pith_helmet": _back_dome("c_khaki", "c_sunset", brim=True, top=26), "smith_goggles": _back_goggles,
     "brawler_headband": _back_headband, "angler_hat": _back_dome("c_moss", "c_hide", brim=True, top=26),
     "scrounger_cap": _back_dome("c_moss", "c_hide"),
 }
