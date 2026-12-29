@@ -381,6 +381,11 @@ def far_hair(cv):
     cv.paint(poly((27, 56), (32, 56), (31.5, 62), (28, 68), (24.5, 76), (24.5, 68), (21, 70), (25, 62)), "rc_hair")
 
 
+# the front of her hair from the side, rounded down over the brow (the user's drawn silhouette)
+_BROW_SIDE = ((37, 31.5), (31, 33), (27, 36), (25.5, 40), (25.5, 42.8), (28, 41), (30, 37.5), (35, 35))
+_BROW_60 = ((33, 31.5), (27, 33), (23.5, 37), (22, 42), (22.5, 47), (24.5, 43), (26.5, 39), (31, 35.5))
+
+
 def _locks(cv, info, ahead=0):
     """ahead: how much further forward the crown sits (the 60 degree head, whose brow stands out more)."""
     t = Canvas()
@@ -396,6 +401,9 @@ def _locks(cv, info, ahead=0):
         t.px[arm] = 0
     cv.blit(t)
     over = 3 - ahead
+    brow = _BROW_60 if ahead else _BROW_SIDE
+    cv.paint(poly(*brow), "rc_hair", rim=1)
+    cv.px[line([brow[0], brow[2], brow[3]]) & poly(*brow) & ~grow(~poly(*brow))] = col("rc_hair", 0)
     crown = poly(*_drawn_in([(x, min(y, 40.0) if x < 38 - ahead else y) for x, y in _moved(_CROWN, over)]))   # her eye stays clear
     cv.paint(crown, "rc_hair")
     cv.px[line(_moved(((38, 30), (33, 33), (31, 36)), over)) & crown] = col("rc_hair", 0)
