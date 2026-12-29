@@ -530,8 +530,10 @@ def draw_head_drawn(k, eyes="E1", iris="I4", state="open", mouth="smile"):
         cv.dots(D(smile), "mouth", 0)
         row = int(math.floor(Y(36) + 0.5)) + 1          # fangs hang one row below the mouth line, as in the side view
         cv.dots([(int(math.floor(X(32) + 0.5)), row), (int(math.floor(X(38) + 0.5)), row)], "white", 1)
-    for fx, fy in ((25, 31), (27, 32), (26, 33)):
-        cv.dots([(x, y - 2) for x, y in D([(fx, fy)]) + D([(71 - fx, fy)])], "white", 0)      # up on the cheek, clear of the spines
+    # cheek freckles, laid out as in the side view: two stacked toward the ear, one between them toward the snout
+    (fx, fy), = D([(25, 31)])
+    for dx, dy in ((0, -2), (2, -1), (0, 0)):
+        cv.dots([(fx + dx, fy + dy), (71 - fx - dx, fy + dy)], "white", 0)
     # eyes: green, with lashes; the variants differ in shape, lids and lashes (left eye drawn, mirrored)
     Ec = Canvas()
     eyem[0] = True
