@@ -37,6 +37,7 @@ import lily_base2 as lb
 import lily_wear
 import lily_pixels as lp
 import lily_side as ls
+import lily_scales
 from lily_pixels import MAT, Canvas, ell, grow, line, poly, rgb, shift, stamp
 
 W, H = lb.W, lb.H
@@ -147,9 +148,6 @@ def draw_body(pouch=False, tail_scale=1.0):
     # --- far limbs (her right side), a step darker as in the side view
     far_leg, far_j = leg(-6.6, 4.0, far=True)
     cv.paint(far_leg, "red_far", rim=2)
-    fp = (*rgb(MAT["red_far"][2]), 255)                                                       # dark scale patches, a step darker like the leg
-    for (x0, y0) in ((far_j[0][0] - 2.2, 102.5), (far_j[0][0] - 3.4, 108.5)):
-        cv.px[poly((x0 - 1.5, y0), (x0 + 1.5, y0 - 0.6), (x0 + 2.0, y0 + 2.4), (x0 - 1.0, y0 + 3.0)) & far_leg & ~grow(~far_leg)] = fp
     nails(cv, far_j[3])
     (far_arm, far_claws), (_, _, _far_wr) = arm(-10.5, -3.0, 3.5)
     cv.paint(far_arm, "red_far", shade=False)
@@ -163,9 +161,6 @@ def draw_body(pouch=False, tail_scale=1.0):
     cv.paint(torso | near_leg | neck, "red", rim=2)
     ls.blend_tail_root(cv, torso, tail, near_leg, seat=torso)
     nails(cv, near_j[3])
-    # dark scale patches on the near thigh, as in the other views
-    for (x0, y0) in ((near_j[0][0] + 2.0, 101.5), (near_j[0][0] + 0.5, 107.5)):
-        cv.px[poly((x0 - 1.5, y0), (x0 + 1.5, y0 - 0.6), (x0 + 2.0, y0 + 2.4), (x0 - 1.0, y0 + 3.0)) & near_leg & ~grow(~near_leg)] = (*rgb(MAT["patch"][1]), 255)
 
     # --- cream belly band and throat: the front view's band, wrapped round the front of the torso
     yy, xx = np.mgrid[0:H, 0:W]
@@ -323,13 +318,15 @@ def draw_body(pouch=False, tail_scale=1.0):
 
     (near_arm, near_claws), (sh, el, wr) = arm(10.5, 3.0, 3.5)
     cv.paint(near_arm, "red")
-    cv.px[ell(sh[0] - 3.4, sh[1] - 3.2, sh[0] + 3.0, sh[1] + 3.2)] = (*rgb(MAT["patch"][1]), 255)   # shoulder scale patch
     for x, y in near_claws:
         cv.px[y, x] = (*rgb(MAT["claw"][1]), 255)
     for pts in strap_pts:
         if strap_col:
             cv.px[line(pts) & (torso | grow(torso) | near_arm)] = strap_col
     INFO.update(wrists=(wr, _far_wr), shoulder=sh, left_is=left_is)
+    # scale flakes on the near side, riding on the shoulder and hip joints
+    lily_scales.paint(cv, lily_scales.TQ_SHOULDER, sh)
+    lily_scales.paint(cv, lily_scales.TQ_HIP, near_j[0], mask=(torso | near_leg | tail) & ~near_arm)
     # The torso's lower outline and bottom shading run across the top of the far thigh and cut it off from the leg: where the
     # far leg is behind the torso's hem, that hem is just thigh. (Done on the finished picture: only red skin/outline pixels.)
     red_family = np.zeros((H, W), dtype=bool)

@@ -16,6 +16,7 @@ from PIL import Image
 
 import lily_base2 as lb
 import lily_pixels as lp
+import lily_scales
 import lily_wear
 from lily_pixels import MAT, Canvas, ell, grow, line, poly, rect, rgb, shift, stamp
 
@@ -38,11 +39,8 @@ def seg(a, b, r0, r1, n=10):
 
 # ---------------------------------------------------------------- legs
 LT, LS, LF = 14.5, 13.5, 11.0     # thigh, shin (knee to hock), foot (hock to toe)
-# scale patches on the near thigh: (share of the way from hip to knee, pixels off the bone, the patch's own pixels)
 CHEEK_FROM = 92            # above this row the tail runs into the back with no line; from it down the cheek is outlined
 BELLY_TAPER = (82, 95)     # the belly stripe is full down to the first row and gone by the second
-THIGH_PATCHES = ((0.56, 1.0, ((0, 1), (1, 1), (1, 0), (2, 0))),
-                 (0.90, -1.5, ((0, 0), (1, 0), (1, 1), (2, 1))))
 
 
 def leg_joints(hip, toe, foot_angle):
@@ -933,35 +931,29 @@ def draw_side(walk=None, blink=False, pose=None):
             for x in range(max(hit), xo):
                 cv.px[y, x] = (*rgb(MAT["red"][2]), 255)
             cv.px[y, xo] = (*rgb(MAT["red"][3]), 255)
-    cv.px[ell(near_arm[0][0] - 3.5, near_arm[0][1] - 3.2, near_arm[0][0] + 3.0, near_arm[0][1] + 3.2)] = (*rgb(MAT["patch"][1]), 255)
+    # a stand-in on the shoulder, taken off again below: fix_chest_slope finds the chest skin by it
+    guide = ell(near_arm[0][0] - 3.5, near_arm[0][1] - 3.2, near_arm[0][0] + 3.0, near_arm[0][1] + 3.2)
+    under_guide = cv.px[guide].copy()
+    cv.px[guide] = (*rgb(MAT["patch"][1]), 255)
     for x, y in na_claws:
         cv.px[y, x] = (*rgb(MAT["claw"][1]), 255)
 
-    # markings like the front view: a cream belly strip down the front of the torso, dark scale patches on the near thigh
-    reds = [np.array(rgb(MAT["red"][i])) for i in (0, 1, 2)]
-
-    def is_red(y, x):
-        return cv.px[y, x, 3] > 0 and any((cv.px[y, x, :3] == c).all() for c in reds)
-
-    # The patches ride on the thigh bone (a share of the way from hip to knee, and a step off it), so they stay put on the
-    # leg while it swings. Placed by screen row they slid over the skin from frame to frame.
-    hip_j, knee_j = np.array(j_near[0]), np.array(j_near[1])
-    along = (knee_j - hip_j) / np.linalg.norm(knee_j - hip_j)
-    across = np.array((-along[1], along[0]))
-    for t, off, shape in THIGH_PATCHES:
-        px_c, py_c = hip_j + along * (t * LT) + across * off
-        x0, y0 = int(round(px_c - 1.5)), int(round(py_c - 1.0))     # the shape itself is not turned: it would shimmer
-        for dx, dy in shape:
-            if nl[y0 + dy, x0 + dx] and is_red(y0 + dy, x0 + dx):
-                cv.px[y0 + dy, x0 + dx] = (*rgb(MAT["patch"][1]), 255)
+    # markings like the front view: a cream belly strip down the front of the torso (the scale flakes come at the end)
     JOINTS.update(near=near_arm, far=far_arm)
     LAST["legs"] = (j_near, j_far)     # hip, knee, hock, toe: legwear is measured along these (lily_outfits.side_legs)
     LAST.update(torso=torso, near_leg=nl, far_leg=fl, near_arm=na, far_arm=fa, tail=tail, flap=flap, belt=belt, buckle=buckle,
                 pouch=pouch_m, pouch_at=pouch_at, bust=bandeau)    # body masks, for shading experiments
     despeckle(cv, TORSO_TOP, TORSO_TOP + 24)
     fix_chest_slope(cv, na)
+    still = (cv.px[guide] == np.array((*rgb(MAT["patch"][1]), 255), np.uint8)).all(axis=-1)
+    cv.px[guide] = np.where(still[:, None], under_guide, cv.px[guide])
+    old = (cv.px == np.array((*rgb(MAT["patch"][1]), 255), np.uint8)).all(axis=-1)     # the template's own old patch
+    cv.px[old] = (*rgb(MAT["red"][1]), 255)
     close_outlines(cv, TORSO_TOP - 12, 100)
     tail_rim(cv, torso, tail, nl)
+    # scale flakes, riding on the shoulder and hip joints
+    lily_scales.paint(cv, lily_scales.SIDE_SHOULDER, shoulder)
+    lily_scales.paint(cv, lily_scales.SIDE_HIP, hip, mask=(torso | nl | tail) & ~na)
     if SHADE_BODY:
         shade_body(cv)
     return cv

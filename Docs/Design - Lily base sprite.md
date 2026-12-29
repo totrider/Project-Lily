@@ -21,3 +21,6 @@ File: `Art/Base/Lily_Base_v2.png` (72x128, front-facing, static). Generator: `Ar
 Other ideas that were tried and dropped are listed in the generator (loincloth L1/L2, pouch P2/P3, arm poses A1/A2/A3, tail T1/T3, chest C0/C1/C2, eyes E0/E2/E3/E4, irises I0 to I3, feet S0/S3/SM, head scale variants).
 
 Known leftovers on the base: the cream band is mostly hidden by the chest piece; the lower legs are a little stubby; the left hand is partly hidden by the pouch.
+
+## Scale markings (reference from the user, 2026-12-29)
+Flaky patches: a loose cluster of separate, irregular angular plates with skin showing between them, dark brown-red, denser toward the outer edge and trailing off. On both outer shoulders and high on both outer hips. Chosen 2026-12-29: small dark angular flakes, packed along the top of the shoulder and thinning downward, and on the upper hip right under the belt, wrapping the outer side (not the thigh or knee). Built into the generators 2026-12-29 (`Art/Pipeline/lily_scales.py`): front, side, three-quarter, sitting and the separate near arms; the dive's back view and the nap still have their older marks.

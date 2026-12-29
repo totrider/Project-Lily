@@ -14,6 +14,7 @@ from PIL import Image
 
 import lily_wear
 import lily_pixels as lp
+import lily_scales
 from lily_pixels import MAT, Canvas, ell, grow, line, mirror, poly, rect, rgb, shift, stamp
 
 lp.W, lp.H = 72, 128
@@ -212,7 +213,6 @@ def arm_details(A, arm):
             A.px[y, x] = (*rgb(MAT["cream"][1]), 255)          # thin cream palm edge, inner side
     for x, y in arm["claws"]:
         A.px[y, x] = (*rgb(MAT["claw"][1]), 255)
-    A.px[poly((22, 46), (25, 45), (26, 49), (23, 50))] = (*rgb(MAT["patch"][1]), 255)   # shoulder scale patch
 
 
 SHOULDER = (25.5, 47.5)     # design coords (left side): the middle of the shoulder, where a separate arm part turns
@@ -223,7 +223,7 @@ def draw_arm(pose, side="L", front=False):
     hide_arms): for the hanging rig, where the game turns the arms and the body separately. Its root lies inside the
     body's shoulder, so drawn behind the body the joint is hidden. Shifted like the body (BODY_SHIFT); "R" = mirrored.
     front=True is for an arm drawn in FRONT of the body (one that hangs down beside it): it has no outline round its root,
-    so it runs on from the shoulder under it, and it carries the shoulder's scale patch, which it covers."""
+    so it runs on from the shoulder under it, and it carries the shoulder's scale flakes, which it covers."""
     A = Canvas()
     arm = arm_parts(**pose, deltoid=False)
     A.paint(arm["mask"], "red", rim=2)
@@ -232,7 +232,7 @@ def draw_arm(pose, side="L", front=False):
         near = (xx - 26.0) ** 2 + (yy - 47.0) ** 2 <= 5.0 ** 2
         A.px[near & ~arm["mask"]] = 0
         A.px[near & arm["mask"]] = (*rgb(MAT["red"][1]), 255)
-        A.px[poly((22, 46), (25, 45), (26, 49), (23, 50)) & arm["mask"]] = (*rgb(MAT["patch"][1]), 255)
+        lily_scales.paint(A, lily_scales.FRONT_SHOULDER_L, mask=arm["mask"])
     for x, y in arm["cream"]:
         if arm["hand"][y, x]:
             A.px[y, x] = (*rgb(MAT["cream"][1]), 255)
@@ -384,19 +384,14 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
         sit = legs_override()
         u_l = u_r = np.zeros_like(u_l)
     cv.paint(torso | u_l | mirror(u_r) | arm_l["mask"] | mirror(arm_r["mask"]) | (sit["mask"] if sit else False), "red", rim=2)
-    TL, TR, TP = Canvas(), Canvas(), Canvas()
+    TL, TR = Canvas(), Canvas()
     if sit is None:
         details(TL)
         details(TR)
     TL.px[:] = lift_px(TL.px, 98, lift_l)
     TR.px[:] = lift_px(TR.px, 98, lift_r)
-    for tile in () if sit else (((23, 85), (26, 84), (27, 88), (24, 89)), ((24, 91), (26, 90), (27, 94), (25, 94))):
-        if not (loin == "L3" and tile[0] == (23, 85)):
-            TP.paint(poly(*tile), "patch", outline=False, shade=False)
     cv.blit(TL)
     cv.blit(TR, mirrored=True)
-    cv.blit(TP)
-    cv.blit(TP, mirrored=True)
     for bottom, cols in ([] if sit else cuts):       # remove only what sits under each nail tip
         for x in cols:
             cv.px[bottom + 1 - lift_l:, x, 3] = 0
@@ -410,7 +405,7 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
     band = profile_poly([(44, 3.5), (48, 6), (56, 7), (63, 4.8), (70, 5.8), (78, 3.2), (82, 2.6)])
     cv.paint(band, "cream", outline=False, shade=False, clip=torso)
     cv.dots([(35, 66), (36, 66)], "cream", 2)
-    # arm details (the arms themselves are part of the body silhouette above): palm, claws, shoulder patch
+    # arm details (the arms themselves are part of the body silhouette above): palm, claws
     AL, AR = Canvas(), Canvas()
     arm_details(AL, arm_l)
     arm_details(AR, arm_r)
@@ -446,6 +441,12 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
     # neck
     cv.paint(rect(32, 38, 39, 45), "red", outline=False)
     cv.paint(rect(33, 38, 38, 45), "cream", outline=False, shade=False)
+    # scale flakes: the shoulders, and the hips (not on a hand or arm hanging over them, nor on the tail beside them)
+    lily_scales.paint(cv, lily_scales.FRONT_SHOULDER_L)
+    lily_scales.paint(cv, lily_scales.FRONT_SHOULDER_R)
+    hips = (torso | u_l | mirror(u_r) | (sit["mask"] if sit else False)) & ~(arm_l["mask"] | mirror(arm_r["mask"]))
+    lily_scales.paint(cv, lily_scales.FRONT_HIP_L, mask=hips)
+    lily_scales.paint(cv, lily_scales.FRONT_HIP_R, mask=hips)
     cv.px[:] = np.roll(cv.px, BODY_SHIFT, axis=0)
     return cv
 

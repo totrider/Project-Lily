@@ -65,9 +65,7 @@ def _side(variant, sw):
         F = Canvas()
         f_details(F)
         TL.px[:] = _shifted(F, DY).px
-        for tile in (((25, 80.5), (28, 79.5), (29, 83.5), (26, 84.5)), ((22, 89.5), (24.5, 89), (25, 92.5), (22.5, 93))):
-            TL.paint(poly(*tile), "patch", outline=False, shade=False)
-        TL.px[~union] = 0                                         # patches only where the leg is
+        TL.px[~union] = 0                                         # only where the leg is
         red = lambda i: (*rgb(MAT["red"][i]), 255)
         rows = np.arange(thigh.shape[0])[:, None]
         cols = np.arange(thigh.shape[1])[None, :]

@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 
+import lily_scales
 import lily_side as ls
 import side_lighting as sl
 from lily_pixels import MAT, rgb
@@ -64,6 +65,8 @@ def arm_parts(material):
         if mask is fore:
             for x, y in claws:
                 cv.px[y, x] = (*rgb(MAT["claw"][1]), 255)
+        elif material == "red":
+            lily_scales.paint(cv, lily_scales.SIDE_SHOULDER, sh)     # the near arm carries them; the far one is darker
         if DRESS:
             DRESS(cv, "upper" if mask is upper else "fore", mask, sh[1], el[1], wr[1], near=material == "red")
         ys, xs = np.nonzero(cv.px[..., 3])
