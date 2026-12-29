@@ -20,7 +20,6 @@ lp.W, lp.H = 72, 128
 W, H = lp.W, lp.H
 CX = 35.5
 BODY_SHIFT = 16   # body is designed on a 112-row grid, then moved down to leave room for horns of a bigger head
-SPLIT_LEGS = False   # parted legs (awaiting approval): the thighs' inner edges are drawn in, the outer silhouette is unchanged
 MAT["patch"] = ("8f3a2a", "7b2d20", "5e2018", "3d140f")
 MAT["leather"] = ("b07a52", "8a5a36", "5e3a22", "2e1a0e")
 MAT["pad"] = ("e5573c", "cf3f2b", "a82f26", "6a1c1c")   # muzzle pad: a touch lighter/warmer than the face
@@ -370,7 +369,7 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
     ys = np.arange(80, 105)
     hw = np.interp(ys, [80, 88, 94, 98, 101, 104], [7.2, 6.4, 5.2, 4.7, 2.9, 3.3])  # thigh, calf bulge, slim ankle
     cx = np.interp(ys, [80, 96, 104], [28.8, 29.2, 29.5 + feet_dx])   # the lower legs splay a little when the feet move apart
-    inner = np.interp(ys, [80, 82, 84, 88, 94, 98, 101, 104], [7.2, 6.4, 5.2, 4.4, 4.0, 4.0, 2.9, 3.3]) if SPLIT_LEGS else hw
+    inner = np.interp(ys, [80, 82, 84, 88, 94, 98, 101, 104], [7.2, 6.4, 5.2, 4.4, 4.0, 4.0, 2.9, 3.3])  # parted: the inner side is drawn in
     leg = poly(*([(c - w, y) for c, w, y in zip(cx, hw, ys)] + [(c + w, y) for c, w, y in zip(cx[::-1], inner[::-1], ys[::-1])]))
     union, details, cuts = foot_parts(leg, feet_dx)
     # torso, hips, thighs, shins and feet are painted as ONE body so there is no hard line between hip and thigh

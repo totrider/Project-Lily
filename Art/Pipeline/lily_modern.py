@@ -261,7 +261,7 @@ def tee_masks(cv, info):
 def shorts_front(cv, info):
     lo.retint(cv.px, on_body(front_legs(info, 86, False) & band(86, 103), info), "denim")
     cv.px[on_body(box(19, 86, 52, 103), info) & lo.is_mat(cv.px, "cream")] = col("denim", 1)
-    m = on_body(poly((25.5, 83), (45.5, 83), (50.5, 92), (50.5, 102), (38, 102), (35.5, 96), (33, 102), (20.5, 102), (20.5, 92)), info)
+    m = on_body(poly((25.5, 83), (45.5, 83), (50.5, 92), (50.5, 102), (20.5, 102), (20.5, 92)), info)
     cv.paint(m, "denim")
     for x in (21, 23, 26, 28, 31, 39, 42, 44, 47, 49):
         put(cv, [(x, 102), (x, 103)], "denim", 0)
@@ -271,7 +271,7 @@ def shorts_front(cv, info):
     cv.paint(on_body(rect(25.5, 82.5, 45.5, 85), info), "tee", rim=1)
     for x in range(27, 46, 3):
         put(cv, [(x, 83)], "steel", 0)
-    cv.px[line([(35.5, 86), (35.5, 94)])] = col("denim", 3)
+    cv.px[on_body(line([(35.5, 86), (35.5, 102)]), info)] = col("denim", 3)
 
 
 def shorts_masks(cv, info):
@@ -481,10 +481,11 @@ def tank_masks(cv, info):
 
 
 def sport_shorts_front(cv, info):
-    m = on_body(poly((25.5, 83), (45.5, 83), (50, 90), (50.5, 99), (38, 100), (35.5, 94), (33, 100), (20.5, 99), (21, 90)), info)
+    m = on_body(poly((25.5, 83), (45.5, 83), (50, 90), (50.5, 99), (38, 100), (33, 100), (20.5, 99), (21, 90)), info)
     cv.paint(m, "navy")
     cv.px[on_body(line([(22.5, 89), (22, 98)]), info)] = col("white2", 1)
     cv.px[on_body(line([(48.5, 89), (49, 98)]), info)] = col("white2", 1)
+    cv.px[on_body(line([(35.5, 90), (35.5, 100)]), info)] = col("navy", 3)
     cv.paint(on_body(rect(25.5, 82.5, 45.5, 85), info), "coral", rim=1)
     put(cv, [(34, 86), (33, 87), (33, 88), (37, 86), (38, 87), (38, 88)], "white2", 1)
 

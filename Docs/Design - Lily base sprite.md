@@ -1,6 +1,8 @@
-# Lily: base sprite v1 (locked 2026-12-01)
+# Lily: base sprite v2 (locked 2026-12-29; v1 2026-12-01)
 
-File: `Art/Base/Lily_Base_v1.png` (72x128, front-facing, static). Generator: `Art/Pipeline/lily_base2.py` (the chosen option in each group below is the default; the other ideas stay in the code where noted). Reference: `assets/reference/player model reference.blend` (the user's model; git-ignored, never public).
+v2 parts her legs: the inner side of each thigh is drawn in, the outer silhouette is as in v1. `Lily_Base_v1.png` is kept for comparison.
+
+File: `Art/Base/Lily_Base_v2.png` (72x128, front-facing, static). Generator: `Art/Pipeline/lily_base2.py` (the chosen option in each group below is the default; the other ideas stay in the code where noted). Reference: `assets/reference/player model reference.blend` (the user's model; git-ignored, never public).
 
 | Part | Choice |
 |---|---|
@@ -14,7 +16,7 @@ File: `Art/Base/Lily_Base_v1.png` (72x128, front-facing, static). Generator: `Ar
 | Arms | A1b: single smooth curve per arm, deltoid merged into the torso, side-profile hand (cream palm edge, two thin claws, thumb claw), slight curl, shorter hand; the two arms differ slightly |
 | Tail | T2: dips low behind the leg, then flicks up and out |
 | Feet | W1: shin, ankle and foot one silhouette, three toes, blunt dark nails facing the camera, nothing under the nails; S2: feet 2 px apart, lower legs angle out slightly |
-| Body | hourglass, cream band, thick thighs tapering to slim ankles, dark scale patches on thighs and shoulders |
+| Body | hourglass, cream band, thick thighs tapering to slim ankles, parted below the crotch, dark scale patches on thighs and shoulders |
 
 Other ideas that were tried and dropped are listed in the generator (loincloth L1/L2, pouch P2/P3, arm poses A1/A2/A3, tail T1/T3, chest C0/C1/C2, eyes E0/E2/E3/E4, irises I0 to I3, feet S0/S3/SM, head scale variants).
 
