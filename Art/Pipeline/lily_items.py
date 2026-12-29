@@ -137,7 +137,7 @@ piece("plate_faulds", "bottom", ad.war_bottom_front, ad.war_bottom_masks, arms_f
 piece("vambraces", "arms", ad.vambraces_front, ad.vambraces_masks, arm=dict(fore=("steel", 0.3, 0.95)))
 piece("greaves", "feet", ad.greaves_front, ad.greaves_masks)
 piece("tail_plates", "tail", ad.tail_front, ad.tail_masks)
-item("plate_helm", "head", **ad.helm_views())
+item("plate_helm", "head", **ht.views(ht.plate_helm))
 piece("mage_robe", "top", ad.robe_top_front, ad.robe_top_masks, arm=dict(upper=("plum", 1.0), fore=("plum", 0.0, 0.85)))
 piece("mage_skirt", "bottom", ad.robe_skirt_front, ad.robe_skirt_masks, arms_front=True)
 item("mage_hood", "head", **ad.hood_views())

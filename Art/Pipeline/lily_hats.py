@@ -8,12 +8,13 @@ import os
 import numpy as np
 from PIL import Image
 
+import lily_adventure as ad
 import lily_base2 as lb
 import lily_heads
 import lily_nods as nods
 import lily_skull
 import lily_outfits as lo
-from lily_pixels import Canvas, ell, grow, line, poly
+from lily_pixels import Canvas, ell, grow, line, mirror, poly
 
 H, W = lb.H, lb.W
 col = lo.col
@@ -619,6 +620,64 @@ def smith_goggles(cv, view, head):
         cv.paint(ell(x - w, y - 3.8, x + w, y + 3.8), "brass", rim=1)
         cv.paint(ell(x - w * 0.55, y - 2.0, x + w * 0.55, y + 2.0), "gem", rim=1)
         cv.px[int(round(y - 1)), int(round(x - w * 0.3))] = col("white2", 0)
+
+
+# ---- plate helm: an open dome on the hat line, a crest over its middle, a brow plate and two cheek guards -----------
+_HELM_GUARD = {"H20": (1, -1), "H2": (2, -1), "H60": (3, -1), "side": (0, 0)}      # where her near guard hangs
+_HELM_FAR = {"H20": (1, -1), "H2": (3, -1)}                                      # the far wing, behind her head
+
+
+def _helm_dome(cv, ring, view, head):
+    t = Canvas()
+    x0, x1 = ring.xs[0] - 1, ring.xs[-1] + (2 if view in ("H60", "side") else 1)
+    for x in range(x0, x1 + 1):
+        k = (x - (x0 + x1) / 2.0) / ((x1 - x0) / 2.0 + 1.2)
+        y = int(round(ring.base(x)))
+        top = y - int(round(11.0 * math.sqrt(max(0.0, 1 - k * k))))
+        t.px[top:y + 1, x] = col("steel", 1)
+        t.px[top:top + 2, x] = col("steel", 0)
+        t.px[top - 1, x] = t.px[y + 1, x] = col("steel", 3)
+    for y in np.nonzero(t.px[..., 3].any(1))[0]:
+        xs = np.nonzero(t.px[y, :, 3])[0]
+        t.px[y, [xs[0], xs[-1]]] = col("steel", 3)
+    set_on(cv, t, view, head, int(min(ring.ys)) - 2, ring_tone=col("steel", 3))
+
+
+def _helm_crest(cv, ring):
+    """The crest follows the middle of the dome from brow to nape: edge on from the front, a long comb from the side."""
+    turn = math.sin(math.radians(ring.phi))
+    half = 0.6 + 1.4 * math.cos(math.radians(ring.phi))
+    mask = np.zeros((H, W), bool)
+    for a in np.linspace(0.3 * math.pi, 0.82 * math.pi, 40):
+        x = ring.cx - (ring.r + 1) * turn * math.cos(a)
+        y = ring.base(x) - 11.0 * math.sin(a)
+        mask |= (_XX >= x - half) & (_XX <= x + half) & (_YY >= y - 3.0) & (_YY <= y)
+    cv.paint(mask, "red2", rim=1)
+
+
+def plate_helm(cv, view, head):
+    ring = _Ring(view)
+    if view in _HELM_FAR:
+        dx, dy = _HELM_FAR[view]
+        cv.paint(poly((29 + dx, 40 + dy), (17 + dx, 32 + dy), (28 + dx, 45 + dy)), "brass", rim=1)
+        cv.paint(poly((23 + dx, 39 + dy), (28 + dx, 39.5 + dy), (27.5 + dx, 46 + dy), (30 + dx, 52 + dy),
+                      (25 + dx, 50 + dy), (22 + dx, 44 + dy)), "steel", rim=1)
+        cv.px[(head[..., 3] > 0) & (_XX < 34)] = 0                  # behind her face
+    _helm_dome(cv, ring, view, head)
+    _helm_crest(cv, ring)
+    ring.band(cv, "brass", 3)
+    if ring.phi < 60:                                               # the point of the brow plate, between her eyes
+        x = ring.x(0)
+        y = ring.base(x)
+        cv.paint(poly((x - 2, y), (x + 2, y), (x, y + 2.5)), "brass", rim=1)
+    if view == "front":
+        for side in (lambda m: m, mirror):                          # wings out to the sides, guards past her cheeks
+            cv.paint(side(poly((23, 39), (13, 30), (22, 43))), "brass", rim=1)
+            cv.paint(side(poly((23, 36), (26, 37), (25, 45), (26.5, 51), (23, 48), (21.5, 42))), "steel", rim=1)
+    else:
+        dx, dy = _HELM_GUARD[view]
+        ad.cheek_guard(cv, dx + (0 if view == "side" else 4 if view != "H60" else 1), dy,
+                       plate=0.0 if view == "side" else 0.5)
 
 
 def views(draw):
