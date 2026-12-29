@@ -228,8 +228,13 @@ def tricorn(cv, view, head):
     rise = np.round(np.interp(_XX - mid, xs, hs)).astype(int)
     inside = np.abs(_XX - mid) <= 19
     t = Canvas()
-    crown = (np.abs(_XX - mid) <= 7) & (_YY >= row - 10) & (_YY <= b - 2)
-    crown &= ~((np.abs(_XX - mid) > 6) & (_YY == row - 10))
+    slope = 1.0 / step if step else 0.0                     # a round crown, standing square on the brim
+    cx = mid - 0.5 - 1.0 * turn
+    cy = row + (cx - mid) * slope - 2.0
+    norm = math.hypot(1.0, slope)
+    u = ((_XX - cx) + slope * (_YY - cy)) / norm
+    v = (slope * (_XX - cx) - (_YY - cy)) / norm
+    crown = ((u / 8.4) ** 2 + (np.maximum(v - 3.0, 0.0) / 7.0) ** 2 <= 1.0) & (v >= 0.0)
     t.paint(crown, "black")
     off = np.abs(_XX - mid)
     lift = (off > 14.5).astype(int) + (off > 17)                                      # the tips curl up off the line
@@ -246,19 +251,23 @@ def tricorn(cv, view, head):
 
 
 # ---- wreath ---------------------------------------------------------------------------------------------------------
+_WREATH_LEFT = {"front": 26, "H20": 28, "H2": 29, "H60": 29, "side": 28}
+
+
 def wreath(cv, view, head):
     """A circlet lying round her head on the brim line."""
     mid, row, step, x0, x1, turn = VIEWS[view]
     b = base(view)
     if view == "front":
         b = b + (np.abs(_XX - mid) > 7).astype(int)                                     # bent round her brow
-    left, right = x0, x1
+    left = _WREATH_LEFT[view]                               # as wide as her head there, the same size in every view
+    right = left + (19 if view == "front" else 18)
     band = (_XX >= left) & (_XX <= right) & (_YY >= b - 3) & (_YY <= b)
     band &= ~(((_XX == left) | (_XX == right)) & ((_YY == b - 3) | (_YY == b)))
     t = Canvas()
     t.paint(band, "leaf")
     for i, m in enumerate(("fur", "pink", "butter", "ice", "fur")):
-        x = int(round(left + 2 + i * (right - left - 4) / 4.0 - (1.5 * turn if 0 < i < 4 else 0)))
+        x = int(round(left + 2 + i * (right - left - 4) / 4.0))   # evenly spaced in every view
         y = int(b[0, x]) - (2 if i % 2 == 0 else 3)
         for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
             t.px[y + dy, x + dx] = col(m, 0)
