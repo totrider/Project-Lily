@@ -635,7 +635,7 @@ def brawler_headband(cv, view, head):
         _headband_behind(cv, ring, view, head)
         return
     ring.band(cv, "c_wine", 4)
-    _tails(cv, ring, view, head, "c_wine", 125, ((13, -6), (12, 6)))        # over the band it is tied to
+    _tails(cv, ring, view, head, "c_wine", 108 if view == "front" else 125, ((11, 3), (8, 10)))        # over the band it is tied to
     f = ring.facing(0)                                              # the steel plate over her brow
     x = ring.x(0)
     if f > 0.3:
