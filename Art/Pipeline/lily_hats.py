@@ -830,7 +830,7 @@ def toque(cv, view, head):
         t.px[line([tuple(int(round(c)) for c in at(along, up)) for up in (6.0, 10.0)]) & puff] = col("c_cream", 2)
     t.paint((np.abs(u) <= 8.0) & (v >= -0.8) & (v <= 5.4), "c_cream", rim=1)
     t.px[(np.abs(u) <= 7.2) & (v >= 1.8) & (v <= 2.9)] = col("c_red", 1)
-    set_on(cv, t, view, head, above(5.4))                       # her horn comes out above the band
+    set_on(cv, t, view, head, above(-1.0), open_below=True)     # as with the cap: her whole horn in front of it
 
 
 def pith(cv, view, head):
@@ -843,7 +843,7 @@ def pith(cv, view, head):
     t.paint(dome & (v <= 3.6), "c_sunset", rim=1)
     brim = (np.abs(u) <= 12.6) & (v >= -1.6 - (np.abs(u) > 9.5)) & (v <= 1.2 - (np.abs(u) > 9.5))        # its ends dip
     t.paint(brim, "c_khaki", rim=1)
-    set_on(cv, t, view, head, above(3.6))                       # her horn lies over band and brim
+    set_on(cv, t, view, head, above(1.4))                       # as with the fishing hat: her horn lies over the band
 
 
 def views(draw):
