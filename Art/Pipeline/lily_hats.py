@@ -574,8 +574,8 @@ def _tails(cv, ring, view, head, mat, theta, spread):
 
 def brawler_headband(cv, view, head):
     ring = _Ring(view)
-    _tails(cv, ring, view, head, "c_wine", 125, ((13, -6), (12, 6)))
     ring.band(cv, "c_wine", 4)
+    _tails(cv, ring, view, head, "c_wine", 125, ((13, -6), (12, 6)))        # over the band it is tied to
     f = ring.facing(0)                                              # the steel plate over her brow
     x = ring.x(0)
     if f > 0.3:
@@ -605,10 +605,10 @@ def smith_goggles(cv, view, head):
         xs = np.nonzero(t.px[y, :, 3])[0]
         t.px[y, [xs[0], xs[-1]]] = col("c_teal", 3)
     set_on(cv, t, view, head, int(min(ring.ys)) - 2, ring_tone=col("c_teal", 3))
-    _tails(cv, ring, view, head, "c_teal", 112, ((10, 1), (8, 8)))
     for x in range(x0, x1 + 1):                                     # the strap
         y = int(round(ring.base(x))) - 3
         cv.px[y - 1:y + 1, x] = col("c_hide", 1)
+    _tails(cv, ring, view, head, "c_teal", 112, ((10, 1), (8, 8)))
     for theta in sorted((-28, 28), key=ring.facing):                # a glass either side of her brow
         f = ring.facing(theta)
         if f < -0.05:                                           # both still show at 60 degrees, the far one behind
