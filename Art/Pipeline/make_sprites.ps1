@@ -1,12 +1,22 @@
 # Regenerates every Lily sprite: pixel-art generator -> Godot assets -> Godot import, then checks the import.
 # Run from anywhere:  powershell -File Art\Pipeline\make_sprites.ps1
-param([switch]$Force)
+# Quick, while working on clothes:  ... make_sprites.ps1 -Items black_mane,claw_arm   draws only those pieces (about a
+# minute). Her own frames and every other piece are left as they are, so run it without -Items before committing a change
+# to drawing code that other pieces share.
+param([switch]$Force, [string]$Items)
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $godot = "C:\Godot\Godot_v4.7.2-stable_mono_win64_console.exe"
 $tmp = "$root\Art\Work\drawn"
 $out = "$root\assets\sprites\lily"
 $imported = "$root\.godot\imported"
 New-Item -ItemType Directory -Force $tmp, $out | Out-Null
+$only = @($Items -split "[, ]+" | Where-Object { $_ })
+
+if ($only.Count -gt 0) {
+    python "$root\Art\Pipeline\lily_items_build.py" $only
+    if ($LASTEXITCODE -ne 0) { Write-Error "Building the clothes layers failed."; exit 1 }
+}
+else {
 
 # 1. Draw. Her own frames are only drawn again when something they are drawn from has changed (lily_cache.py; -Force draws
 #    everything). The smaller generators are quick and always run, into the emptied work folder.
@@ -27,6 +37,7 @@ if ($LASTEXITCODE -ne 0) { Write-Error "Installing the frames failed."; exit 1 }
 #     each item changes (assets/sprites/items/<id>), one sheet each. Run it after her own frames are installed: it measures against them.
 python "$root\Art\Pipeline\lily_items_build.py" $(if ($Force) { "--force" })
 if ($LASTEXITCODE -ne 0) { Write-Error "Building the clothes layers failed."; exit 1 }
+}
 
 # 3. Import what is new: a picture with no imported texture at least as new as itself. Its old texture is deleted first, so it
 #    is converted again. The import runs headless with the call operator (Start-Process split the project path at its space).

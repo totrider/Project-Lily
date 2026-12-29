@@ -1556,6 +1556,7 @@ def _draw_body(*args, **kw):
     info.lift_l, info.lift_r = a["lift_l"], a["lift_r"]
     info.sit = a["legs_override"] is not None
     poses = a["arm_pose"] or lb.ARM_POSES[a["arms"]]
+    info.poses = poses
     hl, hr = lb.arm_parts(**poses["L"])["hand"], mirror(lb.arm_parts(**poses["R"])["hand"])
     if "L" in a["hide_arms"]:               # that arm is a separate part (the hanging rig): its hand is not on this drawing
         hl = np.zeros_like(hl)
@@ -1588,7 +1589,7 @@ def _draw_body(*args, **kw):
 # Trousers and the like are drawn for standing legs; sitting, her thighs spread far wider. What they cover of her is
 # carried out to the edges of the sitting legs, row by row, so hems and belts stay at their heights.
 COVERS_LEGS = {"ripped_shorts", "running_shorts", "ranger_trousers", "plate_faulds", "miner_dungarees", "chef_trousers",
-               "explorer_shorts", "smith_apron", "brawler_trousers", "angler_waders", "scrounger_shorts"}
+               "explorer_shorts", "smith_apron", "belted_shorts", "brawler_trousers", "angler_waders", "scrounger_shorts"}
 
 
 def sit_cover(cv, body, seat):
@@ -1621,6 +1622,7 @@ def _draw_arm(pose, side="L", front=False):
     """An arm drawn as a part of its own (the hanging rig) wears what the outfit puts on her hands."""
     cv = _OWN["draw_arm"](pose, side, front)
     spec = arm_spec(ACTIVE)
+    spec = spec.get(side, spec)                  # an arm may wear its own ("R": the viewer's right)
     if "upper" in spec or "fore" in spec:
         along = _along_arm(pose, side)          # 0 at the shoulder, 0.5 at the elbow, 1 at the wrist
         for key, start, end in _sleeve_spans(spec):
@@ -1634,7 +1636,39 @@ def _draw_arm(pose, side="L", front=False):
             retint(cv.px, hand, spec["hand"], _net)
         else:
             recolor(cv, hand, spec["hand"])
+    if "spike" in spec:
+        p = np.array(lb.cubic((26.0, 47.0), pose["c1"], pose["c2"], pose["wrist"], 26))
+        if side == "R":
+            p[:, 0] = W - 1 - p[:, 0]
+        _spike(cv, p[18] + (0, SH), p[21] - p[15], -1 if side == "L" else 1)
+    if "paw" in spec:
+        hand = lb.arm_parts(**pose, deltoid=False)["hand"]
+        hand = np.roll(mirror(hand) if side == "R" else hand, SH, axis=0)
+        ys, xs = np.nonzero(hand)
+        if len(ys):
+            _paw(cv, float(np.median(xs)), float(np.median(ys)), grow(grow(hand)), spec["paw"])
     return cv
+
+
+def _spike(cv, at, along, out):
+    """One little blade on a forearm, the same shape in every pose: square to the arm, swept a little toward the elbow.
+    at: the middle of the arm there; along: the arm's direction, elbow to hand; out: the side of her it points to."""
+    d = np.array(along, float)
+    d /= np.hypot(*d) or 1.0
+    n = np.array((d[1], -d[0]))
+    if n[0] * out < 0:
+        n = -n
+    root = np.array(at, float) + n * 1.0
+    pts = (root - d * 3, root + n * 7 - d * 4, root + d * 2.5)
+    cv.paint(poly(*[(float(x), float(y)) for x, y in pts]), "steel", rim=1)
+
+
+def _paw(cv, x, y, hand, mat):
+    """A great clawed hand over her own: talons spread downward (the way an arm part is drawn hanging)."""
+    paw = poly(*[(x + dx, y + dy) for dx, dy in ((-4, -5), (3, -6), (7, -1), (6, 4), (8, 10), (3, 5), (1, 12), (-1, 5),
+                                                 (-6, 10), (-5, 3), (-9, 5), (-6, -1))])
+    cv.paint(hand | paw, mat)
+    cv.px[line([(x - 1, y - 3), (x, y + 2), (x + 1, y + 8)]) & is_mat(cv.px, mat)] = col(mat, 0)
 
 
 def _net(x, y):
@@ -1673,9 +1707,11 @@ def _along_arm(pose, side):
     return np.roll(t[:, ::-1] if side == "R" else t, SH, axis=0)
 
 
-def _dress_bow_arm(cv, part, mask, shoulder_y, elbow_y, wrist_y):
+def _dress_bow_arm(cv, part, mask, shoulder_y, elbow_y, wrist_y, near=True):
     """One piece of the bow rig's arm (also the claw line's and the swing's), drawn hanging straight down."""
     spec = arm_spec(ACTIVE)
+    if near:
+        spec = spec.get("R", spec)
     rows = np.arange(cv.px.shape[0])[:, None] + 0.5
     if part in spec:
         mat = spec[part][0]

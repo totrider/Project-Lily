@@ -25,3 +25,14 @@ Pictures are kept privately (Soldier outfit). The user: build on what the outfit
 
 ## Spiky yellow hair: side view (noted 2026-12-28)
 Pictures are kept privately (Yellow spikes, 1-4). From the side: a low crest rising a little forward, a fan of points at the back and nape, long locks hanging before the face. The user wants the side to read like the front (a lopsided rooster crest, longest toward her front), at the same height (tips 20 rows above the skull).
+
+## Ragged coat set (Velvet Crowe, Tales of Berseria), asked for 2026-12-29
+
+Pictures are kept privately (Ragged coat, 1-3). Art `Art/Pipeline/lily_ragcoat.py` (front-view review sheet).
+
+- **Look:** long black hair, a braid on her left side bound in cloth, long loose ends; black choker; crimson laced bodice with
+  a silver brooch and blue stone; long tattered black coat slipped off the shoulders, red trim, dark blue lining; silver
+  spiked bracer on her right arm; her left arm bandaged, or let loose as a great red claw; studded belts, chain, ragged
+  black shorts, red tabard with a silver motif; torn black stockings, buckled straps round her right thigh; silver greaves.
+- **For Lily:** eyes stay visible, horns hidden by the hair from the front, the bodice closed under its lacing (public
+  repo), claws out of the boots. Neutral names in the game.

@@ -65,7 +65,7 @@ def arm_parts(material):
             for x, y in claws:
                 cv.px[y, x] = (*rgb(MAT["claw"][1]), 255)
         if DRESS:
-            DRESS(cv, "upper" if mask is upper else "fore", mask, sh[1], el[1], wr[1])
+            DRESS(cv, "upper" if mask is upper else "fore", mask, sh[1], el[1], wr[1], near=material == "red")
         ys, xs = np.nonzero(cv.px[..., 3])
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         out.append((cv.px[y0:y1, x0:x1].copy(), (pivot[0] - x0, pivot[1] - y0)))

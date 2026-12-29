@@ -2,6 +2,7 @@
 else on (lily_wear), so that lily_items_build.py can keep just what it changes. The same ids, with their names and slots, are
 in assets/data/items.json for the game."""
 import lily_work as wk
+import lily_ragcoat_items as rc
 import lily_royal as ry
 import lily_capes as cp
 import lily_adventure as ad
@@ -172,6 +173,15 @@ item("night_cape", "back", behind=ry.night_cape_behind, side=dict(body=ry.night_
 piece("night_gloves", "arms", ry.gloves_front, ry.gloves_masks, arm=dict(fore=("r_night", 0.0, 1.0), hand="r_night"))
 item("moon_tiara", "head", **ry.tiara_set())
 
+# ---- the ragged coat set (lily_ragcoat_items)
+for id, slot, front, masks, arm in rc.PIECES:
+    piece(id, slot, front, masks, arm=arm, arms_front=id == "belted_shorts")
+ITEMS["belted_shorts"]["over"] = "top"
+item("tattered_coat", "back", behind=rc.coat_behind, body=rc.coat_front, side=dict(body=rc.coat_masks),
+     turn_neck=rc.coat_collar, turn_body=[rc.coat_sleeves], arm=dict(upper=("rc_black", 0.9)))
+ITEMS["tattered_coat"].update(own_front=True, over="top")
+item("black_mane", "head", **rc.hair_views())
+
 # ---- neck and back
 item("witch_collar", "neck", body=lambda cv, info: lo.cape_collar(cv, "purple", "orange"),
      side=dict(body=lo.side_neck(lo._side_collar)), turn_neck=lo.TURN_NECK["halloween"])
@@ -219,6 +229,10 @@ SETS = {
     "rain": ["rain_hood", "rain_cloak"],
     "birthday": ["pink_party_hat", "rosette", "aqua_bow"],
 }
+# worn on the skin: a top's sleeve covers these (bracers, gloves and bangles lie over it)
+for skin_wear in ("fishnet_sleeves", "hand_wraps", "sweatbands", "bandaged_arm"):
+    ITEMS[skin_wear]["over"] = "bottom"
+
 # drawn back to front; an item with several slots goes at the first of these it fills
 ORDER = ["back", "legs", "feet", "bottom", "top", "pouch", "arms", "tail", "neck", "face", "head"]
 # in side views (frames "*_side_*") the cape hangs beside her, so it lies over her bottom, top and pouch (with an opening where the pouch is)
