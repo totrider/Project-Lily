@@ -888,11 +888,11 @@ def side_wreath(cv, info):
 
 def side_patch(cv, info):
     if not info.pouch:                # the patch is on her left eye: seen only from her left side
-        cv.px[line([(36, 42), (40, 42), (45, 43)])] = col("black", 3)
-        cv.px[line([(28, 41), (27, 39)])] = col("black", 3)
-        cv.paint(poly((29.5, 42), (36, 42), (36, 45.5), (33.5, 47.5), (30, 47)), "black", rim=1)
+        cv.paint(poly((29.5, 41.5), (36, 43.5), (36, 46), (33.5, 48), (30, 47)), "black", rim=1)     # hung from the string
+        cv.px[line([(27, 40), (29, 41)])] = col("black", 3)
+        cv.px[line([(36, 43), (40, 45), (43, 46)])] = col("black", 3)           # falling to the back, under the horn
     else:
-        cv.px[line([(28, 40), (32, 38), (37, 39), (41, 42), (44, 43)])] = col("black", 3)   # the strap alone
+        cv.px[line([(28, 39), (32, 38), (37, 40), (43, 45)])] = col("black", 3)   # the string alone
 
 
 def side_tricorn(cv, info):
