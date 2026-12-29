@@ -82,12 +82,16 @@ public partial class Brain
         // a foam gun or a blade can catch a pointer that happens to be in the way (Brain.Stray.cs); the hole gun and the flinger do not
         var foam = BodyController.Aimed(cls) && DartWindow.AmmoOf(weapon.Id) is DartWindow.Ammo.Dart or DartWindow.Ammo.Spell;
         var strayed = StrayHits;
+        // an instrument: the horn's blast and the baton's gust reach for the pointer (where she may touch it); the rest only look pretty
+        var play = cls == "play";
+        var knocks = play && weapon.Id is "w_war_horn" or "w_wind_baton" && StrayMayHit();
         return start(new BodyController.WieldPlan(shape, picture, swings, seconds, Asleep: asleep,
-            Swept: BodyController.Aimed(cls) ? null : (now, before) => StraySweep(weapon, now, before),
-            DartTarget: foam ? StrayTarget : null,
-            DartRadius: foam ? StrayRadius * BodySprite.UiFactor : 0f,
-            DartHit: foam ? (_, dir) => StrayDart(weapon, dir) : null,
-            DartStray: true,
+            Swept: BodyController.Aimed(cls) || play ? null : (now, before) => StraySweep(weapon, now, before),
+            DartTarget: foam || knocks ? StrayTarget : null,
+            DartRadius: (foam ? StrayRadius : knocks ? KnockRadius : 0f) * BodySprite.UiFactor,
+            DartHit: foam ? (_, dir) => StrayDart(weapon, dir) : knocks ? (_, dir) => InstrumentHit(weapon, dir) : null,
+            DartStray: !knocks,
+            Rain: play && !_sensor.IsFullscreen(_sensor.GetForeground()),
             Shown: () =>
             {
                 LastWield = weapon;
@@ -97,6 +101,8 @@ public partial class Brain
             Ended: done =>
             {
                 if (done) Practise(Skills.Combat, "practice");
+                // the sleepy flute often works on its own player
+                if (done && weapon.Id == "w_dream_flute" && _rng.Randf() < FluteNapChance && _body.Nap(_rng.RandfRange(20f, 60f))) return;
                 if (!done || after.Length == 0 || StrayHits != strayed) return;     // (not 'nothing was harmed' after that)
                 _bubble.Say(after, 1.6 + after.Length * 0.05);
                 Face("dig_keep");
@@ -104,7 +110,7 @@ public partial class Brain
     }
 
     /// <summary>The words the debug buttons use for a kind of weapon: "gun" (the foam guns only), "hole" (the hole gun), "flinger" (the junk flinger), "great" or "small".</summary>
-    static bool IsWeaponKind(string what) => what is "small" or "great" or "gun" or "hole" or "flinger" or "cast";
+    static bool IsWeaponKind(string what) => what is "small" or "great" or "gun" or "hole" or "flinger" or "cast" or "play";
 
     /// <summary>Debug: is this weapon of that kind? The foam guns, the hole gun and the junk flinger are three kinds, never mixed in one pick.</summary>
     bool SizeIs(Finds.Find f, string what) => what switch
@@ -113,7 +119,8 @@ public partial class Brain
         "hole" => f.Id == "w_portal_gun",
         "flinger" => f.Id == "w_gravity_gun",
         "cast" => _body.WieldClass(f.Id) == "cast",
-        _ => !BodyController.Aimed(_body.WieldClass(f.Id) ?? "") && f.Great == (what == "great"),
+        "play" => _body.WieldClass(f.Id) == "play",
+        _ => _body.WieldClass(f.Id) != "play" && !BodyController.Aimed(_body.WieldClass(f.Id) ?? "") && f.Great == (what == "great"),
     };
 
     /// <summary>

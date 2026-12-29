@@ -57,6 +57,35 @@ public partial class Brain
         Strayed(weapon);
     }
 
+    /// <summary>How near (px) a sound wave or a gust must pass the pointer: they are broad.</summary>
+    public float KnockRadius { get; set; } = 36f;
+    /// <summary>How likely she is to nod off after playing the sleepy flute.</summary>
+    public float FluteNapChance { get; set; } = 0.5f;
+    Tween? _shake;
+
+    /// <summary>A war horn's blast shakes the pointer where it is; a gust from the baton blows it along.</summary>
+    void InstrumentHit(Finds.Find weapon, Vector2 dir)
+    {
+        if (!StrayMayHit()) return;
+        if (weapon.Id == "w_war_horn") Shake();
+        else Flick(dir, MeleeFlick * StrayFlick);
+        Strayed(weapon);
+    }
+
+    void Shake()
+    {
+        var p = _body.Pointer();
+        var from = new Vector2(p.X, p.Y);
+        _shake?.Kill();
+        _shake = CreateTween();
+        _shake.TweenMethod(Callable.From<float>(t =>
+        {
+            var reach = 22f * BodySprite.UiFactor * (1f - t);
+            var at = from + new Vector2(Mathf.Sin(t * 50f), Mathf.Cos(t * 37f)) * reach;
+            _sensor.MoveCursor((int)at.X, (int)at.Y);
+        }), 0f, 1f, 0.6);
+    }
+
     void Strayed(Finds.Find weapon)
     {
         StrayHits++;

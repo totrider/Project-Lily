@@ -23,7 +23,7 @@ public partial class BodyController
     public sealed record WieldPlan(string Weapon, Texture2D Picture, IReadOnlyList<string> Swings, double HoldSeconds,
         Action? Shown = null, Action<int>? Struck = null, Action<bool>? Ended = null, Texture2D? Asleep = null, Action? Woke = null,
         Func<Vector2I>? Toward = null, Action<WeaponWindow.Blade, WeaponWindow.Blade>? Swept = null, Action<WeaponWindow.Shot>? Shot = null,
-        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null, DuelPlan? Duel = null, Func<Rect2>? ShotBounds = null, bool DartFixed = false, Func<bool>? ShotBlue = null, bool DartStray = false);
+        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null, DuelPlan? Duel = null, Func<Rect2>? ShotBounds = null, bool DartFixed = false, Func<bool>? ShotBlue = null, bool DartStray = false, bool Rain = false);
     /// <summary>
     /// A fight instead of the practice swings: for as many attacks (or seconds) as given she chases the place <see cref="WieldPlan.Toward"/> gives,
     /// live (<see cref="Lily.Body.Duel"/>): she runs, lunges, turns round, leaps and cuts, thrusts or spins at it, and aims every one at where it is now.
@@ -178,6 +178,7 @@ public partial class BodyController
         if (travel > 0 && (right ? roomRight : roomLeft) < need && (right ? roomLeft : roomRight) > (right ? roomRight : roomLeft)) right = !right;
         var window = WeaponWin();
         if (Aimed(weapon.Class)) EnsureDarts(3);
+        if (weapon.Class == "play") EnsureDarts(6);                        // (notes linger)
         window.CapLength = weapon.Stretch;
         window.FlashColour = DartWindow.Spells.TryGetValue(plan.Weapon, out var spell) ? spell.Glow : new Color(1f, 0.86f, 0.4f);
         var offAngle = float.NaN;                                        // (a pair's second blade follows the first a moment behind)
@@ -187,6 +188,8 @@ public partial class BodyController
         // A gun is aimed: while she is ready with it, it is turned up or down toward the place she faces (<see cref="WieldPlan.Toward"/>), eased in
         // when she comes ready and out again when she lowers it. Elsewhere (practice) it points straight ahead.
         var gun = Aimed(weapon.Class);
+        var play = weapon.Class == "play";                                 // an instrument: not aimed, its notes leave on each hit
+        var played = false;
         double readyAt = -1e9, loweredAt = -1e9;
         var aim = 0f;                                                    // how far it is turned now (degrees, up is more)
         float AimNow()
@@ -215,7 +218,18 @@ public partial class BodyController
         double lastTurn = -1e9;
         void TurnToAim()
         {
-            if (!gun || plan.Toward is not { } where) return;
+            if (!gun || plan.Toward is not { } where)
+            {
+                // a horn or a baton turns to the pointer it is about to knock
+                if (play && plan.DartTarget is { } mark && !plan.DartStray && (mark().X >= CentreX) != right)
+                {
+                    right = !right;
+                    FacingRight = right;
+                    _sprite.Face(right);
+                    _sprite.Play(SwingBody(right));
+                }
+                return;
+            }
             var now = Time.GetTicksMsec() / 1000.0;
             var x = where().X;
             if (now - lastTurn < 0.3 || Math.Abs(x - CentreX) <= 24 || (x >= CentreX) == right) return;
@@ -241,6 +255,8 @@ public partial class BodyController
             if (gun) hold = hold with { Angle = hold.Angle + AimNow() };
             // her far hand mirrors the near one, a little lower and behind
             if (weapon.Pair) hold = hold with { Free = true, FreeAt = hold.At + new Vector2(-4f, 6f) };
+            window.Planted = weapon.Planted is { } spot && WieldReady && played
+                ? rig.Shoulder(data.Stances[weapon.Stance].Frame) + spot : null;
             _sprite.ShowSwing(data.PoseOf(rig, hold));
             _sprite.SetRoll(Mathf.DegToRad(hold.Roll % 360f) * (right ? 1f : -1f) + Mathf.DegToRad(duelTilt));     // a forward roll: her head goes the way she faces (and the tilt is the screen's)
             rig.NearArmShown = !window.Ready;
@@ -298,6 +314,7 @@ public partial class BodyController
             }
             window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
             window.FistShown = !weapon.Bare;
+            if (weapon.Held is { } holds && BodySprite.Part($"wieldpart_{holds[2..]}_00.png") is { } inHand) window.SetHeld(inHand, weapon.HeldGrip);
             // in front of her own window, whatever has raised that since (being picked up, hiding): her near arm is drawn here
             _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId()));
             Show(sheath, 0f, 0.4f);
@@ -353,6 +370,7 @@ public partial class BodyController
                     TurnToAim();
                     WieldSwing = swing;
                     WieldSwingNo++;
+                    played = true;
                     if (SpecialName(swing) is { } special) SpecialMove?.Invoke(special);
                 }));
                 var air = 0f;
@@ -360,7 +378,7 @@ public partial class BodyController
                 foreach (var key in keys)
                 {
                     var fast = key.Arc || key.Hit;
-                    _tween.TweenCallback(Callable.From(() => { if (Live()) window.TrailOn = fast && !gun; }));        // (a gun leaves no smear)
+                    _tween.TweenCallback(Callable.From(() => { if (Live()) window.TrailOn = fast && !gun && !play; }));        // (a gun leaves no smear)
                     var hold = data.HoldOf(weapon, key);
                     var longer = key.Up > 0 || air > 0 ? Mathf.Sqrt(lift) : 1f;      // a higher leap takes longer
                     Move(hold with { Up = hold.Up * lift }, key.Seconds * longer, key.Ease, arc: key.Arc);
@@ -387,6 +405,14 @@ public partial class BodyController
                             LaunchDart(shot, plan);
                             window.Chain.Kick(new Vector2(right ? 140f : -140f, -60f));
                             plan.Shot?.Invoke(shot);
+                        }
+                        if (play && weapon.Muzzle is { } mouth)
+                        {
+                            var from = window.MuzzleNow(mouth);
+                            LaunchDart(from, plan);
+                            plan.Shot?.Invoke(from);
+                            // the storm song: a little rain cloud goes to hang over the pointer
+                            if (swing == "storm" && number == 3 && plan.Rain) LaunchRain(from);
                         }
                         plan.Struck?.Invoke(number);
                     }));
@@ -650,6 +676,15 @@ public partial class BodyController
             dir = new Vector2((target.X >= shot.At.X ? 1f : -1f) * Mathf.Cos(angle), -Mathf.Sin(angle));
         }
         var pointer = plan.DartTarget;
+        var ammo = DartWindow.AmmoOf(plan.Weapon);
+        if (DartWindow.Tunes.TryGetValue(plan.Weapon, out var tune)) dart.Tint = (tune.A, tune.B);
+        if (ammo is DartWindow.Ammo.Note or DartWindow.Ammo.Spark)
+        {
+            // they float up and a little ahead, no two the same way; the lute's serenade drifts at the pointer
+            var ahead = shot.Dir.X >= 0f ? 1f : -1f;
+            dir = new Vector2(ahead * (float)GD.RandRange(0.1, 0.9), -1f).Normalized();
+            if (plan.Weapon == "w_lute") dir = ((Vector2)Pointer() - shot.At).Normalized();
+        }
         if (DartWindow.Spells.TryGetValue(plan.Weapon, out var colours)) dart.Spell = colours;
         dart.Lightning = DartWindow.IsLightning(plan.Weapon);
         if (plan.DartFixed && pointer != null) { var spot = pointer(); pointer = () => spot; }      // (the place it was aimed at, and not where that is by the time it arrives)
@@ -658,6 +693,19 @@ public partial class BodyController
             DartsLanded++;
             plan.DartHit?.Invoke(at, dir);
         }, DartWindow.AmmoOf(plan.Weapon), plan.ShotBlue?.Invoke());
+    }
+
+    /// <summary>How many rain clouds she has called (for the self-test).</summary>
+    public int RainClouds { get; private set; }
+
+    void LaunchRain(WeaponWindow.Shot shot)
+    {
+        var cloud = _darts.FirstOrDefault(d => !d.Busy && d.Prepared);
+        if (cloud == null) { EnsureDarts(_darts.Count + 1); return; }
+        var area = UsableRect();
+        cloud.Tint = (Colors.White, Colors.White);
+        RainClouds++;
+        cloud.Launch(shot.At, Vector2.Up, new Rect2(area.Position, area.Size), () => (Vector2)Pointer(), 0f, null, DartWindow.Ammo.Rain);
     }
 
     Vector2I? _wieldHome;

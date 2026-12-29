@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw
 import lily_basic
 import lily_bow as lbow
 import lily_finds as lf
+import lily_instruments as lili
 import lily_side as ls
 import lily_swing as lsw
 
@@ -38,6 +39,8 @@ def class_of(weapon):
         return None
     if weapon in FOAM:
         return "gun"
+    if weapon in lf.INSTRUMENTS:
+        return "play"
     if weapon in lf.CASTERS:
         return "cast"
     return "great" if weapon in lf.GREAT else "two" if weapon in TWO else "one"
@@ -93,7 +96,18 @@ STANCES = {
     "cast_ready": K(3, -17, 6, 24, other="free", free_at=(-8, 12), name="staff held out"),
     "guitar_rest": K(0, -4, 14, 40, name="hugged to her"),                       # the guitar: the near hand strums, the far one frets
     "guitar_ready": K(3, -5, 13, 28, name="ready to play"),
-    "great_guard": K(3, -14, 4, 56, name="point to the sky"),                    # both hands well out, the great blade standing up ahead of her
+    "great_guard": K(3, -14, 4, 56, name="point to the sky"),
+    # the instruments: the small ones carried level, the blown ones up at her mouth
+    "play_rest": K(0, -8, 16, 0, other="free", name="in her hand"),
+    "ocarina_hold": K(3, -15, -4, 0, name="at her lips"),
+    "flute_hold": K(3, -18, -11, 0, name="at her lips"),
+    "horn_hold": K(3, -18, -11, -8, name="to her mouth"),
+    "trumpet_hold": K(3, -19, -11, 0, name="to her mouth"),
+    "banjo_ready": K(3, -5, 13, 22, name="ready to play"),
+    "baton_ready": K(3, -15, 6, 35, other="free", name="ready"),
+    "harp_ready": K(3, -15, 9, 0, name="hand to the strings"),
+    "bongo_ready": K(6, -15, 12, 0, other="free", free_at=(-14, 12), name="hands over the drums"),
+    "triangle_ready": K(3, -16, 4, 0, other="free", free_at=(-20, -7), name="holds it up"),                    # both hands well out, the great blade standing up ahead of her
 }
 
 # What she can do with one. Keys only; the game adds the way back to the ready stance ('recover' seconds, by class).
@@ -190,6 +204,111 @@ ATTACKS = {
         K(5, -4, -21, 130, 0.12, other="free", free_at=(-9, 9), name="over", arc=True),
         K(4, -22, 0, 4, 0.08, "in", hit=True, other="free", free_at=(8, 13), name="CAST", arc=True),
         K(4, -22, 0, 4, 0.22, other="free", free_at=(8, 13), name="held"),
+    ],
+    # Instruments: the note leaves on each hit.
+    "tootle": [
+        K(3, -15, -4, 0, 0.3, "out", name="breathes in"),
+        K(1, -15, -3, 6, 0.14, "in", hit=True, name="note"),
+        K(3, -15, -5, -4, 0.3, name="note"),
+        K(1, -15, -3, 6, 0.3, "in", hit=True, name="note"),
+        K(3, -15, -5, 0, 0.3, name="note"),
+        K(1, -15, -3, 8, 0.3, "in", hit=True, name="note"),
+        K(3, -15, -4, 0, 0.5, "out", name="long note"),
+    ],
+    "storm": [
+        K(3, -15, -4, 0, 0.2, "out", name="breathes in"),
+        K(3, -15, -4, 8, 0.1, hit=True, name="note"),
+        K(3, -15, -4, -8, 0.1, name="note"),
+        K(3, -15, -4, 8, 0.1, hit=True, name="note"),
+        K(3, -15, -4, -8, 0.1, name="note"),
+        K(3, -15, -4, 8, 0.1, hit=True, name="note"),
+        K(3, -15, -4, 0, 0.4, "out", name="held"),
+    ],
+    "lullaby": [
+        K(5, -18, -11, 0, 0.4, "out", name="breathes in"),
+        K(3, -18, -11, 10, 0.5, hit=True, name="soft note"),
+        K(5, -18, -11, -6, 0.6, name="sways"),
+        K(3, -18, -11, 10, 0.5, hit=True, name="soft note"),
+        K(1, -18, -10, 0, 0.7, name="nearly asleep herself"),
+    ],
+    "blast": [
+        K(5, -18, -12, 6, 0.5, "out", name="a huge breath"),
+        K(5, -18, -12, 10, 0.25, name="holds it"),
+        K(4, -20, -10, -12, 0.08, "in", hit=True, name="BWOOOM"),
+        K(4, -20, -10, -12, 0.9, name="still blowing"),
+        K(2, -17, -8, -4, 0.3, "out", name="out of breath"),
+    ],
+    "doot": [
+        K(3, -19, -11, 0, 0.25, "out", name="waits"),
+        K(4, -20, -12, 12, 0.07, "in", hit=True, name="doot"),
+        K(3, -19, -11, 0, 0.18, "out", name="between"),
+        K(4, -20, -12, 12, 0.07, "in", hit=True, name="doot"),
+        K(3, -19, -11, 0, 0.4, "out", name="pleased"),
+    ],
+    "jig": [
+        K(3, -5, 9, 24, 0.14, "out", name="hand up"),
+        K(1, -4, 17, 20, 0.08, "in", hit=True, up=4, name="hop"),
+        K(3, -5, 9, 24, 0.1, name="down"),
+        K(1, -4, 17, 30, 0.08, "in", hit=True, up=4, name="hop"),
+        K(3, -5, 9, 24, 0.1, name="down"),
+        K(1, -4, 17, 20, 0.08, "in", hit=True, up=6, name="bigger hop"),
+        K(3, -5, 9, 24, 0.1, name="down"),
+        K(1, -4, 17, 30, 0.08, "in", hit=True, up=6, name="bigger hop"),
+        K(3, -5, 13, 22, 0.2, "out", name="stops dead"),
+    ],
+    "pick": [
+        K(3, -5, 10, 22, 0.16, "out", name="hand up"),
+        K(3, -4, 15, 22, 0.09, "in", hit=True, name="pluck"),
+        K(3, -5, 11, 26, 0.16, name="hand up"),
+        K(3, -4, 15, 24, 0.09, "in", hit=True, name="pluck"),
+        K(3, -5, 11, 18, 0.16, name="hand up"),
+        K(3, -4, 15, 20, 0.09, "in", hit=True, name="pluck"),
+        K(3, -5, 13, 22, 0.3, "out", name="listens"),
+    ],
+    "serenade": [
+        K(5, -5, 10, 34, 0.35, "out", name="leans back"),
+        K(5, -4, 16, 34, 0.12, "in", hit=True, name="strum"),
+        K(5, -5, 9, 36, 0.4, name="sings, badly"),
+        K(4, -5, 16, 18, 0.12, "in", hit=True, name="strum"),
+        K(4, -5, 10, 16, 0.45, name="sings worse"),
+        K(3, -5, 16, 24, 0.1, "in", hit=True, name="strum"),
+        K(3, -5, 13, 22, 0.4, name="so much feeling"),
+    ],
+    "conduct": [
+        K(3, -17, -4, 60, 0.22, "out", other="free", name="up"),
+        K(3, -19, 9, 10, 0.16, "in", hit=True, other="free", name="down", arc=True),
+        K(3, -8, 3, 110, 0.2, "out", other="free", name="in"),
+        K(3, -20, 1, 20, 0.16, "in", hit=True, other="free", name="out", arc=True),
+        K(5, -10, -14, 100, 0.24, "out", other="free", name="high", arc=True),
+        K(4, -20, 6, 6, 0.12, "in", hit=True, other="free", name="and GO", arc=True),
+        K(4, -20, 6, 6, 0.4, other="free", name="held"),
+    ],
+    "pluck": [
+        K(3, -15, 8, 0, 0.2, "out", name="hand to the strings"),
+        K(3, -19, 5, 0, 0.3, "in", hit=True, name="slow sweep"),
+        K(3, -13, 11, 0, 0.25, "out", name="back"),
+        K(3, -19, 5, 0, 0.3, "in", hit=True, name="slow sweep"),
+        K(3, -13, 11, 0, 0.3, "out", name="back"),
+        K(3, -19, 3, 0, 0.45, "in", hit=True, name="the last one"),
+        K(3, -15, 9, 0, 0.4, "out", name="lets it ring"),
+    ],
+    "slap": [
+        K(6, -15, 8, 0, 0.14, "out", other="free", free_at=(-14, 12), name="near hand up"),
+        K(6, -15, 16, 0, 0.07, "in", hit=True, other="free", free_at=(-14, 6), name="bap"),
+        K(6, -15, 8, 0, 0.1, other="free", free_at=(-13, 12), name="other"),
+        K(6, -15, 16, 0, 0.07, "in", hit=True, other="free", free_at=(-14, 6), name="bop"),
+        K(6, -15, 9, 0, 0.09, other="free", free_at=(-14, 12), name="quick"),
+        K(6, -15, 16, 0, 0.06, "in", hit=True, other="free", free_at=(-14, 6), name="bap"),
+        K(6, -15, 10, 0, 0.08, other="free", free_at=(-13, 12), name="quick"),
+        K(6, -15, 16, 0, 0.06, "in", hit=True, other="free", free_at=(-14, 6), name="bop"),
+        K(6, -15, 5, 0, 0.3, "out", other="free", free_at=(-14, 2), name="both up"),
+        K(6, -15, 16, 0, 0.06, "in", hit=True, other="free", free_at=(-14, 12), name="BAM"),
+    ],
+    "ting": [
+        K(3, -14, 3, 10, 0.4, "out", other="free", free_at=(-20, -7), name="gets ready"),
+        K(3, -12, 1, 20, 1.8, "out", other="free", free_at=(-20, -7), name="waits. and waits."),
+        K(3, -17, 4, 0, 0.07, "in", hit=True, other="free", free_at=(-20, -7), name="ting"),
+        K(3, -15, 3, 6, 0.9, "out", other="free", free_at=(-20, -7), name="very serious"),
     ],
     "riff": [
         K(3, -5, 9, 28, 0.14, "out", name="hand up"),
@@ -423,6 +542,7 @@ BY_CLASS = {
     "great": dict(carry="shoulder_one", stance="low_guard", attacks=["heavy", "jump_slash"], recover=0.7, weight=1.0),
     "gun": dict(carry="relaxed", stance="aim", attacks=["shoot"], recover=0.2, weight=0.0),
     "cast": dict(carry="staff_rest", stance="cast_ready", attacks=["cast", "flourish", "prod"], recover=0.3, weight=0.0),
+    "play": dict(carry="play_rest", stance="ocarina_hold", attacks=["tootle"], recover=0.25, weight=0.0),
 }
 # the basic weapons: how a type is held and used (every material of it the same); "beside" = how far behind the near hand
 # the far one holds, for a long shaft
@@ -467,6 +587,22 @@ for _type, _ids in (("sword", ["w_energy_sword"] + [f"w_saber_{c}" for c in ("re
 # a short rod is carried loose, not stood beside her
 for _id in ("w_puppet_rod", "w_fire_rod"):
     BY_WEAPON[_id] = dict(carry="relaxed")
+# the instruments ("planted": the picture stays there, by the near shoulder of the ready stance, while her hand moves on its
+# own; "floor" = it stands on the ground; "held": what that hand holds meanwhile)
+for _id, _style in {
+    "w_ocarina": dict(stance="ocarina_hold", attacks=["tootle", "storm"]),
+    "w_dream_flute": dict(stance="flute_hold", attacks=["lullaby"]),
+    "w_war_horn": dict(stance="horn_hold", attacks=["blast"]),
+    "w_skull_trumpet": dict(stance="trumpet_hold", attacks=["doot"]),
+    "w_wind_baton": dict(stance="baton_ready", attacks=["conduct"]),
+    "w_banjo": dict(carry="guitar_rest", stance="banjo_ready", attacks=["jig", "pick"], beside=-22.0),
+    "w_lute": dict(carry="guitar_rest", stance="banjo_ready", attacks=["serenade", "pick"], beside=-22.0),
+    "w_keytar": dict(carry="guitar_rest", stance="banjo_ready", attacks=["riff", "solo"], beside=-20.0),
+    "w_harp": dict(stance="harp_ready", attacks=["pluck"], planted=(-21, 8)),
+    "w_bongos": dict(stance="bongo_ready", attacks=["slap"], planted=(-17, 0), floor=True),
+    "w_triangle": dict(stance="triangle_ready", attacks=["ting"], planted=(-20, -1), held="w_beater"),
+}.items():
+    BY_WEAPON[_id] = _style
 # her guitar: not swung but played ("beside" below zero = the far hand is that far toward the head, on the neck)
 BY_WEAPON["w_metal_guitar"] = dict(carry="guitar_rest", stance="guitar_ready", attacks=["riff", "power_chord", "solo"], recover=0.25, weight=0.0, beside=-22.0)
 # two blades, one in each hand ("pair": the far hand has one too) or joined into one long one ("other": she picks which each time)
@@ -478,11 +614,22 @@ BY_WEAPON["w_glow_dagger"]["glows"] = True          # it lights up only while th
 BY_WEAPON["w_battle_pan"] = dict(stance="mace_ready", attacks=["bonk", "swat", "backhand"], recover=0.22, weight=0.2)
 
 
+def planted_at(weapon, ground=lsw.GROUND):
+    """Where a set-down instrument's grip point stays, from the near shoulder of the ready stance's body still."""
+    st = style_of(weapon)
+    dx, dy = st["planted"]
+    if st.get("floor"):
+        px, grip, _ = weapon_parts(weapon)
+        low = int(np.nonzero(px[..., 3].any(axis=1))[0].max())
+        dy = int(ground - lsw.shoulder(STANCES[st["stance"]]["frame"])[1] - (low + 0.5 - grip[1]))
+    return dx, dy
+
+
 def style_of(weapon):
     cls = class_of(weapon)
     st = dict(BY_CLASS[cls], **BY_TYPE.get(lily_basic.type_of(weapon), {}))
     st.update(BY_WEAPON.get(weapon, {}), cls=cls)
-    if st["cls"] not in ("gun", "cast"):                                                              # (a gun does not leap about with its aim)
+    if st["cls"] not in ("gun", "cast", "play"):                                                              # (a gun does not leap about with its aim)
         st["attacks"] = st["attacks"] + [a for a in AERIAL if a not in st["attacks"]]      # every other weapon can leave the ground
     return st
 
@@ -490,7 +637,7 @@ def style_of(weapon):
 def weapon_parts(weapon):
     """(picture, grip point, point) of a weapon: pointing left, the grip where her fist closes, the point = its far end on
     the grip's row."""
-    entry = next(e for e in lf.WEAPONS if e[0] == weapon)
+    entry = next(e for e in lf.WEAPONS + lili.PARTS_DRAWN if e[0] == weapon)
     px, at = lf.weapon(entry)
     grip = (at[0] + 0.5, at[1] + 0.5)
     row = px[int(at[1]), :, 3]
@@ -569,8 +716,15 @@ def rig(ground=lsw.GROUND):
         for extra in ("pair", "other", "stretch", "glows"):
             if st.get(extra):
                 d[extra] = st[extra]
-        if w in lf.GUN_BORE or w in lf.CASTERS:
+        if w in lili.MUZZLE:
+            d["muzzle"] = [lili.MUZZLE[w][0] + 0.5, lili.MUZZLE[w][1] + 0.5]     # where the notes leave it
+        elif w in lf.GUN_BORE or w in lf.CASTERS:
             d["muzzle"] = [tip[0], tip[1]]                              # where a shot leaves it, in the weapon's picture
+        if "planted" in st:
+            d["planted"] = list(planted_at(w, ground))
+        if "held" in st:
+            _, g2, _ = weapon_parts(st["held"])
+            d["held"] = {"id": st["held"], "grip": [g2[0], g2[1]]}
         if w in ASLEEP:
             _, g2, _ = weapon_parts(ASLEEP[w])
             d["asleep"] = {"id": ASLEEP[w], "grip": [g2[0], g2[1]]}
@@ -599,6 +753,8 @@ def fist():
 
 def write_parts(out_dir):
     Image.fromarray(fist()[0], "RGBA").save(os.path.join(out_dir, "wieldpart_fist_00.png"))
+    for part in sorted(lili.PARTS):
+        Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))
 
 
 def two_bone(shoulder_, target, flip=False):
@@ -617,7 +773,7 @@ def two_bone(shoulder_, target, flip=False):
     return el, math.atan2(-(el[0] - shoulder_[0]), el[1] - shoulder_[1]), math.atan2(-(wr[0] - el[0]), wr[1] - el[1])
 
 
-def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60)):
+def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw.GROUND):
     """One pose as the game shows it: the weapon sits on her hand (where the arm really ends, not where the pose asked if
     that is out of reach), the near arm over it."""
     px, grip, tip = weapon_parts(weapon)
@@ -642,7 +798,16 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60)):
     lsw.place(out, fu, fup, sf, fau)
     lsw.place(out, ff, ffp, fel, faf)
     lf.over(out, body, ox, oy)
-    lsw.place(out, px, grip, g, a)
+    st = style_of(weapon)
+    if "planted" in st:                                             # it stays put while her hand moves (in the ready stance's place)
+        dx, dy = planted_at(weapon, ground)
+        rs = lsw.shoulder(STANCES[st["stance"]]["frame"])
+        lsw.place(out, px, grip, (rs[0] + dx + ox, rs[1] + dy + oy), 0.0)
+        if "held" in st:
+            hpx, hgrip, _ = weapon_parts(st["held"])
+            lsw.place(out, hpx, hgrip, g, 0.0)
+    else:
+        lsw.place(out, px, grip, g, a)
     hang = lf.keychain(weapon)
     if hang:                                                        # what hangs from it, at rest: straight down from where it is fastened
         at, ch, top = hang
@@ -683,7 +848,7 @@ def strip(path, weapons, ground=lsw.GROUND, zoom=2):
             keys[0] = dict(keys[0], name=f"{name}: {keys[0]['name']}")
             poses += keys
         size, origin = frame_for(weapon)
-        rows.append((weapon, st, poses, [render(weapon, p, size=size, origin=origin) for p in poses], size, origin))
+        rows.append((weapon, st, poses, [render(weapon, p, size=size, origin=origin, ground=ground) for p in poses], size, origin))
     width = max(r[4][0] * len(r[2]) for r in rows) * zoom
     img = np.zeros((sum(r[4][1] + 22 for r in rows) * zoom, width, 4), dtype=np.uint8)
     img[...] = (*lf.rgb("3b4354"), 255)

@@ -3825,7 +3825,7 @@ public partial class AppQuietTest : Node
         collection.Clear();
         _body.WieldSpeed = 5;
         Check(_sprite.Wielder != null && weapons.Where(w => w.Great).All(w => _body.WieldClass(w.Id) == "great")
-            && weapons.Where(w => !w.Great && _body.WieldClass(w.Id) != null).All(w => _body.WieldClass(w.Id) is "one" or "two" or "gun" or "cast")
+            && weapons.Where(w => !w.Great && _body.WieldClass(w.Id) != null).All(w => _body.WieldClass(w.Id) is "one" or "two" or "gun" or "cast" or "play")
             && _body.WieldClass("w_key_gold") == "one" && _body.WieldClass("w_light_on") == "two" && _body.WieldClass("w_portal_gun") == "gun"
             && weapons.All(w => _body.WieldClass(w.Id) != null),
             "every weapon has a class (the hole gun and the junk flinger are guns): the great ones are great, a key sword is for one hand, the sword of light for two");
@@ -3930,7 +3930,7 @@ public partial class AppQuietTest : Node
         }
         Check(greatHigh > highest + 15 && greatRolled > 2.5f && greatFits && !_body.Wielding,
             $"a great weapon does it too, with a higher leap so the blade clears the ground, inside its window ({greatLeap}; up {greatHigh:0} against {highest:0})");
-        Check(_body.WieldAttacks("w_slab_sword").Contains("rising_cut") && weapons.Where(w => _body.WieldClass(w.Id) is not (null or "gun" or "cast")).All(w => _body.WieldAttacks(w.Id).Contains("jump_circle")),
+        Check(_body.WieldAttacks("w_slab_sword").Contains("rising_cut") && weapons.Where(w => _body.WieldClass(w.Id) is not (null or "gun" or "cast" or "play")).All(w => _body.WieldAttacks(w.Id).Contains("jump_circle")),
             "every weapon she can swing can do the moves that leave the ground (a gun is aimed, it does not leap)");
         // the foam guns: a class of their own, aimed and fired: a dart leaves the muzzle on every shot
         var foam = new[] { "w_foam_pistol", "w_foam_burst", "w_foam_dmr", "w_foam_shotgun" };
@@ -3986,9 +3986,28 @@ public partial class AppQuietTest : Node
         bubble.Fade();
         var playSaid = brain.DebugWield("w_metal_guitar", "solo");
         var played = await Watch();
-        Check(_body.WieldClass("w_metal_guitar") == "cast" && _body.WieldAttacks("w_metal_guitar").SequenceEqual(new[] { "riff", "power_chord", "solo" })
+        Check(_body.WieldClass("w_metal_guitar") == "play" && _body.WieldAttacks("w_metal_guitar").SequenceEqual(new[] { "riff", "power_chord", "solo" })
             && finds.ById("w_metal_guitar") is { Made: true, Spar.Length: > 0 } && played.Darts >= 2 && !_body.Wielding,
             $"a solo on the guitar throws one bolt after another ({playSaid}; most in the air {played.Darts})");
+        // the other instruments: played, not swung, and each sends its own kind of thing
+        var instruments = DartWindow.Tunes.Keys.ToArray();
+        Check(instruments.Length == 11 && instruments.All(id => _body.WieldClass(id) == "play" && _body.WieldAttacks(id).Count > 0
+            && !_body.WieldAttacks(id).Contains("jump_circle") && finds.ById(id) is { Made: true, Spar.Length: > 0 }),
+            "eleven more instruments are forged and played, each with its own lines");
+        var silent = new List<string>();
+        foreach (var id in instruments)
+        {
+            bubble.Fade();
+            var tried = brain.DebugWield(id);
+            var heard = await Watch();
+            if (heard.Darts < 1 || _body.Wielding) silent.Add($"{id}: {tried}, {heard.Darts}");
+        }
+        Check(silent.Count == 0, $"every one of them sends something out ({string.Join("; ", silent)})");
+        bubble.Fade();
+        var clouds = _body.RainClouds;
+        brain.DebugWield("w_ocarina", "storm");
+        await Watch();
+        Check(_body.RainClouds == clouds + 1, "the storm song calls one rain cloud");
         // the two blades: one in each hand, or joined into one long one
         bubble.Fade();
         brain.JoinedShape = false;

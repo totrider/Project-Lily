@@ -19,7 +19,18 @@ public partial class DartWindow : OverlayWindow
     const float Restitution = 0.45f, FadeSeconds = 0.7f, MaxSeconds = 6f;
 
     /// <summary>What a gun sends: a foam dart (sags under gravity), the hole gun's orb or the junk flinger's beam (both fly dead straight, and faster).</summary>
-    public enum Ammo { Dart, Hole, Beam, Spell }
+    /// <summary>Instruments send the last five: a floating note, a sound wave, a gust, a little rain cloud and a sparkle.</summary>
+    public enum Ammo { Dart, Hole, Beam, Spell, Note, Wave, Gust, Rain, Spark }
+    /// <summary>What leaves each instrument, and its colours (her guitar throws lightning: it is with the spells).</summary>
+    public static readonly IReadOnlyDictionary<string, (Ammo Ammo, Color A, Color B)> Tunes = new Dictionary<string, (Ammo, Color, Color)>
+    {
+        ["w_ocarina"] = (Ammo.Note, new("5a9cff"), new("c8e8ff")), ["w_dream_flute"] = (Ammo.Note, new("c89cff"), new("ffc8ee")),
+        ["w_war_horn"] = (Ammo.Wave, new("f0d8a0"), new("ffffff")), ["w_skull_trumpet"] = (Ammo.Note, new("f4f0dc"), new("ffffff")),
+        ["w_wind_baton"] = (Ammo.Gust, new("8ae0c0"), new("e8fff6")), ["w_banjo"] = (Ammo.Note, new("ff9a30"), new("ffd860")),
+        ["w_lute"] = (Ammo.Note, new("ff6a9c"), new("ffd0e0")), ["w_keytar"] = (Ammo.Note, new("ff30c8"), new("30f0ff")),
+        ["w_harp"] = (Ammo.Spark, new("ffd040"), new("fff8c0")), ["w_bongos"] = (Ammo.Note, new("e05040"), new("ffc890")),
+        ["w_triangle"] = (Ammo.Spark, new("dce8ff"), new("ffffff")),
+    };
     /// <summary>The staffs and rods: each spell's glow and its heart (the same list as lily_weapons2.CASTERS).</summary>
     public static readonly IReadOnlyDictionary<string, (Color Glow, Color Core)> Spells = new Dictionary<string, (Color, Color)>
     {
@@ -30,8 +41,16 @@ public partial class DartWindow : OverlayWindow
     };
     /// <summary>What throws lightning instead of a ball of light.</summary>
     public static bool IsLightning(string weapon) => weapon == "w_metal_guitar";
-    public static Ammo AmmoOf(string weapon) => weapon switch { "w_portal_gun" => Ammo.Hole, "w_gravity_gun" => Ammo.Beam, _ => Spells.ContainsKey(weapon) ? Ammo.Spell : Ammo.Dart };
-    public static float SpeedOf(Ammo ammo) => ammo switch { Ammo.Spell => 1300f, Ammo.Hole => 1700f, Ammo.Beam => 2300f, _ => Speed };
+    public static Ammo AmmoOf(string weapon) => weapon switch
+    {
+        "w_portal_gun" => Ammo.Hole, "w_gravity_gun" => Ammo.Beam,
+        _ => Spells.ContainsKey(weapon) ? Ammo.Spell : Tunes.TryGetValue(weapon, out var tune) ? tune.Ammo : Ammo.Dart,
+    };
+    public static float SpeedOf(Ammo ammo) => ammo switch
+    {
+        Ammo.Spell => 1300f, Ammo.Hole => 1700f, Ammo.Beam => 2300f, Ammo.Note => 70f, Ammo.Spark => 55f, Ammo.Wave => 620f,
+        Ammo.Gust => 820f, Ammo.Rain => 1f, _ => Speed,
+    };
     public static float GravityOf(Ammo ammo) => ammo == Ammo.Dart ? Gravity : 0f;
 
     /// <summary>
@@ -58,6 +77,8 @@ public partial class DartWindow : OverlayWindow
     (Color Glow, Color Core) _spell;
     /// <summary>The next spell is a bolt of lightning.</summary>
     public bool Lightning { get; set; }
+    /// <summary>The colours of the next note, wave, gust, cloud or sparkle.</summary>
+    public (Color A, Color B) Tint { get; set; } = (Colors.White, Colors.White);
     /// <summary>The colours of the next spell.</summary>
     public (Color Glow, Color Core) Spell { set => _spell = value; }
     float _speed = Speed, _gravity = Gravity;
@@ -152,6 +173,18 @@ public partial class DartWindow : OverlayWindow
         var dt = (float)delta;
         _age += dt;
         _vel.Y += _gravity * dt;
+        if (_ammo == Ammo.Rain)
+        {
+            // the cloud drifts to hang just over the pointer and follows it about
+            if (_pointer != null) _pos = _pos.Lerp(_pointer() + new Vector2(0, -28f * Body.BodySprite.ArtScale), 1f - Mathf.Exp(-4f * dt));
+            if (_age > RainSeconds) Struck();
+            if (Bounced && _age - _fadeFrom >= FadeSeconds) { Park(); return; }
+            Put();
+            _art.QueueRedraw();
+            return;
+        }
+        // a note or a sound only lasts a little while
+        if (_ammo is Ammo.Note or Ammo.Spark && _age > 1.1f || _ammo is Ammo.Wave or Ammo.Gust && _age > 0.9f) Struck();
         var before = _pos;
         _pos += _vel * dt;
         // the pointer (the whole way it came this frame: a fast bolt would otherwise skip over it)
@@ -188,8 +221,81 @@ public partial class DartWindow : OverlayWindow
     {
         if (Bounced) return;
         _fadeFrom = _age;
+        if (_ammo is Ammo.Note or Ammo.Spark or Ammo.Rain) return;                        // (they drift on as they fade)
         if (_ammo != Ammo.Dart) { _vel = Vector2.Zero; _spin = 0f; return; }              // an orb or a beam just stops and fades
         _spin = (GD.Randf() < 0.5f ? -1f : 1f) * (8f + GD.Randf() * 8f);
+    }
+
+    const float RainSeconds = 4f;
+
+    void DrawSound(float px, float fade, Vector2 dir)
+    {
+        var (a, b) = (new Color(Tint.A, fade), new Color(Tint.B, fade));
+        var dark = new Color(0.08f, 0.08f, 0.14f, 0.85f * fade);
+        void Dot(float x, float y, float w, float h, Color c) => _art.DrawRect(new Rect2(new Vector2(x, y) * px, new Vector2(w, h) * px), c);
+        switch (_ammo)
+        {
+            case Ammo.Note:
+            {
+                // a little quaver that sways as it drifts, edged dark so it shows on anything
+                var x = Mathf.Round(Mathf.Sin(_age * 6f) * 2.5f);
+                foreach (var (ox, oy, c) in new[] { (-1f, 0f, dark), (1f, 0f, dark), (0f, -1f, dark), (0f, 1f, dark), (0f, 0f, a) })
+                {
+                    Dot(x - 2 + ox, 1 + oy, 3, 2, c);
+                    Dot(x + ox, -4 + oy, 1, 6, c);
+                    Dot(x + 1 + ox, -4 + oy, 2, 1, c);
+                    Dot(x + 2 + ox, -3 + oy, 1, 2, c);
+                }
+                Dot(x - 1, 1, 1, 1, b);
+                break;
+            }
+            case Ammo.Spark:
+            {
+                var r = 2f + Mathf.Round(Mathf.Abs(Mathf.Sin(_age * 8f)) * 3f);
+                Dot(-r, 0, r * 2 + 1, 1, a);
+                Dot(0, -r, 1, r * 2 + 1, a);
+                Dot(-1, -1, 3, 3, b);
+                break;
+            }
+            case Ammo.Wave:
+            {
+                // arcs of sound, wider the further they have gone
+                var turn = dir.Angle();
+                var grow = 1f + _age * 2.2f;
+                for (var i = 0; i < 3; i++)
+                {
+                    var r = (4f + i * 5f) * grow * px;
+                    _art.DrawArc(-dir * 10f * px, r, turn - 0.8f, turn + 0.8f, 10, new Color(i == 1 ? b : a, fade * (1f - i * 0.2f)), 1.6f * px);
+                }
+                break;
+            }
+            case Ammo.Gust:
+            {
+                var side = dir.Orthogonal();
+                for (var i = -1; i <= 1; i++)
+                {
+                    var last = -dir * (26f - Math.Abs(i) * 6f) * px + side * i * 6f * px;
+                    for (var k = 1; k <= 8; k++)
+                    {
+                        var at = -dir * (26f - Math.Abs(i) * 6f) * (1f - k / 8f) * px + side * (i * 6f + Mathf.Sin(k * 0.8f + _age * 14f) * 2f) * px;
+                        _art.DrawLine(last, at, new Color(i == 0 ? b : a, fade * k / 8f), 1.2f * px);
+                        last = at;
+                    }
+                }
+                break;
+            }
+            case Ammo.Rain:
+            {
+                var (cloud, light, drop) = (new Color(0.45f, 0.5f, 0.62f, fade), new Color(0.68f, 0.73f, 0.84f, fade), new Color(0.4f, 0.68f, 1f, fade));
+                Dot(-10, -1, 20, 4, cloud);
+                Dot(-7, -4, 7, 3, cloud);
+                Dot(0, -6, 7, 5, cloud);
+                Dot(-6, -4, 5, 1, light);
+                Dot(1, -6, 4, 1, light);
+                for (var i = 0; i < 6; i++) Dot(-9 + i * 3.5f, 4 + Mathf.Round((_age * 34f + i * 7f) % 22f), 1, 3, drop);
+                break;
+            }
+        }
     }
 
     void Draw()
@@ -198,6 +304,7 @@ public partial class DartWindow : OverlayWindow
         var px = Body.BodySprite.ArtScale;
         var fade = Bounced ? Mathf.Clamp(1f - (_age - _fadeFrom) / FadeSeconds, 0f, 1f) : 1f;
         var dir = Vector2.FromAngle(_angle);
+        if (_ammo >= Ammo.Note) { DrawSound(px, fade, dir); return; }
         if (_ammo == Ammo.Spell)
         {
             // a ball of light with a tail and a few sparks circling it; where it stops it widens into a ring as it fades

@@ -157,3 +157,14 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_hidden_blade | hidden blade | Assassin's Creed | yes | nothing is true, requiescat, haystack |
 | w_metal_axe | heavy metal axe | The Separator, Eddie Riggs's axe (Brutal Legend) | yes | rock, roadies, separating, guitar solos |
 | w_metal_guitar | heavy metal guitar | Clementine, Eddie Riggs's guitar (Brutal Legend) | yes | front row, face melting, solos |
+| w_ocarina | blue ocarina | Ocarina of Time (Zelda) | yes | three notes, Song of Storms, time travel |
+| w_dream_flute | sleepy flute | Poke Flute (Pokemon) | yes | sleeping giant blocking the road, lullaby |
+| w_war_horn | great war horn | Horn of Gondor (Lord of the Rings) | yes | beacons are lit, help is coming |
+| w_skull_trumpet | skull trumpet | the skull trumpet meme | yes | doot doot, mister skull |
+| w_wind_baton | wind baton | Wind Waker (Zelda) | yes | conducting the wind, sailing |
+| w_banjo | banjo | Banjo-Kazooie | yes | jig, backpack friend, honeycomb pieces |
+| w_lute | bard's lute | bards in general, The Witcher | yes | toss a coin, no requests |
+| w_keytar | red keytar | 80s synth bands | yes | hair, neon, rad |
+| w_harp | golden harp | Zelda's harp (Sheik) | yes | princess lullaby, secret doors |
+| w_bongos | bongos | just for fun | yes | rhythm check |
+| w_triangle | triangle | the orchestra triangle joke | yes | waiting for the one note |

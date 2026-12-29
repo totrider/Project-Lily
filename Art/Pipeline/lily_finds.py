@@ -5333,6 +5333,9 @@ WEAPONS += [lily_evil.WEAPON]
 WEAPONS += lily_weapons2.WEAPONS
 GREAT |= lily_weapons2.GREAT
 CASTERS = lily_weapons2.CASTERS
+import lily_instruments
+WEAPONS += lily_instruments.WEAPONS
+INSTRUMENTS = lily_instruments.IDS
 GREAT |= lily_basic.GREAT
 
 

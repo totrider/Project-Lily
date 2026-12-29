@@ -31,7 +31,10 @@ public sealed class WieldRig
     /// </summary>
     public sealed record Weapon(string Class, string Carry, string Stance, string[] Attacks, float Recover, float Weight, Vector2 Grip,
         IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null, float Beside = 0f, bool Bare = false,
-        bool Pair = false, string? Other = null, int Stretch = 0, bool Glows = false);
+        bool Pair = false, string? Other = null, int Stretch = 0, bool Glows = false,
+        Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default);
+    // Planted = a set-down instrument: its picture stays there (from the near shoulder of the ready stance) while her hand moves.
+    // Held = the picture that hand holds meanwhile (the triangle's beater).
     // Pair = her far hand holds one too. Other = the same weapon in its other shape (two blades joined into one): she picks which. Stretch = the
     // length (art px) of its capped end, which can shoot out and poke. Glows = its sleeping picture is shown unless the pointer is near.
     // Bare = worn over her hand (a saw): her fist is not drawn on top of it.
@@ -99,7 +102,9 @@ public sealed class WieldRig
             weapons[name.AsString()] = new Weapon(w["class"].AsString(), carry, stance, list, (float)w["recover"].AsDouble(), (float)w["weight"].AsDouble(),
                 V(w["grip"]), angles,
                 asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero, Nil(w, "muzzle") ? null : V(w["muzzle"]), Nil(w, "beside") ? 0f : (float)w["beside"].AsDouble(), !Nil(w, "bare") && w["bare"].AsBool(),
-                !Nil(w, "pair") && w["pair"].AsBool(), Nil(w, "other") ? null : w["other"].AsString(), Nil(w, "stretch") ? 0 : (int)w["stretch"].AsDouble(), !Nil(w, "glows") && w["glows"].AsBool());
+                !Nil(w, "pair") && w["pair"].AsBool(), Nil(w, "other") ? null : w["other"].AsString(), Nil(w, "stretch") ? 0 : (int)w["stretch"].AsDouble(), !Nil(w, "glows") && w["glows"].AsBool(),
+                Nil(w, "planted") ? null : V(w["planted"]), Nil(w, "held") ? null : w["held"].AsGodotDictionary()["id"].AsString(),
+                Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]));
         }
         Weapons = weapons;
     }

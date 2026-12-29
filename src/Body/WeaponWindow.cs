@@ -55,6 +55,8 @@ public partial class WeaponWindow : OverlayWindow
         _fore = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         _armFrame.AddChild(_upper);
         _armFrame.AddChild(_fore);
+        _held = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
+        _armFrame.AddChild(_held);
         _fist = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         _armFrame.AddChild(_fist);            // over the forearm's own hand: the fist turns with the grip, not with the forearm
     }
@@ -62,6 +64,7 @@ public partial class WeaponWindow : OverlayWindow
     readonly Node2D _armFrame;
     readonly Sprite2D _fist;
     readonly Sprite2D _off, _offFist, _shaft, _cap;
+    readonly Sprite2D _held;
     int _capLength;
     float _stretch;
 
@@ -79,6 +82,20 @@ public partial class WeaponWindow : OverlayWindow
     /// <summary>Her fist's picture and its middle (once).</summary>
     /// <summary>False for a weapon worn over the hand: no fist is drawn on top of it.</summary>
     public bool FistShown { set => _fist.Visible = value; }
+    /// <summary>Where a set-down instrument stands (her frame's pixels), or null while it is in her hand.</summary>
+    public Vector2? Planted { get; set; }
+    Vector2 _plantAt;
+    float _plant;
+    /// <summary>How far onto its standing place the instrument is, 0 to 1 (for the self-test).</summary>
+    public float PlantShare => _plant;
+
+    /// <summary>What her near hand holds while the instrument stands by itself (the triangle's beater).</summary>
+    public void SetHeld(Texture2D? picture, Vector2 grip)
+    {
+        _held.Texture = picture;
+        _held.Offset = -grip;
+    }
+
     public void SetFist(Texture2D? picture, Vector2 pivot)
     {
         _fist.Texture = _offFist.Texture = picture;
@@ -242,14 +259,19 @@ public partial class WeaponWindow : OverlayWindow
         _frame.Scale = _armFrame.Scale = scale;
         _frame.Rotation = _armFrame.Rotation = rotation;          // her whole figure is turned (a roll in the air)
         var pose = rig.Current with { Grip = rig.Hand };                 // on her hand, where the arm really ends
-        _weapon.Position = pose.Grip;
-        _weapon.Rotation = pose.Angle;
+        // a set-down instrument slides off her hand to its place, and back onto it afterwards
+        if (Planted is { } spot) _plantAt = spot;
+        _plant = Mathf.MoveToward(_plant, Planted != null ? 1f : 0f, 0.2f);
+        _weapon.Position = pose.Grip.Lerp(_plantAt, _plant);
+        _weapon.Rotation = Mathf.LerpAngle(pose.Angle, 0f, _plant);
         _weapon.Scale = Vector2.One * size;
         _weapon.Modulate = new Color(1, 1, 1, alpha);
         Copy(_upper, rig.NearUpper);
         Copy(_fore, rig.NearFore);
         _fist.Position = pose.Grip;
-        _fist.Rotation = pose.Angle;
+        _fist.Rotation = Mathf.LerpAngle(pose.Angle, 0f, _plant);
+        _held.Visible = _held.Texture != null && _plant > 0.5f;
+        _held.Position = pose.Grip;
         _off.Visible = _offFist.Visible = Off != null;
         if (Off is { } off)
         {
@@ -343,6 +365,11 @@ public partial class WeaponWindow : OverlayWindow
         if (!Ready || !_hasPose) return;
         var o = (Vector2)Position;
         var box = new Rect2(_frame.Transform * _weapon.Position, Vector2.Zero);
+        if (_held.Visible && _held.Texture != null)
+        {
+            var reach = _held.Texture.GetSize().X;
+            foreach (var x in new[] { -reach, reach }) box = box.Expand(_frame.Transform * (_held.Position + new Vector2(x, 0)));
+        }
         foreach (var c in Corners()) box = box.Expand(c - o);
         if (_off.Visible && _off.Texture != null)
         {
@@ -385,6 +412,10 @@ public partial class WeaponWindow : OverlayWindow
         _before = default;
         _chain.Clear();
         Off = null;
+        Planted = null;
+        _plant = 0f;
+        _held.Texture = null;
+        _held.Visible = false;
         _stretch = 0f;
         _off.Visible = _offFist.Visible = _shaft.Visible = _cap.Visible = false;
         _dust.Clear();

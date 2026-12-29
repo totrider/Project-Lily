@@ -193,8 +193,8 @@ public partial class DebugWindow : Window
             var run = doIt;
             Button(box, label, () => Run(() => run(this)));
         }
-        box = Group(mischief, "Guitar");
-        foreach (var (label, doIt) in GuitarActs)
+        box = Group(mischief, "Instruments");
+        foreach (var (label, doIt) in InstrumentActs)
         {
             var run = doIt;
             Button(box, label, () => Run(() => run(this)));
@@ -796,13 +796,28 @@ public partial class DebugWindow : Window
         ("Forge one and hold it up", w => w._brain.DebugForge("cast")),
     };
 
-    /// <summary>What she can play on her guitar.</summary>
-    static readonly (string Title, System.Func<DebugWindow, string> Do)[] GuitarActs =
+    /// <summary>What she can play (lent if she has not made it).</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] InstrumentActs =
     {
-        ("Take it out and play (her pick; lent if she has not made it)", w => w._brain.DebugWield("w_metal_guitar")),
-        ("Play: a riff", w => w._brain.DebugWield("w_metal_guitar", "riff")),
-        ("Play: one big chord", w => w._brain.DebugWield("w_metal_guitar", "power_chord")),
-        ("Play: a solo", w => w._brain.DebugWield("w_metal_guitar", "solo")),
+        ("A random instrument", w => w._brain.DebugWield("play")),
+        ("Ocarina: a tune", w => w._brain.DebugWield("w_ocarina", "tootle")),
+        ("Ocarina: the storm song (rain over the pointer)", w => w._brain.DebugWield("w_ocarina", "storm")),
+        ("Sleepy flute (she may nod off)", w => w._brain.DebugWield("w_dream_flute")),
+        ("War horn (shakes the pointer)", w => w._brain.DebugWield("w_war_horn")),
+        ("Skull trumpet: doot doot", w => w._brain.DebugWield("w_skull_trumpet")),
+        ("Wind baton (blows the pointer)", w => w._brain.DebugWield("w_wind_baton")),
+        ("Banjo: a jig", w => w._brain.DebugWield("w_banjo", "jig")),
+        ("Banjo: picking", w => w._brain.DebugWield("w_banjo", "pick")),
+        ("Lute: serenade the pointer", w => w._brain.DebugWield("w_lute", "serenade")),
+        ("Keytar: a riff", w => w._brain.DebugWield("w_keytar", "riff")),
+        ("Keytar: a solo", w => w._brain.DebugWield("w_keytar", "solo")),
+        ("Golden harp", w => w._brain.DebugWield("w_harp")),
+        ("Bongos", w => w._brain.DebugWield("w_bongos")),
+        ("Triangle (wait for it)", w => w._brain.DebugWield("w_triangle")),
+        ("Guitar: a riff", w => w._brain.DebugWield("w_metal_guitar", "riff")),
+        ("Guitar: one big chord", w => w._brain.DebugWield("w_metal_guitar", "power_chord")),
+        ("Guitar: a solo", w => w._brain.DebugWield("w_metal_guitar", "solo")),
+        ("Forge one and hold it up", w => w._brain.DebugForge("play")),
     };
 
     /// <summary>What she can do with the foam guns: each is tried with a random gun (the one that has the move). She is given what the action needs first.</summary>

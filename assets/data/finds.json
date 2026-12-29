@@ -181,7 +181,7 @@
     "_about": "Practice: on a pause on the ground she now and then ('chance' per pause, 'cooldown' seconds between) takes a weapon she has forged from behind her back, holds it, swings it a few times and puts it away. How it is held and swung is its class (animations.json 'wield_rig', from Art/Pipeline/lily_wield.py): 'one' hand, 'two' hands, or 'great' (the ones marked 'great' here). 'say' = with it in her hands, 'after' = when it is away again ({name}, {a} = the weapon): only for a weapon without lines of its own. A weapon's own 'spar' and 'spar_after' lines (on the find) are used instead: they are about where that weapon comes from, never naming it.",
     "chance": 0.05,
     "cooldown": 360,
-    "say": { "cast": ["{a} {name}. stand back. further.", "magic time. {name}!"],
+    "say": { "play": ["a little concert. sit anywhere.", "ahem. music!"], "cast": ["{a} {name}. stand back. further.", "magic time. {name}!"],
       "one": ["en garde, pointer.", "a bit of practice with the {name}.", "swish. swish. I am very dangerous.", "watch this. no, really watch."],
       "two": ["both hands for this one.", "the {name} wants to be swung. who am I to say no.", "stand back. further. I do not know how far it goes.", "one good chop. for practice."],
       "gun": ["a bit of target practice with the {name}.", "this one shoots. it is foam. do not tell the pointer.", "steady hands. steady hands. ...oh, they are steady."],
@@ -205,13 +205,13 @@
       "gun": ["it flew right past. so many darts, so little pointer.", "I was aiming. a little to the left. ...the other left.", "the darts are on the carpet now."],
       "great": ["it is hard to aim something this big.", "I hit the ground. the ground is fine.", "you got lucky. so lucky."]
     },
-    "stray": { "cast": ["you walked into my spell.", "oh! I did not mean to zap you."],
+    "stray": { "play": ["oh! the music got you.", "sorry! loud bit."], "cast": ["you walked into my spell.", "oh! I did not mean to zap you."],
       "one": ["oh! you were in the way.", "oops. sorry, pointer.", "I did not see you there."],
       "two": ["whoa. mind the swing!", "that was not aimed at you. honest.", "you walked into my practice."],
       "gun": ["oh! stray dart. my fault.", "I was not aiming at you. this time.", "you caught that one. with your face."],
       "great": ["LOOK OUT. ...too late.", "oh no. it is a very big sword to walk into.", "I cannot stop this thing halfway!"]
     },
-    "after": { "cast": ["spell done. I am very tired and very clever.", "no more magic today. maybe one."],
+    "after": { "play": ["thank you. thank you. you are too kind.", "concert over.", ""], "cast": ["spell done. I am very tired and very clever.", "no more magic today. maybe one."],
       "one": ["still got it.", "nothing was harmed. this time.", ""],
       "two": ["good chop. the air never saw it coming.", "that is enough for today.", ""],
       "gun": ["pew. all done.", "that is enough shooting for today.", ""],
@@ -1541,6 +1541,127 @@
       "so slow to swing. you start now and it lands on thursday.",
       "I ate before this. you always eat before a hunt."
     ], "spar_after": [
+    { "id": "w_ocarina", "category": "weapon", "rarity": "epic", "name": "blue ocarina", "a": "a", "recipe": {"lapis": 2, "clay_tablet": 1, "silver": 1}, "say": [
+      "a little blue potato with holes. it sings!",
+      "it fits in both hands. I am not dropping it."
+    ], "spar": [
+      "I only know three notes. they are good notes.",
+      "hold on. this one changes the weather.",
+      "left, up, right. no. up, left, right?"
+    ], "spar_after": [
+      "did it get darker? or is that me.",
+      "time travel: not yet. practising."
+    ] },
+    { "id": "w_dream_flute", "category": "weapon", "rarity": "rare", "name": "sleepy flute", "a": "a", "recipe": {"stick": 3, "twine": 1, "amethyst": 1}, "say": [
+      "a flute that smells faintly of very large naps.",
+      "careful. I blew one note and yawned."
+    ], "spar": [
+      "this one wakes big sleepy things. or the other way round.",
+      "shhh. lullaby.",
+      "anything blocking the road? no? good."
+    ], "spar_after": [
+      "that was... very... restful.",
+      "I feel like I could block a whole road."
+    ] },
+    { "id": "w_war_horn", "category": "weapon", "rarity": "epic", "name": "great war horn", "a": "a", "recipe": {"giant_knuckle": 1, "silver": 2, "copper": 2, "twine": 1}, "say": [
+      "a horn as long as my arm. longer, if I am honest.",
+      "somebody's cow was very big. and fancy."
+    ], "spar": [
+      "ready your ears!",
+      "the beacons are lit! I think. I lit a candle.",
+      "somebody is coming to help. probably."
+    ], "spar_after": [
+      "nobody came. rude.",
+      "my cheeks. my poor cheeks."
+    ] },
+    { "id": "w_skull_trumpet", "category": "weapon", "rarity": "rare", "name": "skull trumpet", "a": "a", "recipe": {"skull": 1, "copper": 2, "tin": 2}, "say": [
+      "a trumpet with a little bony friend on it.",
+      "I did not make the skull. I only asked it to stay."
+    ], "spar": [
+      "doot.",
+      "thank you, mister skull. and a one, and a two.",
+      "this one is very serious business."
+    ], "spar_after": [
+      "doot doot. that is all. that is the whole song.",
+      "he says I did fine."
+    ] },
+    { "id": "w_wind_baton", "category": "weapon", "rarity": "epic", "name": "wind baton", "a": "a", "recipe": {"stick": 2, "turquoise": 1, "gold_nugget": 1}, "say": [
+      "a skinny white stick that bosses the wind around.",
+      "it is just a stick until you wave it like you mean it."
+    ], "spar": [
+      "a-one, a-two, a-WHOOSH.",
+      "the wind is mine today. ask nicely.",
+      "sail where I point, little pointer."
+    ], "spar_after": [
+      "the wind has gone home.",
+      "I conducted a whole breeze. me."
+    ] },
+    { "id": "w_banjo", "category": "weapon", "rarity": "rare", "name": "banjo", "a": "a", "recipe": {"stick": 3, "twine": 2, "tin_can": 2}, "say": [
+      "a banjo! it is mostly a drum with ideas.",
+      "twang. oh, that is a good noise."
+    ], "spar": [
+      "jiggy time.",
+      "all my friends are in my backpack. somewhere.",
+      "you cannot be sad near one of these. try."
+    ], "spar_after": [
+      "my feet are still going.",
+      "one missing honeycomb piece and I am done."
+    ] },
+    { "id": "w_lute", "category": "weapon", "rarity": "rare", "name": "bard's lute", "a": "a", "recipe": {"stick": 3, "twine": 2, "amber": 1}, "say": [
+      "a lute. I am a bard now. nobody can stop me.",
+      "it is round and it is pretty and it is out of tune."
+    ], "spar": [
+      "this one is for you, little arrow.",
+      "toss a coin to your kobold.",
+      "I wrote it myself. just now. as I go."
+    ], "spar_after": [
+      "you are welcome.",
+      "no requests. I only have the one."
+    ] },
+    { "id": "w_keytar", "category": "weapon", "rarity": "epic", "name": "red keytar", "a": "a", "recipe": {"tin": 2, "copper": 2, "quartz": 2, "ruby": 1}, "say": [
+      "a piano you can wear. finally.",
+      "so many buttons. I will press them all."
+    ], "spar": [
+      "the eighties called. I kept the hair.",
+      "synth solo. brace yourself.",
+      "every key is the good key."
+    ], "spar_after": [
+      "neon. everything is neon when I close my eyes.",
+      "rad. totally. whatever that means."
+    ] },
+    { "id": "w_harp", "category": "weapon", "rarity": "legendary", "name": "golden harp", "a": "a", "recipe": {"gold_nugget": 3, "twine": 3, "sapphire": 1}, "say": [
+      "a golden harp. it fits me exactly. suspicious.",
+      "shiny strings. do not let my claws near them. too late."
+    ], "spar": [
+      "a very old lullaby. some princess knew it.",
+      "ssh. this one opens secret doors.",
+      "plink. plonk. majestic."
+    ], "spar_after": [
+      "no door opened. I checked the taskbar twice.",
+      "I feel terribly elegant."
+    ] },
+    { "id": "w_bongos", "category": "weapon", "rarity": "uncommon", "name": "bongos", "a": "some", "recipe": {"tin_can": 2, "stick": 2, "bone": 1}, "say": [
+      "two little drums. one for each hand. science.",
+      "one is bigger. that one is my favourite. do not tell."
+    ], "spar": [
+      "bap bap. bop.",
+      "rhythm check!",
+      "if it has a skin I will slap it."
+    ], "spar_after": [
+      "my palms are warm.",
+      "encore later. drum is tired."
+    ] },
+    { "id": "w_triangle", "category": "weapon", "rarity": "uncommon", "name": "triangle", "a": "a", "recipe": {"iron_ore": 2, "twine": 1}, "say": [
+      "the noblest of instruments. three whole sides.",
+      "a whole instrument made of one bent stick. genius."
+    ], "spar": [
+      "wait for it.",
+      "my part is coming. any minute.",
+      "do not rush me. timing is everything."
+    ], "spar_after": [
+      "nailed it.",
+      "one ting. perfect. I retire at my peak."
+    ] },
     { "id": "w_metal_guitar", "category": "weapon", "rarity": "legendary", "name": "heavy metal guitar", "a": "a", "recipe": {"silver": 2, "ruby": 1, "stick": 2, "twine": 2}, "say": [
       "a guitar! black, pointy, on fire a bit. painted fire.",
       "six strings and a lot of attitude. I only need three."

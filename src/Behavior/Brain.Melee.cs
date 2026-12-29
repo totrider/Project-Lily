@@ -36,7 +36,7 @@ public partial class Brain
     bool _meleeForce;             // debug: whatever the mischief choice, and the weapon may be lent
 
     List<Finds.Find> MeleeWeapons(bool lend) =>
-        Finds.All.Where(f => f.Made && (lend || Collection.Count(f.Id) > 0) && _body.WieldClass(f.Id) != null && BodySprite.FindPicture(f.Id) != null).ToList();
+        Finds.All.Where(f => f.Made && (lend || Collection.Count(f.Id) > 0) && _body.WieldClass(f.Id) is not (null or "play") && BodySprite.FindPicture(f.Id) != null).ToList();
 
     /// <summary>Why she may not spar, or "" if she may.</summary>
     string MeleeBlocked(bool lend)
@@ -72,6 +72,7 @@ public partial class Brain
         var pointer = new Vector2(p.X, p.Y);
         var weapon = forced ?? MeleePick(MeleeWeapons(lend), pointer);
         if (weapon == null) return "she does not: the pointer is out of reach of every weapon she has";
+        if (_body.WieldClass(weapon.Id) == "play") return "she does not: an instrument is for playing, not for fighting";
         if (_body.WieldClass(weapon.Id) is not { } cls || !BodyController.Aimed(cls) && !_body.DuelReaches(weapon.Id, pointer)) return "she does not: the pointer is out of reach of that weapon";
         _melee = true;
         _busy = true;
