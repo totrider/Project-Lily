@@ -12074,7 +12074,105 @@
     "zzz": [
       55,
       90
-    ]
+    ],
+    "plush": {
+      "dragon_toy": [
+        55,
+        103
+      ],
+      "plush_bigbird": [
+        55,
+        104
+      ],
+      "plush_cube": [
+        55,
+        105
+      ],
+      "plush_bandicoot": [
+        55,
+        104
+      ],
+      "plush_cactus": [
+        55,
+        104
+      ],
+      "plush_cat": [
+        55,
+        104
+      ],
+      "plush_cavebug": [
+        55,
+        104
+      ],
+      "plush_clover_frog": [
+        55,
+        104
+      ],
+      "plush_creeper": [
+        56,
+        104
+      ],
+      "plush_ember_salamander": [
+        55,
+        104
+      ],
+      "plush_fangbunny": [
+        55,
+        104
+      ],
+      "plush_fluffball": [
+        55,
+        104
+      ],
+      "plush_frogfish": [
+        55,
+        104
+      ],
+      "plush_gull": [
+        55,
+        104
+      ],
+      "plush_hen": [
+        55,
+        104
+      ],
+      "plush_hugger": [
+        55,
+        105
+      ],
+      "plush_imp": [
+        55,
+        104
+      ],
+      "plush_lootimp": [
+        55,
+        104
+      ],
+      "plush_moogle": [
+        55,
+        104
+      ],
+      "plush_night_dragon": [
+        55,
+        104
+      ],
+      "plush_shyghost": [
+        55,
+        104
+      ],
+      "plush_tide_turtle": [
+        55,
+        104
+      ],
+      "plush_toothchest": [
+        55,
+        104
+      ],
+      "plush_turret": [
+        56,
+        104
+      ]
+    }
   },
   "dive_bin": {
     "fps": 12,

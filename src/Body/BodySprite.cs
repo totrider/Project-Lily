@@ -500,7 +500,7 @@ void fragment() {
                 continue;
             }
             var m = pattern.Match(file);
-            if (!m.Success || m.Groups["anim"].Value.StartsWith("bowpart") || m.Groups["anim"].Value.StartsWith("hangpart") || m.Groups["anim"].Value.StartsWith("hookpart") || m.Groups["anim"].Value.StartsWith("swingtool") || m.Groups["anim"].Value.StartsWith("pouchpart") || m.Groups["anim"].Value.StartsWith("find_")) continue;      // (the rig loads its own parts)
+            if (!m.Success || m.Groups["anim"].Value.StartsWith("bowpart") || m.Groups["anim"].Value.StartsWith("hangpart") || m.Groups["anim"].Value.StartsWith("hookpart") || m.Groups["anim"].Value.StartsWith("swingtool") || m.Groups["anim"].Value.StartsWith("pouchpart") || m.Groups["anim"].Value.StartsWith("find_") || m.Groups["anim"].Value.StartsWith("napplush_")) continue;      // (the rig loads its own parts)
             var anim = m.Groups["anim"].Value;
             if (!byAnimation.TryGetValue(anim, out var list)) byAnimation[anim] = list = new();
             list[int.Parse(m.Groups["n"].Value)] = GD.Load<Texture2D>($"{SpriteDir}/{anim}_{m.Groups["n"].Value}.png");
@@ -542,6 +542,7 @@ void fragment() {
                 var a = cfg["zzz"].AsGodotArray();
                 _zzzAt[anim] = new Vector2((float)a[0].AsDouble(), (float)a[1].AsDouble());
             }
+            if (cfg.ContainsKey("plush")) ReadNapPlush(cfg["plush"].AsGodotDictionary());
             if (cfg.ContainsKey("hold"))
             {
                 var a = cfg["hold"].AsGodotArray();

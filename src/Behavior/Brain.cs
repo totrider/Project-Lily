@@ -224,6 +224,7 @@ public partial class Brain : Node
         _sensor.KeyActivity += OnKey;
         _body.Grabbed += OnGrabbed;
         _body.NapEnded += OnNapEnded;
+        _body.NapPlushPick = PickNapPlush;
         _body.Released += OnReleased;
         _body.TumbleBegan += OnTumbleBegan;
         ScheduleIgnored();

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Lily.Behavior;
@@ -176,6 +177,7 @@ public partial class AppQuietTest
         brain.MoodLean("nap");
         Check(brain.Energy > 1.05, $"nap: five minutes asleep fill her up, reserve included (energy 0.20 -> {brain.Energy:0.00})");
         _body.DebugNap();
+        Check(_sprite.NapPlush == "", "nap: waking, the plushie is put away");
         Check(!_sprite.ZzzShowing && _body.Napping && !_body.NapAsleep, "nap: woken, the Zzz stop and she gets up");
         await WaitUntil(() => !_body.Napping, 4);
         await Delay(0.1);
@@ -188,9 +190,27 @@ public partial class AppQuietTest
         brain.MoodLean("nap");
         Check(brain.Energy <= restingAwake + 0.02, "nap: awake again she no longer rests at the nap's pace");
 
+        // the plushie she takes to bed: one she owns, or none while she has none
+        var had = brain.Collection;
+        const string bedPath = "user://nap_selftest_collection.json";
+        DirAccess.RemoveAbsolute(bedPath);
+        brain.Collection = new Collection(bedPath);
+        var plushFinds = Finds.Load().All.Where(f => f.Category == "plush").Select(f => f.Id).ToList();
+        var unpictured = plushFinds.Where(id => !_sprite.NapPlushies.Contains(id)).ToList();
+        Check(plushFinds.Count >= 24 && unpictured.Count == 0, $"nap: every plushie has a nap-size picture ({plushFinds.Count} plushies, without one: {string.Join(", ", unpictured)})");
+        _body.Nap(600);
+        await WaitUntil(() => _body.NapAsleep, 4);
+        Check(_sprite.NapPlush == "", $"nap: with no plushie of her own she sleeps without one ('{_sprite.NapPlush}')");
+        _body.WakeUp();
+        await WaitUntil(() => !_body.Napping, 4);
+        await Delay(brain.NapWakeDelay + 0.3);
+        brain.Collection.Add("plush_cube");
+
         // picked up in her sleep: the nap is over at once
         _body.Nap(600);
         await WaitUntil(() => _body.NapAsleep, 4);
+        Check(_sprite.NapPlush == "plush_cube", $"nap: the plushie she owns is in bed with her ('{_sprite.NapPlush}')");
+        brain.Collection = had;
         var cut = false;
         void OnNapEnded(bool cutShort) => cut = cutShort;
         _body.NapEnded += OnNapEnded;
@@ -198,6 +218,7 @@ public partial class AppQuietTest
         _body.BeginCarry();
         Check(!_body.Napping && cut && !_sprite.ZzzShowing && _body.State == BodyController.BodyState.Carried, "nap: picked up asleep, she is awake and hanging on at once");
         _body.NapEnded -= OnNapEnded;
+        Check(_sprite.NapPlush == "", "nap: and the plushie is gone with the blanket");
         Check(brain.LastNapMoment == "nap_woken" && brain.LastFaceMoment.StartsWith("nap_woken") && _body.FaceName is "angry" or "startled" or "pout",
             $"nap: disturbed in her sleep she is not pleased ({brain.LastNapMoment}, face moment {brain.LastFaceMoment}, face '{_body.FaceName}')");
         Check(Remarks.Load().NapSay.TryGetValue("woken", out var wokenLines) && wokenLines.Length > 3 && Remarks.Load().NapSay.ContainsKey("woken_angelic") && Remarks.Load().NapSay.ContainsKey("wake"),

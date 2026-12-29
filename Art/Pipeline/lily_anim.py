@@ -18,6 +18,7 @@ import lily_base2 as lb
 import lily_side as ls
 import lily_sit as ss
 import lily_nap as nap
+import lily_nap_plush as napplush
 import lily_bow as lbow
 import lily_swing as lswing
 import side_lighting as sl
@@ -599,6 +600,9 @@ if __name__ == "__main__":
         cfg["nap_down"] = {"fps": 12, "loop": False, "durations": nap.DOWN_DURATIONS}
         cfg["nap"] = {"fps": nap.LOOP_FPS, "loop": True,          # "zzz": where the Zzz rise from, in frame pixels
                       "zzz": [int(round(zc[0] + centre_col - nap.CENTRE)) - x0, zc[1] + ground_low - nap.GR - y0]}
+        # the plushie she takes to bed: each one's picture and where its top-left corner is on the frame (frame pixels)
+        cfg["nap"]["plush"] = {k: [int(round(centre_col - nap.CENTRE)) + x - x0, ground_low - nap.GR + y - y0]
+                               for k, (x, y) in napplush.write(out_dir).items()}
         cfg.update(ld.CONFIG)
         cfg["faces"] = faces_cfg
         cfg["fall_plain"] = dict(cfg["fall"])

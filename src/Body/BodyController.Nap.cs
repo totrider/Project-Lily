@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 
 namespace Lily.Body;
 
 // Napping: on the ground she lies down under her blanket, sleeps for a while (Zzz rise from her head) and gets up again.
 // By herself she only does it when her mood says she is tired (see Leaning: without a mood she never naps on her own).
+// If she owns a plushie, one of them is tucked in beside her while she sleeps.
 // Picking her up, a fall, the ground moving or hiding her ends the nap at once; opening the note wakes her gently.
 public partial class BodyController
 {
@@ -21,6 +23,10 @@ public partial class BodyController
 
     /// <summary>Playback speed of lying down and getting up (1 = as drawn; the self-test speeds it up).</summary>
     public float NapSpeed { get; set; } = 1f;
+
+    /// <summary>Which plushie she takes to bed, chosen as she falls asleep: its find id, or null for none. Set by the Brain
+    /// (it is one she owns).</summary>
+    public Func<IReadOnlyCollection<string>, string?>? NapPlushPick { get; set; }
 
     /// <summary>True from the moment she starts to lie down until she is on her feet again.</summary>
     public bool Napping => _nap != NapPhase.None;
@@ -60,6 +66,7 @@ public partial class BodyController
             if (_nap != NapPhase.Down || State != BodyState.Ground) return;
             _nap = NapPhase.Asleep;
             _sprite.Play("nap");
+            _sprite.ShowNapPlush(NapPlushPick?.Invoke(_sprite.NapPlushies));
             _sprite.ShowZzz(true);
             _napTimer.Start(Math.Max(0.05, length));
             NapBegan?.Invoke();
@@ -75,7 +82,7 @@ public partial class BodyController
         if (_nap != NapPhase.Asleep) return;
         _nap = NapPhase.Up;
         _napTimer?.Stop();
-        _sprite.ShowZzz(false);
+        _sprite.ShowZzz(false); _sprite.ShowNapPlush(null);
         NapEnded?.Invoke(false);
         _sprite.PlayOnce("nap_down", true, () =>
         {
@@ -93,7 +100,7 @@ public partial class BodyController
         _nap = NapPhase.None;
         _napWakeSoon = false;
         _napTimer?.Stop();
-        _sprite.ShowZzz(false);
+        _sprite.ShowZzz(false); _sprite.ShowNapPlush(null);
         if (slept) NapEnded?.Invoke(true);
     }
 

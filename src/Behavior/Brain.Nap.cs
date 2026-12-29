@@ -26,6 +26,15 @@ public partial class Brain
 
     bool _napGrabbed;
 
+    /// <summary>The plushie she takes to bed: one of those she owns, any of them; null while she has none.</summary>
+    string? PickNapPlush(IReadOnlyCollection<string> pictured)
+    {
+        var mine = new List<string>();
+        foreach (var id in pictured)
+            if (Collection.Count(id) > 0) mine.Add(id);
+        return mine.Count > 0 ? mine[_rng.RandiRange(0, mine.Count - 1)] : null;
+    }
+
     /// <summary>Called first thing when she is picked up. True = she was asleep: the grab's own face and protest give way to the woken ones.</summary>
     bool GrabbedAsleep()
     {

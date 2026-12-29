@@ -1,0 +1,532 @@
+"""Nap-size plushies: the small version of each plushie that sits in the gap between Lily's cheek and the tuck of her tail
+while she naps. In the game each is one picture of only the pixels that show (write, called by lily_anim.py), laid over
+the sleeping frames.
+Usage: python -I lily_nap_plush.py <out.png>      draws the review sheet
+
+The gap is 13-14 art px wide, and her tail covers the bottom five rows or so, so what tells one from another (face, ears,
+crest) is in the top ten rows. Her tail and the blanket are never changed for a plushie (the user's rule).
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from PIL import Image, ImageDraw
+
+import lily_nap as n
+
+SPRITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sprites", "lily")
+CENTRE, LIFT = 50, 4          # the plushie's middle column on the nap canvas; its bottom is LIFT rows above the ground
+
+
+def art(rows, pal):
+    w = max(len(r) for r in rows)
+    a = np.zeros((len(rows), w, 4), dtype=np.uint8)
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
+            if c != ".":
+                a[y, x] = tuple(int(pal[c][i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+    return a
+
+
+def sym(rows, pal):
+    """Rows given as the left half with the middle column (7 characters), mirrored to 13."""
+    return art([r + r[:-1][::-1] for r in rows], pal)
+
+
+MINI = {}          # find id -> picture
+
+MINI["dragon_toy"] = art([
+    "..k.......k..",
+    ".kok.....kok.",
+    ".koOkkkkkOok.",
+    "..kLLLPLLLk..",
+    ".kLLPPPPPLLk.",
+    ".kPkkPPPkkPk.",
+    ".kPkwPPPkwPk.",
+    ".kPLLLLLLLPk.",
+    "..kLdLLLdLk..",
+    "k..kkLLLkk..k",
+    "okkPPPPPPPkko",
+    "kookPLLLPkook",
+    ".kkPPLLLPPkk.",
+    "..kPPPPPPPk..",
+    "...kkkkkkk...",
+], {"k": "2a1147", "P": "8a4fd0", "L": "c59af0", "d": "4a2080", "o": "f5a623", "O": "ffd05a", "w": "ffffff"})
+
+MINI["plush_bigbird"] = art([
+    ".....kk......",
+    "....kYyk.....",
+    "...kkyykkk...",
+    "..kYYYyyyyk..",
+    ".kYYyyyyyyyk.",
+    ".kyywbyywbyk.",
+    ".kyybbyybbyk.",
+    ".kyyyooooyyk.",
+    "kkyyyyooyyykk",
+    "kyyyyyyyyyyyk",
+    "kydyyyyyyydyk",
+    ".kdyyyyyyydk.",
+    "..kddyyyddk..",
+    "...kkkkkkk...",
+], {"k": "6a4a10", "Y": "fff6a8", "y": "ffd93a", "d": "e0a820", "o": "f07a1a", "b": "2a4aa8", "w": "ffffff"})
+
+MINI["plush_cube"] = art([
+    ".kkkkkkkkkkk.",
+    "kGGGkLLLkGGGk",
+    "kGgkLLLLLkgGk",
+    "kGkLLLLLLLkGk",
+    "kkLLppLppLLkk",
+    "kLLpPPpPPpLLk",
+    "kLLpPPPPPpLLk",
+    "kkLLpPPPpLLkk",
+    "kGkLLpPpLLkGk",
+    "kGgkLLpLLkgGk",
+    "kGGgkLLLkgGGk",
+    "kGGGGkkkGGGGk",
+    ".kkkkkkkkkkk.",
+], {"k": "2c2f38", "G": "8b90a0", "g": "636878", "L": "eceef4", "p": "ff9ac0", "P": "ff6aa0"})
+
+MINI["plush_bandicoot"] = sym([
+    ".k....d",
+    "kok..dd",
+    "kpok.kd",
+    ".kookoo",
+    "..koooo",
+    ".kowgoo",
+    ".koggoo",
+    "kooccnn",
+    ".kcwwww",
+    "..kcccc",
+    "kookooo",
+    ".kkobbb",
+    "...kbbb",
+    "...kddk",
+], {"k": "5a2c0a", "o": "f59a2a", "p": "ff9a9a", "d": "8a4a20", "w": "ffffff", "g": "2f8a3a", "c": "fbe6c0",
+    "n": "2a1408", "b": "3a7ad8"})
+
+MINI["plush_cactus"] = art([
+    ".....y.y.....",
+    "....kyyyk....",
+    "...kLLLLGk...",
+    "...kLGGGGk...",
+    "kk.kGnGnGk...",
+    "kLkkGnGnGk...",
+    "kGGGGGGGGk.kk",
+    ".kkkGGnnGkkGk",
+    "...kGGnnGGGGk",
+    "...kGyGGGkkk.",
+    "...kGGGGyk...",
+    "..kGGdddGk...",
+    "..kGGk.kGGk..",
+    "..kkk...kkk..",
+], {"k": "1e4a14", "G": "6cc03c", "L": "b8ec78", "n": "2a1414", "y": "ffe34a", "d": "4a9028"})
+
+MINI["plush_cat"] = sym([
+    ".k..ddd",
+    "kck.ddd",
+    "kpckddd",
+    "kcccddd",
+    ".kccccc",
+    "kcccccc",
+    "kcbwccc",
+    "kcbbccc",
+    ".kccttp",
+    "..kkttt",
+    ".krrrry",
+    ".kcccww",
+    ".kccwww",
+    "..kkkkk",
+], {"k": "6a4428", "c": "f6e4c4", "d": "8a5428", "p": "ff8aa0", "b": "2a64d8", "w": "ffffff", "t": "d8b48a",
+    "r": "d8463a", "y": "ffd23a"})
+
+MINI["plush_cavebug"] = sym([
+    ".kk....",
+    ".kGk...",
+    "..kk...",
+    "...kttt",
+    "..ktttt",
+    ".kttmmm",
+    ".ktmnwm",
+    "ktkmmmw",
+    "ktkLLLL",
+    "kk.LGGG",
+    ".ktkGdG",
+    "..kkGGG",
+    "...kkkk",
+    ".......",
+], {"k": "3a200c", "G": "6cc82a", "L": "c8ff6a", "t": "c89050", "m": "8a5428", "n": "1a0c04", "w": "f6e8c8",
+    "d": "3a7a14"})
+
+MINI["plush_clover_frog"] = sym([
+    "...kk..",
+    ".kkppkk",
+    "kppkppp",
+    "kPpppyp",
+    ".kkkppp",
+    ".kLLkkk",
+    "kLnwLLL",
+    "kLnnGGG",
+    "kpGGGGG",
+    "kGdGGGG",
+    "kGGdddd",
+    ".kGGGcc",
+    "kGGkGcc",
+    "kkkkkkk",
+], {"k": "1e4a14", "G": "6cc03c", "L": "aee878", "d": "3a8022", "p": "ff8ab0", "P": "ffc0d4", "y": "ffe34a",
+    "n": "1a2408", "w": "ffffff", "c": "f4e4b8"})
+
+MINI["plush_creeper"] = sym([
+    ".kkkkkk",
+    ".kLGGGG",
+    ".kGGLGG",
+    ".kGnnGG",
+    ".kGnnGG",
+    ".kGGGnn",
+    ".kGGnnn",
+    ".kLGnnn",
+    ".kGGnGG",
+    ".kkkkkk",
+    "...kGLG",
+    "...kGGG",
+    "..kdddd",
+    "..kkkkk",
+], {"k": "1e4a14", "G": "62bc44", "L": "a8e880", "n": "1c0c10", "d": "3a8a28"})
+
+MINI["plush_ember_salamander"] = art([
+    "....y.y......",
+    "...kyyyk.....",
+    "..kkyoykk....",
+    ".kCCCCCCCk...",
+    ".kOOOOOOOk...",
+    "kOnwOOOnwOk..",
+    "kOnnOOOnnOk.y",
+    "kRROOOOORRkyk",
+    ".kRRnnnRRk.yk",
+    "..kkRRRkk.yyk",
+    "..kOccccOkoy.",
+    ".kOOccccOOok.",
+    ".kOOkccOOkk..",
+    "..kkk..kk....",
+], {"k": "7a1c08", "O": "ff8a24", "C": "ffe0a0", "R": "e23a1c", "n": "2a0c04", "w": "ffffff", "y": "ffd83a",
+    "o": "ff8a24", "c": "ffe89a"})
+
+MINI["plush_fangbunny"] = sym([
+    "..kk...",
+    ".kwpk..",
+    ".kwpk..",
+    ".kwpk..",
+    ".kwwkkk",
+    "kwwwwww",
+    "kwnnwww",
+    "kwwrrww",
+    "kwwrwwp",
+    "kgwwnnn",
+    ".kgwwfw",
+    ".kwgwww",
+    ".kwwkgg",
+    "..kkkkk",
+], {"k": "5a5670", "w": "f4f2f8", "g": "c4c0d0", "p": "ff8aa8", "r": "e8302a", "n": "3a1018", "f": "ffffff"})
+
+MINI["plush_fluffball"] = sym([
+    "......k",
+    ".....km",
+    "...kkmm",
+    "..kmmtt",
+    ".kmwwwm",
+    ".kmwpPm",
+    "kmmwPPm",
+    "kmmmwwm",
+    "kmddddn",
+    ".kmdddd",
+    ".kgmddd",
+    "..kmmmm",
+    "..kGGkm",
+    "...kkkk",
+], {"k": "34180a", "m": "96582c", "t": "c8925a", "d": "6a3a1a", "w": "ffffff", "p": "9a2ac0", "P": "4a0c68",
+    "n": "2a0c04", "g": "6cc83a", "G": "6cc83a"})
+
+MINI["plush_frogfish"] = sym([
+    "....koo",
+    ".kkkkko",
+    "kyyyykt",
+    "kyyyyyk",
+    "kyynyyk",
+    "kyynyyk",
+    "kyyyyyk",
+    ".kkkktt",
+    ".knnwnw",
+    "..knnpp",
+    ".kTTttt",
+    "kotktcc",
+    "okkTTcc",
+    "oo.kook",
+], {"k": "0c4a3a", "y": "ffd82a", "t": "2ab88a", "T": "1a8066", "o": "e8701a", "n": "2a0c10", "w": "ffffff",
+    "p": "ff7a9a", "c": "f6e6c0"})
+
+MINI["plush_gull"] = art([
+    ".....kkk.....",
+    "....kwwwk....",
+    "...kwwwwwk...",
+    "...kwnwwwk...",
+    "yyyyyoowwk...",
+    "YYYYYyywwk...",
+    "kkk.kkwwwk...",
+    "...kwwwwwwk..",
+    "..kgkwwwwkgk.",
+    ".kgggwwwwgggk",
+    "kggkwwwwwkggk",
+    "kk.kgwwwgk.kk",
+    "....kkkkk....",
+    "...oo...oo...",
+], {"k": "4a5268", "w": "f8f8fc", "g": "a8b2c4", "n": "101420", "o": "f08020", "y": "ffe890", "Y": "e0a830"})
+
+MINI["plush_hen"] = art([
+    "...rr........",
+    "..rrrr.......",
+    "..kwwwk......",
+    ".kwnwwwk..kk.",
+    "ookwwwwk.kwk.",
+    ".okwwwwkkwwk.",
+    "..rkwwwkwwwwk",
+    "..rkwwwwwwgwk",
+    "...kwwwwwwwgk",
+    "...kwgggwwwk.",
+    "...kwwwwwwgk.",
+    "....kgwwwgk..",
+    ".....kkkkk...",
+    ".....o...o...",
+], {"k": "5a5668", "w": "f8f6fa", "g": "c6c2ce", "r": "d82a24", "o": "f08020", "n": "141018"})
+
+MINI["plush_hugger"] = sym([
+    "....kkk",
+    "...kttt",
+    "kk.kttt",
+    "kbkttdt",
+    ".kbtttt",
+    ".kbtttt",
+    "..kttrr",
+    ".kktrnn",
+    "kttkrnn",
+    "ktkkrnn",
+    "ktk.krr",
+    "ktk..kk",
+    "kk.....",
+], {"k": "5a3418", "t": "e4bc8c", "d": "a87848", "b": "a87848", "r": "a81c20", "n": "240808"})
+
+MINI["plush_imp"] = sym([
+    ".c.....",
+    ".kc....",
+    "..kckkk",
+    "..kkRRR",
+    ".kRRwww",
+    ".kRwwGG",
+    ".kRwGGn",
+    "kRRwwGG",
+    "kRRRwww",
+    "kRwnwnw",
+    "krknnnn",
+    ".krnnpp",
+    "..krrrr",
+    "...kkkk",
+], {"k": "4a0808", "R": "e83a30", "r": "a81c20", "c": "f6e4c0", "w": "ffffff", "G": "5cb83a", "n": "200608",
+    "p": "ff7a9a"})
+
+MINI["plush_lootimp"] = art([
+    ".........kk..",
+    "........kyyk.",
+    "k.kkkk.kkrrk.",
+    "GkkLLGkktttk.",
+    "kGGLGGGGkttk.",
+    ".kGyGGyGkttTk",
+    "..kGGGGkttttk",
+    "..kGnwnktnntk",
+    "...kGGkttttTk",
+    "..kgbbbkttTTk",
+    "..kyyyykTTTk.",
+    "..kbbbkkkkk..",
+    "..kdk.kdk....",
+    ".............",
+], {"k": "2a3a10", "G": "86b83c", "L": "bce070", "y": "ffd83a", "n": "24100a", "w": "ffffff", "t": "c8a058",
+    "T": "96743a", "r": "d8302a", "b": "8a5a24", "g": "6a9a2a", "d": "5a3a14"})
+
+MINI["plush_moogle"] = art([
+    "........krrk.",
+    "........krrrk",
+    ".k.....k.krk.",
+    "kwk...kwk....",
+    "kwwkkkwwk....",
+    "kwwwwwwwwk...",
+    "kwnnwwwnnk...",
+    "kwwwwpwwwk...",
+    "vkwwpppwwkv..",
+    "vvkggwggkvv..",
+    "vvvkwwwkvvvv.",
+    ".vkwwgwwkvv..",
+    "..kwwkwwk....",
+    "...kk.kk.....",
+], {"k": "4a3c64", "w": "faf8fc", "g": "c8c4d6", "r": "e8302a", "p": "ff8ab0", "n": "2a0c14", "v": "8a56d0"})
+
+MINI["plush_night_dragon"] = sym([
+    ".h.....",
+    ".kh..h.",
+    "..khkkk",
+    "h.kmmmm",
+    "kkmmmmm",
+    "gkmEEmm",
+    "ggkmmmm",
+    "ggkmnmm",
+    "gkgkmmm",
+    "gk.kkkk",
+    "k.kmdmd",
+    "..kmmdd",
+    "..kmkmm",
+    "..kk.kk",
+], {"k": "14121c", "m": "46424f", "d": "6a6676", "g": "7c7a8a", "h": "a8a6b4", "E": "d24af0", "n": "0a0810"})
+
+MINI["plush_shyghost"] = sym([
+    "....kkk",
+    "..kkwww",
+    ".kwwwww",
+    ".kwkwkw",
+    "kwkwkww",
+    "kwkkkww",
+    "kwwkwww",
+    "kkwwwww",
+    "wkwpwnn",
+    "kwwwwnp",
+    "kgwwwww",
+    ".kggwww",
+    "..kkggg",
+    "....kkk",
+], {"k": "5c586c", "w": "f8f6fa", "g": "c4c0ce", "p": "ff9ab4", "n": "2c0c14"})
+
+MINI["plush_tide_turtle"] = sym([
+    "....kkk",
+    "..kkLLL",
+    ".kLLttt",
+    ".kttttt",
+    "kttwnt" "t",
+    "kttnntt",
+    "ktpttdd",
+    ".kttttt",
+    "..kkddd",
+    ".bkdsyd",
+    "bbktyys",
+    "bkktsyy",
+    ".kttksy",
+    ".kkkkkk",
+], {"k": "0c4650", "t": "38d0c4", "L": "aef8ee", "d": "1c8088", "n": "0c1c24", "w": "ffffff", "p": "ff9ab4",
+    "b": "2a58d0", "s": "a87840", "y": "e0b870"})
+
+MINI["plush_toothchest"] = sym([
+    "..kkkkk",
+    ".kLLLLy",
+    "kLmnwLy",
+    "kmmnnmy",
+    "kmmmmmy",
+    "kyyyyyy",
+    "kwnwnwn",
+    "knnnnpp",
+    "knwnwPP",
+    "kcccyPP",
+    "kmmcyPP",
+    "kmmcyyP",
+    "kmmcymm",
+    "kkkkkkk",
+], {"k": "3a1c08", "m": "a8682c", "L": "d89c5c", "y": "ffd030", "n": "24080c", "w": "ffffff", "p": "ff8ab0",
+    "P": "f06a98", "c": "f8e4a0"})
+
+MINI["plush_turret"] = art([
+    ".........kk..",
+    "....kkk.kk...",
+    "...kwwwk.....",
+    "..kwwkwgk....",
+    "..kwwkggk....",
+    ".kwwwkgggk...",
+    ".kwwrrrggk...",
+    ".kwwrRrggk...",
+    ".kwwwkgggk...",
+    "..kwwkggk....",
+    "..kgwkggk....",
+    "...kkkkk.....",
+    "..kk.k.kk....",
+    ".kk..k..kk...",
+], {"k": "24242e", "w": "f2f2f6", "g": "aeb0bc", "r": "d8302a", "R": "ff8a6a"})
+
+
+# ------------------------------------------------------------------ on her
+def pose(picture=None, **kw):
+    """The sleeping pose with `picture` painted after the blanket and before her tail, so the tail lies across it."""
+    lay = n.lay_tail
+
+    def under(px, tail_, x_edge, mat, trim):
+        if picture is not None:
+            h, w = picture.shape[:2]
+            n.blit(px, picture, CENTRE - w // 2, n.GR + 1 - LIFT - h)
+        lay(px, tail_, x_edge, mat, trim)
+
+    n.lay_tail = under
+    try:
+        return n.pose_loaf(**kw)
+    finally:
+        n.lay_tail = lay
+
+
+def visible(picture):
+    """The pixels of `picture` that show on the sleeping pose (her head, hands and tail lie over some of it): the pose with
+    them in, and everything else clear. Found by drawing it twice in two flat colours: where the two differ, it shows."""
+    marks = []
+    for colour in ((255, 0, 255), (0, 255, 0)):
+        flat = picture.copy()
+        flat[picture[..., 3] > 0, :3] = colour
+        marks.append(pose(flat))
+    out = pose(picture)
+    out[(marks[0] == marks[1]).all(axis=-1)] = 0
+    return out
+
+
+def write(out_dir):
+    """napplush_<find id>_00.png for every plushie, cut to what shows. Returns {id: (x, y)}: where its top-left corner is
+    on the nap canvas."""
+    at = {}
+    for id_, picture in MINI.items():
+        im = Image.fromarray(visible(picture), "RGBA")
+        box = im.getbbox()
+        im.crop(box).save(os.path.join(out_dir, f"napplush_{id_}_00.png"))
+        at[id_] = (box[0], box[1])
+    return at
+
+
+def sheet(path):
+    S, G, COLS = 5, 2, 6
+    bg, ground, ink = (150, 190, 225, 255), (70, 78, 96, 255), (20, 24, 36, 255)
+    crop = (12, n.GR - 36, 80, n.GR + 3)
+    cw, ch = crop[2] - crop[0], crop[3] - crop[1]
+    full_w = 25 * S
+    cell_w, cell_h = cw * S + 12, ch * S + 20
+    rows = (len(MINI) + COLS - 1) // COLS
+    im = Image.new("RGBA", (COLS * cell_w + 12, rows * cell_h + 3 * ch * G + 40), bg)
+    d = ImageDraw.Draw(im)
+
+    def put(px, x, y, s):
+        d.rectangle([x, y + (n.GR + 1 - crop[1]) * s, x + cw * s, y + ch * s], fill=ground)
+        im.alpha_composite(Image.fromarray(px, "RGBA").crop(crop).resize((cw * s, ch * s), Image.NEAREST), (x, y))
+
+    ids = sorted(MINI)
+    for i, id_ in enumerate(ids):
+        x, y = 8 + (i % COLS) * cell_w, 8 + (i // COLS) * cell_h
+        put(pose(MINI[id_]), x, y, S)
+        full = Image.fromarray(n.bbox(np.array(Image.open(os.path.join(SPRITES, f"find_{id_}_00.png")).convert("RGBA"))), "RGBA")
+        full = full.resize((full.width * 2, full.height * 2), Image.NEAREST)        # the full-size one, to compare
+        im.alpha_composite(full, (x + cw * S - full.width - 2, y))
+        d.text((x + 2, y + ch * S + 4), id_.replace("plush_", "").replace("_", " "), fill=ink)
+    y0 = 16 + rows * cell_h
+    d.text((8, y0 - 6), "Game size", fill=ink)
+    for i, id_ in enumerate(ids):
+        put(pose(MINI[id_]), 8 + (i % 8) * (cw * G + 10), y0 + 8 + (i // 8) * (ch * G + 6), G)
+    im.save(path)
+
+
+if __name__ == "__main__":
+    sheet(sys.argv[1])
