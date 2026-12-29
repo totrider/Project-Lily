@@ -92,7 +92,8 @@ def _side(variant, sw):
     pm = pad.copy()
     for x, y in claws:
         pm[y, x] = True
-    return dict(union=union | pm, paint=paint, cuts=cuts, hand=grow(pm))
+    return dict(union=union | pm, paint=paint, cuts=cuts,
+                hand=pm & ~thigh if behind else grow(pm))     # what shows of the hand; behind, the thigh hides it
 
 
 def legs(variant="A", sw_l=0.0, sw_r=0.0):
