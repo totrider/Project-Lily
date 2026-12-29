@@ -1091,9 +1091,9 @@ def _back_toque(cv, ctx):
 
 
 def _back_headband(cv, ctx):
-    cv.paint(poly((25, 37), (35.5, 36), (46, 37), (46, 40.5), (35.5, 39.5), (25, 40.5)), "c_wine", rim=1)
-    for side in BOTH:
-        cv.paint(side(poly((35, 39), (30, 51), (33, 53), (36, 41))), "c_wine", rim=1)
+    """The same band as everywhere else (lily_hats): its knot and ends, seen from behind, without the plate."""
+    import lily_hats
+    lily_hats.brawler_headband(cv, "back", ctx.head)
 
 
 def _back_goggles(cv, ctx):

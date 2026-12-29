@@ -706,13 +706,8 @@ def back_ranger_cap(cv, ctx):
 
 
 def back_helm(cv, ctx):
-    for side in (False, True):
-        cv.paint(_flip(side, poly((23, 39), (13, 30), (22, 44))), "brass", rim=1)
-    cv.paint(poly((24, 46), (24.5, 34), (29, 29.5), (35.5, 27.5), (42, 29.5), (46.5, 34), (47, 46), (41, 49),
-                  (35.5, 50), (30, 49)), "steel")
-    cv.px[line([(24.5, 40), (46.5, 40)])] = col("brass", 1)
-    cv.px[line([(24.5, 41), (46.5, 41)])] = col("brass", 2)
-    cv.paint(poly((34, 25), (37, 25), (38, 46), (33, 46)), "red2", rim=1)
+    import lily_hats
+    lily_hats.plate_helm(cv, "back", ctx.head)
 
 
 def back_hood(cv, ctx):

@@ -601,7 +601,7 @@ def brawler_headband(cv, view, head):
                      (x - w, y + 1.5 - lean * w)), "c_steel", rim=1)
         t.px[int(round(y)), int(round(x)) - 1:int(round(x)) + 2] = col("c_gold", 1)
         cv.blit(t)
-    else:                                                           # edge on: a sliver standing proud of the band
+    elif view != "back":                                            # edge on: a sliver standing proud of the band
         y = ring.base(x) - 2
         cv.paint(poly((x - 1.5, y - 2.5), (x + 1.5, y - 2), (x + 1.5, y + 2.5), (x - 1.5, y + 2)), "c_steel", rim=1)
 
@@ -793,8 +793,47 @@ def _helm_emblem(cv, ring, view):
                 cv.px[y + dy, x + dx] = col("brass", int(tone))
 
 
+def _helm_back(cv, ring):
+    """From behind: the front view's round outline, closed all over, the wings at its sides and the comb running down
+    the middle of the dome."""
+    for side in (lambda m: m, mirror):
+        cv.paint(side(poly((23, 39), (13, 30), (22, 43))), "brass", rim=1)
+    x0, x1, mid, half, tall, level = _helm_form(ring, "front")
+    mask = np.zeros((H, W), bool)
+    for x in range(x0, x1 + 1):
+        k = (x - mid) / half
+        mask[int(level - round(tall * math.sqrt(max(0.0, 1 - k * k)))):int(round(ring.base(x))) + 1, x] = True
+    low = poly((24, 34), (21.5, 41), (22.5, 45.5), (26, 48.5), (31, 49.5), (36, 50), (36, 34))   # over the nape, as round
+    mask |= low | mirror(low)                                                               # as her guards in front
+    cv.px[mask] = col("steel", 1)
+    for x in range(W):
+        ys = np.nonzero(mask[:, x])[0]
+        if len(ys):
+            cv.px[ys[0]:ys[0] + 2, x] = col("steel", 0)
+    for y in np.nonzero(mask.any(1))[0]:
+        xs = np.nonzero(mask[y])[0]
+        if xs[-1] - xs[0] > 6:
+            cv.px[y, xs[-1] - 2:xs[-1] + 1][mask[y, xs[-1] - 2:xs[-1] + 1]] = col("steel", 2)
+    cv.px[grow(mask) & ~mask] = col("steel", 3)
+    for y, tone in ((39, 0), (40, 1), (41, 2)):                     # the brass band goes straight round the back
+        cv.px[y, mask[y]] = col("brass", tone)
+    for y in (38, 42):
+        cv.px[y, mask[y]] = col("brass", 3)
+    top = int(level - round(tall))
+    comb = poly((34, top - 2), (35, top - 5), (36.5, top - 5), (37.5, top - 2), (37.5, 41), (36.5, 43.5), (35, 43.5),
+                (34, 41))
+    cv.px[comb] = col("red2", 1)
+    cv.px[comb & (_YY % 2 == 0)] = col("red2", 2)                    # the tufts, one below the other
+    cv.px[comb & ~np.roll(comb, 1, axis=1)] = col("red2", 0)
+    cv.px[grow(comb) & ~comb & ~mask] = col("red2", 3)
+    cv.px[grow(comb) & ~comb & mask] = col("brass", 2)
+
+
 def plate_helm(cv, view, head):
     ring = _Ring(view)
+    if view == "back":
+        _helm_back(cv, ring)
+        return None
     if view in _HELM_FAR:
         dx, dy = _HELM_FAR[view]
         cv.paint(poly((29 + dx, 40 + dy), (17 + dx, 32 + dy), (28 + dx, 45 + dy)), "brass", rim=1)
