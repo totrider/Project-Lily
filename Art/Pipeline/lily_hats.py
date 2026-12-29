@@ -544,20 +544,31 @@ def jade_headdress(cv, view, head):
 
 
 # ---- headbands: tied round her head on the drawn hat line, their fittings placed by angle as the crowns' are --------
+_KNOT = ("  3333 ",
+         " 300013",
+         "3000113",
+         "3013123",
+         "3113223",
+         " 312223",
+         "  3333 ")
+
+
 def _tails(cv, ring, view, head, mat, theta, spread):
-    """A knot at this angle round her head and two loose ends trailing from it, hidden where her head is in front."""
+    """Two loose ends and the knot they come from, at this angle round her head. The knot is one stamp on whole pixels
+    and the ends keep one shape, so they look alike in every view; where her head is in front, the ends are hidden."""
     t = Canvas()
-    x = ring.x(theta)
-    y = ring.base(x) - 2
-    out = math.sin(math.radians(theta - ring.phi))
-    out = math.copysign(max(0.85, abs(out)), out)
+    x = int(round(ring.x(theta)))
+    y = int(round(ring.base(ring.x(theta)))) - 2
     for length, rise in spread:
-        ex, ey = x + out * length, y + rise
-        t.paint(poly((x, y - 1.5), (ex - 1, ey - 1.5), (ex + out * 2, ey), (ex - 1, ey + 2), (x, y + 1.5)), mat, rim=1)
-    t.paint(ell(x - 2, y - 2, x + 2, y + 2), mat, rim=1)
+        ex, ey = x + length, y + rise
+        t.paint(poly((x, y - 1.5), (ex - 1, ey - 1.5), (ex + 2, ey), (ex - 1, ey + 2), (x, y + 1.5)), mat, rim=1)
     if ring.facing(theta) < 0:
         t.px[head[..., 3] > 0] = 0
         _drop_crumbs(t, mat, least=12)                      # no loose end floating past her jaw
+    for dy, row in enumerate(_KNOT):
+        for dx, tone in enumerate(row):
+            if tone != " ":
+                t.px[y - 3 + dy, x - 3 + dx] = col(mat, int(tone))
     cv.blit(t)
 
 
@@ -600,7 +611,7 @@ def smith_goggles(cv, view, head):
         cv.px[y - 1:y + 1, x] = col("c_hide", 1)
     for theta in sorted((-28, 28), key=ring.facing):                # a glass either side of her brow
         f = ring.facing(theta)
-        if f < 0.2:
+        if f < -0.05:                                           # both still show at 60 degrees, the far one behind
             continue
         x = ring.x(theta)
         y = ring.base(x) - 3.5
