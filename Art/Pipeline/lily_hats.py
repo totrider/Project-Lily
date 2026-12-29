@@ -159,27 +159,29 @@ def angler(cv, view, head):
 
 # ---- ranger ---------------------------------------------------------------------------------------------------------
 def ranger(cv, view, head):
+    """A leather band tied round her head on the brim line, bent over it: its ends hang lower than its middle."""
     mid, row, step, x0, x1, turn = VIEWS[view]
-    b = base(view)
+    left = _WREATH_LEFT[view]                               # as wide as her head there, like the wreath
+    right = left + (19 if view == "front" else 18)
+    across = (_XX - (left + right) / 2.0) / ((right - left) / 2.0)
+    b = base(view) + np.round(2.4 * np.clip(across, -1.0, 1.0) ** 2).astype(int) - 1
+    if view == "H2":                                        # its front end would run flat: bent down round her brow
+        b = b + (_XX <= left + 1).astype(int)
     t = Canvas()
-    nudge = 1 if view == "side" else 0                              # in profile the whole band sits a pixel forward
-    on_head = head[..., 3] > 0                                      # no wider than her head, so it goes round it
-    if turn < 1:                                                    # and bent round her brow: the ends come down
-        out = np.abs(_XX - (mid - 4 * turn))
-        b = b + (out > 7).astype(int)
-    b = b - 1
-    across = on_head & (_XX >= x0 - 1) & (_XX <= x1 + 2)
+    span = (_XX >= left) & (_XX <= right)
     for dy, tone in ((-3, 3), (-2, 0), (-1, 1), (0, 3)):            # a lit strap two pixels wide between two dark lines
-        t.px[across & (_YY == b + dy)] = col("boot", tone)
+        t.px[span & (_YY == b + dy)] = col("boot", tone)
+    for x in (left, right):                                         # rounded ends
+        t.px[b[0, x] - 3, x] = 0
+        t.px[b[0, x], x] = 0
+        t.px[b[0, x] - 2:b[0, x], x] = col("boot", 3)
     gem = int(round(mid - 0.5 - (mid - x0 - 3) * turn))
     y = b[0, gem]
-    t.paint(ell(gem - 1.5, y - 2.5, gem + 2.5, y + 0.5), "brass", rim=1)
+    t.paint(ell(gem - 1.5, y - 3.5, gem + 2.5, y + 0.5), "brass", rim=1)
     r = x1 - 1
-    y = b[0, r] - 1
+    y = b[0, r] - 2
     t.paint(poly((r, y), (r + 6, y - 8), (r + 11, y - 11), (r + 10, y - 7), (r + 3, y + 1)), "tunic", rim=1)
     t.px[line([(r + 1, y), (r + 9, y - 9)])] = col("cream2", 1)
-    if nudge:
-        t.px[:] = np.roll(t.px, -nudge, axis=1)
     cv.blit(t)
 
 
