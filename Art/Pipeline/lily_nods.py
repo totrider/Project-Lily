@@ -431,6 +431,25 @@ def strand(t, c):
             t.px[y, x] = col("yellow", 0 if y < 41 else 1)
         for x in ((c - 1, c + 1) if y < 44 else (c - 1, c + 1) if y == 44 else (c,)):
             t.px[y, x] = col("yellow", 3)
+# and at its outer corner the hair comes round again, so that the edge over the near eye arches instead of running flat
+_ARCH = {"H20": ((37, 35), (38, 36.5), (40, 37), (41.5, 38.5), (42, 40.5), (42.5, 43), (43.5, 45), (46, 44), (45, 35)),
+         "H2": ((37, 35), (39, 36.5), (41, 37), (43, 38.5), (44, 40.5), (45, 43), (46, 46), (48, 45), (47, 35))}
+
+
+def arch(t, name):
+    had = t.px[..., 3] > 0
+    add = poly(*_ARCH[name]) & ~had
+    t.px[add] = col("yellow", 1)
+    hair = had | add
+    inside = hair & ~grow(~hair)
+    old = (t.px == col("yellow", 3)).all(axis=-1)
+    t.px[old & inside & grow(add)] = col("yellow", 1)          # the old edge is within the hair now
+    edge = add & grow(~hair)
+    edge[:36] = False                                          # (a gap between two locks higher up stays unlined)
+    t.px[edge] = col("yellow", 3)
+    dark = (t.px == col("yellow", 3)).all(axis=-1)
+    near = sum(np.roll(dark, step, axis=(0, 1)) for step in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    t.px[dark & inside & (near == 0)] = col("yellow", 1)      # a lone speck of the old line
 
 
 def opened(name, draw):
@@ -456,6 +475,7 @@ def opened(name, draw):
             if len(part) < 10:
                 for py, px in part:
                     t.px[py, px] = 0
+        arch(t, name)
         strand(t, _STRAND[name])
         cv.blit(t)
     return go
