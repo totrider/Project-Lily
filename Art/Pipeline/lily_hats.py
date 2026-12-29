@@ -44,13 +44,13 @@ HORNS = {
 _RING = (106, 28, 28, 255)
 
 
-def set_on(cv, hat, view, head, above, behind=None):
+def set_on(cv, hat, view, head, above, open_below=False):
     """The finished hat over her head, her horn coming out of it: only above row `above` (column by column: the top of
-    what wraps the hat's base), only right of column `behind` if given, with a dark line round the opening."""
+    what wraps the hat's base), with a dark line round the opening. open_below: what of the hat is under the horn goes too."""
     if view in HORNS:
         horn = poly(*HORNS[view]) & (head[..., 3] > 0) & (_YY < above)
-        if behind is not None:
-            horn &= _XX > behind
+        if open_below:
+            horn |= np.logical_or.accumulate(horn, axis=0) & (hat.px[..., 3] > 0)
         ring = grow(horn) & ~horn & (hat.px[..., 3] > 0) & (_YY < above)
         hat.px[ring] = _RING
         hat.px[horn] = 0
@@ -75,7 +75,7 @@ def santa(cv, view, head):
 
 
 # ---- cap ------------------------------------------------------------------------------------------------------------
-CAP = "coral"            # the crown's colour
+CAP = "navy"            # the crown's colour
 # how far the bill reaches out past the white front it sits under
 _BILL = {"H20": 2, "H2": 4, "H60": 5, "side": 6}
 
@@ -85,6 +85,11 @@ def cap(cv, view, head):
     b = base(view)
     t = Canvas()
     dome = ell(x0, row - 11, x1 + 1, row + 9) & (_YY <= b)
+    if view == "front":                                             # the sides run into her skull's own outline
+        low = _YY >= row - 4
+        m = head[..., 3] > 0                                        # (row by row, filled between its edges)
+        across = np.logical_or.accumulate(m, axis=1) & np.logical_or.accumulate(m[:, ::-1], axis=1)[:, ::-1]
+        dome = (dome & ~low) | (across & low & (_YY <= b))
     t.paint(dome, CAP)
     panel = max(int(round(mid - 8 * turn)), x0 + 4)                 # the white front goes round the way she faces
     front = poly((panel - 5, row + 4), (panel - 4, row - 7), (panel + 3, row - 8), (panel + 5, row + 4))
@@ -92,7 +97,7 @@ def cap(cv, view, head):
     for dx, dy in ((0, -5), (-1, -4), (0, -4), (1, -5), (2, -4), (-2, -5)):
         t.px[row + dy, panel + dx] = col(CAP, 1)
     t.px[row - 11, int(mid) - 1:int(mid) + 2] = col("navy", 1)
-    set_on(cv, t, view, head, b + 1)                                # the crown goes on round behind her horn
+    set_on(cv, t, view, head, b + 1, open_below=True)               # no strip of crown left under her horn
     bill = Canvas()                                                 # in front of everything, under the white front
     if view == "front":                                             # seen head-on: thin, its ends drooping
         first, last = 27, 44
@@ -133,7 +138,7 @@ def angler(cv, view, head):
     t.paint(poly((fly, y + 1), (fly + 3, y - 2), (fly + 5, y), (fly + 2, y + 2)), "c_red", rim=1)
     for dx in (8, 9, 10):
         t.px[b[0, fly + dx] - 4, fly + dx] = col("butter", 1)
-    set_on(cv, t, view, head, b - 2, behind=right + 1)              # her horn comes out of the brim, behind the crown
+    set_on(cv, t, view, head, b - 2)                                # her horn lies over the band, out of the brim
 
 
 # ---- ranger ---------------------------------------------------------------------------------------------------------
@@ -141,6 +146,7 @@ def ranger(cv, view, head):
     mid, row, step, x0, x1, turn = VIEWS[view]
     b = base(view)
     t = Canvas()
+    nudge = 1 if view == "side" else 0                              # in profile the whole band sits a pixel forward
     on_head = head[..., 3] > 0                                      # no wider than her head, so it goes round it
     if turn < 1:                                                    # and bent round her brow: the ends come down
         out = np.abs(_XX - (mid - 4 * turn))
@@ -156,6 +162,8 @@ def ranger(cv, view, head):
     y = b[0, r] - 1
     t.paint(poly((r, y), (r + 6, y - 8), (r + 11, y - 11), (r + 10, y - 7), (r + 3, y + 1)), "tunic", rim=1)
     t.px[line([(r + 1, y), (r + 9, y - 9)])] = col("cream2", 1)
+    if nudge:
+        t.px[:] = np.roll(t.px, -nudge, axis=1)
     cv.blit(t)
 
 
