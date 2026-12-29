@@ -193,30 +193,35 @@ def ranger(cv, view, head):
 
 # ---- witch ----------------------------------------------------------------------------------------------------------
 def witch(cv, view, head):
-    """Wide round brim lying on the brim line, a level crown over it with the tip crumpled to one side."""
+    """Wide round brim lying on the brim line; the cone stands square on it, leans back with it and bends over to a point."""
     mid, row, step, x0, x1, turn = VIEWS[view]
     b = base(view)
     reach = 19.5
     flat = np.sqrt(np.clip(1.0 - ((_XX - mid) / reach) ** 2, 0.0, 1.0))
     brim = (np.abs(_XX - mid) <= reach - 0.5) & (np.abs(_YY - (b - 2.5)) <= 3.2 * flat)
-    dx, dy = mid - 35.5, row - 37
-    at = lambda *pts: [(x + dx, y + dy) for x, y in pts]
+    slope = 1.0 / step if step else 0.0
+    cx = mid - 0.5 - 1.0 * turn
+    cy = row + (cx - mid) * slope - 3.0
+    norm = math.hypot(1.0, slope)
+    u = ((_XX - cx) + slope * (_YY - cy)) / norm                # along the brim
+    v = (slope * (_XX - cx) - (_YY - cy)) / norm                # square up from it
+    at = lambda *pts: [(cx + (pu + slope * pv) / norm, cy + (slope * pu - pv) / norm) for pu, pv in pts]
     t = Canvas()
-    cone = poly(*at((27.5, 35), (43.5, 35), (41.5, 26), (40.5, 21), (43.5, 18.5), (47.5, 21.5), (46, 23.5), (43, 21.5),
-                    (38, 15.5), (34.5, 16), (31, 25)))
+    cone = poly(*at((-8.5, -1), (8.5, -1), (6, 5), (4.5, 10), (4.5, 13), (6.5, 14.5), (9, 13.5), (11.5, 10),        # the point
+                    (13.5, 14.5), (10, 18), (5.5, 19.5), (1, 18.5), (-2, 15), (-5, 8)))
     t.paint(brim, "black")
     t.px[brim & (_YY == b - 1) & ~(grow(~brim))] = col("black", 0)                      # its lit front edge
-    t.paint(cone & (_YY <= b - 3), "black")
-    t.px[line(at((38.5, 22), (42, 21)))] = col("black", 3)                              # the crease of the fold
-    band = cone & (_YY >= b - 7) & (_YY <= b - 3)
-    t.paint(band, "purple", outline=False, rim=1)
-    bx = int(round(mid - 6 - 2 * turn))                                                 # the buckle stays toward her face
-    buckle = (_XX >= bx) & (_XX <= bx + 3) & (_YY >= b - 7) & (_YY <= b - 3)
-    t.paint(buckle, "mustard", shade=False)
-    for x, y in ((bx + 1, -6), (bx + 2, -6), (bx + 1, -5), (bx + 2, -5), (bx + 1, -4), (bx + 2, -4)):
-        t.px[b[0, x] + y, x] = col("purple", 3)
-    for x, y in at((33, 24), (34, 23), (34, 24)):                                       # a patch
-        t.px[int(y), int(x)] = col("orange", 1)
+    cone &= _YY <= b - 3
+    t.paint(cone, "black")
+    t.px[line(at((-1, 13.5), (4, 12.5)))] = col("black", 3)                             # the crease where it bends
+    t.paint(cone & (v >= -1) & (v <= 5.2), "purple", outline=False, rim=1)
+    bu = -5.0 - 1.5 * turn                                                              # the buckle stays toward her face
+    (bx, by), = at((bu + 2.0, 2.8))                             # upright pixels, so it stays a clean frame
+    bx, by = int(round(bx - 2.0)), int(round(by - 2.5))
+    t.paint((_XX >= bx) & (_XX <= bx + 3) & (_YY >= by) & (_YY <= by + 4), "mustard", shade=False)
+    t.px[by + 1:by + 4, bx + 1:bx + 3] = col("purple", 3)
+    for x, y in at((-2.5, 10.5), (-1.5, 11.5), (-1.5, 10.5)):                           # a patch
+        t.px[int(round(y)), int(round(x))] = col("orange", 1)
     cv.blit(t)                                                                          # her horns go under it
 
 
