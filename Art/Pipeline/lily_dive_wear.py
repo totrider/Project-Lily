@@ -233,17 +233,16 @@ def _hood(cv, ctx):
 
 
 def _ears(cv, ctx):
-    """The front view's ears and band turned round. The band comes down toward her brow, so her horns are in front."""
-    import lily_dive
+    """The front view's ears and band turned round, all of it behind her: the band comes down toward her brow, so from
+    here her head and horns stand before it and the ears rise from behind them."""
     t = Canvas()
     lo.bunny_ears(t, ctx)
     over = t.px[:, ::-1].copy()
     pink = np.array(lo.col("pink"), np.uint8)
     over[(over == pink).all(axis=-1)] = lo.col("fur", 2)        # their backs: no pink inside to see
+    over[ctx.head[..., 3] > 0] = 0
+    over[36:] = 0                                               # no stray end of the band beside her cheek
     cv.px[over[..., 3] > 0] = over[over[..., 3] > 0]
-    horns = lily_dive.horns_back() & (ctx.head[..., 3] > 0) & (np.arange(cv.px.shape[0])[:, None] < 36)
-    cv.px[grow(horns) & ~horns & (cv.px[..., 3] > 0)] = (106, 28, 28, 255)
-    cv.px[horns] = ctx.head[horns]
 
 
 def _tricorn(cv, ctx):

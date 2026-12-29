@@ -992,8 +992,13 @@ def toque(cv, view, head):
     t.paint(puff, "c_cream")
     for along in (-3.5, 2.5):                                   # the folds, falling into the band
         t.px[line([tuple(int(round(c)) for c in at(along, up)) for up in (6.0, 10.0)]) & puff] = col("c_cream", 2)
-    t.paint((np.abs(u) <= 8.0) & (v >= -0.8) & (v <= 5.4), "c_cream", rim=1)
-    t.px[(np.abs(u) <= 7.2) & (v >= 1.8) & (v <= 2.9)] = col("c_red", 1)
+    low = v
+    if view == "back":                                          # it comes on down round the back of her head
+        low = v + np.array([_sag(x, 28, 43, 3.6) for x in range(W)])[_XX]
+    band = (np.abs(u) <= 8.0) & (low >= -0.8) & (v <= 5.4)
+    band &= ~((np.abs(u) > 6.0) & (low < 1.2) & ((np.abs(u) - 6.0) + (1.2 - low) > 1.7))     # its corners rounded
+    t.paint(band, "c_cream", rim=1)
+    t.px[(np.abs(u) <= 7.2) & (low >= 1.8) & (low <= 2.9)] = col("c_red", 1)
     set_on(cv, t, view, head, above(-1.0), open_below=True)     # as with the cap: her whole horn in front of it
 
 
