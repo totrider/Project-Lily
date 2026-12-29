@@ -309,15 +309,24 @@ def small_flower(cv, x, y, mat, centre="butter"):
     put(cv, [(x, y)], centre)
 
 
-def party_hat(cv, a, b, pom, tilt=0, streamers=None, cx=35.5, by=35.5):
-    """cx, by: the middle of the rim (the front view's by default)."""
-    tip = (cx + tilt, by - 15.5)
-    m = poly((cx - 5.5, by - 1), (cx - 4, by + 0.5), (cx - 2, by + 1.5), (cx, by + 1.9), (cx + 2, by + 1.5), (cx + 4, by + 0.5),
-             (cx + 5.5, by - 1), tip)                                                                     # the rim curves round her head
+def party_hat(cv, a, b, pom, tilt=0, streamers=None, cx=35.5, by=35.5, head=None):
+    """cx, by: the middle of the rim (the front view's by default). head: her head in the piece's pixels; the rim then
+    follows the top of her skull under it, column by column, in place of by."""
+    if head is None:
+        tip = (cx + tilt, by - 15.5)
+        m = poly((cx - 5.5, by - 1), (cx - 4, by + 0.5), (cx - 2, by + 1.5), (cx, by + 1.9), (cx + 2, by + 1.5), (cx + 4, by + 0.5),
+                 (cx + 5.5, by - 1), tip)                                                                 # the rim curves round her head
+        rim = [(cx + dx, by + dy) for dx, dy in ((-4.5, -0.5), (-3.5, 0.5), (-2.5, 0.5), (-1.5, 1.5), (-0.5, 1.5), (0.5, 1.5),
+                                                 (1.5, 1.5), (2.5, 0.5), (3.5, 0.5), (4.5, -0.5))]
+    else:
+        first, last = int(cx - 5), int(cx + 5)
+        low = {x: int(np.argmax(head[20:, x, 3] > 0)) + 20 + 2 for x in range(first, last + 1)}   # two rows down over it
+        low = {x: min(y, min(low.values()) + 3) for x, y in low.items()}
+        tip = (cx + tilt, sum(low.values()) / len(low) - 17.0)
+        m = poly(*([(x, low[x]) for x in range(first, last + 1)] + [tip]))
+        rim = [(x, low[x] - 0.4) for x in range(first + 1, last)]
     cv.paint(m, a)
     pattern(cv, m, b, lambda x, y: (y + x // 2) % 4 < 2)
-    rim = [(cx + dx, by + dy) for dx, dy in ((-4.5, -0.5), (-3.5, 0.5), (-2.5, 0.5), (-1.5, 1.5), (-0.5, 1.5), (0.5, 1.5), (1.5, 1.5),
-                                             (2.5, 0.5), (3.5, 0.5), (4.5, -0.5))]
     put(cv, rim, pom, 1)
     put(cv, [(x, y - 1) for x, y in rim[2:-2]], a, 2)                                                     # shade under the rim band
     cv.paint(ell(tip[0] - 2, tip[1] - 3.5, tip[0] + 2, tip[1] + 0.5), pom)
@@ -1147,7 +1156,7 @@ SIDE = {    # outfit: what is drawn over the frame (round the hips, on the body,
                       head=side_hat_witch),
     "beach": dict(loin=side_sarong, head=side_beach_head),
     "new_year": dict(body=side_neck(_side_garland),
-                     head=lambda cv, info: party_hat(cv, "navy", "silver", "mustard", tilt=2, cx=33.5, by=37.5)),
+                     head=lambda cv, info: party_hat(cv, "navy", "silver", "mustard", tilt=2, cx=36.0, head=info.head)),
     "valentine": dict(body=side_tail("bow", "pink")),
     "easter": dict(head=side_ears),
     "midsummer": dict(head=side_wreath),
@@ -1157,7 +1166,7 @@ SIDE = {    # outfit: what is drawn over the frame (round the hips, on the body,
     "frost": dict(body=both(side_legs("fur", stripes="ice"), side_mittens("ice"), side_scarf("ice", "fur")), head=side_earmuffs),
     "rain": dict(body=both(side_cloak("forest", 110), side_capelet("forest")), head=side_hood("forest")),
     "birthday": dict(body=both(side_tail("bow", "aqua"), side_rosette),
-                     head=lambda cv, info: party_hat(cv, "pink", "butter", "aqua", tilt=1, streamers=("aqua", "butter"), cx=33.5, by=37.5)),
+                     head=lambda cv, info: party_hat(cv, "pink", "butter", "aqua", tilt=1, streamers=("aqua", "butter"), cx=36.0, head=info.head)),
 }
 SIDE_SHINS = (108, 119)                 # the rows of the lower legs in profile and in the turn poses
 
@@ -1306,7 +1315,9 @@ def _band(span, far, near, near_from=None, far_rows=None):
 
 
 def _party(a, b, pom, streamers, cx, by):
-    return lambda cv, ctx: party_hat(cv, a, b, pom, tilt=(-1 if ctx.pouch else 1), streamers=streamers, cx=cx, by=by)
+    """by None = the rim follows her skull (the further turned heads, where it slopes and curves)."""
+    return lambda cv, ctx: party_hat(cv, a, b, pom, tilt=(-1 if ctx.pouch else 1), streamers=streamers, cx=cx, by=by or 35.0,
+                                     head=ctx.head if by is None else None)
 
 
 def _fools(**kw):
@@ -1336,9 +1347,9 @@ TQ_HEAD = {      # outfit: head: (behind the head, over the head)
                                 lambda cv, ctx: cv.px.__setitem__(line([(40, 35), (46, 36)]), col("black", 3)),
                                 pick(_flower(46, 39), lambda cv, ctx: None)))},
     "new_year": {h: (None, _party("navy", "silver", "mustard", None, cx, by))
-                 for h, (cx, by) in (("H20", (34.5, 35.0)), ("H2", (34.0, 35.0)), ("H60", (33.0, 35.5)))},
+                 for h, (cx, by) in (("H20", (34.5, 35.0)), ("H2", (36.0, None)), ("H60", (36.0, None)))},
     "birthday": {h: (None, _party("pink", "butter", "aqua", ("aqua", "butter"), cx, by))
-                 for h, (cx, by) in (("H20", (34.5, 35.0)), ("H2", (34.0, 35.0)), ("H60", (33.0, 35.5)))},
+                 for h, (cx, by) in (("H20", (34.5, 35.0)), ("H2", (36.0, None)), ("H60", (36.0, None)))},
     "easter": {"H20": (None, _band((26.5, 49.5, 32.5), (32.0, -0.1, -0.5), (43.5, 0.22, 1.5), far_rows=7)),      # each span = that head's skull
                "H2": (None, _band((26.5, 48.0, 32.5), (33.5, 0.02, 0.5), (42.5, 0.32, 2.0), far_rows=4)),
                "H60": (None, _band((30.0, 47.5, 32.0), (38.0, 0.16, 1.0), (41.0, 0.38, 2.5), near_from=39))},
