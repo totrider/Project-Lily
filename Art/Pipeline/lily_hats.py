@@ -799,6 +799,53 @@ def plate_helm(cv, view, head):
     return hide
 
 
+# ---- chef toque and pith helmet: like the bucket hat, each stands square on its brim and leans back with it -----------
+def _square(view, lift=1.0):
+    """The frame of a hat standing on the brim line: along it (u) and square up from it (v), and where (u, v) lands."""
+    mid, row, step, x0, x1, turn = VIEWS[view]
+    slope = 1.0 / step if step else 0.0
+    cx = mid - 0.5 - 1.5 * turn
+    cy = row + (cx - mid) * slope - lift
+    norm = math.hypot(1.0, slope)
+    u = ((_XX - cx) + slope * (_YY - cy)) / norm
+    v = (slope * (_XX - cx) - (_YY - cy)) / norm
+
+    def at(along, up):
+        return (cx + (along + slope * up) / norm, cy + (slope * along - up) / norm)
+
+    def above(up):                                              # per column, the row that far above the brim's line
+        return np.round(cy + (_XX - cx) * slope - up * norm).astype(int)
+    return u, v, at, above
+
+
+def toque(cv, view, head):
+    u, v, at, above = _square(view)
+    t = Canvas()
+    puff = (u / 8.0) ** 2 + ((v - 8.0) / 5.0) ** 2 <= 1.0
+    for along, up, r in ((-6.0, 9.0, 4.4), (0.0, 11.0, 5.2), (6.0, 9.0, 4.4)):
+        x, y = at(along, up)
+        puff |= (_XX - x) ** 2 + (_YY - y) ** 2 <= r * r
+    t.paint(puff, "c_cream")
+    for along in (-3.5, 2.5):                                   # the folds, falling into the band
+        t.px[line([tuple(int(round(c)) for c in at(along, up)) for up in (6.0, 10.0)]) & puff] = col("c_cream", 2)
+    t.paint((np.abs(u) <= 8.0) & (v >= -0.8) & (v <= 5.4), "c_cream", rim=1)
+    t.px[(np.abs(u) <= 7.2) & (v >= 1.8) & (v <= 2.9)] = col("c_red", 1)
+    set_on(cv, t, view, head, above(5.4))                       # her horn comes out above the band
+
+
+def pith(cv, view, head):
+    u, v, at, above = _square(view)
+    t = Canvas()
+    x, y = at(0.0, 10.6)
+    t.paint((np.abs(_XX - x) <= 1.6) & (np.abs(_YY - y) <= 1.4), "c_khaki", rim=1)           # the knob
+    dome = ((u / 9.0) ** 2 + ((v - 1.0) / 9.0) ** 2 <= 1.0) & (v >= 0.0)
+    t.paint(dome, "c_khaki")
+    t.paint(dome & (v <= 3.6), "c_sunset", rim=1)
+    brim = (np.abs(u) <= 12.6) & (v >= -1.6 - (np.abs(u) > 9.5)) & (v <= 1.2 - (np.abs(u) > 9.5))        # its ends dip
+    t.paint(brim, "c_khaki", rim=1)
+    set_on(cv, t, view, head, above(3.6))                       # her horn lies over band and brim
+
+
 def views(draw):
     """item(...) keywords for a hat: front, profile and the three turned heads."""
     def turned(name):
