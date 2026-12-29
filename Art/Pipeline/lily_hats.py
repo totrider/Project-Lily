@@ -644,14 +644,16 @@ def _helm_dome(cv, ring, view, head):
 
 
 def _helm_crest(cv, ring):
-    """The crest follows the middle of the dome from brow to nape: edge on from the front, a long comb from the side."""
-    turn = math.sin(math.radians(ring.phi))
-    half = 0.6 + 1.4 * math.cos(math.radians(ring.phi))
+    """The comb runs along the middle of the dome, from the brow over the top: an even arch of one height, seen edge on
+    from the front and more of its length with every step of the turn."""
+    phi = math.radians(ring.phi)
+    half = 0.7 + 1.3 * math.cos(phi)
     mask = np.zeros((H, W), bool)
-    for a in np.linspace(0.3 * math.pi, 0.82 * math.pi, 40):
-        x = ring.cx - (ring.r + 1) * turn * math.cos(a)
-        y = ring.base(x) - 11.0 * math.sin(a)
-        mask |= (_XX >= x - half) & (_XX <= x + half) & (_YY >= y - 3.0) & (_YY <= y)
+    for a in np.linspace(0.14 * math.pi, min(0.84 * math.pi, 0.5 * math.pi + phi), 90):
+        for up in np.linspace(0.0, 3.6, 12):                        # out from the dome, along its curve
+            x = ring.cx - (ring.r + 0.5 + up) * math.sin(phi) * math.cos(a)
+            y = ring.base(x) - (10.5 + up) * math.sin(a)
+            mask |= (np.abs(_XX - x) <= half) & (np.abs(_YY - y) <= 0.6)
     cv.paint(mask, "red2", rim=1)
 
 
@@ -668,8 +670,16 @@ def plate_helm(cv, view, head):
     ring.band(cv, "brass", 3)
     if ring.phi < 60:                                               # the point of the brow plate, between her eyes
         x = ring.x(0)
+        w = 2.0 * math.cos(math.radians(ring.phi))
         y = ring.base(x)
-        cv.paint(poly((x - 2, y), (x + 2, y), (x, y + 2.5)), "brass", rim=1)
+        cv.paint(poly((x - w, y), (x + w, y), (x, y + 2.5)), "brass", rim=1)
+    else:                                                           # from the side it hangs at the band's front end
+        x = ring.xs[0]
+        y = int(round(ring.base(x + 1))) + 1                        # below the band, so its point shows
+        for dy, row in enumerate(("30123", "30123", " 323 ", "  3  ")):
+            for dx, tone in enumerate(row):
+                if tone != " ":
+                    cv.px[y + dy, x - 1 + dx] = col("brass", int(tone))
     if view == "front":
         for side in (lambda m: m, mirror):                          # wings out to the sides, guards past her cheeks
             cv.paint(side(poly((23, 39), (13, 30), (22, 43))), "brass", rim=1)
