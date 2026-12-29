@@ -295,7 +295,7 @@ def bin_frames():
 
 
 def climb_frames():
-    steps = ((0.0, 0, 0), (0.6, 0, 0), (1.0, 1, 0), (1.0, 2, 0), (1.0, -1, 6), (1.0, 1, 10))    # (a low hop: the tallest hat must stay in the frame)     # reach, head, height
+    steps = ((0.0, 0, 0), (0.6, 0, 0), (1.0, 1, 0), (1.0, 2, 0), (1.0, -1, 6), (1.0, 1, 9))    # (a low hop: the tallest hat must stay in the frame)     # reach, head, height
     return [stack(bin_back(), bin_front(), moved(body_back(r, hd, lift=4 if up else 0), dy=-up)) for r, hd, up in steps]
 
 
