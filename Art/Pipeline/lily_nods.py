@@ -450,6 +450,19 @@ def arch(t, name):
     dark = (t.px == col("yellow", 3)).all(axis=-1)
     near = sum(np.roll(dark, step, axis=(0, 1)) for step in ((1, 0), (-1, 0), (0, 1), (0, -1)))
     t.px[dark & inside & (near == 0)] = col("yellow", 1)      # a lone speck of the old line
+def hug(t, ctx):
+    """35 degrees: the strand by her near cheek lies on it, as at 20, and no tip of a horn pokes out above."""
+    low_part = t.px[46:, 44:].copy()
+    t.px[46:, 44:] = 0
+    for i, row in enumerate(low_part):                     # one column in at the joint, two below it
+        dx = 1 if i < 2 else 2
+        keep = row[..., 3] > 0
+        t.px[46 + i, 44 - dx:t.px.shape[1] - dx][keep] = row[keep]
+    if ctx.head is not None:
+        nub = (ctx.head[..., 3] > 0) & (t.px[..., 3] == 0)
+        nub[:30] = nub[40:] = False
+        nub[:, :46] = False
+        t.px[nub] = col("yellow", 3)
 
 
 def opened(name, draw):
@@ -477,6 +490,8 @@ def opened(name, draw):
                     t.px[py, px] = 0
         arch(t, name)
         strand(t, _STRAND[name])
+        if name == "H2":
+            hug(t, ctx)
         cv.blit(t)
     return go
 
