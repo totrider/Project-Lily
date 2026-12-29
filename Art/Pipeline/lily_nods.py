@@ -650,6 +650,24 @@ def back_golden_spikes(cv, ctx):
 
 
 def back_golden_mane(cv, ctx):
-    mane_back(cv)
+    """From behind: one fall in the front's outline, its points curving out at the sides and ending unevenly below, a
+    few broad locks hanging from under the crown and soft strands through the rest."""
+    mirrored = lambda pts: [(71 - x, y) for x, y in pts]
+    left = [(28, 36), (21, 42), (17, 55), (14, 64), (8, 68), (15, 68), (16, 76), (13, 86), (10, 92), (17, 89), (18, 97),
+            (16, 105), (23, 98), (25, 92), (28, 101), (31, 90)]
+    right = [(x + d, y + e) for (x, y), (d, e) in zip(mirrored(left), ((0, 0),) * 11 + ((0, -3),) * 3 + ((0, -5),) * 2)]
+    fall = poly(*[low(p) for p in left + [(34, 96), (36, 104), (38, 94)] + right[::-1]])
+    cv.paint(fall, "sungold")
+    inner = fall & ~grow(~fall)
+    sweep = (((31, 40), (22, 60), (15, 84)), ((33, 44), (27, 70), (19, 96)), ((35, 50), (33, 74), (27, 94)),
+             ((36, 52), (39, 76), (36, 99)), ((30, 38), (20, 52), (13, 66)))
+    for pts, tone in [(q, 2) for q in sweep] + [(tuple((x + 2, y) for x, y in q), 0) for q in sweep]:
+        for way in (lambda q: q, mirrored):
+            a, m, z = way(pts)
+            path = [low(((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * m[0] + t * t * z[0],
+                         (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * m[1] + t * t * z[1])) for t in np.linspace(0, 1, 18)]
+            cv.px[line(path) & inner] = col("sungold", tone)
     back_golden_spikes(cv, ctx)
+    for root, tip, w, bend in (((29, 38), (22, 62), 9, -3), ((42, 38), (49, 62), 9, 3), ((35.5, 40), (35, 68), 11, 2.5)):
+        lock(cv, root, tip, w, bend)
 
