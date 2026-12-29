@@ -557,7 +557,7 @@ def _tails(cv, ring, view, head, mat, theta, spread):
     t.paint(ell(x - 2, y - 2, x + 2, y + 2), mat, rim=1)
     if ring.facing(theta) < 0:
         t.px[head[..., 3] > 0] = 0
-        _drop_crumbs(t, mat, least=24)                      # no loose end floating past her jaw
+        _drop_crumbs(t, mat, least=12)                      # no loose end floating past her jaw
     cv.blit(t)
 
 
@@ -594,7 +594,7 @@ def smith_goggles(cv, view, head):
         xs = np.nonzero(t.px[y, :, 3])[0]
         t.px[y, [xs[0], xs[-1]]] = col("c_teal", 3)
     set_on(cv, t, view, head, int(min(ring.ys)) - 2, ring_tone=col("c_teal", 3))
-    _tails(cv, ring, view, head, "c_teal", 130, ((9, 2), (7, 9)))
+    _tails(cv, ring, view, head, "c_teal", 112, ((10, 1), (8, 8)))
     for x in range(x0, x1 + 1):                                     # the strap
         y = int(round(ring.base(x))) - 3
         cv.px[y - 1:y + 1, x] = col("c_hide", 1)
