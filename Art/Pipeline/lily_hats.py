@@ -951,8 +951,13 @@ def moustache(cv, view, head):
     cv.px[line([(eyes[-1][0] + eyes[-1][1] / 2, top + 4), ear])] = ink              # the arm, back to her ear
     nose, shade, wings = _NOSE[view]
     dy = 2 if view == "side" else 0                                 # her head rides two rows lower in the profile
-    for wing in wings:                                              # the far one first, foreshortened as she turns
-        cv.paint(poly(*[(x, y + dy) for x, y in wing]), "black")
+    if len(wings) == 2:                                             # one shape with a notch for its parting, as in front;
+        far, near = wings                                           # the far half foreshortened as she turns
+        cv.paint(poly(*(near + far[-2:0:-1])), "black")
+        mid = int(near[0][0])
+        cv.px[51:53, mid:mid + 2] = col("black", 3)
+    else:
+        cv.paint(poly(*[(x, y + dy) for x, y in wings[0]]), "black")
     nose = poly(*[(x, y + dy) for x, y in nose])
     cv.paint(nose, "pink")
     cv.px[nose & shrink(nose) & (_XX >= shade)] = col("pink", 2)     # its turned-away side in shadow
