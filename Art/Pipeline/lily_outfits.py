@@ -489,7 +489,12 @@ def hood(mat, peak=True, c=35.5, kl=1.0, kr=1.0, oc=35.5, okl=1.0, okr=1.0, dy=0
     opening = sq(HOOD_OPEN, oc, okl, okr)
 
     def back(cv, ctx=None):
-        lined(cv, outer, mat)
+        yy, xx = np.mgrid[0:H, 0:W]
+        if ctx is None:                             # from the front the lining stops either side of her throat
+            lined(cv, outer, mat)
+            cv.px[(yy >= 52) & (np.abs(xx - 35.5) < 6.5 + 0.5 * np.maximum(yy - 55, 0))] = 0
+        else:                                       # turned she lies over it: it reaches down to her shoulders
+            lined(cv, outer | sq([(23.5, 52), (47.5, 52), (45, 62), (27, 62)], c, kl, kr), mat)
 
     def over(cv, ctx=None):
         yy, xx = np.mgrid[0:H, 0:W]
@@ -1284,6 +1289,13 @@ def tq_hood_back(mat, c1, kl, kr):
     return go
 
 
+def tq_hood_neck(mat, pts):
+    """The hood's lining where it shows behind her neck, in a pose so far turned that the rest of the inside is hidden."""
+    def go(cv, ctx):
+        lined(cv, poly(*pts), mat)
+    return go
+
+
 def tq_hood_over(mat, pts, folds=(), clear=None):
     """The hood's outside, over the back of a turned head."""
     def go(cv, ctx):
@@ -1413,9 +1425,11 @@ TQ_HEAD = {      # outfit: head: (behind the head, over the head)
               "H60": (None, _muffs(((46.5, 41), (46, 36), (44, 32.5)), ((43, 39, 50, 47),)))},
     "rain": {"H20": hood("forest", c=36.5, kl=0.9, kr=1.1, oc=35.5, okl=0.96, okr=0.98, dy=-1),
              "H2": hood("forest", c=38.5, kl=0.85, kr=0.97, oc=34.5, okl=0.65, okr=0.87, dy=-1, wrap_from=36),
-             "H60": (None, tq_hood_over("forest", ((34, 33.5), (37, 30), (41.5, 27.5), (47, 25.5), (51.5, 26.5), (52, 31), (53, 40), (52.5, 50),
-                                                   (50, 58), (46, 61.5), (41, 61), (44, 54), (45, 47), (44.5, 41), (42, 36.5), (38, 34.5)),
-                                        (((48, 30), (49.5, 50)), ((43, 29.5), (47.5, 27.5))), clear=34))},
+             "H60": (tq_hood_neck("forest", ((37, 48), (50, 48), (50, 57), (46, 62), (37, 62))),
+                     tq_hood_over("forest", ((30.5, 37.5), (31.5, 34), (35, 30.5), (40, 27.5), (47, 25.5), (51.5, 26.5), (52, 31), (53, 40),
+                                             (52.5, 50), (50, 58), (46, 61.5), (41, 61), (43.5, 54), (43.5, 48), (42.5, 43.5),
+                                             (40, 40), (36, 37), (32.5, 36)),
+                                  (((48, 30), (49.5, 50)), ((41, 29.5), (47.5, 27.5))), clear=37))},
 }
 
 
