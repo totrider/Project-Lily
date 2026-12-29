@@ -176,7 +176,7 @@ for id, front, side in wk.HATS:
     if id in HAT_DROP:
         side = nods.seated(side, HAT_DROP[id])
     item(id, "head", **wk.head_views(front, side))
-ITEMS["miner_helmet"]["tq_head"]["H60"] = (None, wk.turn_dig_helmet)
+ITEMS["miner_helmet"]["tq_head"] = {h: (None, wk.turn_dig_helmet(h)) for h in ("H20", "H2", "H60")}
 for c in cp.CAPES:
     item(cp.ITEM_IDS[c[0]], "neck back", behind=lambda cv, c=c: cp.front_cape(cv, c),
          body=lambda cv, info, c=c: cp.front_mantle(cv, c), turn_neck=lambda cv, c=c: cp.front_mantle(cv, c),
