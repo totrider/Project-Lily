@@ -417,6 +417,38 @@ def off_muzzle(name, draw):
     return go
 
 
+# the face the yellow hair leaves open on a turned head (canvas pixels): an arch over each eye, one lock down between
+_OPENING = {"H20": ((24, 54), (24, 43), (26, 40), (28, 39), (31, 39), (32, 40), (33.5, 44), (35, 40), (36, 39), (39, 38), (42, 40), (43, 44), (43, 54)),
+            "H2": ((23, 54), (24, 43), (26, 40), (28, 39), (30, 39), (31.5, 40), (32.5, 44), (34, 40), (35, 39), (40, 38), (42, 40), (43, 44), (43, 54))}
+
+
+def opened(name, draw):
+    """Cut the opening out of the finished hair, line the cut edge and drop the crumbs a cut lock leaves behind."""
+    def go(cv, ctx):
+        t = Canvas()
+        draw(t, ctx)
+        cut = poly(*_OPENING[name]) & (t.px[..., 3] > 0)
+        t.px[cut] = 0
+        solid = t.px[..., 3] > 0
+        t.px[solid & grow(cut)] = col("yellow", 3)
+        seen = np.zeros_like(solid)
+        for y, x in zip(*np.nonzero(solid)):
+            if seen[y, x]:
+                continue
+            seen[y, x] = True
+            part = [(y, x)]
+            for cy, cx in part:                      # (grows as it is walked)
+                for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+                    if 0 <= ny < solid.shape[0] and 0 <= nx < solid.shape[1] and solid[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        part.append((ny, nx))
+            if len(part) < 10:
+                for py, px in part:
+                    t.px[py, px] = 0
+        cv.blit(t)
+    return go
+
+
 def turn_yellow(clear=33):
     """The lock between her eyes falls where each turned head has the gap (the right turn is drawn mirrored)."""
     def at(mid):
@@ -426,6 +458,8 @@ def turn_yellow(clear=33):
     for name, left, right, dx in (("H20", -3, 2, 1), ("H2", -6, 5, 2)):
         heads[name] = (None, off_muzzle(name, sweeping(_SWEEP[name], lo.pick(lo.from_front(at(left), dx, -1, clear=clear),
                                                                             lo.from_front(at(right), dx, -1, clear=clear)))))
+    for name in _OPENING:
+        heads[name] = (None, opened(name, heads[name][1]))
     return heads
 
 
