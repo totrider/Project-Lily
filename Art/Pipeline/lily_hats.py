@@ -487,7 +487,7 @@ def moon_tiara(cv, view, head):
 
 
 def jade_headdress(cv, view, head):
-    ring, up = _Ring(view), Canvas()
+    ring, up, pins = _Ring(view), Canvas(), Canvas()
     beads = []
     for theta, out in ((-90, -1), (90, 1)):                         # a pin out to each side, a jade drop on its string
         if ring.facing(theta) < -0.2:
@@ -496,7 +496,7 @@ def jade_headdress(cv, view, head):
         y = ring.base(x) - 1
         dx = 7 * math.sin(math.radians(theta - ring.phi)) + (6 if view == "side" else 0)
         tip = (x + dx, y - 5)
-        up.paint(poly((x - 1, y - 1.5), tip, (x + 1, y + 1)), "brass", rim=1)
+        pins.paint(poly((x - 1, y - 1.5), tip, (x + 1, y + 1)), "brass", rim=1)
         beads.append(tip)
     x = ring.x(0)
     y = ring.base(x) - 1
@@ -506,6 +506,7 @@ def jade_headdress(cv, view, head):
     _horn_front(up, view, head, "brass")
     cv.blit(up)
     ring.band(cv, "brass", 2)
+    cv.blit(pins)                                                   # the pins stick out in front of her horn
     for bx, by in beads:
         bx, by = int(round(bx)), int(round(by))
         cv.px[by + 1:by + 8, bx] = col("brass", 2)
