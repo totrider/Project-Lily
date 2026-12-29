@@ -924,12 +924,11 @@ def kerchief(cv, view, head):
 
 
 # ---- joke glasses: each view measured off her own face -----------------------------------------------------------------
-# the eyes (first, last column, far one first), the middle of the false nose, its top row, how far the moustache reaches
-# to the front and to the back of it, and where the arm of the glasses ends
-_JOKE = {"H20": (((26, 33), (35, 43)), 30.0, 45, 6, 8.5, (47, 41)),
-         "H2": (((26, 32), (34, 43)), 28.5, 45, 5, 9.0, (48, 41)),
-         "H60": (((25, 29), (30, 38)), 24.5, 45, 4, 9.0, (46, 41)),
-         "side": (((28, 37),), 21.5, 47, 2.5, 9.5, (46, 42))}
+# the eyes (first, last column, far one first), how far back the moustache reaches, and where the arm of the glasses ends
+_JOKE = {"H20": (((26, 33), (35, 43)), 8.5, (47, 41)),
+         "H2": (((26, 32), (34, 43)), 9.0, (48, 41)),
+         "H60": (((25, 29), (30, 38)), 9.0, (46, 41)),
+         "side": (((28, 37),), 9.5, (46, 42))}
 
 
 def moustache(cv, view, head):
@@ -937,8 +936,8 @@ def moustache(cv, view, head):
         import lily_outfits as lo
         lo.moustache_glasses(cv)
         return
-    eyes, nx, ny, ahead, behind, ear = _JOKE[view]
-    top = ny - 7 + (0 if view != "side" else -1)
+    eyes, behind, ear = _JOKE[view]
+    top = 39 if view == "side" else 38
     ink = col("black", 3)
     for x0, x1 in eyes:                                             # round frames, narrower for the eye turned away
         ring = ell(x0, top, x1 + 1, top + 10)
@@ -947,7 +946,12 @@ def moustache(cv, view, head):
     if len(eyes) > 1:
         cv.px[line([(eyes[0][1], top + 4), (eyes[1][0], top + 4)])] = ink            # the bridge
     cv.px[line([(eyes[-1][1], top + 4), ear])] = ink                                 # the arm, back to her ear
-    cv.paint(poly((nx - 2, ny), (nx + 2, ny), (nx + 3, ny + 3.5), (nx - 3, ny + 3.5)), "pink")
+    solid = head[..., 3] > 0                                        # the false nose caps the end of her own snout,
+    tip = int(np.nonzero(solid[44:52].any(0))[0][0])                # found on the head itself
+    nx = tip + 3
+    ny = max(int(np.argmax(solid[40:, nx])) + 40, 47 if view == "side" else 44)    # never up over her eye
+    ahead = nx - tip + 1.5
+    cv.paint(poly((nx - 2, ny - 0.5), (nx + 2, ny - 0.5), (nx + 4, ny + 3.5), (nx - 3.5, ny + 3.5)), "pink")
     y = ny + 4                                                      # under the false nose, along her muzzle
     cv.paint(poly((nx, y), (nx + behind * 0.55, y), (nx + behind * 0.85, y + 1.5), (nx + behind, y + 4),
                   (nx + behind * 0.6, y + 3), (nx, y + 3)), "black")
