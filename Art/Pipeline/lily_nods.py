@@ -418,7 +418,7 @@ def off_muzzle(name, draw):
 
 
 # the face the yellow hair leaves open on a turned head (canvas pixels): an arch over each eye, one lock down between
-_OPENING = {"H20": ((24, 54), (24, 43), (26, 40), (28, 39), (31, 39), (32, 40), (33.5, 44), (35, 40), (36, 39), (39, 38), (42, 40), (43, 44), (43, 54)),
+_OPENING = {"H20": ((24, 54), (24, 43), (26, 40), (28, 39), (31, 39), (32, 40), (33.5, 44), (35, 40), (36, 39), (39, 37), (42, 38), (43.5, 40), (44.5, 43), (45, 46), (45, 54)),
             "H2": ((23, 54), (24, 43), (26, 40), (28, 39), (30, 39), (31.5, 40), (32.5, 44), (34, 40), (35, 39), (40, 38), (42, 40), (43, 44), (43, 54))}
 # the lock between her eyes hangs as far down as it does from the front: its column on each head
 _STRAND = {"H20": 34, "H2": 33}
@@ -432,7 +432,7 @@ def strand(t, c):
         for x in ((c - 1, c + 1) if y < 44 else (c - 1, c + 1) if y == 44 else (c,)):
             t.px[y, x] = col("yellow", 3)
 # and at its outer corner the hair comes round again, so that the edge over the near eye arches instead of running flat
-_ARCH = {"H20": ((37, 35), (38, 36.5), (40, 37), (41.5, 38.5), (42, 40.5), (42.5, 43), (43.5, 45), (46, 44), (45, 35)),
+_ARCH = {"H20": ((37, 35), (39, 36), (41.5, 37), (43.5, 38.5), (44.5, 40.5), (45.5, 43), (46.5, 46), (48, 45), (47, 35)),
          "H2": ((37, 35), (39, 36.5), (41, 37), (43, 38.5), (44, 40.5), (45, 43), (46, 46), (48, 45), (47, 35))}
 
 
