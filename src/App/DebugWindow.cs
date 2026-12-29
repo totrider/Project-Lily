@@ -800,6 +800,7 @@ public partial class DebugWindow : Window
     static readonly (string Title, System.Func<DebugWindow, string> Do)[] InstrumentActs =
     {
         ("A random instrument", w => w._brain.DebugWield("play")),
+        ("Play at the pointer: go up to it and let it have it (lent if she has not made it)", w => w._brain.DebugMelee("play")),
         ("Ocarina: a tune", w => w._brain.DebugWield("w_ocarina", "tootle")),
         ("Ocarina: the storm song (rain over the pointer)", w => w._brain.DebugWield("w_ocarina", "storm")),
         ("Sleepy flute (she may nod off)", w => w._brain.DebugWield("w_dream_flute")),

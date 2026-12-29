@@ -624,6 +624,8 @@ public partial class BodyController
 
     /// <summary>True for a weapon that is aimed and shoots: a gun, or a staff that casts.</summary>
     public static bool Aimed(string cls) => cls is "gun" or "cast";
+    /// <summary>True for a weapon that takes on the pointer from a way off: an aimed one, or an instrument with what it sends out.</summary>
+    public static bool Ranged(string cls) => Aimed(cls) || cls == "play";
     /// <summary>How near (desktop px at normal size) the pointer must be for a glowing blade to light up.</summary>
     public float GlowNear { get; set; } = 320f;
     /// <summary>The most a stretching pole stretches (art px), and how far it went this time (for the self-test).</summary>
@@ -677,8 +679,10 @@ public partial class BodyController
         }
         var pointer = plan.DartTarget;
         var ammo = DartWindow.AmmoOf(plan.Weapon);
+        var aimed = plan.DartTarget != null && !plan.DartStray;
+        dart.Flung = aimed;                                               // (a note thrown at the pointer flies, one played into the air floats)
         if (DartWindow.Tunes.TryGetValue(plan.Weapon, out var tune)) dart.Tint = (tune.A, tune.B);
-        if (ammo is DartWindow.Ammo.Note or DartWindow.Ammo.Spark)
+        if (ammo is DartWindow.Ammo.Note or DartWindow.Ammo.Spark && !aimed)
         {
             // they float up and a little ahead, no two the same way; the lute's serenade drifts at the pointer
             var ahead = shot.Dir.X >= 0f ? 1f : -1f;

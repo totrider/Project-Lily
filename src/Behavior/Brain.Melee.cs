@@ -20,6 +20,8 @@ public partial class Brain
     /// <summary>How far the lightest weapon knocks the pointer (times <see cref="FlickPixels"/>), and how much more a weight of 1 adds.</summary>
     public float MeleeFlick { get; set; } = 0.9f;
     public float MeleeFlickWeight { get; set; } = 1.6f;
+    /// <summary>How far (px) from the pointer she stands, at least, to play at it.</summary>
+    public float InstrumentStandOff { get; set; } = 180f;
 
     /// <summary>What happened with the last go: "hit", "miss" or "" (none yet), how often she has hit the pointer, and her last line.</summary>
     public string LastMeleeEvent { get; private set; } = "";
@@ -36,7 +38,7 @@ public partial class Brain
     bool _meleeForce;             // debug: whatever the mischief choice, and the weapon may be lent
 
     List<Finds.Find> MeleeWeapons(bool lend) =>
-        Finds.All.Where(f => f.Made && (lend || Collection.Count(f.Id) > 0) && _body.WieldClass(f.Id) is not (null or "play") && BodySprite.FindPicture(f.Id) != null).ToList();
+        Finds.All.Where(f => f.Made && (lend || Collection.Count(f.Id) > 0) && _body.WieldClass(f.Id) != null && BodySprite.FindPicture(f.Id) != null).ToList();
 
     /// <summary>Why she may not spar, or "" if she may.</summary>
     string MeleeBlocked(bool lend)
@@ -55,7 +57,7 @@ public partial class Brain
     /// <summary>The weapon she takes for a pointer this far above or below her shoulder: one that reaches it (null = none does).</summary>
     Finds.Find? MeleePick(List<Finds.Find> pool, Vector2 pointer)
     {
-        var fits = pool.Where(f => BodyController.Aimed(_body.WieldClass(f.Id) ?? "") || _body.DuelReaches(f.Id, pointer)).ToList();     // (a gun stands back as far as it needs to; a blade may leap)
+        var fits = pool.Where(f => BodyController.Ranged(_body.WieldClass(f.Id) ?? "") || _body.DuelReaches(f.Id, pointer)).ToList();     // (a gun or an instrument stands back as far as it needs to; a blade may leap)
         if (fits.Count == 0) return null;
         if (fits.Count > 1 && LastMeleeWeapon != null) fits.RemoveAll(f => f.Id == LastMeleeWeapon.Id);
         return fits[_rng.RandiRange(0, fits.Count - 1)];
@@ -72,15 +74,15 @@ public partial class Brain
         var pointer = new Vector2(p.X, p.Y);
         var weapon = forced ?? MeleePick(MeleeWeapons(lend), pointer);
         if (weapon == null) return "she does not: the pointer is out of reach of every weapon she has";
-        if (_body.WieldClass(weapon.Id) == "play") return "she does not: an instrument is for playing, not for fighting";
-        if (_body.WieldClass(weapon.Id) is not { } cls || !BodyController.Aimed(cls) && !_body.DuelReaches(weapon.Id, pointer)) return "she does not: the pointer is out of reach of that weapon";
+        if (_body.WieldClass(weapon.Id) is not { } cls || !BodyController.Ranged(cls) && !_body.DuelReaches(weapon.Id, pointer)) return "she does not: the pointer is out of reach of that weapon";
         _melee = true;
         _busy = true;
         _meleeClass = cls;
-        if (BodyController.Aimed(cls)) _body.EnsureDarts();                                       // (the darts' windows get ready while she walks up)
+        if (BodyController.Ranged(cls)) _body.EnsureDarts(cls == "play" ? 6 : 3);                  // (the darts' windows get ready while she walks up)
         var attempt = ++_meleeAttempt;
-        var within = Math.Max(40.0, _body.WieldReachOf(weapon.Id) * (BodyController.Aimed(cls) ? 0.9 : 1.1));       // near enough to start (a blade closes the rest with a lunge or a leap; a gun shoots from further off)
-        if (BodyController.Aimed(cls)) within = Math.Max(within, gap * 1.2);                  // and far enough back that she need not aim steeply
+        var within = Math.Max(40.0, _body.WieldReachOf(weapon.Id) * (BodyController.Ranged(cls) ? 0.9 : 1.1));       // near enough to start (a blade closes the rest with a lunge or a leap; a gun shoots from further off)
+        if (cls == "play") within = Math.Max(within, InstrumentStandOff * BodySprite.UiFactor);      // (she plays at it, not into it)
+        if (BodyController.Ranged(cls)) within = Math.Max(within, gap * 1.2);                  // and far enough back that she need not aim steeply
         void Over() { if (attempt == _meleeAttempt) { _melee = false; _busy = false; } }
         var started = _body.Chase(() => _body.Pointer().X, within, ChaseMaxSeconds, null, ok =>
         {
@@ -101,7 +103,7 @@ public partial class Brain
         // A blade is a fight, not practice: no long carrying while she talks, and the line is said as she fights. How many attacks: a great weapon
         // fewer, a light one more; the seconds are only the limit.
         var great = _body.WieldClass(weapon.Id) == "great";
-        var fight = BodyController.Aimed(cls) ? null : new BodyController.DuelPlan(great ? _rng.RandiRange(3, 5) : _rng.RandiRange(5, 8), 14.0);
+        var fight = BodyController.Ranged(cls) ? null : new BodyController.DuelPlan(great ? _rng.RandiRange(3, 5) : _rng.RandiRange(5, 8), 14.0);
         var asleep = _body.WieldAsleep(weapon.Id) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
         _meleeHitNo = -1;
         _meleeLanded = 0;
@@ -109,10 +111,11 @@ public partial class Brain
         LastMeleeEvent = "";
         var plan = new BodyController.WieldPlan(weapon.Id, picture, swings, fight != null ? 0.05 : seconds, Asleep: asleep, Duel: fight,
             Toward: () => _body.Pointer(),
-            Swept: BodyController.Aimed(cls) ? null : (now, before) => MeleeSweep(weapon, now, before),
-            DartTarget: BodyController.Aimed(cls) ? () => { var p = _body.Pointer(); return new Vector2(p.X, p.Y); } : null,
-            DartRadius: BodyController.Aimed(cls) ? MeleeRadius * Lily.Body.BodySprite.UiFactor : 0f,
-            DartHit: BodyController.Aimed(cls) ? (at, dir) => MeleeDartHit(weapon, at, dir) : null,
+            Swept: BodyController.Ranged(cls) ? null : (now, before) => MeleeSweep(weapon, now, before),
+            DartTarget: BodyController.Ranged(cls) ? () => { var p = _body.Pointer(); return new Vector2(p.X, p.Y); } : null,
+            DartRadius: BodyController.Ranged(cls) ? MeleeRadius * Lily.Body.BodySprite.UiFactor : 0f,
+            DartHit: BodyController.Ranged(cls) ? (at, dir) => MeleeDartHit(weapon, at, dir) : null,
+            Rain: cls == "play",                                              // (the ocarina's storm; never with a fullscreen window: she would not be sparring)
             Shown: () =>
             {
                 LastWield = weapon;
@@ -126,7 +129,7 @@ public partial class Brain
                 if (!done) return;
                 Practise(Skills.Combat, "fight");
                 Practise(Skills.Combat, "hit", Math.Min(_meleeLanded, 6));
-                if (BodyController.Aimed(cls) && _meleeLanded == 0 && _body.DartsInFlight > 0) { WaitForDart(weapon, cls); return; }     // a dart may still be on its way
+                if (BodyController.Ranged(cls) && _meleeLanded == 0 && _body.DartsInFlight > 0) { WaitForDart(weapon, cls); return; }     // a dart may still be on its way
                 if (_meleeLanded == 0)
                 {
                     LastMeleeEvent = "miss";
@@ -176,14 +179,14 @@ public partial class Brain
     }
 
     /// <summary>
-    /// A foam dart has hit the pointer (it flies on from her gun until it meets something): a light knock, along the dart's way; it bounces off.
-    /// Every dart of a burst can land.
+    /// A shot has hit the pointer (a foam dart, a spell, or what an instrument sends; it flies on until it meets something): a knock, along its way.
+    /// Every one of a burst can land.
     /// </summary>
     void MeleeDartHit(Finds.Find weapon, Vector2 at, Vector2 dir)
     {
         _meleeLanded++;
         MeleeHits++;
-        GunHit(weapon, at, dir);
+        if (weapon.Id == "w_war_horn") Shake(); else GunHit(weapon, at, dir);       // (the horn's blast rattles it where it is)
         LastMeleeEvent = "hit";
         if (_meleeHitNo == _body.WieldSwingNo) return;                  // (she says her line once an attack)
         _meleeHitNo = _body.WieldSwingNo;

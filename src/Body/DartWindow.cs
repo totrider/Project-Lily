@@ -77,6 +77,9 @@ public partial class DartWindow : OverlayWindow
     (Color Glow, Color Core) _spell;
     /// <summary>The next spell is a bolt of lightning.</summary>
     public bool Lightning { get; set; }
+    /// <summary>The next note or sparkle is thrown at something: it flies fast and far instead of floating.</summary>
+    public bool Flung { get; set; }
+    const float FlungSpeed = 650f, FlungSeconds = 2f;
     /// <summary>The colours of the next note, wave, gust, cloud or sparkle.</summary>
     public (Color A, Color B) Tint { get; set; } = (Colors.White, Colors.White);
     /// <summary>The colours of the next spell.</summary>
@@ -125,7 +128,7 @@ public partial class DartWindow : OverlayWindow
     public bool Launch(Vector2 from, Vector2 dir, Rect2 bounds, Func<Vector2>? pointer, float radius, Action<Vector2, Vector2>? hit, Ammo ammo = Ammo.Dart, bool? blue = null)
     {
         if (_awake || !_prepared) return false;
-        (_ammo, _speed, _gravity) = (ammo, SpeedOf(ammo), GravityOf(ammo));
+        (_ammo, _speed, _gravity) = (ammo, Flung && ammo is Ammo.Note or Ammo.Spark ? FlungSpeed : SpeedOf(ammo), GravityOf(ammo));
         _blue = blue ?? (++_shots & 1) == 0;                                                     // the hole gun's orbs come orange and blue in turn
         (_pos, _vel, _bounds, _pointer, _radius, _hit) = (from, dir.Normalized() * _speed, bounds, pointer, radius, hit);
         (_age, _fadeFrom, _hitDone, _spin) = (0f, -1f, false, 0f);
@@ -184,7 +187,7 @@ public partial class DartWindow : OverlayWindow
             return;
         }
         // a note or a sound only lasts a little while
-        if (_ammo is Ammo.Note or Ammo.Spark && _age > 1.1f || _ammo is Ammo.Wave or Ammo.Gust && _age > 0.9f) Struck();
+        if (_ammo is Ammo.Note or Ammo.Spark && _age > (Flung ? FlungSeconds : 1.1f) || _ammo is Ammo.Wave or Ammo.Gust && _age > 0.9f) Struck();
         var before = _pos;
         _pos += _vel * dt;
         // the pointer (the whole way it came this frame: a fast bolt would otherwise skip over it)

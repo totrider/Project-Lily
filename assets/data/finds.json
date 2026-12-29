@@ -187,19 +187,19 @@
       "gun": ["a bit of target practice with the {name}.", "this one shoots. it is foam. do not tell the pointer.", "steady hands. steady hands. ...oh, they are steady."],
       "great": ["hnnngh. it is. not. heavy.", "the {name}. it is bigger than me and we both know it.", "give me a moment. and room. a lot of room.", "one swing. I only have one swing in me."]
     },
-    "fight": { "cast": ["you cannot dodge magic. probably.", "I know one spell. this is it."],
+    "fight": { "play": ["hold still. this one is for you.", "a song for the little arrow. a loud one.", "ahem. you, pointer. listen."], "cast": ["you cannot dodge magic. probably.", "I know one spell. this is it."],
       "one": ["hold still, pointer.", "en garde. you. the little arrow.", "I will be quick. you will be quicker. ...no, you will not.", "stay right there."],
       "two": ["both hands. one pointer. fair odds.", "do not move. I am going to be dramatic about this.", "the {name} and I have a word for you."],
       "gun": ["I have the sights on you, pointer.", "foam. soft. a warning shot. and then another warning shot.", "stand still. I am lining it up."],
       "great": ["this is going to be so much bigger than you.", "stand still. it takes a while to get here.", "hnnngh. okay. okay. HOLD STILL."]
     },
-    "hit": { "cast": ["zap!", "right in the pointy end.", "magic works!"],
+    "hit": { "play": ["straight to the heart. or the tip.", "that note landed!", "you felt that one."], "cast": ["zap!", "right in the pointy end.", "magic works!"],
       "one": ["tag.", "got you. ha.", "that is what you get.", "thwack. tiny thwack."],
       "two": ["clean cut.", "and that is how it is done.", "off you go."],
       "gun": ["pop. got you.", "bullseye. a foam bullseye.", "and that one was a good one."],
       "great": ["BONK. oh, that went far.", "...did you see that? it flew.", "it was meant to be a warning. it was a big warning."]
     },
-    "miss": { "cast": ["the spell had other plans.", "that one was a practice spell."],
+    "miss": { "play": ["not a music lover, then.", "it dodged the whole song.", "rude. I was not finished."], "cast": ["the spell had other plans.", "that one was a practice spell."],
       "one": ["it ducked.", "...the air again.", "you are quick. I will allow that."],
       "two": ["I meant to miss. dramatically.", "it moved! again!", "that was a warm-up. obviously."],
       "gun": ["it flew right past. so many darts, so little pointer.", "I was aiming. a little to the left. ...the other left.", "the darts are on the carpet now."],

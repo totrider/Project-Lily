@@ -2538,6 +2538,29 @@ public partial class AppQuietTest : Node
             await WaitUntil(() => _body.IdleOnGround, 15);
             await Delay(0.6);
         }
+        // the instruments take on the pointer as well: what they send flies at it and knocks it (the horn shakes it)
+        foreach (var tuneId in new[] { "w_harp", "w_war_horn", "w_banjo" })
+        {
+            bubble.Fade();
+            _body.AbortWalk();
+            _win.Position = new Vector2I(100, GroundY);
+            _body.StartOnGround();
+            _pointer = new Vector2I(520, (int)_body.WieldShoulder.Y - 30);
+            _desk.MoveCursor(_pointer.X, _pointer.Y);
+            var landed = brain.MeleeHits;
+            var tuneSaid = brain.DebugMelee(tuneId);
+            var drawn = false;
+            for (var i = 0; i < 4000 && !(drawn && !_body.Wielding); i++)
+            {
+                await Delay(0.01);
+                drawn |= _body.Wielding;
+            }
+            await Delay(1.6);
+            Check(tuneSaid.Contains("goes up to the pointer") && brain.MeleeHits > landed && brain.LastMeleeEvent == "hit",
+                $"spar with an instrument: what {tuneId} sends finds the pointer ({tuneSaid}; {brain.LastMeleeEvent}; {brain.MeleeHits - landed} hits; \"{brain.LastMeleeLine}\")");
+            await WaitUntil(() => _body.IdleOnGround, 15);
+            await Delay(0.6);
+        }
         // the hole gun as a way about: two holes, through the first and out of the second, onto a window's ledge and over to another monitor
         {
             bubble.Fade();
