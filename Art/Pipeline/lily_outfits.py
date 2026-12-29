@@ -1296,12 +1296,14 @@ def tq_hood_neck(mat, pts):
     return go
 
 
-def tq_hood_leaf(mat):
+def tq_hood_leaf(mat, dx=0):
     """The hood's outside at 60 degrees: the other views' leaf outline (the point, the round belly, tucked in underneath),
     reaching forward over her crown, with the same lit rim round the opening."""
     outer_pts = ((31, 37), (31.5, 33), (34, 30), (39, 27), (44, 23), (47, 24.5), (46, 28), (48, 30), (51.5, 34), (53, 41),
                  (51.5, 49), (48.5, 56), (43, 56.5))
     opening_pts = ((43, 56.5), (42, 52), (43.5, 47), (42.5, 42), (40, 38.5), (36, 36.5), (31, 37))
+
+    outer_pts, opening_pts = (tuple((x + dx, y) for x, y in pts) for pts in (outer_pts, opening_pts))
 
     def go(cv, ctx):
         yy, xx = np.mgrid[0:H, 0:W]
@@ -1310,10 +1312,10 @@ def tq_hood_leaf(mat):
         inside = m & ~grow(~m)
         cv.px[line(list(opening_pts)) | (grow(grow(~m)) & inside & grow(line(list(opening_pts))))] = col(mat, 0)
         cv.px[~m & line(list(opening_pts))] = 0                                             # nothing over her face
-        cv.px[line([(44, 25.5), (46.5, 24.5)]) & inside] = col(mat, 2)                      # the fold of the point
-        cv.px[line([(48, 40), (49.5, 45), (47.5, 52)]) & inside] = col(mat, 2)             # the fold down the side
+        cv.px[line([(44 + dx, 25.5), (46.5 + dx, 24.5)]) & inside] = col(mat, 2)                      # the fold of the point
+        cv.px[line([(48 + dx, 40), (49.5 + dx, 45), (47.5 + dx, 52)]) & inside] = col(mat, 2)             # the fold down the side
         ctx.clear = 37
-        ctx.outside = ~grow(m) & (yy < 53) & (xx > 42)                                      # no cheek spine behind her
+        ctx.outside = ~grow(m) & (yy < 53) & (xx > 42 + dx)                                 # no cheek spine behind her
     return go
 
 
@@ -1446,7 +1448,7 @@ TQ_HEAD = {      # outfit: head: (behind the head, over the head)
               "H60": (None, _muffs(((46.5, 41), (46, 36), (44, 32.5)), ((43, 39, 50, 47),)))},
     "rain": {"H20": hood("forest", c=36.5, kl=0.9, kr=1.1, oc=35.5, okl=0.96, okr=0.98, dy=-1),
              "H2": hood("forest", c=38.5, kl=0.85, kr=0.97, oc=34.5, okl=0.65, okr=0.87, dy=-1, wrap_from=36),
-             "H60": (tq_hood_neck("forest", ((37, 48), (50, 48), (50, 54), (47, 57), (37, 57))), tq_hood_leaf("forest"))},
+             "H60": (tq_hood_neck("forest", ((34, 48), (47, 48), (47, 54), (44, 57), (34, 57))), tq_hood_leaf("forest", -3))},
 }
 
 
