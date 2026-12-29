@@ -361,8 +361,8 @@ def hair_front(cv, head):
 # In profile and at 60 degrees the hair is built as the front view is, from a few big pieces of its size: a narrow
 # fall behind with ragged ends, a round crown close to her head with the bangs, one long lock, and the braid over her
 # near (left) shoulder. Only two strand lines, as in front.
-_FALL = ((40, 33), (45.5, 37), (46.5, 46), (47, 54), (48.5, 62), (51.5, 70), (49, 69), (50.5, 79), (48, 76), (47.5, 87),
-         (45, 75), (43, 64), (41, 52), (41, 40))
+_FALL = ((40, 33), (45.5, 37), (47, 43), (45.5, 48), (47, 54), (51, 59), (48.5, 62), (51, 68), (55, 72), (50.5, 71.5),
+         (49.5, 76), (52.5, 82), (48, 78.5), (45.5, 82), (47, 88), (43.5, 81), (44, 73), (42, 66), (43.5, 58), (41, 52), (41, 40))
 _CROWN = ((36, 28.5), (37, 27.5), (38, 28.8), (42, 30), (45.5, 33.5), (49.5, 36.5), (49, 41), (45.5, 44), (43.5, 40), (41, 35.5))
 _BANGS_SIDE = ((38.5, 39), (37, 43), (35.5, 37.5), (33, 41.5), (32, 36.5), (29, 42), (28.5, 37), (26.5, 40), (27.5, 34), (31, 30.5))
 _BANGS_60 = ((38.5, 39), (37, 43), (35, 37.5), (32, 41), (31, 36), (27, 41.5), (26.5, 37), (22.5, 41.5), (23.5, 36), (26, 32.5),
@@ -388,17 +388,35 @@ def _locks(cv, info, bangs):
     cv.blit(t)
     crown = poly(*_low(_CROWN + bangs))
     cv.paint(crown, "rc_hair")
-    for pts in (((37, 30), (32, 33), (30, 37)), ((38, 30), (43, 33), (45, 38))):
-        cv.px[line(_low(pts)) & crown & ~grow(~crown)] = col("rc_hair", 0)
-    cv.paint(poly(*_low(((41.5, 35), (45, 36), (46.5, 46), (45.5, 55), (43, 48)))), "rc_hair", rim=1)   # the long lock
-    cv.paint(poly((38.5, 39), (43, 39), (42.5, 45), (41.5, 50.5), (38, 50.5), (38.5, 44)), "rc_hair", rim=1)   # into the braid
+    for lock in (((36.5, 29), (32.5, 31), (29, 35.5), (27.5, 42), (30, 39), (31.5, 35), (34.5, 32)),        # over her brow
+                 ((37.5, 29), (42, 30.5), (46, 35), (47.5, 41), (46.5, 45.5), (44.5, 39), (41.5, 34)),      # down the back
+                 ((37, 30), (35, 34), (34.5, 40), (37, 36), (39, 34))):
+        cv.paint(poly(*_low(lock)), "rc_hair", rim=1)
+    inner = crown & ~grow(~crown)
+    for pts in (((35, 31), (32, 34), (31, 37)), ((40, 31), (43, 34), (44, 37)), ((38, 33), (40, 36), (40.5, 39))):
+        cv.px[line(_low(pts)) & inner] = col("rc_hair", 0)
+    cv.paint(poly(*_low(((41.5, 35), (45, 36), (47, 42), (45, 47), (47, 52), (45.5, 57), (42, 61), (43.5, 55), (42.5, 50), (44.5, 45), (42.5, 40)))), "rc_hair", rim=1)   # the long lock
+    cv.paint(poly((38.5, 39), (43, 39), (41.5, 43), (43, 47), (41.5, 50.5), (38, 50.5), (39.5, 46), (37.5, 43)), "rc_hair", rim=1)   # into the braid
     for y, x, w in ((49, 37.5, 4), (53, 37, 4), (57, 37, 4), (61, 37.5, 3.5)):                       # its four links, as in front
         cv.paint(ell(x, y, x + w, y + 5), "rc_hair", rim=1)
     cv.paint(rect(37.5, 65.5, 41, 68), "cream2", rim=1)
     cv.paint(poly((37.5, 68), (41, 68), (40.5, 74), (39, 71), (37.5, 73)), "rc_hair", rim=1)
 
 
+def far_hair(cv):
+    """The lock on her far (right) side, the left one of the front view: it hangs behind her, waving."""
+    cv.paint(poly((34, 44), (36, 52), (31.5, 58), (32, 63), (27, 68), (24.5, 76), (24.5, 69), (20.5, 71), (25, 63), (23, 59),
+                  (27.5, 53), (29, 47)), "rc_hair")
+    cv.px[line([(32, 49), (29.5, 55), (27.5, 61), (26, 68)])] = col("rc_hair", 0)
+
+
 def side_hair(cv, info):
+    t = Canvas()
+    far_hair(t)
+    head = getattr(info, "head", None)
+    if head is not None and head.shape == t.px.shape:
+        t.px[head[..., 3] > 0] = 0
+    cv.blit(t)
     _locks(cv, info, _BANGS_SIDE)
 
 
@@ -424,7 +442,7 @@ def _cover_nub(draw):
 def hair_views():
     turned = nods.turn(hair_front, side_hair)
     turned["H2"] = (None, _cover_nub(turned["H2"][1]))
-    turned["H60"] = (None, nods.turn(hair_front, side_hair_60)["H60"][1])
+    turned["H60"] = (lambda cv, ctx: lo.from_side(lambda t, _: far_hair(t), 3, -2)(cv, ctx), nods.turn(hair_front, side_hair_60)["H60"][1])
     return dict(behind=hair_behind, head=hair_front, side=dict(head=side_hair), tq_head=turned)
 
 
