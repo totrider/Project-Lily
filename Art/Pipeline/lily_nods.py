@@ -650,6 +650,16 @@ def back_golden_spikes(cv, ctx):
 
 
 def back_golden_mane(cv, ctx):
+    t = Canvas()
+    _back_mane(t, ctx)
+    clear = t.px[..., 3] == 0                                       # one head of hair: a dark line only round the
+    outer = grow(grow(clear))                                       # outside, the parts inside it as soft as strands
+    harsh = (t.px == np.array(col("sungold", 3), np.uint8)).all(axis=-1)
+    t.px[harsh & ~outer] = col("sungold", 2)
+    cv.blit(t)
+
+
+def _back_mane(cv, ctx):
     """From behind: one fall in the front's outline, its points curving out at the sides and ending unevenly below, a
     few broad locks hanging from under the crown and soft strands through the rest."""
     mirrored = lambda pts: [(71 - x, y) for x, y in pts]
