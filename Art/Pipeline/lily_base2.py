@@ -644,6 +644,7 @@ HEAD_AT = (15, 29)     # where the template's top-left pixel lands on the canvas
 USE_TEMPLATE = False   # off: the generated head (crown option 3) is the chosen one
 
 
+APPROVED = True        # the heads approved by hand (lily_heads.py) in place of the generated ones
 FACE = None            # optional function(state, mouth) -> Canvas that replaces the head (lily_faces.py uses it to export expressions)
 
 
@@ -653,6 +654,11 @@ def draw_head(k, eyes="E1", iris="I4", state="open", mouth="smile"):
     if FACE is not None:
         return FACE(state, mouth)
     old = draw_head_drawn(k, eyes, iris, state, mouth)
+    if APPROVED and k == HEAD_SCALE and iris == "I4":
+        import lily_heads
+        plain = draw_head_drawn(k, "E1", iris, "open", "smile").px
+        old.px[:] = lily_heads.front(plain, old.px)
+        return old
     if not USE_TEMPLATE or not os.path.exists(HEAD_TEMPLATE):
         return old
     art = np.array(Image.open(HEAD_TEMPLATE).convert("RGBA"))

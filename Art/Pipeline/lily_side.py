@@ -458,6 +458,9 @@ def draw_head_details(cv, g, blink=False):
                         continue               # the teal bust is copied separately (BUST_DY rows lower), not here
                     row[x + ox + sx] = rgba[y, x]
             cv.px[y + oy] = row
+        if lb.APPROVED:
+            import lily_heads
+            LAST["approved_head"] = lily_heads.side(cv.px, ox, oy, blink)
         if g.get("own") is not None and HORN.get("own"):
             draw_own_horns(cv, g["own"])
         if SHADE_HEAD:

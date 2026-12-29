@@ -111,6 +111,9 @@ def light_pass(a, L, light=(-0.55, -0.65, 0.55), radius=5.0, gain=1.6, bias=0.0,
     idx[(lab == 4) & (yy >= HIP_ROW + (xx - HIP_X) ** 2 / 16.0)] = -1       # a dome, so the change has no straight edge
     for k in range(len(ramp)):
         out[(idx == k)] = (*ramp[k], 255)
+    keep = L.get("approved_head")        # a head drawn by hand is finished as it is
+    if keep is not None:
+        out[keep] = a[keep]
     return out
 
 

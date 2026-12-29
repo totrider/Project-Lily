@@ -37,10 +37,23 @@ def draw_front(cv):
     cv.blit(h)
 
 
+def _hx_at(angle):
+    import lily_tq as tq
+    was, tq.TURN = tq.TURN, angle
+    try:
+        return tq.px(0.0, 5.0)
+    finally:
+        tq.TURN = was
+
+
 def draw(cv, name):
     import lily_tq as tq
     if name == "FRONT":
         return draw_front(cv)
+    if lb.APPROVED:
+        import lily_heads
+        lily_heads.turn(cv.px, name, lambda a: tq.px(0.0, 5.0) if a is None else _hx_at(a))
+        return
     P = HEADS[name]
     H, W = cv.px.shape[:2]
     yy, xx = np.mgrid[0:H, 0:W]
