@@ -47,7 +47,7 @@ HORNS = {
 _RING = (106, 28, 28, 255)
 
 
-def set_on(cv, hat, view, head, above, open_below=False):
+def set_on(cv, hat, view, head, above, open_below=False, ring_tone=_RING):
     """The finished hat over her head, her horn coming out of it: only above row `above` (column by column: the top of
     what wraps the hat's base), with a dark line round the opening. open_below: what of the hat is under the horn goes too."""
     if view in HORNS:
@@ -55,7 +55,7 @@ def set_on(cv, hat, view, head, above, open_below=False):
         if open_below:
             horn |= np.logical_or.accumulate(horn, axis=0) & (hat.px[..., 3] > 0)
         ring = grow(horn) & ~horn & (hat.px[..., 3] > 0) & (_YY < above)
-        hat.px[ring] = _RING
+        hat.px[ring] = ring_tone
         hat.px[horn] = 0
     cv.blit(hat)
 
@@ -222,7 +222,8 @@ def witch(cv, view, head):
     t.px[by + 1:by + 4, bx + 1:bx + 3] = col("purple", 3)
     for x, y in at((-2.5, 10.5), (-1.5, 11.5), (-1.5, 10.5)):                           # a patch
         t.px[int(round(y)), int(round(x))] = col("orange", 1)
-    set_on(cv, t, view, head, b + 1)                            # her horn comes through, as on the straw hat
+    lip = 2 if view in ("H20", "H2") else 3                     # how much brim stays whole in front of the horn
+    set_on(cv, t, view, head, b - lip, ring_tone=col("black", 3))    # a slit: the brim's near half runs unbroken under it
 
 
 # ---- tricorn --------------------------------------------------------------------------------------------------------
