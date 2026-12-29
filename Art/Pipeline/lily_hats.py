@@ -378,7 +378,9 @@ def earmuffs(cv, view, head):
 
 # ---- the views of a hat ---------------------------------------------------------------------------------------------
 # ---- crowns: a ring round her head on the drawn hat line, seen from each view's angle --------------------------------
-PHI = {"front": 0, "H20": 20, "H2": 35, "H60": 60, "side": 90}
+PHI = {"front": 0, "H20": 20, "H2": 35, "H60": 60, "side": 90, "back": 180}      # back: the dive, seen from behind
+lily_skull.BRIM.setdefault("back", lily_skull.BRIM["front"])
+VIEWS["back"] = VIEWS["front"]
 
 
 class _Ring:
@@ -484,11 +486,14 @@ def _round_points(cv, ring, view, head, mat, points, half, band):
 def royal_crown(cv, view, head):
     # eight points, 45 degrees apart: a tall one over her brow, then two down each side and one at the back
     ring = _Ring(view)
+    if view == "back":                                  # the tall ones over her brow still stand above the far side
+        for theta, height in ((0, 10), (-45, 8), (45, 8)):
+            ring.spike(cv, "brass", 180 - theta, height, 2.6, 4)
     _round_points(cv, ring, view, head, "brass",
                   ((0, 10), (-45, 8), (45, 8), (-90, 6), (90, 6), (-135, 5), (135, 5), (180, 5)), 2.6, 4)
     ring.band(cv, "brass", 4)
     # the first side stone's angle, chosen view by view so it stands the same distance from the red jewel in each
-    first = {"front": 55, "H20": 43, "H2": 48, "H60": 56, "side": 82}[view]
+    first = {"front": 55, "H20": 43, "H2": 48, "H60": 56, "side": 82, "back": 55}[view]
     for theta in (-first, first, -135, 135):
         ring.stone(cv, "gem", theta, 1.4, 1.2, 1.5)
     ring.stone(cv, "red2", 0, 2.4, 2.6, 3.0)

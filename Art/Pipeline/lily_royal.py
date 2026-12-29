@@ -588,8 +588,9 @@ def back_jade_ring(cv, info):
 
 
 def back_crown(cv, ctx):
-    cv.paint(poly((26, 37), (26, 28), (30, 32.5), (33, 27), (35.5, 31), (38, 27), (41, 32.5), (45, 28), (45, 37), (35.5, 36)),
-             "brass", rim=1)
+    """The same crown as everywhere else (lily_hats), seen from behind: the red jewel faces away."""
+    import lily_hats
+    lily_hats.royal_crown(cv, "back", ctx.head)
 
 
 def back_headdress(cv, ctx):
