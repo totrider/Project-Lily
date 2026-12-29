@@ -24,3 +24,7 @@ Known leftovers on the base: the cream band is mostly hidden by the chest piece;
 
 ## Scale markings (reference from the user, 2026-12-29)
 Flaky patches: a loose cluster of separate, irregular angular plates with skin showing between them, dark brown-red, denser toward the outer edge and trailing off. On both outer shoulders and high on both outer hips. Chosen 2026-12-29: small dark angular flakes, packed along the top of the shoulder and thinning downward, and on the upper hip right under the belt, wrapping the outer side (not the thigh or knee). Built into the generators 2026-12-29 (`Art/Pipeline/lily_scales.py`): front, side, three-quarter, sitting and the separate near arms; the dive's back view and the nap still have their older marks.
+
+## Neck (drawn 2026-12-29)
+
+One neck shape in every view, drawn by the author over a mock-up (`Art/Base/Lily_Neck_Edit.png`): the chin is closed by its own line, the neck is slim and flares into the chest, the tan stays on the front of the throat and narrows as she turns. `Art/Pipeline/lily_neck.py` stamps the neck area in the front, turn and side generators; brows and spines from the same drawing are in the approved head images, and the profile head sits 3 px further back.

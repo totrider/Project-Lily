@@ -16,6 +16,7 @@ from PIL import Image
 
 import lily_base2 as lb
 import lily_pixels as lp
+import lily_neck
 import lily_scales
 import lily_wear
 from lily_pixels import MAT, Canvas, ell, grow, line, poly, rect, rgb, shift, stamp
@@ -956,6 +957,9 @@ def draw_side(walk=None, blink=False, pose=None):
     lily_scales.paint(cv, lily_scales.SIDE_HIP, hip, mask=(torso | nl | tail) & ~na)
     if SHADE_BODY:
         shade_body(cv)
+    if lb.APPROVED:                  # her neck as drawn, from the head's origin; the lighting leaves it alone
+        neck = lily_neck.paint(cv.px, "SIDE", ox, oy)
+        LAST["approved_head"] = LAST["approved_head"] | neck
     return cv
 
 

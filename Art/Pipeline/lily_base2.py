@@ -14,6 +14,7 @@ from PIL import Image
 
 import lily_wear
 import lily_pixels as lp
+import lily_neck
 import lily_scales
 from lily_pixels import MAT, Canvas, ell, grow, line, mirror, poly, rect, rgb, shift, stamp
 
@@ -448,6 +449,7 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
     lily_scales.paint(cv, lily_scales.FRONT_HIP_L, mask=hips)
     lily_scales.paint(cv, lily_scales.FRONT_HIP_R, mask=hips)
     cv.px[:] = np.roll(cv.px, BODY_SHIFT, axis=0)
+    lily_neck.paint(cv.px, "FRONT")
     return cv
 
 

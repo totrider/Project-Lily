@@ -26,6 +26,9 @@ HEADS = {
 }
 
 
+FRONT_DX = {}     # body angle -> how far the front head was moved (its neck goes with it)
+
+
 def draw_front(cv):
     """The front view's own head (so the turn starts from exactly the idle's face), moved onto this body's head position."""
     import lily_tq as tq
@@ -33,6 +36,7 @@ def draw_front(cv):
     ys, xs = np.nonzero(getattr(h, "own", h.px)[..., 3] > 0)     # (own: the head without what an outfit puts on it)
     hx = tq.px(0.0, 5.0)
     dx = int(round(hx - (xs.min() + xs.max()) / 2.0))
+    FRONT_DX[tq.TURN] = dx
     h.px[:] = np.roll(h.px, dx, axis=1)
     cv.blit(h)
 
@@ -44,6 +48,15 @@ def _hx_at(angle):
         return tq.px(0.0, 5.0)
     finally:
         tq.TURN = was
+
+
+def neck_shift(name):
+    """Columns her neck moves from where it was drawn, at the present body angle: the same as the head over it."""
+    import lily_tq as tq
+    if name == "FRONT":
+        return FRONT_DX.get(tq.TURN, 0)
+    import lily_heads
+    return int(round(tq.px(0.0, 5.0) - _hx_at(lily_heads.TURN[name][1])))
 
 
 def draw(cv, name):

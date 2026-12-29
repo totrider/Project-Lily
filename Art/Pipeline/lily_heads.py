@@ -50,7 +50,7 @@ def paste(px, head, x, y):
 
 
 # ---- side -----------------------------------------------------------------------------------------------------------
-SIDE_AT = (-2, -2)          # the approved profile against the side template's origin
+SIDE_AT = (1, -2)           # the approved profile against the side template's origin
 SIDE_WHOLE_ROWS = 22        # down to here the head owns the whole row; below, the neck meets the body
 SIDE_EYE = (5, 14, 9, 21)   # rows from, to, columns from, to of the eye with its lashes, in head pixels
 _SKIN, _INK = (217, 67, 46, 255), (42, 16, 20, 255)
@@ -103,7 +103,7 @@ HORN = {
     "H2": {21: (1, 3), 22: (1, 4), 23: (1, 5), 24: (1, 6), 25: (0, 6), 26: (0, 6), 27: (0, 6), 28: (0, 6), 29: (1, 5), 30: (2, 4), 31: (2, 3)},
 }
 HORN["H60"] = HORN["side"]
-SIDE_SHIFT = (-1, -2)       # side-view head pieces against where they were drawn: the approved head stands 2 px taller
+SIDE_SHIFT = (2, -2)        # side-view head pieces against where they were drawn: the approved head stands 2 px taller
 
 
 def horn_pixels(view):
@@ -136,37 +136,7 @@ def turn_horn(name, href):
 TURN = {"H20": ("TQ20", 10.0, 20, 32), "H2": ("TQ35", 27.0, 20, 32), "H60": ("TQ60", 50.0, 18, 32)}
 
 
-# head rows and columns (from) that hold the neck's front edge; the chin line before them stays
-NECK_EDGE = {"H60": (23, 13, 22)}
-_EDGE, _THROAT = (106, 28, 28, 255), (246, 216, 187, 255)
-_SKINS = ((217, 67, 46, 255), (229, 87, 60, 255), (238, 106, 77, 255))
-
-
 def turn(px, name, hx_of):
     """hx_of(angle) = the column of the head's middle at a body angle: the head moves with it by whole pixels."""
     fn, at, x, y = TURN[name]
-    head, x = load(fn), x + int(round(hx_of(None) - hx_of(at)))
-    under = px.copy()
-    m = paste(px, head, x, y)
-    if name in NECK_EDGE:
-        # the head's own neck edge: where her throat goes on behind it, it would be a stroke across the cream
-        row0, col0, col1 = NECK_EDGE[name]
-        for hy in range(row0, head.shape[0]):
-            for hx in range(col0, col1):
-                if tuple(head[hy, hx]) == _EDGE and under[y + hy, x + hx - 1, 3]:
-                    px[y + hy, x + hx] = _THROAT
-        # ... and the odd pixel of that edge's shading left alone in the cream
-        for hy in range(row0, head.shape[0]):
-            for hx in range(col0, col1):
-                at = (y + hy, x + hx)
-                if px[at][3] and sum(tuple(px[at[0] + dy, at[1] + dx]) == _THROAT for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0))) >= 3:
-                    px[at] = _THROAT
-        # ... and the cream runs on under the head, narrowing a pixel a row: cut off square it left a red bar
-        cream_end = lambda row: max((c for c in range(col0 + x, col1 + x) if tuple(px[row, c]) == _THROAT), default=0)
-        for row in range(y + head.shape[0], y + head.shape[0] + 6):
-            end, above = cream_end(row), cream_end(row - 1)
-            for c in range(end + 1, above):
-                if not end or tuple(px[row, c]) not in _SKINS:
-                    break
-                px[row, c] = _THROAT
-    return m
+    return paste(px, load(fn), x + int(round(hx_of(None) - hx_of(at))), y)

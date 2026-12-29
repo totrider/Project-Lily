@@ -37,6 +37,7 @@ import lily_base2 as lb
 import lily_wear
 import lily_pixels as lp
 import lily_side as ls
+import lily_neck
 import lily_scales
 from lily_pixels import MAT, Canvas, ell, grow, line, poly, rgb, shift, stamp
 
@@ -366,6 +367,11 @@ def lit(head="H2", pouch=False, tail_scale=1.0):
     kw["head"] = False
     out = sl.light_pass(cv.px.copy(), {k: v.copy() for k, v in LAST.items() if k != "seam"}, **kw)
     out[LAST["seam"]] = (*rgb(MAT["red_far"][1]), 255)        # the lighting must not bring the hem shading back
+    if head is not None and lb.APPROVED:
+        import lily_tq_head as th
+        lily_neck.paint(out, head, th.neck_shift(head))
+        if head == "FRONT":
+            lily_neck.tidy_front_turn(out, th.neck_shift(head))
     return out
 
 
