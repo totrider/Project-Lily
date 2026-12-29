@@ -936,6 +936,9 @@ def moustache(cv, view, head):
     if view == "front":
         import lily_outfits as lo
         lo.moustache_glasses(cv)
+        # her middle falls between two columns: the moustache is one shape, its parting on both of them
+        cv.paint(poly((31, 49.5), (40, 49.5), (43, 51), (44, 53.5), (40, 52.5), (31, 52.5), (27, 53.5), (28, 51)), "black")
+        cv.px[51:53, 35:37] = col("black", 3)
         return
     eyes, top, ear = _JOKE[view]
     ink = col("black", 3)
