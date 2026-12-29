@@ -654,9 +654,10 @@ def back_yellow_spikes(cv, ctx):
     edge = [(71 - x, y) for x, y in edge]                                   # seen from behind: the sweep goes the other way
     m = poly(*[(35.5 + (x - 35.5) * 0.78, y if y >= 36 else 36 + (y - 36) * 0.84) for x, y in edge])
     cv.paint(m, "yellow", shade=False)
-    _strands(cv, m, "yellow", (((34, 34), (42, 24), (50, 22)), ((33, 36), (46, 28), (58, 30)), ((33, 40), (44, 38), (53, 41)),
-                               ((33, 34), (34, 24), (40, 17)), ((33, 36), (28, 28), (25, 24)), ((33, 40), (25, 37), (20, 41)),
-                               ((34, 40), (30, 48), (30, 52)), ((35, 40), (38, 48), (42, 51))))
+    # strands out from a whorl on her crown, each falling its own way: two level ones in line read as a band
+    _strands(cv, m, "yellow", (((35, 33), (41, 25), (50, 22)), ((37, 34), (47, 28), (58, 29)), ((37, 36), (48, 36), (53, 45)),
+                               ((34, 32), (33, 23), (40, 17)), ((33, 33), (27, 29), (23, 22)), ((32, 35), (23, 33), (18, 45)),
+                               ((33, 37), (27, 43), (28, 53)), ((36, 37), (41, 43), (42, 52)), ((34, 39), (33, 46), (36, 54))))
 
 
 def back_golden_spikes(cv, ctx):
