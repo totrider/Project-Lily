@@ -59,8 +59,8 @@ public partial class BodySprite
         return top < 0 ? Vector2.Zero : new Vector2((left + right + 1) / 2f, top);
     }
 
-    /// <summary>A preview of her standing with her wings behind her and the halo over her head.</summary>
-    Texture2D WithExtras(Texture2D dressed, string? wings, bool halo)
+    /// <summary>A preview of one frame of her with her wings behind her and the halo over her head.</summary>
+    Texture2D WithExtras(Texture2D dressed, string? wings, bool halo, string animation = "idle", int frame = 0)
     {
         const int pad = 44;                                             // room for a wing beside her own picture
         var her = dressed.GetImage();
@@ -74,13 +74,15 @@ public partial class BodySprite
             var root = info["root"].AsGodotArray();
             int rootX = root[0].AsInt32(), rootY = root[1].AsInt32(), size = info["size"].AsInt32();
             var kinds = data["kinds"].AsGodotArray();
-            foreach (var entry in data["anim"].AsGodotDictionary()["idle"].AsGodotArray()[0].AsGodotArray())
+            foreach (var entry in data["anim"].AsGodotDictionary()[animation].AsGodotArray()[frame].AsGodotArray())
             {
                 var e = entry.AsGodotArray();                           // x, y, kind, mirrored, far
-                var wing = GD.Load<Texture2D>($"{WingDir}/wing_{wings}_{kinds[e[2].AsInt32()].AsString()}_00.png").GetImage();
+                // a copy: flipping or shading must never touch the picture the texture holds
+                var wing = (Image)GD.Load<Texture2D>($"{WingDir}/wing_{wings}_{kinds[e[2].AsInt32()].AsString()}_00.png").GetImage().Duplicate();
                 wing.Convert(Image.Format.Rgba8);
                 var mirrored = e[3].AsInt32() == 1;
                 if (mirrored) wing.FlipX();
+                if (e[4].AsInt32() == 1) wing.AdjustBcs(0.72f, 1f, 1f);       // the far one is in shade
                 canvas.BlendRect(wing, new Rect2I(0, 0, wing.GetWidth(), wing.GetHeight()),
                     new Vector2I(pad + e[0].AsInt32() - (mirrored ? size - rootX : rootX), e[1].AsInt32() - rootY));
             }

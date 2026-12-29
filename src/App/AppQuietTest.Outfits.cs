@@ -426,6 +426,24 @@ public partial class AppQuietTest
         brain.Collection.DropPerk("sunglasses");
         brain.Finds.SetTestCosmetic("sunglasses", null);
         brain.SetOutfitPiece("main1", "face", Outfits.Nothing);
+        // several locked things are tried on together, over tabs, and seen from the side too
+        window.ShowPart("face");                // (drawn afresh, now the sunglasses are gone)
+        var worn = _body.Outfit;
+        var (front, side) = (window.PreviewPicture!.GetImage().GetData(), window.SidePreviewPicture!.GetImage().GetData());
+        window.ShowPart("back");
+        window.Pieces.First(x => x.Value == "cape_cooking").Button.EmitSignal(BaseButton.SignalName.Pressed);
+        window.ShowPart("wings");
+        window.PickCosmetic("wings_angel");
+        window.ShowPart("head");
+        Check(window.Trying.SequenceEqual(new[] { "cape_cooking", "wings_angel" }) && window.ClearTryButton.Visible && _body.Outfit == worn
+            && !window.PreviewPicture!.GetImage().GetData().SequenceEqual(front) && !window.SidePreviewPicture!.GetImage().GetData().SequenceEqual(side),
+            $"try on: locked things from different tabs stay on, front and side, and not on her ({string.Join(", ", window.Trying)})");
+        window.ShowPart("wings");
+        window.PickCosmetic("wings_angel");
+        Check(window.Trying.SequenceEqual(new[] { "cape_cooking" }), "try on: picking one again takes it off");
+        window.ClearTryButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(window.Trying.Count == 0 && !window.ClearTryButton.Visible && window.PreviewPicture!.GetImage().GetData().SequenceEqual(front)
+            && window.SidePreviewPicture!.GetImage().GetData().SequenceEqual(side), "try on: all taken off at once");
         // a skill's cape comes with level 99 in it
         window.ShowPart("back");
         window.Pieces.First(x => x.Value == "cape_cooking").Button.EmitSignal(BaseButton.SignalName.Pressed);

@@ -15,6 +15,13 @@ public partial class CharacterWindow
 {
     static readonly Color Locked = new(0.42f, 0.4f, 0.5f, 0.75f);
 
+    readonly List<string> _trying = new();
+
+    /// <summary>
+    /// The things she does not have that are shown on her to see: one to a place, kept while tabs and outfits are changed.
+    /// </summary>
+    public IReadOnlyList<string> Trying => _trying;
+
     /// <summary>The cosmetic picked on the tab showing ("" = none).</summary>
     public string Cosmetic { get; private set; } = "";
     /// <summary>The slots of the cosmetic tab showing (for the self-test).</summary>
@@ -38,6 +45,22 @@ public partial class CharacterWindow
 
     static bool Overlaps(string worn, string other) =>
         Clothes.Find(worn) is { } a && Clothes.Find(other) is { } b && a.Slots.Any(b.Slots.Contains);
+
+    /// <summary>True if the two cannot be on together: clothes in the same place, or two of a kind of cosmetic.</summary>
+    bool Clashes(string one, string other) => Overlaps(one, other)
+        || _finds.CosmeticById(one) is { } a && a.Slot != Finds.ClothesSlot && _finds.CosmeticById(other)?.Slot == a.Slot;
+
+    /// <summary>True if this belongs on the tab showing.</summary>
+    bool InPart(string id) => CosmeticPart ? _finds.CosmeticById(id)?.Slot == Part : Clothes.Find(id)?.Slots.Contains(Part) == true;
+
+    /// <summary>Tries a thing on, or takes it off again if it is already tried.</summary>
+    void ToggleTried(string id)
+    {
+        if (_trying.Remove(id)) { Cosmetic = ""; return; }
+        _trying.RemoveAll(t => Clashes(t, id));
+        _trying.Add(id);
+        Cosmetic = id;
+    }
 
     string SaveWords(string id) => _have.IsSaved(id) ? "Stop saving up" : "Save up for this";
 
@@ -78,15 +101,20 @@ public partial class CharacterWindow
     public void PickCosmetic(string id)
     {
         if (!_built || _finds.CosmeticById(id) is not { } item || item.Slot != Part) return;
-        Cosmetic = id;
         _cosRefusal = "";
-        if (_have.HasPerk(id)) Her!.SetOutfitPiece(Editing, Part, id);
+        if (_have.HasPerk(id))
+        {
+            _trying.RemoveAll(InPart);
+            Cosmetic = id;
+            Her!.SetOutfitPiece(Editing, Part, id);
+        }
+        else ToggleTried(id);
         FillWardrobe();
     }
 
     /// <summary>What a slot's cosmetic is shown as in the preview: the one picked (hers or not), else the outfit's.</summary>
-    string? Shown(string slot) => Part == slot && Cosmetic.Length > 0 ? Cosmetic
-        : Her!.OutfitCosmetic(Editing, slot);
+    string? Shown(string slot) => _trying.FirstOrDefault(t => _finds.CosmeticById(t)?.Slot == slot)
+        ?? (Part == slot && Cosmetic.Length > 0 ? Cosmetic : Her!.OutfitCosmetic(Editing, slot));
 
     string CosmeticState() => string.Join(",", _finds.Cosmetics.Select(c =>
         $"{_have.HasPerk(c.Id)}{_have.PerkOn(c.Id)}{_have.IsSaved(c.Id)}{string.Join("/", c.Recipe?.Keys.Select(_have.Count) ?? Enumerable.Empty<int>())}"));
@@ -101,10 +129,11 @@ public partial class CharacterWindow
     void FillCosmetics()
     {
         var worn = Her!.OutfitCosmetic(Editing, Part) is { } on ? _finds.CosmeticById(on) : null;
-        var nothing = CosmeticSlot("", "Nothing", null, Cosmetic.Length == 0 && worn == null, worn == null, true, false);
+        var nothing = CosmeticSlot("", "Nothing", null, Cosmetic.Length == 0 && worn == null && !_trying.Any(InPart), worn == null, true, false);
         nothing.Pressed += () =>
         {
             Her!.SetOutfitPiece(Editing, Part, Outfits.Nothing);
+            _trying.RemoveAll(InPart);
             Cosmetic = "";
             _cosRefusal = "";
             FillWardrobe();
@@ -112,7 +141,7 @@ public partial class CharacterWindow
         foreach (var item in _finds.Cosmetics.Where(c => c.Slot == Part))
         {
             var id = item.Id;
-            var button = CosmeticSlot(id, item.Name, Brain.CosmeticArt(id), Cosmetic == id, worn?.Id == id, _have.HasPerk(id), _have.IsSaved(id));
+            var button = CosmeticSlot(id, item.Name, Brain.CosmeticArt(id), Cosmetic == id || _trying.Contains(id), worn?.Id == id, _have.HasPerk(id), _have.IsSaved(id));
             button.Pressed += () => PickCosmetic(id);
         }
         var picked = _finds.CosmeticById(Cosmetic) ?? worn;

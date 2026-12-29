@@ -29,8 +29,10 @@ public partial class CharacterWindow
     public Button WearButton { get; private set; } = null!;
     public Button ResetButton { get; private set; } = null!;
     public Texture2D? PreviewPicture => _preview?.Texture;
+    public Texture2D? SidePreviewPicture => _sidePreview?.Texture;
+    public Button ClearTryButton { get; private set; } = null!;
 
-    TextureRect _preview = null!;
+    TextureRect _preview = null!, _sidePreview = null!;
     Label _outfitName = null!, _outfitWhen = null!, _pieceName = null!;
     GridContainer _pieces = null!;
     readonly Dictionary<string, Texture2D?> _itemPictures = new();
@@ -94,9 +96,16 @@ public partial class CharacterWindow
         right.AddChild(_outfitName);
         _outfitWhen = Text("", 13, Faint, HorizontalAlignment.Center);
         right.AddChild(_outfitWhen);
+        var views = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        right.AddChild(views);
         _preview = Picture(null);
-        _preview.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-        right.AddChild(_preview);
+        _sidePreview = Picture(null);
+        foreach (var view in new[] { _preview, _sidePreview })
+        {
+            view.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            view.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            views.AddChild(view);
+        }
         MayTick = Tick("she may wear it by herself", on => her.SetOutfitAllowed(Editing, on));
         MayTick.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         right.AddChild(MayTick);
@@ -107,6 +116,8 @@ public partial class CharacterWindow
         buttons.AddChild(WearButton);
         ResetButton = SmallButton("", () => { her.ResetOutfit(Editing); FillWardrobe(); });
         buttons.AddChild(ResetButton);
+        ClearTryButton = SmallButton("", () => { _trying.Clear(); Cosmetic = ""; _cosRefusal = ""; FillWardrobe(); });
+        buttons.AddChild(ClearTryButton);
 
         var tabs = new HFlowContainer();
         tabs.AddThemeConstantOverride("h_separation", U(3));
@@ -165,7 +176,7 @@ public partial class CharacterWindow
     {
         if (!_built || !PartTabs.ContainsKey(id)) return;
         Part = id;
-        Cosmetic = "";
+        Cosmetic = _trying.FirstOrDefault(InPart) ?? "";
         _cosRefusal = "";
         FillWardrobe();
     }
@@ -198,8 +209,16 @@ public partial class CharacterWindow
         var mine = IsMainId(Editing);
         _outfitName.Text = OutfitTitle(Editing);
         _outfitWhen.Text = mine ? (Editing == main ? "what she wears when nothing else calls" : "one of her own") : wardrobe.Find(Editing)!.When;
-        var trying = TryingOn;                  // one still to be made is shown on her, to see
-        _preview.Texture = Wearer.Preview(trying == null ? items : items.Where(i => !Overlaps(i, trying)).Append(trying), Shown("wings"), Shown("halo") != null);
+        _trying.RemoveAll(_have.HasPerk);       // made or earned since: the outfit says whether she wears it
+        var clothes = _trying.Where(t => Clothes.Find(t) != null).ToList();
+        var seen = items.Where(i => !clothes.Any(t => Overlaps(i, t))).Concat(clothes).ToList();
+        var wings = Shown("wings");
+        var halo = Shown("halo") != null;
+        _preview.Texture = Wearer.Preview(seen, wings, halo);
+        _sidePreview.Texture = Wearer.SidePreview(seen, wings, halo);
+        ClearTryButton.Visible = _trying.Count > 0;
+        ClearTryButton.Text = $"Stop trying on ({_trying.Count})";
+        var trying = TryingOn;
         _cosState = CosmeticState();
         MayTick.Visible = !mine;
         if (!mine) MayTick.SetPressedNoSignal(her.OutfitAllowed(Editing));
@@ -218,9 +237,10 @@ public partial class CharacterWindow
         if (CosmeticPart) { FillCosmetics(); return; }
         var on = items.FirstOrDefault(i => Clothes.Find(i)?.Slots.Contains(Part) == true);
         var own = Clothes.Items.FirstOrDefault(i => Clothes.IsOwn(i.Id) && i.Slots.Contains(Part));
-        AddPiece(Outfits.Nothing, own?.Id, own?.Name ?? "Nothing", on == null);
+        var covered = _trying.Where(InPart).ToList();          // what is tried on here stands in for the outfit's
+        AddPiece(Outfits.Nothing, own?.Id, own?.Name ?? "Nothing", on == null && covered.Count == 0);
         foreach (var item in Clothes.Items.Where(i => i.Slots.Contains(Part) && !Clothes.IsOwn(i.Id) && Clothes.Installed(i.Id)))
-            AddPiece(item.Id, item.Id, item.Name, on == item.Id);
+            AddPiece(item.Id, item.Id, item.Name, on == item.Id && !covered.Any(t => Overlaps(item.Id, t)));
         _pieceName.Text = $"{Clothes.Slots.First(s => s.Id == Part).Name}: {(on != null ? Clothes.Find(on)!.Name : own?.Name ?? "nothing")}";
         if (trying != null && _finds.CosmeticById(trying) is { } wanted) FillCraft(wanted, false, wanted.Recipe == null ? $"({wanted.How})" : "(to be made)");
     }
@@ -250,13 +270,18 @@ public partial class CharacterWindow
         if (locked)
         {
             foreach (var child in button.GetChildren().OfType<Control>()) child.Modulate = Locked;
-            if (Cosmetic == value) Plain(button, Box(Empty, Ink, 3, 4), Box(Slot.Lightened(0.1f), Ink, 3, 4));
+            if (_trying.Contains(value)) Plain(button, Box(Empty, Ink, 3, 4), Box(Slot.Lightened(0.1f), Ink, 3, 4));
         }
         button.Pressed += () =>
         {
             _cosRefusal = "";
-            Cosmetic = locked ? value : "";
-            if (!locked) Her!.SetOutfitPiece(Editing, Part, value);
+            if (locked) ToggleTried(value);
+            else
+            {
+                _trying.RemoveAll(t => value == Outfits.Nothing ? InPart(t) : Clashes(t, value));
+                Cosmetic = "";
+                Her!.SetOutfitPiece(Editing, Part, value);
+            }
             FillWardrobe();
         };
         _pieces.AddChild(button);

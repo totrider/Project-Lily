@@ -146,6 +146,26 @@ public partial class BodySprite
         return Compose(file, own, Clothes.Dress(items.Where(Clothes.Installed)));
     }
 
+    const int SideFrame = 4;            // the step of the side walk with her feet together: the nearest to standing
+
+    /// <summary>
+    /// Her from the side in these things, for the wardrobe. She faces left; with something of her own choosing on her pouch she
+    /// faces right, since the pouch is on her right hip and only shows from there.
+    /// </summary>
+    public Texture2D? SidePreview(IEnumerable<string> items, string? wings = null, bool halo = false)
+    {
+        var worn = Clothes.Dress(items.Where(Clothes.Installed));
+        var right = worn.Any(id => !Clothes.IsOwn(id) && Clothes.Find(id)!.Slots.Contains("pouch"));
+        var animation = right ? "walkp_side" : "walk_side";
+        if (!_ownFrames.TryGetValue(animation, out var walk) || !walk.TryGetValue(SideFrame, out var frame)) return null;
+        var side = Compose(frame.File, frame.Tex, worn);
+        if (wings != null || halo) side = WithExtras(side, wings, halo, animation, SideFrame);
+        if (!right) return side;
+        var turned = (Image)Pixels(side).Duplicate();      // (the side may be her own frame, unchanged)
+        turned.FlipX();
+        return ImageTexture.CreateFromImage(turned);
+    }
+
     /// <summary>One thing by itself, as it looks on her standing (null: it does not show from the front).</summary>
     public Texture2D? ItemPicture(string id)
     {
