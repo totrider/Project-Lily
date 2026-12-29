@@ -1074,16 +1074,18 @@ for _id, _mat, _trim in (("miner_boots", "c_hide", "c_patch"), ("chef_clogs", "t
     BACK_BENT[_id] = (lambda m, t: lambda cv, info: md._back_shoes(cv, info["shins"], m, t, m, 8))(_mat, _trim)
 
 
-def _back_dome(mat, band_mat=None, brim=False, top=27.5):
+def _back_hat(name):
+    """The same hat as everywhere else (lily_hats), seen from behind."""
     def go(cv, ctx):
-        m = poly((24.5, 46), (25, 35), (29, top + 2.5), (35.5, top), (42, top + 2.5), (46, 35), (46.5, 46), (41, 45),
-                 (35.5, 44), (30, 45))
-        cv.paint(m, mat)
-        if band_mat:
-            cv.px[line([(25, 38), (35.5, 36), (46, 38)], 2) & m] = col(band_mat, 1)
-        if brim:
-            cv.paint(poly((21, 43), (28, 39), (43, 39), (50, 43), (49, 45), (35.5, 42.5), (22, 45)), mat, rim=1)
+        import lily_hats
+        getattr(lily_hats, name)(cv, "back", ctx.head)
     return go
+
+
+def _back_helmet(cv, ctx):
+    """The front view's helmet without its lamp, which is out of sight."""
+    for (x, y), tone in _helmet(36, lambda x: 37, 0, 36).items():
+        cv.px[y, x] = col("c_hat", tone)
 
 
 def _back_toque(cv, ctx):
@@ -1103,8 +1105,8 @@ def _back_goggles(cv, ctx):
 
 
 BACK_HEADS = {
-    "miner_helmet": _back_dome("c_hat", brim=True), "chef_toque": _back_toque,
-    "pith_helmet": _back_dome("c_khaki", "c_sunset", brim=True, top=26), "smith_goggles": _back_goggles,
-    "brawler_headband": _back_headband, "angler_hat": _back_dome("c_moss", "c_hide", brim=True, top=26),
-    "scrounger_cap": _back_dome("c_moss", "c_hide"),
+    "miner_helmet": _back_helmet, "chef_toque": _back_toque,
+    "pith_helmet": _back_hat("pith"), "smith_goggles": _back_goggles,
+    "brawler_headband": _back_headband, "angler_hat": _back_hat("angler"),
+    "scrounger_cap": _back_hat("scrounger"),
 }

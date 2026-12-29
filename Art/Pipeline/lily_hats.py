@@ -63,6 +63,11 @@ def set_on(cv, hat, view, head, above, open_below=False, ring_tone=_RING):
 
 # ---- santa ----------------------------------------------------------------------------------------------------------
 def santa(cv, view, head):
+    if view == "back":                                              # the front view's hat, turned round
+        t = Canvas()
+        santa(t, "front", head[:, ::-1])
+        cv.px[t.px[:, ::-1][..., 3] > 0] = t.px[:, ::-1][t.px[:, ::-1][..., 3] > 0]
+        return
     mid, row, step, x0, x1, turn = VIEWS[view]
     b = base(view)
     t = Canvas()
@@ -97,6 +102,17 @@ def cap(cv, view, head):
     if turn > 0.5:                                                  # in profile its front stands up over the visor
         dome |= poly((x0 + 1, row), (x0 + 1, row - 7), (x0 + 3, row - 10), (mid, row - 11), (mid, row)) & (_YY <= b)
     t.paint(dome, CAP)
+    if view == "back":
+        gap = ell(mid - 5, row - 5, mid + 6, row + 5) & (_YY <= b) & dome     # the opening above the strap
+        t.px[grow(gap) & dome & ~gap] = col("navy", 3)
+        t.px[gap] = 0
+        t.px[(_YY >= row - 2) & (_YY <= row) & gap] = col("navy", 1)          # the strap across it
+        t.px[row - 2, gap[row - 2]] = col("navy", 0)
+        t.px[row + 1, gap[row]] = col("navy", 3)
+        t.px[row - 1, int(mid) - 1:int(mid) + 2] = col("c_steel", 1)
+        t.px[row - 11, int(mid) - 1:int(mid) + 2] = col("navy", 1)
+        set_on(cv, t, view, head, b + 1, open_below=True)
+        return
     panel = max(int(round(mid - 8 * turn)), x0 + 5)                 # the white front goes round the way she faces
     a = row if view == "front" else b[0, panel] - 1                 # the visor's line under the badge
     lean = np.zeros(W, int) if view == "front" else b[0] - b[0, panel]     # the badge leans as the visor does
@@ -151,8 +167,9 @@ def angler(cv, view, head):
     brim &= ~((np.abs(u) > 12.0) & (v > 0.4))
     t.paint(brim, "c_moss", rim=1)
     x, y = at(-4.0, 4.0)                                            # the fly toward the front, clear of her horn
-    t.paint(poly((x - 2, y + 1), (x + 1, y - 2), (x + 3, y), (x, y + 2)), "c_red", rim=1)
-    for along in (2.0, 3.0, 4.0):
+    if view != "back":
+        t.paint(poly((x - 2, y + 1), (x + 1, y - 2), (x + 3, y), (x, y + 2)), "c_red", rim=1)
+    for along in (2.0, 3.0, 4.0) if view != "back" else ():
         px, py = at(along, 3.0)
         t.px[py, px] = col("butter", 1)
     set_on(cv, t, view, head, np.round(cy + (_XX - cx) * slope - 1.4 * norm).astype(int))   # her horn lies over the band
@@ -986,6 +1003,10 @@ def scrounger(cv, view, head):
         yy = int(round(ring.base(dx))) - 3
         t.px[yy:yy + 2, dx] = col("c_hide", 1)
     set_on(cv, t, view, head, int(max(ring.ys)) + 2, open_below=True)     # her whole horn in front, as with the sport cap
+    if view == "back":
+        y = int(round(ring.base(ring.cx))) - 4
+        cv.paint(poly((33.5, y - 1), (37.5, y - 1), (37.5, y + 2), (33.5, y + 2)), "brass", rim=1)
+        return
     for theta, big in ((max(30, ring.phi - 35), False), (max(-24, ring.phi - 75), True)):    # a brass stud and the lens
         f = ring.facing(theta)                                      # (in profile the lens shows edge on at the front)
         x = ring.x(theta)

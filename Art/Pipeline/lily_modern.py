@@ -621,10 +621,8 @@ def back_kerchief(cv, ctx):
 
 
 def back_cap(cv, ctx):
-    dome = ell(26, 29.5, 45, 45) & box(0, 0, W, 40)
-    cv.paint(dome, "coral")
-    cv.paint(rect(31, 36, 40, 39), "navy", rim=1)                  # the strap at the back
-    put(cv, [(35, 30), (36, 30)], "navy", 1)
+    import lily_hats
+    lily_hats.cap(cv, "back", ctx.head)
 
 
 # ------------------------------------------------------------------------------- the body from behind (the dive)
