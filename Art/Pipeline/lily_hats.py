@@ -376,6 +376,139 @@ def earmuffs(cv, view, head):
 
 
 # ---- the views of a hat ---------------------------------------------------------------------------------------------
+# ---- crowns: a ring round her head on the drawn hat line, seen from each view's angle --------------------------------
+PHI = {"front": 0, "H20": 20, "H2": 35, "H60": 60, "side": 90}
+
+
+class _Ring:
+    """Places round the crown by angle: 0 = over her forehead, 90 = the side toward the viewer in profile."""
+
+    def __init__(self, view):
+        self.view, self.phi = view, PHI[view]
+        cols = lily_skull.BRIM[view]
+        self.xs = sorted(cols)
+        self.ys = [cols[x] for x in self.xs]
+        self.cx, self.r = (self.xs[0] + self.xs[-1]) / 2.0, (self.xs[-1] - self.xs[0]) / 2.0
+        step = VIEWS[view][2]
+        self.slope = 1.0 / step if step else 0.0
+
+    def x(self, theta):
+        return self.cx + self.r * math.sin(math.radians(theta - self.phi))
+
+    def facing(self, theta):
+        """1 = turned toward us, below 0 = round the back."""
+        return math.cos(math.radians(theta - self.phi))
+
+    def base(self, x):
+        return float(np.interp(x, self.xs, self.ys))
+
+    def band(self, cv, mat, height):
+        for x in range(self.xs[0], self.xs[-1] + 1):
+            y = int(round(self.base(x)))
+            top = y - height + 1 + (1 if x in (self.xs[0], self.xs[-1]) else 0)      # the ends turn away
+            cv.px[top:y + 1, x] = col(mat, 1)
+            cv.px[top, x] = col(mat, 0)
+            cv.px[y, x] = col(mat, 2)
+            cv.px[top - 1, x] = cv.px[y + 1, x] = col(mat, 3)
+
+    def spike(self, cv, mat, theta, height, half, band):
+        f = self.facing(theta)
+        if f < -0.2:
+            return
+        x = self.x(theta)
+        y = self.base(x) - band + 1.5
+        w = half * max(0.5, abs(f))
+        cv.paint(poly((x - w, y - self.slope * w), (x + self.slope * height * 0.6, y - height), (x + w, y + self.slope * w)),
+                 mat, rim=1)
+
+    def stone(self, cv, mat, theta, rx, ry, lift):
+        f = self.facing(theta)
+        if f < -0.05:                                       # edge-on (in profile) it still shows, narrow
+            return
+        x = self.x(theta)
+        y = self.base(x) - lift
+        rx = max(1.4, rx * f)
+        cv.paint(ell(x - rx, y - ry, x + rx, y + ry), mat, rim=1)
+
+
+def _horn_front(points, view, head, mat):
+    """Her near horn stands in front of what rises from the far side of the crown."""
+    if view in HORNS:
+        horn = poly(*HORNS[view]) & (head[..., 3] > 0)
+        points.px[grow(horn) & ~horn & (points.px[..., 3] > 0)] = col(mat, 3)
+        points.px[horn] = 0
+        _drop_crumbs(points)
+
+
+def _drop_crumbs(cv, least=14):
+    """Take away the scraps a horn mask leaves of a point: pieces of fewer than `least` pixels."""
+    left = {(int(y), int(x)) for y, x in zip(*np.nonzero(cv.px[..., 3]))}
+    while left:
+        piece = [left.pop()]
+        for y, x in piece:
+            for n in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if n in left:
+                    left.remove(n)
+                    piece.append(n)
+        if len(piece) < least:
+            for y, x in piece:
+                cv.px[y, x] = 0
+
+
+def royal_crown(cv, view, head):
+    ring, up = _Ring(view), Canvas()
+    for theta, height in sorted(((0, 10), (-42, 7), (42, 7), (-90, 8), (90, 8), (138, 6), (-138, 6)),
+                                key=lambda p: ring.facing(p[0])):
+        ring.spike(up, "brass", theta, height, 3.0, 4)
+    _horn_front(up, view, head, "brass")
+    cv.blit(up)
+    ring.band(cv, "brass", 4)
+    for theta in (-55, 55):
+        ring.stone(cv, "gem", theta, 1.4, 1.2, 1.5)
+    ring.stone(cv, "red2", 0, 2.4, 2.6, 3.0)
+
+
+def moon_tiara(cv, view, head):
+    ring, up = _Ring(view), Canvas()
+    for theta, height in ((-68, 5), (68, 5), (-36, 7), (36, 7)):
+        ring.spike(up, "r_silver", theta, height, 1.8, 2)
+    x = ring.x(0)                                                   # the moon over her brow, narrower from the side
+    y = ring.base(x) - 7
+    w = 5.0 * max(0.65, math.cos(math.radians(ring.phi)))
+    up.paint(ell(x - w, y - 5, x + w, y + 5) & ~ell(x - w + 1.2, y - 8, x + w - 1.2, y + 1.5), "r_silver", rim=1)
+    _horn_front(up, view, head, "r_silver")
+    cv.blit(up)
+    ring.band(cv, "r_silver", 2)
+    ring.stone(cv, "gem", 0, 2.4, 2.4, 2.0)
+
+
+def jade_headdress(cv, view, head):
+    ring, up = _Ring(view), Canvas()
+    beads = []
+    for theta, out in ((-90, -1), (90, 1)):                         # a pin out to each side, a jade drop on its string
+        if ring.facing(theta) < -0.2:
+            continue
+        x = ring.x(theta)
+        y = ring.base(x) - 1
+        dx = 7 * math.sin(math.radians(theta - ring.phi)) + (6 if view == "side" else 0)
+        tip = (x + dx, y - 5)
+        up.paint(poly((x - 1, y - 1.5), tip, (x + 1, y + 1)), "brass", rim=1)
+        beads.append(tip)
+    x = ring.x(0)
+    y = ring.base(x) - 1
+    w = max(0.6, math.cos(math.radians(ring.phi)))
+    up.paint(poly((x - 4.5 * w, y), (x - 5.5 * w, y - 7), (x - 2.5 * w, y - 5), (x, y - 12), (x + 2.5 * w, y - 5),
+                  (x + 5.5 * w, y - 7), (x + 4.5 * w, y)), "brass", rim=1)
+    _horn_front(up, view, head, "brass")
+    cv.blit(up)
+    ring.band(cv, "brass", 2)
+    for bx, by in beads:
+        bx, by = int(round(bx)), int(round(by))
+        cv.px[by + 1:by + 8, bx] = col("brass", 2)
+        cv.paint(ell(bx - 1.8, by + 7, bx + 1.8, by + 10.5), "r_jade", rim=1)
+    ring.stone(cv, "r_jade", 0, 2.4, 3.2, 4.0)
+
+
 def views(draw):
     """item(...) keywords for a hat: front, profile and the three turned heads."""
     def turned(name):

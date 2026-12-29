@@ -147,12 +147,12 @@ piece("crimson_bodice", "top", ry.crimson_top_front, ry.crimson_top_masks, arm=d
 piece("crimson_gown", "bottom", ry.crimson_gown_front, ry.crimson_gown_masks, arms_front=True)
 item("crimson_train", "back", behind=ry.crimson_train_behind, side=dict(body=ry.crimson_train_masks))
 piece("crimson_bangles", "arms", ry.bangles_front, ry.bangles_masks, arm=dict(fore=("brass", 0.7, 0.9)))
-item("royal_crown", "head", **ry.crown_set())
+item("royal_crown", "head", **ht.views(ht.royal_crown))
 piece("jade_robe", "top", ry.jade_top_front, ry.jade_top_masks, arm=dict(upper=("r_jade", 1.0), fore=("r_jade", 0.0, 0.85)))
 piece("jade_skirt", "bottom", ry.jade_skirt_front, ry.jade_skirt_masks, arms_front=True)
 piece("jade_bangles", "arms", ry.jade_bangles_front, ry.jade_bangles_masks, arm=dict(fore=("r_jade", 0.7, 0.9)))
 piece("jade_tail_ring", "tail", ry.jade_ring_front, ry.jade_ring_masks)
-item("jade_headdress", "head", **ry.headdress_set())
+item("jade_headdress", "head", **ht.views(ht.jade_headdress))
 piece("night_bodice", "top", ry.night_body, ry.night_top_masks)
 piece("night_gown", "bottom", ry.night_gown_front, ry.night_gown_masks, arms_front=True)
 # the skill capes (lily_capes): the cloth behind her and the short mantle over her shoulders
@@ -181,7 +181,7 @@ for c in cp.CAPES:
          side=dict(body=cp.side(c)))
 item("night_cape", "back", behind=ry.night_cape_behind, side=dict(body=ry.night_cape_masks))
 piece("night_gloves", "arms", ry.gloves_front, ry.gloves_masks, arm=dict(fore=("r_night", 0.0, 1.0), hand="r_night"))
-item("moon_tiara", "head", **ry.tiara_set())
+item("moon_tiara", "head", **ht.views(ht.moon_tiara))
 
 # ---- the ragged coat set (lily_ragcoat_items)
 for id, slot, front, masks, arm in rc.PIECES:
