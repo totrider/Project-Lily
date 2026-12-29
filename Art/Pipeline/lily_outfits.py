@@ -1299,15 +1299,42 @@ def _patch(patch, *straps):
     return lambda cv, ctx: eyepatch(cv, patch, straps)
 
 
+def _far_patch(patch, *straps):
+    """A patch on the far eye: the muzzle stands in front of that eye, so the patch ends where the eye does, column by
+    column, and never runs out past the side of her face."""
+    def go(cv, ctx):
+        before = cv.px.copy()
+        eyepatch(cv, patch, straps)
+        head = ctx.head if ctx.head is not None else before
+        r, g, b, a = (head[..., i].astype(int) for i in range(4))
+        eye = (a > 0) & (((g > r + 50) | ((r > 220) & (g > 200) & (b > 190))) | ((r < 60) & (g < 30) & (b < 30)))
+        xs, ys = [p[0] for p in patch], [p[1] for p in patch]
+        rows = np.arange(cv.px.shape[0])
+        last = None                                              # the lowest row of the eye column just passed
+        for x in range(int(min(xs)) - 1, int(max(xs)) + 3):
+            found = rows[eye[:, x] & (rows >= min(ys) - 1) & (rows <= max(ys) + 1)] if x <= max(xs) else rows[:0]
+            if found.size:
+                low = last = found.max()
+            elif last is not None:
+                low, last = last, None                           # one column past the eye: the patch's inner edge
+            else:
+                cv.px[int(min(ys)) - 1:, x] = before[int(min(ys)) - 1:, x]   # outside the face: nothing to cover
+                continue
+            cv.px[low + 1:, x] = before[low + 1:, x]                  # the muzzle stays in front
+            if (cv.px[low, x] != before[low, x]).any():
+                cv.px[low, x] = col("black", 3)                       # its own dark edge along the cut
+    return go
+
+
 # the patch on her left eye per turned head, fitted to where that eye is drawn; the second of each pair is for the right
 # turn, drawn mirrored, where her left eye is the other one (at 60 degrees only its far sliver)
 PATCH_TQ = {
     "H20": pick(_patch(((35.5, 39), (43, 39), (43.5, 43.5), (40.5, 46), (36, 45)), ((28, 34), (36, 39)), ((42.5, 40), (46, 38))),
-                _patch(((27, 40), (32, 40), (32, 43.5), (30, 45.5), (27.5, 44.5)), ((32, 39), (44, 35)), ((26.5, 40), (25.5, 38)))),
+                _far_patch(((27, 40), (32, 40), (32, 43.5), (30, 45.5), (27.5, 44.5)), ((32, 39), (44, 35)))),
     "H2": pick(_patch(((34.5, 39), (41, 39), (41.5, 43.5), (38.5, 46), (35, 45)), ((35, 39), (30, 35)), ((40.5, 40), (46, 38))),
-               _patch(((27.5, 40), (31.5, 40), (31.5, 43.5), (30, 45.5), (28, 44.5)), ((31.5, 39), (44, 35)))),
+               _far_patch(((27.5, 40), (31.5, 40), (31.5, 43.5), (30, 45.5), (28, 44.5)), ((31.5, 39), (44, 35)))),
     "H60": pick(_patch(((31.5, 40), (37.5, 40), (37.5, 43.5), (35.5, 45.5), (32, 45)), ((37.5, 40), (47, 38)), ((31, 39), (29, 35))),
-                _patch(((26.5, 39.5), (29.5, 39.5), (29.5, 43), (28, 44.5), (26.5, 43)), ((29, 39), (47, 36)))),
+                _far_patch(((26.5, 39.5), (30.5, 39.5), (30.5, 43), (28, 44.5), (26.5, 43)), ((29, 39), (47, 36)))),
 }
 
 
