@@ -926,10 +926,8 @@ def kerchief(cv, view, head):
                 t.px[y, x] = col("rose", 1)
     set_on(cv, t, view, head, int(min(ring.ys)) - 2, ring_tone=col("cream2", 3))
     _tails(cv, ring, view, head, "cream2", 128, ((8, 4), (6, 8)))
-    theta = 32                                                      # the flower tucked under its edge
-    if ring.facing(theta) > 0.3:
-        x = int(round(ring.x(theta)))
-        lo.flower(cv, x, int(round(ring.base(x))) - 2, "pink")
+    x = int(round(ring.x(128))) - 5                                 # the flower beside the knot, the same in every view
+    lo.flower(cv, x, int(round(ring.base(x))) - 2, "pink")
 
 
 def views(draw):
