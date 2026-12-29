@@ -358,27 +358,22 @@ def hair_front(cv, head):
     cv.paint(poly((43, 69), (46.5, 69), (46, 75), (44.5, 72), (43.5, 74)), "rc_hair", rim=1)
 
 
-# In profile and at 60 degrees the hair is the front view's: close to her head, ending in ragged points, its locks
-# all running one way from the parting, and the same braid over her near (left) shoulder. One shape, crown and fall.
-_BACK = ((36, 29), (37.5, 27), (39.5, 29.5), (45, 31.5), (50, 33), (47, 36), (48, 39), (52, 43), (48, 44.5), (48.5, 48),
-         (49.5, 55), (54, 60), (49.5, 59.5), (50.5, 66), (55.5, 75), (50, 72), (50.5, 80), (53.5, 89), (49, 83),
-         (48.5, 93), (46.5, 82), (45.5, 86), (43.5, 72), (42.5, 62), (41.5, 52), (42.5, 46), (40, 42))
-_BANGS_SIDE = ((38.5, 39), (37, 43), (35.5, 37.5), (33, 41.5), (32, 36.5), (29, 42.5), (28.5, 37), (26.5, 40), (28, 34), (31, 31))
+# In profile and at 60 degrees the hair is built as the front view is, from a few big pieces of its size: a narrow
+# fall behind with ragged ends, a round crown close to her head with the bangs, one long lock, and the braid over her
+# near (left) shoulder. Only two strand lines, as in front.
+_FALL = ((40, 33), (45.5, 37), (46.5, 46), (47, 54), (48.5, 62), (51.5, 70), (49, 69), (50.5, 79), (48, 76), (47.5, 87),
+         (45, 75), (43, 64), (41, 52), (41, 40))
+_CROWN = ((36, 28.5), (37, 27.5), (38, 28.8), (42, 30), (45.5, 33.5), (49.5, 37.5), (49.5, 40.5), (45.5, 44), (43.5, 40), (41, 35.5))
+_BANGS_SIDE = ((38.5, 39), (37, 43), (35.5, 37.5), (33, 41.5), (32, 36.5), (29, 42), (28.5, 37), (26.5, 40), (27.5, 34), (31, 30.5))
 _BANGS_60 = ((38.5, 39), (37, 43), (35, 37.5), (32, 41), (31, 36), (27, 41.5), (26.5, 37), (22.5, 41.5), (23.5, 36), (26, 32.5),
              (30, 30))
-_FLOW = (((35, 31), (30, 33), (28, 37)), ((36, 31), (33, 34), (33, 39)), ((37, 31), (37, 34), (37, 40)),
-         ((37, 30), (43, 32), (46, 40), (47, 50), (52, 59)), ((38, 33), (43, 40), (44, 52), (47, 64), (52, 73)),
-         ((43, 45), (44, 58), (46, 70), (52, 85)), ((44, 60), (45, 72), (48, 89)))
 
 
 def _locks(cv, info, bangs):
-    hair = poly(*(_BACK + bangs))
     t = Canvas()
-    t.paint(hair, "rc_hair")
-    inner = hair & ~grow(~hair)
-    for pts in _FLOW:
-        t.px[line([(x, y) for x, y in pts]) & inner] = col("rc_hair", 0)
-        t.px[line([(x - 1, y + 1) for x, y in pts]) & inner] = col("rc_hair", 2)
+    fall = poly(*_FALL)
+    t.paint(fall, "rc_hair")
+    t.px[line([(44, 50), (46, 64), (48, 78)]) & fall & ~grow(~fall)] = col("rc_hair", 0)
     masks = getattr(info, "masks", None)
     if masks and "near_arm" in masks:                          # her near arm is in front of the fall
         dx, dy = info.hd
@@ -386,7 +381,12 @@ def _locks(cv, info, bangs):
         arm[:52] = False
         t.px[arm] = 0
     cv.blit(t)
-    for y, x, w in ((45, 38.5, 4), (49, 37.5, 4), (53, 37, 4), (57, 37, 4), (61, 37.5, 3.5)):        # the braid
+    crown = poly(*(_CROWN + bangs))
+    cv.paint(crown, "rc_hair")
+    for pts in (((37, 30), (32, 33), (30, 37)), ((38, 30), (43, 33), (45, 38))):
+        cv.px[line(list(pts)) & crown & ~grow(~crown)] = col("rc_hair", 0)
+    cv.paint(poly((41.5, 35), (45, 36), (46.5, 46), (45.5, 55), (43, 48)), "rc_hair", rim=1)          # the long lock
+    for y, x, w in ((45, 38.5, 4), (49, 37.5, 4), (53, 37, 4), (57, 37, 4), (61, 37.5, 3.5)):         # the braid
         cv.paint(ell(x, y, x + w, y + 5), "rc_hair", rim=1)
     cv.paint(rect(37.5, 65.5, 41, 68), "cream2", rim=1)
     cv.paint(poly((37.5, 68), (41, 68), (40.5, 74), (39, 71), (37.5, 73)), "rc_hair", rim=1)
