@@ -66,6 +66,15 @@ def shorts_front(cv, info):
                (31.5, 91), (29, 94), (27, 91.5), (24.5, 95), (23, 91))
     cv.paint(on_body(hem, info), "rc_black")
     wk.two_legs(cv, "rc_black", 92, 95)
+    cv.paint(on_body(rect(26, 82.5, 45, 84.5), info), "rc_black", rim=1)
+
+
+def shorts_masks(cv, info):
+    wk.cover_masks(cv, info, "rc_black", 93)
+    wk.strip(cv, info, "rc_black", 82, 84)
+
+
+def belts_front(cv, info):
     tab = on_body(poly((38.5, 85), (44, 85), (45, 101), (41.5, 107), (38, 101)), info)
     cv.paint(tab, "rc_red")
     cv.px[on_body(line([(38.3, 101), (41.5, 106.5), (44.7, 101)]), info)] = col("steel", 1)
@@ -80,8 +89,7 @@ def shorts_front(cv, info):
         put(cv, [(x, y)], "steel", 0)
 
 
-def shorts_masks(cv, info):
-    wk.cover_masks(cv, info, "rc_black", 93)
+def belts_masks(cv, info):
     dy = info.sd[1]
     tab = wk.panel(cv, info, "rc_red", 85, 102, 0.14)
     cv.px[tab & band(101, 102, dy)] = col("steel", 1)
@@ -383,13 +391,16 @@ def back_bodice(cv, info):
         cv.px[line([(38, y), (33, y + 3)]) & info["torso"]] = col("rc_black", 1)
 
 
+def back_belts(cv, info):
+    cv.px[line([(24, 83), (47, 90)], 2) & info["torso"]] = col("rc_black", 0)
+    for x in (27, 32, 37, 42):
+        put(cv, [(x, 83 + (x - 24) * 7 // 23)], "steel", 0)
+
+
 def back_shorts(cv, info):
     m = (info["torso"] | info["legs"]) & md.rows(78, 90) if "legs" in info else info["torso"] & md.rows(78, 90)
     cloth(cv, m, "rc_black")
     cv.paint(poly((25, 79), (46, 79), (46.6, 82.5), (24.4, 82.5)) & info["torso"], "rc_black", rim=1)
-    cv.px[line([(24, 83), (47, 90)], 2) & info["torso"]] = col("rc_black", 0)
-    for x in (27, 32, 37, 42):
-        put(cv, [(x, 83 + (x - 24) * 7 // 23)], "steel", 0)
 
 
 def back_stockings(cv, info):
@@ -460,6 +471,7 @@ BRACER = dict(fore=("steel", 0.3, 0.95), hand="rc_black", spike=True)
 PIECES = [  # id, slot, front painter, masks painter, what the separate arm parts wear
     ("laced_bodice", "top", bodice_front, bodice_masks, None),
     ("belted_shorts", "bottom", shorts_front, shorts_masks, None),
+    ("ragged_belts", "waist", belts_front, belts_masks, None),
     ("torn_stockings", "legs", stockings_front, stockings_masks, None),
     ("silver_sabatons", "feet", sabatons_front, sabatons_masks, None),
     ("bandaged_arm", "arms", bandaged_front, bandaged_masks,
@@ -467,8 +479,8 @@ PIECES = [  # id, slot, front painter, masks painter, what the separate arm part
     ("claw_arm", "arms", claw_front, claw_masks,
      dict(BRACER, R=dict(upper=("rc_black", 0.6), fore=("rc_claw", 0.0, 1.0), hand="rc_claw", paw="rc_claw"))),
 ]
-BACK_BODY = {"laced_bodice": back_bodice, "belted_shorts": back_shorts, "torn_stockings": back_stockings,
+BACK_BODY = {"laced_bodice": back_bodice, "belted_shorts": back_shorts, "ragged_belts": back_belts, "torn_stockings": back_stockings,
              "silver_sabatons": back_sabatons, "bandaged_arm": back_bandaged, "claw_arm": back_claw, "tattered_coat": back_sleeves}
 BACK_OVER_TAIL = {"tattered_coat": back_coat}
-BACK_BENT = {"belted_shorts": md.bent_shorts("rc_black", "rc_red")}
+BACK_BENT = {"belted_shorts": md.bent_shorts("rc_black", "rc_black"), "ragged_belts": md.bent_belt_band("rc_red")}
 BACK_HEADS = {"black_mane": back_hair}

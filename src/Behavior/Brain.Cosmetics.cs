@@ -39,6 +39,13 @@ public partial class Brain
     /// <summary>A piece of clothing she has still to craft: it cannot be worn.</summary>
     public bool Locked(string item) => Finds.CosmeticById(item)?.Slot == Finds.ClothesSlot && !Collection.HasPerk(item);
 
+    /// <summary>What is split off a thing she has (the ranger trousers' belt) is hers as well.</summary>
+    public void GrantCompanions()
+    {
+        foreach (var extra in Finds.Cosmetics.Where(c => c.With.Length > 0 && Collection.HasPerk(c.With) && !Collection.HasPerk(c.Id)).ToList())
+            Collection.SetPerk(extra.Id, false);
+    }
+
     /// <summary>The picture of a cosmetic (assets/ui), for the cube and for the window.</summary>
     public static Godot.Texture2D? CosmeticArt(string id)
     {
@@ -65,8 +72,14 @@ public partial class Brain
         else
         {
             Collection.SetPerk(id, false);                      // (hers from now on)
+            GrantCompanions();
             var sets = new[] { MainId(MainOutfit), _wornSet }.Where(o => o.Length > 0).Distinct().ToList();
             foreach (var set in sets) SetOutfitPiece(set, slot, on ? id : Outfits.Nothing);
+            // what comes with it (a set of trousers its belt) goes on and off with it
+            foreach (var extra in Finds.Cosmetics.Where(c => c.With == id))
+                if (Clothes.Find(extra.Id)?.Slots.FirstOrDefault() is { } where)
+                    foreach (var set in sets)
+                        if (on || OutfitItems(set).Contains(extra.Id)) SetOutfitPiece(set, where, on ? extra.Id : Outfits.Nothing);
         }
         WearPerks();
     }

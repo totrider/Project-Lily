@@ -147,8 +147,9 @@ public partial class AppQuietTest
 
         // ---- the slots: single things, mixed ----
         Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || Clothes.Installed(i.Id)), "slots: the layers of every item are installed");
-        Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || Finds.Load().CosmeticById(i.Id) != null || wardrobe.All.Any(o => o.Items.Contains(i.Id))),
-            "slots: every item is part of an outfit, or one she crafts");
+        var starters = new[] { "plain_tee", "loose_tee" };      // hers from the start
+        Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || starters.Contains(i.Id) || Finds.Load().CosmeticById(i.Id) != null || wardrobe.All.Any(o => o.Items.Contains(i.Id))),
+            "slots: every item is part of an outfit, one she crafts, or a tee she starts with");
         {
             var bare = Clothes.Dress(Array.Empty<string>());
             Check(bare.Contains("own_top") && bare.Contains("own_bottom") && bare.Contains("own_pouch") && Clothes.Key(bare) == "", "slots: with nothing chosen she has her own top, bottom and pouch on");
@@ -458,6 +459,12 @@ public partial class AppQuietTest
             "skill clothes: level 50 in cooking gives the chef's things, not the miner's and not the cape");
         Check(brain.SetOutfitPiece("main1", "head", "chef_toque") && _body.Outfit.Contains("chef_toque"), $"skill clothes: and she can wear them ({_body.Outfit})");
         brain.SetOutfitPiece("main1", "head", Outfits.Nothing);
+        Check(brain.Locked("ranger_belt") && !brain.Locked("plain_tee"), "waist: no belt without its trousers; the starter tee is hers");
+        brain.Collection.SetPerk("ranger_trousers", false);
+        brain.GrantCompanions();
+        Check(!brain.Locked("ranger_belt") && brain.SetOutfitPiece("main1", "waist", "ranger_belt") && _body.Outfit.Contains("ranger_belt"),
+            $"waist: the trousers bring their belt, worn in its own slot ({_body.Outfit})");
+        brain.SetOutfitPiece("main1", "waist", Outfits.Nothing);
         brain.Skills.Set(Skills.Cooking, brain.Finds.XpAtMax - 1);
         brain.GrantCapes();
         Check(brain.Locked("cape_cooking"), "capes: not one short of it");

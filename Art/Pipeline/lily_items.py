@@ -54,8 +54,8 @@ item("rain_hood", "head", head_back=_rain_o["head_back"], head=_rain_o["head"], 
 
 # the pirate's hat and patch, and the beach's flower and glasses, were drawn together: here they are apart
 _TRI = {"H20": lo.from_front(lo._tri(-3), 1, -1, clear=33), "H2": lo.from_front(lo._tri(-5), 2, -1, clear=33),
-        "H60": lo.from_side(lo.side_tricorn, 4, -1, clear=33)}
-item("tricorn", "head", head=lo.tricorn, side=dict(head=lo.side_tricorn), tq_head={h: (None, f) for h, f in _TRI.items()})
+        "H60": lo.from_side(nods.seated(lo.side_tricorn, 2), 4, -1, clear=33)}
+item("tricorn", "head", head=lo.tricorn, side=dict(head=nods.seated(lo.side_tricorn, 2)), tq_head={h: (None, f) for h, f in _TRI.items()})
 _PATCH = {
     "H20": lo.pick(lo._patch(((36.5, 39), (44.5, 39), (45, 44), (42, 47), (38, 45)), ((28, 34), (37, 39)), ((44, 40), (46, 38))),
                    lo._patch(((26.5, 39), (33.5, 39), (34, 44.5), (31, 47), (27, 45)), ((33, 39), (44, 35)), ((27, 40), (26, 38)))),
@@ -91,7 +91,7 @@ item("sunglasses", "face", head=lo.sunglasses, side=dict(head=_side_shades),
 item("moustache_glasses", "face", head=of("april_fools")["head"], side=dict(head=lo.side_fools), tq_head=TQ_HEAD["april_fools"])
 
 # the nods: a hat and hair (drawn in lily_nods, every view)
-for id, front, side, behind in (("straw_hat", nods.straw_hat, nods.side_straw_hat, None),
+for id, front, side, behind in (("straw_hat", nods.straw_hat, nods.seated(nods.side_straw_hat, 2, back=5), None),
                                 ("yellow_spikes", nods.yellow_spikes, nods.side_yellow_spikes, None),
                                 ("golden_spikes", nods.golden_spikes, nods.side_golden_spikes, None),
                                 ("golden_mane", nods.golden_mane, nods.side_golden_mane, nods.mane_back)):
@@ -103,6 +103,11 @@ def piece(id, slots, front, masks, **kw):
     ITEMS[id]["own_front"] = True
 
 
+piece("plain_tee", "top", md.plain_tee_front, md.plain_tee_masks, arm=dict(upper=("white2", 0.8)))
+piece("loose_tee", "top", wk.dig_top, wk.dig_top_masks, arm=dict(upper=("c_cream", 0.7)))
+piece("studded_belt", "waist", md.studded_front, md.studded_masks, arms_front=True)
+piece("ranger_belt", "waist", ad.ranger_belt_front, ad.ranger_belt_masks, arms_front=True)
+piece("war_belt", "waist", ad.war_belt, ad.war_belt_masks, arms_front=True)
 piece("band_tee", "top", md.tee_front, md.tee_masks, arm=dict(upper=("tee", 0.8)))
 piece("ripped_shorts", "bottom", md.shorts_front, md.shorts_masks, arms_front=True)
 piece("studded_wristbands", "arms", md.wristbands_front, md.wristbands_masks, arm=dict(fore=("tee", 0.65, 0.95)))
@@ -158,13 +163,16 @@ piece("night_gown", "bottom", ry.night_gown_front, ry.night_gown_masks, arms_fro
 # the skill capes (lily_capes): the cloth behind her and the short mantle over her shoulders
 # ---- the skill outfits (lily_work)
 for id, slot, front, masks, arm in wk.PIECES:
-    piece(id, slot, front, masks, arm=arm, arms_front=id in wk.HANDS_IN_FRONT)
+    piece(id, slot, front, masks, arm=arm, arms_front=slot == "waist" or id in wk.HANDS_IN_FRONT)
     if id in wk.HANDS_IN_FRONT:
         ITEMS[id]["over"] = "top"       # bib, apron, sash, belt: over the shirt (items.json says the same)
 for id, (behind, front, masks) in wk.PACKS:
     item(id, "back", behind=behind, body=front, side=dict(body=masks))
+# rows each sits down on her skull in the side view, the brim left clear of her eye
+HAT_DROP = dict(miner_helmet=1, chef_toque=1, pith_helmet=2, smith_goggles=1, brawler_headband=2, angler_hat=1,
+                scrounger_cap=2)
 for id, front, side in wk.HATS:
-    item(id, "head", **wk.head_views(front, side))
+    item(id, "head", **wk.head_views(front, nods.seated(side, HAT_DROP[id])))
 for c in cp.CAPES:
     item(cp.ITEM_IDS[c[0]], "neck back", behind=lambda cv, c=c: cp.front_cape(cv, c),
          body=lambda cv, info, c=c: cp.front_mantle(cv, c), turn_neck=lambda cv, c=c: cp.front_mantle(cv, c),
@@ -175,7 +183,7 @@ item("moon_tiara", "head", **ry.tiara_set())
 
 # ---- the ragged coat set (lily_ragcoat_items)
 for id, slot, front, masks, arm in rc.PIECES:
-    piece(id, slot, front, masks, arm=arm, arms_front=id == "belted_shorts")
+    piece(id, slot, front, masks, arm=arm, arms_front=id in ("belted_shorts", "ragged_belts"))
 ITEMS["belted_shorts"]["over"] = "top"
 item("tattered_coat", "back", behind=rc.coat_behind, body=rc.coat_front, side=dict(body=rc.coat_masks),
      turn_neck=rc.coat_collar, turn_body=[rc.coat_sleeves], arm=dict(upper=("rc_black", 0.9)))
@@ -234,8 +242,8 @@ for skin_wear in ("fishnet_sleeves", "hand_wraps", "sweatbands", "bandaged_arm")
     ITEMS[skin_wear]["over"] = "bottom"
 
 # drawn back to front; an item with several slots goes at the first of these it fills
-ORDER = ["back", "legs", "feet", "bottom", "top", "pouch", "arms", "tail", "neck", "face", "head"]
+ORDER = ["back", "legs", "feet", "bottom", "top", "waist", "pouch", "arms", "tail", "neck", "face", "head"]
 # in side views (frames "*_side_*") the cape hangs beside her, so it lies over her bottom, top and pouch (with an opening where the pouch is)
-ORDER_SIDE = ["legs", "feet", "bottom", "top", "pouch", "back", "arms", "tail", "neck", "face", "head"]
+ORDER_SIDE = ["legs", "feet", "bottom", "top", "waist", "pouch", "back", "arms", "tail", "neck", "face", "head"]
 # seen from behind (lily_dive.py: the climb and the dive) the cape covers her top, belt, pouch and tail
-ORDER_BACK = ["legs", "feet", "bottom", "top", "pouch", "arms", "tail", "back", "neck", "face", "head"]
+ORDER_BACK = ["legs", "feet", "bottom", "top", "waist", "pouch", "arms", "tail", "back", "neck", "face", "head"]

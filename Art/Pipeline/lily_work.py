@@ -240,9 +240,18 @@ def dig_fittings(cv, info):
         cv.px[on_body(line([(x0, 70), (x1, 58)], 2), info)] = col("c_earth", 1)
         put(cv, [(x0, 70), (x0, 71)], "brass", 0)
     cv.paint(rect(31.5, 72.5, 39.5, 78), "c_earth", rim=1)
+    ad.waistband(cv, info, "c_earth", 82.5, 85)
+
+
+def miner_belt(cv, info):
     cv.paint(on_body(rect(25.5, 82, 45.5, 85.5), info), "c_hide", rim=1)
     cv.paint(rect(33.5, 81.5, 37.5, 86), "brass", rim=1)
     cv.paint(on_body(poly((43, 85), (50, 85), (51, 95), (44, 95)), info), "c_hide", rim=1)
+
+
+def miner_belt_masks(cv, info):
+    strip(cv, info, "c_hide", 82, 85.5)
+    dot(cv, fore(info, ad.hips_of(info)) & band(82, 85, info.sd[1]), "brass", 0.2)
 
 
 def dig_bottom(cv, info):
@@ -270,8 +279,7 @@ def dig_bottom_masks(cv, info):
     cover_masks(cv, info, "c_earth", 116)
     knee_patches(cv, info, "c_patch", 104, 108)
     bib(cv, info, "c_earth", "c_earth")
-    strip(cv, info, "c_hide", 82, 85.5)
-    dot(cv, fore(info, ad.hips_of(info)) & band(82, 85, info.sd[1]), "brass", 0.2)
+    strip(cv, info, "c_earth", 82, 85)
 
 
 dig_gloves, dig_gloves_masks = gloves("c_hide", "c_patch")
@@ -393,12 +401,16 @@ def adv_bottom(cv, info):
     cover(cv, info, "c_navy", 100)
     two_legs(cv, "c_navy", 93, 100)
     _socks(cv, info, on_body(lifted(info, 108, 112), info))
-    adv_belt(cv, info)
+    ad.waistband(cv, info, "c_navy")
 
 
 def adv_bottom_masks(cv, info):
     cover_masks(cv, info, "c_navy", 100)
     _socks(cv, info, between(info, 108, 112))
+    strip(cv, info, "c_navy", 82, 84)
+
+
+def adv_belt_masks(cv, info):
     strip(cv, info, "c_hide", 82, 85.5)
     dot(cv, fore(info, ad.hips_of(info)) & band(83, 91, info.sd[1]), "brass", 0.3)
 
@@ -471,11 +483,15 @@ def craft_apron(cv, info):
 def craft_bottom(cv, info):
     cover(cv, info, "tee", 116)
     two_legs(cv, "tee", 100, 116)
-    craft_apron(cv, info)
+    ad.waistband(cv, info, "tee")
 
 
 def craft_bottom_masks(cv, info):
     cover_masks(cv, info, "tee", 116)
+    strip(cv, info, "tee", 82, 84)
+
+
+def craft_apron_masks(cv, info):
     bib(cv, info, "c_copper", "c_hide", 66)
     skirt = panel(cv, info, "c_copper", 83, 108, 0.6)
     dot(cv, skirt & band(90, 99, info.sd[1]), "c_steel", 0.3)
@@ -538,12 +554,16 @@ def combat_bottom(cv, info):
         cv.px[on_body(side(line([(26, 90), (23, 102)])), info)] = col("c_navy", 2)
     two_legs(cv, "c_navy", 95, 106)
     _shin_wraps(cv, info, on_body(lifted(info, 106, 115), info))
-    combat_sash(cv, info)
+    ad.waistband(cv, info, "c_navy")
 
 
 def combat_bottom_masks(cv, info):
     cover_masks(cv, info, "c_navy", 106)
     _shin_wraps(cv, info, between(info, 106, 115))
+    strip(cv, info, "c_navy", 82, 84)
+
+
+def combat_sash_masks(cv, info):
     cv.paint(fore(info, ad.hips_of(info), 0.3) & band(84, 99, info.sd[1]), "c_gold", rim=1)     # the sash's ends
     strip(cv, info, "c_gold", 80, 85.5)
 
@@ -645,8 +665,17 @@ def wader_bib(cv, info):
         cv.paint(on_body(rect(x0 - 1, 70, x0 + 1.5, 73.5), info), "brass", rim=1)
     cv.paint(rect(31, 74, 40, 80), "c_wader", rim=1)
     cv.paint(poly((31, 74), (40, 74), (40, 76), (35.5, 77.5), (31, 76)), "c_hide", rim=1)
+    ad.waistband(cv, info, "c_wader", 83, 85)
+
+
+def wading_belt(cv, info):
     cv.paint(on_body(rect(25.5, 83, 45.5, 87), info), "c_hide", rim=1)
     cv.paint(rect(33.5, 82.5, 37.5, 87.5), "c_steel", rim=1)
+
+
+def wading_belt_masks(cv, info):
+    strip(cv, info, "c_hide", 83, 87)
+    dot(cv, fore(info, ad.hips_of(info)) & band(83, 86, info.sd[1]), "c_steel", 0.2)
 
 
 def fish_bottom(cv, info):
@@ -662,8 +691,7 @@ def fish_bottom_masks(cv, info):
     cover_masks(cv, info, "c_wader", 119)
     knee_patches(cv, info, "c_wader", 102, 106)
     bib(cv, info, "c_wader", "c_hide")
-    strip(cv, info, "c_hide", 83, 87)
-    dot(cv, fore(info, ad.hips_of(info)) & band(83, 86, info.sd[1]), "c_steel", 0.2)
+    strip(cv, info, "c_wader", 83, 85)
 
 
 fish_boots, fish_boots_masks = boots("c_rubber", "c_wader", "c_hide", 112, 9.0, 116)
@@ -791,6 +819,7 @@ def scav_head_side(cv, info):
 PIECES = [
     ("miner_shirt", "top", dig_top, dig_top_masks, dict(upper=("c_cream", 0.7))),
     ("miner_dungarees", "bottom", dig_bottom, dig_bottom_masks, None),
+    ("miner_belt", "waist", miner_belt, miner_belt_masks, None),
     ("miner_gloves", "arms", dig_gloves, dig_gloves_masks, dict(fore=("c_hide", 0.55, 1.0), hand="c_hide")),
     ("miner_boots", "feet", dig_boots, dig_boots_masks, None),
     ("chef_jacket", "top", cook_top, cook_top_masks, dict(upper=("c_cream", 1.0), fore=("c_cream", 0.0, 0.15))),
@@ -798,25 +827,29 @@ PIECES = [
     ("chef_clogs", "feet", cook_clogs, cook_clogs_masks, None),
     ("explorer_shirt", "top", adv_top, adv_top_masks, dict(upper=("c_khaki", 0.85))),
     ("explorer_shorts", "bottom", adv_bottom, adv_bottom_masks, None),
+    ("explorer_belt", "waist", adv_belt, adv_belt_masks, None),
     ("explorer_cuffs", "arms", adv_cuffs, adv_cuffs_masks, dict(fore=("c_hide", 0.45, 0.75))),
     ("explorer_boots", "feet", adv_boots, adv_boots_masks, None),
     ("smith_shirt", "top", craft_top, craft_top_masks, dict(upper=("c_teal", 0.85))),
-    ("smith_apron", "bottom", craft_bottom, craft_bottom_masks, None),
+    ("smith_trousers", "bottom", craft_bottom, craft_bottom_masks, None),
+    ("smith_apron", "waist", craft_apron, craft_apron_masks, None),
     ("smith_gloves", "arms", craft_gloves, craft_gloves_masks, dict(fore=("c_hide", 0.45, 1.0), hand="c_hide")),
     ("smith_boots", "feet", craft_boots, craft_boots_masks, None),
     ("brawler_jacket", "top", combat_top, laid(combat_top), None),
     ("brawler_trousers", "bottom", combat_bottom, combat_bottom_masks, None),
+    ("brawler_sash", "waist", combat_sash, combat_sash_masks, None),
     ("hand_wraps", "arms", combat_wraps, combat_wraps_masks, dict(fore=("c_cream", 0.2, 1.0), hand="c_cream")),
     ("shoulder_guard", "neck", combat_guard, combat_guard_masks, None),
     ("angler_sweater", "top", fish_top, fish_top_masks, dict(upper=("c_cream", 1.0), fore=("c_cream", 0.0, 0.3))),
     ("angler_waders", "bottom", fish_bottom, fish_bottom_masks, None),
+    ("wading_belt", "waist", wading_belt, wading_belt_masks, None),
     ("wading_boots", "feet", fish_boots, fish_boots_masks, None),
     ("scrounger_jacket", "top", scav_top, scav_top_masks, dict(upper=("c_moss", 1.0), fore=("c_moss", 0.0, 0.2))),
     ("scrounger_shorts", "bottom", scav_bottom, scav_bottom_masks, None),
     ("scrounger_glove", "arms", scav_glove, scav_glove_masks, None),
     ("scrounger_boots", "feet", scav_boots, scav_boots_masks, None),
 ]
-HANDS_IN_FRONT = ("miner_dungarees", "chef_trousers", "explorer_shorts", "smith_apron", "brawler_trousers",
+HANDS_IN_FRONT = ("miner_dungarees", "chef_trousers", "explorer_shorts", "smith_trousers", "brawler_trousers",
                   "angler_waders", "scrounger_shorts")
 
 PACKS = [("explorer_pack", adv_pack), ("landing_net", fish_net), ("finds_sack", scav_sack)]
@@ -830,12 +863,12 @@ HATS = [
 
 
 SETS = {
-    "miner": ["miner_helmet", "miner_shirt", "miner_dungarees", "miner_gloves", "miner_boots"],
+    "miner": ["miner_helmet", "miner_shirt", "miner_dungarees", "miner_belt", "miner_gloves", "miner_boots"],
     "chef": ["chef_toque", "chef_jacket", "chef_trousers", "chef_clogs"],
-    "explorer": ["pith_helmet", "explorer_shirt", "explorer_shorts", "explorer_cuffs", "explorer_boots", "explorer_pack"],
-    "smith": ["smith_goggles", "smith_shirt", "smith_apron", "smith_gloves", "smith_boots"],
-    "brawler": ["brawler_headband", "brawler_jacket", "brawler_trousers", "hand_wraps", "shoulder_guard"],
-    "angler": ["angler_hat", "angler_sweater", "angler_waders", "wading_boots", "landing_net"],
+    "explorer": ["pith_helmet", "explorer_shirt", "explorer_shorts", "explorer_belt", "explorer_cuffs", "explorer_boots", "explorer_pack"],
+    "smith": ["smith_goggles", "smith_shirt", "smith_trousers", "smith_apron", "smith_gloves", "smith_boots"],
+    "brawler": ["brawler_headband", "brawler_jacket", "brawler_trousers", "brawler_sash", "hand_wraps", "shoulder_guard"],
+    "angler": ["angler_hat", "angler_sweater", "angler_waders", "wading_belt", "wading_boots", "landing_net"],
     "scrounger": ["scrounger_cap", "scrounger_jacket", "scrounger_shorts", "scrounger_glove", "scrounger_boots", "finds_sack"],
 }
 
@@ -869,6 +902,12 @@ def _back_legs(mat, low, belt):
     def go(cv, info):
         md._shorts(cv, info, mat, low)
         cv.px[info["torso"] & md.rows(73, 74) & lo.is_mat(cv.px, mat)] = col(belt, 1)
+    return go
+
+
+def _back_band(mat):
+    def go(cv, info):
+        cv.paint(info["torso"] & md.rows(72, 75), mat, outline=False)
     return go
 
 
@@ -912,27 +951,29 @@ def _back_guard(cv, info):
 
 
 BACK_BODY = {
-    "miner_shirt": _back_top("c_cream", 57), "miner_dungarees": _back_legs("c_earth", 104, "c_hide"),
+    "miner_shirt": _back_top("c_cream", 57), "miner_dungarees": _back_legs("c_earth", 104, "c_earth"), "miner_belt": _back_band("c_hide"),
     "miner_gloves": _back_wrists("c_hide", "c_patch"), "miner_boots": _back_boots("c_hide", "c_patch", 13),
     "chef_jacket": _back_top("c_cream", 63), "chef_trousers": _back_legs("c_steel", 104, "c_cream"),
     "chef_clogs": _back_boots("tee", "c_red", 9),
-    "explorer_shirt": _back_top("c_khaki", 59), "explorer_shorts": _back_legs("c_navy", 92, "c_hide"),
+    "explorer_shirt": _back_top("c_khaki", 59), "explorer_shorts": _back_legs("c_navy", 92, "c_navy"), "explorer_belt": _back_band("c_hide"),
     "explorer_cuffs": _back_wrists("c_hide", "c_hide"), "explorer_boots": _back_boots("c_hide", "brass", 11),
     "explorer_pack": _back_pack(adv_pack_draw),
-    "smith_shirt": _back_top("c_teal", 58, _back_straps("c_copper")), "smith_apron": _back_legs("tee", 104, "c_hide"),
+    "smith_shirt": _back_top("c_teal", 58, _back_straps("c_copper")), "smith_trousers": _back_legs("tee", 104, "tee"), "smith_apron": _back_band("c_hide"),
     "smith_gloves": _back_wrists("c_hide", "c_copper"), "smith_boots": _back_boots("c_hide", "c_copper", 13),
-    "brawler_jacket": _back_top("c_wine", 47), "brawler_trousers": _back_legs("c_navy", 99, "c_gold"),
+    "brawler_jacket": _back_top("c_wine", 47), "brawler_trousers": _back_legs("c_navy", 99, "c_navy"), "brawler_sash": _back_band("c_gold"),
     "hand_wraps": _back_wrists("c_cream", "c_cream"), "shoulder_guard": _back_guard,
-    "angler_sweater": _back_top("c_cream", 65, _back_stripes), "angler_waders": _back_legs("c_wader", 107, "c_hide"),
+    "angler_sweater": _back_top("c_cream", 65, _back_stripes), "angler_waders": _back_legs("c_wader", 107, "c_wader"), "wading_belt": _back_band("c_hide"),
     "wading_boots": _back_boots("c_rubber", "c_wader", 12), "landing_net": _back_pack(net_draw),
     "scrounger_jacket": _back_top("c_moss", 63), "scrounger_shorts": _back_legs("c_earth", 92, "c_patch"),
     "scrounger_glove": _back_wrists("c_patch", "c_hide"), "scrounger_boots": _back_boots("c_hide", "c_patch", 9),
     "finds_sack": _back_pack(sack_draw),
 }
 BACK_BENT = {
-    "miner_dungarees": ad.bent_trousers("c_earth", "c_hide"), "chef_trousers": ad.bent_trousers("c_steel", "c_cream"),
-    "explorer_shorts": ad.bent_trousers("c_navy", "c_hide"), "smith_apron": ad.bent_trousers("tee", "c_hide"),
-    "brawler_trousers": ad.bent_trousers("c_navy", "c_gold"), "angler_waders": ad.bent_trousers("c_wader", "c_hide"),
+    "miner_belt": ad.bent_belt("c_hide"), "explorer_belt": ad.bent_belt("c_hide"), "smith_apron": ad.bent_belt("c_hide"),
+    "brawler_sash": ad.bent_belt("c_gold"), "wading_belt": ad.bent_belt("c_hide"),
+    "miner_dungarees": ad.bent_trousers("c_earth", "c_earth"), "chef_trousers": ad.bent_trousers("c_steel", "c_cream"),
+    "explorer_shorts": ad.bent_trousers("c_navy", "c_navy"), "smith_trousers": ad.bent_trousers("tee", "tee"),
+    "brawler_trousers": ad.bent_trousers("c_navy", "c_navy"), "angler_waders": ad.bent_trousers("c_wader", "c_wader"),
     "scrounger_shorts": ad.bent_trousers("c_earth", "c_patch"),
 }
 for _id, _mat, _trim in (("miner_boots", "c_hide", "c_patch"), ("chef_clogs", "tee", "c_red"),

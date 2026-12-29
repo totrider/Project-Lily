@@ -154,7 +154,7 @@ public sealed class Finds
 
     /// <summary>A thing to wear that has to be earned. Id = its perk; Slot: only one of a slot is worn; Recipe null = not crafted
     /// (<see cref="How"/> says how it is got); Say = her line when it is made.</summary>
-    public sealed record Cosmetic(string Id, string Name, string About, string Slot, int Rarity, IReadOnlyDictionary<string, int>? Recipe, string How, string Say, string Skill = "", int Level = 0);
+    public sealed record Cosmetic(string Id, string Name, string About, string Slot, int Rarity, IReadOnlyDictionary<string, int>? Recipe, string How, string Say, string Skill = "", int Level = 0, string With = "");
 
     public IReadOnlyList<Cosmetic> Cosmetics { get; private set; } = Array.Empty<Cosmetic>();
     public Cosmetic? CosmeticById(string id) => Cosmetics.FirstOrDefault(c => c.Id == id);
@@ -491,7 +491,8 @@ public sealed class Finds
                 Math.Max(0, f.Rarities.ToList().FindIndex(r => r.Id == e["rarity"].AsString())),
                 e.ContainsKey("recipe") ? e["recipe"].AsGodotDictionary().ToDictionary(p => p.Key.AsString(), p => (int)p.Value.AsDouble()) : null,
                 e.ContainsKey("how") ? e["how"].AsString() : "", e.ContainsKey("say") ? e["say"].AsString() : "",
-                e.ContainsKey("skill") ? e["skill"].AsString() : "", e.ContainsKey("level") ? (int)e["level"].AsDouble() : 0)).ToArray();
+                e.ContainsKey("skill") ? e["skill"].AsString() : "", e.ContainsKey("level") ? (int)e["level"].AsDouble() : 0,
+                e.ContainsKey("with") ? e["with"].AsString() : "")).ToArray();
         if (d.ContainsKey("forge"))
         {
             var g = d["forge"].AsGodotDictionary();

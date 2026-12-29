@@ -313,6 +313,11 @@ public partial class Brain
         foreach (var id in Enumerable.Range(0, MainSets).Select(MainId).Concat(Wardrobe!.All.Select(o => o.Id)))
             if (cfg.HasSectionKey(OutfitSection, $"set_{id}"))
                 _sets[id] = cfg.GetValue(OutfitSection, $"set_{id}").AsStringArray().Where(i => Clothes.Find(i) != null || Finds.CosmeticById(i) != null).ToList();
+        // saved before the belts and the smith's apron were things of their own: an outfit keeps the look it had
+        if (!cfg.GetValue(OutfitSection, "waist", false).AsBool())
+            foreach (var items in _sets.Values)
+                foreach (var (from, added) in SplitOff)
+                    if (items.Contains(from) && !items.Contains(added)) items.Add(added);
         // saved before she had outfits of her own: single picks by slot become the first one
         if (cfg.HasSectionKey(OutfitSection, "slots") && Wardrobe.Find(OutfitChoice) == null)
         {
@@ -337,6 +342,13 @@ public partial class Brain
         OutfitChoiceChanged?.Invoke();
     }
 
+    static readonly (string From, string Added)[] SplitOff =
+    {
+        ("ripped_shorts", "studded_belt"), ("ranger_trousers", "ranger_belt"), ("plate_faulds", "war_belt"),
+        ("belted_shorts", "ragged_belts"), ("miner_dungarees", "miner_belt"), ("explorer_shorts", "explorer_belt"),
+        ("smith_apron", "smith_trousers"), ("brawler_trousers", "brawler_sash"), ("angler_waders", "wading_belt"),
+    };
+
     void SaveOutfits()
     {
         if (_outfitFile == null) return;
@@ -344,6 +356,7 @@ public partial class Brain
         cfg.Load(_outfitFile);
         cfg.SetValue(OutfitSection, "wear", OutfitChoice);
         cfg.SetValue(OutfitSection, "main", MainOutfit);
+        cfg.SetValue(OutfitSection, "waist", true);
         if (cfg.HasSectionKey(OutfitSection, "slots")) cfg.EraseSectionKey(OutfitSection, "slots");
         foreach (var id in Enumerable.Range(0, MainSets).Select(MainId).Concat(Wardrobe!.All.Select(o => o.Id)))
             if (_sets.TryGetValue(id, out var items)) cfg.SetValue(OutfitSection, $"set_{id}", items.ToArray());

@@ -268,10 +268,36 @@ def shorts_front(cv, info):
     for x0, y0 in ((24, 94), (42, 97)):
         cv.px[line([(x0, y0), (x0 + 4, y0)])] = col("red", 1)
         put(cv, [(x0 + 1, y0 + 1), (x0 + 3, y0 - 1)], "white2", 1)
+    cv.paint(on_body(rect(25.5, 82.5, 45.5, 84.5), info), "denim", rim=1)
+    cv.px[on_body(line([(35.5, 86), (35.5, 102)]), info)] = col("denim", 3)
+
+
+def studded_front(cv, info):
     cv.paint(on_body(rect(25.5, 82.5, 45.5, 85), info), "tee", rim=1)
     for x in range(27, 46, 3):
         put(cv, [(x, 83)], "steel", 0)
-    cv.px[on_body(line([(35.5, 86), (35.5, 102)]), info)] = col("denim", 3)
+
+
+def studded_masks(cv, info):
+    wrap(cv, info, studded_front)
+
+
+def plain_tee_front(cv, info):
+    """The band tee's cut in white, with nothing on it."""
+    m = poly((27, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44, 59), (47.5, 64), (46.5, 73), (43.5, 79), (44.5, 84), (26.5, 84),
+             (27.5, 79), (24.5, 73), (23.5, 64))
+    cv.paint(on_body(m, info), "white2")
+    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, 72)
+    cloth(cv, sleeve, "white2")
+    cv.px[grow(info.arms) & band(71, 72) & lo.is_mat(cv.px, "white2")] = col("white2", 3)
+    cv.px[line([(32, 58), (35.5, 60.5), (39, 58)])] = col("white2", 3)
+
+
+def plain_tee_masks(cv, info):
+    dy = info.sd[1]
+    wrap(cv, info, plain_tee_front)
+    cloth(cv, arms_of(info) & band(58, 72, dy), "white2")
+    cv.px[arms_of(info) & band(71, 72, dy) & lo.is_mat(cv.px, "white2")] = col("white2", 3)
 
 
 def shorts_masks(cv, info):
@@ -621,6 +647,19 @@ def back_tee(cv, info):
     put(cv, [(x, y) for x, y in ((33, 52), (34, 53), (35, 54), (36, 54), (37, 53), (38, 52))], "coral", 1)
 
 
+def back_plain_tee(cv, info):
+    cloth(cv, info["torso"] & rows(SHOULDERS, 66), "white2")
+    cloth(cv, info["arms"] & rows(SHOULDERS, 57), "white2")
+    cv.px[info["arms"] & rows(57, 57)] = col("white2", 3)
+
+
+def back_studded(cv, info):
+    m = info["torso"] & rows(66, 68)
+    cloth(cv, m, "tee")
+    for x in range(22, 50, 4):
+        cv.px[m & box(x, 67, x, 67)] = col("steel", 0)
+
+
 def back_corset(cv, info):
     m = info["torso"] & rows(51, 66)
     cloth(cv, m, "tee")
@@ -655,7 +694,6 @@ def _shorts(cv, info, mat, low):
 
 def back_shorts(cv, info):
     m = _shorts(cv, info, "denim", 86)
-    cv.px[m & rows(66, 68)] = col("tee", 1)
     for x in (27, 40):                                             # the back pockets
         cv.px[line([(x, 72), (x + 4, 72), (x + 4, 77), (x + 2, 79), (x, 77), (x, 72)]) & m] = col("denim", 3)
     for x in range(20, 52, 3):
@@ -775,6 +813,13 @@ def bent_shorts(mat, belt):
     return go
 
 
+def bent_belt_band(mat):
+    def go(cv, info):
+        rim = info["rim"]
+        cv.paint(info["hips"] & rows(rim - 9, rim - 7), mat, outline=False)
+    return go
+
+
 def bent_fishnets(cv, info):
     cloth(cv, info["hips"] | info["shins"], "tee", only=net)
 
@@ -787,13 +832,13 @@ def bent_sneakers(cv, info):
     _back_shoes(cv, info["shins"], "white2", "coral", "coral", 6)
 
 
-BACK_BODY = {"band_tee": back_tee, "goth_corset": back_corset, "cottage_blouse": back_blouse, "sport_tank": back_tank,
+BACK_BODY = {"plain_tee": back_plain_tee, "studded_belt": back_studded, "band_tee": back_tee, "goth_corset": back_corset, "cottage_blouse": back_blouse, "sport_tank": back_tank,
              "ripped_shorts": back_shorts, "running_shorts": back_sport_shorts, "ragged_skirt": back_goth_skirt,
              "apron_skirt": back_apron, "choker": back_choker, "studded_wristbands": back_wristbands,
              "sweatbands": back_sweatbands, "fishnet_sleeves": back_gloves, "fishnets": back_fishnets,
              "goth_boots": back_boots, "sneakers": back_sneakers}
 BACK_OVER_TAIL = {"fishnet_tail": back_fishnet_tail}
-BACK_BENT = {"ripped_shorts": bent_shorts("denim", "tee"), "running_shorts": bent_shorts("navy", "coral"),
+BACK_BENT = {"studded_belt": bent_belt_band("tee"), "ripped_shorts": bent_shorts("denim", "denim"), "running_shorts": bent_shorts("navy", "coral"),
              "ragged_skirt": bent_skirt("tee", "plum", "plum", True), "apron_skirt": bent_skirt("sage", "cream2", "rose", False),
              "fishnets": bent_fishnets, "goth_boots": bent_boots, "sneakers": bent_sneakers}
 BACK_HEADS = {"kerchief": back_kerchief, "sport_cap": back_cap}

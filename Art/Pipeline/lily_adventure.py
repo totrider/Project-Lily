@@ -85,6 +85,23 @@ def belt_pocket(cv, info, dx=0, dy=0):
     put(cv, [(46 + dx, 86 + dy)], "brass", 0)
 
 
+def waistband(cv, info, mat, y0=82.5, y1=84.5):
+    """The top edge of a bottom that is worn without a belt."""
+    cv.paint(on_body(rect(25.5, y0, 45.5, y1), info), mat, rim=1)
+
+
+def ranger_belt_front(cv, info):
+    belt_front(cv, info)
+    belt_pocket(cv, info)
+
+
+def ranger_belt_masks(cv, info):
+    wrap(cv, info, belt_front)
+    info_ = lo.Ctx()
+    info_.arms, info_.hands = arms_of(info), np.zeros((H, W), bool)
+    belt_pocket(cv, info_, info.sd[0] + 1, info.sd[1])
+
+
 def trouser_cloth(cv, mask):
     """The trousers' cloth: her pale belly under it does not show through as a lighter patch."""
     pale = lo.is_mat(cv.px, "cream", (0, 1))
@@ -96,17 +113,13 @@ def trousers_front(cv, info):
     trouser_cloth(cv, on_body(front_legs(info, 83, False) & band(83, 119), info))        # from under the belt
     import lily_work as wk                                     # (it builds on this module)
     wk.two_legs(cv, "homespun", 96, 119)
-    belt_front(cv, info)
-    belt_pocket(cv, info)
+    waistband(cv, info, "homespun")
 
 
 def trousers_masks(cv, info):
     dy = info.sd[1]
     trouser_cloth(cv, hips_of(info) & band(80, 119, dy))
-    wrap(cv, info, belt_front)
-    info_ = lo.Ctx()
-    info_.arms, info_.hands = arms_of(info), np.zeros((H, W), bool)
-    belt_pocket(cv, info_, info.sd[0] + 1, dy)
+    wrap(cv, info, lambda c, i: waistband(c, i, "homespun"))
 
 
 def bracers_front(cv, info):
@@ -216,8 +229,12 @@ def war_belt(cv, info):
     cv.paint(on_body(rect(25.5, 82, 45.5, 85.5), info), "brass", rim=1)
 
 
+def war_belt_masks(cv, info):
+    wrap(cv, info, war_belt)
+
+
 def faulds_front(cv, info):
-    war_belt(cv, info)
+    waistband(cv, info, "steel", 83, 85.5)
     cv.paint(on_body(poly((31.5, 85), (39.5, 85), (40, 99), (35.5, 104), (31, 99)), info), "red2")
     cv.px[line([(31.5, 98), (35.5, 102.5), (39.5, 98)])] = col("brass", 1)
     for side in (lambda m: m, mirror):
@@ -233,7 +250,7 @@ def war_bottom_front(cv, info):
 def war_bottom_masks(cv, info):
     dy = info.sd[1]
     cloth(cv, hips_of(info) & band(84, 114, dy), "tee")
-    wrap(cv, info, war_belt)
+    wrap(cv, info, lambda c, i: waistband(c, i, "steel", 83, 85.5))
     hips = part(info, "torso", "near_leg")
     ys, xs = np.nonzero(hips & band(92, 93, dy))
     if not len(ys):
@@ -552,7 +569,8 @@ def hood_views():
 
 
 def cap_views():
-    return dict(head=ranger_cap, side=dict(head=side_ranger_cap), tq_head=nods.turn(ranger_cap, side_ranger_cap))
+    side = nods.seated(side_ranger_cap, 1)
+    return dict(head=ranger_cap, side=dict(head=side), tq_head=nods.turn(ranger_cap, side))
 
 
 # ------------------------------------------------------------------------------- from behind (the dive)
@@ -572,8 +590,24 @@ def back_tunic(cv, info):
 
 def back_trousers(cv, info):
     m = md._shorts(cv, info, "homespun", 104)
+    cv.px[m & md.rows(74, 74)] = col("homespun", 2)
+
+
+def back_ranger_belt(cv, info):
+    m = info["torso"]
     cv.px[m & md.rows(73, 73) | m & md.rows(77, 77)] = col("boot", 3)
     cv.paint(m & md.rows(74, 76), "boot", outline=False)
+
+
+def back_war_belt(cv, info):
+    cv.paint(info["torso"] & md.rows(66, 69), "brass", outline=False)
+
+
+def bent_belt(mat):
+    def go(cv, info):
+        rim = info["rim"]
+        cv.paint(info["hips"] & md.rows(rim - 9, rim - 7), mat, outline=False)
+    return go
 
 
 def _wrists(cv, info, mat):
@@ -692,7 +726,7 @@ def bent_trousers(mat, belt):
 
 
 def bent_faulds(cv, info):
-    bent_trousers("tee", "brass")(cv, info)
+    bent_trousers("tee", "steel")(cv, info)
     rim = info["rim"]
     for side in (False, True):
         cv.paint(_flip(side, poly((23, rim - 6), (33, rim - 6), (32, rim + 4), (26, rim + 8), (21, rim + 3))) & info["hips"],
@@ -710,9 +744,11 @@ def bent_greaves(cv, info):
 BACK_BODY = {"ranger_tunic": back_tunic, "ranger_trousers": back_trousers, "leather_bracers": back_bracers,
              "leather_boots": back_ranger_boots, "quiver": back_quiver, "breastplate": back_plate,
              "plate_faulds": back_faulds, "vambraces": back_vambraces, "greaves": back_greaves,
-             "mage_robe": back_robe, "mage_skirt": back_skirt}
+             "mage_robe": back_robe, "mage_skirt": back_skirt,
+             "ranger_belt": back_ranger_belt, "war_belt": back_war_belt}
 BACK_OVER_TAIL = {"tail_plates": back_tail_plates}
-BACK_BENT = {"ranger_trousers": bent_trousers("homespun", "boot"), "leather_boots": bent_ranger_boots,
+BACK_BENT = {"ranger_trousers": bent_trousers("homespun", "homespun"), "ranger_belt": bent_belt("boot"),
+             "war_belt": bent_belt("brass"), "leather_boots": bent_ranger_boots,
              "plate_faulds": bent_faulds, "greaves": bent_greaves,
              "mage_skirt": md.bent_skirt("plum", "brass", "plum2", False)}
 BACK_HEADS = {"ranger_cap": back_ranger_cap, "plate_helm": back_helm, "mage_hood": back_hood}

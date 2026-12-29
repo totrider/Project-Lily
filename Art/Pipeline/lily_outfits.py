@@ -1589,7 +1589,7 @@ def _draw_body(*args, **kw):
 # Trousers and the like are drawn for standing legs; sitting, her thighs spread far wider. What they cover of her is
 # carried out to the edges of the sitting legs, row by row, so hems and belts stay at their heights.
 COVERS_LEGS = {"ripped_shorts", "running_shorts", "ranger_trousers", "plate_faulds", "miner_dungarees", "chef_trousers",
-               "explorer_shorts", "smith_apron", "belted_shorts", "brawler_trousers", "angler_waders", "scrounger_shorts"}
+               "explorer_shorts", "smith_trousers", "belted_shorts", "brawler_trousers", "angler_waders", "scrounger_shorts"}
 
 
 def sit_cover(cv, body, seat):

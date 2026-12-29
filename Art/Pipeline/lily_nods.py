@@ -125,6 +125,26 @@ def golden_mane(cv, head):
 
 
 # ------------------------------------------------------------------------------- in profile (she faces left)
+def seated(side, drop=1, back=0):
+    """A side view hat set on her skull: its front raised clear of her eye and its back let down round her head (she
+    carries her skull high behind and low at the brow), with less hanging out past the back. drop: rows down;
+    back: columns toward the back, for a hat whose crown was drawn over her forehead."""
+    def go(cv, info):
+        t = Canvas()
+        side(t, info)
+        src, out = t.px, Canvas()
+        h, w = src.shape[:2]
+        for x in range(w):
+            sx = int(round(x if x <= 40 else 40 + (x - 40) / 0.7))
+            if not 0 <= sx - back < w:
+                continue
+            d = int(round((sx - 37) * 0.3)) + drop
+            for y in range(max(0, d), min(h, h + d)):
+                out.px[y, x] = src[y - d, sx - back]
+        cv.blit(out)
+    return go
+
+
 def side_straw_hat(cv, info):
     """Set square on her skull, the brim over her brow in front and over the root of her horns behind."""
     t = Canvas()

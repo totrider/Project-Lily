@@ -43,6 +43,7 @@ public partial class Brain
                 Collection.SetPerk(piece.Id, false);
                 line = piece.Say;
             }
+        GrantCompanions();
         return line;
     }
 
