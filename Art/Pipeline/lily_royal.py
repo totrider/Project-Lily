@@ -48,14 +48,15 @@ def is_front(info):
 def skirt_masks(cv, info, front):
     """A floor-length skirt wrapped round her, with no specks of her showing through the middle of it."""
     painted = wrap(cv, info, front, loose=True, ragged=False)
-    holes = md.skin(cv) & ~painted & ~arms_of(info)
+    hers = (cv.px[..., 3] > 0) & ~painted & ~arms_of(info)        # her far thigh and its seam, showing through the middle
     for y in np.nonzero(painted.any(1))[0]:
         xs = np.nonzero(painted[y])[0]
-        for x in np.nonzero(holes[y])[0]:
-            left, right = xs[xs < x], xs[xs > x]
-            if len(left) and len(right) and x - left[-1] <= 3 and right[0] - x <= 3:
-                cv.px[y, x] = cv.px[y, left[-1]]
-                painted[y, x] = True
+        for left, right in zip(xs, xs[1:]):
+            if 1 < right - left <= 11:
+                gap = np.arange(left + 1, right)
+                gap = gap[hers[y, gap]]
+                cv.px[y, gap] = cv.px[y, left]
+                painted[y, gap] = True
     return painted
 
 
