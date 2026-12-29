@@ -924,11 +924,11 @@ def kerchief(cv, view, head):
 
 
 # ---- joke glasses: each view measured off her own face -----------------------------------------------------------------
-# the eyes (first, last column, far one first), how far back the moustache reaches, and where the arm of the glasses ends
-_JOKE = {"H20": (((26, 33), (35, 43)), 8.5, (47, 41)),
-         "H2": (((26, 32), (34, 43)), 9.0, (48, 41)),
-         "H60": (((25, 29), (30, 38)), 9.0, (46, 41)),
-         "side": (((28, 37),), 9.5, (46, 42))}
+# the eyes (first, last column, far one first) and where the arm of the glasses ends
+_JOKE = {"H20": (((26, 33), (35, 43)), (47, 41)),
+         "H2": (((26, 32), (34, 43)), (48, 41)),
+         "H60": (((25, 29), (30, 38)), (46, 41)),
+         "side": (((28, 37),), (46, 42))}
 
 
 def moustache(cv, view, head):
@@ -936,7 +936,7 @@ def moustache(cv, view, head):
         import lily_outfits as lo
         lo.moustache_glasses(cv)
         return
-    eyes, behind, ear = _JOKE[view]
+    eyes, ear = _JOKE[view]
     top = 39 if view == "side" else 38
     ink = col("black", 3)
     for x0, x1 in eyes:                                             # round frames, narrower for the eye turned away
@@ -946,17 +946,34 @@ def moustache(cv, view, head):
     if len(eyes) > 1:
         cv.px[line([(eyes[0][1], top + 4), (eyes[1][0], top + 4)])] = ink            # the bridge
     cv.px[line([(eyes[-1][1], top + 4), ear])] = ink                                 # the arm, back to her ear
-    solid = head[..., 3] > 0                                        # the false nose caps the end of her own snout,
-    tip = int(np.nonzero(solid[44:52].any(0))[0][0])                # found on the head itself
-    nx = tip + 3
-    ny = max(int(np.argmax(solid[40:, nx])) + 40, 47 if view == "side" else 44)    # never up over her eye
-    ahead = nx - tip + 1.5
-    cv.paint(poly((nx - 2, ny - 0.5), (nx + 2, ny - 0.5), (nx + 4, ny + 3.5), (nx - 3.5, ny + 3.5)), "pink")
-    y = ny + 4                                                      # under the false nose, along her muzzle
-    cv.paint(poly((nx, y), (nx + behind * 0.55, y), (nx + behind * 0.85, y + 1.5), (nx + behind, y + 4),
-                  (nx + behind * 0.6, y + 3), (nx, y + 3)), "black")
-    cv.paint(poly((nx, y), (nx - ahead * 0.6, y), (nx - ahead, y + 1.5), (nx - ahead - 0.5, y + 3.5),
-                  (nx - ahead * 0.5, y + 3), (nx, y + 3)), "black")
+    nose, shade, wings = _NOSE[view]
+    dy = 2 if view == "side" else 0                                 # her head rides two rows lower in the profile
+    for wing in wings:                                              # the far one first, foreshortened as she turns
+        cv.paint(poly(*[(x, y + dy) for x, y in wing]), "black")
+    nose = poly(*[(x, y + dy) for x, y in nose])
+    cv.paint(nose, "pink")
+    cv.px[nose & shrink(nose) & (_XX >= shade)] = col("pink", 2)     # its turned-away side in shadow
+
+
+def shrink(m):
+    return m & ~grow(~m)
+
+
+# the false nose over the end of her snout, the column its shaded side starts at, and the moustache's wings: all in the
+# front view's rows, turned step by step with her head
+_NOSE = {
+    "H20": (((24.5, 45.5), (28.5, 45.5), (31, 48.5), (22.5, 48.5)), 29,
+            (((28, 49.5), (24.5, 49.5), (22.5, 51), (21.5, 53.5), (24.5, 52.5), (28, 52.5)),
+             ((28, 49.5), (32.5, 49.5), (36, 51), (37.5, 53.5), (33.5, 52.5), (28, 52.5)))),
+    "H2": (((23, 45.5), (27, 45.5), (30, 48.5), (21, 48.5)), 27,
+           (((25.5, 49.5), (23, 49.5), (21.5, 51), (20.5, 53), (23, 52.5), (25.5, 52.5)),
+            ((25.5, 49.5), (31, 49.5), (35, 51), (37, 53.5), (32, 52.5), (25.5, 52.5)))),
+    "H60": (((20, 45.5), (24, 45.5), (27.5, 48.5), (18.5, 48.5)), 24,
+            (((22, 49.5), (20, 49.5), (18.5, 52.5), (22, 52.5)),
+             ((22, 49.5), (28, 49.5), (32.5, 51), (35, 53.5), (29, 52.5), (22, 52.5)))),
+    "side": (((19, 45.5), (22.5, 45.5), (25.5, 48.5), (17.5, 48.5), (17.5, 47)), 23,
+             (((18.5, 49.5), (24, 49.5), (29, 51), (32, 54), (27, 52.5), (18.5, 52.5)),)),
+}
 
 
 def views(draw):
