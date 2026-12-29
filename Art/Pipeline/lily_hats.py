@@ -9,6 +9,7 @@ import numpy as np
 import lily_base2 as lb
 import lily_heads
 import lily_nods as nods
+import lily_skull
 import lily_outfits as lo
 from lily_pixels import Canvas, ell, grow, line, poly
 
@@ -18,11 +19,11 @@ col = lo.col
 # view: middle column of the skull, row of the hat's base there, pixels per row of slope (0 = level), the skull's first
 # and last column at the base, and how far round she is (0 = front, 1 = profile)
 VIEWS = {
-    "front": (35.5, 37, 0, 26, 45, 0.0),
-    "H20": (37, 38, 12, 27, 45, 0.3),
-    "H2": (37, 38, 7, 26, 45, 0.55),
-    "H60": (37, 39, 4, 28, 45, 0.8),
-    "side": (37, 41, 3, 29, 46, 1.0),       # the miner helmet's seating, view by view
+    "front": (35.5, lily_skull.BRIM["front"][35], 0, 26, 45, 0.0),
+    "H20": (37, lily_skull.BRIM["H20"][37], 12, 27, 45, 0.3),
+    "H2": (37, lily_skull.BRIM["H2"][37], 7, 26, 45, 0.55),
+    "H60": (37, lily_skull.BRIM["H60"][37], 4, 28, 45, 0.8),
+    "side": (37, lily_skull.BRIM["side"][37], 3, 29, 46, 1.0),
 }
 _YY, _XX = np.mgrid[0:H, 0:W]
 
@@ -172,6 +173,146 @@ def ranger(cv, view, head):
     if nudge:
         t.px[:] = np.roll(t.px, -nudge, axis=1)
     cv.blit(t)
+
+
+# ---- witch ----------------------------------------------------------------------------------------------------------
+def witch(cv, view, head):
+    """Wide round brim lying on the brim line, a level crown over it with the tip crumpled to one side."""
+    mid, row, step, x0, x1, turn = VIEWS[view]
+    b = base(view)
+    reach = 19.5
+    flat = np.sqrt(np.clip(1.0 - ((_XX - mid) / reach) ** 2, 0.0, 1.0))
+    brim = (np.abs(_XX - mid) <= reach - 0.5) & (np.abs(_YY - (b - 2.5)) <= 3.2 * flat)
+    dx, dy = mid - 35.5, row - 37
+    at = lambda *pts: [(x + dx, y + dy) for x, y in pts]
+    t = Canvas()
+    cone = poly(*at((27.5, 35), (43.5, 35), (41.5, 26), (40.5, 21), (43.5, 18.5), (47.5, 21.5), (46, 23.5), (43, 21.5),
+                    (38, 15.5), (34.5, 16), (31, 25)))
+    t.paint(brim, "black")
+    t.px[brim & (_YY == b - 1) & ~(grow(~brim))] = col("black", 0)                      # its lit front edge
+    t.paint(cone & (_YY <= b - 3), "black")
+    t.px[line(at((38.5, 22), (42, 21)))] = col("black", 3)                              # the crease of the fold
+    band = cone & (_YY >= b - 7) & (_YY <= b - 3)
+    t.paint(band, "purple", outline=False, rim=1)
+    bx = int(round(mid - 6 - 2 * turn))                                                 # the buckle stays toward her face
+    buckle = (_XX >= bx) & (_XX <= bx + 3) & (_YY >= b - 7) & (_YY <= b - 3)
+    t.paint(buckle, "mustard", shade=False)
+    for x, y in ((bx + 1, -6), (bx + 2, -6), (bx + 1, -5), (bx + 2, -5), (bx + 1, -4), (bx + 2, -4)):
+        t.px[b[0, x] + y, x] = col("purple", 3)
+    for x, y in at((33, 24), (34, 23), (34, 24)):                                       # a patch
+        t.px[int(y), int(x)] = col("orange", 1)
+    cv.blit(t)                                                                          # her horns go under it
+
+
+# ---- tricorn --------------------------------------------------------------------------------------------------------
+# column from the middle, height of the brim's upturned edge over the brim line: its three points go round with her
+_TRICORN = {
+    "front": ((-19.5, 2), (-12.5, 7), (-6, 4), (0, 8), (6, 4), (12.5, 7), (19.5, 2)),
+    "H20": ((-19.5, 2), (-13.5, 7), (-7, 4), (-2, 8), (4, 4), (12, 7), (19.5, 2)),
+    "H2": ((-19.5, 2), (-15, 7), (-9, 4), (-4, 8), (3, 4), (12, 7), (19.5, 3)),
+    "H60": ((-19.5, 5), (-13, 3), (-5, 6), (2, 4), (11, 8), (17, 6), (19.5, 3)),
+    "side": ((-19.5, 5), (-13, 3), (-5, 6), (3, 5), (12, 7), (17, 5), (19.5, 3)),
+}
+
+
+def tricorn(cv, view, head):
+    mid, row, step, x0, x1, turn = VIEWS[view]
+    b = base(view)
+    xs, hs = zip(*_TRICORN[view])
+    rise = np.round(np.interp(_XX - mid, xs, hs)).astype(int)
+    inside = np.abs(_XX - mid) <= 19
+    t = Canvas()
+    crown = (np.abs(_XX - mid) <= 7) & (_YY >= row - 10) & (_YY <= b - 2)
+    crown &= ~((np.abs(_XX - mid) > 6) & (_YY == row - 10))
+    t.paint(crown, "black")
+    off = np.abs(_XX - mid)
+    lift = (off > 14.5).astype(int) + (off > 17)                                      # the tips curl up off the line
+    brim = inside & (_YY >= b - rise) & (_YY <= b - lift)
+    t.paint(brim, "black")
+    for x in np.nonzero(inside[0])[0]:                                                  # the gold trim along its edge
+        t.px[b[0, x] - rise[0, x] + 1, x] = col("mustard", 1)
+    bx = int(round(mid - 0.5 - 8 * turn))                                               # the skull badge stays in front
+    if view != "side":
+        y = b[0, bx] - 4
+        for dx, dy in ((-1, -1), (0, -1), (1, -1), (2, -1), (-1, 0), (2, 0), (0, 1), (1, 1)):
+            t.px[y + dy, bx + dx] = col("fur", 1)
+    cv.blit(t)                                                                          # her horns go under it
+
+
+# ---- wreath ---------------------------------------------------------------------------------------------------------
+def wreath(cv, view, head):
+    """A circlet lying round her head on the brim line."""
+    mid, row, step, x0, x1, turn = VIEWS[view]
+    b = base(view)
+    if view == "front":
+        b = b + (np.abs(_XX - mid) > 7).astype(int)                                     # bent round her brow
+    left, right = x0, x1
+    band = (_XX >= left) & (_XX <= right) & (_YY >= b - 3) & (_YY <= b)
+    band &= ~(((_XX == left) | (_XX == right)) & ((_YY == b - 3) | (_YY == b)))
+    t = Canvas()
+    t.paint(band, "leaf")
+    for i, m in enumerate(("fur", "pink", "butter", "ice", "fur")):
+        x = int(round(left + 2 + i * (right - left - 4) / 4.0 - (1.5 * turn if 0 < i < 4 else 0)))
+        y = int(b[0, x]) - (2 if i % 2 == 0 else 3)
+        for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+            t.px[y + dy, x + dx] = col(m, 0)
+        t.px[y, x] = col("orange" if m != "butter" else "fur", 1)
+    set_on(cv, t, view, head, b - 3)
+
+
+# ---- headbands (bunny ears, ear muffs) ------------------------------------------------------------------------------
+def band_line(view):
+    """The pixels of the user's headband line, column: (first row, last row), the gaps between columns closed."""
+    cols = {x: (v, v) if isinstance(v, int) else v for x, v in lily_skull.BAND[view].items()}
+    m = np.zeros((H, W), bool)
+    for x, (a, b) in cols.items():
+        m[a:b + 1, x] = True
+    return m, cols
+
+
+def _band(cv, view, mat):
+    m, cols = band_line(view)
+    wide = m | np.roll(m, -1, axis=0)                                                   # two pixels thick, on the line
+    cv.px[wide] = col(mat, 1)
+    cv.px[wide & ~m] = col(mat, 0)
+    cv.px[grow(wide) & ~wide & (cv.px[..., 3] == 0)] = col(mat, 3)
+    return cols
+
+
+# (column, material, lean, how far it leans back, flop) for the far ear and the near ear
+_EARS = {
+    "front": ((30.0, "fur", 1, -0.16, -1.0), (41.0, "fur", -1, 0.16, 1.0)),
+    "H20": ((30.0, "silver", 1, -0.1, -0.5), (41.0, "fur", -1, 0.22, 1.5)),
+    "H2": ((30.5, "silver", 1, 0.02, 0.5), (40.0, "fur", -1, 0.32, 2.0)),
+    "H60": ((30.0, "silver", -1, 0.16, 1.0), (34.0, "fur", -1, 0.38, 2.5)),
+    "side": ((32.0, "silver", -1, 0.2, 1.5), (34.5, "fur", -1, 0.36, 2.5)),
+}
+
+
+def bunny_ears(cv, view, head):
+    _, cols = band_line(view)
+    t = Canvas()
+    for x, mat, lean, back, flop in _EARS[view]:
+        near = cols[min(cols, key=lambda c: abs(c - x))][0]
+        lo.bunny_ear(t, x, near, mat, lean=lean, back=back, flop=flop, tie=False)
+        t.px[(_YY >= near - 1) & (np.abs(_XX - x) < 8)] = 0
+    cv.blit(t)
+    _band(cv, view, "lilac")
+
+
+def earmuffs(cv, view, head):
+    cols = _band(cv, view, "ice")
+    first, last = min(cols), max(cols)
+    ends = [(last + 1, cols[last][1])]
+    if view in ("front", "H20"):
+        ends.append((first - 1, cols[first][1]))
+    for i, (x, y) in enumerate(ends):
+        w = 3.0 if view == "H20" and i else 3.5
+        out = 0.0 if view in ("H60", "side") else (1.5 if i == 0 else -1.5)
+        x += out
+        cv.paint(ell(x - w + 0.5, y - 3, x + w - 0.5, y + 4), "fur")
+        for dx, dy, k in ((0, -1, 1), (1, 1, 1), (-1, 1, 1)):
+            cv.px[y + dy, int(x) + dx] = col("ice", k)
 
 
 # ---- the views of a hat ---------------------------------------------------------------------------------------------

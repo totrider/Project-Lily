@@ -179,7 +179,8 @@ for id, front, side in wk.HATS:
     item(id, "head", **wk.head_views(front, side))
 ITEMS["miner_helmet"]["tq_head"] = {h: (None, wk.turn_dig_helmet(h)) for h in ("H20", "H2", "H60")}
 # hats drawn once from one table of where her skull is in each view (lily_hats)
-for id, draw in dict(santa_hat=ht.santa, sport_cap=ht.cap, angler_hat=ht.angler, ranger_cap=ht.ranger).items():
+for id, draw in dict(santa_hat=ht.santa, sport_cap=ht.cap, angler_hat=ht.angler, ranger_cap=ht.ranger, witch_hat=ht.witch,
+                     tricorn=ht.tricorn, wreath=ht.wreath, bunny_ears=ht.bunny_ears, earmuffs=ht.earmuffs).items():
     ITEMS[id].update(ht.views(draw))
 for c in cp.CAPES:
     item(cp.ITEM_IDS[c[0]], "neck back", behind=lambda cv, c=c: cp.front_cape(cv, c),

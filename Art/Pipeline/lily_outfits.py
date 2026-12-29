@@ -1147,7 +1147,7 @@ SIDE = {    # outfit: what is drawn over the frame (round the hips, on the body,
                       head=side_hat_witch),
     "beach": dict(loin=side_sarong, head=side_beach_head),
     "new_year": dict(body=side_neck(_side_garland),
-                     head=lambda cv, info: party_hat(cv, "navy", "silver", "mustard", tilt=2, cx=35.5, by=37.5)),
+                     head=lambda cv, info: party_hat(cv, "navy", "silver", "mustard", tilt=2, cx=35.5, by=39.0)),
     "valentine": dict(body=side_tail("bow", "pink")),
     "easter": dict(head=side_ears),
     "midsummer": dict(head=side_wreath),
@@ -1157,7 +1157,7 @@ SIDE = {    # outfit: what is drawn over the frame (round the hips, on the body,
     "frost": dict(body=both(side_legs("fur", stripes="ice"), side_mittens("ice"), side_scarf("ice", "fur")), head=side_earmuffs),
     "rain": dict(body=both(side_cloak("forest", 110), side_capelet("forest")), head=side_hood("forest")),
     "birthday": dict(body=both(side_tail("bow", "aqua"), side_rosette),
-                     head=lambda cv, info: party_hat(cv, "pink", "butter", "aqua", tilt=1, streamers=("aqua", "butter"), cx=35.5, by=37.5)),
+                     head=lambda cv, info: party_hat(cv, "pink", "butter", "aqua", tilt=1, streamers=("aqua", "butter"), cx=35.5, by=39.0)),
 }
 SIDE_SHINS = (108, 119)                 # the rows of the lower legs in profile and in the turn poses
 
@@ -1336,9 +1336,9 @@ TQ_HEAD = {      # outfit: head: (behind the head, over the head)
                                 lambda cv, ctx: cv.px.__setitem__(line([(40, 35), (46, 36)]), col("black", 3)),
                                 pick(_flower(46, 39), lambda cv, ctx: None)))},
     "new_year": {h: (None, _party("navy", "silver", "mustard", None, cx, by))
-                 for h, (cx, by) in (("H20", (36.5, 34.5)), ("H2", (38.0, 34.5)), ("H60", (40.0, 33.5)))},
+                 for h, (cx, by) in (("H20", (36.5, 35.0)), ("H2", (38.0, 35.0)), ("H60", (40.0, 35.5)))},
     "birthday": {h: (None, _party("pink", "butter", "aqua", ("aqua", "butter"), cx, by))
-                 for h, (cx, by) in (("H20", (36.5, 34.5)), ("H2", (38.0, 34.5)), ("H60", (40.0, 33.5)))},
+                 for h, (cx, by) in (("H20", (36.5, 35.0)), ("H2", (38.0, 35.0)), ("H60", (40.0, 35.5)))},
     "easter": {"H20": (None, _band((26.5, 49.5, 32.5), (32.0, -0.1, -0.5), (43.5, 0.22, 1.5), far_rows=7)),      # each span = that head's skull
                "H2": (None, _band((26.5, 48.0, 32.5), (33.5, 0.02, 0.5), (42.5, 0.32, 2.0), far_rows=4)),
                "H60": (None, _band((30.0, 47.5, 32.0), (38.0, 0.16, 1.0), (41.0, 0.38, 2.5), near_from=39))},
