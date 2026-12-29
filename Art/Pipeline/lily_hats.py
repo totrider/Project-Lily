@@ -92,28 +92,25 @@ def cap(cv, view, head):
         dome = (dome & ~low) | (across & low & (_YY <= b))
     t.paint(dome, CAP)
     panel = max(int(round(mid - 8 * turn)), x0 + 4)                 # the white front goes round the way she faces
-    front = poly((panel - 5, row + 4), (panel - 4, row - 7), (panel + 3, row - 8), (panel + 5, row + 4))
+    a = row if view == "front" else b[0, panel] - 1                 # the visor's line under the badge
+    front = poly((panel - 5, a + 4), (panel - 4, a - 7), (panel + 3, a - 8), (panel + 5, a + 4))
     t.paint(front & dome & ~(grow(~dome)), "white2", outline=False, rim=1)
     for dx, dy in ((0, -5), (-1, -4), (0, -4), (1, -5), (2, -4), (-2, -5)):
-        t.px[row + dy, panel + dx] = col(CAP, 1)
+        t.px[a + dy, panel + dx] = col(CAP, 1)
     t.px[row - 11, int(mid) - 1:int(mid) + 2] = col("navy", 1)
     set_on(cv, t, view, head, b + 1, open_below=True)               # no strip of crown left under her horn
     bill = Canvas()                                                 # in front of everything, under the white front
-    if view == "front":                                             # seen head-on: thin, its ends drooping
+    if view == "front":                                             # seen head-on: straight across
         first, last = 27, 44
     else:
         first, last = panel - 5 - _BILL[view], panel + 4
-    root = b[0, panel]
     for x in range(first, last + 1):
-        if view == "front":
-            y = row + (1 if x < 30 or x > 41 else 0)
-        else:
-            y = root + (1 if x < first + 4 else 0)                  # the tip curves down a pixel
-        tones = (3, 0, 2, 3)
-        for dy, tone in zip((-2, -1, 0, 1), tones):
-            if x in (first, last) and view != "front" and dy in (-2, 1) and x == first:
-                continue                                            # a rounded tip
-            bill.px[y + dy, x] = col("navy", 3 if x == first or (view == "front" and x == last) else tone)
+        y = row if view == "front" else b[0, x] - 1                 # one straight line, sloping as the cap's base does
+        tip = view == "front" and x in (first, last)                # (a sloping line keeps its end square)
+        for dy, tone in ((-2, 3), (-1, 0), (0, 2), (1, 3)):
+            if tip and dy in (-2, 1):
+                continue                                            # a rounded end
+            bill.px[y + dy, x] = col("navy", 3 if tip or x == first else tone)
     cv.blit(bill)
 
 
