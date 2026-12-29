@@ -358,47 +358,47 @@ def hair_front(cv, head):
     cv.paint(poly((43, 69), (46.5, 69), (46, 75), (44.5, 72), (43.5, 74)), "rc_hair", rim=1)
 
 
-def side_hair_60(cv, info):
-    """The profile's hair with the top drawn for the 60 degree head, whose brow stands further forward."""
-    side_hair(cv, info, top=_top_60)
+# In profile and at 60 degrees the hair is the front view's: close to her head, ending in ragged points, its locks
+# all running one way from the parting, and the same braid over her near (left) shoulder. One shape, crown and fall.
+_BACK = ((36, 29), (37.5, 27), (39.5, 29.5), (45, 31.5), (50, 33), (47, 36), (48, 39), (52, 43), (48, 44.5), (48.5, 48),
+         (49.5, 55), (54, 60), (49.5, 59.5), (50.5, 66), (55.5, 75), (50, 72), (50.5, 80), (53.5, 89), (49, 83),
+         (48.5, 93), (46.5, 82), (45.5, 86), (43.5, 72), (42.5, 62), (41.5, 52), (42.5, 46), (40, 42))
+_BANGS_SIDE = ((38.5, 39), (37, 43), (35.5, 37.5), (33, 41.5), (32, 36.5), (29, 42.5), (28.5, 37), (26.5, 40), (28, 34), (31, 31))
+_BANGS_60 = ((38.5, 39), (37, 43), (35, 37.5), (32, 41), (31, 36), (27, 41.5), (26.5, 37), (22.5, 41.5), (23.5, 36), (26, 32.5),
+             (30, 30))
+_FLOW = (((35, 31), (30, 33), (28, 37)), ((36, 31), (33, 34), (33, 39)), ((37, 31), (37, 34), (37, 40)),
+         ((37, 30), (43, 32), (46, 40), (47, 50), (52, 59)), ((38, 33), (43, 40), (44, 52), (47, 64), (52, 73)),
+         ((43, 45), (44, 58), (46, 70), (52, 85)), ((44, 60), (45, 72), (48, 89)))
 
 
-def _top_60(cv):
-    crown = poly((24, 40), (23, 37), (25, 33), (29, 30), (34, 28.5), (39, 28), (45, 31), (48, 37), (46, 45), (42, 43),
-                 (40, 38), (38, 39.5), (37, 37), (34, 40), (33.5, 37), (30.5, 40.5), (30, 37.5), (27, 41), (26.5, 38.5),
-                 (22.5, 41.5))
-    cv.paint(crown, "rc_hair")
-    inner = crown & ~grow(~crown)
-    for pts in (((40, 30), (34, 31), (29, 34), (25, 39)),          # the locks sweep from the parting down over her brow
-                ((42, 32), (37, 33), (33, 36), (31, 39)),
-                ((44, 34), (41, 35), (39, 38))):
-        cv.px[line(list(pts)) & inner] = col("rc_hair", 0)
-        cv.px[line([(x + 1, y + 1) for x, y in pts]) & inner] = col("rc_hair", 2)
-
-
-def _top_side(cv):
-    crown = poly((27, 40), (27, 33), (31, 29), (38, 28), (45, 31), (48, 37), (46, 45), (42, 43), (40, 38), (38, 39.5),
-                 (37, 37), (34, 40.5), (33.5, 37), (30.5, 40.5), (30, 37.5), (28, 42))        # bangs over her brow
-    cv.paint(crown, "rc_hair")
-    cv.px[line([(30, 32), (37, 30), (43, 33)]) & crown] = col("rc_hair", 0)
-    cv.px[line([(36, 31), (34, 35), (34, 38)]) & crown] = col("rc_hair", 0)
-
-
-def side_hair(cv, info, top=None):
-    """In profile: the long fall down her back and streaming out, bound near its end; locks before her ear."""
-    fall = poly((39, 34), (47, 36), (52, 46), (54, 58), (58, 68), (64, 80), (57, 76), (59, 90), (53, 82), (52, 92), (47, 76),
-                (43, 62), (41, 50))
+def _locks(cv, info, bangs):
+    hair = poly(*(_BACK + bangs))
     t = Canvas()
-    t.paint(fall, "rc_hair")
-    for pts in (((44, 40), (50, 56), (55, 70), (61, 77)), ((43, 46), (47, 62), (52, 82))):
-        t.px[line(list(pts)) & fall] = col("rc_hair", 0)
+    t.paint(hair, "rc_hair")
+    inner = hair & ~grow(~hair)
+    for pts in _FLOW:
+        t.px[line([(x, y) for x, y in pts]) & inner] = col("rc_hair", 0)
+        t.px[line([(x - 1, y + 1) for x, y in pts]) & inner] = col("rc_hair", 2)
     masks = getattr(info, "masks", None)
-    if masks and "near_arm" in masks:                          # her near arm is in front of it
+    if masks and "near_arm" in masks:                          # her near arm is in front of the fall
         dx, dy = info.hd
-        t.px[np.roll(grow(masks["near_arm"]), (-dy, -dx), axis=(0, 1))] = 0
+        arm = np.roll(grow(masks["near_arm"]), (-dy, -dx), axis=(0, 1))
+        arm[:52] = False
+        t.px[arm] = 0
     cv.blit(t)
-    (top or _top_side)(cv)
-    cv.paint(poly((40, 37), (43.5, 38), (42, 50), (39.5, 58), (39, 46)), "rc_hair", rim=1)        # the lock before her ear
+    for y, x, w in ((45, 38.5, 4), (49, 37.5, 4), (53, 37, 4), (57, 37, 4), (61, 37.5, 3.5)):        # the braid
+        cv.paint(ell(x, y, x + w, y + 5), "rc_hair", rim=1)
+    cv.paint(rect(37.5, 65.5, 41, 68), "cream2", rim=1)
+    cv.paint(poly((37.5, 68), (41, 68), (40.5, 74), (39, 71), (37.5, 73)), "rc_hair", rim=1)
+
+
+def side_hair(cv, info):
+    _locks(cv, info, _BANGS_SIDE)
+
+
+def side_hair_60(cv, info):
+    """Her brow stands further forward at 60 degrees, and so do the bangs."""
+    _locks(cv, info, _BANGS_60)
 
 
 def _cover_nub(draw):
