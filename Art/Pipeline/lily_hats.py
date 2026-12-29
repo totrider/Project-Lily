@@ -503,11 +503,16 @@ def moon_tiara(cv, view, head):
     ring = _Ring(view)
     points = [(side * theta, height) for theta, height in ((32, 8), (64, 6), (96, 7), (130, 5))
               for side in (-1, 1)]
+    if view == "back":                                  # the points by her brow still stand above the far side
+        for theta, height in points:
+            if abs(theta) < 90:
+                ring.spike(cv, "r_silver", 180 - theta, height, 2.3, 2)
     _round_points(cv, ring, view, head, "r_silver", points, 2.3, 2)
     up = Canvas()
     x = ring.x(0)                                                   # the moon over her brow, a sliver from the side
     y = ring.base(x) - 7
-    w = 5.0 * max(0.45, math.cos(math.radians(ring.phi)))
+    turned = math.cos(math.radians(ring.phi))
+    w = 5.0 * max(0.45, abs(turned) if view == "back" else turned)
     up.paint(ell(x - w, y - 5, x + w, y + 5) & ~ell(x - w + 1.2, y - 8, x + w - 1.2, y + 1.5), "r_silver", rim=1)
     cv.blit(up)
     ring.band(cv, "r_silver", 2)
@@ -530,8 +535,8 @@ def jade_headdress(cv, view, head):
         beads.append(tip)
     x = ring.x(0)
     y = ring.base(x) - 1
-    w = max(0.6, math.cos(math.radians(ring.phi)))
-    if ring.phi < 60:                                               # the emblem, its face toward us
+    w = max(0.6, abs(math.cos(math.radians(ring.phi))))
+    if ring.phi < 60 or view == "back":                             # the emblem, its face or its plain back to us
         up.paint(poly((x - 4.5 * w, y), (x - 5.5 * w, y - 7), (x - 2.5 * w, y - 5), (x, y - 12), (x + 2.5 * w, y - 5),
                       (x + 5.5 * w, y - 7), (x + 4.5 * w, y)), "brass", rim=1)
     else:                                                           # edge on: a thin plate, all behind its stone

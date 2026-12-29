@@ -594,13 +594,13 @@ def back_crown(cv, ctx):
 
 
 def back_headdress(cv, ctx):
-    headdress(cv, None)
+    import lily_hats
+    lily_hats.jade_headdress(cv, "back", ctx.head)
 
 
 def back_tiara(cv, ctx):
-    cv.px[line([(26, 37), (30, 35), (35.5, 34), (41, 35), (45, 37)], 2)] = col("r_silver", 1)
-    for x, top in ((29, 31), (42, 31), (32, 29), (39, 29)):
-        point(cv, x, top, 35.5)
+    import lily_hats
+    lily_hats.moon_tiara(cv, "back", ctx.head)
 
 
 def bent_gown(mat, trim):
