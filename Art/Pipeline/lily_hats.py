@@ -474,7 +474,7 @@ def _round_points(cv, ring, view, head, mat, points, half, band):
     in front of her near horn; the ones going round the back pass behind it."""
     back, near = Canvas(), Canvas()
     for theta, height in sorted(points, key=lambda p: ring.facing(p[0])):
-        ring.spike(near if ring.facing(theta) >= 0.5 else back, mat, theta, height, half, band)
+        ring.spike(near if ring.facing(theta) >= 0.3 else back, mat, theta, height, half, band)
     _horn_front(back, view, head, mat)
     cv.blit(back)
     cv.blit(near)
@@ -484,7 +484,7 @@ def royal_crown(cv, view, head):
     # eight points, 45 degrees apart: a tall one over her brow, then two down each side and one at the back
     ring = _Ring(view)
     _round_points(cv, ring, view, head, "brass",
-                  ((0, 10), (-45, 7), (45, 7), (-90, 8), (90, 8), (-135, 6), (135, 6), (180, 7)), 2.6, 4)
+                  ((0, 10), (-45, 8), (45, 8), (-90, 6), (90, 6), (-135, 5), (135, 5), (180, 5)), 2.6, 4)
     ring.band(cv, "brass", 4)
     # the first side stone's angle, chosen view by view so it stands the same distance from the red jewel in each
     first = {"front": 55, "H20": 43, "H2": 48, "H60": 56, "side": 82}[view]
