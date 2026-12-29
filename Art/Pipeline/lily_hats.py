@@ -884,22 +884,15 @@ def scrounger(cv, view, head):
     for dx in range(ring.xs[0], ring.xs[-1] + 1):                   # the leather strap, following the hat line
         yy = int(round(ring.base(dx))) - 3
         t.px[yy:yy + 2, dx] = col("c_hide", 1)
-    if view in HORNS:                                               # her whole horn in front, as with the sport cap
+    flap = ring.x(128)                                              # the loose end at the back, one with the cap
+    if ring.facing(128) > -0.8:
+        fy = ring.base(flap) - 4
+        t.paint(poly((flap - 4, fy - 1), (flap + 6, fy + 2), (flap + 4, fy + 6), (flap - 4, fy + 4)), "c_moss", rim=1)
+    if view in HORNS:                                               # her horn lies in front; the cloth stays whole behind it
         horn = poly(*HORNS[view]) & (head[..., 3] > 0)
-        horn |= np.logical_or.accumulate(horn, axis=0) & (t.px[..., 3] > 0)
         t.px[grow(horn) & ~horn & (t.px[..., 3] > 0)] = _RING
         t.px[horn] = 0
     cv.blit(t)
-    flap = ring.x(128)                                              # the loose end at the back
-    if ring.facing(128) > -0.8:
-        end = Canvas()
-        fy = ring.base(flap) - 4
-        end.paint(poly((flap - 1, fy - 2), (flap + 6, fy + 2), (flap + 4, fy + 6), (flap - 1, fy + 3)), "c_moss", rim=1)
-        if view in HORNS:
-            horn = poly(*HORNS[view]) & (head[..., 3] > 0)
-            end.px[grow(horn) & ~horn & (end.px[..., 3] > 0)] = _RING
-            end.px[horn] = 0
-        cv.blit(end)
     for theta, big in ((max(30, ring.phi - 35), False), (max(-24, ring.phi - 75), True)):    # a brass stud and the lens
         f = ring.facing(theta)                                      # (in profile the lens shows edge on at the front)
         x = ring.x(theta)
