@@ -923,6 +923,38 @@ def kerchief(cv, view, head):
             return specks | ((head[..., 3] > 0) & ~solid & grow(solid) & (_YY < 34))
 
 
+# ---- joke glasses: each view measured off her own face -----------------------------------------------------------------
+# the eyes (first, last column, far one first), the middle of the false nose, its top row, how far the moustache reaches
+# to the front and to the back of it, and where the arm of the glasses ends
+_JOKE = {"H20": (((26, 33), (35, 43)), 30.0, 45, 6, 8.5, (47, 41)),
+         "H2": (((26, 32), (34, 43)), 28.5, 45, 5, 9.0, (48, 41)),
+         "H60": (((25, 29), (30, 38)), 24.5, 45, 4, 9.0, (46, 41)),
+         "side": (((28, 37),), 21.5, 47, 2.5, 9.5, (46, 42))}
+
+
+def moustache(cv, view, head):
+    if view == "front":
+        import lily_outfits as lo
+        lo.moustache_glasses(cv)
+        return
+    eyes, nx, ny, ahead, behind, ear = _JOKE[view]
+    top = ny - 7 + (0 if view != "side" else -1)
+    ink = col("black", 3)
+    for x0, x1 in eyes:                                             # round frames, narrower for the eye turned away
+        ring = ell(x0, top, x1 + 1, top + 10)
+        cv.px[ring & ~ell(x0 + 1, top + 1, x1, top + 9)] = ink
+        cv.px[line([(x0 + 1, top), (x1 - 1, top)], 2) & (_YY < top + 1)] = ink      # stuck-on brow
+    if len(eyes) > 1:
+        cv.px[line([(eyes[0][1], top + 4), (eyes[1][0], top + 4)])] = ink            # the bridge
+    cv.px[line([(eyes[-1][1], top + 4), ear])] = ink                                 # the arm, back to her ear
+    cv.paint(poly((nx - 2, ny), (nx + 2, ny), (nx + 3, ny + 3.5), (nx - 3, ny + 3.5)), "pink")
+    y = ny + 4                                                      # under the false nose, along her muzzle
+    cv.paint(poly((nx, y), (nx + behind * 0.55, y), (nx + behind * 0.85, y + 1.5), (nx + behind, y + 4),
+                  (nx + behind * 0.6, y + 3), (nx, y + 3)), "black")
+    cv.paint(poly((nx, y), (nx - ahead * 0.6, y), (nx - ahead, y + 1.5), (nx - ahead - 0.5, y + 3.5),
+                  (nx - ahead * 0.5, y + 3), (nx, y + 3)), "black")
+
+
 def views(draw):
     """item(...) keywords for a hat: front, profile and the three turned heads."""
     def turned(name):
