@@ -724,6 +724,28 @@ def _helm_crest(cv, ring, view, steel):
         cv.px[grow(mask) & ~mask & steel] = col("brass", 2)         # its holder: one fine line of gold on the ridge
 
 
+# The gold emblem on her brow, the foremost thing on the helm: whole from the front, narrowing as she turns, and from the
+# side a wedge standing out ahead of the dome. (rows of tones, light 0 to line 3)
+_EMBLEM = {"front": ("333333333", "300000013", "301111123", " 3011123 ", "  30123  ", "  30123  ", "   323   ",
+                      "    3    "),
+           "H2": ("3333333", "3000013", "3011123", " 30123 ", " 30123 ", " 3123  ", "  323  ", "   3   "),
+           "side": ("3333333", "3000013", "3011123", "30123  ", "3013   ", "3023   ", "303    ", "33     ")}
+
+
+def _helm_emblem(cv, ring, view):
+    if view in ("front", "H20"):
+        stamp, x = _EMBLEM["front"], int(round(ring.x(0))) - 4
+    elif view == "H2":
+        stamp, x = _EMBLEM["H2"], _helm_form(ring, view)[0]
+    else:
+        stamp, x = _EMBLEM["side"], _helm_form(ring, view)[0] - 1
+    y = int(round(ring.base(x + 3))) - 4                           # it stands proud of the band, above and below
+    for dy, row in enumerate(stamp):
+        for dx, tone in enumerate(row):
+            if tone != " ":
+                cv.px[y + dy, x + dx] = col("brass", int(tone))
+
+
 def plate_helm(cv, view, head):
     ring = _Ring(view)
     if view in _HELM_FAR:
@@ -735,18 +757,7 @@ def plate_helm(cv, view, head):
     steel, hide = _helm_shell(cv, ring, view, head)
     _helm_crest(cv, ring, view, steel)
     ring.band(cv, "brass", 3)
-    if ring.phi < 60:                                               # the point of the brow plate, between her eyes
-        x = ring.x(0)
-        w = 2.0 * math.cos(math.radians(ring.phi))
-        y = ring.base(x)
-        cv.paint(poly((x - w, y), (x + w, y), (x, y + 2.5)), "brass", rim=1)
-    else:                                                           # from the side it hangs at the band's front end
-        x = ring.xs[0]
-        y = int(round(ring.base(x + 1))) + 1                        # below the band, so its point shows
-        for dy, row in enumerate(("30123", "30123", " 323 ", "  3  ")):
-            for dx, tone in enumerate(row):
-                if tone != " ":
-                    cv.px[y + dy, x - 1 + dx] = col("brass", int(tone))
+    _helm_emblem(cv, ring, view)
     if view == "front":
         for side in (lambda m: m, mirror):                          # wings out to the sides, guards past her cheeks
             cv.paint(side(poly((23, 39), (13, 30), (22, 43))), "brass", rim=1)
