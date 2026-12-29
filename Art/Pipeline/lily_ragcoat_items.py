@@ -558,22 +558,26 @@ def back_sleeves(cv, info):
     cloth(cv, info["arms"] & md.rows(md.SHOULDERS, 60), "rc_black")
 
 
+def _curve(a, bend, z, steps=16):
+    """Points along a soft curve from a to z, drawn out toward `bend`."""
+    return [tuple((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * bend[i] + t * t * z[i] for i in (0, 1))
+            for t in (k / steps for k in range(steps + 1))]
+
+
 def back_hair(cv, ctx):
-    """The front view's sweep, mirrored as it is from behind: the loose hair flies out and down to one side in locks,
-    and covers the back of her head."""
-    flying = poly(*[(71 - x, y) for x, y in ((27, 33), (44, 33), (47, 46), (50, 58), (55, 68), (61, 72), (65, 82),
-                    (60, 80), (64, 96), (57, 88), (59, 100), (52, 88), (47, 74), (42, 62), (36, 72), (31, 62),
-                    (27, 66), (25, 56), (25, 44))])
-    crown = poly((24, 46), (25, 34), (26.5, 31.5), (30, 29.5), (35.5, 28.5), (41.5, 29.5), (44.5, 31.5), (46, 34.5),
-                 (47, 46), (43, 50), (28, 50))
-    m = flying | crown
+    """The front view's sweep, mirrored as it is from behind: one fall of hair from her crown, flowing down to one side
+    and parting into long locks that all curve the same way."""
+    outline = (_curve((35.5, 28.5), (25, 29), (23.5, 42)) + _curve((23.5, 42), (22, 62), (6, 92))      # the outer edge
+               + _curve((6, 92), (19, 85), (24, 74)) + _curve((24, 74), (23, 88), (16, 99))            # three locks
+               + _curve((16, 99), (31, 90), (34, 74)) + _curve((34, 74), (37, 84), (32, 93))
+               + _curve((32, 93), (47, 81), (46.5, 58)) + _curve((46.5, 58), (50, 30), (35.5, 28.5)))
+    m = poly(*outline)
     cv.paint(m, "rc_hair")
     inner = m & ~grow(~m)
-    for pts in (((40, 30), (32, 40), (24, 58), (14, 76), (9, 90)), ((43, 34), (37, 46), (30, 60), (22, 74), (15, 86)),
-                ((32, 31), (26, 42), (22, 54))):                                   # strand lights along the sweep
-        cv.px[line(list(pts)) & inner] = col("rc_hair", 0)
-    for pts in (((44, 40), (40, 52), (33, 62)), ((27, 48), (22, 62), (17, 72), (12, 80))):
-        cv.px[line(list(pts)) & inner] = col("rc_hair", 3)
+    for a, bend, z, tone in (((37, 31), (27, 48), (10, 87), 0), ((40, 34), (34, 62), (19, 94), 0),
+                             ((44, 40), (44, 68), (34, 88), 0), ((33, 36), (28, 54), (24, 73), 3),
+                             ((40, 48), (39, 64), (34, 75), 3)):
+        cv.px[line(_curve(a, bend, z)) & inner] = col("rc_hair", tone)
 
 
 # ------------------------------------------------------------------------------- the pieces, for lily_items
