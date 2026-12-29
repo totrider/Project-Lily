@@ -62,10 +62,10 @@ def set_on(cv, hat, view, head, above, open_below=False, ring_tone=_RING):
 
 
 # ---- santa ----------------------------------------------------------------------------------------------------------
-def santa(cv, view, head):
+def santa(cv, view, head, deep=0.0):
     if view == "back":                                              # the front view's hat, turned round
         t = Canvas()
-        santa(t, "front", head[:, ::-1])
+        santa(t, "front", head[:, ::-1], deep=3.5)          # the rim curves down round the back of her head
         cv.px[t.px[:, ::-1][..., 3] > 0] = t.px[:, ::-1][t.px[:, ::-1][..., 3] > 0]
         return
     mid, row, step, x0, x1, turn = VIEWS[view]
@@ -75,12 +75,16 @@ def santa(cv, view, head):
     cone = poly((x0 + 0.5, row), (x0 + 2, row - 7), (mid - 3, row - 12), (mid + 4, row - 13), (x1, row - 10),
                 (flop + 1, row - 4), (flop, row - 1), (flop - 3, row - 6), (x1 - 2, row - 6), (x1 + 0.5, row + 5),
                 (mid, row + 3))
-    t.paint(cone & (_YY <= b - 3), "xmas")
+    low = b + np.array([_sag(x, x0, x1, deep) for x in range(W)])[_XX]
+    t.paint(cone & (_YY <= low - 3), "xmas")
     t.px[line([(mid - 1, row - 9), (mid + 5, row - 10), (x1 - 1, row - 7)])] = col("xmas", 2)
-    band = (_XX >= x0) & (_XX <= x1) & (_YY >= b - 3) & (_YY <= b)
+    band = (_XX >= x0) & (_XX <= x1) & (_YY >= low - 3) & (_YY <= low)      # a soft roll of fur:
+    band &= ~(((_XX == x0) | (_XX == x1)) & ((_YY == low - 3) | (_YY == low)))    # rounded ends,
+    tufts = (_XX > x0) & (_XX < x1) & (((_XX - x0) % 5 == 2) | ((_XX - x0) % 5 == 3))
+    band |= tufts & (_YY == low - 4)                                                # and tufts along its top
     t.paint(band, "fur")
     t.paint(ell(flop - 2.5, row - 3, flop + 2.5, row + 2), "fur")
-    set_on(cv, t, view, head, b - 3)                                # above the fur band
+    set_on(cv, t, view, head, low - 3)                              # above the fur band
 
 
 # ---- cap ------------------------------------------------------------------------------------------------------------
