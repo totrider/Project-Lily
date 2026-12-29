@@ -846,6 +846,92 @@ def pith(cv, view, head):
     set_on(cv, t, view, head, above(1.4))                       # as with the fishing hat: her horn lies over the band
 
 
+# ---- scrounger cap and kerchief: cloth over her skull, its lower edge the hat line ------------------------------------
+def _cloth_dome(ring, mat, tall):
+    """Soft cloth over the top of her head, from the hat line up."""
+    t = Canvas()
+    xs = list(range(ring.xs[0] - 1, ring.xs[-1] + 2))
+    tops = []
+    for x in xs:
+        k = (x - ring.cx) / (ring.r + 1.8)
+        tops.append(int(math.floor(ring.base(x) - tall * math.sqrt(max(0.0, 1 - k * k)))))
+    apex = tops.index(min(tops))
+    for i in range(1, apex + 1):
+        tops[i] = min(tops[i], tops[i - 1])
+    for i in range(len(xs) - 2, apex - 1, -1):
+        tops[i] = min(tops[i], tops[i + 1])
+    if tops.count(min(tops)) == 1:
+        tops[apex] += 1
+    for x, top in zip(xs, tops):
+        y = int(round(ring.base(x)))
+        t.px[top:y + 1, x] = col(mat, 1)
+        t.px[top:top + 2, x] = col(mat, 0)
+        t.px[top - 1, x] = t.px[y + 1, x] = col(mat, 3)
+    for y in np.nonzero(t.px[..., 3].any(1))[0]:                    # close the two ends
+        xs = np.nonzero(t.px[y, :, 3])[0]
+        t.px[y, [xs[0], xs[-1]]] = col(mat, 3)
+    return t
+
+
+def scrounger(cv, view, head):
+    ring = _Ring(view)
+    t = _cloth_dome(ring, "c_moss", 10.0)
+    x = ring.x(45)                                                  # a patch
+    y = int(round(ring.base(x))) - 7
+    if ring.facing(45) > 0.3:
+        t.paint(poly((x - 2, y), (x + 2, y), (x + 2, y + 3), (x - 2, y + 3)), "c_patch", rim=1)
+    for dx in range(ring.xs[0], ring.xs[-1] + 1):                   # the leather strap, following the hat line
+        yy = int(round(ring.base(dx))) - 3
+        t.px[yy:yy + 2, dx] = col("c_hide", 1)
+    if view in HORNS:                                               # her whole horn in front, as with the sport cap
+        horn = poly(*HORNS[view]) & (head[..., 3] > 0)
+        horn |= np.logical_or.accumulate(horn, axis=0) & (t.px[..., 3] > 0)
+        t.px[grow(horn) & ~horn & (t.px[..., 3] > 0)] = _RING
+        t.px[horn] = 0
+    cv.blit(t)
+    flap = ring.x(128)                                              # the loose end at the back
+    if ring.facing(128) > -0.8:
+        end = Canvas()
+        fy = ring.base(flap) - 4
+        end.paint(poly((flap - 1, fy - 2), (flap + 6, fy + 2), (flap + 4, fy + 6), (flap - 1, fy + 3)), "c_moss", rim=1)
+        if view in HORNS:
+            horn = poly(*HORNS[view]) & (head[..., 3] > 0)
+            end.px[grow(horn) & ~horn & (end.px[..., 3] > 0)] = _RING
+            end.px[horn] = 0
+        cv.blit(end)
+    for theta, big in ((max(30, ring.phi - 35), False), (max(-24, ring.phi - 75), True)):    # a brass stud and the lens
+        f = ring.facing(theta)                                      # (in profile the lens shows edge on at the front)
+        x = ring.x(theta)
+        y = ring.base(x) - 3.5
+        if big:
+            w = max(2.2, 3.8 * f)
+            cv.paint(ell(x - w, y - 3.5, x + w, y + 3.0), "c_steel", rim=1)
+            cv.paint(ell(x - w + 1.6, y - 2.0, x + w - 1.6, y + 1.6), "gem", rim=1)
+            cv.px[int(y - 1.0), int(x - 0.8)] = col("white2", 0)
+        else:
+            w = max(1.6, 2.8 * f)
+            cv.paint(ell(x - w, y - 2.5, x + w, y + 2.2), "brass", rim=1)
+            cv.paint(ell(x - w + 1.3, y - 1.2, x + w - 1.3, y + 1.2), "c_sunset", rim=1)
+
+
+def kerchief(cv, view, head):
+    import lily_outfits as lo
+    ring = _Ring(view)
+    t = _cloth_dome(ring, "cream2", 8.5)
+    for theta, up in ((-55, 3), (-15, 7), (20, 3), (55, 6), (90, 3), (10, 5), (125, 4)):     # the dots go round with her
+        if ring.facing(theta) > 0.2:
+            x = int(round(ring.x(theta)))
+            y = int(round(ring.base(x))) - up
+            if t.px[y, x, 3]:
+                t.px[y, x] = col("rose", 1)
+    set_on(cv, t, view, head, int(min(ring.ys)) - 2, ring_tone=col("cream2", 3))
+    _tails(cv, ring, view, head, "cream2", 128, ((8, 4), (6, 8)))
+    theta = 32                                                      # the flower tucked under its edge
+    if ring.facing(theta) > 0.3:
+        x = int(round(ring.x(theta)))
+        lo.flower(cv, x, int(round(ring.base(x))) - 2, "pink")
+
+
 def views(draw):
     """item(...) keywords for a hat: front, profile and the three turned heads."""
     def turned(name):
