@@ -129,7 +129,30 @@ TALL = [0.6]       # how much of their height the tips keep (less from behind: t
 def low(pt):
     """The tall tips of the golden hair, drawn in under the top of her animation frames."""
     x, y = pt
-    return (x, y if y >= 34 else 34 - (34 - y) * TALL[0])
+    return swept((x, y if y >= 34 else 34 - (34 - y) * TALL[0]))
+
+
+SWEEP = [0.0]      # how far the front drawing's locks are swept back toward the profile (the 35 degree head)
+
+
+def swept(pt):
+    """Hair on its way into profile: drawn in on the face's side, fuller behind, the tall locks leaning back."""
+    x, y = pt
+    k = SWEEP[0]
+    if not k:
+        return pt
+    dx = x - 35.5
+    return (35.5 + dx * (1 - 0.3 * k if dx < 0 else 1 + 0.22 * k) + max(0.0, 36 - y) * 0.42 * k, y + max(0.0, dx) * 0.12 * k)
+
+
+def sweeping(k, draw):
+    def go(cv, ctx):
+        SWEEP[0] = k
+        try:
+            draw(cv, ctx)
+        finally:
+            SWEEP[0] = 0.0
+    return go
 
 
 def lock(cv, root, tip, width, bend=0.0, streak=True, mat="sungold"):
@@ -173,7 +196,7 @@ def yellow_spikes(cv, head, mid=0):
     """Not symmetrical: from a parting right of the middle everything sweeps to the viewer's left, long spikes up and
     out that way, short ones on the other side; the bangs fall across, and a strand hangs by each cheek. mid: columns the lock between her eyes is moved (a turned
     head has its eyes elsewhere)."""
-    close = lambda pts: [(35.5 + (x - 35.5) * 0.78, y if y >= 36 else 36 + (y - 36) * 0.84) for x, y in pts]     # in to her head
+    close = lambda pts: [swept((35.5 + (x - 35.5) * 0.78, y if y >= 36 else 36 + (y - 36) * 0.84)) for x, y in pts]     # in to her head
     k = mid / 0.78
     edge = [(24, 52), (22.5, 44), (18, 47), (20.5, 40), (11, 40), (20, 34),       # left strand and low spikes
             (8, 26), (22, 28), (12, 14), (28, 23),                                  # the two long sweeping spikes
@@ -377,6 +400,7 @@ def side_golden_mane(cv, info):
 
 
 # ------------------------------------------------------------------------------- the turning heads
+_SWEEP = {"H20": 0.0, "H2": 0.6}
 _MUZZLE = {"H20": 34, "H2": 33}          # turned, her muzzle stands this far in from the far side
 
 
@@ -398,8 +422,8 @@ def turn_yellow(clear=33):
         return lambda cv, head: yellow_spikes(cv, head, mid)
     heads = turn(yellow_spikes, side_yellow_spikes, clear)
     for name, left, right, dx in (("H20", -3, 2, 1), ("H2", -6, 5, 2)):
-        heads[name] = (None, off_muzzle(name, lo.pick(lo.from_front(at(left), dx, -1, clear=clear),
-                                                      lo.from_front(at(right), dx, -1, clear=clear))))
+        heads[name] = (None, off_muzzle(name, sweeping(_SWEEP[name], lo.pick(lo.from_front(at(left), dx, -1, clear=clear),
+                                                                            lo.from_front(at(right), dx, -1, clear=clear)))))
     return heads
 
 
@@ -407,7 +431,7 @@ def turn(front, side, clear=33):
     """{head: (behind, over)}: the front piece moved onto the slightly turned heads, the side one onto the far turned. Hair
     lies across her face as it is drawn: cutting it away round the eyes left loose ends of locks."""
     return {"H20": (None, off_muzzle("H20", lo.from_front(front, 1, -1, clear=clear))),
-            "H2": (None, off_muzzle("H2", lo.from_front(front, 2, -1, clear=clear))),
+            "H2": (None, off_muzzle("H2", sweeping(_SWEEP["H2"], lo.from_front(front, 2, -1, clear=clear)))),
             "H60": (None, lo.from_side(side, 3, -2, clear=clear))}
 
 
