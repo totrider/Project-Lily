@@ -371,15 +371,32 @@ def side_hair(cv, info):
         dx, dy = info.hd
         t.px[np.roll(grow(masks["near_arm"]), (-dy, -dx), axis=(0, 1))] = 0
     cv.blit(t)
-    crown = poly((27, 40), (27, 33), (31, 29), (38, 28), (45, 31), (48, 37), (46, 45), (42, 43), (40, 36), (35, 33), (31, 36),
-                 (28, 42))
+    crown = poly((27, 40), (27, 33), (31, 29), (38, 28), (45, 31), (48, 37), (46, 45), (42, 43), (40, 38), (38, 39.5),
+                 (37, 37), (34, 40.5), (33.5, 37), (30.5, 40.5), (30, 37.5), (28, 42))        # bangs over her brow
     cv.paint(crown, "rc_hair")
     cv.px[line([(30, 32), (37, 30), (43, 33)]) & crown] = col("rc_hair", 0)
+    cv.px[line([(36, 31), (34, 35), (34, 38)]) & crown] = col("rc_hair", 0)
     cv.paint(poly((40, 37), (43.5, 38), (42, 50), (39.5, 58), (39, 46)), "rc_hair", rim=1)        # the lock before her ear
 
 
+def _cover_nub(draw):
+    """35 degrees: the tip of a horn must not poke out beside the hair."""
+    def go(cv, ctx):
+        t = Canvas()
+        draw(t, ctx)
+        if ctx.head is not None:
+            nub = (ctx.head[..., 3] > 0) & (t.px[..., 3] == 0)
+            nub[:30] = nub[40:] = False
+            nub[:, :44] = False
+            t.px[nub] = col("rc_hair", 3)
+        cv.blit(t)
+    return go
+
+
 def hair_views():
-    return dict(behind=hair_behind, head=hair_front, side=dict(head=side_hair), tq_head=nods.turn(hair_front, side_hair))
+    turned = nods.turn(hair_front, side_hair)
+    turned["H2"] = (None, _cover_nub(turned["H2"][1]))
+    return dict(behind=hair_behind, head=hair_front, side=dict(head=side_hair), tq_head=turned)
 
 
 # ------------------------------------------------------------------------------- from behind (the dive)
