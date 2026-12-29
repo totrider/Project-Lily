@@ -127,26 +127,32 @@ def cap(cv, view, head):
 
 # ---- angler ---------------------------------------------------------------------------------------------------------
 def angler(cv, view, head):
+    """A bucket hat: the crown stands square on the brim, leaning back with it, and the brim sticks out as far before it
+    as behind it."""
     mid, row, step, x0, x1, turn = VIEWS[view]
-    b = base(view)
+    slope = 1.0 / step if step else 0.0
+    cx = mid - 0.5 - 1.5 * turn                                     # the middle of the crown, on the brim
+    cy = row + (cx - mid) * slope - 1.0
+    norm = math.hypot(1.0, slope)
+    u = ((_XX - cx) + slope * (_YY - cy)) / norm                    # along the brim
+    v = (slope * (_XX - cx) - (_YY - cy)) / norm                    # square up from it
+
+    def at(along, up):
+        return (int(round(cx + (along - slope * -up) / norm)), int(round(cy + (slope * along - up) / norm)))
     t = Canvas()
-    left = int(round(mid - 6.5 - 1.5 * turn))                       # one crown, 14 wide, in every view
-    right = left + 13
-    # a cylinder: its top and band lean with the brim
-    crown = (_XX >= left) & (_XX <= right) & (_YY >= b - 10) & (_YY <= b - 3)
-    crown &= ~(((_XX == left) | (_XX == right)) & (_YY == b - 10))
+    crown = (np.abs(u) <= 7.0) & (v >= 0.5) & (v <= 9.4)
+    crown &= ~((np.abs(u) > 5.8) & (v > 8.4))
     t.paint(crown, "c_moss")
-    t.paint(crown & (_YY >= b - 5), "c_hide", rim=1)
-    reach = (x0 - 4, x1 + 4)
-    brim = (_XX >= reach[0]) & (_XX <= reach[1]) & (_YY >= b - 2) & (_YY <= b)
-    brim &= ~(((_XX == reach[0]) | (_XX == reach[1])) & (_YY == b - 2))
+    t.paint(crown & (v <= 4.4), "c_hide", rim=1)
+    brim = (np.abs(u) <= 13.2) & (v >= -1.5) & (v <= 1.4)
+    brim &= ~((np.abs(u) > 12.0) & (v > 0.4))
     t.paint(brim, "c_moss", rim=1)
-    fly = left + 2                                                  # the fly toward the front, clear of her horn
-    y = b[0, fly] - 5
-    t.paint(poly((fly, y + 1), (fly + 3, y - 2), (fly + 5, y), (fly + 2, y + 2)), "c_red", rim=1)
-    for dx in (8, 9, 10):
-        t.px[b[0, fly + dx] - 4, fly + dx] = col("butter", 1)
-    set_on(cv, t, view, head, b - 2)                                # her horn lies over the band, out of the brim
+    x, y = at(-4.0, 4.0)                                            # the fly toward the front, clear of her horn
+    t.paint(poly((x - 2, y + 1), (x + 1, y - 2), (x + 3, y), (x, y + 2)), "c_red", rim=1)
+    for along in (2.0, 3.0, 4.0):
+        px, py = at(along, 3.0)
+        t.px[py, px] = col("butter", 1)
+    set_on(cv, t, view, head, np.round(cy + (_XX - cx) * slope - 1.4 * norm).astype(int))   # her horn lies over the band
 
 
 # ---- ranger ---------------------------------------------------------------------------------------------------------
