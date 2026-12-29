@@ -632,8 +632,8 @@ def _helm_form(ring, view):
     """The dome's middle, half width and height, and for a turned head the level its round top is drawn from: a dome
     stays round however she turns, and only its lower edge follows the slant of the hat line."""
     if view == "front":
-        x0, x1 = ring.xs[0] - 1, ring.xs[-1] + 1
-        return x0, x1, (x0 + x1) / 2.0, (x1 - x0) / 2.0 + 1.2, 11.0, None
+        x0, x1 = ring.xs[0] - 2, ring.xs[-1] + 2      # as full as it is from the side
+        return x0, x1, (x0 + x1) / 2.0, (x1 - x0) / 2.0 + 0.6, 11.0, 37.0
     x0, x1 = {"H20": (25, 48), "H2": (27, 49), "H60": (26, 48), "side": (27, 48)}[view]
     return x0, x1, (x0 + x1) / 2.0, (x1 - x0) / 2.0 + 0.6, 11.0, 39.0 if view == "side" else 37.0      # (the walking frame sits 2 rows higher)
 
