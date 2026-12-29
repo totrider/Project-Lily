@@ -26,8 +26,8 @@ public partial class Brain
         Changed?.Invoke();
     }
 
-    /// <summary>A skill at the highest level has its cape (finds.json 'cosmetics': cape_&lt;skill&gt;): hers from then on, to
-    /// put on in the wardrobe. Returns the line of the last one that has just become hers ("" = none).</summary>
+    /// <summary>A skill at the highest level has its cape (finds.json 'cosmetics': cape_&lt;skill&gt;), and at a lower one
+    /// the clothes that name it ('skill', 'level'): hers from then on, to put on in the wardrobe. Returns the line of the last one that has just become hers ("" = none).</summary>
     public string GrantCapes()
     {
         var line = "";
@@ -37,6 +37,12 @@ public partial class Brain
                 Collection.SetPerk(cape.Id, false);
                 line = cape.Say;
             }
+        foreach (var piece in Finds.Cosmetics)
+            if (piece.Skill.Length > 0 && SkillLevel(piece.Skill) >= piece.Level && !Collection.HasPerk(piece.Id))
+            {
+                Collection.SetPerk(piece.Id, false);
+                line = piece.Say;
+            }
         return line;
     }
 
@@ -45,8 +51,10 @@ public partial class Brain
     {
         foreach (var skill in Skills.All)
             if (Finds.CosmeticById("cape_" + skill.Id) != null) Collection.SetPerk("cape_" + skill.Id, false);
+        foreach (var piece in Finds.Cosmetics)
+            if (piece.Skill.Length > 0) Collection.SetPerk(piece.Id, false);
         Changed?.Invoke();
-        return "she has all the skill capes: put one on in the wardrobe";
+        return "she has all the skill capes and skill clothes: put them on in the wardrobe";
     }
 
     /// <summary>Whatever she is at goes first: tried again for a while, then dropped.</summary>

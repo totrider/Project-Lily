@@ -10,6 +10,7 @@ import lily_base2 as lb
 import lily_royal as ry
 import lily_capes as cp
 import lily_adventure as ad
+import lily_work as wk
 import lily_modern as md
 import lily_nods as nods
 import lily_outfits as lo
@@ -271,6 +272,9 @@ OVER_TAIL.update(ry.BACK_OVER_TAIL)
 BENT.update(ry.BACK_BENT)
 BENT_OVER_TAIL.update(ry.BACK_OVER_TAIL)
 HEADS.update(ry.BACK_HEADS)
+BODY.update(wk.BACK_BODY)
+BENT.update(wk.BACK_BENT)
+HEADS.update(wk.BACK_HEADS)
 BENT_OVER_TAIL.update(night_cape=_cloak_bent("r_violet"), crimson_train=_cloak_bent("r_crimson"))
 OVER_TAIL.update(cp.BACK_OVER_TAIL)
 BENT_OVER_TAIL.update(cp.BENT_OVER_TAIL)

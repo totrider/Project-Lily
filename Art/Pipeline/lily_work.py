@@ -1,0 +1,971 @@
+"""The seven skill outfits as single pieces in every view (front designs as approved on the lily_skillwear sheet):
+miner, chef, explorer, smith, brawler, angler, scrounger. Built like lily_adventure: a front painter per body piece and
+a mask painter that lays it on a side or turn frame, then the views from behind."""
+import numpy as np
+
+import lily_adventure as ad
+import lily_capes                                   # noqa: F401  (registers the cape colours c_*)
+import lily_modern as md
+import lily_nods as nods
+import lily_outfits as lo
+from lily_pixels import MAT, Canvas, ell, grow, line, mirror, poly, rect
+from lily_modern import H, W, arms_of, band, cloth, col, front_legs, on_body, part, put, wrap
+
+box = lo.box
+BOTH = (lambda m: m, mirror)
+MAT.update({
+    "c_hat": ("ffe98a", "f0c230", "bd8c14", "5a3c04"),
+    "c_khaki": ("e2d2a0", "c2ac72", "917e4c", "463a1c"),
+    "c_hide": ("b07848", "87532c", "5f381a", "2c170a"),
+    "c_wader": ("b4ba72", "7f8a48", "57622e", "262c10"),
+    "c_rubber": ("6c6a5c", "47463c", "2f2e27", "131209"),
+})
+
+
+# ------------------------------------------------------------------------------- shared
+def shirt(cv, info, m, mat, sleeve_end):
+    """A top over her trunk with sleeves down to a row (front view)."""
+    cv.paint(on_body(m, info), mat)
+    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, sleeve_end)
+    cloth(cv, sleeve, mat)
+    cv.px[grow(info.arms) & band(sleeve_end - 1, sleeve_end) & lo.is_mat(cv.px, mat)] = col(mat, 3)
+
+
+def shirt_masks(cv, info, front, mat, reach):
+    wrap(cv, info, front)
+    ad.sleeve(cv, info, mat, 0.0, reach)
+
+
+# Cloth that ends somewhere on her legs (a hem, a sock, wraps, stripes) is measured along each leg in the side walk, as
+# the stockings and leg warmers are (lily_outfits.along_leg): painted by rows, her legs would slide through it. Heights
+# are given as the rows of the front view; JOINT_ROWS are the rows of her hip, knee, hock and toes (a digitigrade leg
+# is much longer along its bones than it is high, so each stretch is measured between its own two joints).
+HIP = 97
+JOINT_ROWS = (HIP, 110, 117, 126)
+
+
+def along_whole_leg(joints):
+    """For every pixel: the front-view row it matches, going from the hip along thigh, shin and foot, and how far to the
+    side of the bone it is. -99 where it is beside none of them."""
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    best, down, across = np.full((H, W), 1e9), np.full((H, W), -99.0), np.zeros((H, W))
+    for a, b, top, end in zip(joints, joints[1:], JOINT_ROWS, JOINT_ROWS[1:]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        long = np.hypot(dx, dy)
+        t = np.clip(((xx + 0.5 - a[0]) * dx + (yy + 0.5 - a[1]) * dy) / (long * long), 0.0, 1.0)
+        ex, ey = xx + 0.5 - a[0] - t * dx, yy + 0.5 - a[1] - t * dy
+        dist = np.hypot(ex, ey)
+        near = (dist < best) & (dist <= 9.0)
+        best[near] = dist[near]
+        down[near] = top + t[near] * (end - top)
+        across[near] = ((ex * dy - ey * dx) / long)[near]
+    return down, across
+
+
+def leg_places(info):
+    """(front-view row, offset across the leg) for every pixel of her legs, however she stands."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    if getattr(info, "legs", None):
+        row, across = np.full((H, W), -99.0), np.zeros((H, W))
+        for name, joints in (("far_leg", info.legs[1]), ("near_leg", info.legs[0])):
+            down, off = along_whole_leg(joints)
+            m = part(info, name) & (down > -99)
+            row[m], across[m] = down[m], off[m]
+        return np.floor(row).astype(int), np.floor(across).astype(int)
+    lift = np.where(xx < 36, getattr(info, "lift_l", 0), getattr(info, "lift_r", 0))      # a lifted foot takes its cloth along
+    return yy + lift - getattr(info, "sd", (0, 0))[1], xx
+
+
+def between(info, y0, y1):
+    """The part of her legs from one height to another."""
+    row, _ = leg_places(info)
+    return ad.hips_of(info) & part(info, "near_leg", "far_leg") & (row >= y0) & (row <= y1)
+
+
+def lifted(info, y0, y1):
+    """Front view: the same, each side following its own foot."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    lift = np.where(xx < 36, info.lift_l, info.lift_r)
+    return front_legs(info, y0) & (yy >= y0 - lift) & (yy <= y1 - lift)
+
+
+def cover(cv, info, mat, low, top=83):
+    """Trousers or shorts on the front view: her legs from under the belt down, behind her arms."""
+    pale = lo.is_mat(cv.px, "cream")
+    yy, xx = np.mgrid[0:H, 0:W]
+    hem = low - np.where(xx < 36, info.lift_l, info.lift_r)
+    done = cloth(cv, on_body(front_legs(info, top, False) & (yy >= top) & (yy <= hem), info), mat)
+    cv.px[done & pale] = col(mat, 1)
+    cv.px[done & (yy == hem)] = col(mat, 3)
+
+
+def cover_masks(cv, info, mat, low, top=80):
+    pale = lo.is_mat(cv.px, "cream")
+    row, _ = leg_places(info)
+    seat = ad.hips_of(info) & band(top, HIP - 2, info.sd[1]) & ~between(info, HIP, 999)
+    done = cloth(cv, seat | between(info, HIP - 4, low), mat)
+    cv.px[done & pale] = col(mat, 1)
+    cv.px[done & (row == low) & part(info, "near_leg", "far_leg")] = col(mat, 3)
+
+
+def two_legs(cv, mat, crotch, hem):
+    """Painted as one mass, made into two legs: creases at the hips, a dark split from the crotch down. The gap between
+    her legs is the body's own, never cut here."""
+    c = lo.is_mat(cv.px, mat)
+    for side in BOTH:
+        cv.px[side(rect(32, crotch + 1, 34, min(hem, 116))) & c] = col(mat, 2)
+    cv.px[poly((35, crotch), (36, crotch), (38, crotch + 9), (38, hem), (33, hem), (33, crotch + 9)) & c] = col(mat, 3)
+    for side in BOTH:
+        cv.px[side(line([(29, crotch - 3), (33.5, crotch + 0.5), (35.5, crotch)])) & c] = col(mat, 3)
+
+
+# In profile and turning, a bib, apron or sash is not the front design wrapped round her (a narrow piece would be
+# stretched to her whole width): it is laid on the front part of her as it stands.
+def fore(info, mask, part_=0.55):
+    """The leading part of every row of a mask (she faces left; turning, a little more of the middle)."""
+    start, end = (0.0, part_) if info.joints is not None else (0.08, part_ + 0.2)
+    out = np.zeros((H, W), bool)
+    for y in range(H):
+        xs = np.nonzero(mask[y])[0]
+        if len(xs):
+            w = xs[-1] - xs[0]
+            out[y] = mask[y] & (np.arange(W) >= xs[0] + start * w) & (np.arange(W) <= xs[0] + end * w)
+    return out
+
+
+def strip(cv, info, mat, y0, y1):
+    """A belt or waist band all the way round her."""
+    cv.paint(ad.hips_of(info) & band(int(y0), int(y1), info.sd[1]), mat, rim=1)
+
+
+def panel(cv, info, mat, y0, y1, part_=0.55):
+    """The piece down her front between two rows. Returns where it lies."""
+    m = fore(info, ad.hips_of(info), part_) & band(int(y0), int(y1), info.sd[1])
+    cv.paint(m, mat, rim=1)
+    return m
+
+
+def dot(cv, m, mat, at=0.3):
+    """A buckle, clasp or pocket flap on a painted piece."""
+    ys, xs = np.nonzero(m)
+    if len(xs):
+        x, y = int(xs.min() + at * (xs.max() - xs.min())), int(np.median(ys))
+        cv.paint(rect(x, y - 2, x + 3.5, y + 2), mat, rim=1)
+
+
+def bib(cv, info, mat, strap, top=70):
+    m = panel(cv, info, mat, top, 82)
+    ys, xs = np.nonzero(m)
+    if len(xs):
+        y, x = int(ys.min()), int(np.median(xs[ys <= ys.min() + 1]))
+        trunk_ = part(info, "torso", "bust") & ~arms_of(info)
+        cv.px[line([(x, y), (x + 4, y - 11)], 2) & trunk_] = col(strap, 1)
+        dot(cv, m, "brass", 0.45)
+
+
+def laid(front, legs=False):
+    """A mask painter that only wraps the front design round her."""
+    def masks(cv, info):
+        wrap(cv, info, front, legs=legs)
+    return masks
+
+
+def boots(mat, trim, sole, top, start, strap):
+    def front(cv, info):
+        md.boot_front(cv, info, mat, trim, sole, top, strap)
+
+    def masks(cv, info):
+        md.boot_masks(cv, info, mat, trim, sole, start, top + 1)
+    return front, masks
+
+
+def gloves(mat, cuff, start=0.64, left=True):
+    """Gloves with a cuff. left=False: only on her right hand (the viewer's left, from the front)."""
+    def front(cv, info):
+        yy, xx = np.mgrid[0:H, 0:W]
+        mine = np.ones((H, W), bool) if left else xx < 36
+        done = cloth(cv, (info.hands | (info.arms & band(77, 84))) & mine, mat)
+        m = info.arms & band(77, 80) & mine & lo.is_mat(cv.px, mat)
+        cv.px[m] = col(cuff, 1)
+        cv.px[done & band(81, 81)] = col(mat, 3)
+
+    def masks(cv, info):
+        arm = ad.along_arm(info, start, 1.01)
+        if not left:
+            arm &= part(info, "near_arm" if info.pouch else "far_arm")
+        cloth(cv, arm, mat)
+        m = arm & ad.along_arm(info, start, start + 0.09) & lo.is_mat(cv.px, mat)
+        cv.px[m] = col(cuff, 1)
+    return front, masks
+
+
+def pack(draw, strap):
+    """Something carried on her back: drawn behind her from the front with its straps over her chest; in profile and
+    turning it lies across her back, behind her near arm."""
+    def behind(cv):
+        draw(cv)
+
+    def front(cv, info):
+        cv.px[on_body(strap, info) & (cv.px[..., 3] > 0)] = col("c_hide", 1)
+
+    def masks(cv, info):
+        dx, dy = info.sd
+        t = Canvas()
+        draw(t)
+        t.px[:] = np.roll(t.px, (dy + 2, dx - 2), axis=(0, 1))
+        keep = arms_of(info) | part(info, "torso", "bust", "near_leg")
+        m = (t.px[..., 3] > 0) & ~(keep & (cv.px[..., 3] > 0))
+        cv.px[m] = t.px[m]
+        cv.px[line([(33 + dx, 61 + dy), (45 + dx, 72 + dy)], 2) & part(info, "torso", "bust") & ~arms_of(info)] = col("c_hide", 1)
+    return behind, front, masks
+
+
+def head_views(front, side, clear=36):
+    return dict(head=front, side=dict(head=side), tq_head=nods.turn(front, side, clear=clear))
+
+
+# ------------------------------------------------------------------------------- miner
+def dig_top(cv, info):
+    shirt(cv, info, poly((27, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44, 59), (47, 65), (45, 78), (46, 84), (25, 84),
+                         (26, 78), (24, 65)), "c_cream", 70)
+
+
+def dig_top_masks(cv, info):
+    shirt_masks(cv, info, dig_top, "c_cream", 0.34)
+
+
+def dig_fittings(cv, info):
+    cv.paint(on_body(poly((28.5, 69), (42.5, 69), (43.5, 79), (45.5, 84), (25.5, 84), (27.5, 79)), info), "c_earth")
+    for x0, x1 in ((29, 30), (42, 41)):
+        cv.px[on_body(line([(x0, 70), (x1, 58)], 2), info)] = col("c_earth", 1)
+        put(cv, [(x0, 70), (x0, 71)], "brass", 0)
+    cv.paint(rect(31.5, 72.5, 39.5, 78), "c_earth", rim=1)
+    cv.paint(on_body(rect(25.5, 82, 45.5, 85.5), info), "c_hide", rim=1)
+    cv.paint(rect(33.5, 81.5, 37.5, 86), "brass", rim=1)
+    cv.paint(on_body(poly((43, 85), (50, 85), (51, 95), (44, 95)), info), "c_hide", rim=1)
+
+
+def dig_bottom(cv, info):
+    cover(cv, info, "c_earth", 116)
+    two_legs(cv, "c_earth", 96, 116)
+    for side in BOTH:
+        cv.paint(on_body(side(poly((25, 103), (32, 103), (31.5, 109), (25.5, 109))), info), "c_patch", rim=1)
+    dig_fittings(cv, info)
+
+
+def knee_patches(cv, info, mat, y0, y1):
+    """A patch on each knee, riding on its own leg."""
+    _, across = leg_places(info)
+    for name in ("far_leg", "near_leg"):
+        m = between(info, y0, y1) & part(info, name)
+        if getattr(info, "legs", None):
+            m &= (across >= -4) & (across <= 1)
+        else:
+            m = fore(info, m, 0.6)
+        if m.sum() > 5:
+            cv.paint(m, mat, rim=1)
+
+
+def dig_bottom_masks(cv, info):
+    cover_masks(cv, info, "c_earth", 116)
+    knee_patches(cv, info, "c_patch", 104, 108)
+    bib(cv, info, "c_earth", "c_earth")
+    strip(cv, info, "c_hide", 82, 85.5)
+    dot(cv, fore(info, ad.hips_of(info)) & band(82, 85, info.sd[1]), "brass", 0.2)
+
+
+dig_gloves, dig_gloves_masks = gloves("c_hide", "c_patch")
+dig_boots, dig_boots_masks = boots("c_hide", "c_patch", "c_hide", 110, 8.0, 114)
+
+
+def dig_head(cv, head):
+    cv.paint(poly((25, 36), (25.5, 31), (30, 27.5), (35.5, 26.5), (41, 27.5), (45.5, 31), (46, 36)), "c_hat")
+    cv.px[line([(30, 29), (30, 35)]) | line([(41, 29), (41, 35)])] = col("c_hat", 2)
+    cv.paint(poly((23, 35), (35.5, 33.5), (48, 35), (48, 37.5), (35.5, 36.5), (23, 37.5)), "c_hat", rim=1)
+    cv.paint(ell(32, 27.5, 39, 34.5), "c_steel", rim=1)
+    cv.paint(ell(33.5, 29, 37.5, 33), "butter", rim=1)
+    put(cv, [(34, 30), (35, 30), (34, 31)], "white2", 0)
+
+
+def dig_head_side(cv, info):
+    cv.paint(poly((27, 40), (27.5, 34), (31.5, 30.5), (37, 29.5), (43, 31), (47, 35), (48, 41)), "c_hat")
+    cv.px[line([(39, 31), (42, 39)])] = col("c_hat", 2)
+    cv.paint(poly((23, 39.5), (37, 37.5), (50, 40), (50, 42), (37, 40.5), (23, 42)), "c_hat", rim=1)
+    cv.paint(ell(25, 31.5, 30.5, 38), "c_steel", rim=1)
+    cv.paint(ell(25.5, 32.5, 28.5, 36.5), "butter", rim=1)
+
+
+# ------------------------------------------------------------------------------- chef
+def cook_top(cv, info):
+    shirt(cv, info, poly((26, 59.5), (32, 57.5), (35.5, 60), (39, 57.5), (45, 59.5), (47.5, 66), (44, 78), (45.5, 85),
+                         (25.5, 85), (27, 78), (23.5, 66)), "c_cream", 75)
+    cv.px[info.arms & band(73, 74) & lo.is_mat(cv.px, "c_cream")] = col("c_red", 1)
+    cv.px[on_body(line([(39, 61), (40, 79)]), info)] = col("c_cream", 3)
+    for y in (65, 70, 75):
+        for x in (32, 37):
+            put(cv, [(x, y), (x + 1, y)], "c_red", 1)
+    cv.paint(on_body(poly((29, 56.5), (35.5, 59), (42, 56.5), (39, 62), (36.5, 61), (38, 67), (33, 67), (34.5, 61), (32, 62)),
+                     info), "c_red", rim=1)
+
+
+def cook_top_masks(cv, info):
+    shirt_masks(cv, info, cook_top, "c_cream", 0.5)
+    cv.px[ad.along_arm(info, 0.43, 0.48) & lo.is_mat(cv.px, "c_cream")] = col("c_red", 1)
+
+
+def cook_apron(cv, info):
+    apron = on_body(poly((27, 83), (44, 83), (47, 101), (24, 101)), info)
+    cv.paint(apron, "c_red")
+    for x in (29, 33, 38, 42):
+        cv.px[line([(x, 85), (x + (x - 35.5) * 0.18, 99)]) & apron] = col("c_cream", 1)
+    cv.paint(on_body(rect(26, 81.5, 45, 84.5), info), "c_cream", rim=1)
+    cv.px[on_body(line([(29, 85), (28, 95)]), info)] = col("c_copper", 1)
+    cv.paint(on_body(ell(25.5, 94, 30.5, 101), info), "c_copper", rim=1)
+
+
+def _pinstripes(cv, info):
+    _, across = leg_places(info)
+    cv.px[band(84, 125) & lo.is_mat(cv.px, "c_steel", (1,)) & (across % 4 == 0)] = col("c_steel", 2)
+
+
+def cook_bottom(cv, info):
+    cover(cv, info, "c_steel", 116)
+    two_legs(cv, "c_steel", 100, 116)
+    _pinstripes(cv, info)
+    cook_apron(cv, info)
+
+
+def cook_bottom_masks(cv, info):
+    cover_masks(cv, info, "c_steel", 116)
+    _pinstripes(cv, info)
+    wrap(cv, info, cook_apron, legs=True)
+
+
+cook_clogs, cook_clogs_masks = boots("tee", "c_red", "c_red", 116, 12.5, 119)
+
+
+def cook_head(cv, head):
+    puff = ell(24, 21, 36, 32) | ell(30, 19, 43, 30) | ell(36, 21, 48, 32) | rect(28, 26, 43, 32)
+    cv.paint(puff, "c_cream")
+    for x0, x1 in ((30, 31), (36, 36), (42, 41)):
+        cv.px[line([(x0, 26), (x1, 30)])] = col("c_cream", 2)
+    cv.paint(poly((26, 31), (45, 31), (45.5, 36.5), (35.5, 35.5), (25.5, 36.5)), "c_cream", rim=1)
+    cv.px[line([(26, 33.5), (35.5, 32.8), (45, 33.5)])] = col("c_red", 1)
+
+
+def cook_head_side(cv, info):
+    puff = ell(27, 23, 39, 35) | ell(32, 21, 46, 33) | ell(38, 24, 50, 36) | rect(31, 29, 45, 36)
+    cv.paint(puff, "c_cream")
+    for x0, x1 in ((33, 34), (39, 39), (45, 43)):
+        cv.px[line([(x0, 27), (x1, 33)])] = col("c_cream", 2)
+    cv.paint(poly((29, 34.5), (46, 34.5), (47.5, 41), (38, 39.5), (28, 40.5)), "c_cream", rim=1)
+    cv.px[line([(29, 37), (38, 36.5), (46, 37.5)])] = col("c_red", 1)
+
+
+# ------------------------------------------------------------------------------- explorer
+def adv_top(cv, info):
+    shirt(cv, info, poly((26, 60), (31, 57.5), (35.5, 63), (40, 57.5), (45, 60), (47, 68), (44, 78), (45.5, 84), (25.5, 84),
+                         (27, 78), (24, 68)), "c_khaki", 72)
+    for x in (27.5, 38.5):
+        cv.paint(on_body(rect(x, 68, x + 5, 74), info), "c_khaki", rim=1)
+        put(cv, [(int(x) + 2, 69)], "brass", 0)
+    cv.paint(on_body(poly((29, 57), (35.5, 59), (42, 57), (39, 62), (35.5, 68), (32, 62)), info), "c_sunset", rim=1)
+
+
+def adv_top_masks(cv, info):
+    shirt_masks(cv, info, adv_top, "c_khaki", 0.4)
+
+
+def adv_belt(cv, info):
+    cv.paint(on_body(rect(25.5, 82, 45.5, 85.5), info), "c_hide", rim=1)
+    cv.paint(rect(33.5, 81.5, 37.5, 86), "brass", rim=1)
+    cv.paint(on_body(ell(42, 84, 49.5, 92), info), "brass", rim=1)
+    cv.paint(on_body(ell(43.5, 85.5, 48, 90.5), info), "c_cream", rim=1)
+    put(cv, [(45, 87), (46, 88)], "c_red", 1)
+
+
+def _socks(cv, info, mask):
+    done = cloth(cv, mask, "c_cream")
+    cv.px[done & (leg_places(info)[0] == 110)] = col("c_sunset", 1)
+
+
+def adv_bottom(cv, info):
+    cover(cv, info, "c_navy", 100)
+    two_legs(cv, "c_navy", 93, 100)
+    _socks(cv, info, on_body(lifted(info, 108, 112), info))
+    adv_belt(cv, info)
+
+
+def adv_bottom_masks(cv, info):
+    cover_masks(cv, info, "c_navy", 100)
+    _socks(cv, info, between(info, 108, 112))
+    strip(cv, info, "c_hide", 82, 85.5)
+    dot(cv, fore(info, ad.hips_of(info)) & band(83, 91, info.sd[1]), "brass", 0.3)
+
+
+def adv_cuffs(cv, info):
+    done = cloth(cv, info.arms & band(78, 82), "c_hide")
+    cv.px[done & (band(78, 78) | band(82, 82))] = col("c_hide", 3)
+
+
+def adv_cuffs_masks(cv, info):
+    ad.sleeve(cv, info, "c_hide", 0.62, 0.78)
+
+
+adv_boots, adv_boots_masks = boots("c_hide", "brass", "c_hide", 113, 10.0, 116)
+
+
+def adv_pack_draw(cv):
+    cv.paint(poly((45, 54), (59, 54), (63, 62), (62, 84), (44, 84)), "c_hide")
+    cv.paint(rect(52, 66, 60, 77), "c_hide", rim=1)
+    cv.paint(ell(43, 44, 65, 55), "c_sunset", rim=1)
+    for x in (49, 59):
+        cv.px[line([(x, 44), (x, 56)], 2)] = col("c_hide", 2)
+    cv.paint(ell(58, 75, 66, 85), "c_steel", rim=1)
+
+
+adv_pack = pack(adv_pack_draw, line([(30, 58), (31, 80)], 2) | line([(41, 58), (40, 80)], 2))
+
+
+def adv_head(cv, head):
+    cv.paint(poly((26, 36), (26.5, 30), (30.5, 26), (35.5, 25), (40.5, 26), (44.5, 30), (45, 36)), "c_khaki")
+    cv.paint(rect(34, 23, 37, 25.5), "c_khaki", rim=1)
+    cv.paint(rect(26, 31.5, 45, 34.5), "c_sunset", rim=1)
+    cv.paint(poly((22, 36.5), (27, 34), (44, 34), (49, 36.5), (48, 38.5), (35.5, 36.5), (23, 38.5)), "c_khaki", rim=1)
+
+
+def adv_head_side(cv, info):
+    cv.paint(poly((27, 40), (28, 33), (32, 29), (37, 28), (42, 29), (46, 33), (47.5, 40)), "c_khaki")
+    cv.paint(rect(35, 26, 38.5, 28.5), "c_khaki", rim=1)
+    cv.paint(poly((27.5, 35), (46.5, 35), (47, 38), (27.5, 38)), "c_sunset", rim=1)
+    cv.paint(poly((21, 40.5), (29, 37.5), (46, 37.5), (53, 41), (51, 43), (37, 40), (23, 43)), "c_khaki", rim=1)
+
+
+# ------------------------------------------------------------------------------- smith
+def craft_top(cv, info):
+    shirt(cv, info, poly((26, 59.5), (32, 57.5), (35.5, 60), (39, 57.5), (45, 59.5), (47.5, 66), (44, 78), (45.5, 84),
+                         (25.5, 84), (27, 78), (23.5, 66)), "c_teal", 72)
+    cv.px[info.arms & band(69, 70) & lo.is_mat(cv.px, "c_teal")] = col("c_teal", 0)
+
+
+def craft_top_masks(cv, info):
+    shirt_masks(cv, info, craft_top, "c_teal", 0.42)
+
+
+def craft_apron(cv, info):
+    cv.paint(on_body(poly((29, 66), (42, 66), (43.5, 79), (48, 90), (50, 108), (35.5, 110), (21, 108), (23, 90), (27.5, 79)),
+                     info), "c_copper")
+    for x0, x1 in ((30, 31), (41, 40)):
+        cv.px[on_body(line([(x0, 66), (x1, 58)], 2), info)] = col("c_hide", 1)
+        put(cv, [(x0, 67), (x0, 68)], "brass", 0)
+    cv.paint(on_body(rect(26, 81, 45, 84), info), "c_hide", rim=1)
+    cv.paint(rect(27, 90, 44, 99), "c_copper", rim=1)
+    cv.px[line([(35.5, 90), (35.5, 99)])] = col("c_copper", 3)
+    cv.px[line([(30, 89), (29, 80)], 2)] = col("c_hide", 0)
+    cv.paint(rect(25.5, 76, 32, 80), "c_steel", rim=1)
+    cv.px[line([(41, 89), (43, 80)], 2)] = col("c_steel", 1)
+    cv.paint(ell(40.5, 75.5, 46, 81), "c_steel", rim=1)
+    put(cv, [(43, 76), (43, 77)], "c_copper", 1)
+
+
+def craft_bottom(cv, info):
+    cover(cv, info, "tee", 116)
+    two_legs(cv, "tee", 100, 116)
+    craft_apron(cv, info)
+
+
+def craft_bottom_masks(cv, info):
+    cover_masks(cv, info, "tee", 116)
+    bib(cv, info, "c_copper", "c_hide", 66)
+    skirt = panel(cv, info, "c_copper", 83, 108, 0.6)
+    dot(cv, skirt & band(90, 99, info.sd[1]), "c_steel", 0.3)
+    strip(cv, info, "c_hide", 81, 84)
+
+
+craft_gloves, craft_gloves_masks = gloves("c_hide", "c_copper", start=0.6)
+craft_boots, craft_boots_masks = boots("c_hide", "c_copper", "c_hide", 110, 8.0, 115)
+
+
+def _goggle(cv, x, y):
+    cv.paint(ell(x, y, x + 8, y + 7.5), "brass", rim=1)
+    cv.paint(ell(x + 1.8, y + 1.8, x + 6.2, y + 5.7), "gem", rim=1)
+    put(cv, [(int(x) + 3, int(y) + 2)], "white2", 0)
+
+
+def craft_head(cv, head):
+    cv.paint(poly((25, 37), (25.5, 32), (30, 28.5), (35.5, 27.5), (41, 28.5), (45.5, 32), (46, 37), (35.5, 35.5)), "c_teal")
+    cv.paint(poly((45, 35), (52, 37), (49, 40), (53, 44), (47, 42), (45, 39)), "c_teal", rim=1)
+    cv.px[line([(25, 33.5), (35.5, 31.5), (46, 33.5)], 2)] = col("c_hide", 1)
+    for x in (27.5, 36.5):
+        _goggle(cv, x, 29.5)
+
+
+def craft_head_side(cv, info):
+    cv.paint(poly((27, 40), (27.5, 34.5), (32, 30.5), (37, 29.5), (43, 31), (47, 35), (48, 41), (37, 38)), "c_teal")
+    cv.paint(poly((47, 37), (55, 39), (51, 42), (56, 47), (49, 45), (46.5, 41)), "c_teal", rim=1)
+    cv.px[line([(27.5, 36), (37, 34), (47, 37)], 2)] = col("c_hide", 1)
+    _goggle(cv, 27, 31.5)
+
+
+# ------------------------------------------------------------------------------- brawler
+def combat_top(cv, info):
+    cv.paint(on_body(poly((25.5, 60), (31, 57.5), (35.5, 70), (40, 57.5), (45.5, 60), (46.5, 69), (43.5, 79), (45, 85),
+                          (26, 85), (27.5, 79), (24.5, 69)), info), "c_wine")
+    cv.px[on_body(line([(31, 58), (39, 80)], 2), info)] = col("c_gold", 1)
+    cv.px[on_body(line([(40, 58), (36, 70)], 2), info)] = col("c_gold", 2)
+
+
+def combat_sash(cv, info):
+    cv.paint(on_body(rect(25.5, 80, 45.5, 85.5), info), "c_gold", rim=1)
+    cv.paint(on_body(poly((38, 84), (43, 84), (46, 100), (42, 98)), info), "c_gold", rim=1)
+    cv.paint(on_body(poly((37, 84), (40, 84), (40, 97), (37, 99)), info), "c_gold", rim=1)
+    cv.paint(on_body(ell(36.5, 80, 42.5, 86), info), "c_gold", rim=1)
+
+
+def _shin_wraps(cv, info, mask):
+    done = cloth(cv, mask, "c_cream")
+    row, _ = leg_places(info)
+    cv.px[done] = col("c_cream", 1)
+    for y in (108, 111, 114):
+        cv.px[done & (row == y)] = col("c_cream", 2)
+    cv.px[done & (row == 106)] = col("c_cream", 3)
+
+
+def combat_bottom(cv, info):
+    cover(cv, info, "c_navy", 106)
+    for side in BOTH:
+        cv.paint(on_body(side(poly((25, 85), (35, 85), (34, 96), (33, 106), (23, 106), (19.5, 97))), info), "c_navy")
+        cv.px[on_body(side(line([(26, 90), (23, 102)])), info)] = col("c_navy", 2)
+    two_legs(cv, "c_navy", 95, 106)
+    _shin_wraps(cv, info, on_body(lifted(info, 106, 115), info))
+    combat_sash(cv, info)
+
+
+def combat_bottom_masks(cv, info):
+    cover_masks(cv, info, "c_navy", 106)
+    _shin_wraps(cv, info, between(info, 106, 115))
+    cv.paint(fore(info, ad.hips_of(info), 0.3) & band(84, 99, info.sd[1]), "c_gold", rim=1)     # the sash's ends
+    strip(cv, info, "c_gold", 80, 85.5)
+
+
+def combat_wraps(cv, info):
+    done = cloth(cv, (info.hands | info.arms) & band(72, 90), "c_cream")
+    for y in (75, 79, 83):
+        cv.px[done & band(y, y)] = col("c_cream", 2)
+    cv.px[done & band(72, 72)] = col("c_cream", 3)
+
+
+def combat_wraps_masks(cv, info):
+    done = cloth(cv, ad.along_arm(info, 0.5, 0.93), "c_cream")
+    for at in (0.58, 0.68, 0.8):
+        cv.px[done & ad.along_arm(info, at, at + 0.035)] = col("c_cream", 2)
+
+
+def guard(cv, arm):
+    """The layered guard on the top of an arm's mask: two plates down it, a rimmed cap with a boss and a point."""
+    ys, xs = np.nonzero(arm & band(52, 74))
+    if not len(ys):
+        return
+    top = int(ys.min())
+    cx = int(round(np.median(xs[ys <= top + 6])))
+    for dy in (8, 4):
+        lame = poly((cx - 7, top + 4 + dy), (cx + 3, top + 1 + dy), (cx + 5, top + 5 + dy), (cx - 2, top + 8 + dy),
+                    (cx - 7, top + 9 + dy))
+        cv.paint(lame, "c_steel", rim=1)
+        cv.px[line([(cx - 6, top + 8 + dy), (cx - 2, top + 7 + dy), (cx + 4, top + 4 + dy)]) & lame] = col("c_gold", 1)
+    cap = poly((cx - 8, top + 7), (cx - 7.5, top + 1), (cx - 4.5, top - 3), (cx, top - 4.5), (cx + 5, top - 3),
+               (cx + 7, top + 1), (cx + 6, top + 4.5), (cx - 1, top + 6))
+    cv.paint(cap, "c_steel")
+    cv.px[line([(cx - 7, top + 6), (cx - 1, top + 5), (cx + 6, top + 3.5)]) & cap] = col("c_gold", 1)
+    cv.paint(ell(cx - 3, top - 1.5, cx + 1.5, top + 3), "c_gold", rim=1)
+    cv.paint(poly((cx - 7, top), (cx - 10.5, top - 6.5), (cx - 3, top - 3.5)), "c_steel", rim=1)
+
+
+def combat_guard(cv, info):
+    yy, xx = np.mgrid[0:H, 0:W]
+    guard(cv, info.arms & (xx < 36))
+    cv.px[on_body(line([(29, 61), (43, 76)]), info) & (cv.px[..., 3] > 0)] = col("c_hide", 1)
+
+
+def combat_guard_masks(cv, info):
+    guard(cv, part(info, "near_arm" if info.pouch else "far_arm") & arms_of(info))
+
+
+def combat_head(cv, head):
+    for pts in (((45, 33), (55, 28), (58, 31), (50, 33), (46, 36)), ((45, 35), (54, 39), (55, 43), (48, 38), (45, 37))):
+        cv.paint(poly(*pts), "c_wine", rim=1)
+    cv.paint(poly((25.5, 34), (35.5, 32.5), (45.5, 34), (45.5, 37.5), (35.5, 36), (25.5, 37.5)), "c_wine", rim=1)
+    cv.paint(rect(32, 32.5, 39, 36), "c_steel", rim=1)
+    put(cv, [(34, 34), (35, 34), (36, 34)], "c_gold", 1)
+
+
+def combat_head_side(cv, info):
+    for pts in (((46, 38), (56, 33), (59, 36), (51, 38), (47, 41)), ((46, 40), (55, 44), (56, 48), (49, 43), (46, 42))):
+        cv.paint(poly(*pts), "c_wine", rim=1)
+    cv.paint(poly((26.5, 38.5), (37, 36), (47.5, 39.5), (47.5, 43), (37, 39.5), (26.5, 42)), "c_wine", rim=1)
+    cv.paint(poly((27, 37.5), (31.5, 36.5), (31.5, 40), (27, 41)), "c_steel", rim=1)
+
+
+# ------------------------------------------------------------------------------- angler
+def net_draw(cv):
+    hoop = ell(47, 27, 65, 50)
+    inner = ell(49.5, 29.5, 62.5, 47.5)
+    yy, xx = np.mgrid[0:H, 0:W]
+    cv.px[inner & (((xx + yy) % 4 == 0) | ((xx - yy) % 4 == 0))] = col("c_steel", 2)
+    cv.paint(hoop & ~inner, "c_copper", rim=1)
+    cv.paint(poly((53, 48), (56, 50), (38, 80), (35, 78)), "c_copper", rim=1)
+
+
+fish_net = pack(net_draw, line([(29, 59), (43, 79)], 2))
+
+
+def _knit(cv, mask):
+    knit = mask & lo.is_mat(cv.px, "c_cream")
+    for y in (62, 67, 72, 77):
+        cv.px[knit & band(y, y + 1)] = col("c_navy", 1)
+
+
+def fish_top(cv, info):
+    shirt(cv, info, poly((26, 59.5), (32, 57.5), (35.5, 59), (39, 57.5), (45, 59.5), (47.5, 66), (44, 78), (45.5, 84),
+                         (25.5, 84), (27, 78), (23.5, 66)), "c_cream", 80)
+    _knit(cv, box(0, 56, W, 84))
+    cv.paint(on_body(rect(31, 56, 40, 59), info), "c_navy", rim=1)
+
+
+def fish_top_masks(cv, info):
+    shirt_masks(cv, info, fish_top, "c_cream", 0.58)
+    _knit(cv, ad.along_arm(info, 0.0, 0.58))
+
+
+def wader_bib(cv, info):
+    cv.paint(on_body(poly((27, 70), (44, 70), (43.5, 79), (46, 85), (25, 85), (27.5, 79)), info), "c_wader")
+    cv.paint(on_body(rect(26.5, 69, 44.5, 72), info), "c_wader", rim=1)
+    for x0, x1 in ((28, 30), (43, 41)):
+        cv.px[on_body(line([(x0, 69), (x1, 58)], 2), info)] = col("c_hide", 1)
+        cv.paint(on_body(rect(x0 - 1, 70, x0 + 1.5, 73.5), info), "brass", rim=1)
+    cv.paint(rect(31, 74, 40, 80), "c_wader", rim=1)
+    cv.paint(poly((31, 74), (40, 74), (40, 76), (35.5, 77.5), (31, 76)), "c_hide", rim=1)
+    cv.paint(on_body(rect(25.5, 83, 45.5, 87), info), "c_hide", rim=1)
+    cv.paint(rect(33.5, 82.5, 37.5, 87.5), "c_steel", rim=1)
+
+
+def fish_bottom(cv, info):
+    cover(cv, info, "c_wader", 119)
+    two_legs(cv, "c_wader", 96, 119)
+    for side in BOTH:
+        cv.px[on_body(side(line([(24, 90), (23, 97), (25, 101)])), info) & lo.is_mat(cv.px, "c_wader")] = col("c_wader", 0)
+        cv.paint(on_body(side(poly((24, 101.5), (32, 101.5), (31.5, 107), (24.5, 107))), info), "c_wader", rim=1)
+    wader_bib(cv, info)
+
+
+def fish_bottom_masks(cv, info):
+    cover_masks(cv, info, "c_wader", 119)
+    knee_patches(cv, info, "c_wader", 102, 106)
+    bib(cv, info, "c_wader", "c_hide")
+    strip(cv, info, "c_hide", 83, 87)
+    dot(cv, fore(info, ad.hips_of(info)) & band(83, 86, info.sd[1]), "c_steel", 0.2)
+
+
+fish_boots, fish_boots_masks = boots("c_rubber", "c_wader", "c_hide", 112, 9.0, 116)
+
+
+def fish_head(cv, head):
+    cv.paint(poly((27, 34), (28.5, 27), (35.5, 26), (42.5, 27), (44, 34)), "c_moss")
+    cv.paint(rect(27.5, 31, 43.5, 33.5), "c_hide", rim=1)
+    cv.paint(poly((21, 38), (27, 33), (44, 33), (50, 38), (49, 39.5), (42, 36.5), (29, 36.5), (22, 39.5)), "c_moss", rim=1)
+    cv.paint(poly((39, 30), (43, 28), (45, 30), (43, 32)), "c_red", rim=1)
+    put(cv, [(45, 33), (45, 34), (44, 35)], "c_steel", 0)
+    put(cv, [(30, 32), (31, 31), (32, 32)], "butter", 1)
+
+
+def fish_head_side(cv, info):
+    cv.paint(poly((29, 38), (30.5, 30.5), (37, 29), (44, 30.5), (46.5, 38)), "c_moss")
+    cv.paint(poly((30, 35), (45.5, 35), (46, 37.5), (29.5, 37.5)), "c_hide", rim=1)
+    cv.paint(poly((22, 42), (29, 37), (46, 37), (52, 42), (50.5, 43.5), (44, 40), (30, 40), (23.5, 43.5)), "c_moss", rim=1)
+    cv.paint(poly((40, 33), (44, 31), (46, 33), (44, 35)), "c_red", rim=1)
+
+
+# ------------------------------------------------------------------------------- scrounger
+def sack_draw(cv):
+    cv.paint(ell(44, 46, 68, 82), "c_patch")
+    cv.paint(poly((49, 48), (52, 40), (57, 45), (62, 41), (61, 50)), "c_patch", rim=1)
+    cv.px[line([(49, 49), (61, 49)], 2)] = col("c_hide", 1)
+    cv.paint(rect(56, 62, 63, 69), "c_earth", rim=1)
+    cv.px[line([(48, 46), (45, 36)], 2)] = col("c_steel", 1)
+    cv.paint(ell(42, 32, 48, 38), "c_steel", rim=1)
+
+
+scav_sack = pack(sack_draw, line([(41, 58), (40, 80)], 2))
+
+
+def _jacket(cv, info):
+    cv.paint(on_body(poly((28, 59), (32, 57.5), (35.5, 61), (39, 57.5), (43, 59), (45, 68), (43, 78), (44.5, 84), (26.5, 84),
+                          (28, 78), (26, 68)), info), "c_cream")
+    cv.px[on_body(line([(32, 58), (35.5, 61.5), (39, 58)]), info)] = col("c_cream", 2)
+    for side in BOTH:
+        cv.paint(on_body(side(poly((25, 59), (31, 57), (33, 62), (31.5, 72), (30, 88), (21, 91), (24.5, 80), (22, 68))), info),
+                 "c_moss")
+        cv.paint(on_body(side(poly((31, 57), (33.5, 62), (29.5, 67), (28, 60))), info), "c_moss", rim=1)
+
+
+def _badges(cv, info):
+    cv.paint(on_body(rect(24, 79, 29, 84), info), "c_patch", rim=1)
+    cv.paint(on_body(rect(43, 63, 47, 68), info), "c_sunset", rim=1)
+    put(cv, [(24, 79), (28, 83), (43, 63), (46, 67)], "c_cream", 1)
+    cv.paint(on_body(ell(27, 63, 31.5, 67.5), info), "c_steel", rim=1)
+    put(cv, [(29, 65)], "c_red", 1)
+
+
+def scav_top(cv, info):
+    _jacket(cv, info)
+    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, 76)
+    cloth(cv, sleeve, "c_moss")
+    cv.px[info.arms & band(75, 76) & lo.is_mat(cv.px, "c_moss")] = col("c_hide", 1)
+    _badges(cv, info)
+
+
+def scav_top_coat(cv, info):
+    _jacket(cv, info)
+    _badges(cv, info)
+
+
+def scav_top_masks(cv, info):
+    shirt_masks(cv, info, scav_top_coat, "c_moss", 0.52)
+
+
+def scav_rope(cv, info):
+    cv.px[on_body(line([(25.5, 83), (35.5, 85), (45.5, 82)], 3), info)] = col("c_patch", 2)
+    cv.px[on_body(line([(33, 85), (31, 94)]) | line([(34, 85), (35, 92)]), info)] = col("c_patch", 1)
+    cv.paint(on_body(rect(40, 90, 46, 96), info), "c_patch", rim=1)
+
+
+def _stocking(cv, info, mask):
+    done = cloth(cv, mask, "c_sunset")
+    cv.px[done & (leg_places(info)[0] % 4 < 2)] = col("c_cream", 1)
+
+
+def scav_bottom(cv, info):
+    cover(cv, info, "c_earth", 101)
+    for x in (21, 25, 30, 40, 45, 49):
+        put(cv, [(x, 101), (x, 102)], "c_earth", 1)
+    two_legs(cv, "c_earth", 93, 101)
+    yy, xx = np.mgrid[0:H, 0:W]
+    _stocking(cv, info, on_body(lifted(info, 102, 116), info) & (xx < 36))
+    scav_rope(cv, info)
+
+
+def scav_bottom_masks(cv, info):
+    cover_masks(cv, info, "c_earth", 101)
+    leg = part(info, "near_leg" if info.pouch else "far_leg") & ~arms_of(info)
+    _stocking(cv, info, leg & between(info, 102, 116))
+    wrap(cv, info, scav_rope, legs=True)
+
+
+scav_glove, scav_glove_masks = gloves("c_patch", "c_hide", left=False)
+scav_boots, scav_boots_masks = boots("c_hide", "c_patch", "c_hide", 114, 11.0, 117)
+
+
+def scav_head(cv, head):
+    cv.paint(poly((25, 37), (25.5, 31), (31, 27), (37, 26.5), (43, 29), (46, 34), (52, 36), (49, 40), (45, 37), (35.5, 35.5)),
+             "c_moss")
+    cv.paint(rect(29, 29, 34, 32), "c_patch", rim=1)
+    cv.px[line([(25, 34.5), (35.5, 33), (46, 34.5)], 2)] = col("c_hide", 1)
+    cv.paint(ell(28, 30.5, 35.5, 37), "c_steel", rim=1)
+    cv.paint(ell(29.8, 32, 33.8, 35.5), "gem", rim=1)
+    cv.paint(ell(37, 31.5, 43, 36.5), "brass", rim=1)
+    cv.paint(ell(38.5, 33, 41.5, 35.2), "c_sunset", rim=1)
+    put(cv, [(31, 33), (39, 33)], "white2", 0)
+
+
+def scav_head_side(cv, info):
+    cv.paint(poly((27, 40), (27.5, 33.5), (33, 29.5), (39, 29), (45, 31.5), (48, 37), (55, 40), (52, 44), (47, 41), (37, 38)),
+             "c_moss")
+    cv.paint(rect(39, 31, 44, 34), "c_patch", rim=1)
+    cv.px[line([(27.5, 37), (37, 35), (47.5, 38)], 2)] = col("c_hide", 1)
+    cv.paint(ell(26.5, 33, 34, 40), "c_steel", rim=1)
+    cv.paint(ell(28, 34.5, 32, 38.5), "gem", rim=1)
+
+
+# ------------------------------------------------------------------------------- the pieces
+# (id, slots, front, masks, arm wear for the separate arm rig)
+PIECES = [
+    ("miner_shirt", "top", dig_top, dig_top_masks, dict(upper=("c_cream", 0.7))),
+    ("miner_dungarees", "bottom", dig_bottom, dig_bottom_masks, None),
+    ("miner_gloves", "arms", dig_gloves, dig_gloves_masks, dict(fore=("c_hide", 0.55, 1.0), hand="c_hide")),
+    ("miner_boots", "feet", dig_boots, dig_boots_masks, None),
+    ("chef_jacket", "top", cook_top, cook_top_masks, dict(upper=("c_cream", 1.0), fore=("c_cream", 0.0, 0.15))),
+    ("chef_trousers", "bottom", cook_bottom, cook_bottom_masks, None),
+    ("chef_clogs", "feet", cook_clogs, cook_clogs_masks, None),
+    ("explorer_shirt", "top", adv_top, adv_top_masks, dict(upper=("c_khaki", 0.85))),
+    ("explorer_shorts", "bottom", adv_bottom, adv_bottom_masks, None),
+    ("explorer_cuffs", "arms", adv_cuffs, adv_cuffs_masks, dict(fore=("c_hide", 0.45, 0.75))),
+    ("explorer_boots", "feet", adv_boots, adv_boots_masks, None),
+    ("smith_shirt", "top", craft_top, craft_top_masks, dict(upper=("c_teal", 0.85))),
+    ("smith_apron", "bottom", craft_bottom, craft_bottom_masks, None),
+    ("smith_gloves", "arms", craft_gloves, craft_gloves_masks, dict(fore=("c_hide", 0.45, 1.0), hand="c_hide")),
+    ("smith_boots", "feet", craft_boots, craft_boots_masks, None),
+    ("brawler_jacket", "top", combat_top, laid(combat_top), None),
+    ("brawler_trousers", "bottom", combat_bottom, combat_bottom_masks, None),
+    ("hand_wraps", "arms", combat_wraps, combat_wraps_masks, dict(fore=("c_cream", 0.2, 1.0), hand="c_cream")),
+    ("shoulder_guard", "neck", combat_guard, combat_guard_masks, None),
+    ("angler_sweater", "top", fish_top, fish_top_masks, dict(upper=("c_cream", 1.0), fore=("c_cream", 0.0, 0.3))),
+    ("angler_waders", "bottom", fish_bottom, fish_bottom_masks, None),
+    ("wading_boots", "feet", fish_boots, fish_boots_masks, None),
+    ("scrounger_jacket", "top", scav_top, scav_top_masks, dict(upper=("c_moss", 1.0), fore=("c_moss", 0.0, 0.2))),
+    ("scrounger_shorts", "bottom", scav_bottom, scav_bottom_masks, None),
+    ("scrounger_glove", "arms", scav_glove, scav_glove_masks, None),
+    ("scrounger_boots", "feet", scav_boots, scav_boots_masks, None),
+]
+HANDS_IN_FRONT = ("miner_dungarees", "chef_trousers", "explorer_shorts", "smith_apron", "brawler_trousers",
+                  "angler_waders", "scrounger_shorts")
+
+PACKS = [("explorer_pack", adv_pack), ("landing_net", fish_net), ("finds_sack", scav_sack)]
+
+HATS = [
+    ("miner_helmet", dig_head, dig_head_side), ("chef_toque", cook_head, cook_head_side),
+    ("pith_helmet", adv_head, adv_head_side), ("smith_goggles", craft_head, craft_head_side),
+    ("brawler_headband", combat_head, combat_head_side), ("angler_hat", fish_head, fish_head_side),
+    ("scrounger_cap", scav_head, scav_head_side),
+]
+
+
+SETS = {
+    "miner": ["miner_helmet", "miner_shirt", "miner_dungarees", "miner_gloves", "miner_boots"],
+    "chef": ["chef_toque", "chef_jacket", "chef_trousers", "chef_clogs"],
+    "explorer": ["pith_helmet", "explorer_shirt", "explorer_shorts", "explorer_cuffs", "explorer_boots", "explorer_pack"],
+    "smith": ["smith_goggles", "smith_shirt", "smith_apron", "smith_gloves", "smith_boots"],
+    "brawler": ["brawler_headband", "brawler_jacket", "brawler_trousers", "hand_wraps", "shoulder_guard"],
+    "angler": ["angler_hat", "angler_sweater", "angler_waders", "wading_boots", "landing_net"],
+    "scrounger": ["scrounger_cap", "scrounger_jacket", "scrounger_shorts", "scrounger_glove", "scrounger_boots", "finds_sack"],
+}
+
+
+# ------------------------------------------------------------------------------- from behind (the dive)
+def _back_top(mat, sleeve_end, after=None):
+    def go(cv, info):
+        cloth(cv, info["torso"] & md.rows(md.SHOULDERS, 80), mat)
+        cloth(cv, info["arms"] & md.rows(md.SHOULDERS, sleeve_end), mat)
+        cv.px[info["arms"] & md.rows(sleeve_end, sleeve_end)] = col(mat, 3)
+        cv.px[line([(35.5, 48), (35.5, 76)]) & info["torso"]] = col(mat, 2)
+        if after:
+            after(cv, info)
+    return go
+
+
+def _back_stripes(cv, info):
+    body = (info["torso"] | info["arms"]) & lo.is_mat(cv.px, "c_cream")
+    for y in (50, 55, 60, 65, 70):
+        cv.px[body & md.rows(y, y + 1)] = col("c_navy", 1)
+
+
+def _back_straps(mat):
+    def go(cv, info):
+        for x0, x1 in ((29, 42), (42, 29)):
+            cv.px[line([(x0, 50), (x1, 74)], 2) & info["torso"]] = col(mat, 1)
+    return go
+
+
+def _back_legs(mat, low, belt):
+    def go(cv, info):
+        md._shorts(cv, info, mat, low)
+        cv.px[info["torso"] & md.rows(73, 74) & lo.is_mat(cv.px, mat)] = col(belt, 1)
+    return go
+
+
+def _back_wrists(mat, band_mat):
+    def go(cv, info):
+        ys = np.nonzero(info["hands"].any(1))[0]
+        if len(ys):
+            top = int(ys[0])
+            m = info["arms"] & md.rows(top - 8, top - 1)
+            cloth(cv, m, mat)
+            cv.px[m & md.rows(top - 8, top - 7)] = col(band_mat, 1)
+        cloth(cv, info["hands"], mat)
+    return go
+
+
+def _back_boots(mat, trim, depth):
+    def go(cv, info):
+        md._back_shoes(cv, info["legs"], mat, trim, mat, depth)
+    return go
+
+
+def _back_pack(draw):
+    def go(cv, info):
+        cv.px[line([(29, 50), (31, 68)], 2) & info["torso"]] = col("c_hide", 1)
+        t = Canvas()
+        draw(t)
+        px = t.px[:, ::-1]
+        px = np.roll(px, 12, axis=1)                       # over the middle of her back, seen from behind
+        m = px[..., 3] > 0
+        cv.px[m] = px[m]
+    return go
+
+
+def _back_guard(cv, info):
+    yy, xx = np.mgrid[0:H, 0:W]
+    arm = info["arms"] & (xx < 36)
+    t = Canvas()
+    guard(t, mirror(arm))
+    px = t.px[:, ::-1]
+    cv.px[px[..., 3] > 0] = px[px[..., 3] > 0]
+
+
+BACK_BODY = {
+    "miner_shirt": _back_top("c_cream", 57), "miner_dungarees": _back_legs("c_earth", 104, "c_hide"),
+    "miner_gloves": _back_wrists("c_hide", "c_patch"), "miner_boots": _back_boots("c_hide", "c_patch", 13),
+    "chef_jacket": _back_top("c_cream", 63), "chef_trousers": _back_legs("c_steel", 104, "c_cream"),
+    "chef_clogs": _back_boots("tee", "c_red", 9),
+    "explorer_shirt": _back_top("c_khaki", 59), "explorer_shorts": _back_legs("c_navy", 92, "c_hide"),
+    "explorer_cuffs": _back_wrists("c_hide", "c_hide"), "explorer_boots": _back_boots("c_hide", "brass", 11),
+    "explorer_pack": _back_pack(adv_pack_draw),
+    "smith_shirt": _back_top("c_teal", 58, _back_straps("c_copper")), "smith_apron": _back_legs("tee", 104, "c_hide"),
+    "smith_gloves": _back_wrists("c_hide", "c_copper"), "smith_boots": _back_boots("c_hide", "c_copper", 13),
+    "brawler_jacket": _back_top("c_wine", 47), "brawler_trousers": _back_legs("c_navy", 99, "c_gold"),
+    "hand_wraps": _back_wrists("c_cream", "c_cream"), "shoulder_guard": _back_guard,
+    "angler_sweater": _back_top("c_cream", 65, _back_stripes), "angler_waders": _back_legs("c_wader", 107, "c_hide"),
+    "wading_boots": _back_boots("c_rubber", "c_wader", 12), "landing_net": _back_pack(net_draw),
+    "scrounger_jacket": _back_top("c_moss", 63), "scrounger_shorts": _back_legs("c_earth", 92, "c_patch"),
+    "scrounger_glove": _back_wrists("c_patch", "c_hide"), "scrounger_boots": _back_boots("c_hide", "c_patch", 9),
+    "finds_sack": _back_pack(sack_draw),
+}
+BACK_BENT = {
+    "miner_dungarees": ad.bent_trousers("c_earth", "c_hide"), "chef_trousers": ad.bent_trousers("c_steel", "c_cream"),
+    "explorer_shorts": ad.bent_trousers("c_navy", "c_hide"), "smith_apron": ad.bent_trousers("tee", "c_hide"),
+    "brawler_trousers": ad.bent_trousers("c_navy", "c_gold"), "angler_waders": ad.bent_trousers("c_wader", "c_hide"),
+    "scrounger_shorts": ad.bent_trousers("c_earth", "c_patch"),
+}
+for _id, _mat, _trim in (("miner_boots", "c_hide", "c_patch"), ("chef_clogs", "tee", "c_red"),
+                         ("explorer_boots", "c_hide", "brass"), ("smith_boots", "c_hide", "c_copper"),
+                         ("wading_boots", "c_rubber", "c_wader"), ("scrounger_boots", "c_hide", "c_patch")):
+    BACK_BENT[_id] = (lambda m, t: lambda cv, info: md._back_shoes(cv, info["shins"], m, t, m, 8))(_mat, _trim)
+
+
+def _back_dome(mat, band_mat=None, brim=False, top=27.5):
+    def go(cv, ctx):
+        m = poly((24.5, 46), (25, 35), (29, top + 2.5), (35.5, top), (42, top + 2.5), (46, 35), (46.5, 46), (41, 45),
+                 (35.5, 44), (30, 45))
+        cv.paint(m, mat)
+        if band_mat:
+            cv.px[line([(25, 38), (35.5, 36), (46, 38)], 2) & m] = col(band_mat, 1)
+        if brim:
+            cv.paint(poly((21, 43), (28, 39), (43, 39), (50, 43), (49, 45), (35.5, 42.5), (22, 45)), mat, rim=1)
+    return go
+
+
+def _back_toque(cv, ctx):
+    cook_head(cv, None)
+
+
+def _back_headband(cv, ctx):
+    cv.paint(poly((25, 37), (35.5, 36), (46, 37), (46, 40.5), (35.5, 39.5), (25, 40.5)), "c_wine", rim=1)
+    for side in BOTH:
+        cv.paint(side(poly((35, 39), (30, 51), (33, 53), (36, 41))), "c_wine", rim=1)
+
+
+BACK_HEADS = {
+    "miner_helmet": _back_dome("c_hat", brim=True), "chef_toque": _back_toque,
+    "pith_helmet": _back_dome("c_khaki", "c_sunset", brim=True, top=26), "smith_goggles": _back_dome("c_teal", "c_hide"),
+    "brawler_headband": _back_headband, "angler_hat": _back_dome("c_moss", "c_hide", brim=True, top=26),
+    "scrounger_cap": _back_dome("c_moss", "c_hide"),
+}

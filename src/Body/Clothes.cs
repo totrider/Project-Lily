@@ -17,7 +17,7 @@ public static class Clothes
     public const string ItemRoot = "res://assets/sprites/items";
 
     /// <summary><paramref name="Loose"/>: one more sheet the item shows while <paramref name="Unless"/> is not worn.</summary>
-    public sealed record Item(string Id, string Name, string[] Slots, string? Loose = null, string? Unless = null);
+    public sealed record Item(string Id, string Name, string[] Slots, string? Loose = null, string? Unless = null, string? Over = null);
     public sealed record Slot(string Id, string Name);
 
     public static IReadOnlyList<Slot> Slots { get { Load(); return _slots; } }
@@ -53,6 +53,7 @@ public static class Clothes
                 var loose = d["loose"].AsGodotDictionary();
                 item = item with { Loose = loose["sheet"].AsString(), Unless = loose["unless"].AsString() };
             }
+            if (d.ContainsKey("over")) item = item with { Over = d["over"].AsString() };
             _items.Add(item);
             _byId[item.Id] = item;
         }
@@ -99,7 +100,11 @@ public static class Clothes
     }
 
     static List<string> Stacked(IEnumerable<string> ids, List<string> order) =>
-        ids.OrderBy(id => _byId[id].Slots.Min(s => order.IndexOf(s))).ThenBy(id => id, StringComparer.Ordinal).ToList();
+        ids.OrderBy(id => Rank(_byId[id], order)).ThenBy(id => id, StringComparer.Ordinal).ToList();
+
+    /// <summary>A thing's place in a stacking order: its first slot's, or just after the slot it lies over (a bib).</summary>
+    static double Rank(Item item, List<string> order) =>
+        item.Over != null ? order.IndexOf(item.Over) + 0.5 : item.Slots.Min(s => order.IndexOf(s));
 
     /// <summary>
     /// Worn things, back to front, as they lie in this frame: in side views and from behind (the climb into the bin, the

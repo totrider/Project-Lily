@@ -1,6 +1,7 @@
 """Her wardrobe as single items: one piece per slot, cut out of the outfits of lily_outfits.py. An item is drawn with nothing
 else on (lily_wear), so that lily_items_build.py can keep just what it changes. The same ids, with their names and slots, are
 in assets/data/items.json for the game."""
+import lily_work as wk
 import lily_royal as ry
 import lily_capes as cp
 import lily_adventure as ad
@@ -154,6 +155,15 @@ item("jade_headdress", "head", **ry.headdress_set())
 piece("night_bodice", "top", ry.night_body, ry.night_top_masks)
 piece("night_gown", "bottom", ry.night_gown_front, ry.night_gown_masks, arms_front=True)
 # the skill capes (lily_capes): the cloth behind her and the short mantle over her shoulders
+# ---- the skill outfits (lily_work)
+for id, slot, front, masks, arm in wk.PIECES:
+    piece(id, slot, front, masks, arm=arm, arms_front=id in wk.HANDS_IN_FRONT)
+    if id in wk.HANDS_IN_FRONT:
+        ITEMS[id]["over"] = "top"       # bib, apron, sash, belt: over the shirt (items.json says the same)
+for id, (behind, front, masks) in wk.PACKS:
+    item(id, "back", behind=behind, body=front, side=dict(body=masks))
+for id, front, side in wk.HATS:
+    item(id, "head", **wk.head_views(front, side))
 for c in cp.CAPES:
     item(cp.ITEM_IDS[c[0]], "neck back", behind=lambda cv, c=c: cp.front_cape(cv, c),
          body=lambda cv, info, c=c: cp.front_mantle(cv, c), turn_neck=lambda cv, c=c: cp.front_mantle(cv, c),

@@ -431,8 +431,18 @@ public partial class AppQuietTest
         window.Pieces.First(x => x.Value == "cape_cooking").Button.EmitSignal(BaseButton.SignalName.Pressed);
         Check(brain.Locked("cape_cooking") && window.CosmeticText.Length > 0 && !window.MakeButton.Visible && !_body.Outfit.Contains("cape_cooking"),
             $"capes: locked until level 99, and not something to craft ({window.CosmeticText})");
+        // the skill's clothes come at level 50, all of that skill and no other
+        brain.Skills.Set(Skills.Cooking, brain.Finds.XpFor(50) - 1);
+        brain.GrantCapes();
+        Check(brain.Locked("chef_toque"), "skill clothes: not one short of level 50");
+        brain.Skills.Set(Skills.Cooking, brain.Finds.XpFor(50));
+        Check(brain.GrantCapes().Length > 0 && !brain.Locked("chef_toque") && !brain.Locked("chef_clogs") && brain.Locked("miner_helmet") && brain.Locked("cape_cooking"),
+            "skill clothes: level 50 in cooking gives the chef's things, not the miner's and not the cape");
+        Check(brain.SetOutfitPiece("main1", "head", "chef_toque") && _body.Outfit.Contains("chef_toque"), $"skill clothes: and she can wear them ({_body.Outfit})");
+        brain.SetOutfitPiece("main1", "head", Outfits.Nothing);
         brain.Skills.Set(Skills.Cooking, brain.Finds.XpAtMax - 1);
-        Check(brain.GrantCapes() == "" && brain.Locked("cape_cooking"), "capes: not one short of it");
+        brain.GrantCapes();
+        Check(brain.Locked("cape_cooking"), "capes: not one short of it");
         brain.Practise(Skills.Cooking, "dish", 1);
         Check(!brain.Locked("cape_cooking") && brain.Locked("cape_fishing") && brain.SetOutfitPiece("main1", "back", "cape_cooking") && _body.Outfit.Contains("cape_cooking"),
             $"capes: the dish that makes 99 gives her the cooking cape, and no other ({_body.Outfit})");

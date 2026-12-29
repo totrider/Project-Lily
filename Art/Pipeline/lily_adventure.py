@@ -561,8 +561,8 @@ def _flip(mask_side, m):
 
 
 def back_tunic(cv, info):
-    cloth(cv, info["torso"] & md.rows(46, 80), "tunic")
-    cloth(cv, info["arms"] & md.rows(46, 57), "tunic")
+    cloth(cv, info["torso"] & md.rows(md.SHOULDERS, 80), "tunic")
+    cloth(cv, info["arms"] & md.rows(md.SHOULDERS, 57), "tunic")
     cv.px[info["arms"] & md.rows(57, 57)] = col("tunic", 3)
     cv.px[info["torso"] & md.rows(78, 78)] = col("brass", 1)
     cv.px[line([(35.5, 48), (35.5, 70)]) & info["torso"]] = col("tunic", 2)
@@ -600,7 +600,7 @@ def back_quiver(cv, info):
 
 
 def back_plate(cv, info):
-    cloth(cv, info["torso"] & md.rows(46, 72), "steel")
+    cloth(cv, info["torso"] & md.rows(md.SHOULDERS, 72), "steel")
     cv.px[line([(35.5, 49), (35.5, 71)]) & info["torso"]] = col("steel", 2)
     cv.px[line([(27, 64), (35.5, 68), (44, 64)]) & info["torso"]] = col("steel", 3)
     cv.paint(info["torso"] & md.rows(73, 79), "boot", outline=False)
@@ -639,8 +639,8 @@ def back_tail_plates(cv, info):
 
 
 def back_robe(cv, info):
-    cloth(cv, info["torso"] & md.rows(43, 84), "plum")
-    cloth(cv, info["arms"] & md.rows(43, 66), "plum")
+    cloth(cv, info["torso"] & md.rows(md.SHOULDERS, 84), "plum")
+    cloth(cv, info["arms"] & md.rows(md.SHOULDERS, 66), "plum")
     cv.px[info["arms"] & md.rows(65, 65)] = col("brass", 1)
     cv.px[info["arms"] & md.rows(66, 66)] = col("brass", 2)
     cv.paint(poly((24, 46), (47, 46), (49, 54), (35.5, 61), (22, 54)) & info["torso"], "plum2", rim=1)     # the mantle

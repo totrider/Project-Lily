@@ -1576,7 +1576,42 @@ def _draw_body(*args, **kw):
     cv.blit(body)
     if o["body"]:
         o["body"](cv, info)
+        if info.sit and o["name"] in COVERS_LEGS:
+            sitting = a["legs_override"]()
+            seat = np.roll(sitting["mask"] & ~sitting["hands"], SH, axis=0)
+            if a["arms_front_from"] is not None:        # her arms are in front of her thighs
+                seat &= ~(info.arms | info.hands)
+            sit_cover(cv, body, seat)
     return cv
+
+
+# Trousers and the like are drawn for standing legs; sitting, her thighs spread far wider. What they cover of her is
+# carried out to the edges of the sitting legs, row by row, so hems and belts stay at their heights.
+COVERS_LEGS = {"ripped_shorts", "running_shorts", "ranger_trousers", "plate_faulds", "miner_dungarees", "chef_trousers",
+               "explorer_shorts", "smith_apron", "brawler_trousers", "angler_waders", "scrounger_shorts"}
+
+
+def sit_cover(cv, body, seat):
+    cloth = seat & (cv.px != body.px).any(-1)
+    solid = body.px[..., 3] > 0
+    for y in np.nonzero(cloth.any(1))[0]:
+        for half in (np.arange(W) < 36, np.arange(W) >= 36):
+            xs = np.nonzero(cloth[y] & half)[0]
+            bare = np.nonzero(seat[y] & half & solid[y] & ~cloth[y])[0]
+            if len(xs) < 3 or not len(bare):
+                continue
+            outer = xs[:8] if half[0] else xs[-8:]                      # the trouser's own colour, not an apron's
+            colours, count = np.unique(cv.px[y, outer], axis=0, return_counts=True)
+            fill = colours[count.argmax()]
+            edge = np.array([*(fill[:3] * 0.6).astype(int), 255], np.uint8)
+            for x in bare:
+                if half[0] and x > xs.max() or not half[0] and x < xs.min():
+                    continue                                            # between her legs: the body's own gap
+                rim = x == 0 or x == W - 1 or not solid[y, x - 1] or not solid[y, x + 1]
+                cv.px[y, x] = edge if rim else fill
+            for x in xs:                                                # the old outline, now inside the cloth
+                if (cv.px[y, x, :3] < fill[:3] * 0.7).all() and x > 0 and x < W - 1 and seat[y, x - 1] and seat[y, x + 1]:
+                    cv.px[y, x] = fill
 
 
 ARM_MITTENS = {"frost": "ice"}      # outfits whose mittens also go on the separate arm parts of the hanging rig

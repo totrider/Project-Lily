@@ -73,8 +73,14 @@ def compose(bare, layers):
     return out
 
 
+def rank(i, order):
+    """An item's place in a stacking order: its first slot's, or just after the slot it says it lies over."""
+    over = li.ITEMS[i].get("over")
+    return order.index(over) + 0.5 if over else min(order.index(s) for s in li.ITEMS[i]["slots"].split())
+
+
 def ordered(ids):
-    return sorted(ids, key=lambda i: min(li.ORDER.index(s) for s in li.ITEMS[i]["slots"].split()))
+    return sorted(ids, key=lambda i: rank(i, li.ORDER))
 
 
 def for_frame(ids, f):
@@ -83,7 +89,7 @@ def for_frame(ids, f):
     if BENT_VIEW.match(f) and any("back" in li.ITEMS[i]["slots"].split() for i in ids):
         ids = [i for i in ids if li.ITEMS[i]["slots"] != "tail"]     # her tail is under the cape: nothing tied to it shows
     order = li.ORDER_SIDE if "_side_" in f else li.ORDER_BACK if BACK_VIEW.match(f) else None
-    return ids if order is None else sorted(ids, key=lambda i: min(order.index(s) for s in li.ITEMS[i]["slots"].split()))
+    return ids if order is None else sorted(ids, key=lambda i: rank(i, order))
 
 
 def loadout(ids):

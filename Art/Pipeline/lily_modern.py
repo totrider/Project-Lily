@@ -607,13 +607,16 @@ def back_cap(cv, ctx):
 CENTRE = 35.5
 
 
+SHOULDERS = 40      # from behind, a top with shoulders starts above them (the head lies over the neck)
+
+
 def rows(y0, y1):
     return box(0, y0, W, y1 + 1)
 
 
 def back_tee(cv, info):
-    cloth(cv, info["torso"] & rows(46, 66), "tee")
-    cloth(cv, info["arms"] & rows(46, 57), "tee")
+    cloth(cv, info["torso"] & rows(SHOULDERS, 66), "tee")
+    cloth(cv, info["arms"] & rows(SHOULDERS, 57), "tee")
     cv.px[info["arms"] & rows(57, 57)] = col("tee", 3)
     put(cv, [(x, y) for x, y in ((33, 52), (34, 53), (35, 54), (36, 54), (37, 53), (38, 52))], "coral", 1)
 
@@ -627,8 +630,8 @@ def back_corset(cv, info):
 
 
 def back_blouse(cv, info):
-    cloth(cv, info["torso"] & rows(46, 57), "cream2")
-    cloth(cv, info["arms"] & rows(46, 60), "cream2")
+    cloth(cv, info["torso"] & rows(SHOULDERS, 57), "cream2")
+    cloth(cv, info["arms"] & rows(SHOULDERS, 60), "cream2")
     cv.px[info["arms"] & rows(60, 60)] = col("cream2", 3)
     m = info["torso"] & rows(56, 66)
     cloth(cv, m, "sage")

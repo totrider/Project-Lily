@@ -484,9 +484,9 @@ def _back_bodice(cv, info, mat, trim):
 
 def back_crimson_top(cv, info):
     _back_bodice(cv, info, "r_crimson", "brass")
-    cloth(cv, info["arms"] & md.rows(46, 53), "r_crimson")
+    cloth(cv, info["arms"] & md.rows(md.SHOULDERS, 53), "r_crimson")
     cv.px[info["arms"] & md.rows(53, 53)] = col("brass", 1)
-    cv.paint(poly((24, 46), (47, 46), (50, 53), (35.5, 58), (21, 53)) & (info["torso"] | info["arms"]), "white2", rim=1)
+    cv.paint(poly((24, 42), (47, 42), (50, 53), (35.5, 58), (21, 53)) & (info["torso"] | info["arms"]), "white2", rim=1)
     for x, y in ((27, 49), (33, 52), (39, 52), (44, 49), (36, 48)):
         put(cv, [(x, y), (x, y + 1)], "tee", 3)
 
@@ -514,8 +514,8 @@ def back_crimson_train(cv, info):
 
 
 def back_jade_robe(cv, info):
-    cloth(cv, info["torso"] & md.rows(43, 84), "r_jade")
-    cloth(cv, info["arms"] & md.rows(43, 70), "r_jade")
+    cloth(cv, info["torso"] & md.rows(md.SHOULDERS, 84), "r_jade")
+    cloth(cv, info["arms"] & md.rows(md.SHOULDERS, 70), "r_jade")
     yy, xx = np.mgrid[0:H, 0:W]
     for half in (xx < 36, xx >= 36):
         hanging_sleeve(cv, info["arms"] & half & md.rows(46, 66), info["hands"])
