@@ -80,13 +80,11 @@ def behind_hands(paint):
 
 def two_legs(cv, mat, crotch=95, hem=119):
     """Trousers or shorts painted as one mass, made into two legs: each rounded on its own, creases at the hips, a dark
-    split from the crotch down and daylight between the lower halves."""
+    split from the crotch down. The gap between her legs is the body's own, never cut here."""
     cloth_ = lo.is_mat(cv.px, mat)
     for side in BOTH:
         cv.px[side(rect(32, crotch + 1, 34, min(hem, 116))) & cloth_] = col(mat, 2)
     cv.px[poly((35, crotch), (36, crotch), (38, crotch + 9), (38, hem), (33, hem), (33, crotch + 9)) & cloth_] = col(mat, 3)
-    if hem > crotch + 7:
-        cv.px[poly((35, crotch + 6), (36, crotch + 6), (37, crotch + 11), (37, hem), (34, hem), (34, crotch + 11)) & cloth_] = 0
     for side in BOTH:
         cv.px[side(line([(29, crotch - 3), (33.5, crotch + 0.5), (35.5, crotch)])) & cloth_] = col(mat, 3)
 
@@ -198,7 +196,7 @@ def adv_top(cv, body):
 
 def adv_bottom(cv, body):
     legwear(cv, "c_navy", 84, 94)
-    cv.paint(poly((25.5, 83), (45.5, 83), (50, 91), (50.5, 101), (38, 101), (35.5, 94), (33, 101), (20.5, 101), (21, 91)), "c_navy")
+    cv.paint(poly((25.5, 83), (45.5, 83), (50, 91), (50.5, 101), (20.5, 101), (21, 91)), "c_navy")
     for x0, x1 in ((21, 33), (38, 50)):
         cv.px[line([(x0, 98), (x1, 98)])] = col("c_navy", 2)
     cv.px[line([(35.5, 86), (35.5, 93)])] = col("c_navy", 3)
@@ -207,9 +205,8 @@ def adv_bottom(cv, body):
     cv.paint(ell(42, 84, 49.5, 92), "brass", rim=1)                               # compass
     cv.paint(ell(43.5, 85.5, 48, 90.5), "c_cream", rim=1)
     put(cv, [(45, 87), (46, 88)], "c_red", 1)
-    for side in BOTH:                                      # rolled socks
-        cv.paint(side(rect(23, 108, 32, 112)), "c_cream", rim=1)
-        cv.px[side(line([(23.5, 110), (31.5, 110)]))] = col("c_sunset", 1)
+    legwear(cv, "c_cream", 108, 112)                                             # rolled socks
+    cv.px[box(19, 110, 52, 110) & lo.is_mat(cv.px, "c_cream")] = col("c_sunset", 1)
 
 
 def adv_extra(cv, body):
@@ -278,9 +275,11 @@ def combat_bottom(cv, body):
     for side in BOTH:                                      # loose trousers, gathered into shin wraps
         cv.paint(side(poly((25, 85), (35, 85), (34, 96), (33, 106), (23, 106), (19.5, 97))), "c_navy")
         cv.px[side(line([(26, 90), (23, 102)]))] = col("c_navy", 2)
-        cv.paint(side(poly((23.5, 105), (32, 105), (31, 115), (25, 115))), "c_cream", rim=1)
-        for y in (108, 111):
-            cv.px[side(line([(24, y), (31, y + 2)]))] = col("c_cream", 2)
+    legwear(cv, "c_cream", 106, 115)                                             # shin wraps
+    cv.px[box(19, 106, 52, 115) & lo.is_mat(cv.px, "c_cream", (0, 1, 2))] = col("c_cream", 1)      # even cloth, then its turns
+    for y in (108, 111, 114):
+        cv.px[box(19, y, 52, y) & lo.is_mat(cv.px, "c_cream", (1,))] = col("c_cream", 2)
+    cv.px[box(19, 106, 52, 106) & lo.is_mat(cv.px, "c_cream")] = col("c_cream", 3)
     two_legs(cv, "c_navy", 95, 110)
     cv.paint(rect(25.5, 80, 45.5, 85.5), "c_gold", rim=1)                         # the sash, knotted
     cv.paint(poly((38, 84), (43, 84), (46, 100), (42, 98)), "c_gold", rim=1)
