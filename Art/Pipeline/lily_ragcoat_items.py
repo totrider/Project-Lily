@@ -404,10 +404,17 @@ def _locks(cv, info, bangs):
 
 
 def far_hair(cv):
-    """The lock on her far (right) side, the left one of the front view: it hangs behind her, waving."""
-    cv.paint(poly((34, 44), (36, 52), (31.5, 58), (32, 63), (27, 68), (24.5, 76), (24.5, 69), (20.5, 71), (25, 63), (23, 59),
-                  (27.5, 53), (29, 47)), "rc_hair")
-    cv.px[line([(32, 49), (29.5, 55), (27.5, 61), (26, 68)])] = col("rc_hair", 0)
+    """The lock that falls past her face, the left one of the front view, seen from the side: it starts at her brow,
+    passes behind her muzzle and comes out again under her chin."""
+    lock = poly((29, 31), (33, 33), (29, 38), (27.5, 45), (29, 51), (32, 57), (30, 62), (32, 63), (27, 68), (24.5, 76),
+                (24.5, 69), (20.5, 71), (25, 63), (26, 57), (23, 52), (22.5, 45), (24, 38))
+    cv.paint(lock, "rc_hair")
+    cv.px[line([(29, 34), (25.5, 40), (25, 46), (27, 52), (29, 57), (28, 63), (26, 68)]) & lock & ~grow(~lock)] = col("rc_hair", 0)
+
+
+def chin_hair(cv, head):
+    """20 and 35 degrees: the end of that lock under her chin, behind her."""
+    cv.paint(poly((25, 48), (30, 50), (29, 57), (31, 60), (27, 64), (26, 71), (25.5, 65), (22, 67), (24.5, 60), (23, 54)), "rc_hair")
 
 
 def side_hair(cv, info):
@@ -442,7 +449,9 @@ def _cover_nub(draw):
 def hair_views():
     turned = nods.turn(hair_front, side_hair)
     turned["H2"] = (None, _cover_nub(turned["H2"][1]))
-    turned["H60"] = (lambda cv, ctx: lo.from_side(lambda t, _: far_hair(t), 3, -2)(cv, ctx), nods.turn(hair_front, side_hair_60)["H60"][1])
+    for name, dx in (("H20", 1), ("H2", 2)):
+        turned[name] = (lo.from_front(chin_hair, dx, -1), turned[name][1])
+    turned["H60"] = (lambda cv, ctx: lo.from_side(lambda t, _: far_hair(t), 0, -2)(cv, ctx), nods.turn(hair_front, side_hair_60)["H60"][1])
     return dict(behind=hair_behind, head=hair_front, side=dict(head=side_hair), tq_head=turned)
 
 
