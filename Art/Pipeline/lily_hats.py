@@ -702,19 +702,23 @@ def _helm_crest(cv, ring, view, steel):
     with a line round its free edge only. Seen end on from the front, more of its length with every step of the turn."""
     phi = math.radians(ring.phi)
     x0, x1, mid, half, tall, level = _helm_form(ring, view)
-    wide = 0.8 + 1.4 * math.cos(phi)
+    wide = 0.6 + 1.3 * math.cos(phi) if ring.phi != 20 else 1.6
     mask = np.zeros((H, W), bool)
     hair = np.zeros((H, W), int)
-    for a in np.linspace((0.16 if level is None else 0.08) * math.pi, min(0.84 * math.pi, 0.5 * math.pi + phi), 140):
+    # it runs from the emblem back over the dome, and its ends are rounded off
+    first = 0.08 * math.pi
+    last = min(0.84 * math.pi, 0.5 * math.pi + 1.2 * phi)
+    for a in np.linspace(first, last, 140):
         bristle = int(a * 8.0) % 2                                   # tufts side by side, every other one shorter
-        for up in np.linspace(0.0, 5.2 - 0.8 * bristle, 24):
+        round_off = min(1.0, 0.55 + (a - first) / (0.16 * math.pi), 0.55 + (last - a) / (0.16 * math.pi))
+        for up in np.linspace(0.0, (5.2 - 0.8 * bristle) * (round_off if ring.phi >= 15 else 1.0), 24):
             x = mid - (half - 0.6 + up) * math.sin(phi) * math.cos(a)
             foot = mid - (half - 0.6) * math.sin(phi) * math.cos(a)
             y = (ring.base(foot) if level is None else level) - (tall + up) * math.sin(a)
             here = (np.abs(_XX - x) <= wide) & (np.abs(_YY - y) <= 0.6)
             mask |= here
             hair[here] = bristle
-    if ring.phi < 15:                                               # end on, the tufts stand one behind the other
+    if ring.phi < 40:                                               # end on, the tufts stand one behind the other
         hair = ((_XX - int(round(mid))) % 2 == 0).astype(int)
     cv.px[mask] = col("red2", 1)
     cv.px[mask & (hair == 1)] = col("red2", 2)
