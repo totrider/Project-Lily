@@ -117,9 +117,83 @@ public partial class AppQuietTest
             Check(stopped is { Ok: false, Problem: SetupProblem.Cancelled } && File.Exists(Path.Combine(stopFolder, "models", "tiny.gguf.part")) && !File.Exists(Path.Combine(stopFolder, "models", "tiny.gguf")),
                 "setup: stopping it keeps the half download for later and installs nothing");
 
-            // the build's own manifest: empty until files are chosen, and never fetches anything on its own
+            // another model lying in the folder is not the one the wizard promises
+            var other = Path.Combine(root, "e");
+            Directory.CreateDirectory(Path.Combine(other, "models"));
+            File.WriteAllText(Path.Combine(other, "models", "weak.gguf"), "x");
+            Check(ChatSetup.Missing(other, new[] { gguf }).Count == 1, "setup: a different model in the folder does not count");
+            Check(SetupWindow.FolderFor(other) == Path.GetFullPath(other) && SetupWindow.FolderFor(root) == Path.Combine(Path.GetFullPath(root), "Lily chat"),
+                "setup: her own folder is used as it is, a folder with other things gets one of hers inside");
+
+            // the build's own manifest
             var config = ChatConfig.Load();
-            Check(config.SetupItems.All(i => i.Pinned), $"setup: every item listed in chat.json is complete enough to be fetched ({config.SetupItems.Length} items)");
+            Check(config.SetupItems.Length == 2 && config.SetupItems.All(i => i.Pinned) && config.SetupItems.Count(i => i.IsHelper) == 1 && config.SetupTerms.Count >= 2,
+                $"setup: chat.json pins the helper program and a model, and links the terms ({config.SetupItems.Length} items)");
+
+            // the wizard: nothing without the tick, then both files, and the folder and model are remembered
+            const string saved = "user://setup_selftest_settings.cfg";
+            Godot.DirAccess.RemoveAbsolute(saved);
+            config.SetupItems = new[] { helper, gguf };
+            var chosen = Path.Combine(root, "wizard");
+            var helperFake = new ModelHelperFake();
+            var fetched = new FetcherFake();
+            fetched.Files[helper.Url] = zip;
+            fetched.Files[gguf.Url] = model;
+            var wizard = new SetupWindow(config, new ChatSettings { Folder = chosen }, helperFake, fetcher: fetched, settingsFile: saved);
+            AddChild(wizard);
+            var installed = false;
+            wizard.Installed += () => installed = true;
+            wizard.Open(new Godot.Rect2I(0, 0, 1920, 1080));
+            Check(!wizard.CanStart, "setup: the button waits for the terms to be accepted");
+            await wizard.Run();
+            Check(fetched.Asked.Count == 0, "setup: nothing is fetched without the tick");
+            wizard.Accepted = true;
+            Check(wizard.CanStart, "setup: ticked, it can start");
+            await wizard.Run();
+            var after = ChatSettings.Load(saved);
+            Check(installed && fetched.Asked.Count == 2 && ChatSetup.Missing(chosen, config.SetupItems).Count == 0 && after.Folder == chosen && after.Model == "tiny.gguf",
+                $"setup: the wizard fetches both and remembers the folder and the model ({wizard.Status})");
+            // the practice run: real names and sizes, tiny stand-ins, in its own folder whatever the sheet says
+            var practising = new PracticeFetcher { SecondsPerFile = 0.3 };
+            var pretend = ChatConfig.Load();
+            pretend.SetupItems = practising.StandIns(pretend.SetupItems);
+            var sandbox = Path.Combine(root, "sandbox");
+            var picked = Path.Combine(root, "picked");
+            var knows = new ChatSettings { Folder = chosen, Model = "tiny.gguf" };
+            knows.Forget(picked);
+            knows.Save(saved);
+            Check(knows.Forgotten && ChatSettings.Load(saved) is { Folder: var f, Model: "tiny.gguf" } && f == chosen, "setup: forgetting for a rehearsal is not saved");
+            var trial = new SetupWindow(pretend, knows, new ModelHelperFake(), fetcher: practising, settingsFile: saved) { PracticeFolder = sandbox };
+            AddChild(trial);
+            trial.Open(new Godot.Rect2I(0, 0, 1920, 1080));
+            trial.Accepted = true;
+            await trial.Run();
+            Check(ChatSetup.Missing(sandbox, pretend.SetupItems).Count == 0 && !Directory.Exists(picked) && knows.Forgotten && trial.Status.StartsWith("Rehearsal"),
+                $"setup: a rehearsal into an empty folder downloads nothing into it and she still knows no model ({trial.Status})");
+            var have = Path.Combine(root, "have");
+            Directory.CreateDirectory(Path.Combine(have, "vulkan"));
+            Directory.CreateDirectory(Path.Combine(have, "models"));
+            File.WriteAllText(Path.Combine(have, "vulkan", "llama-server.exe"), "x");
+            File.WriteAllText(Path.Combine(have, "models", "gemma-3-1b.gguf"), "x");
+            File.WriteAllText(Path.Combine(have, "models", "gemma-3-4b.gguf"), "x");
+            trial.Folder = have;
+            await trial.Run();
+            Check(!knows.Forgotten && knows.Folder == have && knows.Model == "gemma-3-4b.gguf" && ChatSettings.Load(saved).Folder == have && Directory.GetFiles(Path.Combine(have, "models")).Length == 2,
+                $"setup: a rehearsal over a folder with the files takes them into use and writes nothing there ({trial.Status})");
+            trial.QueueFree();
+            // the folder list on the sheet
+            wizard.Folder = chosen;
+            wizard.ChooseFolderForTest();
+            Check(wizard.Browsing && wizard.BrowsePath == Path.GetFullPath(chosen) && wizard.BrowseEntries.Contains("models"), "setup: the folder list opens where the line points and shows what is in it");
+            wizard.Browse(root);
+            wizard.Browse(Path.Combine(root, "have"));
+            wizard.PickHere();
+            Check(!wizard.Browsing && wizard.Folder == Path.Combine(Path.GetFullPath(root), "have"), $"setup: picking a folder puts it on the line and goes back to the sheet ({wizard.Folder})");
+            wizard.Folder = "not a full path";
+            Check(!wizard.CanStart, "setup: a folder that is no full path is not used");
+            wizard.QueueFree();
+            await Delay(0.2);
+            Godot.DirAccess.RemoveAbsolute(saved);
         }
         finally
         {

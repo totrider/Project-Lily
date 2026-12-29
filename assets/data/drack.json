@@ -1,0 +1,17 @@
+{
+  "about": "Drack, her currency. Amounts are in copper (100 copper = 1 silver, 100 silver = 1 gold). Earned as a bonus on top of what she finds and does. 'acts' = skill.act (skills.json) -> [least, most]; 'finds' = what digging something up pays, by rarity ('junk' for junk); 'catch' = a fish, by rarity. Everything earned (not the level-up pay) is raised by 'scavenging' for each scavenging level above 1. 'level' = copper per level number on any new skill level. 'hit' = what drops when something of hers hits the pointer: the chance, the amount, and the least seconds between two drops.",
+  "scavenging": 0.02,
+  "level": 25,
+  "hit": { "chance": 0.6, "amount": [1, 5], "gap": 0.6 },
+  "finds": { "junk": [1, 3], "common": [5, 10], "uncommon": [15, 25], "rare": [40, 60], "epic": [150, 250], "legendary": [400, 600] },
+  "catch": { "common": [3, 8], "uncommon": [10, 18], "rare": [30, 50], "epic": [100, 180], "legendary": [300, 450] },
+  "acts": {
+    "cooking.dish": [10, 30],
+    "crafting.cube": [20, 50],
+    "crafting.forge": [60, 100],
+    "adventuring.trip": [20, 60],
+    "adventuring.haul": [2, 5],
+    "scavenging.dive": [3, 12],
+    "scavenging.harvest": [3, 15]
+  }
+}

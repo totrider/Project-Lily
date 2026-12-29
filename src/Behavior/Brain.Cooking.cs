@@ -71,9 +71,10 @@ public partial class Brain
     bool BeginCook(CookingData.Recipe recipe, Func<BodyController.CookPlan, bool> start)
     {
         if (_body.Asleep || _busy || FoodData.ById(recipe.Makes) is not { } dish) return false;
-        var pan = BodySprite.Part("cook_pan_00.png");
-        var batter = BodySprite.Part($"cook_{recipe.Pan}_00.png");
-        var golden = BodySprite.Part($"cook_{recipe.Pan}_01.png");
+        var jug = recipe.Tool == CookingData.Jug;
+        var pan = BodySprite.Part(jug ? "cook_jug_00.png" : "cook_pan_00.png");
+        var batter = BodySprite.Part(jug ? "cook_jug_01.png" : $"cook_{recipe.Pan}_00.png");
+        var golden = BodySprite.Part(jug ? $"food_{dish.Id}_00.png" : $"cook_{recipe.Pan}_01.png");
         var served = BodySprite.FoodPicture(dish.Id);
         var fire = Enumerable.Range(0, 4).Select(i => BodySprite.Part($"cook_fire_{i:00}.png")).ToList();
         if (CookingData.Resolve(recipe, Pantry.Stock) is not { } used) return false;
@@ -118,15 +119,17 @@ public partial class Brain
                 }
                 else Say("stash", 2.0);
                 Changed?.Invoke();
-            }));
+            },
+            Jug: jug, Fiery: recipe.Fiery));
     }
 
     /// <summary>What she has to cook with; for the debug window.</summary>
     public string CookingSummary()
     {
         var have = string.Join(", ", CookingData.Ingredients.Select(i => $"{i.Name} {Pantry.Stock(i.Id)}"));
-        var pan = CookingData.Recipes.Count > 0 && Collection.Count(CookingData.Recipes[0].Tool) > 0;
-        return $"{have}; frying pan: {(pan ? "yes" : "no (she forges it from iron ore, coal and a stick)")}";
+        var pan = Collection.Count("frying_pan") > 0;
+        var jug = Collection.Count(CookingData.Jug) > 0;
+        return $"{have}; frying pan: {(pan ? "yes" : "no (she forges it from iron ore, coal and a stick)")}; jug: {(jug ? "yes" : "no (from a bottle, a tin can and a stick)")}";
     }
 
     /// <summary>Debug: she cooks now; the pan and the ingredients are given to her first if she lacks them.</summary>

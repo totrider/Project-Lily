@@ -147,6 +147,7 @@ public partial class DebugWindow : Window
 
         box = Section("say", "Say a line now");
         Button(box, "Remark on the last window", () => _brain.RemarkNow());
+        Button(box, "Remark on the last window, without the model", () => _brain.RemarkNow(false));
         Button(box, "Say a game line", () => _brain.SayNow("game"));
         Button(box, "Tell a joke or pun", () => _brain.TellJoke());
         Button(box, "Hum a carol", () => _brain.HumCarol());
@@ -296,6 +297,8 @@ public partial class DebugWindow : Window
         Button(box, "Helper program: stop it now", () => Run(() => Chat?.Stop?.Invoke() ?? "no chat in this mode"));
         Button(box, "Switch: think on the graphics card / the processor (saved)", () => Run(() => Chat?.SwitchUse?.Invoke() ?? "no chat in this mode"));
         Button(box, "Forget the conversation", () => Run(() => Chat?.Forget?.Invoke() ?? "no chat in this mode"));
+        Button(box, "Setup wizard: open it", () => Run(() => Chat?.Setup?.Invoke() ?? "no chat in this mode"));
+        Button(box, "Setup rehearsal: she forgets the model, then install it from the note (downloads nothing)", () => Run(() => Chat?.Rehearse?.Invoke() ?? "no chat in this mode"));
         Button(box, "Looking things up in Wikipedia: on / off (saved)", () => Run(() => Chat?.SwitchLookup?.Invoke() ?? "no chat in this mode"));
         Button(box, "Looking up: what did she search and read for the last question?", () => Run(() => Chat?.LastLookup?.Invoke() ?? "no chat in this mode"));
         Button(box, "Ask her: 'how long do I boil an egg?' (a look-up, if it is on)", () => Run(() => Chat?.Ask?.Invoke("how long do I boil an egg?") ?? "no chat in this mode"));
@@ -418,6 +421,22 @@ public partial class DebugWindow : Window
             Button(bites, id.Replace('_', ' '), () => Run(() => _brain.DebugFish(id)));
         }
         Button(fishing, "What has she caught?", () => Run(_brain.FishingSummary));
+        var garden = Section("plants", "Plants on the taskbar");
+        Button(garden, "A patch now (can given)", () => Run(() => _brain.DebugSprout()));
+        foreach (var crop in _brain.PlantData.Crops)
+        {
+            var id = crop.Id;
+            Button(garden, $"A {id} patch", () => Run(() => _brain.DebugSprout(id)));
+        }
+        Button(garden, "See to the patch now", () => Run(() => _brain.DebugTend()));
+        Button(garden, "What is growing?", () => Run(_brain.PlantSummary));
+        var purse = Section("drack", "Drack (her purse and the coin pop)");
+        Button(purse, "Earn 37c", () => Run(() => _brain.DebugPay(37)));
+        Button(purse, "Earn 2s 15c", () => Run(() => _brain.DebugPay(215)));
+        Button(purse, "Earn 1g 2s 30c", () => Run(() => _brain.DebugPay(10230)));
+        Button(purse, "A drop off the pointer", () => Run(_brain.DebugDrop));
+        Button(purse, "What is in her purse?", () => Run(_brain.PurseSummary));
+        Button(purse, "Empty her purse", () => Run(_brain.DebugEmptyPurse));
         var digging = Section("digging", "Digging (on the ground)");
         box = Group(digging, "Dig now");
         Button(box, "Dig (her own dice: rarity first, then what kind of thing)", () => Run(() => _brain.DebugDig()));
@@ -776,15 +795,6 @@ public partial class DebugWindow : Window
         ("Forge one with something hanging from it", (w, size) => w._brain.DebugForge(size, true)),
     };
 
-    /// <summary>What she can do with the foam guns: each is tried with a random gun (the one that has the move). She is given what the action needs first.</summary>
-    static readonly (string Title, System.Func<DebugWindow, string> Do)[] GunActs =
-    {
-        ("Shoot at the pointer: go up to it, aim and fire (lent if she has not made it)", w => w._brain.DebugMelee("gun")),
-        ("Take one out and fire it straight ahead", w => w._brain.DebugWield("gun")),
-        ("Shots: one dart", w => w._brain.DebugWield("gun", "shoot")),
-        ("Shots: a quick double (the revolver)", w => w._brain.DebugWield("gun", "double")),
-        ("Shots: a burst of three (the burst rifle)", w => w._brain.DebugWield("gun", "burst")),
-        ("Shots: boom and rack the pump (the shotgun)", w => w._brain.DebugWield("gun", "pump")),
     /// <summary>What she can do with the staffs and rods: aimed like a gun, but it is a spell that flies.</summary>
     static readonly (string Title, System.Func<DebugWindow, string> Do)[] CastActs =
     {

@@ -171,7 +171,7 @@ public partial class BodyController : Node
     void UpdateAnimation()
     {
         if (_turning && State is BodyState.Ground or BodyState.Perched) return;     // the turn frame is showing
-        if (_jumping || _shooting || _hookActive || _pouching || _digging || _wielding || _diving || _cooking || _fishing) return;                                         // the jump holds her side pose; the shot plays its own animations
+        if (_jumping || _shooting || _hookActive || _pouching || _digging || _wielding || _diving || _cooking || _fishing || _tending) return;                                         // the jump holds her side pose; the shot plays its own animations
         if (_sit != null && State is BodyState.Perched or BodyState.Ground) return;                    // sitting (or getting up): the sit animations are showing
         if (_nap != NapPhase.None && State == BodyState.Ground) return;                                // napping: the nap animations are showing
         _sprite.Play(State switch
@@ -752,10 +752,10 @@ public partial class BodyController : Node
 
     /// <summary>True when she stands on the ground doing nothing: the only time she may go after the pointer.</summary>
     /// <summary>On the ground and free to go: standing, or roaming (a roaming walk is simply cut short). Not while jumping or being carried.</summary>
-    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing;
+    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting;
 
     /// <summary>Free to do something to the pointer: on the ground or standing/sitting on a window (not jumping, falling, carried or hidden).</summary>
-    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing;
+    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting;
 
     /// <summary>The usable width of her screen, and her window's width, for choosing where to walk.</summary>
     public int WindowWidth => _win.Size.X;
@@ -1246,6 +1246,7 @@ public partial class BodyController : Node
     void WanderOnGround()
     {
         if (_hiding || SettleOnMovedGround()) return;
+        if (PlantOnPause()) return;
         if (GD.Randf() < Odds("sit", TaskbarSitChance) && SitOnTaskbar() && Took("sit")) return;
         if (NapOnPause() && Took("nap")) return;
         if (DigDue && GD.Randf() < Odds("dig", DigChance * DigBoost) && DigOnWander!() && Took("dig")) return;
@@ -1858,6 +1859,7 @@ public partial class BodyController : Node
         EndDive();
         EndCook();
         EndFish();
+        EndPlant();
         cutLeap?.Invoke(false, false);      // a leap that was cut short: its caller hears that it is over (see CutLeap)
         cutDrop?.Invoke(false);
     }

@@ -17,12 +17,13 @@ public partial class Brain
     public string LastSkillLine { get; private set; } = "";
 
     /// <summary>She has done <paramref name="times"/> of <paramref name="act"/> in a skill.</summary>
-    public void Practise(string id, string act, double times = 1)
+    public void Practise(string id, string act, double times = 1, string rarity = "")
     {
         if (Skills.Find(id) is not { } skill || !skill.Acts.TryGetValue(act, out var worth) || times <= 0) return;
         var level = SkillLevel(id);
         Skills.Add(id, Math.Max(1, Math.Round(worth * times * Finds.OrdinaryXp * Finds.LevelFactor(level))));
-        if (SkillLevel(id) > level) AnnounceSkill(skill, 8);
+        EarnAct(id, act, times, rarity);
+        if (SkillLevel(id) > level) { EarnLevels(level, SkillLevel(id)); AnnounceSkill(skill, 8); }
         Changed?.Invoke();
     }
 

@@ -105,11 +105,11 @@
   "problems": {
     "not_set_up": {
       "say": "my thinking cap is not here yet. I cannot do words without it.",
-      "hint": "The language model is not installed. It belongs in {path}."
+      "hint": "The language model is not installed yet. The link below sets it up."
     },
     "program_missing": {
       "say": "someone took my thinking cap! it was right here!",
-      "hint": "The helper program is missing: {path}. An antivirus may have removed it; restore it from the antivirus quarantine and allow that folder."
+      "hint": "The helper program is missing: {path}. An antivirus may have removed it; restore it from the antivirus quarantine and allow that folder, or use the setup link below."
     },
     "program_blocked": {
       "say": "something is sitting on my thinking cap and will not get off.",

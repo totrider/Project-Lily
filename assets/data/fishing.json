@@ -1,21 +1,22 @@
 {
-  "_about": "Fishing (Brain.Fishing.cs, the moves in BodyController.Fish.cs, the pond in FishingWindow.cs). With the rod she forged (finds.json 'fishing_rod') she now and then fishes on the ground ('fish': 'chance' per pause, at most every 'cooldown' seconds, 'casts' per go). A bite comes after 'wait' seconds and the float stays under for 'window' seconds: a click then helps her ('luck' multiplies the share of the rarities above common, and nothing gets away). Unhelped she loses it with 'slip'. 'junk' = the chance that it is one of 'junk_finds' (finds.json) instead. Fish: 'rarity' (the finds' rarities give the shares and the excitement), 'meat' = how many fillets it gives (0 = she lets it go), of its 'water': cooking.json's ingredient 'fillet_<water>'. Each go at the pond is at one of the 'waters' (drawn by 'weight'); only its fish bite, and it has its own pond picture. A new water = a row there, its fish, the fillet ingredient, the pictures (Art/Pipeline/lily_waters.py) and a place in the 'any_fish' group. 'upright' = it hangs from the line as drawn, not head up. A fish with a 'gift' leaves a find behind as thanks: one of the categories 'from', of rarity 'at_least' or better, the ones above common 'luck' times likelier. Art: Art/Pipeline/lily_fishing.py (fish_<id>_00.png). {fish} in a line = its name.",
+  "_about": "Fishing (Brain.Fishing.cs, the moves in BodyController.Fish.cs, the pond in FishingWindow.cs). With the rod she forged (finds.json 'fishing_rod') she now and then fishes on the ground ('fish': 'chance' per pause, at most every 'cooldown' seconds, 'casts' per go). A bite comes after 'wait' seconds and the float stays under for 'window' seconds: a click then helps her ('luck' multiplies the share of the rarities above common, and nothing gets away). Unhelped she loses it with 'slip'. 'junk' = the chance that it is one of 'junk_finds' (finds.json) instead. Fish: 'rarity' (the finds' rarities give the shares and the excitement), 'meat' = how many fillets it gives (0 = she lets it go), of its 'water': cooking.json's ingredient 'fillet_<water>'. Each go at the pond is at one of the 'waters' (drawn by 'weight'); only its fish bite, and it has its own pond picture and 'splash' (what a bite stirs up, FishSplash.cs: kind drop, glob, chip, grain, ember, spark or mote; tones light, middle, dark). A new water = a row there, its fish, the fillet ingredient, the pictures (Art/Pipeline/lily_waters.py) and a place in the 'any_fish' group. 'upright' = it hangs from the line as drawn, not head up. A fish with a 'gift' leaves a find behind as thanks: one of the categories 'from', of rarity 'at_least' or better, the ones above common 'luck' times likelier. Art: Art/Pipeline/lily_fishing.py (fish_<id>_00.png). {fish} in a line = its name.",
   "fish": { "chance": 0.04, "cooldown": 900, "casts": [1, 3], "wait": [5, 18], "window": 2.5, "luck": 3, "slip": 0.35, "junk": 0.12 },
   "junk_finds": ["boot", "fish_bone"],
   "waters": [
-    {"id": "river", "name": "river", "weight": 35, "say": ["a river. listen to it go.", "running water today. hold on to your float."]},
-    {"id": "lake", "name": "lake", "weight": 35, "say": ["a nice still lake.", "lily pads! a lake day."]},
-    {"id": "ocean", "name": "ocean", "weight": 12, "say": ["is that the sea? I brought the sea!", "salty. a sea day."]},
-    {"id": "swamp", "name": "swamp", "weight": 12, "say": ["ew. a swamp. good fish though.", "it smells like a boot in here."]},
-    {"id": "cave", "name": "cave", "weight": 6, "say": ["a cave pool. shhh. echo.", "dark water. drip. drip."]},
-    {"id": "deepwater", "name": "deepwater", "weight": 6, "say": ["that hole goes down a long, long way.", "deep water. something is looking up at me."]},
-    {"id": "lava", "name": "lava", "weight": 2, "say": ["LAVA. this rod had better be good.", "warm spot. very warm spot."]},
-    {"id": "slime", "name": "slime", "weight": 2, "say": ["a slime pond! it wobbled at me.", "squelch. this is new."]},
-    {"id": "oasis", "name": "oasis", "weight": 12, "say": ["an oasis! with a palm and everything.", "cool water in the sand. this is the life."]},
-    {"id": "quicksand", "name": "quicksand", "weight": 6, "say": ["quicksand. I am sitting VERY still.", "the floor is eating a skull. fishing time."]},
-    {"id": "crystal", "name": "crystal", "weight": 6, "say": ["ooooh. everything is sparkly.", "a crystal lake. I want to keep the whole lake."]},
-    {"id": "void", "name": "void", "weight": 2, "say": ["there is no bottom. there is no anything.", "the void. hello, void. any fish?"]},
-    {"id": "radiant", "name": "radiant", "weight": 2, "say": ["so bright! I should have brought a hat.", "the water is made of light. how does that even work."]}
+    {"id": "river", "name": "river", "weight": 35, "say": ["a river. listen to it go.", "running water today. hold on to your float."], "splash": {"kind": "drop", "tones": ["ffffff", "bfe6ff", "4f8fc8"]}},
+    {"id": "lake", "name": "lake", "weight": 35, "say": ["a nice still lake.", "lily pads! a lake day."], "splash": {"kind": "drop", "tones": ["eafcff", "9fd8e8", "3f8098"]}},
+    {"id": "ocean", "name": "ocean", "weight": 12, "say": ["is that the sea? I brought the sea!", "salty. a sea day."], "splash": {"kind": "drop", "tones": ["ffffff", "a8ecec", "2f7fa8"]}},
+    {"id": "swamp", "name": "swamp", "weight": 12, "say": ["ew. a swamp. good fish though.", "it smells like a boot in here."], "splash": {"kind": "glob", "tones": ["d8e890", "8c9c44", "3c4418"]}},
+    {"id": "cave", "name": "cave", "weight": 6, "say": ["a cave pool. shhh. echo.", "dark water. drip. drip."], "splash": {"kind": "drop", "tones": ["d8f0ff", "7fa8c8", "2c4464"]}},
+    {"id": "deepwater", "name": "deepwater", "weight": 6, "say": ["that hole goes down a long, long way.", "deep water. something is looking up at me."], "splash": {"kind": "drop", "tones": ["cfe4ff", "5f86d0", "1c2c6c"]}},
+    {"id": "lava", "name": "lava", "weight": 2, "say": ["LAVA. this rod had better be good.", "warm spot. very warm spot."], "splash": {"kind": "ember", "tones": ["fff2a0", "ff9a2c", "c03414"]}},
+    {"id": "slime", "name": "slime", "weight": 2, "say": ["a slime pond! it wobbled at me.", "squelch. this is new."], "splash": {"kind": "glob", "tones": ["e4ffb0", "8ce04c", "2c7428"]}},
+    {"id": "oasis", "name": "oasis", "weight": 12, "say": ["an oasis! with a palm and everything.", "cool water in the sand. this is the life."], "splash": {"kind": "drop", "tones": ["ffffff", "a4f0e0", "2f9c90"]}},
+    {"id": "quicksand", "name": "quicksand", "weight": 6, "say": ["quicksand. I am sitting VERY still.", "the floor is eating a skull. fishing time."], "splash": {"kind": "grain", "tones": ["fbe6b0", "d8b068", "7c5c2c"]}},
+    {"id": "crystal", "name": "crystal", "weight": 6, "say": ["ooooh. everything is sparkly.", "a crystal lake. I want to keep the whole lake."], "splash": {"kind": "spark", "tones": ["ffffff", "e0b4ff", "8c5cd0"]}},
+    {"id": "void", "name": "void", "weight": 2, "say": ["there is no bottom. there is no anything.", "the void. hello, void. any fish?"], "splash": {"kind": "mote", "tones": ["e8c8ff", "9a54e0", "45207c"]}},
+    {"id": "radiant", "name": "radiant", "weight": 2, "say": ["so bright! I should have brought a hat.", "the water is made of light. how does that even work."], "splash": {"kind": "spark", "tones": ["ffffff", "ffe878", "e0a028"]}},
+    {"id": "ice", "name": "ice", "weight": 12, "say": ["ice fishing! my tail is cold already.", "a little round hole. who lives down there?"], "splash": {"kind": "chip", "tones": ["ffffff", "c8ecff", "6ca8d0"]}}
   ],
   "kinds": [
     {"id": "minnow", "name": "minnow", "rarity": "common", "water": "river", "meat": 1, "say": ["a minnow! small. but mine.", "it is very little. we do not tell it that.", "a snack with a tail."]},
@@ -49,7 +50,10 @@
     {"id": "nullfish", "name": "nullfish", "rarity": "rare", "water": "void", "meat": 1, "say": ["a nullfish. it is a hole shaped like a fish.", "where does it stop and the dark start?"]},
     {"id": "star_eater", "name": "star eater", "rarity": "epic", "water": "void", "meat": 2, "say": ["it has swallowed stars. actual stars.", "a star eater! please do not eat me."]},
     {"id": "sunfish", "name": "sunfish", "rarity": "rare", "water": "radiant", "meat": 2, "say": ["a sunfish! warm to hold.", "it is on fire and it does not mind."]},
-    {"id": "seraph_fish", "name": "seraph fish", "rarity": "legendary", "water": "radiant", "meat": 0, "gift": {"from": ["gem", "treasure"], "at_least": "rare", "luck": 5}, "say": ["an angel fish. a REAL one. go on, fly home.", "I am not cooking anything with a halo."]}
+    {"id": "seraph_fish", "name": "seraph fish", "rarity": "legendary", "water": "radiant", "meat": 0, "gift": {"from": ["gem", "treasure"], "at_least": "rare", "luck": 5}, "say": ["an angel fish. a REAL one. go on, fly home.", "I am not cooking anything with a halo."]},
+    {"id": "arctic_char", "name": "arctic char", "rarity": "uncommon", "water": "ice", "meat": 2, "say": ["an arctic char! pink belly and all.", "a chilly fish. still wriggly."]},
+    {"id": "icefish", "name": "icefish", "rarity": "rare", "water": "ice", "meat": 1, "say": ["an icefish! I can see its insides.", "it is made of window."]},
+    {"id": "narwhal", "name": "narwhal", "rarity": "legendary", "water": "ice", "meat": 0, "gift": {"from": ["gem", "treasure"], "at_least": "rare", "luck": 5}, "say": ["A BABY NARWHAL. go find your mum, little one.", "a sea unicorn! I could never. off you swim."]}
   ],
   "say": {
     "gift": ["it came back! it brought me {a}!", "{a}? for ME? you are very welcome, fish.", "a thank-you present! {a}. what good manners.", "it left {a} on the edge of the pond. polite fish."],

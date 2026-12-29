@@ -89,6 +89,7 @@ public partial class Brain
     void Strayed(Finds.Find weapon)
     {
         StrayHits++;
+        DropCoins();
         if (_straySwingNo == _body.WieldSwingNo) return;                 // (a burst: one line)
         _straySwingNo = _body.WieldSwingNo;
         var line = Finds.StrayLine(weapon, _body.WieldClass(weapon.Id) ?? "one", _rng.Randf);

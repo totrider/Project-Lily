@@ -234,6 +234,7 @@ public partial class Brain : Node
 
     public override void _ExitTree()
     {
+        CancelComposing();
         ExitMood();
         ExitMischief();
         ExitReferences();
@@ -243,6 +244,7 @@ public partial class Brain : Node
         ExitFood();
         ExitCooking();
         ExitFishing();
+        ExitPlants();
         ExitProps();
         ExitCube();
         ExitWield();
@@ -330,6 +332,7 @@ public partial class Brain : Node
         if (c == null) { Decide("contract not signed"); return; }
         if (!c.Allows("windows") && !c.Allows("games")) { Decide("neither Clause 3 (windows) nor Clause 4 (games) is ticked"); return; }
         if (!_sensor.IsProgramWindow(id)) { Decide("not a program's window (the desktop, the taskbar, a system pop-up): nothing to look at"); return; }
+        CancelComposing();                          // what she was about to say was about the window before
         var now = Time.GetTicksMsec() / 1000.0;
         var info = _sensor.GetInfo(id);
         if (c.Allows("windows")) _frontInfo = info;
@@ -343,7 +346,7 @@ public partial class Brain : Node
         Remark(id, c, now, info);
     }
 
-    void Remark(WindowId id, ContractState c, double now, WindowInfo info)
+    void Remark(WindowId id, ContractState c, double now, WindowInfo info, bool model = true)
     {
         var what = $"\"{info.Title}\" / {info.Program}";
         if (_remarks.IsIgnored(info)) { Decide($"{what}: on the list of windows she leaves alone (remarks.json, ignore_windows)"); return; }
@@ -357,11 +360,7 @@ public partial class Brain : Node
         }
         if (c.Allows("games") && _remarks.IsGame(info.Program)) { _lastRemark = now; Decide($"{what}: a game"); Say(_remarks.GameSay, on: "game"); Face("game"); return; }
         if (!c.Allows("windows")) { Decide($"{what}: not a known game, and Clause 3 is off"); return; }
-        var rule = _remarks.ForWindow(info);
-        if (rule != null) { _lastRemark = now; Decide($"{what}: matched a rule"); Say(rule); Face("window"); return; }
-        var title = Remarks.ShortTitle(info.Title);
-        if (title.Length > 0) { _lastRemark = now; Decide($"{what}: no rule, generic remark"); Say(_remarks.GenericWindow, title); Face("window"); return; }
-        Decide($"{what}: nothing to say");
+        WindowRemark(id, info, now, model);
     }
 
     void Decide(string text)
@@ -371,13 +370,13 @@ public partial class Brain : Node
     }
 
     /// <summary>Debug: remark on the last window now, whatever the cooldown and chance say.</summary>
-    public void RemarkNow()
+    public void RemarkNow(bool model = true)
     {
         var c = Active;
         if (c == null) { Decide("contract not signed (tick 'pretend' in the debug window)"); return; }
         if (LastForeign.IsNone) { Decide("no window seen yet: click another program first"); return; }
         if (!_sensor.IsProgramWindow(LastForeign)) { Decide("the last window in front was not a program's window (the desktop, the taskbar, a system pop-up)"); return; }
-        Remark(LastForeign, c, Time.GetTicksMsec() / 1000.0, _sensor.GetInfo(LastForeign));
+        Remark(LastForeign, c, Time.GetTicksMsec() / 1000.0, _sensor.GetInfo(LastForeign), model);
     }
 
     /// <summary>Debug: say a line from one of the groups.</summary>

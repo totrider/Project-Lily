@@ -1,0 +1,37 @@
+{
+  "_about": "Taskbar plants (Brain.Plants.cs). With the watering can she forged (finds.json), now and then a seed patch appears on an empty stretch of the taskbar ('every': seconds between patches; 'retry' when there was no room). On a pause she walks over and waters it; the plant grows by itself in 'grow' seconds and she picks it. Not watered within 'patch' seconds the patch fades; ripe and not picked within 'ripe' seconds it fades. 'crops': ingredient ids (cooking.json), 'weight' = how often (a crop she has little of is likelier still). 'gives': 'food' = what she picks goes into her food stash (sunflower_seeds), 'find' = the rare golden plant holds a gem (finds.json). Art: Art/Pipeline/lily_plants.py and lily_plants_more.py.",
+  "every": [900, 1800],
+  "retry": 60,
+  "patch": 180,
+  "ripe": 120,
+  "grow": 5,
+  "crops": [
+    {"id": "tomato", "weight": 3},
+    {"id": "corn", "weight": 2},
+    {"id": "wheat", "weight": 3},
+    {"id": "lettuce", "weight": 2},
+    {"id": "potato", "weight": 3},
+    {"id": "carrot", "weight": 3},
+    {"id": "onion", "weight": 3},
+    {"id": "pumpkin", "weight": 2},
+    {"id": "strawberry", "weight": 3},
+    {"id": "chili", "weight": 1.5},
+    {"id": "mushroom", "weight": 2},
+    {"id": "rhubarb", "weight": 2},
+    {"id": "orange", "weight": 2},
+    {"id": "banana", "weight": 2},
+    {"id": "melon", "weight": 2},
+    {"id": "oats", "weight": 3},
+    {"id": "rice", "weight": 2.5},
+    {"id": "sunflower", "weight": 1.5, "name": "sunflower seeds", "gives": "food"},
+    {"id": "golden", "weight": 0.4, "name": "a golden plant", "gives": "find"}
+  ],
+  "say": {
+    "notice": ["ooh. a little patch.", "something wants watering.", "seeds! on the taskbar. naturally."],
+    "water": ["drink up.", "a little rain, just for you.", "grow. please. I am watching."],
+    "grow": ["look at it go!", "it is doing it. it is growing.", "so fast. I am a very good farmer."],
+    "pick": ["{crop}! I grew that.", "mine. {crop}, all mine.", "one {crop}, fresh from the taskbar."],
+    "golden": ["it was holding {crop}!!", "a golden plant... {crop}. I am rich.", "{crop}! the plant just gave it to me."],
+    "back": ["you waited for me.", "there you are. still good."]
+  }
+}

@@ -44,7 +44,7 @@ public partial class AppQuietTest
         _body.FishOnWander = null;
 
         var data = brain.FishingData;
-        Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 32 && data.Waters.Count == 13
+        Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 32 && data.Waters.Count == 14
             && data.Kinds.All(f => (f.Meat == 0) == (f.Thanks != null))
             && data.Waters.All(w => data.Kinds.Any(f => f.Water == w.Id) && BodySprite.Part($"fish_pond_{w.Id}_02.png") != null
                 && brain.CookingData.Groups["any_fish"].Of.Contains(FishingData.Fillet(w.Id)))
@@ -57,6 +57,7 @@ public partial class AppQuietTest
         brain.DebugFish("perch");
         await WaitUntil(() => _body.FishBiting, 30);
         Check(_body.Fishing && pond.InUse && _sprite.SeatShowing && !_body.IdleOnGround, "she sits down by her pond and the float goes under");
+        Check(pond.Splashing && data.Waters.All(w => w.Splash != null), "the water splashes at the float, each water in its own way");
         pond.Click();
         Check(!_body.FishBiting && brain.LastCatch == "perch" && pantry.Caught("perch") == 1 && pantry.Stock("fillet_lake") == 1 && brain.LastWater == "lake",
             $"a click helps: a perch, counted and into the larder ({brain.LastCatch}, {pantry.Stock("fillet_lake")} fillets)");

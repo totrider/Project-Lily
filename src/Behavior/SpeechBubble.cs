@@ -57,6 +57,12 @@ public partial class SpeechBubble : Window
     static Vector2 Measure(string text) =>
         ThemeDB.FallbackFont.GetMultilineStringSize(text, HorizontalAlignment.Left, MaxTextWidth, FontSize);
 
+    /// <summary>The tallest a line may make the bubble when it quotes something of unknown length.</summary>
+    public const int MostLines = 4;
+
+    /// <summary>Would the whole of this line make a bubble of an ordinary size? Nothing is ever cut to make it fit.</summary>
+    public bool Fits(string text) => Measure(Fill != null ? Fill(text) : text).Y <= ThemeDB.FallbackFont.GetHeight(FontSize) * (MostLines + 0.5f);
+
     int _lift;
 
     /// <summary>Fills in the name tokens of a line ({you}, {others}, ...) before it is shown: every line she says passes here.</summary>

@@ -8,6 +8,6 @@
     {"id": "crafting", "name": "Crafting", "how": "using the cube and forging weapons", "acts": {"cube": 3, "forge": 10}},
     {"id": "combat", "name": "Combat", "how": "practising with weapons, fighting the pointer, hitting it with arrows", "acts": {"practice": 2, "fight": 2, "hit": 0.5}},
     {"id": "fishing", "name": "Fishing", "how": "catching fish", "acts": {"fish": 2}},
-    {"id": "scavenging", "name": "Scavenging", "how": "diving into dumpsters", "acts": {"dive": 3}}
+    {"id": "scavenging", "name": "Scavenging", "how": "diving into dumpsters and tending plants", "acts": {"dive": 3, "harvest": 2}}
   ]
 }

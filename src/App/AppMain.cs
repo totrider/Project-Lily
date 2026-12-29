@@ -105,6 +105,29 @@ public partial class AppMain : Node
             director.LookupIntro = config.LookupIntro;
         }
         var failed = false;
+        // --chatremarks: each "question" is a window, "title::program": what she would say about it, then quit
+        if (args.Contains("--chatremarks"))
+        {
+            brain.MaxTokens = config.RemarkMaxTokens;
+            brain.Temperature = config.RemarkTemperature;
+            var writer = new Lily.Chat.RemarkWriter(brain, config, () => true);
+            var remarks = Remarks.Load();
+            foreach (var window in questions.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var parts = window.Split("::");
+                var info = new WindowInfo(parts[0], parts.Length > 1 ? parts[1] : "");
+                var name = remarks.Name(info).Name;
+                var kind = remarks.ForWindow(info)?.What ?? "";
+                var started = Time.GetTicksMsec();
+                var line = await writer.WriteAsync(new Lily.Chat.RemarkAsk(name.Length > 0 ? name : info.Title, info.Program, kind, mood, "big one"), default);
+                GD.Print($"CHAT window \"{info.Title}\" / {info.Program}  [name: {name} | {kind}]  ({(Time.GetTicksMsec() - started) / 1000.0:0.0} s)");
+                GD.Print($"CHAT   {line ?? "(nothing usable)"}");
+                if (line == null) failed = true;
+            }
+            helper.Stop();
+            GetTree().Quit(failed ? 1 : 0);
+            return;
+        }
         // several questions, one conversation: separated by |
         foreach (var question in questions.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -248,7 +271,7 @@ public partial class AppMain : Node
                 lookup.Touch(bar);                              // and looked at again for next time (a change comes back through Changed)
                 return known ? TaskbarLayout.Busy(parts) : null;
             };
-            lookup.Changed += id => { if (sensor.IsShellWindow(id)) body.TaskbarChanged(); };
+            lookup.Changed += id => { if (sensor.IsShellWindow(id)) { body.TaskbarChanged(); _brain?.SyncPlants(); } };
         }
 
         // "Visit the window in front" is off by default and remembered between runs (user://settings.cfg); --follow turns it on for this run
@@ -365,6 +388,28 @@ public partial class AppMain : Node
                 pond.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.StartFishing(pond);
                 inventory.Fishing = brain.FishingData;
+                // Drack: the coins that pop out when she earns some
+                var coins = new CoinWindow(2 * BodySprite.UiFactor);
+                AddChild(coins);
+                coins.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.CoinsEarned += (copper, at) =>
+                {
+                    if (tray.Hidden || _body is not { } body) return;
+                    var k = BodySprite.UiFactor;
+                    Vector2 Pouch() => (Vector2)body.WindowPosition + new Vector2(BodySprite.WindowSize.X / 2f - 22f * k, BodySprite.FeetY - 76f * k);
+                    var feet = body.WindowPosition.Y + BodySprite.FeetY - 9f;
+                    // off the pointer, or out of the ground beside her
+                    var from = at ?? new Vector2(body.WindowPosition.X + BodySprite.WindowSize.X / 2f + 80f * k, feet);
+                    _sensor!.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, coins.GetWindowId()));
+                    coins.Burst(from, at == null ? feet : from.Y + 90f * k, Pouch, copper);
+                };
+                tray.HiddenChanged += hidden => { if (hidden) coins.End(); };
+                // the taskbar garden: the patch she waters and picks
+                var plot = new PlantWindow();
+                AddChild(plot);
+                plot.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartPlants(plot, settingsPath);
+                tray.HiddenChanged += _ => brain.SyncPlants();
                 tray.HiddenChanged += hidden => { if (hidden) gull.PutAway(); };
                 // expeditions: off she goes while the user is away
                 var sign = new SignWindow();
@@ -408,6 +453,8 @@ public partial class AppMain : Node
                 var gameSettings = GameSettings.Load();
                 var gameProfiles = new GameProfiles(GameTags.Load(), new GameProfileCache()) { Lookup = new GameLookupSteamSpy(), MayLookUp = () => gameSettings.Lookup };
                 brain.Games = gameProfiles;
+                settings.PlantsOn = () => brain.PlantsOn;
+                settings.SetPlants = brain.SetPlantsOn;
                 settings.GameLookupOn = () => gameSettings.Lookup;
                 settings.SetGameLookup = on => { gameSettings.Lookup = on; gameSettings.Save(); };
                 tray.SettingsRequested += () => settings.Open(DisplayServer.ScreenGetUsableRect(_homeScreen));
@@ -443,6 +490,36 @@ public partial class AppMain : Node
                 var chat = new Lily.Chat.ChatWindow(chatDirector, chatConfig, screenHeight);
                 AddChild(chat);
                 chat.Raise = h => _sensor!.RaiseOverlay(h);
+                // the wizard that downloads the model: from the note, the settings sheet and the debug window
+                var wizard = new Lily.Chat.SetupWindow(chatConfig, chatSettings, chatHelper, screenHeight);
+                AddChild(wizard);
+                wizard.Raise = h => _sensor!.RaiseOverlay(h);
+                Lily.Chat.SetupWindow? rehearsal = null;          // the pretend one, while she has "forgotten" the model
+                void OpenWizard() => (chatSettings.Forgotten && rehearsal != null ? rehearsal : wizard).Open(DisplayServer.ScreenGetUsableRect(_homeScreen));
+                chat.NeedsSetup = () => !chatHelper.Installed;
+                chat.SetUp = OpenWizard;
+                wizard.Installed += chat.Redraw;
+                settings.SetUpChat = OpenWizard;
+                // a rehearsal (debug window): she forgets where the model is, without that being saved, and the sheet's download is pretend
+                string Rehearse()
+                {
+                    rehearsal?.QueueFree();
+                    var sandbox = ProjectSettings.GlobalizePath("user://setup_practice");
+                    if (System.IO.Directory.Exists(sandbox)) System.IO.Directory.Delete(sandbox, true);
+                    var empty = ProjectSettings.GlobalizePath("user://chat");
+                    if (System.IO.Directory.Exists(empty)) empty = ProjectSettings.GlobalizePath("user://chat_forgotten");     // (a real install lives in the usual one)
+                    chatHelper.Stop();
+                    chatSettings.Forget(empty);
+                    var fetcher = new Lily.Chat.PracticeFetcher();
+                    var pretend = Lily.Chat.ChatConfig.Load();
+                    pretend.SetupItems = fetcher.StandIns(pretend.SetupItems);
+                    rehearsal = new Lily.Chat.SetupWindow(pretend, chatSettings, chatHelper, screenHeight, fetcher) { PracticeFolder = sandbox };
+                    AddChild(rehearsal);
+                    rehearsal.Raise = h => _sensor!.RaiseOverlay(h);
+                    rehearsal.Installed += chat.Redraw;                // nothing usable chosen: she stays without one, to try again
+                    chat.Redraw();
+                    return "she has forgotten the model: right-click her and use the link on the note (a restart brings it back)";
+                }
                 string Talk()
                 {
                     if (_intro is { Done: false }) return "the intro is running: no talking yet";
@@ -461,6 +538,11 @@ public partial class AppMain : Node
                 settings.LookupOn = () => chatSettings.Lookup;
                 settings.SetLookup = on => { chatSettings.Lookup = on; chatSettings.Save(); };
                 chatDirector.Ready = brain.JokeFor;              // asked for a joke, she tells one of her own
+                // what she says about a window, written by the same model (its own, shorter request)
+                var remarkBrain = new Lily.Chat.ChatBrainOpenAi(chatHelper) { MaxTokens = chatConfig.RemarkMaxTokens, Temperature = chatConfig.RemarkTemperature, ReplyTimeoutSeconds = chatConfig.RemarkTimeoutSeconds };
+                brain.Writer = new Lily.Chat.RemarkWriter(remarkBrain, chatConfig, () => chatSettings.Remarks && !chatDirector.Busy && chatHelper.Installed);
+                settings.RemarksOn = () => chatSettings.Remarks;
+                settings.SetRemarks = on => { chatSettings.Remarks = on; chatSettings.Save(); };
                 chat.Opened += () => { _body!.Listen(true); brain.ChatOpened(chatConfig.OpenSay); };
                 chat.Closed += () => { _body!.Listen(false); brain.ChatClosed(); };
                 tray.HiddenChanged += hidden => { if (hidden) chat.Close(); };
@@ -478,6 +560,8 @@ public partial class AppMain : Node
                         return $"she now thinks on the {(chatSettings.Use == Lily.Chat.ChatSettings.Processor ? "processor" : "graphics card")} (saved)";
                     },
                     Forget = () => { chatDirector.Forget(); chat.Clear(); return "the conversation is forgotten and the note wiped"; },
+                    Setup = () => { OpenWizard(); return "the setup wizard is open"; },
+                    Rehearse = Rehearse,
                     SwitchLookup = () =>
                     {
                         chatSettings.Lookup = !chatSettings.Lookup;

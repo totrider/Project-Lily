@@ -127,6 +127,7 @@ public partial class Brain
         if (level <= _saidLevel) { _saidLevel = level; return; }
         var from = _saidLevel;
         _saidLevel = level;
+        EarnLevels(from, level);
         var big = Finds.PassedMilestone(from, level) || level >= Finds.MaxLevel;
         if (!_body.LevelUp(Finds.LevelColour, big ? 4 : 3, big ? 4 : 2)) return;
         var line = cape.Length > 0 ? cape : FillLevel(Finds.LevelLine(from, level, _rng.Randf));
@@ -260,6 +261,7 @@ public partial class Brain
                 LastVerdict = ponder ? null : keep;
                 LastVerdictLine = "";
                 GainXp(Finds.XpOf(find, keep && owned == 0, DigLevel));       // digging it up is what counts, kept or not; a new kind for the hoard counts more
+                EarnFind(find);
                 if (keep && !ponder) Collection.Add(find.Id);
                 if (line.Length > 0) _bubble.Say(line, seconds, _body.FindLift);          // above what she holds up
                 Face(find.Junk ? "dig_junk" : find.Quiet ? "dig_quiet" : $"dig_{tier.Id}");
@@ -316,6 +318,7 @@ public partial class Brain
                 LastFindLine = said;
                 LastVerdict = true;
                 GainXp(Finds.XpOf(f, Collection.Count(f.Id) == 0, DigLevel));
+                EarnFind(f);
                 Collection.Add(f.Id);
                 if (said.Length > 0) _bubble.Say(said, hold, _body.FindLift);
                 Face(f.Junk ? "dig_junk" : $"dig_{Finds.RarityOf(f).Id}");

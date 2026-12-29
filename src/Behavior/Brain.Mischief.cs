@@ -424,6 +424,7 @@ public partial class Brain
         var speed = Math.Clamp(from.DistanceTo(p) / 0.8f, ArrowSpeed, 6000f) * kind.Speed;
         void Hit(Vector2 dir)
         {
+            DropCoins();
             if (kind.Stick > 0) { StickPointer(kind, dir); return; }      // it glues the pointer down instead
             var at = _arrow.Position2;
             for (var i = 0; i < kind.MoreBursts.Length; i++) BangLater(i, at, kind.MoreBursts[i]);

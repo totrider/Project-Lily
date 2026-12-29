@@ -110,8 +110,11 @@ public partial class Brain
         if (_body.Asleep || Refs.Pick("window", Now(), _rng.Randf, Mischief, info, gamesOnly) is not { } e) return false;
         var chance = Refs.HasWindowEntry(info, gamesOnly) ? Refs.WindowChance : Refs.ThemeWindowChance;
         if (chance < 1 && _rng.Randf() >= chance) return false;
+        var name = _remarks.Name(info).Name;
+        var lines = Quotable(e.Say, name);
+        if (lines.Length == 0) return false;
         Used(e, "window");
-        Say(e.Say, Remarks.ShortTitle(info.Title));
+        Say(lines, name);
         return true;
     }
 
@@ -173,7 +176,7 @@ public partial class Brain
     string DebugSay(References.Entry e, WindowInfo? info, string on)
     {
         Used(e, on.Length > 0 ? on : e.On[0]);
-        Say(e.Say, info is { } w ? Remarks.ShortTitle(w.Title) : "Example");
+        Say(e.Say, info is { } w ? _remarks.Name(w).Name : "Example");
         return $"{e.Franchise} ({(e.Subtle ? "subtle" : "overt")}, on {string.Join("/", e.On)}{(e.Theme.Length > 0 ? ", theme " + e.Theme : "")}{(e.Season.Length > 0 ? ", " + e.Season : "")}): {_bubble.Text}";
     }
 }

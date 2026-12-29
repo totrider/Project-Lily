@@ -46,7 +46,7 @@ public partial class AppQuietTest
         var data = brain.CookingData;
         var recipe = data.Recipes.Single(r => r.Id == "pancakes");
         Check(brain.Finds.ById(recipe.Tool) is { Made: true, Recipe.Count: > 0 } && brain.FoodData.ById(recipe.Makes) is { Weight: 0 }
-            && recipe.Needs.Keys.All(k => data.ById(k) != null && BodySprite.Part($"ingredient_{k}_00.png") != null),
+            && recipe.Needs.Keys.SelectMany(k => data.Groups.TryGetValue(k, out var g) ? g.Of : new[] { k }).All(k => data.ById(k) != null && BodySprite.Part($"ingredient_{k}_00.png") != null),
             "the pancake recipe holds together: a pan she can forge, ingredients with pictures, and pancakes that never come out of a bin");
 
         data.HaulChance = 1;
@@ -55,7 +55,7 @@ public partial class AppQuietTest
         Check(pantry.Stocked >= 1, $"a dive brings up ingredients ({pantry.Stocked})");
 
         foreach (var (id, n) in recipe.Needs)
-            while (pantry.Stock(id) < n) pantry.AddStock(id);
+            while (data.Have(id, pantry.Stock) < n) pantry.AddStock(data.Groups.TryGetValue(id, out var g) ? g.Of[0] : id);
         Check(brain.Cookable() == null, "without a frying pan she cannot cook");
         have.Add(recipe.Tool);
         Check(brain.Cookable() == recipe, "with the pan and the ingredients she can");
@@ -66,7 +66,7 @@ public partial class AppQuietTest
         inventory.Open(Screen);
         inventory.ShowTab("tool");
         inventory.Select(recipe.Tool);
-        Check(recipe.Needs.Keys.All(k => inventory.DetailText.Contains(data.ById(k)!.Name)), $"the pan, among her tools, says what it cooks ({inventory.DetailText})");
+        Check(recipe.Needs.Keys.All(k => inventory.DetailText.Contains(data.NameOf(k))), $"the pan, among her tools, says what it cooks ({inventory.DetailText})");
         inventory.QueueFree();
 
         brain.DebugMood("energy", 0.9);
@@ -85,14 +85,14 @@ public partial class AppQuietTest
             $"cooked and stashed, the ingredients used up ({pantry.Count("pancakes")} pancakes, {pantry.Stocked} left)");
 
         foreach (var (id, n) in recipe.Needs)
-            while (pantry.Stock(id) < n) pantry.AddStock(id);
+            while (data.Have(id, pantry.Stock) < n) pantry.AddStock(data.Groups.TryGetValue(id, out var g) ? g.Of[0] : id);
         brain.DebugMood("energy", 0.1);
         brain.DebugCook();
         await WaitUntil(() => !_body.Cooking, 60);
         Check(pantry.Eaten("pancakes") == 1 && pantry.Count("pancakes") == 1 && brain.Energy > 0.5, $"worn out, she eats them there and then ({brain.Energy:0.00})");
 
         foreach (var (id, n) in waffles.Needs)
-            while (pantry.Stock(id) < n) pantry.AddStock(id);
+            while (data.Have(id, pantry.Stock) < n) pantry.AddStock(data.Groups.TryGetValue(id, out var g) ? g.Of[0] : id);
         brain.DebugMood("energy", 0.9);
         brain.DebugCook("waffles");
         await WaitUntil(() => !_body.Cooking, 60);

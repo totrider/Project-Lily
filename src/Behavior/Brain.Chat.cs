@@ -28,6 +28,7 @@ public partial class Brain
     public void ChatOpened(IReadOnlyList<string> lines)
     {
         ScheduleIgnored();
+        CancelComposing();                   // the model is wanted for the conversation now
         if (_body.Asleep || lines.Count == 0) return;
         _bubble.Say(lines[_rng.RandiRange(0, lines.Count - 1)]);
     }

@@ -105,7 +105,7 @@ public partial class Brain
         LastCatch = fish.Id;
         LastGift = "";
         Pantry.Catch(fish.Id, fish.Meat, fish.Water);
-        Practise(Skills.Fishing, "fish");
+        Practise(Skills.Fishing, "fish", rarity: fish.Rarity);
         var excitement = Finds.Rarities.FirstOrDefault(r => r.Id == fish.Rarity)?.Excitement ?? 0;
         var words = FishLine(fish.Say);
         if (helped && excitement == 0 && _rng.Randf() < 0.5f) words = FishLine("helped");
@@ -128,7 +128,6 @@ public partial class Brain
         }
         // where the pond is from: a fish asked for brings its own water, a water may be asked for by name
         LastWater = FishingData.ById(forced)?.Water ?? (FishingData.Waters.Any(w => w.Id == forced) ? forced : RollWater());
-        if (FishingData.Waters.Any(w => w.Id == forced)) forced = "";
         var water = FishingData.Waters.FirstOrDefault(w => w.Id == LastWater);
         return start(new BodyController.FishPlan(LastWater, casts,
             () => _rng.RandfRange((float)FishingData.Wait.Min, (float)FishingData.Wait.Max), FishingData.Window,
@@ -140,7 +139,7 @@ public partial class Brain
             },
             Cast: () => { if (!_bubble.Showing) Say("cast", 0.9); },
             Bite: () => Say("bite", FishingData.Window),
-            Ended: done => { if (done) Say("done", 2.0); }));
+            Ended: done => { if (done) Say("done", 2.0); }, Splash: water?.Splash));
     }
 
     /// <summary>What she has caught; for the debug window.</summary>

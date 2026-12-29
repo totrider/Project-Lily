@@ -134,6 +134,7 @@ public partial class CharacterWindow : Window
         var title = Text("Lily", 24, Gold);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         top.AddChild(title);
+        if (Her != null) top.AddChild(BuildPurse());
         var close = new Button { Text = "X", CustomMinimumSize = new Vector2(U(34), U(30)) };
         close.AddThemeFontSizeOverride("font_size", U(16));
         Plain(close, Box(Panel, Gold, 1, 2), Box(Slot, Gold, 2, 2));
@@ -206,7 +207,7 @@ public partial class CharacterWindow : Window
         SaveButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
         var timer = new Timer { WaitTime = 0.25, Autostart = true };
-        timer.Timeout += () => { if (Visible) { Refresh(); ShowRoll(); RefreshSkills(); FollowCosmetics(); } };
+        timer.Timeout += () => { if (Visible) { Refresh(); ShowRoll(); RefreshSkills(); FollowCosmetics(); ShowPurse(); } };
         AddChild(timer);
     }
 
@@ -471,7 +472,7 @@ public partial class CharacterWindow : Window
         _big.Texture = BodySprite.Part($"ingredient_{thing.Id}_00.png");
         if (count == 0) _big.Modulate = new Color(0, 0, 0, 0.55f);
         _name.Text = thing.Name;
-        _kind.Text = count > 0 ? $"she has {count}" : thing.Haul ? "none: she finds it in dumpsters" : "none: she catches it";
+        _kind.Text = count > 0 ? $"she has {count}" : thing.Haul ? "none: she finds it in dumpsters" : thing.Id.StartsWith("fillet_") ? "none: she catches it" : "none: she grows it";
         var uses = Cooking.Recipes.Where(r => Cooking.Uses(r, thing.Id)).Select(r => Food?.ById(r.Makes)?.Name ?? r.Makes);
         _about.Text = thing.About + (uses.Any() ? $"\n\n[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]" : "");
     }

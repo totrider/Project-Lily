@@ -28,6 +28,9 @@ public interface IModelHelper : IDisposable
 
     bool Running { get; }
 
+    /// <summary>There is a helper program and a model to start, and the last start did not fail.</summary>
+    bool Installed { get; }
+
     /// <summary>For the debug window: what the helper is doing, in words.</summary>
     string Status { get; }
 }
@@ -64,6 +67,8 @@ public sealed class ModelHelper : IModelHelper
     }
 
     public bool Running => _process is { HasExited: false } && _ready.Ok;
+
+    public bool Installed => LastProblem.Length == 0 && FindModel() != null && (File.Exists(Program("vulkan")) || File.Exists(Program("cpu")));
 
     public string Status =>
         _starting != null ? "the helper program is starting"
@@ -251,6 +256,7 @@ public sealed class ModelHelper : IModelHelper
     public void Stop()
     {
         _idleTicket++;
+        LastProblem = "";                              // the next start is tried afresh
         StopProcess();
     }
 
@@ -276,6 +282,7 @@ public sealed class ModelHelperFake : IModelHelper
     public ChatEndpoint Endpoint = new("http://127.0.0.1:1", "key");
     public int Starts, Uses, Stops;
     public bool Running { get; private set; }
+    public bool Installed => Endpoint.Ok;
     public string Status => Running ? "pretend helper runs" : "pretend helper is stopped";
 
     public Task<ChatEndpoint> EnsureAsync()

@@ -113,6 +113,7 @@ public partial class AppQuietTest : Node
         ("tray", TestTray),
         ("bubble", TestBubble),
         ("brain", TestBrain),
+        ("remarks", TestRemarks),
         ("steam", TestSteam),
         ("streamer", TestStreamer),
         ("references", TestReferences),
@@ -134,6 +135,8 @@ public partial class AppQuietTest : Node
         ("party", TestParty),
         ("cooking", TestCooking),
         ("fishing", TestFishing),
+        ("plants", TestPlants),
+        ("drack", TestDrack),
         ("props", TestProps),
         ("wish", TestWish),
         ("outfits", TestOutfits),
@@ -3981,7 +3984,6 @@ public partial class AppQuietTest : Node
         Check(gunDarts == 3 && gunShots == 3 && gunFits && !_body.Wielding,
             $"a burst is three shots, a dart leaves the muzzle each time and stays inside the window ({gunSaid}; shots {gunShots}, most darts in the air {gunDarts})");
         await Delay(0.3);
-        _body.WieldSpeed = 1;
         // the staffs and rods: aimed like a gun, a spell flies
         var casters = DartWindow.Spells.Keys.Where(id => !DartWindow.IsLightning(id)).ToArray();
         Check(casters.Length == 7 && casters.All(id => _body.WieldClass(id) == "cast" && _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" })
@@ -4064,6 +4066,7 @@ public partial class AppQuietTest : Node
         _pointer = wasPointer;
         Check(dark.Asleep && !dark.Awake && lit.Awake, "the little elven blade lights up only while the pointer is near");
         await Delay(0.3);
+        _body.WieldSpeed = 1;
 
         _body.DigStruck -= OnStrike;
         _body.DigSpeed = 1;

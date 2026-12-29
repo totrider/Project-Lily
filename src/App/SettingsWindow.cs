@@ -38,6 +38,14 @@ public partial class SettingsWindow : Window
     /// <summary>The tick "she may look things up" (for the quiet test; null until the sheet is built with the group).</summary>
     public TickBox? LookupTick { get; private set; }
 
+    /// <summary>Opens the setup wizard for the language model (null = no button).</summary>
+    public Action? SetUpChat { get; set; }
+
+    /// <summary>Her own remarks about windows, written by the model, and the switch for it (null = the row is left out).</summary>
+    public Func<bool>? RemarksOn { get; set; }
+    public Action<bool>? SetRemarks { get; set; }
+    public TickBox? RemarksTick { get; private set; }
+
     /// <summary>The games: whether she may look up a game's Steam tags (once per game; only its app id leaves), and the switch for it (null = the group is left out).</summary>
     public Func<bool>? GameLookupOn { get; set; }
     public Action<bool>? SetGameLookup { get; set; }
@@ -152,6 +160,7 @@ public partial class SettingsWindow : Window
         var general = NewPage();
         BuildSize(general);
         BuildGames(general);
+        BuildGarden(general);
         _tabs.Clear();
         _tabs[GeneralTab] = (general, null!);
         var chat = NewPage();
@@ -276,6 +285,16 @@ public partial class SettingsWindow : Window
         if (LookupOn == null || SetLookup == null) return;
         var words = _words.ContainsKey("talking") ? _words["talking"].AsGodotDictionary() : new Godot.Collections.Dictionary();
         Heading(list, Word(words, "heading", "Talking with her"));
+        if (SetUpChat != null)
+        {
+            var set = new Button { Text = Word(words, "setup", "Her thinking cap (setup)..."), Flat = true, FocusMode = Control.FocusModeEnum.None,
+                MouseDefaultCursorShape = Control.CursorShape.PointingHand, Alignment = HorizontalAlignment.Left };
+            set.AddThemeFontOverride("font", Face(true));
+            set.AddThemeFontSizeOverride("font_size", F(19));
+            foreach (var color in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" }) set.AddThemeColorOverride(color, TickBox.Ink);
+            set.Pressed += () => SetUpChat?.Invoke();
+            list.AddChild(set);
+        }
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
         row.AddThemeConstantOverride("separation", F(10));
         list.AddChild(row);
@@ -290,9 +309,51 @@ public partial class SettingsWindow : Window
         names.AddChild(Text(Word(words, "lookup", "She may look things up"), 19, true));
         names.AddChild(Text(Word(words, "lookup_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
         row.AddChild(names);
+        if (RemarksOn == null || SetRemarks == null) return;
+        list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
+        var second = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        second.AddThemeConstantOverride("separation", F(10));
+        list.AddChild(second);
+        var own = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        own.Toggled += on => SetRemarks?.Invoke(on);
+        RemarksTick = own;
+        var box = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
+        box.AddChild(own);
+        second.AddChild(box);
+        var label = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+        label.AddThemeConstantOverride("separation", -F(2));
+        label.AddChild(Text(Word(words, "remarks", "She thinks up her own remarks"), 19, true));
+        label.AddChild(Text(Word(words, "remarks_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
+        second.AddChild(label);
     }
 
     // ---- the games she sees ----
+
+    public Func<bool>? PlantsOn { get; set; }
+    public Action<bool>? SetPlants { get; set; }
+    public TickBox? PlantsTick { get; private set; }
+
+    void BuildGarden(Container list)
+    {
+        if (PlantsOn == null || SetPlants == null) return;
+        var words = _words.ContainsKey("garden") ? _words["garden"].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        Heading(list, Word(words, "heading", "The garden"));
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        row.AddThemeConstantOverride("separation", F(10));
+        list.AddChild(row);
+        var tick = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        tick.Toggled += on => SetPlants?.Invoke(on);
+        PlantsTick = tick;
+        var cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
+        cell.AddChild(tick);
+        row.AddChild(cell);
+        var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+        names.AddThemeConstantOverride("separation", -F(2));
+        names.AddChild(Text(Word(words, "plants", "Plants may sprout on the taskbar"), 19, true));
+        names.AddChild(Text(Word(words, "plants_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
+        row.AddChild(names);
+        list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
+    }
 
     void BuildGames(Container list)
     {
@@ -320,7 +381,9 @@ public partial class SettingsWindow : Window
     void Mark()
     {
         if (LookupOn != null) LookupTick?.Set(LookupOn());
+        if (RemarksOn != null) RemarksTick?.Set(RemarksOn());
         if (GameLookupOn != null) GameLookupTick?.Set(GameLookupOn());
+        if (PlantsOn != null) PlantsTick?.Set(PlantsOn());
     }
 
     // ---- opening and closing ----

@@ -11,9 +11,17 @@
     "lookup": "She may look up a game's tags",
     "lookup_note": "When a Steam game you play is new to her, she asks SteamSpy once what kind of game it is (mining, dragons, farming...) so she digs up things that fit. Only the game's number leaves your computer, once per game; the answer is kept on your computer. Unticked, or with the games clause unticked, she only guesses from the game's name. Needs Clause 4."
   },
+  "garden": {
+    "heading": "The garden",
+    "plants": "Plants may sprout on the taskbar",
+    "plants_note": "Once she has forged a watering can, a seed patch shows up on an empty spot of the taskbar now and then, and she waters and picks it. It never covers a program button, and a full-screen game or film hides it."
+  },
   "talking": {
     "heading": "Talking with her",
+    "setup": "> Set up her thinking cap...",
     "lookup": "She may look things up",
-    "lookup_note": "Before she answers a question about the world, she reads up on it in Wikipedia. Only the few search words leave your computer (to Wikipedia), never your conversation. Unticked, she answers from her own small head."
+    "lookup_note": "Before she answers a question about the world, she reads up on it in Wikipedia. Only the few search words leave your computer (to Wikipedia), never your conversation. Unticked, she answers from her own small head.",
+    "remarks": "She thinks up her own remarks",
+    "remarks_note": "When a window comes to the front, the language model on this computer writes what she says about it, from the window's title. Nothing leaves your computer. Needs a model set up and Clause 3; never during a game or a full-screen program. Unticked, she picks from her ready-made lines."
   }
 }

@@ -11,13 +11,16 @@ public sealed class Remarks
 {
     public const string Path = "res://assets/data/remarks.json";
 
-    sealed record Rule(string[] Match, string[] Say);
+    /// <summary>A kind of window: what it is (in words, for the language model), how it is recognised and what she says about it.
+    /// A line with {title} quotes what the user is doing there.</summary>
+    public sealed record Rule(string Kind, string What, string[] Match, string[] Say);
 
     readonly List<Rule> _rules = new();
     readonly HashSet<string> _games = new(StringComparer.OrdinalIgnoreCase);
     string[] _ignored = Array.Empty<string>();
 
     public string[] GenericWindow { get; private set; } = Array.Empty<string>();
+    readonly HashSet<string> _appNames = new();
     public string[] GameSay { get; private set; } = Array.Empty<string>();
     public string[] IgnoredSay { get; private set; } = Array.Empty<string>();
     public string[] GremlinIgnoredSay { get; private set; } = Array.Empty<string>();
@@ -88,10 +91,11 @@ public sealed class Remarks
             foreach (var v in d["window_rules"].AsGodotArray())
             {
                 var rule = v.AsGodotDictionary();
-                r._rules.Add(new Rule(Strings(rule, "match"), Strings(rule, "say")));
+                r._rules.Add(new Rule(rule["kind"].AsString(), rule["what"].AsString(), Strings(rule, "match"), Strings(rule, "say")));
             }
         foreach (var g in Strings(d, "game_programs")) r._games.Add(g);
         r._ignored = Strings(d, "ignore_windows");
+        foreach (var a in Strings(d, "app_names")) r._appNames.Add(a.ToLowerInvariant());
         r.GenericWindow = Strings(d, "generic_window");
         r.GameSay = Strings(d, "game_say");
         r.IgnoredSay = Strings(d, "ignored_say");
@@ -138,12 +142,17 @@ public sealed class Remarks
     /// <summary>Windows she never remarks on (system windows that slip past the sensor's own test): match words as in the window rules.</summary>
     public bool IsIgnored(WindowInfo info) => _ignored.Length > 0 && Matches(info, _ignored);
 
-    /// <summary>The lines for the first rule that matches this window, or null. A plain word must be a whole word of the title or the program.</summary>
-    public string[]? ForWindow(WindowInfo info)
+    /// <summary>What the user is doing in this window, without the program's and site's own names (never shortened).</summary>
+    public WindowName.Parts Name(WindowInfo info) => WindowName.Read(info.Title, info.Program, _appNames);
+
+    /// <summary>
+    /// The kind of window this is, or null. The program and the program / site names in the title decide first (a web page
+    /// about spreadsheets is a web page); the whole title only when those say nothing. A plain word must be a whole word.
+    /// </summary>
+    public Rule? ForWindow(WindowInfo info)
     {
-        foreach (var rule in _rules)
-            if (Matches(info, rule.Match)) return rule.Say;
-        return null;
+        var own = new WindowInfo(Name(info).Apps, info.Program);
+        return _rules.FirstOrDefault(r => Matches(own, r.Match)) ?? _rules.FirstOrDefault(r => Matches(info, r.Match));
     }
 
     /// <summary>Does one of the match words fit this window? A plain word must be a whole word of the title or the program; others are looked for inside.</summary>
@@ -161,13 +170,4 @@ public sealed class Remarks
 
     static IEnumerable<string> Tokens(string s) =>
         s.Split(new[] { ' ', '-', '_', '.', '(', ')', '[', ']', ':', '|', '/', '\\', ',' }, StringSplitOptions.RemoveEmptyEntries);
-
-    /// <summary>The last part of a window title like "notes.txt - Notepad" (usually the program's name), shortened.</summary>
-    public static string ShortTitle(string title)
-    {
-        var parts = title.Split(" - ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (parts.Length == 0) return "";
-        var t = parts[^1];
-        return t.Length > 28 ? t[..28] + "..." : t;
-    }
 }

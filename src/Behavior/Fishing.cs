@@ -16,7 +16,7 @@ public sealed class FishingData
     public sealed record Gift(string[] From, string AtLeast, double Luck);
     public sealed record Fish(string Id, string Name, string Rarity, int Meat, string[] Say, Gift? Thanks = null, string Water = "river", bool Upright = false);
     /// <summary>A body of water: how often the pond is one, and what she says on setting up there.</summary>
-    public sealed record Water(string Id, string Name, double Weight, string[] Say);
+    public sealed record Water(string Id, string Name, double Weight, string[] Say, Body.FishSplash.Style? Splash = null);
 
     public readonly List<Fish> Kinds = new();
     public readonly List<Water> Waters = new();
@@ -58,7 +58,10 @@ public sealed class FishingData
         foreach (var v in d.ContainsKey("waters") ? d["waters"].AsGodotArray() : new Godot.Collections.Array())
         {
             var row = v.AsGodotDictionary();
-            data.Waters.Add(new Water(row["id"].AsString(), row["name"].AsString(), Num(row, "weight", 1), Strings(row["say"])));
+            Body.FishSplash.Style? splash = null;
+            if (row.ContainsKey("splash") && row["splash"].AsGodotDictionary() is { } look && Strings(look["tones"]) is { Length: 3 } tones)
+                splash = new Body.FishSplash.Style(look["kind"].AsString(), tones.Select(t => new Color(t)).ToArray());
+            data.Waters.Add(new Water(row["id"].AsString(), row["name"].AsString(), Num(row, "weight", 1), Strings(row["say"]), splash));
         }
         foreach (var (k, v) in Part("say")) data.Lines[k.AsString()] = Strings(v);
         return data;

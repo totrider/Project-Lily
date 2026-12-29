@@ -13,7 +13,9 @@ public sealed class CookingData
     public sealed record Ingredient(string Id, string Name, string A, string About, bool Haul = true);
     /// <summary>A dish: the find she cooks it in or with, the food it becomes, and what goes in.</summary>
     public sealed record Recipe(string Id, string Tool, string Makes, IReadOnlyDictionary<string, int> Needs,
-        string Pan = "cake", (int Min, int Max)? Flips = null, IReadOnlyDictionary<string, string[]>? Say = null);
+        string Pan = "cake", (int Min, int Max)? Flips = null, IReadOnlyDictionary<string, string[]>? Say = null, bool Fiery = false);
+    /// <summary>The tool drinks are made with: she shakes and pours instead of cooking.</summary>
+    public const string Jug = "jug";
     /// <summary>A need that any one of several ingredients meets ("any fish").</summary>
     public sealed record Group(string Name, string[] Of);
 
@@ -89,7 +91,8 @@ public sealed class CookingData
                 r["needs"].AsGodotDictionary().ToDictionary(n => n.Key.AsString(), n => (int)n.Value.AsDouble()),
                 r.ContainsKey("pan") ? r["pan"].AsString() : "cake",
                 r.ContainsKey("flips") ? Range(r, "flips", data.Flips) : null,
-                r.ContainsKey("say") ? r["say"].AsGodotDictionary().ToDictionary(s => s.Key.AsString(), s => s.Value.AsGodotArray().Select(x => x.AsString()).ToArray()) : null));
+                r.ContainsKey("say") ? r["say"].AsGodotDictionary().ToDictionary(s => s.Key.AsString(), s => s.Value.AsGodotArray().Select(x => x.AsString()).ToArray()) : null,
+                r.ContainsKey("fiery") && r["fiery"].AsBool()));
         }
         foreach (var (k, v) in Part("say")) data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
         return data;

@@ -31,13 +31,49 @@ public partial class FishingWindow : OverlayWindow
 
     readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
     bool _inUse;
+    readonly FishSplash _splash = new();
+    float _splashSpeed = 1f;
+
+    /// <summary>True while a bite's splashes are going.</summary>
+    public bool Splashing => _splash.Alive;
 
     public Scene Show { get; } = new();
     /// <summary>True from <see cref="Begin"/> to <see cref="PutAway"/>.</summary>
     public bool InUse => _inUse;
     public event Action? Clicked, Revealed;
 
-    public FishingWindow() => AddChild(_painter);
+    public FishingWindow()
+    {
+        AddChild(_painter);
+        _painter.Splash = _splash;
+    }
+
+    public override void _Ready()
+    {
+        base._Ready();
+        SetProcess(false);
+    }
+
+    /// <summary>The water stirs where the float went under (her window's pixels), until <see cref="EndSplash"/>.</summary>
+    public void BeginSplash(Vector2 at, FishSplash.Style style, float speed)
+    {
+        if (!_inUse) return;
+        _painter.SplashAt = at;
+        _splashSpeed = speed;
+        _splash.Begin(style);
+        SetProcess(true);
+        _painter.QueueRedraw();
+    }
+
+    public void EndSplash() => _splash.Yank();
+
+    // only while something is in the air; all of it stays inside the pond's box, so the region need not follow
+    public override void _Process(double delta)
+    {
+        _splash.Step((float)delta * _splashSpeed);
+        _painter.QueueRedraw();
+        if (!_splash.Alive) SetProcess(false);
+    }
 
     static float Art => BodySprite.ArtScale;
 
@@ -74,6 +110,8 @@ public partial class FishingWindow : OverlayWindow
         _inUse = false;
         Cancel();
         Hold();
+        _splash.Clear();
+        SetProcess(false);
         MousePassthrough = true;
         _painter.Visible = false;
         (Show.Fish, Show.LineEnd) = (null, null);
@@ -134,6 +172,8 @@ public partial class FishingWindow : OverlayWindow
         public Vector2 Origin;                  // her window's corner, in this window
         public float Width;
         public bool Mirrored;
+        public FishSplash? Splash;
+        public Vector2 SplashAt;                // her window's pixels, facing left
 
         /// <summary>A point of her window (facing left) in this window.</summary>
         public Vector2 At(Vector2 p) => Origin + new Vector2(Mirrored ? Width - p.X : p.X, p.Y);
@@ -167,6 +207,12 @@ public partial class FishingWindow : OverlayWindow
             var tip = s.Hand + ((RodTip - RodGrip) * Art).Rotated(s.Tilt);
             if (s.LineEnd is { } end) Thin(tip, end);
             if (s.Float is { } bob) Put(bob, s.FloatAt, new Vector2(bob.GetWidth() / 2f, bob.GetHeight() / 2f));
+            Splash?.Draw((corner, size, colour) =>
+            {
+                var a = At(SplashAt + corner * Art);
+                var b = At(SplashAt + (corner + size) * Art);
+                DrawRect(new Rect2(a, b - a).Abs(), colour);
+            });
             if (s.Fish is { } fish) Put(fish, s.FishAt, fish.GetSize() / 2f, s.FishTurn, s.FishScale);
             if (s.Rod is { } rod) Put(rod, s.Hand, RodGrip, s.Tilt);
             if (s.Fist is { } fist) Put(fist, s.Hand, fist.GetSize() / 2f);

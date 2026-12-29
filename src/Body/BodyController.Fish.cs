@@ -21,7 +21,7 @@ public partial class BodyController
     /// <see cref="Ended"/> when she has packed up (true) or was cut short (false).
     /// </summary>
     public sealed record FishPlan(string Water, int Casts, Func<double> Wait, double Window, Func<bool, FishCatch> Strike,
-        Action? Started = null, Action? Cast = null, Action? Bite = null, Action<bool>? Ended = null);
+        Action? Started = null, Action? Cast = null, Action? Bite = null, Action<bool>? Ended = null, FishSplash.Style? Splash = null);
 
     bool _fishing;
     FishPlan? _fish;
@@ -56,7 +56,7 @@ public partial class BodyController
     const float RodLow = 0.12f, RodUp = 1.05f;
     // frame px from her near shoulder, facing left
     static readonly Vector2 HandLow = new(-16, 9), HandUp = new(-8, 2);
-    const float BucketX = 7, PondX = -85, PondHalf = 28, FloatX = -93;
+    const float BucketX = 7, PondX = -104, PondHalf = 56, FloatX = -93;      // (the ponds are 112 wide: lily_ponds.py)
 
     /// <summary>She fishes where she stands (on the ground only). False if she cannot right now or has no art for it.</summary>
     public bool Fish(FishPlan plan)
@@ -92,7 +92,7 @@ public partial class BodyController
 
         var feet = _sprite.FeetRow;
         var pondFoot = BodySprite.FrameToWindow(new Vector2(shoulder.X + PondX, feet + 1));
-        var floatRest = BodySprite.FrameToWindow(new Vector2(shoulder.X + FloatX, feet - 6));
+        var floatRest = BodySprite.FrameToWindow(new Vector2(shoulder.X + FloatX, feet - 12));
         var seatFoot = BodySprite.FrameToWindow(new Vector2(shoulder.X + BucketX, feet));
         var pocket = BodySprite.FrameToWindow(new Vector2(shoulder.X, shoulder.Y + 26));
         var low = new SwingRig.Pose(SeatStill, shoulder + HandLow, RodLow, -5f);
@@ -178,6 +178,7 @@ public partial class BodyController
             scene.FloatAt = floatRest + new Vector2(0, 2 * BodySprite.ArtScale);
             scene.LineEnd = scene.FloatAt;
             water.Redraw();
+            water.BeginSplash(floatRest, plan.Splash ?? FishSplash.Style.Water, speed);
             _strike = helped => Strike(helped);
             plan.Bite?.Invoke();
             _tween = CreateTween();
@@ -190,6 +191,7 @@ public partial class BodyController
             if (!Live() || _strike == null) return;
             _strike = null;
             _tween?.Kill();
+            water.EndSplash();
             var got = plan.Strike(helped);
             if (!Live()) return;
             scene.Float = null;

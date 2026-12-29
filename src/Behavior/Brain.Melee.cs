@@ -161,6 +161,7 @@ public partial class Brain
         _meleeHitNo = _body.WieldSwingNo;
         _meleeLanded++;
         MeleeHits++;
+        DropCoins();
         var along = now.Tip - before.Tip;                               // the way the cut was going, and the way away from her
         var away = pointer - _body.WieldShoulder;
         var ahead = new Vector2(_body.FacingRight ? 1 : -1, 0);
@@ -186,6 +187,7 @@ public partial class Brain
     {
         _meleeLanded++;
         MeleeHits++;
+        DropCoins();
         if (weapon.Id == "w_war_horn") Shake(); else GunHit(weapon, at, dir);       // (the horn's blast rattles it where it is)
         LastMeleeEvent = "hit";
         if (_meleeHitNo == _body.WieldSwingNo) return;                  // (she says her line once an attack)

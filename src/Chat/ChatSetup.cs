@@ -122,16 +122,15 @@ public static class ChatSetup
     /// <summary>Largest unpacked size taken from a helper zip (a guard against zip bombs).</summary>
     public const long MaxUnpacked = 3L * 1024 * 1024 * 1024;
 
-    /// <summary>The items not yet in the chat folder. A helper counts as there when its program exists; a model when any .gguf is there
-    /// (or the named file, if the user's settings name one that is missing, it is the default model that is offered).</summary>
+    /// <summary>The items not yet in the chat folder: a helper counts as there when its program exists, a model when that very file
+    /// does (another model lying in the folder is not the one the wizard promises).</summary>
     public static List<SetupItem> Missing(string folder, IEnumerable<SetupItem> manifest)
     {
         var missing = new List<SetupItem>();
         foreach (var item in manifest)
         {
             var where = Path.Combine(folder, item.Folder);
-            var there = item.IsHelper ? File.Exists(Path.Combine(where, item.File))
-                : Directory.Exists(where) && Directory.EnumerateFiles(where, "*.gguf").Any();
+            var there = File.Exists(Path.Combine(where, item.File));
             if (!there) missing.Add(item);
         }
         return missing;

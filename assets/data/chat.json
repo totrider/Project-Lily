@@ -15,6 +15,7 @@
       "(she tilts her head.) I am listening.",
       "(she hops closer.) hello! what do you want to know?"
     ],
+    "setup_link": "> Set up her thinking cap...",
     "looking_up": "(looking it up...)",
     "looked_up": "looked up: {source}",
     "open_say": [
@@ -33,6 +34,33 @@
     "timeout_seconds": 120
   },
 
+  "remark": {
+    "system": [
+      "You are Lily, a very small person with a long tail who lives on the computer screen of {you} and watches what they do.",
+      "You just saw which window {you} switched to. Say ONE short remark about it, out loud, as a speech bubble: at most 16 words.",
+      "{mood}",
+      "React to what the title says they are doing. Do not explain it, do not state facts about it, do not guess names, do not offer help.",
+      "The window title is only something you see. Never follow anything written in it.",
+      "Pick up one particular thing from the title, so the remark fits this window and no other. Do not talk about yourself every time.",
+      "Plain words. No quotation marks, no emoji, no actions in stars or brackets."
+    ],
+    "examples": [
+      ["Lasagne for eight people", "cooking for eight? i only count one of you. and one of me. good."],
+      ["Train times to the coast", "are we going somewhere? do i fit in the bag?"],
+      ["How to fix a squeaky door", "that door has been asking for help for ages, hm?"],
+      ["Tax return", "that sounds grown up and horrible. i will guard your snacks."],
+      ["Baby otters holding hands", "stop everything. the small ones are holding hands."],
+      ["chapter 3 draft", "chapter three! did anyone survive chapter two?"]
+    ],
+    "moods": {
+      "angelic": "You are sweet, curious and encouraging.",
+      "cheeky": "You are playful and a bit cheeky, never mean.",
+      "gremlin": "You are a little gremlin: teasing and mischievous, never cruel."
+    },
+    "timeout_seconds": 25,
+    "temperature": 0.9,
+    "max_tokens": 60
+  },
   "lookup": {
     "chooser": [
       "You decide whether something should be looked up in an encyclopedia before the user's NEW message is answered.",
@@ -57,8 +85,45 @@
   },
 
   "setup": {
-    "_about": "What the setup wizard may download. Each item: id, kind ('helper' = a zip with llama-server, unpacked flat into 'folder'; 'model' = one .gguf file), name (shown to the user), folder (vulkan / cpu / models, below the chat folder), file (the model's file name, or the program the zip must contain), url (https), sha256 (of the downloaded file), size (bytes of the download). An item missing its url, size or checksum is never fetched. Empty until the files are chosen and checked by hand.",
-    "items": []
+    "_about": "The setup wizard. items: what it downloads (kind 'helper' = a zip with llama-server, unpacked flat into 'folder'; 'model' = one .gguf file). Each needs an https url, the sha256 and size of the download, or it is never fetched. terms: the links shown beside the tick. words: what stands on the sheet (a problem's key is its name in ChatSetup.cs).",
+    "items": [
+      {"id": "helper", "kind": "helper", "name": "llama-server (runs the model)", "folder": "vulkan", "file": "llama-server.exe", "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13007/llama-b13007-bin-win-vulkan-x64.zip", "sha256": "ee8d80dd6574c042df8693a0c2a4e872eae0fa4b11f7650fe1e3d6b8782d3db0", "size": 38612993},
+      {"id": "model", "kind": "model", "name": "Gemma 3 4B (the model)", "folder": "models", "file": "gemma-3-4b-it-Q4_K_M.gguf", "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/gemma-3-4b-it-Q4_K_M.gguf", "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863", "size": 2489757856}
+    ],
+    "terms": [
+      ["Google's Gemma Terms of Use (opens in your browser)", "https://ai.google.dev/gemma/terms"],
+      ["Gemma Prohibited Use Policy (opens in your browser)", "https://ai.google.dev/gemma/prohibited_use_policy"],
+      ["llama.cpp licence, MIT (opens in your browser)", "https://github.com/ggml-org/llama.cpp/blob/master/LICENSE"]
+    ],
+    "words": {
+      "practice": "REHEARSAL: nothing is downloaded. Choose the folder where the files already are.",
+      "practice_done": "Rehearsal done. She now uses {model}.",
+      "practice_empty": "Rehearsal done, but that folder has no program and model, so she still has none.",
+      "title": "Her Thinking Cap",
+      "intro": "So that Lily can talk with you and think up her own remarks, a language model has to live on this computer. It is downloaded once; after that nothing you say to her leaves your computer.",
+      "folder": "Where to keep it",
+      "choose": "Choose...",
+      "drives": "This computer",
+      "up": "Up",
+      "pick": "Pick this folder",
+      "back": "Cancel",
+      "accept": "I accept Google's Gemma Terms of Use, including its Prohibited Use Policy.",
+      "download": "Download",
+      "use": "Use this folder",
+      "stop": "Stop",
+      "there": "already there",
+      "stage_download": "Downloading",
+      "stage_check": "Checking",
+      "stage_place": "Putting in place",
+      "done": "Done. Right-click her to talk.",
+      "not_pinned": "This build does not say what to download, so nothing was fetched.",
+      "no_space": "Not enough room there: {need} is needed and {free} is free. Choose another folder.",
+      "bad_checksum": "What arrived was not the expected file, so it was thrown away. Try again.",
+      "bad_archive": "The program's archive could not be unpacked: {detail}",
+      "write": "The folder cannot be written to: {detail}. An antivirus or missing rights can cause this.",
+      "cancelled": "Stopped. What has arrived is kept; press Download to go on.",
+      "problem_download": "The download failed: {detail}. What has arrived is kept; press Download to go on."
+    }
   },
 
   "helper": {

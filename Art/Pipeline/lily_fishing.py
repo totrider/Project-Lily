@@ -188,20 +188,6 @@ def float_(cv, dipped):                           # 7 x 11: the float, standing 
         dots(cv, [(0, 7), (6, 7), (1, 6), (5, 6)], "bobwhite", 0)
 
 
-def pond(cv, frame):                              # 56 x 16: a small pool with stones and reeds; rings move
-    cv.paint(ell(1, 5, 54, 15), "bank")
-    water = ell(4, 6, 51, 13)
-    cv.paint(water, "water", outline=False, shade=False)
-    cv.px[water & ~ell(4, 8, 51, 14)] = col("water", 2)
-    for i, (x, y, w) in enumerate(((12, 10, 5), (30, 8, 4), (40, 11, 6))):
-        o = (frame + i) % 3
-        cv.px[line([(x - o, y), (x + w + o, y)])] = col("water", 0)
-    for x, y in ((4, 9), (9, 14), (27, 15), (46, 14), (52, 9)):
-        cv.paint(ell(x - 3, y - 2, x + 3, y + 1), "bank")
-    for x, top in ((48, 1), (50, 3), (7, 3)):
-        cv.px[line([(x, 8), (x + (frame % 2), top)])] = col("reed", 1)
-    cv.paint(rect(48, 1, 49, 3), "rodwood")
-
 
 def bucket(cv):                                   # 17 x 17: upside down, she sits on its bottom
     cv.paint(poly((3, 1), (13, 1), (15, 15), (1, 15)), "tin")
@@ -283,16 +269,18 @@ def seated_body():
     return lsw.body_frame(SEAT, False), lsw.shoulder(SEAT)
 
 
-def scene(frame, dipped, caught=None):
-    """Her on the bucket by the pond, at art size. `caught` = a fish she has just pulled out."""
-    W, H = 170, 120
-    ox, oy = 76, -24                                               # where the body's canvas sits
+def scene(frame, dipped, caught=None, pond_px=None):
+    """Her on the bucket by a pond (lily_ponds.py), at art size. `caught` = a fish she has just pulled out."""
+    if pond_px is None:
+        import lily_ponds
+        pond_px = lily_ponds.draw("lake", frame)
+    W, H = 240, 130
+    ox, oy = 150, -14                                               # where the body's canvas sits
     ground = lsw.GROUND + oy
     out = np.zeros((H, W, 4), dtype=np.uint8)
     body, s = seated_body()
     sn = (s[0] + ox, s[1] + oy)
-    pond_at = (4, ground - 12)
-    lf.over(out, cut(pond, 56, 16, frame), *pond_at)
+    lf.over(out, pond_px, int(sn[0]) - 160, ground - 79)            # its right edge stops short of her feet
     lf.over(out, cut(bucket, 17, 17), ox + 40, ground - 16)
 
     hand = (sn[0] - (16 if caught is None else 8), sn[1] + (9 if caught is None else 2))
@@ -317,7 +305,7 @@ def scene(frame, dipped, caught=None):
     d = ImageDraw.Draw(img)
     thread = col("twine_", 0)
     if caught is None:
-        at = (24, ground - (6 if not dipped else 3))
+        at = (int(sn[0]) - 93, ground - (12 if not dipped else 9))
         d.line([tip, (at[0], at[1])], fill=thread)
         out = np.array(img)
         lf.over(out, cut(float_, 7, 11, dipped), at[0] - 3, at[1] - (2 if not dipped else 5))
@@ -355,9 +343,9 @@ def sheet(path):
         p = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "sprites", "lily", f"find_{name}_00.png")
         junk.append(("old " + name if name == "boot" else "fish bone", np.array(Image.open(p).convert("RGBA"))))
     row("sometimes instead (already in the game)", junk, 7)
-    row("gear: rod (inventory), rod in her hands, float, bitten float, bucket, pond",
+    row("gear: rod (inventory), rod in her hands, float, bitten float, bucket",
         [("rod", cut(rod_find, 16, 16)), ("in hand", cut(rod, 60, 16)), ("float", cut(float_, 7, 11, False)),
-         ("bite", cut(float_, 7, 11, True)), ("bucket", cut(bucket, 17, 17)), ("pond", cut(pond, 56, 16, 0))], 5)
+         ("bite", cut(float_, 7, 11, True)), ("bucket", cut(bucket, 17, 17))], 5)
     row("cooking", [("freshwater fillet", cut(fillet, 16, 16, False)), ("saltwater fillet", cut(fillet, 16, 16, True)), ("grilled fish", cut(grilled_fish, 17, 17)),
                     ("fish and chips", cut(fish_and_chips, 17, 17)), ("fish stew", cut(fish_stew, 17, 17)),
                     ("sea surprise", cut(sea_surprise, 17, 17))], 7, 80)

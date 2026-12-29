@@ -306,5 +306,5 @@ public sealed class ChatDebug
 {
     /// <summary>Opens the note and asks her this.</summary>
     public Func<string, string>? Ask;
-    public Func<string>? Status, Start, Stop, SwitchUse, Forget, SwitchLookup, LastLookup;
+    public Func<string>? Status, Start, Stop, SwitchUse, Forget, SwitchLookup, LastLookup, Setup, Rehearse;
 }

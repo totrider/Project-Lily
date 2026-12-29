@@ -41,6 +41,10 @@ public partial class ChatWindow : Window
     /// <summary>Raises the window above her other always-on-top windows (set by the app; the platform layer does it).</summary>
     public Action<long>? Raise { get; set; }
 
+    /// <summary>The model is not there (null or false = it is), and what opens the setup wizard: a link stands on the note then.</summary>
+    public Func<bool>? NeedsSetup { get; set; }
+    public Action? SetUp { get; set; }
+
     /// <summary>The note was opened / has been put away.</summary>
     public event Action? Opened;
     public event Action? Closed;
@@ -145,6 +149,7 @@ public partial class ChatWindow : Window
         bar.AddThemeStyleboxOverride("scroll", new StyleBoxFlat { BgColor = new Color(TickBox.Ink, 0.10f), CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3 });
         foreach (var name in new[] { "grabber", "grabber_highlight", "grabber_pressed" })
             bar.AddThemeStyleboxOverride(name, new StyleBoxFlat { BgColor = new Color(TickBox.Ink, 0.5f), CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3 });
+        _text.MetaClicked += meta => { if (meta.AsString() == "setup") SetUp?.Invoke(); };
         _root.AddChild(_text);
 
         var line = Scaled(_inputBox);
@@ -197,7 +202,8 @@ public partial class ChatWindow : Window
             return;
         }
         Position = PlaceFor(head, screen);
-        if (_entries.Count == 0) { _greeting = _config.PickGreeting(); Render(); }      // an empty note greets with a new line each time
+        if (_entries.Count == 0) _greeting = _config.PickGreeting();      // an empty note greets with a new line each time
+        Render();
         _closing = false;
         _fade?.Kill();
         _root.Modulate = new Color(1, 1, 1, 0);
@@ -291,6 +297,9 @@ public partial class ChatWindow : Window
         Render();
     }
 
+    /// <summary>What stands on the note may have changed (the setup ended).</summary>
+    public void Redraw() => Render();
+
     /// <summary>Wipes the note (her memory of the conversation is the director's to forget).</summary>
     public void Clear()
     {
@@ -327,6 +336,8 @@ public partial class ChatWindow : Window
                     break;
             }
         }
+        if (NeedsSetup?.Invoke() == true)
+            b.Append(b.Length > 0 ? "\n" : "").Append("[url=setup][b]").Append(Plain(_config.SetupLink)).Append("[/b][/url]");
         _text.Text = b.ToString();
     }
 
