@@ -421,6 +421,16 @@ class _Ring:
         cv.paint(poly((x - w, y - self.slope * w), (x + self.slope * height * 0.6, y - height), (x + w, y + self.slope * w)),
                  mat, rim=1)
 
+    def set_in(self, cv, mat, theta):
+        """A little stone set flush in the band: two pixels by two."""
+        if self.facing(theta) < 0.3:
+            return
+        x = int(round(self.x(theta) - 0.5))
+        for dx in (0, 1):
+            y = int(round(self.base(x + dx)))
+            cv.px[y - 1, x + dx] = col(mat, 0 if dx == 0 else 1)
+            cv.px[y, x + dx] = col(mat, 1 if dx == 0 else 2)
+
     def stone(self, cv, mat, theta, rx, ry, lift):
         f = self.facing(theta)
         if f < -0.05:                                       # edge-on (in profile) it still shows, narrow
@@ -459,30 +469,42 @@ def _drop_crumbs(cv, mat, least=8):
     cv.px[line_px & ~grow(solid)] = 0
 
 
+def _round_points(cv, ring, view, head, mat, points, half, band):
+    """Points set all the way round a ring, so each view shows its own share of them. The ones turned toward us stand
+    in front of her near horn; the ones going round the back pass behind it."""
+    back, near = Canvas(), Canvas()
+    for theta, height in sorted(points, key=lambda p: ring.facing(p[0])):
+        ring.spike(near if ring.facing(theta) >= 0.5 else back, mat, theta, height, half, band)
+    _horn_front(back, view, head, mat)
+    cv.blit(back)
+    cv.blit(near)
+
+
 def royal_crown(cv, view, head):
-    ring, up = _Ring(view), Canvas()
-    for theta, height in sorted(((0, 10), (-42, 7), (42, 7), (-90, 8), (90, 8), (138, 6), (-138, 6)),
-                                key=lambda p: ring.facing(p[0])):
-        ring.spike(up, "brass", theta, height, 3.0, 4)
-    _horn_front(up, view, head, "brass")
-    cv.blit(up)
+    # eight points, 45 degrees apart: a tall one over her brow, then two down each side and one at the back
+    ring = _Ring(view)
+    _round_points(cv, ring, view, head, "brass",
+                  ((0, 10), (-45, 7), (45, 7), (-90, 8), (90, 8), (-135, 6), (135, 6), (180, 7)), 2.6, 4)
     ring.band(cv, "brass", 4)
-    for theta in (-55, 55):
+    for theta in (-55, 55, -125, 125):
         ring.stone(cv, "gem", theta, 1.4, 1.2, 1.5)
     ring.stone(cv, "red2", 0, 2.4, 2.6, 3.0)
 
 
 def moon_tiara(cv, view, head):
-    ring, up = _Ring(view), Canvas()
-    for theta, height in ((-68, 5), (68, 5), (-36, 7), (36, 7)):
-        ring.spike(up, "r_silver", theta, height, 1.8, 2)
-    x = ring.x(0)                                                   # the moon over her brow, narrower from the side
+    ring = _Ring(view)
+    points = [(side * theta, height) for theta, height in ((32, 8), (64, 6), (96, 7), (130, 5))
+              for side in (-1, 1)]
+    _round_points(cv, ring, view, head, "r_silver", points, 2.3, 2)
+    up = Canvas()
+    x = ring.x(0)                                                   # the moon over her brow, a sliver from the side
     y = ring.base(x) - 7
-    w = 5.0 * max(0.65, math.cos(math.radians(ring.phi)))
+    w = 5.0 * max(0.45, math.cos(math.radians(ring.phi)))
     up.paint(ell(x - w, y - 5, x + w, y + 5) & ~ell(x - w + 1.2, y - 8, x + w - 1.2, y + 1.5), "r_silver", rim=1)
-    _horn_front(up, view, head, "r_silver")
     cv.blit(up)
     ring.band(cv, "r_silver", 2)
+    for theta in (-48, 48, -112, 112):
+        ring.set_in(cv, "gem", theta)
     ring.stone(cv, "gem", 0, 2.4, 2.4, 2.0)
 
 
@@ -501,8 +523,11 @@ def jade_headdress(cv, view, head):
     x = ring.x(0)
     y = ring.base(x) - 1
     w = max(0.6, math.cos(math.radians(ring.phi)))
-    up.paint(poly((x - 4.5 * w, y), (x - 5.5 * w, y - 7), (x - 2.5 * w, y - 5), (x, y - 12), (x + 2.5 * w, y - 5),
-                  (x + 5.5 * w, y - 7), (x + 4.5 * w, y)), "brass", rim=1)
+    if ring.phi < 60:                                               # the emblem, its face toward us
+        up.paint(poly((x - 4.5 * w, y), (x - 5.5 * w, y - 7), (x - 2.5 * w, y - 5), (x, y - 12), (x + 2.5 * w, y - 5),
+                      (x + 5.5 * w, y - 7), (x + 4.5 * w, y)), "brass", rim=1)
+    else:                                                           # edge on: a thin plate, all behind its stone
+        up.paint(poly((x, y), (x, y - 5), (x + 2.5, y - 5.5), (x + 5, y - 2.5), (x + 4.5, y)), "brass", rim=1)
     _horn_front(up, view, head, "brass")
     cv.blit(up)
     ring.band(cv, "brass", 2)
@@ -511,6 +536,8 @@ def jade_headdress(cv, view, head):
         bx, by = int(round(bx)), int(round(by))
         cv.px[by + 1:by + 8, bx] = col("brass", 2)
         cv.paint(ell(bx - 1.8, by + 7, bx + 1.8, by + 10.5), "r_jade", rim=1)
+    for theta in (-48, 48, -132, 132):                              # small jade set round the band
+        ring.set_in(cv, "r_jade", theta)
     ring.stone(cv, "r_jade", 0, 2.4, 3.2, 4.0)
 
 
