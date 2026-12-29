@@ -33,28 +33,27 @@ def base(view):
     return row + (np.floor((_XX - mid) / step).astype(int) if step else np.zeros_like(_XX))
 
 
-def horns(view, head):
-    """Mask of her horns in this view, in the head piece's pixels. head: the bare head there (front view only)."""
-    m = np.zeros((H, W), bool)
-    if view == "front":
-        m = (head[..., 3] > 0) & (_YY < 35) & ((_XX < 32) | (_XX > 39))
-    else:
-        px = nods.SIDE_HORN_PIXELS if view == "side" else lily_heads.turn_horn(view, nods.turn_href(view))
-        for x, y in px:
-            m[y, x] = True
-    return m
+# her near horn where it comes through a hat: one clean swept-back shape per view (head piece pixels), so what shows is
+# plainly a horn and not a patch of head
+HORNS = {
+    "H20": ((40, 37), (41, 34), (43, 32.5), (47, 33), (49, 36), (45, 37), (42, 38.5)),
+    "H2": ((41, 38), (42, 34), (45, 33), (49, 34), (52, 36.5), (47, 37), (44, 39)),
+    "H60": ((39, 38), (41, 34), (45, 33), (48, 34), (51, 37), (46, 37.5), (42, 39.5)),
+    "side": ((38, 39.5), (40, 36), (43, 35), (46, 36), (50, 39), (45, 39.5), (41, 41)),
+}
+_RING = (106, 28, 28, 255)
 
 
-def set_on(cv, hat, view, head, foot):
-    """The finished hat over her head, her horn coming out of the crown above what wraps its base (`foot` rows)."""
-    top = base(view) - foot
-    gone = horns(view, head) & (_YY < top) & (hat.px[..., 3] > 0)
-    for x in np.nonzero(gone.any(axis=0))[0]:                       # no sliver of crown left under the horn
-        low = np.nonzero(gone[:, x])[0].max()
-        if top[0, x] - low <= 3:
-            gone[low + 1:top[0, x], x] |= hat.px[low + 1:top[0, x], x, 3] > 0
-    if view == "front" or gone.sum() >= 8:                          # a tip too small to read as her horn stays covered
-        hat.px[gone] = 0
+def set_on(cv, hat, view, head, above, behind=None):
+    """The finished hat over her head, her horn coming out of it: only above row `above` (column by column: the top of
+    what wraps the hat's base), only right of column `behind` if given, with a dark line round the opening."""
+    if view in HORNS:
+        horn = poly(*HORNS[view]) & (head[..., 3] > 0) & (_YY < above)
+        if behind is not None:
+            horn &= _XX > behind
+        ring = grow(horn) & ~horn & (hat.px[..., 3] > 0) & (_YY < above)
+        hat.px[ring] = _RING
+        hat.px[horn] = 0
     cv.blit(hat)
 
 
@@ -72,15 +71,13 @@ def santa(cv, view, head):
     band = (_XX >= x0) & (_XX <= x1) & (_YY >= b - 3) & (_YY <= b)
     t.paint(band, "fur")
     t.paint(ell(flop - 2.5, row - 3, flop + 2.5, row + 2), "fur")
-    if view == "front":
-        cv.blit(t)                                                  # (as the cap: no tips of horn peeping over the band)
-    else:
-        set_on(cv, t, view, head, 4)                                # above the fur and its outline
+    set_on(cv, t, view, head, b - 3)                                # above the fur band
 
 
 # ---- cap ------------------------------------------------------------------------------------------------------------
-# how far the bill reaches out past the crown
-_BILL = {"H20": 4, "H2": 7, "H60": 9, "side": 10}
+CAP = "coral"            # the crown's colour
+# how far the bill reaches out past the white front it sits under
+_BILL = {"H20": 2, "H2": 4, "H60": 5, "side": 6}
 
 
 def cap(cv, view, head):
@@ -88,30 +85,31 @@ def cap(cv, view, head):
     b = base(view)
     t = Canvas()
     dome = ell(x0, row - 11, x1 + 1, row + 9) & (_YY <= b)
-    t.paint(dome, "coral")
-    panel = int(round(mid - 8 * turn))                              # the white front goes round the way she faces
+    t.paint(dome, CAP)
+    panel = max(int(round(mid - 8 * turn)), x0 + 4)                 # the white front goes round the way she faces
     front = poly((panel - 5, row + 4), (panel - 4, row - 7), (panel + 3, row - 8), (panel + 5, row + 4))
     t.paint(front & dome & ~(grow(~dome)), "white2", outline=False, rim=1)
     for dx, dy in ((0, -5), (-1, -4), (0, -4), (1, -5), (2, -4), (-2, -5)):
-        t.px[row + dy, panel + dx] = col("coral", 1)
+        t.px[row + dy, panel + dx] = col(CAP, 1)
     t.px[row - 11, int(mid) - 1:int(mid) + 2] = col("navy", 1)
-    if view == "front":                                             # the bill seen head-on: thin, its ends drooping
-        for x in range(27, 45):
-            d = 1 if x < 30 or x > 41 else 0
-            for dy, tone in ((-2, 3), (-1, 0), (0, 2), (1, 3)):
-                t.px[row + dy + d, x] = col("navy", tone)
-    else:                                                           # level from its root, the tip dipping a pixel
-        first, last = x0 - _BILL[view], x0 + 7
-        root = b[0, x0 + 2]
-        for x in range(first, last + 1):
-            y = root + (1 if x < first + 3 else 0)
-            y = max(y, b[0, x] - 1) if x > x0 + 2 else y            # under the crown it goes round with the base
-            for dy, tone in ((-2, 3), (-1, 0), (0, 2), (1, 3)):
-                t.px[y + dy, x] = col("navy", 3 if x == first else tone)
-    if view == "front":
-        cv.blit(t)                                                  # head-on the crown covers her front horns whole
+    set_on(cv, t, view, head, b + 1)                                # the crown goes on round behind her horn
+    bill = Canvas()                                                 # in front of everything, under the white front
+    if view == "front":                                             # seen head-on: thin, its ends drooping
+        first, last = 27, 44
     else:
-        set_on(cv, t, view, head, 2)
+        first, last = panel - 5 - _BILL[view], panel + 4
+    root = b[0, panel]
+    for x in range(first, last + 1):
+        if view == "front":
+            y = row + (1 if x < 30 or x > 41 else 0)
+        else:
+            y = root + (1 if x < first + 4 else 0)                  # the tip curves down a pixel
+        tones = (3, 0, 2, 3)
+        for dy, tone in zip((-2, -1, 0, 1), tones):
+            if x in (first, last) and view != "front" and dy in (-2, 1) and x == first:
+                continue                                            # a rounded tip
+            bill.px[y + dy, x] = col("navy", 3 if x == first or (view == "front" and x == last) else tone)
+    cv.blit(bill)
 
 
 # ---- angler ---------------------------------------------------------------------------------------------------------
@@ -119,19 +117,23 @@ def angler(cv, view, head):
     mid, row, step, x0, x1, turn = VIEWS[view]
     b = base(view)
     t = Canvas()
-    crown = poly((x0 + 1, row + 8), (x0 + 3, row - 9), (mid, row - 10), (x1 - 2, row - 9), (x1 + 0.5, row + 8))
-    t.paint(crown & (_YY <= b - 3), "c_moss")
-    t.paint(crown & (_YY >= b - 5) & (_YY <= b - 3), "c_hide", rim=1)
+    left = int(round(mid - 6.5 - 1.5 * turn))                       # one crown, 14 wide, in every view
+    right = left + 13
+    # a cylinder: its top and band lean with the brim
+    crown = (_XX >= left) & (_XX <= right) & (_YY >= b - 10) & (_YY <= b - 3)
+    crown &= ~(((_XX == left) | (_XX == right)) & (_YY == b - 10))
+    t.paint(crown, "c_moss")
+    t.paint(crown & (_YY >= b - 5), "c_hide", rim=1)
     reach = (x0 - 4, x1 + 4)
     brim = (_XX >= reach[0]) & (_XX <= reach[1]) & (_YY >= b - 2) & (_YY <= b)
     brim &= ~(((_XX == reach[0]) | (_XX == reach[1])) & (_YY == b - 2))
     t.paint(brim, "c_moss", rim=1)
-    fly = x1 - 4 - int(round(5 * (1 - turn)))
+    fly = left + 2                                                  # the fly toward the front, clear of her horn
     y = b[0, fly] - 5
-    t.paint(poly((fly, y), (fly + 4, y - 3), (fly + 6, y - 1), (fly + 3, y + 1)), "c_red", rim=1)
-    for dx, dy in ((-7, 1), (-8, 0), (-9, 1)):
-        t.px[y + dy, fly + dx] = col("butter", 1)
-    set_on(cv, t, view, head, 5)
+    t.paint(poly((fly, y + 1), (fly + 3, y - 2), (fly + 5, y), (fly + 2, y + 2)), "c_red", rim=1)
+    for dx in (8, 9, 10):
+        t.px[b[0, fly + dx] - 4, fly + dx] = col("butter", 1)
+    set_on(cv, t, view, head, b - 2, behind=right + 1)              # her horn comes out of the brim, behind the crown
 
 
 # ---- ranger ---------------------------------------------------------------------------------------------------------
@@ -139,9 +141,14 @@ def ranger(cv, view, head):
     mid, row, step, x0, x1, turn = VIEWS[view]
     b = base(view)
     t = Canvas()
-    on_head = grow(head[..., 3] > 0) if view == "front" else grow(head[..., 3] > 0)
-    band = on_head & (_XX >= x0 - 1) & (_XX <= x1 + 2) & (_YY >= b - 2) & (_YY <= b)
-    t.paint(band, "boot", rim=1)
+    on_head = head[..., 3] > 0                                      # no wider than her head, so it goes round it
+    if turn < 1:                                                    # and bent round her brow: the ends come down
+        out = np.abs(_XX - (mid - 4 * turn))
+        b = b + (out > 7).astype(int)
+    b = b - 1
+    across = on_head & (_XX >= x0 - 1) & (_XX <= x1 + 2)
+    for dy, tone in ((-3, 3), (-2, 0), (-1, 1), (0, 3)):            # a lit strap two pixels wide between two dark lines
+        t.px[across & (_YY == b + dy)] = col("boot", tone)
     gem = int(round(mid - 0.5 - (mid - x0 - 3) * turn))
     y = b[0, gem]
     t.paint(ell(gem - 1.5, y - 2.5, gem + 2.5, y + 0.5), "brass", rim=1)
