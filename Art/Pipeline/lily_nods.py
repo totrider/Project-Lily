@@ -21,15 +21,98 @@ MAT.update({   # (highlight, base, shade, line)
 
 
 # ------------------------------------------------------------------------------- A. nods
+# the straw hat on the front head and on the 20, 35 and 60 degree heads, each drawn for its own head and approved pixel
+# by pixel: (top left in head-piece pixels, rows); "x" = a bit of her head (a horn) that the hat takes away
+_STRAW = {
+    "front": ((19, 27), (
+        "..............ooooooo..............",
+        "...........ooohhhhhhmooo...........",
+        ".........oohhhhhhhhhmmmsoo.........",
+        "........ohhhhhmmmmssmmmssso........",
+        "........ohhssmmmmmmmmmmssso........",
+        "........ommmmmmmmmmmmmmssso........",
+        ".......oLLLLLLLLLLLLRRRRRRR........",
+        ".....oooRRRRRRRRRRRRDDDDDDDooo.....",
+        ".oooohhhhhhhhhhhhhhhhhhhhhhhhhoooo.",
+        "ohhhhmmmmmmmmmmmmmmmmmmmmmmmmmhhhho",
+        "ommmmooooooooooooooooooooooooommmmo",
+        ".oooo.........................oooo.",
+    )),
+    "H20": ((20, 27), (
+        "..............ooooooo..............",
+        "...........ooohhhhhhmo.............",
+        ".........oohhhhhhhhhmmmsoo.........",
+        "........ohhhhhmmmmssmmmsss.........",
+        "........ohhssmmmmmmmmmms...........",
+        "........LLLLLLLLLmmmmmm............",
+        ".oooooooRRRRRRRRRLLLRRRRRRRxx......",
+        "ohhhhhhhhhhhhhhhhRRRDDDDDDDoox.....",
+        "ommmmmmmmmmmmmmmmhhhhhhhhhhhho.....",
+        ".oooooooooooooooommmmmmmmmmmmhoooo.",
+        ".................oooooooooooomhhhho",
+        ".............................ommmmo",
+        "..............................oooo.",
+    )),
+    "H2": ((20, 28), (
+        "..............oooooo...............",
+        "...........ooohhhhhh...............",
+        "........ooohhhhhhhhhmmmsoo.........",
+        "........ohhhhhmmmmssmmm............",
+        ".oo.....LLhssmmmmmmmmm.............",
+        "ohhoooooRRLLLLLLLmmmm..............",
+        "ommhhhhhhhRRRRRRRLLLRRRR...........",
+        ".oommmmmmmhhhhhhhRRRDDDDRRRx.......",
+        "...ooooooommmmmmmhhhhhhhDDDoooo....",
+        "..........ooooooommmmmmmhhhhhhhooo.",
+        ".................ooooooommmmmmmhhho",
+        "........................ooooooommmo",
+        "...............................ooo.",
+    )),
+    "H60": ((20, 28), (
+        "..............oooo.................",
+        "...........ooohhhhhhmooo...........",
+        "........o.ohhhhhhhhhmmm............",
+        "........oohhhhmmmmssm..............",
+        "ooooo...Lhhssmmmmmmm...............",
+        "ohhhhoooRLLLLmmmmmm................",
+        ".mmmmhhhhRRRRLLLLm.................",
+        ".oooommmmhhhhRRRRLLLR..............",
+        ".....oooommmmhhhhRRRDRRRR..........",
+        ".........oooommmmhhhhDDDDRR........",
+        ".............oooommmmhhhhDDoo......",
+        ".................oooommmmhhhhoooo..",
+        ".....................oooommmmhhhho.",
+        ".........................oooommmmho",
+        ".............................oooomo",
+        ".................................o.",
+    )),
+}
+
+
+def _straw(cv, name):
+    """The hat's pixels; returns the mask of what it takes off her head."""
+    keys = {"o": ("straw", 3), "h": ("straw", 0), "m": ("straw", 1), "s": ("straw", 2),
+            "L": ("red2", 0), "R": ("red2", 1), "D": ("red2", 2)}
+    (x0, y0), rows = _STRAW[name]
+    gone = np.zeros(cv.px.shape[:2], bool)
+    for j, row in enumerate(rows):
+        for i, k in enumerate(row):
+            if k == "x":
+                gone[y0 + j, x0 + i] = True
+            elif k != ".":
+                cv.px[y0 + j, x0 + i] = col(*keys[k])
+    return gone
+
+
 def straw_hat(cv, head):
-    """Pulled down to just above her lashes: the crown is as wide and as round as the top of her skull, over her horns."""
-    cv.paint(ell(16.5, 33, 54.5, 37.6), "straw")
-    crown = ell(24.5, 27, 46.5, 44) & box(0, 0, W, 35)
-    cv.paint(crown, "straw")
-    cv.paint(crown & box(0, 33, W, 35), "red2", outline=False, rim=1)
-    for x, y in ((29, 30), (35, 29), (40, 30), (20, 35), (50, 35), (27, 36), (43, 36)):
-        put(cv, [(x, y), (x + 1, y)], "straw", 2)
-    cv.px[line([(19, 36), (28, 37), (43, 37), (52, 36)])] = col("straw", 0)
+    _straw(cv, "front")
+
+
+def turn_straw_head(name):
+    def go(cv, ctx):
+        ctx.outside = _straw(cv, name)
+        ctx.clear = 0                                   # only what the drawing itself marks
+    return go
 
 
 TALL = [0.6]       # how much of their height the tips keep (less from behind: the climb carries her head higher)
@@ -308,6 +391,3 @@ def back_golden_mane(cv, ctx):
     mane_back(cv)
     back_golden_spikes(cv, ctx)
 
-
-turn_straw = far_turned(lambda cv: pixels(cv, (18, 30), _SIDE_STRAW, _STRAW_KEYS, horn=False),
-                        lambda x: 7 + (x - 4 - 20) // 3 - 4 + 30 - 2)

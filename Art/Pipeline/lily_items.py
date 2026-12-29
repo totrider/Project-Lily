@@ -96,7 +96,7 @@ for id, front, side, behind in (("straw_hat", nods.straw_hat, nods.side_straw_ha
                                 ("golden_spikes", nods.golden_spikes, nods.side_golden_spikes, None),
                                 ("golden_mane", nods.golden_mane, nods.side_golden_mane, nods.mane_back)):
     item(id, "head", head=front, behind=behind, side=dict(head=side), tq_head=nods.turn_yellow() if id == "yellow_spikes" else
-         dict(nods.turn(front, side, clear=36), H60=(None, nods.turn_straw)) if id == "straw_hat" else nods.turn(front, side))
+         {h: (None, nods.turn_straw_head(h)) for h in ("H20", "H2", "H60")} if id == "straw_hat" else nods.turn(front, side))
 
 # ---- the modern sets (lily_modern): a front painter, and one painter for the side walk and the turn poses
 def piece(id, slots, front, masks, **kw):
