@@ -126,21 +126,21 @@ def extras(cv, c, m, y):
 
 def front_cape(cv, c):
     ident, _, cloth, lining = c[:4]
-    pts = [(22, 59), (49, 59), (57, 82), (61, 110)] + hem(c[6], 10, 61, 118) + [(10, 110), (14, 82)]
+    pts = [(22, 59), (49, 59), (55, 65), (58, 76), (61, 110)] + hem(c[6], 10, 61, 118) + [(10, 110), (13, 76), (16, 65)]
     m = poly(*pts)
     cv.paint(m, lining)                                          # from the front her cape shows its inside
     border(cv, m, "c_gold")
     for side in (lambda a: a, mirror):                           # the outside turned over along each edge
-        edge = side(poly((22, 60), (14, 82), (10, 110), (10, 113), (13, 112), (17, 84), (24, 62))) & m
+        edge = side(poly((22, 60), (16, 66), (13, 76), (10, 110), (10, 113), (13, 112), (16.5, 78), (19, 68), (24, 62))) & m
         cv.paint(edge, cloth, outline=False, rim=1)
 
 
 def front_mantle(cv, c):
     ident, _, cloth, lining, mat, mat2 = c[:6]
     for side in (lambda a: a, mirror):
-        half = side(poly((24, 60), (30, 56), (34, 59.5), (33, 65), (25, 68), (21, 66)))
+        half = side(poly((23, 60), (30, 56), (34, 59.5), (33, 65), (25, 69), (18, 72), (16, 70), (17, 65)))      # out over her shoulders
         cv.paint(half, cloth, rim=1)
-        cv.px[side(line([(21.5, 65.5), (25, 67), (32.5, 64)]))] = col("c_gold", 1)
+        cv.px[side(line([(16.5, 69.5), (18, 70.5), (25, 67.5), (32.5, 64)]))] = col("c_gold", 1)
     cv.paint(ell(31, 58.5, 40, 67.5), "c_gold", rim=1)
     cv.paint(ell(32.5, 60, 38.5, 66), cloth, outline=False, shade=False)
     stamp(cv, MARKS[ident], 35, 61, mat, mat2)
