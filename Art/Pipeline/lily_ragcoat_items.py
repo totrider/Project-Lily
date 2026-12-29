@@ -358,7 +358,33 @@ def hair_front(cv, head):
     cv.paint(poly((43, 69), (46.5, 69), (46, 75), (44.5, 72), (43.5, 74)), "rc_hair", rim=1)
 
 
-def side_hair(cv, info):
+def side_hair_60(cv, info):
+    """The profile's hair with the top drawn for the 60 degree head, whose brow stands further forward."""
+    side_hair(cv, info, top=_top_60)
+
+
+def _top_60(cv):
+    crown = poly((24, 40), (23, 37), (25, 33), (29, 30), (34, 28.5), (39, 28), (45, 31), (48, 37), (46, 45), (42, 43),
+                 (40, 38), (38, 39.5), (37, 37), (34, 40), (33.5, 37), (30.5, 40.5), (30, 37.5), (27, 41), (26.5, 38.5),
+                 (22.5, 41.5))
+    cv.paint(crown, "rc_hair")
+    inner = crown & ~grow(~crown)
+    for pts in (((40, 30), (34, 31), (29, 34), (25, 39)),          # the locks sweep from the parting down over her brow
+                ((42, 32), (37, 33), (33, 36), (31, 39)),
+                ((44, 34), (41, 35), (39, 38))):
+        cv.px[line(list(pts)) & inner] = col("rc_hair", 0)
+        cv.px[line([(x + 1, y + 1) for x, y in pts]) & inner] = col("rc_hair", 2)
+
+
+def _top_side(cv):
+    crown = poly((27, 40), (27, 33), (31, 29), (38, 28), (45, 31), (48, 37), (46, 45), (42, 43), (40, 38), (38, 39.5),
+                 (37, 37), (34, 40.5), (33.5, 37), (30.5, 40.5), (30, 37.5), (28, 42))        # bangs over her brow
+    cv.paint(crown, "rc_hair")
+    cv.px[line([(30, 32), (37, 30), (43, 33)]) & crown] = col("rc_hair", 0)
+    cv.px[line([(36, 31), (34, 35), (34, 38)]) & crown] = col("rc_hair", 0)
+
+
+def side_hair(cv, info, top=None):
     """In profile: the long fall down her back and streaming out, bound near its end; locks before her ear."""
     fall = poly((39, 34), (47, 36), (52, 46), (54, 58), (58, 68), (64, 80), (57, 76), (59, 90), (53, 82), (52, 92), (47, 76),
                 (43, 62), (41, 50))
@@ -371,11 +397,7 @@ def side_hair(cv, info):
         dx, dy = info.hd
         t.px[np.roll(grow(masks["near_arm"]), (-dy, -dx), axis=(0, 1))] = 0
     cv.blit(t)
-    crown = poly((27, 40), (27, 33), (31, 29), (38, 28), (45, 31), (48, 37), (46, 45), (42, 43), (40, 38), (38, 39.5),
-                 (37, 37), (34, 40.5), (33.5, 37), (30.5, 40.5), (30, 37.5), (28, 42))        # bangs over her brow
-    cv.paint(crown, "rc_hair")
-    cv.px[line([(30, 32), (37, 30), (43, 33)]) & crown] = col("rc_hair", 0)
-    cv.px[line([(36, 31), (34, 35), (34, 38)]) & crown] = col("rc_hair", 0)
+    (top or _top_side)(cv)
     cv.paint(poly((40, 37), (43.5, 38), (42, 50), (39.5, 58), (39, 46)), "rc_hair", rim=1)        # the lock before her ear
 
 
@@ -393,28 +415,10 @@ def _cover_nub(draw):
     return go
 
 
-def _over_brow(draw):
-    """60 degrees: her brow stands further forward than in profile, so the bangs come further forward with it."""
-    def go(cv, ctx):
-        t = Canvas()
-        draw(t, ctx)
-        had = t.px[..., 3] > 0
-        add = poly((31, 30), (28, 31.5), (26, 34), (25, 37), (24.5, 39.5), (26.5, 38), (27.5, 39.5), (29, 37.5), (30.5, 39),
-                   (32, 36), (33, 31)) & ~had
-        t.px[add] = col("rc_hair", 1)
-        hair = had | add
-        inside = hair & ~grow(~hair)
-        t.px[(t.px == col("rc_hair", 3)).all(axis=-1) & inside & grow(add)] = col("rc_hair", 1)   # no old edge inside
-        t.px[add & grow(~hair)] = col("rc_hair", 3)
-        t.px[line([(31, 31), (27, 36), (26, 38)]) & inside] = col("rc_hair", 0)
-        cv.blit(t)
-    return go
-
-
 def hair_views():
     turned = nods.turn(hair_front, side_hair)
     turned["H2"] = (None, _cover_nub(turned["H2"][1]))
-    turned["H60"] = (None, _over_brow(turned["H60"][1]))
+    turned["H60"] = (None, nods.turn(hair_front, side_hair_60)["H60"][1])
     return dict(behind=hair_behind, head=hair_front, side=dict(head=side_hair), tq_head=turned)
 
 
