@@ -591,14 +591,14 @@ _KNOT = ("  3333 ",
          "  3333 ")
 
 
-def _tails(cv, ring, view, head, mat, theta, spread):
+def _tails(cv, ring, view, head, mat, theta, spread, drop=0):
     """Two loose ends and the knot they come from, at this angle round her head. The knot is one stamp on whole pixels
     and the ends keep one shape, so they look alike in every view; where her head is in front, the ends are hidden."""
     t = Canvas()
     behind = view == "back"                                 # drawn as from the front, then turned round (below)
     at = ring.cx + ring.r * math.sin(math.radians(theta)) if behind else ring.x(theta)
     x = int(round(at))
-    y = int(round(ring.base(at))) - 2
+    y = int(round(ring.base(at))) - 2 + drop
     for length, rise in spread:
         ex, ey = x + length, y + rise
         t.paint(poly((x, y - 1.5), (ex - 1, ey - 1.5), (ex + 2, ey), (ex - 1, ey + 2), (x, y + 1.5)), mat, rim=1)
@@ -614,8 +614,26 @@ def _tails(cv, ring, view, head, mat, theta, spread):
     cv.blit(t)
 
 
+def _headband_behind(cv, ring, view, head):
+    """From behind the band sits below her horns and sags round the back of her head; the knot stays at its side, the
+    ends trailing down."""
+    for x in range(ring.xs[0] - 1, ring.xs[-1] + 2):
+        k = (x - ring.cx) / (ring.r + 1.0)
+        top = 37 + int(round(2.6 * max(0.0, 1 - k * k)))
+        cv.px[top:top + 4, x] = col("c_wine", 1)
+        cv.px[top, x] = col("c_wine", 0)
+        cv.px[top + 3, x] = col("c_wine", 2)
+        cv.px[top - 1, x] = cv.px[top + 4, x] = col("c_wine", 3)
+    for x in (ring.xs[0] - 2, ring.xs[-1] + 2):
+        cv.px[37:41, x] = col("c_wine", 3)
+    _tails(cv, ring, view, head, "c_wine", 112, ((11, 3), (8, 10)), drop=4)
+
+
 def brawler_headband(cv, view, head):
     ring = _Ring(view)
+    if view == "back":
+        _headband_behind(cv, ring, view, head)
+        return
     ring.band(cv, "c_wine", 4)
     _tails(cv, ring, view, head, "c_wine", 125, ((13, -6), (12, 6)))        # over the band it is tied to
     f = ring.facing(0)                                              # the steel plate over her brow
@@ -628,7 +646,7 @@ def brawler_headband(cv, view, head):
                      (x - w, y + 1.5 - lean * w)), "c_steel", rim=1)
         t.px[int(round(y)), int(round(x)) - 1:int(round(x)) + 2] = col("c_gold", 1)
         cv.blit(t)
-    elif view != "back":                                            # edge on: a sliver standing proud of the band
+    else:                                                           # edge on: a sliver standing proud of the band
         y = ring.base(x) - 2
         cv.paint(poly((x - 1.5, y - 2.5), (x + 1.5, y - 2), (x + 1.5, y + 2.5), (x - 1.5, y + 2)), "c_steel", rim=1)
 
