@@ -94,6 +94,8 @@ def trouser_cloth(cv, mask):
 
 def trousers_front(cv, info):
     trouser_cloth(cv, on_body(front_legs(info, 83, False) & band(83, 119), info))        # from under the belt
+    import lily_work as wk                                     # (it builds on this module)
+    wk.two_legs(cv, "homespun", 96, 119)
     belt_front(cv, info)
     belt_pocket(cv, info)
 
