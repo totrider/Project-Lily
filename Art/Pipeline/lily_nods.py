@@ -429,6 +429,91 @@ def turn_yellow(clear=33):
     return heads
 
 
+# The gold hair on the turned heads. Every lock of the front drawing has its partner in the profile (root, tip, width,
+# bend), and a turned head draws each one part of the way between the two, so the locks move round her, not stretch.
+_GOLD = (  # front                                   profile
+    (((35.5, 30), (36, 0), 16, 0),           ((37, 35), (44, 3), 15, 3)),        # the peak
+    (((32, 33), (27, 7), 13, -2.5),          ((34, 37), (33, 13), 11, -3)),
+    (((39, 33), (45, 8), 13, 2.5),           ((40, 36), (54, 13), 12, 3)),
+    (((31, 35), (20, 16), 13, -3.5),         ((32, 38), (25, 23), 9, -3)),
+    (((40, 35), (52, 17), 13, 3.5),          ((41, 38), (61, 25), 11, 3)),
+    (((38, 31), (47, 19), 8, 2),             ((39, 36), (50, 23), 10, 2)),
+    (((30, 37), (15, 28), 11, -3.5),         ((35, 38), (26, 30), 7, -2)),
+    (((41, 37), (57, 29), 11, 3.5),          ((42, 40), (60, 39), 10, 2)),
+    (((34, 37), (30, 16), 11, -2),           ((36, 37), (31, 24), 8, 1)),
+    (((38, 37), (42, 18), 11, 2),            ((37, 37), (43, 17), 11, 2)),
+    (((28, 38), (18, 39), 6, 2),             ((36, 37), (27, 34), 6, 2)),
+    (((43, 38), (54, 39), 6, -2),            ((42, 42), (53, 53), 8, 2)),
+)
+_GOLD_BANGS = (
+    (((31, 33), (24.5, 45), 7, 3),           ((33, 37), (22, 39), 6, 3)),
+    (((36, 29), (33.5, 41), 8, 2.5),         ((36, 37), (27, 36), 6, 2)),
+    (((41, 33), (46, 43), 6, -3),            ((41, 40), (41, 52), 5, -1)),
+)
+_GOLD_BASE = (((25, 37), (27, 38)), ((20, 31), (28, 33)), ((24, 22), (30, 26)), ((30, 14), (36, 18)), ((36, 6), (42, 10)),
+              ((42, 14), (50, 24)), ((48, 22), (54, 34)), ((51, 31), (48, 46)), ((46, 37), (37, 39)))
+# the mane's two long locks by her face. The near one swings back into the fall behind; the far one must not travel
+# across her face with the turn: it stays on its own side, thinner, passes behind her head at 35 degrees and is out of
+# sight from 60 on
+_GOLD_MANE = (((44, 36), (51, 62), 7, -3),   ((45, 46), (62, 86), 11, 4))
+_GOLD_FAR = {"H20": ((27, 36), (19, 62), 7, 3), "H2": ((27, 36), (17, 62), 6, 3)}
+
+
+def far_lock(name, dx, dy, clear):
+    root, tip, w, bend = _GOLD_FAR[name]
+    draw = lo.from_front(lambda cv, head: lock(cv, root, tip, w, bend), dx, dy, clear=clear)
+
+    def go(cv, ctx):
+        t = Canvas()
+        draw(t, ctx)
+        if name != "H20" and ctx.head is not None:
+            t.px[ctx.head[..., 3] > 0] = 0
+        cv.blit(t)
+    return off_muzzle(name, go) if name in _MUZZLE else go
+
+
+def gold_between(t, move, mane=False):
+    """The crown t of the way from the front (0) to the profile (1). move: how far the finished drawing is moved onto the
+    turned head, so that the profile's points can be taken in the same place."""
+    back = (3 - move[0], -2 - move[1])                  # the profile sits this far over on a turned head
+
+    def mix(a, b):
+        return tuple(a[i] * (1 - t) + (b[i] + back[i]) * t for i in (0, 1))
+
+    def draw(cv, head):
+        def put_lock(pair, streak=True):
+            (r0, p0, w0, b0), (r1, p1, w1, b1) = pair
+            lock(cv, mix(r0, r1), mix(p0, p1), w0 * (1 - t) + w1 * t, b0 * (1 - t) + b1 * t, streak=streak)
+        if mane:
+            put_lock(_GOLD_MANE)
+        cv.paint(poly(*[low(mix(a, b)) for a, b in _GOLD_BASE]), "sungold")
+        for pair in _GOLD:
+            put_lock(pair)
+        for pair in _GOLD_BANGS:
+            put_lock(pair, False)
+    return draw
+
+
+def one_after(first, then):
+    def go(cv, ctx):
+        first(cv, ctx)
+        then(cv, ctx)
+    return go
+
+
+def turn_gold(mane=False, clear=33):
+    heads = {}
+    for name, t, dx, dy in (("H20", 0.3, 1, -1), ("H2", 0.55, 2, -1), ("H60", 0.82, 3, -2)):
+        draw = lo.from_front(gold_between(t, (dx, dy), mane), dx, dy, clear=clear)
+        draw = off_muzzle(name, draw) if name in _MUZZLE else draw
+        if mane:
+            draw = draw if name not in _GOLD_FAR else one_after(far_lock(name, dx, dy, clear), draw)
+        if mane and name == "H60":                       # nearly in profile: the whole fall down her back shows
+            draw = one_after(lo.from_side(side_mane_back, 3, -2, clear=clear), draw)
+        heads[name] = (None, draw)
+    return heads
+
+
 def drawn_in(draw, columns):
     """A hand-drawn profile turned a step back toward us: whole columns of its far end taken out, so no pixel is smeared."""
     def go(cv, ctx):
