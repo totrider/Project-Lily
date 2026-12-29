@@ -358,27 +358,31 @@ def hair_front(cv, head):
     cv.paint(poly((43, 69), (46.5, 69), (46, 75), (44.5, 72), (43.5, 74)), "rc_hair", rim=1)
 
 
-# In profile and at 60 degrees the hair is built as the front view is, from a few big pieces of its size: a narrow
-# fall behind with ragged ends, a round crown close to her head with the bangs, one long lock, and the braid over her
-# near (left) shoulder. Only two strand lines, as in front.
-_FALL = ((40, 33), (45.5, 37), (47, 43), (45.5, 48), (47, 54), (51, 59), (48.5, 62), (51, 68), (55, 72), (50.5, 71.5),
-         (49.5, 76), (52.5, 82), (48, 78.5), (45.5, 82), (47, 88), (43.5, 81), (44, 73), (42, 66), (43.5, 58), (41, 52), (41, 40))
-_CROWN = ((36, 28.5), (37, 27.5), (38, 28.8), (42, 30), (45.5, 33.5), (49.5, 36.5), (49, 41), (45.5, 44), (43.5, 40), (41, 35.5))
-_BANGS_SIDE = ((38.5, 39), (37, 43), (35.5, 37.5), (33, 41.5), (32, 36.5), (29, 42), (28.5, 37), (26.5, 40), (27.5, 34), (31, 30.5))
-_BANGS_60 = ((38.5, 39), (37, 43), (35, 37.5), (32, 41), (31, 36), (27, 41.5), (26.5, 37), (22.5, 41.5), (23.5, 36), (26, 32.5),
-             (30, 30))
+# In profile and at 60 degrees the hair is the front view's own shapes, moved over to where her head is seen from the
+# side: the same crown and strand lines, the same two locks, the same long hair flying out behind and the same braid.
+def _moved(pts, dx=3, dy=3):
+    return [(x + dx, y + dy) for x, y in pts]
 
 
-def _low(pts):
-    """The top of the hair as high over her eyes as it is from the front (13 pixels): drawn in toward the bangs."""
-    return [(x, y if y >= 43 else 43 - (43 - y) * 0.77) for x, y in pts]
+_CROWN = ((25, 40), (25, 33), (28.5, 30), (35.5, 28.5), (42.5, 30), (46, 33), (46, 40), (44.5, 36.5), (43, 39), (41.5, 34.5),
+          (38, 37), (37.5, 33.5), (34, 36), (30, 41), (31, 35), (28, 38), (27, 35.5))                 # hair_front's
+_FLYING = ((34, 33), (44, 33), (47, 46), (50, 58), (55, 68), (61, 72), (65, 82), (60, 80), (64, 96), (57, 88), (59, 100),
+           (52, 88), (47, 74), (42, 62), (38, 50), (35, 40))                                            # hair_behind's
 
 
-def _locks(cv, info, bangs):
+def far_hair(cv):
+    """Her far (right) lock, the left one of the front view: from her brow, behind her face, out again under her chin."""
+    cv.paint(poly(*_moved(((25, 35), (28.5, 34), (25.5, 44), (23.5, 54), (22.5, 46), (23.5, 40)))), "rc_hair", rim=1)
+    cv.paint(poly((27, 56), (32, 56), (31.5, 62), (28, 68), (24.5, 76), (24.5, 68), (21, 70), (25, 62)), "rc_hair")
+
+
+def _locks(cv, info, ahead=0):
+    """ahead: how much further forward the crown sits (the 60 degree head, whose brow stands out more)."""
     t = Canvas()
-    fall = poly(*_low(_FALL))
+    fall = poly(*_moved(_FLYING, 0, 2))
     t.paint(fall, "rc_hair")
-    t.px[line([(44, 50), (46, 64), (48, 78)]) & fall & ~grow(~fall)] = col("rc_hair", 0)
+    for pts in (((44, 40), (49, 60), (59, 76), (62, 92)), ((43, 50), (48, 70), (56, 86))):
+        t.px[line(_moved(pts, 0, 2)) & fall] = col("rc_hair", 0)
     masks = getattr(info, "masks", None)
     if masks and "near_arm" in masks:                          # her near arm is in front of the fall
         dx, dy = info.hd
@@ -386,30 +390,16 @@ def _locks(cv, info, bangs):
         arm[:52] = False
         t.px[arm] = 0
     cv.blit(t)
-    crown = poly(*_low(_CROWN + bangs))
+    over = 3 - ahead
+    crown = poly(*[(x, min(y, 40.0) if x < 38 - ahead else y) for x, y in _moved(_CROWN, over)])   # her eye stays clear
     cv.paint(crown, "rc_hair")
-    for lock in (((36.5, 29), (32.5, 31), (29, 35.5), (27.5, 42), (30, 39), (31.5, 35), (34.5, 32)),        # over her brow
-                 ((37.5, 29), (42, 30.5), (46, 35), (47.5, 41), (46.5, 45.5), (44.5, 39), (41.5, 34)),      # down the back
-                 ((37, 30), (35, 34), (34.5, 40), (37, 36), (39, 34))):
-        cv.paint(poly(*_low(lock)), "rc_hair", rim=1)
-    inner = crown & ~grow(~crown)
-    for pts in (((35, 31), (32, 34), (31, 37)), ((40, 31), (43, 34), (44, 37)), ((38, 33), (40, 36), (40.5, 39))):
-        cv.px[line(_low(pts)) & inner] = col("rc_hair", 0)
-    cv.paint(poly(*_low(((41.5, 35), (45, 36), (47, 42), (45, 47), (47, 52), (45.5, 57), (42, 61), (43.5, 55), (42.5, 50), (44.5, 45), (42.5, 40)))), "rc_hair", rim=1)   # the long lock
-    cv.paint(poly((38.5, 39), (43, 39), (41.5, 43), (43, 47), (41.5, 50.5), (38, 50.5), (39.5, 46), (37.5, 43)), "rc_hair", rim=1)   # into the braid
-    for y, x, w in ((49, 37.5, 4), (53, 37, 4), (57, 37, 4), (61, 37.5, 3.5)):                       # its four links, as in front
+    cv.px[line(_moved(((38, 30), (33, 33), (31, 36)), over)) & crown] = col("rc_hair", 0)
+    cv.px[line(_moved(((39, 30), (44, 34)), over)) & crown] = col("rc_hair", 0)
+    cv.paint(poly(*_moved(((43.5, 35), (46, 35), (48, 46), (47, 50), (45, 44)), 3 - ahead // 2)), "rc_hair", rim=1)
+    for y, x, w in ((50, 38, 4), (54, 37, 4), (58, 36.5, 4), (62, 37, 3.5)):                          # the braid
         cv.paint(ell(x, y, x + w, y + 5), "rc_hair", rim=1)
-    cv.paint(rect(37.5, 65.5, 41, 68), "cream2", rim=1)
-    cv.paint(poly((37.5, 68), (41, 68), (40.5, 74), (39, 71), (37.5, 73)), "rc_hair", rim=1)
-
-
-def far_hair(cv):
-    """The lock that falls past her face, the left one of the front view, seen from the side: it starts at her brow,
-    passes behind her muzzle and comes out again under her chin."""
-    lock = poly((29, 31), (33, 33), (29, 38), (27.5, 45), (29, 51), (32, 57), (30, 62), (32, 63), (27, 68), (24.5, 76),
-                (24.5, 69), (20.5, 71), (25, 63), (26, 57), (23, 52), (22.5, 45), (24, 38))
-    cv.paint(lock, "rc_hair")
-    cv.px[line([(29, 34), (25.5, 40), (25, 46), (27, 52), (29, 57), (28, 63), (26, 68)]) & lock & ~grow(~lock)] = col("rc_hair", 0)
+    cv.paint(rect(37, 66.5, 40.5, 69), "cream2", rim=1)
+    cv.paint(poly((37, 69), (40.5, 69), (40, 75), (38.5, 72), (37.5, 74)), "rc_hair", rim=1)
 
 
 def chin_hair(cv, head):
@@ -417,19 +407,19 @@ def chin_hair(cv, head):
     cv.paint(poly((25, 48), (30, 50), (29, 57), (31, 60), (27, 64), (26, 71), (25.5, 65), (22, 67), (24.5, 60), (23, 54)), "rc_hair")
 
 
-def side_hair(cv, info):
+def side_hair(cv, info, ahead=0):
     t = Canvas()
     far_hair(t)
     head = getattr(info, "head", None)
     if head is not None and head.shape == t.px.shape:
         t.px[head[..., 3] > 0] = 0
     cv.blit(t)
-    _locks(cv, info, _BANGS_SIDE)
+    _locks(cv, info, ahead)
 
 
 def side_hair_60(cv, info):
-    """Her brow stands further forward at 60 degrees, and so do the bangs."""
-    _locks(cv, info, _BANGS_60)
+    """Her brow stands further forward at 60 degrees, and so does the crown."""
+    _locks(cv, info, 3)
 
 
 def _cover_nub(draw):
