@@ -629,9 +629,13 @@ _HELM_FAR = {"H20": (1, -1), "H2": (3, -1)}                                     
 
 
 def _helm_form(ring, view):
-    """The dome as one clean half-oval on the hat line: its middle, half width and height."""
-    x0, x1 = ring.xs[0] - 1, ring.xs[-1] + (2 if view in ("H60", "side") else 1)
-    return x0, x1, (x0 + x1) / 2.0, (x1 - x0) / 2.0 + 1.2, 11.0
+    """The dome's middle, half width and height, and for a turned head the level its round top is drawn from: a dome
+    stays round however she turns, and only its lower edge follows the slant of the hat line."""
+    if view == "front":
+        x0, x1 = ring.xs[0] - 1, ring.xs[-1] + 1
+        return x0, x1, (x0 + x1) / 2.0, (x1 - x0) / 2.0 + 1.2, 11.0, None
+    x0, x1 = {"H20": (25, 48), "H2": (27, 49), "H60": (26, 48), "side": (27, 48)}[view]
+    return x0, x1, (x0 + x1) / 2.0, (x1 - x0) / 2.0 + 0.6, 11.0, 39.0 if view == "side" else 37.0      # (the walking frame sits 2 rows higher)
 
 
 def _helm_shell(cv, ring, view, head):
@@ -639,12 +643,13 @@ def _helm_shell(cv, ring, view, head):
     head the helm closes over (her horns and spines), which is taken away rather than built over."""
     on = head[..., 3] > 0
     base = np.array([ring.base(x) for x in range(W)])
-    x0, x1, mid, half, tall = _helm_form(ring, view)
+    x0, x1, mid, half, tall, level = _helm_form(ring, view)
     mask = np.zeros((H, W), bool)
     for x in range(x0, x1 + 1):
         k = (x - mid) / half
         y = int(round(base[x]))
-        mask[y - int(round(tall * math.sqrt(max(0.0, 1 - k * k)))):y + 1, x] = True
+        top = (y if level is None else level) - int(round(tall * math.sqrt(max(0.0, 1 - k * k))))
+        mask[int(top):y + 1, x] = True
     hide = on & (_YY < base[_XX] - 1) & ~mask                       # horns outside the dome
     if view == "front":
         for y in range(43, 57):                                     # the frills beside and below her guards
@@ -696,16 +701,16 @@ def _helm_crest(cv, ring, view, steel):
     """A mohawk standing out of the dome's ridge: it follows the very curve of the dome, from the brow over the top,
     with a line round its free edge only. Seen end on from the front, more of its length with every step of the turn."""
     phi = math.radians(ring.phi)
-    x0, x1, mid, half, tall = _helm_form(ring, view)
+    x0, x1, mid, half, tall, level = _helm_form(ring, view)
     wide = 0.8 + 1.4 * math.cos(phi)
     mask = np.zeros((H, W), bool)
     hair = np.zeros((H, W), int)
-    for a in np.linspace(0.16 * math.pi, min(0.84 * math.pi, 0.5 * math.pi + phi), 140):
+    for a in np.linspace((0.16 if level is None else 0.08) * math.pi, min(0.84 * math.pi, 0.5 * math.pi + phi), 140):
         bristle = int(a * 8.0) % 2                                   # tufts side by side, every other one shorter
         for up in np.linspace(0.0, 5.2 - 0.8 * bristle, 24):
             x = mid - (half - 0.6 + up) * math.sin(phi) * math.cos(a)
             foot = mid - (half - 0.6) * math.sin(phi) * math.cos(a)
-            y = ring.base(foot) - (tall + up) * math.sin(a)
+            y = (ring.base(foot) if level is None else level) - (tall + up) * math.sin(a)
             here = (np.abs(_XX - x) <= wide) & (np.abs(_YY - y) <= 0.6)
             mask |= here
             hair[here] = bristle
