@@ -323,7 +323,12 @@ def _helmet(mid, rim, theta, lamp, horn=None):
     for x in (mid - 13, mid + 12):
         px[x, rim(x) - 2] = px[x, rim(x) - 1] = 3
     if horn:
-        for p in [p for p in px if horn(*p)]:
+        gone = {p for p in px if horn(*p)}
+        for x in {x for x, _ in gone}:                          # no sliver of crown left between the horn and the rim
+            low = max(y for c, y in gone if c == x)
+            if rim(x) - 3 - low <= 3:
+                gone |= {(x, y) for y in range(low + 1, rim(x) - 3) if (x, y) in px}
+        for p in gone if len(gone) >= 8 else ():                # a tip too small to read as her horn stays covered
             del px[p]
         for (x, y), tone in list(px.items()):                   # no lone fleck of yellow left against the horn
             if tone != 3 and y < rim(x) - 3 and not any(px.get(n, 3) != 3 for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))):
