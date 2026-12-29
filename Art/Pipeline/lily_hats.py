@@ -627,28 +627,44 @@ _HELM_GUARD = {"H20": (1, -1), "H2": (2, -1), "H60": (3, -1), "side": (0, 0)}   
 _HELM_FAR = {"H20": (1, -1), "H2": (3, -1)}                                      # the far wing, behind her head
 
 
+def _helm_form(ring, view):
+    """The dome as one clean half-oval on the hat line: its middle, half width and height."""
+    x0, x1 = ring.xs[0] - 1, ring.xs[-1] + (2 if view in ("H60", "side") else 1)
+    return x0, x1, (x0 + x1) / 2.0, (x1 - x0) / 2.0 + 1.2, 11.0
+
+
 def _helm_shell(cv, ring, view, head):
-    """One closed steel shell: the dome over her horns, and behind her cheek a neck guard of lames over her spines."""
+    """The dome, and behind her cheek a neck skirt that rounds in under the guard. Returns the steel and what of her
+    head the helm closes over (her horns and spines), which is taken away rather than built over."""
     on = head[..., 3] > 0
     base = np.array([ring.base(x) for x in range(W)])
+    x0, x1, mid, half, tall = _helm_form(ring, view)
     mask = np.zeros((H, W), bool)
-    x0, x1 = ring.xs[0] - 1, ring.xs[-1] + (2 if view in ("H60", "side") else 1)
     for x in range(x0, x1 + 1):
-        k = (x - (x0 + x1) / 2.0) / ((x1 - x0) / 2.0 + 1.2)
+        k = (x - mid) / half
         y = int(round(base[x]))
-        mask[y - int(round(11.0 * math.sqrt(max(0.0, 1 - k * k)))):y + 1, x] = True
-    mask |= grow(on & (_YY <= base[_XX] + 0.5) & (_YY < 46))         # nothing of a horn above the brow line
-    if view != "front":
-        back = {"H20": 43, "H2": 43, "H60": 41, "side": 39}[view]   # where the neck guard starts, under the cheek guard
-        right = {}
-        for y in range(int(base[back]) - 2, 57):
-            xs = np.nonzero(on[y, back:back + 22])[0]
-            right[y] = back + int(xs.max()) + 1 if len(xs) else back
-        for y in right:                                             # one smooth edge over the points of the spines
-            edge = max(right.get(y + d, back) for d in range(-2, 3))
-            if y >= 55:
-                edge -= (y - 54) * 2
-            mask[y, back:max(back, edge) + 1] = True
+        mask[y - int(round(tall * math.sqrt(max(0.0, 1 - k * k)))):y + 1, x] = True
+    hide = on & (_YY < base[_XX] - 1) & ~mask                       # horns outside the dome
+    if view == "front":
+        for y in range(43, 57):                                     # the frills beside and below her guards
+            out = np.abs(_XX[y] - 35.5) > (10.5 if y < 48 else 9.0)
+            hide[y] |= on[y] & out
+    else:
+        back = {"H20": 43, "H2": 43, "H60": 41, "side": 39}[view]   # where the skirt starts, under the cheek guard
+        for y in range(int(base[back]) - 1, 57):
+            flare = min(1.0, max(0.0, (y - base[x1]) / 8.0))        # out from the dome's rim, round and in again
+            curve = math.sqrt(max(0.0, 1 - (max(0, y - 47) / 10.0) ** 2))
+            edge = back + int(round((x1 + 5 * flare - back) * curve))
+            mask[y, back:edge + 1] = True
+        neck = np.nonzero(on[58, :60])[0]
+        neck = int(neck.max()) if len(neck) else back + 5
+        for y in range(int(base[back]) - 1, 57):                    # spines behind the helm
+            last = np.nonzero(mask[y])[0]
+            keep = max(int(last.max()) if len(last) else back, neck if y >= 52 else back)
+            hide[y, keep + 1:keep + 24] |= on[y, keep + 1:keep + 24]
+    edge = on & ~hide & grow(hide)
+    cv.px[hide] = 0
+    cv.px[edge] = (106, 28, 28, 255)                                # her own outline where something was taken away
     cv.px[mask] = col("steel", 1)
     for x in range(W):
         ys = np.nonzero(mask[:, x])[0]
@@ -666,40 +682,34 @@ def _helm_shell(cv, ring, view, head):
                     cv.px[y, x] = col("steel", 2)
                     cv.px[y + 1, x] = col("steel", 0)
     cv.px[grow(mask) & ~mask] = col("steel", 3)
+    return mask, hide
 
 
-def _helm_crest(cv, ring):
-    """A brush across the ridge, from the brow over the top: upright bristles of one length in a brass holder, seen end
-    on from the front and more of its length with every step of the turn."""
+def _helm_crest(cv, ring, view, steel):
+    """A mohawk standing out of the dome's ridge: it follows the very curve of the dome, from the brow over the top,
+    with a line round its free edge only. Seen end on from the front, more of its length with every step of the turn."""
     phi = math.radians(ring.phi)
-    half = 0.8 + 1.4 * math.cos(phi)
+    x0, x1, mid, half, tall = _helm_form(ring, view)
+    wide = 0.8 + 1.4 * math.cos(phi)
     mask = np.zeros((H, W), bool)
     hair = np.zeros((H, W), int)
-    holder = np.zeros((H, W), bool)
-    for a in np.linspace(0.16 * math.pi, min(0.82 * math.pi, 0.5 * math.pi + phi), 120):
+    for a in np.linspace(0.16 * math.pi, min(0.84 * math.pi, 0.5 * math.pi + phi), 140):
         bristle = int(a * 8.0) % 2                                   # tufts side by side, every other one shorter
-        for up in np.linspace(0.0, 5.6 - 1.0 * bristle, 24):
-            x = ring.cx - (ring.r + 0.5 + up) * math.sin(phi) * math.cos(a)
-            y = ring.base(x) - (10.5 + up) * math.sin(a)
-            here = (np.abs(_XX - x) <= half) & (np.abs(_YY - y) <= 0.6)
-            if up < 0.3:
-                holder |= here
-            else:
-                mask |= here
-                hair[here] = bristle
+        for up in np.linspace(0.0, 5.2 - 0.8 * bristle, 24):
+            x = mid - (half - 0.6 + up) * math.sin(phi) * math.cos(a)
+            foot = mid - (half - 0.6) * math.sin(phi) * math.cos(a)
+            y = ring.base(foot) - (tall + up) * math.sin(a)
+            here = (np.abs(_XX - x) <= wide) & (np.abs(_YY - y) <= 0.6)
+            mask |= here
+            hair[here] = bristle
     if ring.phi < 15:                                               # end on, the tufts stand one behind the other
-        hair = ((_XX - int(round(ring.cx))) % 2 == 0).astype(int)
-    if ring.phi < 15:
-        holder &= ~mask                                             # end on, the hairs hang over their holder
-    else:
-        mask &= ~holder                                             # from the side it shows as a strip under them
+        hair = ((_XX - int(round(mid))) % 2 == 0).astype(int)
     cv.px[mask] = col("red2", 1)
     cv.px[mask & (hair == 1)] = col("red2", 2)
     cv.px[mask & ~np.roll(mask, 1, axis=0) & (hair == 0)] = col("red2", 0)      # the lit tips
-    cv.px[holder] = col("brass", 2)
-    cv.px[holder & ~np.roll(holder, 1, axis=0)] = col("brass", 1)
-    both = mask | holder
-    cv.px[grow(both) & ~both] = col("red2", 3)
+    cv.px[grow(mask) & ~mask & ~steel] = col("red2", 3)             # no line underneath, where it meets the steel
+    if ring.phi >= 15:
+        cv.px[grow(mask) & ~mask & steel] = col("brass", 2)         # its holder: one fine line of gold on the ridge
 
 
 def plate_helm(cv, view, head):
@@ -710,8 +720,8 @@ def plate_helm(cv, view, head):
         cv.paint(poly((23 + dx, 39 + dy), (28 + dx, 39.5 + dy), (27.5 + dx, 46 + dy), (30 + dx, 52 + dy),
                       (25 + dx, 50 + dy), (22 + dx, 44 + dy)), "steel", rim=1)
         cv.px[(head[..., 3] > 0) & (_XX < 34)] = 0                  # behind her face
-    _helm_shell(cv, ring, view, head)
-    _helm_crest(cv, ring)
+    steel, hide = _helm_shell(cv, ring, view, head)
+    _helm_crest(cv, ring, view, steel)
     ring.band(cv, "brass", 3)
     if ring.phi < 60:                                               # the point of the brow plate, between her eyes
         x = ring.x(0)
@@ -728,12 +738,12 @@ def plate_helm(cv, view, head):
     if view == "front":
         for side in (lambda m: m, mirror):                          # wings out to the sides, guards past her cheeks
             cv.paint(side(poly((23, 39), (13, 30), (22, 43))), "brass", rim=1)
-            cv.paint(side(poly((23, 36), (26.5, 37), (25.5, 45), (27.5, 51), (27, 55), (22.5, 54.5), (20, 48), (19.5, 42))),
-                     "steel", rim=1)
+            cv.paint(side(poly((23, 36), (26, 37), (25, 45), (26.5, 51), (23, 48), (21.5, 42))), "steel", rim=1)
     else:
         dx, dy = _HELM_GUARD[view]
         ad.cheek_guard(cv, dx + (0 if view == "side" else 4 if view != "H60" else 1), dy,
                        plate=0.0 if view == "side" else 0.5)
+    return hide
 
 
 def views(draw):
@@ -741,10 +751,15 @@ def views(draw):
     def turned(name):
         def go(cv, ctx):
             head = ctx.head if ctx.head is not None else np.zeros_like(cv.px)
-            draw(cv, name, head)
+            hidden = draw(cv, name, head)
+            if hidden is not None:                              # horns and spines under armour
+                ctx.clear, ctx.outside = 0, hidden
         return (None, go)
 
     def side(cv, info):
-        draw(cv, "side", info.head)
-    return dict(head=lambda cv, ctx: draw(cv, "front", ctx.head), side=dict(head=side),
+        info.outside = draw(cv, "side", info.head)              # (what of her head armour closes over, if any)
+
+    def front(cv, ctx):
+        ctx.outside = draw(cv, "front", ctx.head)
+    return dict(head=front, side=dict(head=side),
                 tq_head={n: turned(n) for n in ("H20", "H2", "H60")})

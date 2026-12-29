@@ -1200,6 +1200,12 @@ def wear_side(px, masks, draws):
         S["head"](t, info)
         nod(t.px, first["tilt"])
         t.px[:] = np.roll(t.px, (info.hd[1], info.hd[0]), axis=(0, 1))
+        hidden = getattr(info, "outside", None)
+        if hidden is not None:                              # armour closed over her horns and spines
+            k = np.zeros_like(t.px)
+            k[hidden] = 255
+            nod(k, first["tilt"])
+            cv.px[np.roll(k[..., 3] > 0, (info.hd[1], info.hd[0]), axis=(0, 1))] = 0
         cv.blit(t)
     return cv.px
 
@@ -1824,6 +1830,9 @@ def _draw_head(*args, **kw):
         o["head"](t, ctx)
         if MIRROR:
             t.px[:] = t.px[:, ::-1]
+        hidden = getattr(ctx, "outside", None)
+        if hidden is not None:                      # armour closed over her horns and spines
+            cv.px[(hidden[:, ::-1] if MIRROR else hidden) & (head.px[..., 3] > 0)] = 0
         cv.blit(t)
     return cv
 
