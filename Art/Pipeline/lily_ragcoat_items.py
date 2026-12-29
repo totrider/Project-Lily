@@ -370,6 +370,11 @@ _FLYING = ((34, 33), (44, 33), (47, 46), (50, 58), (55, 68), (61, 72), (65, 82),
            (52, 88), (47, 74), (42, 62), (38, 50), (35, 40))                                            # hair_behind's
 
 
+def _drawn_in(pts):
+    """From the side her head is not as deep as the front's hair is wide: what is behind her ear comes in toward it."""
+    return [(x if x <= 38 else 38 + (x - 38) * 0.6, y) for x, y in pts]
+
+
 def far_hair(cv):
     """Her far (right) lock, the left one of the front view: from her brow, behind her face, out again under her chin."""
     cv.paint(poly(*_moved(((25, 35), (28.5, 34), (25.5, 44), (23.5, 54), (22.5, 46), (23.5, 40)))), "rc_hair", rim=1)
@@ -379,10 +384,10 @@ def far_hair(cv):
 def _locks(cv, info, ahead=0):
     """ahead: how much further forward the crown sits (the 60 degree head, whose brow stands out more)."""
     t = Canvas()
-    fall = poly(*_moved(_FLYING, 0, 2))
+    fall = poly(*[(max(x, 39) if y < 50 else x, y) for x, y in _moved(_FLYING, -5, 2)])      # behind her eye
     t.paint(fall, "rc_hair")
     for pts in (((44, 40), (49, 60), (59, 76), (62, 92)), ((43, 50), (48, 70), (56, 86))):
-        t.px[line(_moved(pts, 0, 2)) & fall] = col("rc_hair", 0)
+        t.px[line(_moved(pts, -5, 2)) & fall] = col("rc_hair", 0)
     masks = getattr(info, "masks", None)
     if masks and "near_arm" in masks:                          # her near arm is in front of the fall
         dx, dy = info.hd
@@ -391,11 +396,11 @@ def _locks(cv, info, ahead=0):
         t.px[arm] = 0
     cv.blit(t)
     over = 3 - ahead
-    crown = poly(*[(x, min(y, 40.0) if x < 38 - ahead else y) for x, y in _moved(_CROWN, over)])   # her eye stays clear
+    crown = poly(*_drawn_in([(x, min(y, 40.0) if x < 38 - ahead else y) for x, y in _moved(_CROWN, over)]))   # her eye stays clear
     cv.paint(crown, "rc_hair")
     cv.px[line(_moved(((38, 30), (33, 33), (31, 36)), over)) & crown] = col("rc_hair", 0)
-    cv.px[line(_moved(((39, 30), (44, 34)), over)) & crown] = col("rc_hair", 0)
-    cv.paint(poly(*_moved(((43.5, 35), (46, 35), (48, 46), (47, 50), (45, 44)), 3 - ahead // 2)), "rc_hair", rim=1)
+    cv.px[line(_drawn_in(_moved(((39, 30), (44, 34)), over))) & crown] = col("rc_hair", 0)
+    cv.paint(poly(*_drawn_in(_moved(((43.5, 35), (46, 35), (48, 46), (47, 50), (45, 44)), 3 - ahead // 2))), "rc_hair", rim=1)
     for y, x, w in ((50, 38, 4), (54, 37, 4), (58, 36.5, 4), (62, 37, 3.5)):                          # the braid
         cv.paint(ell(x, y, x + w, y + 5), "rc_hair", rim=1)
     cv.paint(rect(37, 66.5, 40.5, 69), "cream2", rim=1)
@@ -407,6 +412,12 @@ def chin_hair(cv, head):
     cv.paint(poly((25, 48), (30, 50), (29, 57), (31, 60), (27, 64), (26, 71), (25.5, 65), (22, 67), (24.5, 60), (23, 54)), "rc_hair")
 
 
+def _past(px):
+    """What of her head would show behind the hair (tips of horns and cheek spines): the hair closes over it."""
+    yy, xx = np.mgrid[0:px.shape[0], 0:px.shape[1]]
+    return (px[..., 3] == 0) & (yy >= 26) & (yy < 56) & (xx >= 44)
+
+
 def side_hair(cv, info, ahead=0):
     t = Canvas()
     far_hair(t)
@@ -415,6 +426,7 @@ def side_hair(cv, info, ahead=0):
         t.px[head[..., 3] > 0] = 0
     cv.blit(t)
     _locks(cv, info, ahead)
+    info.outside = _past(cv.px if head is None else np.where(head[..., 3:] > 0, 0, cv.px))
 
 
 def side_hair_60(cv, info):
@@ -436,12 +448,23 @@ def _cover_nub(draw):
     return go
 
 
+def _closed(draw):
+    """The same on the 60 degree head, after the drawing has been moved onto it."""
+    def go(cv, ctx):
+        t = Canvas()
+        draw(t, ctx)
+        ctx.outside = _past(t.px)
+        cv.blit(t)
+    return go
+
+
 def hair_views():
     turned = nods.turn(hair_front, side_hair)
     turned["H2"] = (None, _cover_nub(turned["H2"][1]))
     for name, dx in (("H20", 1), ("H2", 2)):
         turned[name] = (lo.from_front(chin_hair, dx, -1), turned[name][1])
     turned["H60"] = (lambda cv, ctx: lo.from_side(lambda t, _: far_hair(t), 0, -2)(cv, ctx), nods.turn(hair_front, side_hair_60)["H60"][1])
+    turned["H60"] = (turned["H60"][0], _closed(turned["H60"][1]))
     return dict(behind=hair_behind, head=hair_front, side=dict(head=side_hair), tq_head=turned)
 
 
