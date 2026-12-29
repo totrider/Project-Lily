@@ -1300,8 +1300,8 @@ def tq_hood_leaf(mat, dx=0):
     """The hood's outside at 60 degrees: the other views' leaf outline (the point, the round belly, tucked in underneath),
     reaching forward over her crown, with the same lit rim round the opening."""
     outer_pts = ((31, 37), (31.5, 33), (34, 30), (39, 27), (44, 23), (47, 24.5), (46, 28), (48, 30), (51.5, 34), (53, 41),
-                 (51.5, 49), (48.5, 56), (43, 56.5))
-    opening_pts = ((43, 56.5), (42, 52), (43.5, 47), (42.5, 42), (40, 38.5), (36, 36.5), (31, 37))
+                 (53.3, 45), (52, 50), (49, 54), (45.5, 57), (39, 56.5))
+    opening_pts = ((39, 56.5), (41.5, 52), (42.8, 47), (42.2, 42), (40, 38.5), (36, 36.5), (31, 37))
 
     outer_pts, opening_pts = (tuple((x + dx, y) for x, y in pts) for pts in (outer_pts, opening_pts))
 
@@ -1448,7 +1448,7 @@ TQ_HEAD = {      # outfit: head: (behind the head, over the head)
               "H60": (None, _muffs(((46.5, 41), (46, 36), (44, 32.5)), ((43, 39, 50, 47),)))},
     "rain": {"H20": hood("forest", c=36.5, kl=0.9, kr=1.1, oc=35.5, okl=0.96, okr=0.98, dy=-1),
              "H2": hood("forest", c=38.5, kl=0.85, kr=0.97, oc=34.5, okl=0.65, okr=0.87, dy=-1, wrap_from=36),
-             "H60": (tq_hood_neck("forest", ((34, 48), (47, 48), (47, 54), (44, 57), (34, 57))), tq_hood_leaf("forest", -3))},
+             "H60": (tq_hood_neck("forest", ((34, 48), (47, 48), (46.5, 51), (43, 55.5), (34, 56))), tq_hood_leaf("forest", -3))},
 }
 
 
