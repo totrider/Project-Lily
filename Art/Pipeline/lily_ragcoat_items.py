@@ -399,7 +399,7 @@ _CAP_60 = ((22.5, 47), (22.2, 42), (23.5, 37.5), (26, 34.5), (30, 32), (34.5, 31
 
 def _locks(cv, info, ahead=0):
     """ahead: how much further forward the crown sits (the 60 degree head, whose brow stands out more)."""
-    fall = poly(*[(max(x, 39) if y < 50 else x, y) for x, y in _moved(_FLYING, -5, 2)])      # behind her eye
+    fall = poly(*[(max(x, 41.5) if y < 66 else x, y) for x, y in _moved(_FLYING, -5, 2)])    # behind her eye and cheek
     masks = getattr(info, "masks", None)
     if masks and "near_arm" in masks:                          # her near arm is in front of the fall
         dx, dy = info.hd
@@ -417,10 +417,10 @@ def _locks(cv, info, ahead=0):
     cv.px[line(_drawn_in(_moved(((43, 36), (44.5, 43), (46, 49)), 3 - ahead // 2))) & inner] = col("rc_hair", 2)
     for pts in (((45, 52), (49, 60), (59, 76), (62, 92)), ((45, 56), (48, 70), (56, 86))):
         cv.px[line(_moved(pts, -5, 2)) & inner] = col("rc_hair", 0)
-    for y, x, w in ((50, 38, 4), (54, 37, 4), (58, 36.5, 4), (62, 37, 3.5)):                          # the braid
+    for y, x, w in ((50, 40.5, 4), (54, 39.5, 4), (58, 39, 4), (62, 39.5, 3.5)):                      # the braid
         cv.paint(ell(x, y, x + w, y + 5), "rc_hair", rim=1)
-    cv.paint(rect(37, 66.5, 40.5, 69), "cream2", rim=1)
-    cv.paint(poly((37, 69), (40.5, 69), (40, 75), (38.5, 72), (37.5, 74)), "rc_hair", rim=1)
+    cv.paint(rect(39.5, 66.5, 43, 69), "cream2", rim=1)
+    cv.paint(poly((39.5, 69), (43, 69), (42.5, 75), (41, 72), (40, 74)), "rc_hair", rim=1)
 
 
 def chin_hair(cv, head):
