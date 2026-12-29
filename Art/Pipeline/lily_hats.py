@@ -847,13 +847,14 @@ def pith(cv, view, head):
 
 
 # ---- scrounger cap and kerchief: cloth over her skull, its lower edge the hat line ------------------------------------
-def _cloth_dome(ring, mat, tall):
-    """Soft cloth over the top of her head, from the hat line up."""
+def _cloth_dome(ring, mat, tall, full=1.8):
+    """Soft cloth over the top of her head, from the hat line up. full: how far past the line's end it stays round at
+    the back (more = fuller there)."""
     t = Canvas()
     xs = list(range(ring.xs[0] - 1, ring.xs[-1] + 2))
     tops = []
     for x in xs:
-        k = (x - ring.cx) / (ring.r + 1.8)
+        k = (x - ring.cx) / (ring.r + (full if x > ring.cx else 1.8))
         tops.append(int(math.floor(ring.base(x) - tall * math.sqrt(max(0.0, 1 - k * k)))))
     apex = tops.index(min(tops))
     for i in range(1, apex + 1):
@@ -917,17 +918,24 @@ def scrounger(cv, view, head):
 def kerchief(cv, view, head):
     import lily_outfits as lo
     ring = _Ring(view)
-    t = _cloth_dome(ring, "cream2", 8.5)
+    t = _cloth_dome(ring, "cream2", 8.5, full=4.0)
     for theta, up in ((-55, 3), (-15, 7), (20, 3), (55, 6), (90, 3), (10, 5), (125, 4)):     # the dots go round with her
         if ring.facing(theta) > 0.2:
             x = int(round(ring.x(theta)))
             y = int(round(ring.base(x))) - up
             if t.px[y, x, 3]:
                 t.px[y, x] = col("rose", 1)
-    set_on(cv, t, view, head, int(min(ring.ys)) - 2, ring_tone=col("cream2", 3))
+    set_on(cv, t, view, head, int(min(ring.ys)) - 4, ring_tone=col("cream2", 3))     # only her horn's tip comes through
     _tails(cv, ring, view, head, "cream2", 128, ((8, 4), (6, 8)))
     x = int(round(ring.x(128))) - 5                                 # the flower beside the knot, the same in every view
     lo.flower(cv, x, int(round(ring.base(x))) - 2, "pink")
+    if view in HORNS:                                               # a few specks of horn past the cloth go under it
+        specks = grow(poly(*HORNS[view])) & (head[..., 3] > 0) & (_YY < 36) & ~(cv.px[..., 3] > 0)
+        if 0 < specks.sum() < 10:
+            solid = cv.px[..., 3] > 0
+            near = sum(np.roll(solid, d, axis=a).astype(int) for a in (0, 1) for d in (1, -1))
+            cv.px[~solid & (near >= 3) & (_YY < 36)] = col("cream2", 3)     # no pinhole left in the edge
+            return specks | ((head[..., 3] > 0) & ~solid & grow(solid) & (_YY < 34))
 
 
 def views(draw):
