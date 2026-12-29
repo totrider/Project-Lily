@@ -255,12 +255,15 @@ _WREATH_LEFT = {"front": 26, "H20": 28, "H2": 29, "H60": 29, "side": 28}
 
 
 def wreath(cv, view, head):
-    """A circlet lying round her head on the brim line, bent over it: its ends hang lower than its middle."""
+    """A circlet lying round her head on the brim line."""
     mid, row, step, x0, x1, turn = VIEWS[view]
+    b = base(view)
+    if view == "front":
+        b = b + (np.abs(_XX - mid) > 7).astype(int)                                     # bent round her brow
     left = _WREATH_LEFT[view]                               # as wide as her head there, the same size in every view
     right = left + (19 if view == "front" else 18)
-    across = (_XX - (left + right) / 2.0) / ((right - left) / 2.0)
-    b = base(view) + np.round(2.4 * np.clip(across, -1.0, 1.0) ** 2).astype(int) - 1
+    if view == "H2":                                        # its front end would run flat: bent down round her brow
+        b = b + (_XX <= left + 4).astype(int) + (_XX <= left + 1).astype(int)
     band = (_XX >= left) & (_XX <= right) & (_YY >= b - 3) & (_YY <= b)
     band &= ~(((_XX == left) | (_XX == right)) & ((_YY == b - 3) | (_YY == b)))
     t = Canvas()
