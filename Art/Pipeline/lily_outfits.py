@@ -1296,6 +1296,27 @@ def tq_hood_neck(mat, pts):
     return go
 
 
+def tq_hood_leaf(mat):
+    """The hood's outside at 60 degrees: the other views' leaf outline (the point, the round belly, tucked in underneath),
+    reaching forward over her crown, with the same lit rim round the opening."""
+    outer_pts = ((31, 37), (31.5, 33), (34, 30), (39, 27), (44, 23), (47, 24.5), (46, 28), (48, 30), (51.5, 34), (53, 41),
+                 (51.5, 49), (48.5, 56), (43, 56.5))
+    opening_pts = ((43, 56.5), (42, 52), (43.5, 47), (42.5, 42), (40, 38.5), (36, 36.5), (31, 37))
+
+    def go(cv, ctx):
+        yy, xx = np.mgrid[0:H, 0:W]
+        m = poly(*(outer_pts + opening_pts[1:-1]))
+        cv.paint(m, mat)
+        inside = m & ~grow(~m)
+        cv.px[line(list(opening_pts)) | (grow(grow(~m)) & inside & grow(line(list(opening_pts))))] = col(mat, 0)
+        cv.px[~m & line(list(opening_pts))] = 0                                             # nothing over her face
+        cv.px[line([(44, 25.5), (46.5, 24.5)]) & inside] = col(mat, 2)                      # the fold of the point
+        cv.px[line([(48, 40), (49.5, 45), (47.5, 52)]) & inside] = col(mat, 2)             # the fold down the side
+        ctx.clear = 37
+        ctx.outside = ~grow(m) & (yy < 53) & (xx > 42)                                      # no cheek spine behind her
+    return go
+
+
 def tq_hood_over(mat, pts, folds=(), clear=None):
     """The hood's outside, over the back of a turned head."""
     def go(cv, ctx):
@@ -1425,11 +1446,7 @@ TQ_HEAD = {      # outfit: head: (behind the head, over the head)
               "H60": (None, _muffs(((46.5, 41), (46, 36), (44, 32.5)), ((43, 39, 50, 47),)))},
     "rain": {"H20": hood("forest", c=36.5, kl=0.9, kr=1.1, oc=35.5, okl=0.96, okr=0.98, dy=-1),
              "H2": hood("forest", c=38.5, kl=0.85, kr=0.97, oc=34.5, okl=0.65, okr=0.87, dy=-1, wrap_from=36),
-             "H60": (tq_hood_neck("forest", ((37, 48), (50, 48), (50, 57), (46, 62), (37, 62))),
-                     tq_hood_over("forest", ((30.5, 37.5), (31.5, 34), (35, 30.5), (40, 27.5), (47, 25.5), (51.5, 26.5), (52, 31), (53, 40),
-                                             (52.5, 50), (50, 58), (46, 61.5), (41, 61), (43.5, 54), (43.5, 48), (42.5, 43.5),
-                                             (40, 40), (36, 37), (32.5, 36)),
-                                  (((48, 30), (49.5, 50)), ((41, 29.5), (47.5, 27.5))), clear=37))},
+             "H60": (tq_hood_neck("forest", ((37, 48), (50, 48), (50, 54), (47, 57), (37, 57))), tq_hood_leaf("forest"))},
 }
 
 
