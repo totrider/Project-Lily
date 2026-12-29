@@ -107,6 +107,15 @@ def head_back(dy=0):
     return cv
 
 
+def horns_back():
+    """Where her horns are on the head from behind, in head piece pixels: what goes over her brow passes behind them."""
+    k = lb.HEAD_SCALE
+    at = lambda x, y: (CX + (x - CX) * k, 70 - (39 - y) * k)
+    hpath = [at(x, y) for x, y in lb.bez((29.5, 17), (lb.HORN_TIP[0] + 1.5, lb.HORN_TIP[1] + 2), lb.HORN_TIP)]
+    horn = lb.tube(hpath, lb.HORN_R * k, 0.7)
+    return np.roll(horn | mirror(horn), 16 + 39 - 70, axis=0)
+
+
 def arm_pose(reach):
     """0 = arms at her sides, 1 = hands up and out, for the rim."""
     base = lb.ARM_POSES["A1b"]

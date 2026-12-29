@@ -1088,10 +1088,6 @@ def _back_helmet(cv, ctx):
         cv.px[y, x] = col("c_hat", tone)
 
 
-def _back_toque(cv, ctx):
-    cook_head(cv, None)
-
-
 def _back_headband(cv, ctx):
     """The same band as everywhere else (lily_hats): its knot and ends, seen from behind, without the plate."""
     import lily_hats
@@ -1105,7 +1101,7 @@ def _back_goggles(cv, ctx):
 
 
 BACK_HEADS = {
-    "miner_helmet": _back_helmet, "chef_toque": _back_toque,
+    "miner_helmet": _back_helmet, "chef_toque": _back_hat("toque"),
     "pith_helmet": _back_hat("pith"), "smith_goggles": _back_goggles,
     "brawler_headband": _back_headband, "angler_hat": _back_hat("angler"),
     "scrounger_cap": _back_hat("scrounger"),
