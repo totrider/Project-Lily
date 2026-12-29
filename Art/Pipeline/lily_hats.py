@@ -90,13 +90,23 @@ def cap(cv, view, head):
         m = head[..., 3] > 0                                        # (row by row, filled between its edges)
         across = np.logical_or.accumulate(m, axis=1) & np.logical_or.accumulate(m[:, ::-1], axis=1)[:, ::-1]
         dome = (dome & ~low) | (across & low & (_YY <= b))
+    if turn > 0.5:                                                  # in profile its front stands up over the visor
+        dome |= poly((x0 + 1, row), (x0 + 1, row - 7), (x0 + 3, row - 10), (mid, row - 11), (mid, row)) & (_YY <= b)
     t.paint(dome, CAP)
-    panel = max(int(round(mid - 8 * turn)), x0 + 4)                 # the white front goes round the way she faces
+    panel = max(int(round(mid - 8 * turn)), x0 + 5)                 # the white front goes round the way she faces
     a = row if view == "front" else b[0, panel] - 1                 # the visor's line under the badge
-    front = poly((panel - 5, a + 4), (panel - 4, a - 7), (panel + 3, a - 8), (panel + 5, a + 4))
-    t.paint(front & dome & ~(grow(~dome)), "white2", outline=False, rim=1)
-    for dx, dy in ((0, -5), (-1, -4), (0, -4), (1, -5), (2, -4), (-2, -5)):
-        t.px[a + dy, panel + dx] = col(CAP, 1)
+    lean = np.zeros(W, int) if view == "front" else b[0] - b[0, panel]     # the badge leans as the visor does
+    wide = int(round(5 - 2 * turn))                                 # and narrows as it goes round
+    level = _YY - lean[_XX]
+    half = wide - (level <= a - 4) - (level <= a - 6)               # narrower toward the top
+    badge = (level >= a - 7) & (level <= a + 4) & (np.abs(_XX - panel) <= half)
+    t.paint(badge & dome & ~(grow(~dome)), "white2", outline=False, rim=1)
+    emblem = ((0, -5), (-1, -4), (0, -4), (1, -5), (2, -4), (-2, -5))
+    if turn > 0.5:                                                  # seen at a slant there is only room for a mark
+        emblem = ((0, -5), (1, -5), (1, -4), (2, -4))
+    for dx, dy in emblem:
+        x = panel + dx
+        t.px[a + dy + lean[x], x] = col(CAP, 1)
     t.px[row - 11, int(mid) - 1:int(mid) + 2] = col("navy", 1)
     set_on(cv, t, view, head, b + 1, open_below=True)               # no strip of crown left under her horn
     bill = Canvas()                                                 # in front of everything, under the white front
