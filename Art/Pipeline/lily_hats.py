@@ -159,7 +159,7 @@ def angler(cv, view, head):
 
 # ---- ranger ---------------------------------------------------------------------------------------------------------
 # per view: the columns of the badge and of the feather's quill, both on the band
-_RANGER = {"front": (35, 42), "H20": (33, 40), "H2": (32, 40), "H60": (31, 38), "side": (32, 38)}
+_RANGER = {"front": (35, 42), "H20": (33, 40), "H2": (32, 40), "H60": (30, 38), "side": (29, 38)}
 
 
 def ranger(cv, view, head):
@@ -178,6 +178,13 @@ def ranger(cv, view, head):
         t.px[y + 1:, x] = 0                                     # nothing hangs under the line
     for x in (min(cols), max(cols)):                            # closed ends
         t.px[cols[x] - 2:cols[x], x] = col("boot", 3)
+    if view in ("H2", "H60"):                                   # turned, the front end runs round her brow: it tapers
+        x = min(cols)
+        y = cols[x]
+        t.px[y - 3:y + 1, x] = 0
+        t.px[y - 1, x] = col("boot", 3)
+        t.px[y - 3, x + 1] = 0
+        t.px[y - 2, x + 1] = col("boot", 3)
     y = cols[gem]
     t.paint(ell(gem - 1.0, y - 3.0, gem + 2.0, y), "brass", rim=1)
     solid = t.px[..., 3] > 0                                    # over her horn roots: the band runs unbroken
