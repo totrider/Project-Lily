@@ -924,11 +924,12 @@ def kerchief(cv, view, head):
 
 
 # ---- joke glasses: each view measured off her own face -----------------------------------------------------------------
-# the eyes (first, last column, far one first) and where the arm of the glasses ends
-_JOKE = {"H20": (((26, 33), (35, 43)), (47, 41)),
-         "H2": (((26, 32), (34, 43)), (48, 41)),
-         "H60": (((25, 29), (30, 38)), (46, 41)),
-         "side": (((28, 37),), (46, 42))}
+# a frame centred on each eye as measured on the head (middle column, width; the far one first), all the same height,
+# narrower only as an eye turns away; then the row its top is on and where the arm of the glasses ends
+_JOKE = {"H20": (((29.25, 7.5), (38.75, 8.5)), 37.5, (47, 41)),
+         "H2": (((29.5, 7.0), (38.25, 8.5)), 37.5, (48, 41)),
+         "H60": (((27.0, 4.5), (33.5, 8.5)), 37.5, (46, 41)),
+         "side": (((32.25, 8.5),), 40.5, (46, 43))}
 
 
 def moustache(cv, view, head):
@@ -936,16 +937,15 @@ def moustache(cv, view, head):
         import lily_outfits as lo
         lo.moustache_glasses(cv)
         return
-    eyes, ear = _JOKE[view]
-    top = 39 if view == "side" else 38
+    eyes, top, ear = _JOKE[view]
     ink = col("black", 3)
-    for x0, x1 in eyes:                                             # round frames, narrower for the eye turned away
-        ring = ell(x0, top, x1 + 1, top + 10)
-        cv.px[ring & ~ell(x0 + 1, top + 1, x1, top + 9)] = ink
-        cv.px[line([(x0 + 1, top), (x1 - 1, top)], 2) & (_YY < top + 1)] = ink      # stuck-on brow
+    for mid, wide in eyes:
+        x0, x1 = mid - wide / 2, mid + wide / 2
+        cv.px[ell(x0, top, x1, top + 9.5) & ~ell(x0 + 1, top + 1, x1 - 1, top + 8.5)] = ink
+        cv.px[line([(x0 + 1, top - 1), (x1 - 1, top - 1)], 2)] = ink               # stuck-on brow, as from the front
     if len(eyes) > 1:
-        cv.px[line([(eyes[0][1], top + 4), (eyes[1][0], top + 4)])] = ink            # the bridge
-    cv.px[line([(eyes[-1][1], top + 4), ear])] = ink                                 # the arm, back to her ear
+        cv.px[line([(eyes[0][0] + eyes[0][1] / 2, top + 4), (eyes[1][0] - eyes[1][1] / 2, top + 4)])] = ink   # the bridge
+    cv.px[line([(eyes[-1][0] + eyes[-1][1] / 2, top + 4), ear])] = ink              # the arm, back to her ear
     nose, shade, wings = _NOSE[view]
     dy = 2 if view == "side" else 0                                 # her head rides two rows lower in the profile
     for wing in wings:                                              # the far one first, foreshortened as she turns
