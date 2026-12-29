@@ -543,6 +543,73 @@ def jade_headdress(cv, view, head):
     ring.stone(cv, "r_jade", 0, 2.4, 3.2, 4.0)
 
 
+# ---- headbands: tied round her head on the drawn hat line, their fittings placed by angle as the crowns' are --------
+def _tails(cv, ring, view, head, mat, theta, spread):
+    """A knot at this angle round her head and two loose ends trailing from it, hidden where her head is in front."""
+    t = Canvas()
+    x = ring.x(theta)
+    y = ring.base(x) - 2
+    out = math.sin(math.radians(theta - ring.phi))
+    out = math.copysign(max(0.85, abs(out)), out)
+    for length, rise in spread:
+        ex, ey = x + out * length, y + rise
+        t.paint(poly((x, y - 1.5), (ex - 1, ey - 1.5), (ex + out * 2, ey), (ex - 1, ey + 2), (x, y + 1.5)), mat, rim=1)
+    t.paint(ell(x - 2, y - 2, x + 2, y + 2), mat, rim=1)
+    if ring.facing(theta) < 0:
+        t.px[head[..., 3] > 0] = 0
+        _drop_crumbs(t, mat, least=24)                      # no loose end floating past her jaw
+    cv.blit(t)
+
+
+def brawler_headband(cv, view, head):
+    ring = _Ring(view)
+    _tails(cv, ring, view, head, "c_wine", 125, ((13, -6), (12, 6)))
+    ring.band(cv, "c_wine", 4)
+    f = ring.facing(0)                                              # the steel plate over her brow
+    x = ring.x(0)
+    if f > 0.3:
+        w, lean = 4.0 * f, ring.slope
+        t = Canvas()
+        y = ring.base(x) - 1.5
+        t.paint(poly((x - w, y - 2.0 - lean * w), (x + w, y - 2.0 + lean * w), (x + w, y + 1.5 + lean * w),
+                     (x - w, y + 1.5 - lean * w)), "c_steel", rim=1)
+        t.px[int(round(y)), int(round(x)) - 1:int(round(x)) + 2] = col("c_gold", 1)
+        cv.blit(t)
+    else:                                                           # edge on: a sliver standing proud of the band
+        y = ring.base(x) - 2
+        cv.paint(poly((x - 1.5, y - 2.5), (x + 1.5, y - 2), (x + 1.5, y + 2.5), (x - 1.5, y + 2)), "c_steel", rim=1)
+
+
+def smith_goggles(cv, view, head):
+    ring, t = _Ring(view), Canvas()
+    x0, x1 = ring.xs[0], ring.xs[-1]
+    for x in range(x0, x1 + 1):                                     # the cloth over the top of her head, up to the strap
+        k = (x - ring.cx) / (ring.r + 0.8)
+        y = int(round(ring.base(x)))
+        top = y - int(round(9.5 * math.sqrt(max(0.0, 1 - k * k)) + 0.5))
+        t.px[top:y + 1, x] = col("c_teal", 1)
+        t.px[top:top + 2, x] = col("c_teal", 0)
+        t.px[top - 1, x] = t.px[y + 1, x] = col("c_teal", 3)
+    for y in np.nonzero(t.px[..., 3].any(1))[0]:                    # close the dome's two ends
+        xs = np.nonzero(t.px[y, :, 3])[0]
+        t.px[y, [xs[0], xs[-1]]] = col("c_teal", 3)
+    set_on(cv, t, view, head, int(min(ring.ys)) - 2, ring_tone=col("c_teal", 3))
+    _tails(cv, ring, view, head, "c_teal", 130, ((9, 2), (7, 9)))
+    for x in range(x0, x1 + 1):                                     # the strap
+        y = int(round(ring.base(x))) - 3
+        cv.px[y - 1:y + 1, x] = col("c_hide", 1)
+    for theta in sorted((-28, 28), key=ring.facing):                # a glass either side of her brow
+        f = ring.facing(theta)
+        if f < 0.2:
+            continue
+        x = ring.x(theta)
+        y = ring.base(x) - 3.5
+        w = 4.0 * max(0.6, f)
+        cv.paint(ell(x - w, y - 3.8, x + w, y + 3.8), "brass", rim=1)
+        cv.paint(ell(x - w * 0.55, y - 2.0, x + w * 0.55, y + 2.0), "gem", rim=1)
+        cv.px[int(round(y - 1)), int(round(x - w * 0.3))] = col("white2", 0)
+
+
 def views(draw):
     """item(...) keywords for a hat: front, profile and the three turned heads."""
     def turned(name):
