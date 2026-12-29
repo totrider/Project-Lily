@@ -91,11 +91,12 @@ item("sunglasses", "face", head=lo.sunglasses, side=dict(head=_side_shades),
 item("moustache_glasses", "face", head=of("april_fools")["head"], side=dict(head=lo.side_fools), tq_head=TQ_HEAD["april_fools"])
 
 # the nods: a hat and hair (drawn in lily_nods, every view)
-for id, front, side, behind in (("straw_hat", nods.straw_hat, nods.seated(nods.side_straw_hat, 2, back=5), None),
+for id, front, side, behind in (("straw_hat", nods.straw_hat, nods.side_straw_hat, None),
                                 ("yellow_spikes", nods.yellow_spikes, nods.side_yellow_spikes, None),
                                 ("golden_spikes", nods.golden_spikes, nods.side_golden_spikes, None),
                                 ("golden_mane", nods.golden_mane, nods.side_golden_mane, nods.mane_back)):
-    item(id, "head", head=front, behind=behind, side=dict(head=side), tq_head=nods.turn_yellow() if id == "yellow_spikes" else nods.turn(front, side, clear=36 if id == "straw_hat" else 33))
+    item(id, "head", head=front, behind=behind, side=dict(head=side), tq_head=nods.turn_yellow() if id == "yellow_spikes" else
+         dict(nods.turn(front, side, clear=36), H60=(None, nods.turn_straw)) if id == "straw_hat" else nods.turn(front, side))
 
 # ---- the modern sets (lily_modern): a front painter, and one painter for the side walk and the turn poses
 def piece(id, slots, front, masks, **kw):
@@ -169,10 +170,13 @@ for id, slot, front, masks, arm in wk.PIECES:
 for id, (behind, front, masks) in wk.PACKS:
     item(id, "back", behind=behind, body=front, side=dict(body=masks))
 # rows each sits down on her skull in the side view, the brim left clear of her eye
-HAT_DROP = dict(miner_helmet=1, chef_toque=1, pith_helmet=2, smith_goggles=1, brawler_headband=2, angler_hat=1,
+HAT_DROP = dict(chef_toque=1, pith_helmet=2, smith_goggles=1, brawler_headband=2, angler_hat=1,
                 scrounger_cap=2)
 for id, front, side in wk.HATS:
-    item(id, "head", **wk.head_views(front, nods.seated(side, HAT_DROP[id])))
+    if id in HAT_DROP:
+        side = nods.seated(side, HAT_DROP[id])
+    item(id, "head", **wk.head_views(front, side))
+ITEMS["miner_helmet"]["tq_head"]["H60"] = (None, wk.turn_dig_helmet)
 for c in cp.CAPES:
     item(cp.ITEM_IDS[c[0]], "neck back", behind=lambda cv, c=c: cp.front_cape(cv, c),
          body=lambda cv, info, c=c: cp.front_mantle(cv, c), turn_neck=lambda cv, c=c: cp.front_mantle(cv, c),

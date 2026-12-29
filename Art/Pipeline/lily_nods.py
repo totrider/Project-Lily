@@ -145,18 +145,66 @@ def seated(side, drop=1, back=0):
     return go
 
 
+# her near horn in profile (head-piece pixels, column: top and bottom row): what a side view hat leaves open so that the
+# horn shows through, as her own pixels
+SIDE_HORN = {36: (36, 37), 37: (36, 37), 38: (36, 37), 39: (35, 38), 40: (35, 38), 41: (35, 39), 42: (35, 39), 43: (35, 39), 44: (35, 40), 45: (36, 39), 46: (36, 39), 47: (37, 38), 48: (38, 38)}
+SIDE_HORN_PIXELS = {(x, y) for x, (a, b) in SIDE_HORN.items() for y in range(a, b + 1)}
+
+
+def pixels(cv, origin, rows, keys, horn=True):
+    """A piece drawn pixel by pixel: rows of letters from `origin`, "." = nothing, `keys` = letter -> (material, tone).
+    With `horn` her horn's pixels stay open."""
+    x0, y0 = origin
+    for j, row in enumerate(rows):
+        for i, k in enumerate(row):
+            if k != "." and not (horn and (x0 + i, y0 + j) in SIDE_HORN_PIXELS):
+                cv.px[y0 + j, x0 + i] = col(*keys[k])
+
+
+_STRAW_KEYS = {"o": ("straw", 3), "h": ("straw", 0), "m": ("straw", 1), "s": ("straw", 2),
+               "L": ("red2", 0), "R": ("red2", 1), "D": ("red2", 2)}
+_SIDE_STRAW = (
+    "..............o.oo................",
+    "............oohohhooo.............",
+    "..........oohhhhhhhhhoo...........",
+    "oo........mhhsshhhhhhhso..........",
+    "ohooo....ohhhhmhmmmsshss..........",
+    "omhhhoooLLLhhmmmmmmmm.............",
+    "oommmhhhRRRLLLmmmm................",
+    "..ooommmhhhRRRLLLm................",
+    ".....ooommmhhhRRRLLLR.............",
+    "........ooommmhhhRRRLLR...........",
+    "...........ooommmhhhRRDRRR........",
+    "..............ooommshhhDDD........",
+    ".................ooossshhhooo.....",
+    "....................ooossshhhooo..",
+    ".......................ooossshhhoo",
+    "..........................ooosssho",
+    ".............................oooso",
+    "................................oo",)
+
+
+# the far-turned head (H60): its near horn sweeps higher than in profile (the far one stays under the hat)
+TURN_HORN = poly((38, 33), (42, 30), (45, 29), (49, 29), (49, 31), (45, 35), (42, 37), (38, 37))
+
+
+def far_turned(draw, wrap):
+    """A profile hat on the far-turned head: `draw(canvas)` paints it whole, and her horn shows through it, as her own
+    pixels, above wrap(x) = the top of what goes round the hat's base."""
+    def go(cv, ctx):
+        t = Canvas()
+        draw(t)
+        t.px[:] = np.roll(t.px, (-2, 4), axis=(0, 1))
+        for y, x in zip(*np.nonzero(TURN_HORN)):
+            if y < wrap(x):
+                t.px[y, x] = 0
+        cv.blit(t)
+    return go
+
+
 def side_straw_hat(cv, info):
-    """Set square on her skull, the brim over her brow in front and over the root of her horns behind."""
-    t = Canvas()
-    t.paint(ell(19.5, 35, 53.5, 40) & ~box(19, 39, 38, 41), "straw")
-    crown = ell(27, 29.5, 47, 46) & box(0, 0, W, 37)
-    t.paint(crown, "straw")
-    t.paint(crown & box(0, 35, W, 37), "red2", outline=False, rim=1)
-    for x, y in ((31, 32), (37, 31), (42, 33), (24, 37), (48, 37), (33, 38)):
-        put(t, [(x, y), (x + 1, y)], "straw", 2)
-    t.px[line([(22, 37), (30, 38), (44, 38), (51, 37)])] = col("straw", 0)
-    t.px[:] = np.roll(t.px, -5, axis=1)             # forward, over the middle of her skull
-    cv.blit(t)
+    """Drawn for the profile: the brim one straight line over her brow and down behind her head, the band under her horn."""
+    pixels(cv, (18, 30), _SIDE_STRAW, _STRAW_KEYS)
 
 
 def _strands(cv, m, mat, strands):
@@ -259,3 +307,7 @@ def back_golden_spikes(cv, ctx):
 def back_golden_mane(cv, ctx):
     mane_back(cv)
     back_golden_spikes(cv, ctx)
+
+
+turn_straw = far_turned(lambda cv: pixels(cv, (18, 30), _SIDE_STRAW, _STRAW_KEYS, horn=False),
+                        lambda x: 7 + (x - 4 - 20) // 3 - 4 + 30 - 2)

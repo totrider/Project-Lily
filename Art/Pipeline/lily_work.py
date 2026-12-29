@@ -295,12 +295,43 @@ def dig_head(cv, head):
     put(cv, [(34, 30), (35, 30), (34, 31)], "white2", 0)
 
 
+def _rim(x):
+    """The lower edge of the helmet's rim in profile: one straight line, three pixels to a step, down toward the back."""
+    return 36 + (x - 20) // 3
+
+
+def _dig_helmet(cv, horn=True):
+    base = _rim(36) - 4
+    px = {}
+    for x in range(27, 47):                                     # the dome, on top of her skull
+        top = base - int(round(10.5 * max(0.0, 1 - ((x - 36.5) / 10.5) ** 2) ** 0.5))
+        for y in range(top, _rim(x) - 3):
+            tone = 3 if y == top or x in (27, 46) else 0 if y <= top + 2 and x < 41 else 2 if x >= 43 or x == 39 else 1
+            px[x, y] = ("c_hat", tone)
+    for x in range(24, 50):                                     # the rim
+        y = _rim(x)
+        px[x, y - 3] = px[x, y] = ("c_hat", 3)
+        px[x, y - 2], px[x, y - 1] = ("c_hat", 0), ("c_hat", 2)
+    for x in (24, 49):
+        px[x, _rim(x) - 2] = px[x, _rim(x) - 1] = ("c_hat", 3)
+    if horn:
+        for p in nods.SIDE_HORN_PIXELS:
+            px.pop(p, None)
+        for (x, y), (mat, tone) in list(px.items()):            # no lone fleck of yellow left against the horn
+            near = ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+            if tone != 3 and any(n in nods.SIDE_HORN_PIXELS for n in near) and not any(px.get(n, (0, 3))[1] != 3 for n in near):
+                px[x, y] = (mat, 3)
+    for (x, y), c in px.items():
+        cv.px[y, x] = col(*c)
+    cv.paint(ell(25, 28.5, 31, 35), "c_steel", rim=1)          # the lamp, standing on the rim
+    cv.paint(ell(25.5, 29.5, 29, 33.5), "butter", rim=1)
+
+
 def dig_head_side(cv, info):
-    cv.paint(poly((27, 40), (27.5, 34), (31.5, 30.5), (37, 29.5), (43, 31), (47, 35), (48, 41)), "c_hat")
-    cv.px[line([(39, 31), (42, 39)])] = col("c_hat", 2)
-    cv.paint(poly((23, 39.5), (37, 37.5), (50, 40), (50, 42), (37, 40.5), (23, 42)), "c_hat", rim=1)
-    cv.paint(ell(25, 31.5, 30.5, 38), "c_steel", rim=1)
-    cv.paint(ell(25.5, 32.5, 28.5, 36.5), "butter", rim=1)
+    _dig_helmet(cv)
+
+
+turn_dig_helmet = nods.far_turned(lambda cv: _dig_helmet(cv, horn=False), lambda x: _rim(x - 4) - 3 - 2)
 
 
 # ------------------------------------------------------------------------------- chef
