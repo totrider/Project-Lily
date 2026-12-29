@@ -420,6 +420,17 @@ def off_muzzle(name, draw):
 # the face the yellow hair leaves open on a turned head (canvas pixels): an arch over each eye, one lock down between
 _OPENING = {"H20": ((24, 54), (24, 43), (26, 40), (28, 39), (31, 39), (32, 40), (33.5, 44), (35, 40), (36, 39), (39, 38), (42, 40), (43, 44), (43, 54)),
             "H2": ((23, 54), (24, 43), (26, 40), (28, 39), (30, 39), (31.5, 40), (32.5, 44), (34, 40), (35, 39), (40, 38), (42, 40), (43, 44), (43, 54))}
+# the lock between her eyes hangs as far down as it does from the front: its column on each head
+_STRAND = {"H20": 34, "H2": 33}
+
+
+def strand(t, c):
+    for y in range(39, 46):
+        core = (c,) if y < 45 else ()
+        for x in core:
+            t.px[y, x] = col("yellow", 0 if y < 41 else 1)
+        for x in ((c - 1, c + 1) if y < 44 else (c - 1, c + 1) if y == 44 else (c,)):
+            t.px[y, x] = col("yellow", 3)
 
 
 def opened(name, draw):
@@ -445,6 +456,7 @@ def opened(name, draw):
             if len(part) < 10:
                 for py, px in part:
                     t.px[py, px] = 0
+        strand(t, _STRAND[name])
         cv.blit(t)
     return go
 
