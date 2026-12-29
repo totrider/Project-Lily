@@ -423,7 +423,7 @@ def tricorn(cv, ctx, badge=0):
     put(cv, [(35 + b, 32), (36 + b, 32)], "black", 3)
 
 
-def eyepatch(cv, patch=((37.5, 39), (44.5, 39), (45, 43.5), (42, 46), (38, 45)), straps=(((27, 35), (38, 39)), ((44, 40), (46, 38)))):
+def eyepatch(cv, patch=((37.5, 39), (44.5, 39), (45, 43.5), (42, 46), (38, 45)), straps=(((38, 39), (35, 37), (30, 37), (27, 39), (26, 41)), ((44, 40), (45, 41)))):
     for st in straps:
         cv.px[line(list(st))] = col("black", 3)
     if patch:
@@ -888,11 +888,11 @@ def side_wreath(cv, info):
 
 def side_patch(cv, info):
     if not info.pouch:                # the patch is on her left eye: seen only from her left side
-        cv.px[line([(36, 41), (45, 39)])] = col("black", 3)
+        cv.px[line([(36, 42), (40, 42), (45, 43)])] = col("black", 3)
         cv.px[line([(28, 41), (27, 39)])] = col("black", 3)
         cv.paint(poly((29.5, 42), (36, 42), (36, 45.5), (33.5, 47.5), (30, 47)), "black", rim=1)
     else:
-        cv.px[line([(30, 38), (45, 40)])] = col("black", 3)       # the strap alone
+        cv.px[line([(28, 40), (32, 38), (37, 39), (41, 42), (44, 43)])] = col("black", 3)   # the strap alone
 
 
 def side_tricorn(cv, info):
@@ -1304,7 +1304,7 @@ def _far_patch(patch, *straps):
     column, and never runs out past the side of her face."""
     def go(cv, ctx):
         before = cv.px.copy()
-        eyepatch(cv, patch, straps)
+        eyepatch(cv, patch, ())
         head = ctx.head if ctx.head is not None else before
         r, g, b, a = (head[..., i].astype(int) for i in range(4))
         eye = (a > 0) & (((g > r + 50) | ((r > 220) & (g > 200) & (b > 190))) | ((r < 60) & (g < 30) & (b < 30)))
@@ -1323,18 +1323,26 @@ def _far_patch(patch, *straps):
             cv.px[low + 1:, x] = before[low + 1:, x]                  # the muzzle stays in front
             if (cv.px[low, x] != before[low, x]).any():
                 cv.px[low, x] = col("black", 3)                       # its own dark edge along the cut
+        for st in straps:
+            cv.px[line(list(st))] = col("black", 3)
     return go
 
 
 # the patch on her left eye per turned head, fitted to where that eye is drawn; the second of each pair is for the right
 # turn, drawn mirrored, where her left eye is the other one (at 60 degrees only its far sliver)
-PATCH_TQ = {
-    "H20": pick(_patch(((35.5, 39), (43, 39), (43.5, 43.5), (40.5, 46), (36, 45)), ((28, 34), (36, 39)), ((42.5, 40), (46, 38))),
-                _far_patch(((27, 40), (32, 40), (32, 43.5), (30, 45.5), (27.5, 44.5)), ((32, 39), (44, 35)))),
-    "H2": pick(_patch(((34.5, 39), (41, 39), (41.5, 43.5), (38.5, 46), (35, 45)), ((35, 39), (30, 35)), ((40.5, 40), (46, 38))),
-               _far_patch(((27.5, 40), (31.5, 40), (31.5, 43.5), (30, 45.5), (28, 44.5)), ((31.5, 39), (44, 35)))),
-    "H60": pick(_patch(((31.5, 40), (37.5, 40), (37.5, 43.5), (35.5, 45.5), (32, 45)), ((37.5, 40), (47, 38)), ((31, 39), (29, 35))),
-                _far_patch(((26.5, 39.5), (30.5, 39.5), (30.5, 43), (28, 44.5), (26.5, 43)), ((29, 39), (47, 36)))),
+PATCH_TQ = {      # the string lies just over her other eye and round the side of her head, in the crease under the horn
+    "H20": pick(_patch(((35.5, 39), (43, 39), (43.5, 43.5), (40.5, 46), (36, 45)),
+                       ((36, 39), (33, 37), (29, 37), (27, 38), (26, 40)), ((43, 40), (45, 40), (47, 42))),
+                _far_patch(((27, 40), (32, 40), (32, 43.5), (30, 45.5), (27.5, 44.5)),
+                           ((32, 39), (35, 37), (41, 37), (44, 39), (46, 41)))),
+    "H2": pick(_patch(((34.5, 39), (41, 39), (41.5, 43.5), (38.5, 46), (35, 45)),
+                      ((35, 39), (32, 37), (29, 38), (27, 40)), ((41, 40), (44, 40), (46, 42))),
+               _far_patch(((27.5, 40), (31.5, 40), (31.5, 43.5), (30, 45.5), (28, 44.5)),
+                          ((31, 39), (34, 37), (39, 37), (43, 39), (46, 42)))),
+    "H60": pick(_patch(((31.5, 40), (37.5, 40), (37.5, 43.5), (35.5, 45.5), (32, 45)),
+                       ((32, 40), (29, 38), (27, 39)), ((37, 40), (40, 40), (43, 42))),
+                _far_patch(((26.5, 39.5), (30.5, 39.5), (30.5, 43), (28, 44.5), (26.5, 43)),
+                           ((30, 39), (33, 37), (37, 37), (40, 39), (43, 41)))),
 }
 
 
