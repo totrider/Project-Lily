@@ -483,6 +483,29 @@ def _round_points(cv, ring, view, head, mat, points, half, band):
     cv.blit(near)
 
 
+def _skull_before(cv, ring, rise=5.0):
+    """Seen from behind, the top of her head stands in front of what sits over her brow: a round crown of skull up from
+    the hat line, shaded like the rest of the back of her head and meeting it without a line."""
+    x0, x1 = ring.xs[0] + 1, ring.xs[-1] - 1
+    mid, half = (x0 + x1) / 2.0, (x1 - x0) / 2.0 + 0.3
+    mask = np.zeros((H, W), bool)
+    for x in range(x0, x1 + 1):
+        k = (x - mid) / half
+        y = int(round(ring.base(x)))
+        mask[y - 1 - int(round(rise * max(0.0, 1 - abs(k) ** 2.4) ** 0.6)):y, x] = True
+    cv.px[mask] = col("red", 1)
+    for x in range(x0, x1 + 1):
+        ys = np.nonzero(mask[:, x])[0]
+        if len(ys) and x < mid + 3:
+            cv.px[ys[0], x] = col("red", 0)                          # lit from the upper left, as her head is
+    for y in np.nonzero(mask.any(1))[0]:
+        xs = np.nonzero(mask[y])[0]
+        cv.px[y, xs[-2:]] = col("red", 2)
+    cv.px[grow(mask) & ~mask & (_YY < np.max(np.nonzero(mask.any(1))[0]) - 1)] = col("red", 3)
+    for x in (35, 36):                                               # the row of plates down the middle goes on up
+        cv.px[int(round(ring.base(x))) - 5, x] = col("red", 2)
+
+
 def royal_crown(cv, view, head):
     # eight points, 45 degrees apart: a tall one over her brow, then two down each side and one at the back
     ring = _Ring(view)
@@ -515,6 +538,8 @@ def moon_tiara(cv, view, head):
     w = 5.0 * max(0.45, abs(turned) if view == "back" else turned)
     up.paint(ell(x - w, y - 5, x + w, y + 5) & ~ell(x - w + 1.2, y - 8, x + w - 1.2, y + 1.5), "r_silver", rim=1)
     cv.blit(up)
+    if view == "back":
+        _skull_before(cv, ring)
     ring.band(cv, "r_silver", 2)
     for theta in (-48, 48, -112, 112):
         ring.set_in(cv, "gem", theta)
@@ -543,6 +568,8 @@ def jade_headdress(cv, view, head):
         up.paint(poly((x, y), (x, y - 5), (x + 2.5, y - 5.5), (x + 5, y - 2.5), (x + 4.5, y)), "brass", rim=1)
     _horn_front(up, view, head, "brass")
     cv.blit(up)
+    if view == "back":
+        _skull_before(cv, ring)
     ring.band(cv, "brass", 2)
     cv.blit(pins)                                                   # the pins stick out in front of her horn
     for bx, by in beads:
