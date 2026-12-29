@@ -391,7 +391,8 @@ def _locks(cv, info, bangs):
     for pts in (((37, 30), (32, 33), (30, 37)), ((38, 30), (43, 33), (45, 38))):
         cv.px[line(_low(pts)) & crown & ~grow(~crown)] = col("rc_hair", 0)
     cv.paint(poly(*_low(((41.5, 35), (45, 36), (46.5, 46), (45.5, 55), (43, 48)))), "rc_hair", rim=1)   # the long lock
-    for y, x, w in ((45, 38.5, 4), (49, 37.5, 4), (53, 37, 4), (57, 37, 4), (61, 37.5, 3.5)):         # the braid
+    cv.paint(poly((38.5, 39), (43, 39), (42.5, 45), (41.5, 50.5), (38, 50.5), (38.5, 44)), "rc_hair", rim=1)   # into the braid
+    for y, x, w in ((49, 37.5, 4), (53, 37, 4), (57, 37, 4), (61, 37.5, 3.5)):                       # its four links, as in front
         cv.paint(ell(x, y, x + w, y + 5), "rc_hair", rim=1)
     cv.paint(rect(37.5, 65.5, 41, 68), "cream2", rim=1)
     cv.paint(poly((37.5, 68), (41, 68), (40.5, 74), (39, 71), (37.5, 73)), "rc_hair", rim=1)
