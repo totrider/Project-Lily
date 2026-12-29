@@ -486,7 +486,8 @@ def royal_crown(cv, view, head):
     _round_points(cv, ring, view, head, "brass",
                   ((0, 10), (-45, 7), (45, 7), (-90, 8), (90, 8), (-135, 6), (135, 6), (180, 7)), 2.6, 4)
     ring.band(cv, "brass", 4)
-    for theta in (-55, 55, -125, 125):
+    first = 55 + 0.3 * ring.phi                 # turned, the first side stone moves back to stay clear of the jewel
+    for theta in (-first, first, -135, 135):
         ring.stone(cv, "gem", theta, 1.4, 1.2, 1.5)
     ring.stone(cv, "red2", 0, 2.4, 2.6, 3.0)
 
