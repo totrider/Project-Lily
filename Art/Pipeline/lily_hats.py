@@ -697,9 +697,32 @@ def _helm_shell(cv, ring, view, head):
     return mask, hide
 
 
+# At 20 and 35 degrees the comb is drawn by hand: a curved blade rising from the emblem and arching back over the dome
+# (a swept outline fills into a slab there). Its outline, then the point its bristles fan out from.
+_COMB = {"H20": (((30, 34), (29.8, 29), (30.8, 25), (33, 22), (36, 20.3), (39.5, 20.5), (42.5, 22.5), (44, 25.5),
+                  (42.5, 27.5), (40, 26.6), (37.5, 27), (35.8, 29), (34.8, 31.5), (34.6, 34)), (39, 34)),
+         "H2": (((28, 34), (27.5, 29.5), (28.8, 25), (31.5, 22), (35.5, 20.2), (40, 20.4), (43.8, 22.3), (46.3, 25.5),
+                 (46.5, 28), (43.5, 28), (41, 26.8), (38, 26.6), (35.3, 28), (33.4, 30.5), (32.6, 34)), (38, 36))}
+
+
+def _hand_comb(cv, view, steel):
+    pts, (cx, cy) = _COMB[view]
+    mask = poly(*pts)
+    bristle = (np.arctan2(cy - _YY, _XX - cx) * 7.0).astype(int) % 2
+    cv.px[mask] = col("red2", 1)
+    cv.px[mask & (bristle == 1)] = col("red2", 2)
+    lit = mask & ~(np.roll(mask, 1, axis=0) & np.roll(mask, 1, axis=1))      # the upper left edge catches the light
+    cv.px[lit & (_YY < cy - 4)] = col("red2", 0)
+    cv.px[grow(mask) & ~mask & ~steel] = col("red2", 3)
+    cv.px[grow(mask) & ~mask & steel] = col("brass", 2)
+
+
 def _helm_crest(cv, ring, view, steel):
     """A mohawk standing out of the dome's ridge: it follows the very curve of the dome, from the brow over the top,
     with a line round its free edge only. Seen end on from the front, more of its length with every step of the turn."""
+    if view in _COMB:
+        _hand_comb(cv, view, steel)
+        return
     phi = math.radians(ring.phi)
     x0, x1, mid, half, tall, level = _helm_form(ring, view)
     wide = 0.6 + 1.3 * math.cos(phi) if ring.phi != 20 else 1.6
