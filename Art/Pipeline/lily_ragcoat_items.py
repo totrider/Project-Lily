@@ -343,15 +343,24 @@ def hair_behind(cv):
         cv.px[line(list(pts)) & m] = col("rc_hair", 0)
 
 
+def _capped(cv, shape, seams, lights):
+    """Crown and locks as one piece: one outline round the lot, and only soft strand lines where a lock parts from it."""
+    cv.paint(shape, "rc_hair")
+    inner = shape & ~grow(~shape)
+    for pts in seams:
+        cv.px[line(pts) & inner] = col("rc_hair", 3)
+    for pts in lights:
+        cv.px[line(pts) & inner] = col("rc_hair", 0)
+
+
 def hair_front(cv, head):
     """Long bangs parted to one side, and a braid bound in cloth over her left shoulder."""
-    crown = poly((25, 40), (25, 33), (28.5, 30), (35.5, 28.5), (42.5, 30), (46, 33), (46, 40), (44.5, 36.5), (43, 39), (41.5, 34.5),
-                 (38, 37), (37.5, 33.5), (34, 36), (30, 41), (31, 35), (28, 38), (27, 35.5))
-    cv.paint(crown, "rc_hair")
-    cv.px[line([(38, 30), (33, 33), (31, 36)]) & crown] = col("rc_hair", 0)
-    cv.px[line([(39, 30), (44, 34)]) & crown] = col("rc_hair", 0)
-    cv.paint(poly((25, 35), (27.5, 35), (25.5, 44), (23.5, 54), (22.5, 46), (23.5, 40)), "rc_hair", rim=1)
-    cv.paint(poly((43.5, 35), (46, 35), (48, 46), (47, 50), (45, 44)), "rc_hair", rim=1)
+    crown = poly((25, 40), (25, 34), (26.5, 31.5), (30, 29.5), (35.5, 28.5), (41.5, 29.5), (44.5, 31.5), (46, 34.5), (46.5, 40),
+                 (44.5, 36.5), (43, 39), (41.5, 34.5), (38, 37), (37.5, 33.5), (34, 36), (30, 41), (31, 35), (28, 38), (27, 35.5))
+    left = poly((25, 34), (27.5, 35), (25.5, 44), (23.5, 54), (22.5, 46), (23.3, 40), (24.3, 36))
+    right = poly((43.5, 34), (46, 34.5), (46.8, 40), (48, 46), (47, 50), (45, 44), (43.5, 38))
+    _capped(cv, crown | left | right, (((27.5, 37), (25.5, 44), (24.5, 49)), ((43.8, 38), (45, 44), (46.5, 48))),
+            (((38, 30), (33, 33), (31, 36)), ((39, 30), (44, 34))))
     for y, x, w in ((50, 44, 4), (54, 43, 4), (58, 42.5, 4), (62, 43, 3.5)):
         cv.paint(ell(x, y, x + w, y + 5), "rc_hair", rim=1)
     cv.paint(rect(43, 66.5, 46.5, 69), "cream2", rim=1)
@@ -382,8 +391,10 @@ def far_hair(cv):
 
 
 # the front of her hair from the side, rounded down over the brow (the user's drawn silhouette)
-_BROW_SIDE = ((37, 31.5), (31, 33), (27, 36), (25.5, 40), (25.5, 42.8), (28, 41), (30, 37.5), (35, 35))
-_BROW_60 = ((33, 31.5), (27, 33), (23.5, 37), (22, 42), (22.5, 47), (24.5, 43), (26.5, 39), (31, 35.5))
+_CAP_SIDE = ((25.5, 42.8), (25.8, 39), (27.5, 35.5), (30.5, 33), (34.5, 31.5), (39, 31.5), (42.5, 33), (44.3, 35.5), (45, 40),
+             (44.5, 44), (43, 42), (41, 39.5), (38, 39), (35, 36.5), (31.5, 37.5), (28.5, 41))
+_CAP_60 = ((22.5, 47), (22.2, 42), (23.5, 37.5), (26, 34.5), (30, 32), (34.5, 31.5), (38.5, 32), (41, 34), (42.8, 37), (43, 41),
+           (42.5, 44), (41, 42), (39, 40), (36, 39), (33, 36.5), (29, 37.5), (26, 40), (24.5, 43))
 
 
 def _locks(cv, info, ahead=0):
@@ -401,14 +412,10 @@ def _locks(cv, info, ahead=0):
         t.px[arm] = 0
     cv.blit(t)
     over = 3 - ahead
-    brow = _BROW_60 if ahead else _BROW_SIDE
-    cv.paint(poly(*brow), "rc_hair", rim=1)
-    cv.px[line([brow[0], brow[2], brow[3]]) & poly(*brow) & ~grow(~poly(*brow))] = col("rc_hair", 0)
-    crown = poly(*_drawn_in([(x, min(y, 40.0) if x < 38 - ahead else y) for x, y in _moved(_CROWN, over)]))   # her eye stays clear
-    cv.paint(crown, "rc_hair")
-    cv.px[line(_moved(((38, 30), (33, 33), (31, 36)), over)) & crown] = col("rc_hair", 0)
-    cv.px[line(_drawn_in(_moved(((39, 30), (44, 34)), over))) & crown] = col("rc_hair", 0)
-    cv.paint(poly(*_drawn_in(_moved(((43.5, 35), (46, 35), (48, 46), (47, 50), (45, 44)), 3 - ahead // 2))), "rc_hair", rim=1)
+    cap = poly(*(_CAP_60 if ahead else _CAP_SIDE))
+    lock = poly(*_drawn_in(_moved(((43.5, 34), (46, 35), (48, 46), (47, 50), (45, 44)), 3 - ahead // 2)))
+    _capped(cv, cap | lock, (_drawn_in(_moved(((43.8, 38), (45, 44), (46.5, 48)), 3 - ahead // 2)),),
+            (_moved(((38, 30), (33, 33), (31, 36)), over), _drawn_in(_moved(((39, 30), (44, 34)), over))))
     for y, x, w in ((50, 38, 4), (54, 37, 4), (58, 36.5, 4), (62, 37, 3.5)):                          # the braid
         cv.paint(ell(x, y, x + w, y + 5), "rc_hair", rim=1)
     cv.paint(rect(37, 66.5, 40.5, 69), "cream2", rim=1)
