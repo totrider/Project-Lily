@@ -437,12 +437,14 @@ def _horn_front(points, view, head, mat):
         horn = poly(*HORNS[view]) & (head[..., 3] > 0)
         points.px[grow(horn) & ~horn & (points.px[..., 3] > 0)] = col(mat, 3)
         points.px[horn] = 0
-        _drop_crumbs(points)
+        _drop_crumbs(points, mat)
 
 
-def _drop_crumbs(cv, least=14):
-    """Take away the scraps a horn mask leaves of a point: pieces of fewer than `least` pixels."""
-    left = {(int(y), int(x)) for y, x in zip(*np.nonzero(cv.px[..., 3]))}
+def _drop_crumbs(cv, mat, least=8):
+    """Take away the scraps a horn mask leaves of a point: fewer than `least` pixels of metal, and their line."""
+    line_px = (cv.px == col(mat, 3)).all(-1)
+    solid = (cv.px[..., 3] > 0) & ~line_px
+    left = {(int(y), int(x)) for y, x in zip(*np.nonzero(solid))}
     while left:
         piece = [left.pop()]
         for y, x in piece:
@@ -453,6 +455,8 @@ def _drop_crumbs(cv, least=14):
         if len(piece) < least:
             for y, x in piece:
                 cv.px[y, x] = 0
+                solid[y, x] = False
+    cv.px[line_px & ~grow(solid)] = 0
 
 
 def royal_crown(cv, view, head):
