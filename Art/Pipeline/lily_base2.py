@@ -531,7 +531,7 @@ def draw_head_drawn(k, eyes="E1", iris="I4", state="open", mouth="smile"):
         row = int(math.floor(Y(36) + 0.5)) + 1          # fangs hang one row below the mouth line, as in the side view
         cv.dots([(int(math.floor(X(32) + 0.5)), row), (int(math.floor(X(38) + 0.5)), row)], "white", 1)
     for fx, fy in ((25, 31), (27, 32), (26, 33)):
-        cv.dots(D([(fx, fy)]) + D([(71 - fx, fy)]), "white", 0)
+        cv.dots([(x, y - 2) for x, y in D([(fx, fy)]) + D([(71 - fx, fy)])], "white", 0)      # up on the cheek, clear of the spines
     # eyes: green, with lashes; the variants differ in shape, lids and lashes (left eye drawn, mirrored)
     Ec = Canvas()
     eyem[0] = True
