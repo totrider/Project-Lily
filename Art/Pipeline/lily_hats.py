@@ -192,16 +192,39 @@ def ranger(cv, view, head):
 
 
 # ---- witch ----------------------------------------------------------------------------------------------------------
+# where her near horn comes through the witch hat, row: (first, last) column, as the user cut it by hand (2026-12-29)
+_WITCH_SLITS = {
+    "H20": {32: (43, 49), 33: (39, 49), 34: (38, 48), 35: (41, 48)},
+    "H2": {32: (44, 49), 33: (42, 50), 34: (40, 51), 35: (39, 51), 36: (46, 49)},
+    "H60": {32: (40, 43), 33: (36, 44), 34: (35, 48), 35: (34, 49), 36: (37, 47), 37: (41, 46)},
+    "side": {35: (40, 43), 36: (37, 43), 37: (35, 43), 38: (33, 45), 39: (34, 47), 40: (37, 46), 41: (40, 45), 42: (43, 43), 44: (43, 44)},
+}
+
+
+def _under(view):
+    """The brim line of the drawing in every column: the user's where drawn, carried on past its ends."""
+    cols = lily_skull.BRIM[view]
+    step = VIEWS[view][2]
+    xs = sorted(cols)
+    fall = 1.0 / step if step else 0.0
+    lo, hi = xs[0], xs[-1]
+    ys = np.interp(_XX, xs, [cols[x] for x in xs])
+    before, after = np.maximum(lo - _XX, 0), np.maximum(_XX - hi, 0)
+    bend = 0.0 if step else 0.2                                 # seen from the front the ends droop; turned, it runs straight on
+    ys = ys + before * (bend - fall) + after * (fall + bend)
+    return np.round(ys).astype(int)
+
+
 def witch(cv, view, head):
     """Wide round brim lying on the brim line; the cone stands square on it, leans back with it and bends over to a point."""
     mid, row, step, x0, x1, turn = VIEWS[view]
-    b = base(view)
+    b = _under(view)                                            # the brim's underside: on the drawn line
     reach = 19.5
     flat = np.sqrt(np.clip(1.0 - ((_XX - mid) / reach) ** 2, 0.0, 1.0))
-    brim = (np.abs(_XX - mid) <= reach - 0.5) & (np.abs(_YY - (b - 2.5)) <= 3.2 * flat)
+    brim = (np.abs(_XX - mid) <= reach - 0.5) & (_YY <= b) & (_YY >= b - 1 - np.round(4.4 * flat))
     slope = 1.0 / step if step else 0.0
     cx = mid - 0.5 - 1.0 * turn
-    cy = row + (cx - mid) * slope - 3.0
+    cy = b[0, int(round(cx))] - 3.0
     norm = math.hypot(1.0, slope)
     u = ((_XX - cx) + slope * (_YY - cy)) / norm                # along the brim
     v = (slope * (_XX - cx) - (_YY - cy)) / norm                # square up from it
@@ -222,8 +245,9 @@ def witch(cv, view, head):
     t.px[by + 1:by + 4, bx + 1:bx + 3] = col("purple", 3)
     for x, y in at((-2.5, 10.5), (-1.5, 11.5), (-1.5, 10.5)):                           # a patch
         t.px[int(round(y)), int(round(x))] = col("orange", 1)
-    lip = 2 if view in ("H20", "H2") else 3                     # how much brim stays whole in front of the horn
-    set_on(cv, t, view, head, b - lip, ring_tone=col("black", 3))    # a slit: the brim's near half runs unbroken under it
+    for y, (a, z) in _WITCH_SLITS.get(view, {}).items():        # her near horn: the user's own openings
+        t.px[y, a:z + 1] = 0
+    cv.blit(t)
 
 
 # ---- tricorn --------------------------------------------------------------------------------------------------------
