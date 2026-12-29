@@ -710,7 +710,7 @@ def back_helm(cv, ctx):
 
 
 def back_hood(cv, ctx):
-    m = poly(*lo.HOOD_OUT)
+    m = poly(*lo.HOOD_OUT)[:, ::-1]                         # its peak to the other side; still lit from the upper left
     cv.paint(m, "plum")
     cv.px[line([(35.5, 31), (35.5, 54)]) & m] = col("plum", 2)
     for a, b in (((25, 40), (26, 54)), ((46, 40), (45, 54))):
