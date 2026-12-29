@@ -168,7 +168,12 @@ def lock(cv, root, tip, width, bend=0.0, streak=True, mat="sungold"):
     left = [tuple(m + n * h) for m, h in zip(mid, half)]
     right = [tuple(m - n * h) for m, h in zip(mid, half)]
     mask = poly(*(left + right[::-1]))
+    had = np.zeros(mask.shape, bool)                        # golden hair already there: a lock lies on it with a soft
+    if mat == "sungold":                                    # line, and only the outside of the whole head is dark
+        for tone in (0, 1, 2):
+            had |= (cv.px == np.array(col(mat, tone), np.uint8)).all(axis=-1)
     cv.paint(mask, mat, rim=1)
+    cv.px[had & (cv.px == np.array(col(mat, 3), np.uint8)).all(axis=-1)] = col(mat, 2)
     edge = [tuple(m + n * h * 0.45) for m, h in zip(mid, half)]
     cv.px[poly(*(edge + left[::-1])) & mask & ~grow(~mask)] = col(mat, 2)         # a warm edge down one side
     if streak and width >= 6:
@@ -222,7 +227,21 @@ def yellow_spikes(cv, head, mid=0):
         cv.px[line([(x - 1, y - 1) for x, y in pts[4:18]]) & inner] = col("yellow", 0)
 
 
+def soften(t):
+    """One head of golden hair: a dark line only round the outside, the parts inside it as soft as the strands."""
+    outer = grow(grow(t.px[..., 3] == 0))
+    harsh = (t.px == np.array(col("sungold", 3), np.uint8)).all(axis=-1)
+    t.px[harsh & ~outer] = col("sungold", 2)
+
+
 def mane_back(cv):
+    t = Canvas()
+    _fall(t)
+    soften(t)
+    cv.blit(t)
+
+
+def _fall(cv):
     """The long mane behind her: a solid fall of hair with long locks over it."""
     cv.paint(poly((28, 32), (43, 32), (52, 42), (55, 60), (56, 80), (48, 88), (35.5, 80), (23, 88), (15, 80), (16, 60), (19, 42)), "sungold")
     for side in (1, -1):
@@ -384,11 +403,14 @@ def side_golden_spikes(cv, info):
 
 def side_mane_back(cv, info):
     """The long fall down her back; her near arm is in front of it."""
-    cv.paint(poly((39, 34), (49, 36), (57, 46), (61, 60), (64, 77), (56, 70), (60, 94), (52, 82), (50, 96), (47, 74), (42, 54)),
+    t = Canvas()
+    t.paint(poly((39, 34), (49, 36), (57, 46), (61, 60), (64, 77), (56, 70), (60, 94), (52, 82), (50, 96), (47, 74), (42, 54)),
              "sungold")
     for root, tip, w, bend in (((45, 40), (66, 69), 10, 5), ((45, 46), (64, 90), 11, 4), ((45, 52), (54, 102), 10, 3),
                                ((44, 56), (48, 86), 8, 1)):
-        lock(cv, root, tip, w, bend)
+        lock(t, root, tip, w, bend)
+    soften(t)
+    cv.blit(t)
     masks = getattr(info, "masks", None)
     if masks and "near_arm" in masks:                     # (the turning heads have none: the fall keeps clear by its shape)
         dx, dy = info.hd
@@ -638,6 +660,13 @@ def back_yellow_spikes(cv, ctx):
 
 
 def back_golden_spikes(cv, ctx):
+    t = Canvas()
+    _back_spikes(t)
+    soften(t)
+    cv.blit(t)
+
+
+def _back_spikes(cv):
     cv.paint(poly((25, 37), (27, 48), (31, 52), (35.5, 47), (40, 52), (44, 48), (46, 37)), "sungold")
     TALL[0] = 0.55
     try:
@@ -652,10 +681,7 @@ def back_golden_spikes(cv, ctx):
 def back_golden_mane(cv, ctx):
     t = Canvas()
     _back_mane(t, ctx)
-    clear = t.px[..., 3] == 0                                       # one head of hair: a dark line only round the
-    outer = grow(grow(clear))                                       # outside, the parts inside it as soft as strands
-    harsh = (t.px == np.array(col("sungold", 3), np.uint8)).all(axis=-1)
-    t.px[harsh & ~outer] = col("sungold", 2)
+    soften(t)
     cv.blit(t)
 
 
