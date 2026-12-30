@@ -811,6 +811,8 @@ def draw_side(walk=None, blink=False, pose=None):
     tn, tf = foot_target(near_ph, stand), foot_target(far_ph, stand)
     j_near = leg_joints(hip, (tn[0], tn[1]), tn[2])
     j_far = leg_joints((hip[0] + 0.5, hip[1]), (tf[0], tf[1]), tf[2])
+    if pose and "legs" in pose:      # both legs given joint by joint (lily_silly.py)
+        j_near, j_far = pose["legs"]
 
     shoulder = (CX - 0.5 - 0.6 * lean, TORSO_TOP + 4.0 + bob)
     far_arm = arm_joints((shoulder[0] + 0.5, shoulder[1] + 0.5), far_arm_a, far_bend)
@@ -899,7 +901,7 @@ def draw_side(walk=None, blink=False, pose=None):
     yy_, xx_ = np.mgrid[0:H, 0:W]
     belt &= torso | (xx_ <= CX)         # at the back it ends flush with her: a pixel past the rump it stood out as a knob
     buckle = ell(CX - 9, 86.5, CX - 5, 91.5)
-    flap_dx = -3.0 * lag if walk else 0.0                   # the loincloth swings forward and back, lagging the legs
+    flap_dx = -3.0 * lag if walk else (pose or {}).get("flap_dx", 0.0)                   # the loincloth swings forward and back, lagging the legs
     flap = poly((CX - 9, 90), (CX - 3, 89), (CX - 3 + flap_dx, 110), (CX - 8 + flap_dx, 108))
     if LOIN and lily_wear.BOTTOM:
         cv.paint(belt, "leather")
