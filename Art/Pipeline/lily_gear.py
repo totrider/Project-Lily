@@ -7,7 +7,7 @@ Every part carries its own joints, so sizes are free:
   a string or cord is a STRIP: a small picture that repeats along its length, any thickness, several frames, real transparency.
             It is laid along a path (string: tie - nock - tie; cord: muzzle - hook), so a vine or a flame bends with the draw.
 All point left (she faces left; the game mirrors it).
-Usage: python -I lily_gear.py <out_dir> [bows] [strings] [claw] [mixes]   -> those sheets (default all), and strings.gif, the strings moving
+Usage: python -I lily_gear.py <out_dir> [bows] [redo] [strings] [claw] [mixes]   -> those sheets (default all), and strings.gif, the strings moving
 """
 import functools
 import json
@@ -34,13 +34,14 @@ lh.MAT.update({
     "g_candy": ("ff7a74", "e2303a", "a5182b", "520a1a"), "g_steel": ("d3dae8", "8e99b0", "626c86", "262b3c"), "g_iron": ("9aa3b5", "5c6478", "3b4154", "191c28"),
     "g_pink": ("ffc4d8", "ff7aa8", "d0447c", "6a1840"), "g_ember": ("ffe08a", "ff9a3c", "d9541e", "5a1a0c"),
     "g_violet": ("e6c6ff", "a96bf0", "6c3bb8", "2c1660"), "g_ice": ("ffffff", "bdeeff", "6fbfe8", "24527e"),
-    "g_brass": ("ffe19a", "d9a441", "9a6a24", "4a2e0c"), "g_dark": ("2a2636", "1c1926", "14121c", "0a0910"),
+    "g_brass": ("ffe19a", "d9a441", "9a6a24", "4a2e0c"), "g_wing": ("ff8a5c", "d8402f", "982338", "4a0f24"), "g_hide": ("7d6a86", "4a3d56", "2f2638", "150f1c"),
+    "g_moon": ("ffffff", "dfe6ff", "a9b2e6", "474f8e"), "g_dark": ("2a2636", "1c1926", "14121c", "0a0910"),
 })
 
 
 # ---- bows ---------------------------------------------------------------------------------------------------------------------
 
-BW, BH, GX, GY = 48, 92, 32, 48          # the canvas, and the grip point in it (the string's column when at rest)
+BW, BH, GX, GY = 60, 140, 38, 84          # the canvas, and the grip point in it (the string's column when at rest)
 BELLY = 7                                 # every bow's handle is this far in front of the grip point, where her fist is
 
 
@@ -122,20 +123,27 @@ def b_short():
 
 
 def b_tall():
+    """A yumi: taller than she is, held a third of the way up, slim, with ends that bend forward again."""
+    UP, DOWN = 74, 37
+
     def mat(t, s):
-        if t < 0.12:
+        n = t * (UP if s < 0 else DOWN)
+        if n < 5:
             return "g_candy"
-        n = t * (38 if s < 0 else 24)
-        return "g_gold" if n % 9 < 1.2 else "g_lacquer"
-    b = Bow(38, 24, [(0, 7), (0.25, 8), (0.6, 7), (0.85, 3), (1, 0)], [(0, 3), (0.7, 3), (0.9, 2), (1, 2)], mat)
-    for r in (39, 40):
-        b.put(1 + r - 39, r, "g_gold", 0)
-    for r in (25, 26):
-        b.put(1 + r - 25, -r, "g_gold", 1)
-    for k, (f, r) in enumerate([(9, -5), (10, -6), (10, -7), (10, -8), (9, -9), (9, -10), (9, -11)]):     # a red tassel under her hand
-        b.put(f, r, "g_candy", 0 if k < 3 else 1)
-        if k > 2:
-            b.put(f + 1, r, "g_candy", 1)
+        if n < 7:
+            return "g_gold"
+        return "g_white" if n % 12 < 1.3 or 12 < n % 24 < 14.4 and n > 24 else "g_lacquer"      # rattan bindings, single and double
+    b = Bow(UP, DOWN, [(0, 7), (0.2, 9), (0.42, 10), (0.62, 8), (0.8, 4), (0.92, 1), (1, 0)], [(0, 3), (0.8, 3), (0.86, 2), (1, 2)], mat)
+    for s, end in ((1, UP), (-1, DOWN)):                                          # the tips, bent forward, in gold
+        for f, k in ((0, 1), (1, 2), (1, 3), (2, 4), (3, 5)):
+            b.put(f, s * (end + k), "g_gold", 0 if s == 1 else 1)
+            if k < 4:
+                b.put(f - 1, s * (end + k), "g_gold", 1 if s == 1 else 2)
+    for k, (f, q) in enumerate([(10, -6), (11, -7), (11, -8), (11, -9)]):           # a cord and tassel under her hand
+        b.put(f, q, "g_gold", 0 if k % 2 else 1)
+    for q in range(-17, -9):
+        for f in ((10, 11, 12) if q < -10 else (11,)):
+            b.put(f, q, "g_candy", 0 if f == 12 else 1 if f == 11 else 2)
     return b
 
 
@@ -157,30 +165,81 @@ def b_branch():
 
 
 def b_wing():
-    b = Bow(28, 28, [(0, 7), (0.25, 9), (0.55, 9), (0.8, 5), (1, 0)], [(0, 3), (0.6, 3), (1, 2)],
-            lambda t, s: "g_gold" if t < 0.14 else "g_lacquer")
-    for a, c, hollow in (((8, 7), (17, 12), (11, 13)), ((9, 13), (17, 21), (9, 20)), ((8, 19), (12, 30), (3, 27))):   # skin between the fingers
-        b.poly([a, c, hollow], "g_skin", 1, bot=2, under=True)
-    for pts in ([(9, 7), (17, 12)], [(10, 13), (17, 21)], [(8, 19), (12, 30)]):                                         # the fingers
-        for s in (1, -1):
-            b.a.fill(b.a.mask("line", [(GX - f, GY - s * r) for f, r in pts]), "g_lacquer", 0 if s == 1 else 1)
-    b.both([(1, 29), (2, 30), (2, 31)], "bone", 0, 1)
-    b.both([(8, 0), (8, 1), (9, 0)], "g_ember", 0, 1)
+    """Two dragon wings, spread: the arm bone is the limb, fingers fan out from the wrist with skin hung between them."""
+    b = Bow(31, 31, [(0, 7), (0.3, 9), (0.6, 10), (0.8, 6), (1, 0)], [(0, 4), (0.6, 4), (0.8, 3), (1, 2)], lambda t, s: "g_hide")
+    wrist = (9, 19)
+    tips = [(6, 44), (17, 40), (24, 30), (25, 18), (19, 8)]
+    for s in (1, -1):
+        pt = lambda f, q: (GX - f, GY - s * q)
+        edge = [wrist, tips[0]]
+        for (f0, q0), (f1, q1) in zip(tips, tips[1:] + [(9, 3)]):                    # the skin's edge sags in between two fingers
+            mf, mq = (f0 + f1) / 2, (q0 + q1) / 2
+            edge += [(mf + (wrist[0] - mf) * 0.3, mq + (wrist[1] - mq) * 0.3), (f1, q1)]
+        skin = b.a.mask("poly", [pt(*e) for e in edge]) & (b.a.mat == "")
+        ys, xs = np.nonzero(skin)
+        for y, x in zip(ys, xs):
+            f, q = GX - x, s * (GY - y)
+            a = math.atan2(q - wrist[1], f - wrist[0])
+            angs = [math.atan2(tq - wrist[1], tf - wrist[0]) for tf, tq in tips]
+            near = min((a - k for k in angs if a >= k), default=1.0)                 # just above a finger: lit; under one: in its shadow
+            far = min((k - a for k in angs if a < k), default=1.0)
+            tone = 2 if far < 0.13 else (0 if near < 0.12 and s == 1 else 1)
+            b.a.put(x, y, "g_wing", min(2, tone + (1 if s == -1 and tone == 1 and math.hypot(f - wrist[0], q - wrist[1]) < 8 else 0)))
+        for i, tip in enumerate(tips):                                               # the fingers, each with a claw at its end
+            b.a.fill(b.a.mask("line", [pt(*wrist), pt(*tip)]), "g_hide", 0 if s == 1 else 1)
+            n = math.hypot(tip[0] - wrist[0], tip[1] - wrist[1])
+            for k in (1, 2):
+                b.a.put(*[int(round(v)) for v in pt(tip[0] + (tip[0] - wrist[0]) / n * k, tip[1] + (tip[1] - wrist[1]) / n * k)], "bone", 0 if s == 1 else 1)
+        for q in (8, 11, 14, 23, 26):                                                # plates along the arm bone
+            x0, w = b.at(q / 31)
+            b.a.put(x0, GY - s * q, "g_hide", 0), b.a.put(x0 + 1, GY - s * q, "g_hide", 3), b.a.put(x0 + 2, GY - s * q, "g_hide", 2)
+        for f, q, t in ((11, 20, 1), (12, 21, 0), (12, 22, 0), (11, 23, 0)):          # the thumb's hook at the wrist
+            b.put(f, s * q, "bone", t if s == 1 else 1)
+        for f, q in ((1, 32), (2, 33), (3, 33)):
+            b.put(f, s * q, "bone", 0 if s == 1 else 1)
+    b.band((4, 5), "g_gold")
+    for f, q in ((9, 3), (10, 3), (11, 2), (12, 1), (12, 0), (12, -1), (11, -2), (10, -3), (9, -3), (8, 3), (8, -3)):     # a dragon's eye in gold
+        b.put(f, q, "g_gold", 0 if q > 0 else 1 if q == 0 else 2)
+    for f in (8, 9, 10, 11):
+        for q in (-2, -1, 0, 1, 2):
+            if f < 11 or abs(q) < 2:
+                b.put(f, q, "g_ember", 0 if q > 0 else 1)
+    for q in (-2, -1, 0, 1, 2):
+        b.put(9, q, "g_dark", 2)
     return b
 
 
 def b_moon():
-    b = Bow(24, 24, [(0, 7), (0.4, 6), (0.7, 3), (0.88, -1), (1, -5)], [(0, 6), (0.4, 6), (0.7, 5), (0.9, 3), (1, 1)],
-            lambda t, s: "g_silver", ties=((3, 21), (3, 21)))
-    for r in range(-4, 5):                                                                                   # wrapped where she holds it
-        for k in range(3):
-            b.put(7 - k, r, "g_violet", 1 if (r + k) % 2 else 2)
-    for f, r in ((4, 11), (3, -13), (5, -8), (1, 17)):                                                        # craters
-        b.put(f, r, "g_silver", 2), b.put(f - 1, r, "g_silver", 2)
-    for df, dr, tone in ((0, 0, 0), (1, 0, 1), (-1, 0, 1), (0, 1, 0), (0, -1, 1), (0, 2, 1), (0, -2, 2), (2, 0, 1), (-2, 0, 2)):
-        b.put(12 + df, 9 + dr, "g_gold", tone)
-    for df, dr in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-        b.put(10 + df, -13 + dr, "g_gold", 0 if (df, dr) == (0, 0) else 1)
+    """A whole crescent moon, broad in the middle and running out to two long points, with its own shine."""
+    b = Bow(1, 1, [(0, 7), (1, 7)], [(0, 1), (1, 1)], lambda t, s: "g_moon", ties=((7, 30), (7, 30)))
+    ys, xs = np.mgrid[0:BH, 0:BW]
+    f, q = GX - xs, GY - ys
+    outer, inner = np.hypot(f + 20.5, q) <= 34.6, np.hypot(f + 41, q) <= 45
+    m = outer & ~inner
+    deep = 34.6 - np.hypot(f + 20.5, q)                                              # how far in from the outer rim
+    for y, x in zip(*np.nonzero(m)):
+        d, up = deep[y, x], q[y, x]
+        tone = 0 if d < (2.6 if up > -6 else 1.2) else (1 if d < (6 if up > 4 else 4) else 2)
+        b.a.put(x, y, "g_moon", tone)
+    round_ = [(df, dq) for df in (-1, 0, 1, 2) for dq in (-1, 0, 1, 2) if (df, dq) not in ((-1, -1), (2, 2), (-1, 2), (2, -1))]
+    for cf, cq, pts in ((8, 12, round_), (8, -14, round_), (3, 21, [(0, 0), (1, 0), (0, 1), (1, 1)]), (3, -23, [(0, 0), (1, 0), (0, 1), (1, 1)]), (10, -8, [(0, 0), (0, 1)]), (6, 8, [(0, 0)])):
+        for df, dq in pts:                                                            # craters: the bowl dark where the rim shades it, lit across
+            low = (df, dq - 1) not in pts
+            b.put(cf + df, cq + dq, "g_moon", 0 if low and len(pts) > 2 else 2)
+            if (df, dq + 1) not in pts and len(pts) > 4:
+                b.put(cf + df, cq + dq, "g_moon", 3)
+    for r in range(-5, 6):                                                           # the grip: violet cloth between two gold bands
+        for k in range(4, 9):
+            b.put(k, r, "g_gold" if abs(r) == 5 else "g_violet", 0 if k == 8 else 1 if (r + k) % 3 else 2)
+    star = [(0, 0, 0), (1, 0, 0), (-1, 0, 1), (0, 1, 0), (0, -1, 1), (0, 2, 0), (0, 3, 1), (0, -2, 1), (0, -3, 2), (2, 0, 0), (3, 0, 1), (-2, 0, 1), (-3, 0, 2),
+            (1, 1, 1), (-1, 1, 1), (1, -1, 1), (-1, -1, 2)]
+    for df, dq, tone in star:
+        b.put(17 + df, 19 + dq, "g_gold", tone)                                      # a big star before the upper point, two small ones below
+        if abs(df) + abs(dq) < 2:
+            b.put(18 + df, -13 + dq, "g_gold", tone)
+        if (df, dq) == (0, 0) or abs(df) + abs(dq) == 1 and dq >= 0:
+            b.put(12 + df, -24 + dq, "g_gold", tone)
+    b.halo = ("b9c8ff", 4, 0.42)
     return b
 
 
@@ -267,10 +326,25 @@ BOWS = [
     ("horn", "Horn recurve (hers now)", b_horn), ("crystal", "Crystal", b_crystal), ("short", "Scale shortbow", b_short),
     ("heart", "Little heart", b_heart), ("clock", "Clockwork", b_clock), ("candy", "Candy cane", b_candy),
     ("moon", "Crescent moon", b_moon), ("feather", "Feathered", b_feather), ("branch", "Living branch", b_branch),
-    ("wing", "Dragon wing", b_wing), ("bone", "Bone spine", b_bone), ("tall", "Tall bow (longer above)", b_tall),
+    ("wing", "Dragon wing", b_wing), ("bone", "Bone spine", b_bone), ("tall", "Yumi (taller than she is)", b_tall),
 ]
 
 
+def halo(px, colour, reach, strength):
+    """A soft shine round a picture, real transparency."""
+    solid = px[..., 3] > 0
+    out = px.copy()
+    ys, xs = np.nonzero(solid)
+    for y in range(max(0, ys.min() - reach), min(px.shape[0], ys.max() + reach + 1)):
+        for x in range(max(0, xs.min() - reach), min(px.shape[1], xs.max() + reach + 1)):
+            if not solid[y, x]:
+                d = np.hypot(ys - y, xs - x).min()
+                if d <= reach:
+                    out[y, x] = (*rgb(colour), int(255 * strength * (1 - (d - 1) / reach)))
+    return out
+
+
+@functools.lru_cache(maxsize=None)
 def bow(id):
     """(picture, grip pivot, upper tie, lower tie): the ties as (behind the grip point, up from it)."""
     b = next(f for i, _, f in BOWS if i == id)()
@@ -278,6 +352,8 @@ def bow(id):
         px, (gx, gy) = b.picture, b.origin
     else:
         px, (gx, gy) = b.a.render(), (GX, GY)
+    if hasattr(b, "halo"):
+        px = halo(px, *b.halo)
     (ux, ur), (lx, lr) = b.ties
     return px, (gx + 0.5, gy + 0.5), (ux, ur), (lx, -lr)
 
@@ -937,7 +1013,7 @@ def load(name):
 
 
 class Her:
-    PAD_L, PAD_T = 70, 6
+    PAD_L, PAD_T = 70, 34
 
     def __init__(self):
         self.rig = json.load(open(os.path.join(SPRITES, "animations.json"), encoding="utf-8"))["bow_rig"]
@@ -1081,8 +1157,8 @@ def rows_of(cells, n):
 
 def sheet_bows(out):
     her = Her()
-    shots = [(f"{i + 1}  {name}", tile(strung(id), 5, size=(34, 76))) for i, (id, name, _) in enumerate(BOWS)]
-    held = [(f"{i + 1}", tile(her.shoot(id, "linen"), 2, size=(96, 112))) for i, (id, _, _) in enumerate(BOWS)]
+    shots = [(f"{i + 1}  {name}", tile(strung(id), 4, size=(48, 126))) for i, (id, name, _) in enumerate(BOWS)]
+    held = [(f"{i + 1}", tile(her.shoot(id, "linen"), 2, size=(96, 150))) for i, (id, _, _) in enumerate(BOWS)]
     page([shots[:6], held[:6], shots[6:], held[6:]], os.path.join(out, "bows.png"))
 
 
@@ -1116,7 +1192,7 @@ def sheet_claw(out):
 
 def sheet_mixes(out):
     her = Her()
-    mixes = [[(w, tile(her.shoot(b, s, 1, aim, 1), 4, size=(100, 116))) for w, b, s, aim in (
+    mixes = [[(w, tile(her.shoot(b, s, 1, aim, 1), 4, size=(112, 128))) for w, b, s, aim in (
         ("living branch + winding vine", "branch", "vine", 0.0), ("dragon wing + flame", "wing", "fire", 0.35),
         ("crescent moon + starlight", "moon", "star", 0.0), ("little heart + rainbow", "heart", "rainbow", 0.2))]]
     combos = (("twigs, hollow log, bloom, vine", "vine", "log", "bloom", "vine"), ("bones, ribs, dragon skull, spine", "bone", "ribs", "skull", "spine"),
@@ -1131,7 +1207,15 @@ def sheet_mixes(out):
     page(mixes + rows_of(ready, 3) + rows_of(fired, 2), os.path.join(out, "mixes.png"))
 
 
-SHEETS = {"bows": sheet_bows, "strings": sheet_strings, "claw": sheet_claw, "mixes": sheet_mixes}
+def sheet_redo(out):
+    """The bows redrawn last, close up."""
+    her = Her()
+    rows = [("yumi + twist", "tall", "helix", 0.0), ("crescent moon + starlight", "moon", "star", 0.0), ("dragon wing + flame", "wing", "fire", 0.0), ("dragon wing, aiming up", "wing", "fire", 0.4)]
+    page([[(w, tile(strung(b), 6, size=(52, 126))) for w, b, _, _ in rows[:3]], [(w, tile(her.shoot(b, s, 1, a, 1), 3, size=(116, 150))) for w, b, s, a in rows],
+          [(w, tile(her.shoot(b, s, 1, a, 1), 2, LIGHT, size=(116, 150))) for w, b, s, a in rows]], os.path.join(out, "bows_redo.png"))
+
+
+SHEETS = {"redo": sheet_redo, "bows": sheet_bows, "strings": sheet_strings, "claw": sheet_claw, "mixes": sheet_mixes}
 
 
 if __name__ == "__main__":
