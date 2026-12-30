@@ -149,9 +149,9 @@ public partial class Brain
     public string DebugForge(string what = "", bool hanging = false)
     {
         Finds.Find? forced = null;
-        if (what == "?" || IsWeaponKind(what))
+        if (what == "?" || what == "shield" || IsWeaponKind(what))
         {
-            var pool = Finds.All.Where(f => IsArm(f) && f.Recipe != null && (what == "?" || SizeIs(f, what))
+            var pool = Finds.All.Where(f => IsArm(f) && f.Recipe != null && (what == "?" || (what == "shield" ? _body.IsShield(f.Id) : SizeIs(f, what)))
                 && (!hanging || _body.HangingFinds.Contains(f.Id))).ToList();
             if (pool.Count == 0) return $"there is no such weapon ({what}{(hanging ? ", with something hanging" : "")})";
             var lacking = pool.Where(f => Collection.Count(f.Id) == 0).ToList();

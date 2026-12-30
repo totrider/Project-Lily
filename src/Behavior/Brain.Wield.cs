@@ -74,7 +74,8 @@ public partial class Brain
         var shape = weapon.Id;
         if (_body.WieldOther(weapon.Id) is { } other && BodySprite.FindPicture(other) is { } joined && (JoinedShape ?? _rng.Randf() < 0.5f))
             (shape, picture, cls) = (other, joined, _body.WieldClass(other) ?? cls);
-        var line = Finds.WieldLine(weapon, cls, _rng.Randf);
+        var shield = ShieldFor(shape);
+        var line = Finds.WieldLine(shield != null && (_shieldForce != null || _rng.Randf() < 0.5f) ? shield : weapon, cls, _rng.Randf);
         var after = Finds.WieldAfterLine(weapon, cls, _rng.Randf);
         var seconds = 1.0 + line.Length * 0.045;
         var asleep = _body.WieldAsleep(shape) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
@@ -85,7 +86,7 @@ public partial class Brain
         // an instrument: the horn's blast and the baton's gust reach for the pointer (where she may touch it); the rest only look pretty
         var play = cls == "play";
         var knocks = play && weapon.Id is "w_war_horn" or "w_wind_baton" && StrayMayHit();
-        return start(new BodyController.WieldPlan(shape, picture, swings, seconds, Asleep: asleep,
+        return start(WithShield(new BodyController.WieldPlan(shape, picture, swings, seconds, Asleep: asleep,
             Swept: BodyController.Aimed(cls) || play ? null : (now, before) => StraySweep(weapon, now, before),
             DartTarget: foam || knocks ? StrayTarget : null,
             DartRadius: (foam ? StrayRadius : knocks ? KnockRadius : 0f) * BodySprite.UiFactor,
@@ -106,11 +107,11 @@ public partial class Brain
                 if (!done || after.Length == 0 || StrayHits != strayed) return;     // (not 'nothing was harmed' after that)
                 SayAfter(after);
                 Face("dig_keep");
-            }));
+            }), shield, spar: false, move));
     }
 
     /// <summary>The words the debug buttons use for a kind of weapon: "gun" (the foam guns only), "hole" (the hole gun), "flinger" (the junk flinger), "great" or "small".</summary>
-    static bool IsWeaponKind(string what) => what is "small" or "great" or "gun" or "hole" or "flinger" or "cast" or "play";
+    static bool IsWeaponKind(string what) => what is "small" or "great" or "gun" or "hole" or "flinger" or "cast" or "play" or "wand" or "staff";
 
     /// <summary>Debug: is this weapon of that kind? The foam guns, the hole gun and the junk flinger are three kinds, never mixed in one pick.</summary>
     bool SizeIs(Finds.Find f, string what) => what switch
@@ -119,8 +120,10 @@ public partial class Brain
         "hole" => f.Id == "w_portal_gun",
         "flinger" => f.Id == "w_gravity_gun",
         "cast" => _body.WieldClass(f.Id) == "cast",
+        "wand" => DartWindow.IsWand(f.Id),
+        "staff" => _body.WieldClass(f.Id) == "cast" && !DartWindow.IsWand(f.Id),
         "play" => _body.WieldClass(f.Id) == "play",
-        _ => _body.WieldClass(f.Id) != "play" && !BodyController.Aimed(_body.WieldClass(f.Id) ?? "") && f.Great == (what == "great"),
+        _ => !_body.IsShield(f.Id) && _body.WieldClass(f.Id) != "play" && !BodyController.Aimed(_body.WieldClass(f.Id) ?? "") && f.Great == (what == "great"),
     };
 
     /// <summary>
@@ -129,6 +132,12 @@ public partial class Brain
     /// </summary>
     public string DebugWield(string what = "", string move = "")
     {
+        if (DebugShield(what) is { } shield)
+        {
+            _shieldForce = shield;
+            try { return DebugWield(ShieldPartner(blade: false), move) + $", with the {shield.Name}"; }
+            finally { _shieldForce = null; }
+        }
         Finds.Find? forced = null;
         if (IsWeaponKind(what))
         {

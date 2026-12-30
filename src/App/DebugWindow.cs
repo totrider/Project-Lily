@@ -209,6 +209,15 @@ public partial class DebugWindow : Window
                 Button(box, label, () => Run(() => run(this, kind)));
             }
         }
+        foreach (var (title, acts) in new[] { ("Wands (a random one each press)", WandActs), ("Shields (a random one each press)", ShieldActs) })
+        {
+            box = Group(mischief, title);
+            foreach (var (label, doIt) in acts)
+            {
+                var run = doIt;
+                Button(box, label, () => Run(() => run(this)));
+            }
+        }
         box = Group(mischief, "Staffs and rods (a random one each press)");
         foreach (var (label, doIt) in CastActs)
         {
@@ -874,15 +883,36 @@ public partial class DebugWindow : Window
         ("Forge one with something hanging from it", (w, size) => w._brain.DebugForge(size, true)),
     };
 
+    /// <summary>What she can do with the wands: one hand, small quick spells.</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] WandActs =
+    {
+        ("Cast at the pointer: go up to it, aim and cast (lent if she has not made it)", w => w._brain.DebugMelee("wand")),
+        ("Take one out and cast straight ahead", w => w._brain.DebugWield("wand")),
+        ("Cast: a flick", w => w._brain.DebugWield("wand", "wand_flick")),
+        ("Cast: a swish and a flick", w => w._brain.DebugWield("wand", "wand_swish")),
+        ("Cast: three quick ones", w => w._brain.DebugWield("wand", "wand_patter")),
+        ("Forge one and hold it up", w => w._brain.DebugForge("wand")),
+    };
+
+    /// <summary>What she can do with a shield (it goes on her other arm beside a one-handed weapon or a wand).</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] ShieldActs =
+    {
+        ("Spar with a shield: rush the pointer at her and it bounces off; stay close and she bashes", w => w._brain.DebugMelee("shield")),
+        ("Practise with a shield on her arm", w => w._brain.DebugWield("shield")),
+        ("Show: a block", w => w._brain.DebugWield("shield", "block")),
+        ("Show: a bash", w => w._brain.DebugWield("shield", "bash")),
+        ("Forge one and hold it up", w => w._brain.DebugForge("shield")),
+    };
+
     /// <summary>What she can do with the staffs and rods: aimed like a gun, but it is a spell that flies.</summary>
     static readonly (string Title, System.Func<DebugWindow, string> Do)[] CastActs =
     {
-        ("Cast at the pointer: go up to it, aim and cast (lent if she has not made it)", w => w._brain.DebugMelee("cast")),
-        ("Take one out and cast straight ahead", w => w._brain.DebugWield("cast")),
-        ("Cast: raise it and flick", w => w._brain.DebugWield("cast", "cast")),
-        ("Cast: a flourish first", w => w._brain.DebugWield("cast", "flourish")),
-        ("Cast: a short pop", w => w._brain.DebugWield("cast", "prod")),
-        ("Forge one and hold it up", w => w._brain.DebugForge("cast")),
+        ("Cast at the pointer: go up to it, aim and cast (lent if she has not made it)", w => w._brain.DebugMelee("staff")),
+        ("Take one out and cast straight ahead", w => w._brain.DebugWield("staff")),
+        ("Cast: raise it and flick", w => w._brain.DebugWield("staff", "cast")),
+        ("Cast: a flourish first", w => w._brain.DebugWield("staff", "flourish")),
+        ("Cast: a short pop", w => w._brain.DebugWield("staff", "prod")),
+        ("Forge one and hold it up", w => w._brain.DebugForge("staff")),
     };
 
     /// <summary>What she can play (lent if she has not made it).</summary>

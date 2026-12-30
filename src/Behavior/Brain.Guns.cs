@@ -66,7 +66,7 @@ public partial class Brain
         {
             case DartWindow.Ammo.Hole: HoleGunHit(at, dir); break;
             case DartWindow.Ammo.Beam: GravityGrab(dir); break;
-            default: Flick(dir, MeleeFlick * 0.6f + MeleeFlickWeight * _body.WieldWeight(weapon.Id)); break;
+            default: Flick(dir, MeleeFlick * (DartWindow.IsWand(weapon.Id) ? 0.4f : 0.6f) + MeleeFlickWeight * _body.WieldWeight(weapon.Id)); break;
         }
     }
 

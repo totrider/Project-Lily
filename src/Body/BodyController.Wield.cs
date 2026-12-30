@@ -23,7 +23,16 @@ public partial class BodyController
     public sealed record WieldPlan(string Weapon, Texture2D Picture, IReadOnlyList<string> Swings, double HoldSeconds,
         Action? Shown = null, Action<int>? Struck = null, Action<bool>? Ended = null, Texture2D? Asleep = null, Action? Woke = null,
         Func<Vector2I>? Toward = null, Action<WeaponWindow.Blade, WeaponWindow.Blade>? Swept = null, Action<WeaponWindow.Shot>? Shot = null,
-        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null, DuelPlan? Duel = null, Func<Rect2>? ShotBounds = null, bool DartFixed = false, Func<bool>? ShotBlue = null, bool DartStray = false, bool Rain = false);
+        Func<Vector2>? DartTarget = null, float DartRadius = 0f, Action<Vector2, Vector2>? DartHit = null, DuelPlan? Duel = null, Func<Rect2>? ShotBounds = null, bool DartFixed = false, Func<bool>? ShotBlue = null, bool DartStray = false, bool Rain = false)
+    {
+        /// <summary>The shield on her far arm (a find id), only with a weapon that leaves that hand free. <see cref="ShieldShow"/> = the shield moves
+        /// ("block", "bash") she shows before the attacks; Blocked = told when it stopped a pointer that rushed at her, Bashed = when a bash met it
+        /// (the way it should go). See BodyController.Shield.cs.</summary>
+        public string? Shield { get; init; }
+        public IReadOnlyList<string> ShieldShow { get; init; } = Array.Empty<string>();
+        public Action<Vector2>? Blocked { get; init; }
+        public Action<Vector2>? Bashed { get; init; }
+    }
     /// <summary>
     /// A fight instead of the practice swings: for as many attacks (or seconds) as given she chases the place <see cref="WieldPlan.Toward"/> gives,
     /// live (<see cref="Lily.Body.Duel"/>): she runs, lunges, turns round, leaps and cuts, thrusts or spins at it, and aims every one at where it is now.
@@ -244,11 +253,15 @@ public partial class BodyController
         // weapon's window once that shows (over the grip), and then not by her own: one arm, in one place.
         void Show(WieldRig.Hold hold, float alpha = 1f, float size = 1f)
         {
+            var shield = ShieldStep(plan, data, right);                   // (moves her far hand; a bash is a step forward)
+            if (shield is { } arm) hold = hold with { Free = true, FreeAt = arm.At };
+            var shove = Mathf.RoundToInt(ShieldShove * BodySprite.ArtScale) * (right ? 1 : -1);
             var k = thump * (float)Math.Clamp(1.0 - (Time.GetTicksMsec() / 1000.0 - thumpAt) / ThumpSeconds, 0.0, 1.0);
             _sprite.SetSquash(1f + 0.1f * k, 1f - 0.12f * k);            // a heavy weapon landing presses her down for a moment
             // where she is: a lunge's step and a leap's travel ahead of where she stands, and a leap's height
             _win.Position = duelAt ?? home + new Vector2I(Mathf.RoundToInt((hold.Step + hold.Fwd) * BodySprite.ArtScale) * (right ? 1 : -1),
                 -Mathf.RoundToInt(hold.Up * BodySprite.ArtScale));
+            if (shove != 0) _win.Position += new Vector2I(shove, 0);
             WieldUp = hold.Up;
             WieldStep = hold.Step;
             if (gun && WieldReady) TurnToAim();
@@ -265,6 +278,7 @@ public partial class BodyController
                 offAngle = float.IsNaN(offAngle) ? hold.Angle : Mathf.Lerp(offAngle, hold.Angle, 0.3f);
                 window.Off = (rig.FarHand, Mathf.DegToRad(offAngle - 16f));
             }
+            if (shield is { } on) window.ShieldAt = (rig.FarHand, Mathf.DegToRad(on.Tilt));
             // a blade that glows only while the pointer is near
             if (weapon.Glows && WieldHeld && plan.Asleep != null)
             {
@@ -314,6 +328,7 @@ public partial class BodyController
             }
             window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
             window.FistShown = !weapon.Bare;
+            TakeShield(plan, data, weapon, window);
             if (weapon.Held is { } holds && BodySprite.Part($"wieldpart_{holds[2..]}_00.png") is { } inHand) window.SetHeld(inHand, weapon.HeldGrip);
             // in front of her own window, whatever has raised that since (being picked up, hiding): her near arm is drawn here
             _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId()));
@@ -359,6 +374,13 @@ public partial class BodyController
             _tween.TweenCallback(Callable.From(() => { if (Live()) { WieldReady = true; readyAt = Time.GetTicksMsec() / 1000.0; } }));
             Move(stance, shift, "out");
             if (!fight) Rest(0.2 + 0.2 * weapon.Weight);
+            if (!fight && _shield != null)
+                foreach (var move in plan.ShieldShow)                      // (practice: the shield first)
+                {
+                    var what = move;
+                    _tween.TweenCallback(Callable.From(() => { if (Live()) StartShieldMove(what); }));
+                    Rest(0.65);
+                }
             var strikes = 0;
             foreach (var name in fight ? (IEnumerable<string>)Array.Empty<string>() : plan.Swings)
             {
@@ -690,6 +712,7 @@ public partial class BodyController
             if (plan.Weapon == "w_lute") dir = ((Vector2)Pointer() - shot.At).Normalized();
         }
         if (DartWindow.Spells.TryGetValue(plan.Weapon, out var colours)) dart.Spell = colours;
+        dart.SpellSize = DartWindow.IsWand(plan.Weapon) ? 0.7f : 1f;
         dart.Lightning = DartWindow.IsLightning(plan.Weapon);
         if (plan.DartFixed && pointer != null) { var spot = pointer(); pointer = () => spot; }      // (the place it was aimed at, and not where that is by the time it arrives)
         dart.Launch(shot.At, dir, plan.ShotBounds?.Invoke() ?? new Rect2(area.Position, area.Size), pointer, plan.DartRadius, (at, dir) =>
@@ -728,6 +751,7 @@ public partial class BodyController
         WieldUp = 0;
         _wieldHome = null;
         WieldStep = 0;
+        DropShield();
         WieldHeld = false;
         WieldAwake = false;
         WieldReady = false;

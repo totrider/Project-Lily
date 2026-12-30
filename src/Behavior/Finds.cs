@@ -192,6 +192,8 @@ public sealed partial class Finds
     /// <summary>Chance per pause on the ground that she takes a weapon out, and seconds between.</summary>
     public double WieldChance { get; private set; } = 0.05;
     public double WieldCooldown { get; private set; } = 360;
+    /// <summary>How often she takes a shield along on her other arm, when she has one and the weapon leaves that hand free.</summary>
+    public double ShieldChance { get; private set; } = 0.4;
 
     /// <summary>What she says with a weapon in her hands, and after she has put it away: the weapon's own lines (about where
     /// it comes from) when it has them, else those of its class ("one", "two", "great"; {name}, {a}).</summary>
@@ -527,6 +529,7 @@ public sealed partial class Finds
             var w = d["wield"].AsGodotDictionary();
             f.WieldChance = Num(w, "chance", f.WieldChance);
             f.WieldCooldown = Num(w, "cooldown", f.WieldCooldown);
+            f.ShieldChance = Num(w, "shield_chance", f.ShieldChance);
             foreach (var (key, into) in new[] { ("say", f._wieldLines), ("after", f._wieldAfter), ("fight", f._fightLines), ("hit", f._hitLines), ("miss", f._missLines), ("stray", f._strayLines) })
                 if (w.ContainsKey(key))
                     foreach (var (cls, lines) in w[key].AsGodotDictionary()) into[cls.AsString()] = lines.AsGodotArray().Select(x => x.AsString()).ToArray();

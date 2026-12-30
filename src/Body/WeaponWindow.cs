@@ -33,6 +33,8 @@ public partial class WeaponWindow : OverlayWindow
         Sprite2D Part() { var s = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest }; _frame.AddChild(s); return s; }
         _off = Part();                            // (the far hand's weapon: under the near one)
         _offFist = Part();
+        _shield = Part();                         // (on her far arm: in front of her, behind the weapon and the near arm)
+        _shield.Visible = false;
         _weapon = Part();
         Sprite2D Piece() { var s = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RegionEnabled = true, Visible = false }; _weapon.AddChild(s); return s; }
         _shaft = Piece();                          // a stretched end: the shaft drawn out, and the cap at its new end
@@ -64,7 +66,7 @@ public partial class WeaponWindow : OverlayWindow
     readonly Node2D _armFrame;
     readonly Sprite2D _fist;
     readonly Sprite2D _off, _offFist, _shaft, _cap;
-    readonly Sprite2D _held;
+    readonly Sprite2D _held, _shield;
     int _capLength;
     float _stretch;
 
@@ -78,6 +80,21 @@ public partial class WeaponWindow : OverlayWindow
     public Color FlashColour { set => _shots.Colour = value; }
     /// <summary>The second weapon of a pair: where her far hand is (frame px) and its angle (radians); null = none.</summary>
     public (Vector2 Hand, float Angle)? Off { private get; set; }
+
+    /// <summary>The shield on her far arm: where that hand is (frame px) and its tilt (radians); null = none.</summary>
+    public (Vector2 Hand, float Angle)? ShieldAt { private get; set; }
+    /// <summary>True while a shield shows, and where its middle is (desktop px).</summary>
+    public bool ShieldShown => _shield.Visible && Active;
+    public Vector2 ShieldMiddle => _shield.Texture == null ? default
+        : (Vector2)Position + _frame.Transform * (_shield.Transform * (_shield.Offset + _shield.Texture.GetSize() / 2f));
+
+    /// <summary>The shield she carries this time (null = none) and where her hand is behind it.</summary>
+    public void SetShield(Texture2D? picture, Vector2 grip)
+    {
+        _shield.Texture = picture;
+        _shield.Offset = -grip;
+        if (picture == null) ShieldAt = null;
+    }
 
     /// <summary>Her fist's picture and its middle (once).</summary>
     /// <summary>False for a weapon worn over the hand: no fist is drawn on top of it.</summary>
@@ -283,6 +300,14 @@ public partial class WeaponWindow : OverlayWindow
             _off.Modulate = _weapon.Modulate;
             _off.SelfModulate = _weapon.SelfModulate;
         }
+        _shield.Visible = _shield.Texture != null && ShieldAt != null;
+        if (ShieldAt is { } arm)
+        {
+            _shield.Position = arm.Hand;
+            _shield.Rotation = arm.Angle;
+            _shield.Scale = _weapon.Scale;
+            _shield.Modulate = _weapon.Modulate;
+        }
         _shaft.Visible = _cap.Visible = _stretch > 0.5f;
         if (_cap.Visible)
         {
@@ -329,6 +354,7 @@ public partial class WeaponWindow : OverlayWindow
         if (!Active || _weapon.Texture == null) return;
         _floating = true;
         _armFrame.Visible = false;
+        _shield.Visible = false;
         _off.Visible = _offFist.Visible = _shaft.Visible = _cap.Visible = false;
         _frame.Position = middle - (Vector2)Position;
         _frame.Scale = Vector2.One * pixel;
@@ -377,6 +403,12 @@ public partial class WeaponWindow : OverlayWindow
             var t = _frame.Transform * _off.Transform;
             foreach (var c in new[] { Vector2.Zero, new Vector2(size.X, 0), size, new Vector2(0, size.Y) }) box = box.Expand(t * (c - _grip));
         }
+        if (_shield.Visible && _shield.Texture != null)
+        {
+            var size = _shield.Texture.GetSize();
+            var t = _frame.Transform * _shield.Transform;
+            foreach (var c in new[] { Vector2.Zero, new Vector2(size.X, 0), size, new Vector2(0, size.Y) }) box = box.Expand(t * (c + _shield.Offset));
+        }
         if (_cap.Visible)
         {
             var t = _frame.Transform * _weapon.Transform;
@@ -412,6 +444,8 @@ public partial class WeaponWindow : OverlayWindow
         _before = default;
         _chain.Clear();
         Off = null;
+        SetShield(null, default);
+        _shield.Visible = false;
         Planted = null;
         _plant = 0f;
         _held.Texture = null;

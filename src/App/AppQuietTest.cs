@@ -119,6 +119,7 @@ public partial class AppQuietTest : Node
         ("references", TestReferences),
         ("mischief", TestMischief),
         ("stray", TestStray),
+        ("shield", TestShield),
         ("swinggrab", TestSwingGrab),
         ("arrowkinds", TestArrowKinds),
         ("chasespeed", TestChaseSpeed),
@@ -2601,7 +2602,7 @@ public partial class AppQuietTest : Node
         await WaitUntil(() => brain.LastMeleeEvent != "" && !_body.Wielding, 40);
         await Delay(0.6);
         Check(brain.LastMeleeEvent == "hit" && brain.MeleeHits >= hitsBefore + 1 && brain.MeleeHits - hitsBefore <= _body.DuelSwings && _desk.Cursor != before && !_desk.CursorGrab,
-            $"spar: the blade meets the pointer and knocks it away, at most once an attack ({brain.LastMeleeEvent}; {brain.MeleeHits - hitsBefore} hits in {_body.DuelSwings} attacks; closest {brain.MeleeClosest:0} px, pointer {_pointer}, shoulder {_body.WieldShoulder}, she at {_body.CentreX}; cursor {before} -> {_desk.Cursor}; \"{brain.LastMeleeLine}\")");
+            $"spar: the blade meets the pointer and knocks it away, at most once an attack ({brain.LastMeleeEvent}; {brain.MeleeHits - hitsBefore} hits in {_body.DuelSwings} attacks; {sparSaid}; closest {brain.MeleeClosest:0} px, pointer {_pointer}, shoulder {_body.WieldShoulder}, she at {_body.CentreX}; cursor {before} -> {_desk.Cursor}; \"{brain.LastMeleeLine}\")");
         await WaitUntil(() => _body.IdleOnGround, 15);
         await Delay(0.6);
         bubble.Fade();
@@ -3907,8 +3908,8 @@ public partial class AppQuietTest : Node
         collection.Clear();
         brain.GrantStarters();
         brain.GrantStarters();
-        Check(finds.All.Count(f => f.Starter) == 8 && finds.All.Where(f => f.Starter).All(f => collection.Count(f.Id) == 1 && _body.WieldClass(f.Id) != null) && collection.Total == 8,
-            "her eight training weapons are hers from the start, one of each");
+        Check(finds.All.Count(f => f.Starter) == 11 && finds.All.Where(f => f.Starter).All(f => collection.Count(f.Id) == 1 && (_body.WieldClass(f.Id) != null || _body.IsShield(f.Id))) && collection.Total == 11,
+            "her eleven training weapons are hers from the start, one of each");
         // an upgrade uses its weapons up, and they stay made
         var twin = finds.ById("w_key_twin")!;
         var white = finds.ById("w_key_white")!;
@@ -4019,7 +4020,7 @@ public partial class AppQuietTest : Node
         Check(_sprite.Wielder != null && weapons.Where(w => w.Great).All(w => _body.WieldClass(w.Id) == "great")
             && weapons.Where(w => !w.Great && _body.WieldClass(w.Id) != null).All(w => _body.WieldClass(w.Id) is "one" or "two" or "gun" or "cast" or "play")
             && _body.WieldClass("w_key_gold") == "one" && _body.WieldClass("w_light_on") == "two" && _body.WieldClass("w_portal_gun") == "gun"
-            && weapons.All(w => _body.WieldClass(w.Id) != null),
+            && weapons.All(w => _body.WieldClass(w.Id) != null || _body.IsShield(w.Id)),
             "every weapon has a class (the hole gun and the junk flinger are guns): the great ones are great, a key sword is for one hand, the sword of light for two");
         Check(_body.WieldCarry("w_key_gold") == "relaxed" && _body.WieldCarry("w_slab_sword") == "shoulder_one" && _body.WieldStance("w_key_gold") == "forward_one" && _body.WieldStance("w_slab_sword") == "low_guard"
             && _body.WieldCarry("w_long_katana") == "trail" && _body.WieldStance("w_long_katana") == "level" && _sprite.FrameCount("swingbody_side") == 8
@@ -4152,9 +4153,9 @@ public partial class AppQuietTest : Node
         await Delay(0.3);
         // the staffs and rods: aimed like a gun, a spell flies
         var casters = DartWindow.Spells.Keys.Where(id => !DartWindow.IsLightning(id)).ToArray();
-        Check(casters.Length == 7 && casters.All(id => _body.WieldClass(id) == "cast" && _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" })
+        Check(casters.Length == 17 && casters.All(id => _body.WieldClass(id) == "cast" && (DartWindow.IsWand(id) || _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" }))
             && DartWindow.AmmoOf(id) == DartWindow.Ammo.Spell && finds.ById(id) is { Made: true, Spar.Length: > 0 }),
-            "seven staffs and rods are forged weapons that cast, each with its own lines");
+            "twelve staffs and rods and five wands are forged weapons that cast, each with its own lines");
         async Task<(int Darts, bool Off, bool Asleep, bool Awake, float Stretched)> Watch()
         {
             var (darts, off, asleep, awake, far) = (0, false, false, false, 0f);

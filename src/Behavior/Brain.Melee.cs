@@ -80,6 +80,7 @@ public partial class Brain
         _meleeClass = cls;
         if (BodyController.Ranged(cls)) _body.EnsureDarts(cls == "play" ? 6 : 3);                  // (the darts' windows get ready while she walks up)
         var attempt = ++_meleeAttempt;
+        var shield = ShieldFor(weapon.Id);
         var within = Math.Max(40.0, _body.WieldReachOf(weapon.Id) * (BodyController.Ranged(cls) ? 0.9 : 1.1));       // near enough to start (a blade closes the rest with a lunge or a leap; a gun shoots from further off)
         if (cls == "play") within = Math.Max(within, InstrumentStandOff * BodySprite.UiFactor);      // (she plays at it, not into it)
         if (BodyController.Ranged(cls)) within = Math.Max(within, gap * 1.2);                  // and far enough back that she need not aim steeply
@@ -87,17 +88,17 @@ public partial class Brain
         var started = _body.Chase(() => _body.Pointer().X, within, ChaseMaxSeconds, null, ok =>
         {
             if (attempt != _meleeAttempt || !_melee) return;
-            if (!ok || !BeginMelee(weapon, move, Over)) Over();
+            if (!ok || !BeginMelee(weapon, move, Over, shield)) Over();
         }, endInSide: true, speed: StealApproachSpeed);
         if (!started) { Over(); return "she cannot move now"; }
-        return $"she goes up to the pointer with {weapon.Name} ({cls})";
+        return $"she goes up to the pointer with {weapon.Name}{(shield != null ? " and " + shield.Name : "")} ({cls})";
     }
 
-    bool BeginMelee(Finds.Find weapon, string move, Action over)
+    bool BeginMelee(Finds.Find weapon, string move, Action over, Finds.Find? shield = null)
     {
         if (_body.Asleep) return false;
         if (_body.WieldClass(weapon.Id) is not { } cls || BodySprite.FindPicture(weapon.Id) is not { } picture) return false;
-        var line = Finds.FightLine(weapon, cls, _rng.Randf);
+        var line = shield != null && (_shieldForce != null || _rng.Randf() < 0.5f) ? Finds.FightLine(shield, "one", _rng.Randf) : Finds.FightLine(weapon, cls, _rng.Randf);
         var seconds = 0.8 + line.Length * 0.045;                          // (how long the line stays up)
         var swings = move.Length > 0 && _body.WieldAttacks(weapon.Id).Contains(move) ? new List<string> { move } : SwingsFor(weapon.Id);
         // A blade is a fight, not practice: no long carrying while she talks, and the line is said as she fights. How many attacks: a great weapon
@@ -138,7 +139,7 @@ public partial class Brain
                     Face("poke_miss");
                 }
             });
-        return _body.Wield(plan);
+        return _body.Wield(WithShield(plan, shield, spar: true));
     }
 
     /// <summary>The blade has moved from <paramref name="before"/> to <paramref name="now"/>: does it meet the pointer on the way?</summary>
@@ -218,6 +219,11 @@ public partial class Brain
         _meleeForce = true;
         try
         {
+            if (DebugShield(what) is { } shield)
+            {
+                _shieldForce = shield;
+                what = ShieldPartner(blade: true);
+            }
             Finds.Find? forced = null;
             if (IsWeaponKind(what))
             {
@@ -232,6 +238,6 @@ public partial class Brain
             }
             return TryMelee(forced, move);
         }
-        finally { _meleeForce = false; }
+        finally { _meleeForce = false; _shieldForce = null; }
     }
 }

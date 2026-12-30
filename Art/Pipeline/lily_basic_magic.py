@@ -1,6 +1,7 @@
-"""Review sheet: the three types the basic weapons still lack (Design/weapon-sets.md): wand (one hand, casts), staff (two hands, casts) and
-shield, each in the five materials with the shapes those have in lily_basic: wood = home-made, bronze = ancient, steel = soldierly, gold =
-royal, gem = cut crystal in silver claws. Not in the game yet. Wands and staffs point left with the grip on the middle row.
+"""The other three types of basic weapon (Design/weapon-sets.md): wand (one hand, casts), staff (casts) and shield (on her far arm, beside a
+one-handed weapon or a wand), each in the five materials with the shapes those have in lily_basic: wood = home-made, bronze = ancient, steel =
+soldierly, gold = royal, gem = cut crystal in silver claws. Wands and staffs point left with the grip on the middle row. A shield has two
+drawings: the front (its picture as a find) and the one on her arm, turned away from us (HELD). How they are held is in lily_wield.
 Usage: python -I lily_basic_magic.py <out_dir>  -> basics.png"""
 import math
 import os
@@ -11,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import lily_hook as lh
-from lily_arsenals import curve, path, shape, slanted, with_shield
+from lily_arsenals import curve, path, shape
 from lily_basic import _bar, _bound, _line, _poly, _rect, disc, dots, grain, lash
 from lily_hook import big, over
 from lily_pixels import rgb
@@ -285,39 +286,159 @@ def shield_gem(a):      # one flat cut crystal, six-sided, in a silver frame wit
     dots(a, "indigo", 1, o[0], o[3])
 
 
+# ---- the shields on her arm: she faces left, so we see the face foreshortened and the thick edge on the side toward her --------------------
+def edge(a, m, mat, thick=3):
+    """The shield's thickness: its outline moved toward her, dark, with a lit rim."""
+    for d in range(thick, 0, -1):
+        side = np.zeros_like(m)
+        side[:, d:] = m[:, :-d]
+        a.fill(side & ~m, mat, 2 if d < thick else 3)
+
+
+def oval(a, w):
+    return a.mask("ellipse", [1, 1, w, a.h - 2])
+
+
+def held_wood(a):
+    m = oval(a, 21)
+    edge(a, m, "haft")
+    inner = rounded(a, m, "train", 2, "sinew")
+    for y, x in zip(*np.nonzero(m & ~inner)):
+        if (x + y) % 3 == 0:
+            a.put(x, y, "sinew", 3)
+    for y, x in zip(*np.nonzero(inner)):
+        if x in (6, 11, 16):
+            a.put(x, y, "train", 3)
+        elif x in (7, 12):
+            a.put(x, y, "train", 0)
+    from lily_drack import CLAW                                             # her claw print, half as wide as on the front
+    rows = CLAW.strip("\n").split("\n")
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == "#":
+                for v in range(2):
+                    a.put(11 - max(map(len, rows)) // 2 + x, a.h // 2 - 8 + 2 * y + v, "bm_paint", 1 if (x + y) % 5 else 0)
+
+
+def held_bronze(a):
+    m = oval(a, 21)
+    edge(a, m, "brz")
+    inner = rounded(a, m, "brz", 3, "brz")
+    a.fill(inner & ~a.mask("ellipse", [5, 6, 17, a.h - 7]), "brz", 3)
+    c, cx = a.h // 2, 11
+    for k in range(12):
+        t = k * math.pi / 6 + 0.26
+        path(a, [(cx + 4.6 * math.cos(t), c + 9 * math.sin(t)), (cx + 6 * math.cos(t), c + 13 * math.sin(t))], "brz", 0 if math.sin(t) + math.cos(t) < 0.3 else 2)
+    a.fill(shape(a, curve((cx - 5, c), (cx, c - 13), (cx + 5, c)) + curve((cx + 5, c), (cx, c + 13), (cx - 5, c))), "brz", 3)
+    a.fill(shape(a, curve((cx - 4, c), (cx, c - 10), (cx + 4, c)) + curve((cx + 4, c), (cx, c + 10), (cx - 4, c))), "brz", 0)
+    a.fill(a.mask("ellipse", [cx - 2, c - 4, cx + 2, c + 4]), "bm_turq", 1), dots(a, "bm_turq", 0, (cx - 1, c - 2), (cx - 1, c - 1)), _line(a, [(cx, c - 2), (cx, c + 2)], "bm_turq", 3)
+    for x, y in ((4, 27), (6, 32), (15, 33), (18, 27), (6, 9)):
+        a.put(x, y, "verd", 1), a.put(x, y + 1, "verd", 2)
+
+
+def held_steel(a):
+    pts = [(1, 3), (20, 2), (21, 20)] + curve((21, 20), (20, 35), (12, a.h - 2)) + curve((12, a.h - 2), (2, 35), (1, 20))
+    m, r = shape(a, pts), 10
+    edge(a, m, "stl")
+    inner = rounded(a, m, "bm_cloth", 1, "stl")
+    for y, x in zip(*np.nonzero(inner)):
+        a.put(x, y, "bm_cloth", 1 if x < r else 2)
+        if abs(x - r) <= 1 or 15 <= y <= 18:
+            a.put(x, y, "stl", 0 if x == r - 1 or y == 15 else 2 if x == r + 1 or y == 18 else 1)
+    for x, y in ((r, 8), (r, 29), (4, 16), (17, 16)):
+        a.put(x, y, "stl", 3)
+    a.fill(a.mask("ellipse", [r - 3, 12, r + 3, 21]), "stl", 2), a.fill(a.mask("ellipse", [r - 2, 13, r + 1, 19]), "stl", 1), dots(a, "stl", 0, (r - 1, 14), (r - 2, 15), (r - 1, 15))
+
+
+def held_gold(a):
+    pts = curve((1, 6), (3, 8), (5, 1)) + curve((5, 1), (8, 5), (11, 1)) + curve((11, 1), (14, 5), (17, 1)) + curve((17, 1), (19, 8), (21, 6)) \
+        + curve((21, 6), (19, 20), (21, 27)) + curve((21, 27), (18, 37), (11, a.h - 2)) + curve((11, a.h - 2), (4, 37), (1, 27)) + curve((1, 27), (3, 20), (1, 6))
+    m, r = shape(a, pts), 11
+    edge(a, m, "gld")
+    inner = rounded(a, m, "ruby", 2, "gld")
+    for s in (-1, 1):
+        for k, (tx, ty) in enumerate(((7, 11), (8, 17), (7, 23))):
+            a.fill(shape(a, [(r + s, 20 + k * 2), (r + (tx - 2) * s, ty - 2), (r + tx * s, ty), (r + (tx - 2) * s, ty + 3), (r + s, 25 + k * 2)]) & inner, "gld", 0 if s < 0 and k < 2 else 1 if k < 2 else 2)
+            path(a, [(r + 2 * s, 25 + k * 2), (r + (tx - 2) * s, ty + 3)], "gld", 3)
+    a.fill(a.mask("ellipse", [r - 4, 18, r + 4, 32]), "gld", 1), a.fill(a.mask("ellipse", [r - 2, 21, r + 2, 29]), "ruby", 1), dots(a, "ruby", 0, (r - 1, 22), (r - 1, 23)), dots(a, "gld", 0, (r - 3, 21), (r - 2, 19))
+
+
+def held_gem(a):
+    m0 = a.h // 2
+    outer = [(11, 1), (21, 11), (21, a.h - 12), (11, a.h - 2), (1, a.h - 12), (1, 11)]
+    m = shape(a, outer)
+    edge(a, m, "silver")
+    rounded(a, m, "crystal", 1, "silver")
+    o = [(11, 4), (19, 12), (19, a.h - 13), (11, a.h - 5), (3, a.h - 13), (3, 12)]
+    i = [(11, 13), (15, 18), (15, m0 + 5), (11, m0 + 10), (7, m0 + 5), (7, 18)]
+    for k, tone in enumerate((1, 2, 2, 2, 1, 0)):
+        n = (k + 1) % 6
+        _poly(a, [o[k], o[n], i[n], i[k]], "crystal", tone)
+    _poly(a, i, "crystal", 1), _poly(a, [i[5], i[0], i[1], (7, m0 + 3)], "crystal", 0)
+    for k in range(6):
+        _line(a, [o[k], i[k]], "crystal", 0 if k in (0, 4, 5) else 3)
+    _line(a, i + [i[0]], "crystal", 3), _line(a, [i[5], i[0], i[1]], "white", 0)
+    for x, y in o:
+        a.put(x, y, "silver", 1), a.put(x, y + 1, "silver", 2)
+    dots(a, "indigo", 1, o[0], o[3])
+
+
+HELD = {"w_wood_shield": held_wood, "w_bronze_shield": held_bronze, "w_steel_shield": held_steel, "w_gold_shield": held_gold, "w_gem_shield": held_gem}
+HELD_SIZE, HELD_GRIP = (27, 43), (14, 21)                                    # its canvas, and where her far hand is behind it
+
+
+def held(shield):
+    """(picture, grip) of a shield on her arm."""
+    a = lh.Art(*HELD_SIZE)
+    HELD[shield](a)
+    return a.render(), (HELD_GRIP[0] + 0.5, HELD_GRIP[1] + 0.5)
+
+
 TYPES = {       # type -> drawings, canvas, where her fist closes, tip up on the sheet
     "wand": ((wand_wood, wand_bronze, wand_steel, wand_gold, wand_gem), (45, 19), (33, 9), 35),
     "staff": ((staff_wood, staff_bronze, staff_steel, staff_gold, staff_gem), (109, 29), (70, 14), 65),
     "shield": ((shield_wood, shield_bronze, shield_steel, shield_gold, shield_gem), (43, 43), None, None),
 }
+MATERIALS = ("wood", "bronze", "steel", "gold", "gem")
+WEAPONS = [(f"w_{m}_{t}", f"{m} {t}", fn, size, at or (size[0] // 2, size[1] // 2), 35) for t, (fns, size, at, _) in TYPES.items() for m, fn in zip(MATERIALS, fns)]
+IDS = {w[0] for w in WEAPONS}
+SHIELDS = [w[0] for w in WEAPONS if w[0].endswith("_shield")]
+# what casts -> its spell's glow and heart (the same list as DartWindow.Spells)
+CASTERS = {"w_wood_wand": ("f0c050", "fff4c0"), "w_bronze_wand": ("3cc8a8", "d0fff4"), "w_steel_wand": ("5aa8ff", "f0f8ff"), "w_gold_wand": ("ff4a6c", "ffe0d8"),
+           "w_gem_wand": ("9a80ff", "f0eaff"), "w_wood_staff": ("7cd060", "e8ffd8"), "w_bronze_staff": ("28b0a0", "ffe6b0"), "w_steel_staff": ("3a88f0", "dceeff"),
+           "w_gold_staff": ("ffa820", "fff4b0"), "w_gem_staff": ("a8e4ff", "ffffff")}
+
+
+def type_of(weapon):
+    """"wand", "staff" or "shield", or None for any other weapon."""
+    return weapon.rsplit("_", 1)[1] if weapon in IDS else None
+
+
 NAMES = ("training", "bronze", "steel", "gold", "gemstone")
 
 
 def main(out):
-    import lily_finds as lf
-    K, KH, gap = 4, 3, 26
-    placed, labels, y, wide = [], [(gap, 12, "BASIC MAGIC AND SHIELDS, draft  (four times art size, then on her; the shield on her arm is a stand-in turned from the front view)")], 36, 0
-    for type_, (fns, (w, h), at, deg) in TYPES.items():
-        x, tall = gap, 0
-        for name, fn in zip(NAMES, fns):
+    """basics.png: every piece four times its art size, each shield also as she carries it."""
+    K, gap = 4, 26
+    rows = []
+    for type_, (fns, (w, h), _, _) in TYPES.items():
+        row = []
+        for m, name, fn in zip(MATERIALS, NAMES, fns):
             a = lh.Art(w, h)
             fn(a)
-            px = a.render()
-            b = big(px, K)
-            if type_ == "staff":                                                    # upright, or five of them would not fit side by side
-                b = np.rot90(b, -1)
-            held = big(with_shield(slanted(fn, w, h)) if at is None else lf.in_hand(px, at, deg), KH)
-            labels.append((x, y, f"{name} {type_}"))
-            placed.append((b, x, y + 18))
-            side = type_ == "staff"
-            placed.append((held, x + (b.shape[1] + 6 if side else 0), y + 18 + (0 if side else b.shape[0] + 10)))
-            tall = max(tall, held.shape[0] if side and held.shape[0] > b.shape[0] else b.shape[0] + (0 if side else held.shape[0] + 10))
-            x += max(b.shape[1] + 6 + held.shape[1] if side else max(b.shape[1], held.shape[1]), 180) + gap
-        wide, y = max(wide, x), y + tall + 18 + gap
-    img = np.zeros((y, wide, 4), dtype=np.uint8)
+            row.append((f"{name} {type_}", big(a.render(), K)))
+            if type_ == "shield":
+                row.append(("on her arm", big(held(f"w_{m}_shield")[0], K)))
+        rows.append(row)
+    img = np.zeros((sum(max(p.shape[0] for _, p in r) + 18 + gap for r in rows) + gap, max(sum(p.shape[1] + gap for _, p in r) for r in rows) + gap, 4), dtype=np.uint8)
     img[...] = (*rgb("3b4354"), 255)
-    for b, bx, by in placed:
-        over(img, b, bx, by)
+    labels, y = [], gap
+    for row in rows:
+        x = gap
+        for text, p in row:
+            over(img, p, x, y + 18), labels.append((x, y, text))
+            x += p.shape[1] + gap
+        y += max(p.shape[0] for _, p in row) + 18 + gap
     im = Image.fromarray(img, "RGBA")
     d = ImageDraw.Draw(im)
     for lx, ly, text in labels:

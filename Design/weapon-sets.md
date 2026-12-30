@@ -1,7 +1,8 @@
 # Weapon sets
 
-Status (2026-12-30): ideas from the user, art in review. Drawn: most of Norse and Roman, and the basic wands, staffs and
-shields. **Nothing of this is in the game yet.** Basic weapons as they are: `basic-weapons.md`.
+Status (2026-12-30): step 1 is built: the 15 basic wands, staffs and shields are in the game, with wand casting, block and bash
+(quiet-tested, NOT seen on screen; names, recipes, lines and numbers are first picks). Norse and Roman: art in review, not in the
+game. Basic weapons as they are: `basic-weapons.md`.
 
 ## Decided by the user
 
@@ -50,16 +51,27 @@ References (private, Weapon ideas): 28-29 Norse, 30-32 Roman, 33 Japanese, 34-35
 Outside the sets, forged one by one, each with its own spell colour and effect: a knobbly elder one, a holly one with a feather
 core, a vine one, a plain one mended with tape that misfires.
 
-## What shields could do (proposals, not confirmed)
+## What shields do (1 and 2 are built, 3 to 5 are proposals)
 
-1. **Block the pointer.** In a spar she raises it now and then. A pointer that rushes at her bounces off (same limits as spar).
-2. **Bash:** a short shove with the shield, weaker than a swing but quick.
+1. **Block the pointer.** In a spar a pointer that rushes at her bounces off (same limits as spar).
+2. **Bash:** a short shove with the shield at a pointer close in front of her, between two attacks. In practice she shows a block
+   or a bash first.
 3. **Protect her:** her own trap going off on her (pie, bucket, balloon) or a boomerang arrow coming home lands on the shield.
    She must have one, it does not always work, and she is very smug about it.
 4. **Guard her food:** she holds it over her snack against the seagull and the magpie.
 5. **Sled:** thrown hard, she may land on it and slide instead of tumbling. The most work, the most fun. Last.
 
 A cover for rain was left out: she has the rain cloak.
+
+## How the basics are built
+
+- Art and data: `lily_basic_magic.py` (`WEAPONS`, `CASTERS` = spell colours, `HELD` = each shield turned away from us, on her arm).
+- Holds: `lily_wield.py` `BY_TYPE` wand and staff, `SHIELD` (where her far hand is per pose), `takes_shield`. In the game
+  `wield_rig.shield`, `wield_rig.shields`, and `"shield": true` on every weapon that leaves her far hand free.
+- A shield has no class of its own (`WieldClass` null, `BodyController.IsShield`); it is never picked as a weapon, only taken along
+  (`Brain.Shield.cs`, finds.json wield `shield_chance` 0.4). Its moves and numbers: `BodyController.Shield.cs`.
+- `DartWindow.IsWand`: smaller and gentler spells. A new casting weapon needs its colours in `CASTERS` and `DartWindow.Spells`.
+- Test group `shield`; debug: Mischief and weapons > Wands / Shields.
 
 ## How it fits what is there
 
@@ -71,7 +83,7 @@ A cover for rain was left out: she has the rain cloak.
 
 ## Order (each step is reviewed before the next)
 
-1. Basic wands, staffs and shields into the game, with block and bash. This builds everything the sets need.
+1. Done: basic wands, staffs and shields in the game, with block and bash. This built everything the sets need.
 2. Norse and Roman: draw the missing pieces (Norse 4, Roman 5), then both sets in.
 3. One set at a time: Japanese, Egyptian, dwarven, elven, sci-fi. Sheet first, then in.
 4. Special wands. Shield extras 3 to 5 whenever they fit in between.

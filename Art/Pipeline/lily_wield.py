@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import lily_basic
+import lily_basic_magic as lbm
 import lily_bow as lbow
 import lily_finds as lf
 import lily_instruments as lili
@@ -34,8 +35,13 @@ ASLEEP = {"w_light_on": "w_light_off", "w_hidden_blade": "w_hidden_blade_off", "
           **{f"w_saber_{c}": "w_saber_off" for c in ("red", "green", "blue", "yellow", "purple")}}
 
 
+def type_of(weapon):
+    """The type of a basic weapon (sword, wand, ...), or None for a special one."""
+    return lily_basic.type_of(weapon) or lbm.type_of(weapon)
+
+
 def class_of(weapon):
-    if weapon in GUNS or weapon in ASLEEP.values():
+    if weapon in GUNS or weapon in ASLEEP.values() or weapon in lbm.SHIELDS:      # (a shield is no weapon by itself: see SHIELD)
         return None
     if weapon in FOAM:
         return "gun"
@@ -94,6 +100,7 @@ STANCES = {
     "long_guard": K(3, -17, 8, 34, name="long guard"),                          # both hands well out from her hip, the point up at the foe
     "staff_rest": K(0, -18, 6, 88, other="free", name="staff stood upright"),
     "cast_ready": K(3, -17, 6, 24, other="free", free_at=(-8, 12), name="staff held out"),
+    "wand_ready": K(3, -17, 2, 30, other="free", free_at=(10, 9), name="wand up"),              # ready: the tip up at the foe, the free hand back for balance
     "guitar_rest": K(0, -4, 14, 40, name="hugged to her"),                       # the guitar: the near hand strums, the far one frets
     "guitar_ready": K(3, -5, 13, 28, name="ready to play"),
     "great_guard": K(3, -14, 4, 56, name="point to the sky"),
@@ -204,6 +211,28 @@ ATTACKS = {
         K(5, -4, -21, 130, 0.12, other="free", free_at=(-9, 9), name="over", arc=True),
         K(4, -22, 0, 4, 0.08, "in", hit=True, other="free", free_at=(8, 13), name="CAST", arc=True),
         K(4, -22, 0, 4, 0.22, other="free", free_at=(8, 13), name="held"),
+    ],
+    # A wand is all wrist: a quick flick, a swish round and a flick, and three little ones in a row.
+    "wand_flick": [
+        K(3, -12, -8, 78, 0.12, "out", other="free", free_at=(9, 10), name="up"),
+        K(4, -22, -2, -4, 0.06, "in", hit=True, other="free", free_at=(9, 12), name="FLICK", arc=True),
+        K(4, -22, -2, -6, 0.14, other="free", free_at=(9, 12), name="held"),
+    ],
+    "wand_swish": [
+        K(3, -15, 9, -36, 0.12, "out", other="free", free_at=(8, 11), name="dips"),
+        K(3, -20, 0, 20, 0.08, other="free", free_at=(9, 10), name="round", arc=True),
+        K(5, -12, -14, 96, 0.1, other="free", free_at=(10, 9), name="over", arc=True),
+        K(4, -22, 0, 0, 0.07, "in", hit=True, other="free", free_at=(9, 12), name="and FLICK", arc=True),
+        K(4, -22, 0, -4, 0.2, other="free", free_at=(9, 12), name="held"),
+    ],
+    "wand_patter": [
+        K(3, -15, -4, 52, 0.1, "out", other="free", free_at=(9, 10), name="up"),
+        K(4, -21, -1, 2, 0.05, "in", hit=True, other="free", free_at=(9, 11), name="zip"),
+        K(3, -17, -4, 40, 0.08, other="free", free_at=(9, 10), name="up"),
+        K(4, -21, 0, 0, 0.05, "in", hit=True, other="free", free_at=(9, 11), name="zip"),
+        K(3, -16, -6, 48, 0.09, other="free", free_at=(9, 10), name="up"),
+        K(4, -22, -2, -2, 0.05, "in", hit=True, other="free", free_at=(9, 12), name="ZIP"),
+        K(4, -22, -2, -2, 0.16, other="free", free_at=(9, 12), name="held"),
     ],
     # Instruments: the note leaves on each hit.
     "tootle": [
@@ -554,6 +583,8 @@ BY_TYPE = {
     "longsword": dict(carry="side_low", stance="long_guard", attacks=["long_cut", "rising_cross", "point_thrust"], recover=0.36, beside=6.0),
     "greatsword": dict(carry="shoulder", stance="great_guard", attacks=["heavy", "great_cleave", "great_rise"], recover=0.75, beside=8.0),
     "spear": dict(carry="spear_rest", stance="spear_guard", attacks=["spear_thrust", "spear_flurry", "spear_sweep"], recover=0.3, beside=9.0),
+    "wand": dict(carry="relaxed", stance="wand_ready", attacks=["wand_flick", "wand_swish", "wand_patter"], recover=0.2),
+    "staff": dict(),                                                # (as every staff: BY_CLASS "cast")
     "hammer": dict(stance="hammer_ready", attacks=["heavy", "upswing", "knock"], beside=7.0),
 }
 # weapons that are held or used differently from their class
@@ -614,6 +645,16 @@ BY_WEAPON["w_glow_dagger"]["glows"] = True          # it lights up only while th
 BY_WEAPON["w_battle_pan"] = dict(stance="mace_ready", attacks=["bonk", "swat", "backhand"], recover=0.22, weight=0.2)
 
 
+# A shield goes on her far arm beside anything that leaves that hand free. Where the hand is, from the far shoulder, and how the shield is
+# tilted (degrees, its top leaning back is more): carried, on guard, raised against something coming at her, and a bash (drawn back, then out).
+SHIELD = {"carry": (-9, 15, 4), "guard": (-17, 9, 2), "block": (-20, -2, 10), "windup": (-6, 6, -6), "bash": (-22, 3, -4)}
+
+
+def takes_shield(weapon):
+    st = style_of(weapon)
+    return not st.get("pair") and (st["cls"] == "one" or type_of(weapon) == "wand")
+
+
 def planted_at(weapon, ground=lsw.GROUND):
     """Where a set-down instrument's grip point stays, from the near shoulder of the ready stance's body still."""
     st = style_of(weapon)
@@ -627,7 +668,7 @@ def planted_at(weapon, ground=lsw.GROUND):
 
 def style_of(weapon):
     cls = class_of(weapon)
-    st = dict(BY_CLASS[cls], **BY_TYPE.get(lily_basic.type_of(weapon), {}))
+    st = dict(BY_CLASS[cls], **BY_TYPE.get(type_of(weapon), {}))
     st.update(BY_WEAPON.get(weapon, {}), cls=cls)
     if st["cls"] not in ("gun", "cast", "play"):                                                              # (a gun does not leap about with its aim)
         st["attacks"] = st["attacks"] + [a for a in AERIAL if a not in st["attacks"]]      # every other weapon can leave the ground
@@ -711,6 +752,8 @@ def rig(ground=lsw.GROUND):
              "grip": [grip[0], grip[1]], "angles": angles_of(w, ground)}
         if st.get("bare"):
             d["bare"] = True
+        if takes_shield(w):
+            d["shield"] = True
         if "beside" in st:
             d["beside"] = st["beside"]
         for extra in ("pair", "other", "stretch", "glows"):
@@ -733,6 +776,8 @@ def rig(ground=lsw.GROUND):
         free=list(FREE), beside=BESIDE, steps=list(STEP), sheath=key(SHEATH), fist=dict(file="wieldpart_fist_00.png", pivot=list(fist()[1])),
         stances={n: key(k) for n, k in STANCES.items()},
         attacks={n: [key(k) for k in keys] for n, keys in ATTACKS.items()},
+        shield={n: [x, y, tilt] for n, (x, y, tilt) in SHIELD.items()},
+        shields={s: dict(file=f"wieldpart_{s[2:]}_00.png", grip=list(lbm.held(s)[1])) for s in lbm.SHIELDS},
         weapons=weapons)
 
 
@@ -753,6 +798,8 @@ def fist():
 
 def write_parts(out_dir):
     Image.fromarray(fist()[0], "RGBA").save(os.path.join(out_dir, "wieldpart_fist_00.png"))
+    for s in lbm.SHIELDS:                                           # a shield as she carries it (its find picture is the front)
+        Image.fromarray(lbm.held(s)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{s[2:]}_00.png"))
     for part in sorted(lili.PARTS):
         Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))
 
@@ -773,7 +820,7 @@ def two_bone(shoulder_, target, flip=False):
     return el, math.atan2(-(el[0] - shoulder_[0]), el[1] - shoulder_[1]), math.atan2(-(wr[0] - el[0]), wr[1] - el[1])
 
 
-def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw.GROUND):
+def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw.GROUND, shield=None):
     """One pose as the game shows it: the weapon sits on her hand (where the arm really ends, not where the pose asked if
     that is out of reach), the near arm over it."""
     px, grip, tip = weapon_parts(weapon)
@@ -790,6 +837,8 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw
     g = want if d <= reach else (sn[0] + (want[0] - sn[0]) * reach / d, sn[1] + (want[1] - sn[1]) * reach / d)
     back = lsw.rot((1.0, 0.0), a)                                    # along the grip, toward the pommel
     free = p.get("free_at") or FREE
+    if shield:                                                      # (id, how it is held): her far hand is behind it
+        free, p = SHIELD[shield[1]][:2], dict(p, other="free")
     beside = style_of(weapon).get("beside", BESIDE)
     far = (g[0] + back[0] * beside, g[1] + back[1] * beside) if p["other"] == "grip" else (sf[0] + free[0], sf[1] + free[1])
     (nu, nup), (nf, nfp) = lbow.arm_parts("red")
@@ -798,6 +847,11 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw
     lsw.place(out, fu, fup, sf, fau)
     lsw.place(out, ff, ffp, fel, faf)
     lf.over(out, body, ox, oy)
+    if shield:
+        spx, sgrip = lbm.held(shield[0])
+        v = (far[0] - sf[0], far[1] - sf[1])
+        k = min(1.0, (lsw.ARM_U + lsw.ARM_F + lsw.HAND - 0.3) / (math.hypot(*v) or 1.0))
+        lsw.place(out, spx, sgrip, (sf[0] + v[0] * k, sf[1] + v[1] * k), math.radians(SHIELD[shield[1]][2]))
     st = style_of(weapon)
     if "planted" in st:                                             # it stays put while her hand moves (in the ready stance's place)
         dx, dy = planted_at(weapon, ground)

@@ -38,7 +38,14 @@ public partial class DartWindow : OverlayWindow
         ["w_sky_staff"] = (new("3c8cff"), new("c8e8ff")), ["w_triangle_staff"] = (new("f0b818"), new("fff4b0")), ["w_puppet_rod"] = (new("e8e060"), new("fffef0")),
         ["w_fire_rod"] = (new("f0381c"), new("ffc040")),
         ["w_metal_guitar"] = (new("9a70ff"), new("f4ecff")),
+        // the basic wands and staffs (lily_basic_magic.CASTERS)
+        ["w_wood_wand"] = (new("f0c050"), new("fff4c0")), ["w_bronze_wand"] = (new("3cc8a8"), new("d0fff4")), ["w_steel_wand"] = (new("5aa8ff"), new("f0f8ff")),
+        ["w_gold_wand"] = (new("ff4a6c"), new("ffe0d8")), ["w_gem_wand"] = (new("9a80ff"), new("f0eaff")),
+        ["w_wood_staff"] = (new("7cd060"), new("e8ffd8")), ["w_bronze_staff"] = (new("28b0a0"), new("ffe6b0")), ["w_steel_staff"] = (new("3a88f0"), new("dceeff")),
+        ["w_gold_staff"] = (new("ffa820"), new("fff4b0")), ["w_gem_staff"] = (new("a8e4ff"), new("ffffff")),
     };
+    /// <summary>A wand: held in one hand, its spells smaller and gentler than a staff's.</summary>
+    public static bool IsWand(string weapon) => weapon.EndsWith("_wand");
     /// <summary>What throws lightning instead of a ball of light.</summary>
     public static bool IsLightning(string weapon) => weapon == "w_metal_guitar";
     public static Ammo AmmoOf(string weapon) => weapon switch
@@ -77,6 +84,8 @@ public partial class DartWindow : OverlayWindow
     (Color Glow, Color Core) _spell;
     /// <summary>The next spell is a bolt of lightning.</summary>
     public bool Lightning { get; set; }
+    /// <summary>How big the next spell is drawn (1 = a staff's).</summary>
+    public float SpellSize { get; set; } = 1f;
     /// <summary>The next note or sparkle is thrown at something: it flies fast and far instead of floating.</summary>
     public bool Flung { get; set; }
     const float FlungSpeed = 650f, FlungSeconds = 2f;
@@ -312,6 +321,7 @@ public partial class DartWindow : OverlayWindow
         {
             // a ball of light with a tail and a few sparks circling it; where it stops it widens into a ring as it fades
             var (glow, core) = _spell;
+            px *= SpellSize;
             var burst = Bounced ? (_age - _fadeFrom) / FadeSeconds : 0f;
             if (Lightning)
             {

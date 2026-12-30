@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import lily_basic
+import lily_basic_magic
 import lily_evil
 import lily_weapons2
 import lily_hook as lh
@@ -5458,7 +5459,8 @@ WEAPONS += lily_basic.WEAPONS                                      # the basic w
 WEAPONS += [lily_evil.WEAPON]
 WEAPONS += lily_weapons2.WEAPONS
 GREAT |= lily_weapons2.GREAT
-CASTERS = lily_weapons2.CASTERS
+WEAPONS += lily_basic_magic.WEAPONS                                # the basic wands, staffs and shields
+CASTERS = {**lily_weapons2.CASTERS, **lily_basic_magic.CASTERS}
 import lily_instruments
 WEAPONS += lily_instruments.WEAPONS
 INSTRUMENTS = lily_instruments.IDS

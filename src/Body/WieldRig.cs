@@ -32,7 +32,8 @@ public sealed class WieldRig
     public sealed record Weapon(string Class, string Carry, string Stance, string[] Attacks, float Recover, float Weight, Vector2 Grip,
         IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null, float Beside = 0f, bool Bare = false,
         bool Pair = false, string? Other = null, int Stretch = 0, bool Glows = false,
-        Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default);
+        Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default, bool TakesShield = false);
+    // TakesShield = her far hand is free for a shield while she holds it (one-handed weapons and wands).
     // Planted = a set-down instrument: its picture stays there (from the near shoulder of the ready stance) while her hand moves.
     // Held = the picture that hand holds meanwhile (the triangle's beater).
     // Pair = her far hand holds one too. Other = the same weapon in its other shape (two blades joined into one): she picks which. Stretch = the
@@ -49,6 +50,10 @@ public sealed class WieldRig
     public IReadOnlyDictionary<string, Key> Stances { get; }
     public IReadOnlyDictionary<string, Key[]> Attacks { get; }
     public IReadOnlyDictionary<string, Weapon> Weapons { get; }
+    /// <summary>The shields by find id: the picture of each as she carries it, and where her far hand is behind it.</summary>
+    public IReadOnlyDictionary<string, (string File, Vector2 Grip)> Shields { get; }
+    /// <summary>How a shield is held ("carry", "guard", "block", "windup", "bash"): her far hand from the far shoulder, and its tilt (degrees).</summary>
+    public IReadOnlyDictionary<string, (Vector2 At, float Tilt)> ShieldPoses { get; }
     /// <summary>Where a weapon comes from and goes back to: behind her back.</summary>
     public Key Sheath { get; }
     /// <summary>The free far hand, from the far shoulder; and how far behind the near hand the far one holds the grip.</summary>
@@ -104,9 +109,18 @@ public sealed class WieldRig
                 asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero, Nil(w, "muzzle") ? null : V(w["muzzle"]), Nil(w, "beside") ? 0f : (float)w["beside"].AsDouble(), !Nil(w, "bare") && w["bare"].AsBool(),
                 !Nil(w, "pair") && w["pair"].AsBool(), Nil(w, "other") ? null : w["other"].AsString(), Nil(w, "stretch") ? 0 : (int)w["stretch"].AsDouble(), !Nil(w, "glows") && w["glows"].AsBool(),
                 Nil(w, "planted") ? null : V(w["planted"]), Nil(w, "held") ? null : w["held"].AsGodotDictionary()["id"].AsString(),
-                Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]));
+                Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]), !Nil(w, "shield") && w["shield"].AsBool());
         }
         Weapons = weapons;
+        var shields = new Dictionary<string, (string, Vector2)>();
+        if (cfg.ContainsKey("shields"))
+            foreach (var (name, v) in cfg["shields"].AsGodotDictionary())
+                shields[name.AsString()] = (v.AsGodotDictionary()["file"].AsString(), V(v.AsGodotDictionary()["grip"]));
+        Shields = shields;
+        var poses = new Dictionary<string, (Vector2, float)>();
+        if (cfg.ContainsKey("shield"))
+            foreach (var (name, v) in cfg["shield"].AsGodotDictionary()) poses[name.AsString()] = (V(v), (float)v.AsGodotArray()[2].AsDouble());
+        ShieldPoses = poses;
     }
 
     /// <summary>A key made whole for one weapon.</summary>
