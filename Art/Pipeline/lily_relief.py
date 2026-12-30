@@ -199,6 +199,12 @@ class Relief:
         m = np.array(im)
         self.mat[m], self.tone[m] = self.id(mat), tone
 
+    def ground(self, base):
+        """Cuts everything off level under the row `base`, so nothing dips below the ground and holds the rest up."""
+        self.mat[base + 1:] = 0
+        self.tone[base + 1:] = 0
+        return self
+
     def tidy(self):
         """Single pixels of a tone nobody around them shares take their neighbours'."""
         for _ in range(2):

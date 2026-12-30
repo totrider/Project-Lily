@@ -20,7 +20,7 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 ## The plants
 | Plant | What happens | Always gives | Status |
 |---|---|---|---|
-| Tiberium | spreads along the free taskbar; she chops from the outside in, clicks shatter crystals, unattended it burns out | Drack per crystal + the crystal | art redrawn after the user's references, for review |
+| Tiberium | spreads along the free taskbar to a set size and stops there; she chops from the outside in, clicks shatter crystals | Drack per crystal + the crystal | art redrawn after the user's references, for review |
 | Cow plant | cake on its tongue, gulp, spits her into a tumble; a click makes it spit sooner (scene) | something it swallowed earlier | art redrawn after the user's references, for review |
 | Mandrake | screams when pulled, she is dizzy; with earmuffs on, smug | the root, a new find | art redrawn after the user's references, for review |
 | Sunflower / pea shooter | drops little suns / shoots at the pointer | Drack / peas | idea |
@@ -40,7 +40,10 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - It is organic: deep root networks draw minerals out of the earth and build the crystals from them, which is why they are valuable. So the roots spread first and a new pod comes up where one ends; her lines may say so.
 - Stages: mound with glowing cracks, closed pod with a lit slit, opening, full grown.
 - Blue tiberium = the rare variant of the event (drawn; needs a find of its own and a better reward).
-- Blossom tree (drawn, only an idea): could stand in the middle of a big field.
+- It grows to a set number of pods within a fair time, so it looks like a field, never more; then it waits for her like every event plant. There is NO burnt-out stage (it was made up, not in the lore; the user's correction).
+- The crystals glow: a wave of light climbs them, the light in roots and ground flickers, a halo in four steps breathes, motes rise (`alight`, `sparks`). In the game: thinned by performance mode.
+- Blossom tree = what makes a bigger field: a tree changed by tiberium, a pulsing bulb that draws breath and lets spores go; where one lands a new pod starts (`Spread` in the art script is the storyboard: three breaths, two spores each, about 11 s in all, sped up for the preview).
+- Everything stands on one level bottom row (`Relief.ground`): roots that dipped a row lower made the rest hover.
 
 ## After this
 - Go through everything else she does and pick the moments that should be scenes (the user's wish).

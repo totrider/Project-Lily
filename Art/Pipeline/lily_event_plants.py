@@ -1,6 +1,6 @@
 """Event plants for the taskbar garden (review sheet): tiberium, the cow plant, the mandrake, after the user's reference pictures
 and beside her at her own scale. Drawn with lily_relief.py (six tones, one light, texture).
-Usage: python -I lily_event_plants.py <out_dir>   -> event_plants_sheet.png
+Usage: python -I lily_event_plants.py <out_dir> [sheet | glow | spread]   -> event_plants_sheet.png, tiberium_glow.gif, tiberium_spread.gif
 """
 import json
 import os
@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw
 
-from lily_relief import Relief, grown, noise, ramp
+from lily_relief import RAMPS, Relief, noise, ramp
 
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sprites", "lily")
 
@@ -23,7 +23,6 @@ ramp("flesh", "22060e", "3c0c18", "581422", "78202c", "943038", "b0484a", "cc6c6
 ramp("sac", "241a08", "40300e", "5e4a16", "7c6420", "988030", "b49c4a", "d0bc74")
 ramp("stalk", "2c2818", "4a4428", "6c6440", "8e8458", "b0a674", "ccc498", "e8e2c0")
 ramp("plum", "1c0c28", "34143e", "4e2058", "6a3074", "884a90", "a86cac", "c898c8")
-ramp("ash", "2c302c", "484e48", "646a62", "848a7e", "a4aa9a", "c4c8b8", "e4e6d8")
 ramp("wood", "1e120c", "3a241a", "583828", "7a5038", "9c6c4a", "c09066", "e0bc90")
 ramp("glow", "0c2c10", "14501a", "208428", "38b838", "68e450", "a8ff78", "e8ffc8")
 ramp("earth", "1a100a", "2e1c12", "44291a", "5c3a24", "744c30", "8e6442", "ac8460")
@@ -195,7 +194,7 @@ def tiberium(what, mat="tib"):
         tib_pod(r, 110, b - 2, 21, 17, "big", mat, 2)
         specks(r, 6, 238, b, 3, 0.4, mat)
         motes(r, ((18, 50, 0), (46, 34, 1), (84, 26, 0), (136, 20, 1), (154, 48, 0), (205, 30, 1), (232, 54, 0)), mat)
-        return r
+        return r.ground(b)
     r = Relief(84, 84)
     b, x = 81, 42
     if what == "mound":
@@ -215,15 +214,12 @@ def tiberium(what, mat="tib"):
         for i, (dx, dy, a, l) in enumerate(((-21, 38, -50, 12), (-8, 50, -15, 14), (7, 41, 25, 10), (18, 51, 50, 13), (25, 32, 80, 10), (-27, 26, -85, 8))):
             r.crystal(x + dx, b - dy, a, l, 5.6, mat, i)
         motes(r, ((28, 24, 1), (54, 22, 0), (42, 42, 1)), mat)
-    elif what == "burnt":
-        soil(r, 16, 68, b, 5, 5), tib_pod(r, x, b - 2, 21, 17, "big", "ash", seed=2, k=0.82)
-        for px, py in ((22, 34), (60, 30), (66, 44), (17, 48), (52, 20)):
-            r.dot("ash", 5, (px, py), (px + 1, py)), r.dot("ash", 3, (px, py + 1))
-    return r
+    return r.ground(b)
 
 
-def blossom(k=1.0):
-    """The tree the fields come from: a swollen body of ochre sacs in red flesh, a tuft of stalks, splayed roots."""
+def blossom(swell=0.0, spores=True):
+    """The tree the fields come from: a swollen body of ochre sacs in red flesh, a tuft of stalks, splayed roots.
+    swell: 0..1, how far the body has drawn breath before it lets its spores go."""
     r = Relief(96, 116)
     b, x = 113, 48
     moss(r, 4, 92, b, 7)
@@ -234,7 +230,7 @@ def blossom(k=1.0):
     trunk = r.tube([(x, 109, 8), (x, 101, 8), (x, 92, 9)], "bark", bark, lift=0.14)
     lit = trunk & (noise(r.xx / 1.8, r.yy / 3.6, 17) > 0.8)
     r.swap(lit, "bark", "glow"), r.tone.__setitem__(lit, 4)
-    body = r.tube([(x, 38, 12), (x, 45, 19), (x, 57, 23), (x, 72, 21), (x, 86, 13), (x, 93, 9)], "flesh", lambda t, u, xx, yy: (noise(xx / 3, yy / 3, 6) - 0.5) * 0.2)
+    body = r.tube([(x, 38, 12), (x, 45, 19 + swell), (x, 57, 23 + 2.4 * swell), (x, 72, 21 + 2.4 * swell), (x, 86, 13 + swell), (x, 93, 9)], "flesh", lambda t, u, xx, yy: (noise(xx / 3, yy / 3, 6) - 0.5) * 0.2)
     # the sacs: cells between ridges of flesh, squeezed toward the edges as the body turns away
     wide = np.maximum(1.0, body.sum(1)[:, None] / 2.0)
     u = np.clip((r.xx - x) / wide, -0.999, 0.999)
@@ -254,8 +250,11 @@ def blossom(k=1.0):
         h = rng.uniform(17, 25)
         r.tube([(x + dx * 0.9, 30, 1.7), (x + dx * 1.05, 30 - h * 0.5, 1.5), (x + dx * 1.3, 30 - h, 1.3)], "stalk", lambda t, u, xx, yy: np.where(t % 3 < 1, -0.16, 0.05), shadow=0)
     r.tube([(x - 12, 30, 2.4), (x - 7, 33, 2.8), (x, 34, 3), (x + 7, 33, 2.8), (x + 12, 30, 2.4)], "flesh", lift=0.16)
-    motes(r, ((16, 40, 1), (82, 30, 1), (78, 62, 0), (12, 72, 0), (36, 4, 0), (64, 8, 1)))
-    return r
+    for bx, by in ((x - 7, 104), (x + 6, 101), (x + 1, 108)):      # buds at its foot
+        r.tube([(bx, by, 2.2)], "plum", lift=0.1)
+    if spores:
+        motes(r, ((16, 40, 1), (82, 30, 1), (78, 62, 0), (12, 72, 0), (36, 4, 0), (64, 8, 1)))
+    return r.ground(b)
 
 
 # ---- the cow plant -------------------------------------------------------------------------------------------------------------
@@ -384,7 +383,7 @@ def cow_plant(how):
         fangs(r, ((62, 92, 3, 1.0), (67, 92, 3, 1.0)))
         r.tube([(71, 78, 2.2), (65, 76, 1.5), (64, 71, 0.5)], "horn")
         mop(r, 75, 79, 0.52)
-        return r
+        return r.ground(CB)
     soil(r, 46, 110, CB, 5, 2)
     if how == "full":
         # she is in there: its whole head is stretched round her, the stem bows under the weight
@@ -401,7 +400,7 @@ def cow_plant(how):
         r.tube([(14, 84, 3.2), (8, 90, 3), (3, 88, 2.2), (2, 81, 0.8)], "lily")          # the end of her tail
         horns(r, (52, 41), None, False)
         mop(r, 65, 38, 1.0)
-        return r
+        return r.ground(CB)
     if how in ("bait", "spit"):
         wide = 1 if how == "spit" else 0
         cow_stem(r, (78, 26, 4.4))
@@ -430,7 +429,7 @@ def cow_plant(how):
         else:
             for x, y, k in ((8, 40, 1.2), (14, 60, 1.6), (4, 58, 1), (12, 34, 0.9), (2, 46, 0.8)):
                 r.tube([(x, y, k)], "pink", lift=0.2)
-        return r
+        return r.ground(CB)
     # quiet: head hanging, a lick round its mouth
     cow_stem(r, (80, 26, 4.4))
     bell(r, 91, 38)
@@ -446,7 +445,7 @@ def cow_plant(how):
     r.tube([(24, 68, 2.4), (16, 68, 2.9), (12, 62, 2.6), (14, 56, 1.8), (17, 53, 1)], "pink")
     horns(r, (54, 32), None, False)
     mop(r, 64, 31)
-    return r
+    return r.ground(CB)
 
 
 # ---- the mandrake --------------------------------------------------------------------------------------------------------------
@@ -493,7 +492,7 @@ def mandrake(how):
             r.stroke([(x + sx - 2, b - 13), (x + sx + 2, b - 13)], "root", 1)
         crown(r, x, b - 20, 0.9)
         soil(r, x - 21, x + 21, b, 8, 4)
-        return r
+        return r.ground(b)
     loud = how == "scream"
     y = 50                                                        # its crown sits here
     legs = (([(36, y + 25, 5.4), (30, y + 32, 3.8), (27, y + 37, 2.6)], ([(27, y + 36, 2.2), (22, y + 40, 1.3), (17, y + 40, 0.9), (15, y + 37, 0.5)], [(28, y + 36, 2), (27, y + 42, 1.1), (23, y + 44, 0.6)], [(29, y + 35, 1.8), (33, y + 41, 1), (32, y + 44, 0.5)])),
@@ -526,6 +525,193 @@ def mandrake(how):
     return r
 
 
+# ---- its light, and how it moves ----------------------------------------------------------------------------------------------
+
+SHINE = {"tib": (70, 255, 90), "blue": (70, 170, 255)}
+
+
+def soft(m, reach):
+    """A mask blurred by running means, reach px each way, three times."""
+    for _ in range(3):
+        for axis in (0, 1):
+            c = np.cumsum(np.pad(m, [(reach + 1, reach) if i == axis else (0, 0) for i in (0, 1)]), axis)
+            n = 2 * reach + 1
+            m = (np.take(c, range(n, c.shape[axis]), axis) - np.take(c, range(0, c.shape[axis] - n), axis)) / n
+    return m
+
+
+def alight(r, t=None, base=None, seed=0, most=6):
+    """The picture with its light: a halo in four steps round the crystals. t (0..1, loops): a wave of light climbs the crystals,
+    the light in roots and ground flickers after it, the halo breathes. most: the lightest tone the flicker reaches."""
+    base = base or r.h - 3
+    tone = r.tone
+    if t is not None:
+        r.tone = tone.copy()
+        for kind, glow in GLOW.items():
+            stone, light = (r.mat == r.names.index(kind)) if kind in r.names else None, (r.mat == r.names.index(glow)) if glow in r.names else None
+            if stone is not None:
+                high = (base - r.yy) / 74 + (noise(r.xx / 7.0, r.xx * 0, seed) - 0.5) * 0.2
+                wave = (high - t * 1.5 + 0.25) % 1.5
+                on = stone & (tone > 0)
+                r.tone[on & (wave < 0.15)] += 1
+                r.tone[on & (wave < 0.07)] += 1
+                r.tone[on] = np.clip(r.tone[on], 1, 6)
+            if light is not None:
+                on = light & (tone > 0)
+                beat = np.sin(2 * np.pi * (t - noise(r.xx / 9.0, r.yy / 5.0, seed + 3) * 1.0))
+                r.tone[on] = np.clip(tone + np.round(beat * 1.3).astype(int), 1, most)[on]
+    px = r.picture()
+    r.tone = tone
+    out = np.zeros(px.shape, float)
+    for kind, rgb in SHINE.items():
+        if kind not in r.names and GLOW[kind] not in r.names:
+            continue
+        lit = sum(((r.mat == r.names.index(n)) * k for n, k in ((kind, 1.0), (GLOW[kind], 0.7)) if n in r.names), np.zeros(r.mat.shape))
+        breath = 1.0 if t is None else 0.86 + 0.24 * np.sin(2 * np.pi * (t - 0.3))
+        glow = np.clip(soft(lit, 4) * 1.1 + soft(lit, 9) * 0.9, 0, 1) * breath
+        a = np.floor(glow * 5) / 5 * 0.55
+        a[base + 1:] = 0
+        out[..., :3] = np.where(a[..., None] > 0, rgb, out[..., :3])
+        out[..., 3] = np.maximum(out[..., 3], a * 255)
+    solid = px[..., 3] > 0
+    out[solid] = px[solid]
+    return out.astype(np.uint8)
+
+
+def sparks(im, t, places, high, kind="tib", ox=0, base=0):
+    """Motes that rise from the pods and go out, and a glint on a crystal now and then. Draws on the picture."""
+    c = RAMPS[GLOW[kind]]
+    d = ImageDraw.Draw(im)
+    for i, x in enumerate(places):
+        q = (t + i * 0.37) % 1.0
+        px, py = ox + x + 3 * np.sin(q * 6.3 + i), base - 14 - q * high
+        if q < 0.8:
+            px, py = int(px), int(py)
+            if 0.15 < q < 0.5:
+                d.line([px - 1, py, px + 1, py], tuple(int(v) for v in c[4])), d.line([px, py - 1, px, py + 1], tuple(int(v) for v in c[4]))
+            d.point([px, py], tuple(int(v) for v in c[6 if q < 0.6 else 4]))
+
+
+class Spread:
+    """The blossom tree seeding a field: it draws breath, lets spores go, and where one lands a mound rises, closes, opens, grows.
+    Everything stops at its full size. Times in seconds."""
+    W, H = 372, 152
+    TREE = 212
+    PUFFS = (1.4, 3.8, 6.2)
+    # each pod: x, half width, height, crown, seed, tilt, which breath, how long its spore flies
+    PODS = ((168, 12, 9, "small", 4, -1, 0, 1.3), (262, 14, 10, "mid", 9, 1, 0, 1.6), (134, 15, 11, "wide", 13, 0, 1, 1.7), (300, 11, 8, "small", 17, 1.5, 1, 2.0), (336, 9, 7, "small", 21, 1, 2, 2.2), (102, 9, 7, "small", 23, -1.5, 2, 2.1))
+    LAST = 13.0
+
+    def __init__(self):
+        self.kept = {}
+        self.her = lily("walk_side_00", True)
+
+    def keep(self, key, make):
+        if key not in self.kept:
+            self.kept[key] = make()
+            self.kept[key].tidy()
+        return self.kept[key]
+
+    def pod(self, i, age):
+        """How the pod looks this long after its spore came down (None = not yet)."""
+        if age < 0:
+            return None
+        x, half, high, crown, seed, tilt = self.PODS[i][:6]
+        stage = "mound" if age < 0.6 else "closed" if age < 1.3 else round(min(1.0, 0.3 + (age - 1.3) / 1.8 * 0.7) * 8) / 8
+
+        def make():
+            r = Relief(100, 84)
+            b, c = 81, 50
+            creep = 0.5 if stage == "mound" else 0.75 if stage == "closed" else 0.75 + 0.25 * stage
+            if stage != "mound":
+                moss(r, c - (half + 20) * creep, c + (half + 20) * creep, b, seed), roots(r, c, b, (half + 13) * creep, seed, "tib", 0.8 * creep)
+            soil(r, c - half - 5, c + half + 5, b, 7 if stage == "mound" else 4, seed)
+            if stage == "mound":
+                r.stroke([(c - 5, b - 3), (c - 1, b - 5), (c + 4, b - 4)], "glow", 4), r.dot("glow", 6, (c, b - 5))
+            elif stage == "closed":
+                closed_pod(r, c, b - 2, half * 0.8, high, "tib", seed)
+            else:
+                tib_pod(r, c, b - 2, half, high, crown, "tib", seed, stage, tilt)
+            return r.ground(b)
+        return self.keep((i, stage), make)
+
+    def frame(self, s):
+        """The picture s seconds in; None = grown, still."""
+        t = None if s is None else (s / 2.6) % 1.0
+        now = 99.0 if s is None else s
+        im = Image.new("RGBA", (self.W, self.H + BAR), (74, 92, 112, 255))
+
+        def put(px, x, bottom):
+            layer = Image.new("RGBA", im.size)
+            layer.paste(Image.fromarray(np.ascontiguousarray(px)), (int(x), self.H - 1 - bottom))
+            im.alpha_composite(layer)
+        put(self.her, -14, FEET)
+        swell = 0.0
+        for p in self.PUFFS:
+            if p - 0.9 < now < p:
+                swell = np.sin((now - p + 0.9) / 0.9 * np.pi / 2)
+            elif p <= now < p + 0.2:
+                swell = -0.4
+        step = round(float(swell) * 4) / 4
+        put(alight(self.keep(("tree", step), lambda: blossom(step, False)), t, 113, 0, 5), self.TREE - 48, 113)
+        for i, (x, *_rest) in enumerate(self.PODS):
+            r = self.pod(i, now - self.PUFFS[self.PODS[i][6]] - self.PODS[i][7])
+            if r is not None:
+                put(alight(r, None if t is None else (t + i * 0.17) % 1.0, 81, i), x - 50, 81)
+        d = ImageDraw.Draw(im)
+        top = self.H - 1 - 113 + 10
+        c = [tuple(int(v) for v in k) for k in RAMPS["glow"]]
+        rng = np.random.default_rng(3)
+        for n, p in enumerate(self.PUFFS):
+            for i, pod in enumerate(self.PODS):                         # the spores that take root
+                q = (now - p) / pod[7]
+                if pod[6] == n and 0 <= q < 1:
+                    x = self.TREE + (pod[0] - self.TREE) * q ** 0.9
+                    y = top - 26 * np.sin(min(1, q * 1.5) * np.pi / 1.5) + (self.H - 6 - top) * q ** 2.2
+                    x, y = int(x + 2 * np.sin(q * 14)), int(max(3, y))
+                    d.rectangle([x - 1, y - 1, x + 1, y + 1], c[4]), d.point([x, y], c[6]), d.point([(x - 2, y), (x + 2, y), (x, y - 2), (x, y + 2)], c[3])
+            for _ in range(16):                                      # and those that only drift off
+                a, v, life = rng.uniform(-2.6, -0.5), rng.uniform(16, 44), rng.uniform(0.7, 1.5)
+                q = now - p - rng.uniform(0, 0.25)
+                if 0 <= q < life:
+                    x, y = self.TREE + rng.uniform(-10, 10) + np.cos(a) * v * q, top + np.sin(a) * v * q + 6 * q * q
+                    d.point([int(x), int(max(0, y))], c[6 if q < life * 0.4 else 5 if q < life * 0.7 else 3])
+        if t is not None:
+            ripe = [p[0] for p in self.PODS if now - self.PUFFS[p[6]] - p[7] > 2.6]
+            sparks(im, t, ripe, 38, "tib", 0, self.H)
+        d.rectangle([0, self.H, self.W, self.H + BAR], (32, 36, 46, 255))
+        return im
+
+
+def save_gif(path, frames, z, ms):
+    """One palette for all of it, taken from a few of the pictures."""
+    some = [f.convert("RGB") for f in frames[:: max(1, len(frames) // 6)]]
+    strip = Image.new("RGB", (some[0].width, some[0].height * len(some)))
+    for i, f in enumerate(some):
+        strip.paste(f, (0, i * f.height))
+    pal = strip.quantize(255, dither=Image.Dither.NONE)
+    out = [f.convert("RGB").quantize(palette=pal, dither=Image.Dither.NONE).resize((f.width * z, f.height * z), Image.NEAREST) for f in frames]
+    out[0].save(path, save_all=True, append_images=out[1:], duration=ms, loop=0, optimize=False)
+
+
+def glow_gif(path):
+    fields = [(k, tiberium("field", k)) for k in ("tib", "blue")]
+    for _, f in fields:
+        f.tidy()
+    frames, n, high = [], 30, 96
+    for j in range(n):
+        im = Image.new("RGBA", (252, 2 * (high + BAR)), (74, 92, 112, 255))
+        for i, (kind, f) in enumerate(fields):
+            y = i * (high + BAR)
+            layer = Image.new("RGBA", im.size)
+            layer.paste(Image.fromarray(alight(f, j / n, 81)), (4, y + high - 82))
+            im.alpha_composite(layer)
+            ImageDraw.Draw(im).rectangle([0, y + high, im.width, y + high + BAR], (32, 36, 46, 255))
+            sparks(im, j / n, (24, 60, 100, 122, 150, 190, 224), 44, kind, 4, y + high)
+        frames.append(im)
+    save_gif(path, frames, 3, 90)
+
+
 # ---- the sheet -----------------------------------------------------------------------------------------------------------------
 
 INFO = json.load(open(os.path.join(GAME, "animations.json"), encoding="utf-8"))
@@ -545,7 +731,9 @@ def scene(w, high, *parts):
     for px, x, y in parts:
         if isinstance(px, Relief):
             px.tidy()
-            px = px.picture()
+            solid = px.mat > 0
+            foot = np.where(solid.any(1))[0][-1]
+            px = alight(px, None, foot)
         rows = np.where(px[..., 3].any(1))[0]
         p = Image.fromarray(np.ascontiguousarray(px))
         layer = Image.new("RGBA", im.size)
@@ -562,7 +750,7 @@ def build(out):
         ("Tiberium: 1 mound   2 closed   3 opening   4 full grown   5 chopped", [scene(86, 84, (tiberium(k), 1, None)) for k in ("mound", "closed", "open", "grown", "chopped")]),
         ("Tiberium: the field at its widest", [scene(336, low, (side, -10, "her"), (tiberium("field"), 90, None))]),
         ("Blue tiberium, the rare one", [scene(336, low, (side, -10, "her"), (tiberium("field", "blue"), 90, None))]),
-        ("Idea: a blossom tree in the middle of a big field        burnt out", [scene(220, low, (side, -10, "her"), (blossom(), 104, None)), scene(86, low, (tiberium("burnt"), 1, None))]),
+        ("A blossom tree and the field it has seeded", [Spread().frame(None)]),
         ("Cow plant: 1 bud   2 the bait   3 gulp", [scene(76, low, (cow_plant("bud"), -70, None)), scene(240, low, (side, -20, "her"), (cow_plant("bait"), 80, None)), scene(134, low, (cow_plant("full"), -27, None))]),
         ("Cow plant: 4 out she comes   5 content", [scene(250, low, (thrown, -14, 92), (cow_plant("spit"), 88, None)), scene(134, low, (cow_plant("quiet"), -27, None))]),
         ("Mandrake: 1 planted   2 pulled   3 the find", [scene(182, tall, (side, -10, "her"), (mandrake("planted"), 92, None)),
@@ -585,4 +773,11 @@ def build(out):
 
 
 if __name__ == "__main__":
-    build(sys.argv[1])
+    folder, which = sys.argv[1], sys.argv[2:] or ["sheet", "glow", "spread"]
+    if "sheet" in which:
+        build(folder)
+    if "glow" in which:
+        glow_gif(os.path.join(folder, "tiberium_glow.gif"))
+    if "spread" in which:
+        tree = Spread()
+        save_gif(os.path.join(folder, "tiberium_spread.gif"), [tree.frame(i / 10) for i in range(int(Spread.LAST * 10))], 3, 100)
