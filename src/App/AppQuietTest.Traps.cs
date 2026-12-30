@@ -122,8 +122,13 @@ public partial class AppQuietTest
             _desk.Click(window, far.X, far.Y);
             Check(!brain.TrapArmed && trap.Springing && brain.LastTrapCaughtHer == false, $"a click across the window does ({brain.LastTrapLine})");
             Check(!_desk.ClickWatch, "and clicks are no longer watched");
+            var wet = kind == "pie" ? BitKind.Cream : BitKind.Water;
+            await WaitUntil(() => trap.Splash.CountOf(wet) > 0, 10);
+            var (drops, scraps) = (trap.Splash.CountOf(wet), trap.Splash.CountOf(kind == "pie" ? BitKind.Crust : BitKind.Rubber));
+            Check(drops >= 10 && (kind == "bucket" ? scraps == 0 : scraps > 0), $"it splashes what it is made of ({drops} of {wet}, {scraps} scraps)");
             _pointer = Screen.Position;
             await WaitUntil(() => !trap.Active, 15);
+            Check(trap.Splash.Count == 0, "and nothing of it is left");
             _desk.Close(window);
         }
 

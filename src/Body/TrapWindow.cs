@@ -28,6 +28,8 @@ public partial class TrapWindow : OverlayWindow
     public bool Active { get; private set; }
     public bool Springing { get; private set; }
     public Vector2I Foot => _foot;
+    /// <summary>What it has splashed about, for the self-test.</summary>
+    public SplashBits Splash => _painter.Splash;
     public string Kind { get; private set; } = "";
     /// <summary>Where the party popper's shot is drawn (without it the popper only turns and shows its empty mouth).</summary>
     public PopperWindow? Shot { get; set; }
@@ -82,6 +84,7 @@ public partial class TrapWindow : OverlayWindow
         var stays = box.Position == Position && box.Size == Size;            // (it is in view already: no need to blank it)
         if (!stays) { var generation = Restart(); Move(box); Reveal(generation); }
         _painter.Things.Clear();
+        _painter.Splash.Clear();
         var stand = (Vector2)(foot - Position);
         _pivot = stand + (Fork - new Vector2(PictureSize / 2, PictureSize)) * Art;
         var from = _pivot + Position;
@@ -166,6 +169,7 @@ public partial class TrapWindow : OverlayWindow
         rng.Randomize();
         _life = SpringSeconds + _flight - Flight;
         var to = target - origin;
+        (_painter.Splash.Art, _painter.Splash.Ground) = (Art, groundY - origin.Y);
         switch (Kind)
         {
             case Bucket:
@@ -175,13 +179,8 @@ public partial class TrapWindow : OverlayWindow
                 var from = Spot(16, 16);
                 var velocity = Lob(from, to);
                 _painter.Things.Add(new Thing { Picture = moving, At = from, Velocity = velocity, Gravity = Fall, Spin = (to.X >= from.X ? 1 : -1) * 6f, Zoom = Art });
-                for (var i = 0; i < Effects.Few(46); i++)
-                    _painter.Things.Add(new Thing
-                    {
-                        At = from + new Vector2(rng.RandfRange(-8, 8), rng.RandfRange(-8, 8)), Gravity = Fall,
-                        Velocity = velocity * rng.RandfRange(0.7f, 1.15f) + new Vector2(rng.RandfRange(-90, 90), rng.RandfRange(-90, 60)),
-                        Colour = new Color(i % 3 == 0 ? "cdeeff" : "62b8f0"), Zoom = Art * rng.RandfRange(1f, 2f),
-                    });
+                _painter.Splash.Pailful(from, velocity, Fall);
+                _painter.Things.Add(new Thing { At = from, Velocity = velocity, Gravity = Fall, Life = _flight, Burst = _painter.Splash.PailHits });
                 break;
             }
             case "pie":
@@ -190,11 +189,10 @@ public partial class TrapWindow : OverlayWindow
                 // thrown whole, it bursts where it lands
                 Behind();
                 var from = Kind == "pie" ? Spot(9, 10) : Spot(16, 16);
-                var colours = Kind == "pie" ? new[] { "fdeecb", "ffffff", "fdeecb", "cc8a3a", "d8303c" } : new[] { "62b8f0", "cdeeff", "62b8f0", "5cb840" };
                 _painter.Things.Add(new Thing
                 {
                     Picture = moving, At = from, Velocity = Lob(from, to), Gravity = Fall, Zoom = Art, Life = _flight,
-                    Spin = Kind == "pie" ? (to.X >= from.X ? 1 : -1) * 5f : 0f, Burst = colours,
+                    Spin = Kind == "pie" ? (to.X >= from.X ? 1 : -1) * 5f : 0f, Burst = Kind == "pie" ? _painter.Splash.Pie : _painter.Splash.Balloon,
                 });
                 break;
             }
@@ -232,20 +230,6 @@ public partial class TrapWindow : OverlayWindow
             });
     }
 
-    /// <summary>A thrown pie or balloon arrives: it is gone, and bits of it spray from where it was.</summary>
-    void BurstAt(Thing thing)
-    {
-        var rng = new RandomNumberGenerator();
-        rng.Randomize();
-        for (var i = 0; i < Effects.Few(44); i++)
-            _painter.Things.Add(new Thing
-            {
-                At = thing.At + new Vector2(rng.RandfRange(-6, 6), rng.RandfRange(-6, 6)), Gravity = Fall * 0.6f, Drag = 1.5f,
-                Velocity = new Vector2(rng.RandfRange(-330, 330), rng.RandfRange(-430, 120)),
-                Colour = new Color(thing.Burst![i % thing.Burst.Length]), Zoom = Art * rng.RandfRange(1f, 2.4f),
-            });
-    }
-
     public override void _Process(double delta)
     {
         if (!Springing) { SetProcess(false); return; }
@@ -262,8 +246,9 @@ public partial class TrapWindow : OverlayWindow
         foreach (var t in _painter.Things.FindAll(t => t.Life > 0 && _age >= t.Life))
         {
             _painter.Things.Remove(t);
-            BurstAt(t);
+            t.Burst?.Invoke(t.At);
         }
+        _painter.Splash.Step(dt);
         if (_cone != null) StepPopper();
         _painter.Alpha = Math.Clamp((_life - _age) / 0.5f, 0f, 1f);
         if (_age >= _life) { PutAway(); return; }
@@ -280,6 +265,7 @@ public partial class TrapWindow : OverlayWindow
         SetProcess(false);
         Hold();
         _painter.Things.Clear();
+        _painter.Splash.Clear();
         _painter.QueueRedraw();
         Size = IdleSize;
     }
@@ -289,6 +275,7 @@ public partial class TrapWindow : OverlayWindow
     {
         Hold();
         _painter.Things.Clear();
+        _painter.Splash.Clear();
         _painter.Alpha = 1f;
         _painter.Visible = false;
         _painter.QueueRedraw();
@@ -314,26 +301,33 @@ public partial class TrapWindow : OverlayWindow
 
     sealed class Thing
     {
-        public Texture2D? Picture;              // null = a square of Colour
+        public Texture2D? Picture;              // null = a square of Colour, or with a Burst nothing to see
         public Color Colour;
         public Vector2 At, Velocity;
         public float Gravity, Drag, Spin, Turn, Zoom = 1f;
         public bool FromFoot, Fades;
         public Vector2 Rest;                    // with a Stiffness it swings about this spot, like a head on a spring
-        public float Stiffness, Life;           // Life > 0: at that age it bursts into bits of the Burst colours
-        public string[]? Burst;
+        public float Stiffness, Life;           // Life > 0: at that age it is gone, and Burst is told where
+        public Action<Vector2>? Burst;
         public Thing? CoilTo;                   // drawn as a coiled wire from here to that thing
     }
 
     sealed partial class Painter : Node2D
     {
         public readonly List<Thing> Things = new();
+        public readonly SplashBits Splash = new();
         public float Alpha = 1f;
 
         public override void _Draw()
         {
+            Splash.Each((shape, kind, outline, at) =>
+            {
+                DrawSetTransform(at, 0, new Vector2(Splash.Art, Splash.Art));
+                DrawTexture(shape.Picture(kind, outline), new Vector2(-shape.Ox, -shape.Oy), new Color(1, 1, 1, Alpha));
+            });
             foreach (var t in Things)
             {
+                if (t.Picture == null && t.Burst != null) continue;
                 var alpha = t.Fades ? Alpha * Alpha : Alpha;
                 if (t.CoilTo is { } end)
                 {
