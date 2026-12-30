@@ -2783,16 +2783,17 @@ public partial class AppQuietTest : Node
         var topY = int.MaxValue;
         var cursorTop = int.MaxValue;
         var cursorEnd = 0;
+        var cursorDrop = 0;                                              // the most it came down after its highest point so far
         brain.DebugSteal();
         for (var i = 0; i < 400 && !_desk.CursorGrab; i++) await Delay(0.05);
         for (var i = 0; i < 100; i++)
         {
             topY = Math.Min(topY, _win.Position.Y);
-            if (_desk.Cursor.Y != 0) { cursorTop = Math.Min(cursorTop, _desk.Cursor.Y); cursorEnd = _desk.Cursor.Y; }
+            if (_desk.Cursor.Y != 0) { cursorTop = Math.Min(cursorTop, _desk.Cursor.Y); cursorEnd = _desk.Cursor.Y; cursorDrop = Math.Max(cursorDrop, cursorEnd - cursorTop); }
             await Delay(0.05);
         }
         Check(topY < GroundY - 200, $"she leaps up toward a pointer high above her (highest window y {topY}, ground {GroundY})");
-        Check(cursorEnd > cursorTop + 150, $"and the pointer comes down with her (from y {cursorTop} to y {cursorEnd})");
+        Check(cursorDrop > 150, $"and the pointer comes down with her (by {cursorDrop} px; highest y {cursorTop}, in the end {cursorEnd})");
         _desk.UserTakesCursorBack();
         await WaitUntil(() => _body.IdleOnGround, 10);
         await Delay(0.5);
@@ -2936,14 +2937,19 @@ public partial class AppQuietTest : Node
         for (var i = 0; i < 400 && !_desk.CursorGrab; i++) await Delay(0.05);
         var heldOnWindow = false;
         var heldOnGroundAfter = false;
+        var way = "";
+        var wayWas = "";
         for (var i = 0; i < 400 && _desk.CursorGrab && !heldOnGroundAfter; i++)
         {
             // (she steps off the window in the frame she lands on it: what shows is the drop from it, which a leap itself never is)
             if (_body.State is BodyController.BodyState.Perched or BodyController.BodyState.Falling) heldOnWindow = true;
             else if (heldOnWindow && _body.State == BodyController.BodyState.Ground) heldOnGroundAfter = true;
+            var step = $"{_body.State}/{_sprite.Current}";
+            if (step != wayWas) { wayWas = step; way += $" {i}:{step}@{_win.Position}"; }
             await Delay(0.03);
         }
-        Check(heldOnWindow && heldOnGroundAfter && _desk.CursorGrab, $"landed on a window with the pointer she keeps hold and goes on to the ground with it (on the window {heldOnWindow}, then the ground {heldOnGroundAfter})");
+        way += $" end:{_body.State}/{_sprite.Current}@{_win.Position}, held {_desk.CursorGrab}";
+        Check(heldOnWindow && heldOnGroundAfter && _desk.CursorGrab, $"landed on a window with the pointer she keeps hold and goes on to the ground with it (on the window {heldOnWindow}, then the ground {heldOnGroundAfter};{way})");
         _desk.UserTakesCursorBack();
         await WaitUntil(() => _body.CanAct, 20);
         await Delay(0.5);

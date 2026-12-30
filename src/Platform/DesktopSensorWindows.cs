@@ -48,36 +48,74 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
     readonly LowLevelProc _grabMouseProc, _grabKeyProc;
     IntPtr _grabMouseHook, _grabKeyHook;
 
+    readonly GrabGuard _guard = new();
+    static double Clock => Godot.Time.GetTicksMsec() / 1000.0;
+
     /// <summary>
     /// Two low-level hooks, installed only while she is holding the pointer: a mouse button going down, and the Escape key
-    /// (the only key code ever read). Either one gives the pointer back.
+    /// (the only key code ever read). Either one gives the pointer back, and goes no further: the program behind the pointer never
+    /// hears of it (<see cref="GrabGuard"/>). So the hooks stay a moment longer, until that button is up again.
     /// </summary>
     public void SetCursorGrab(bool on)
     {
         if (PretendCursor != null) return;
+        _guard.On = on;
         if (on && _grabMouseHook == IntPtr.Zero)
         {
             _grabMouseHook = SetWindowsHookExW(WH_MOUSE_LL, _grabMouseProc, GetModuleHandleW(null), 0);
             _grabKeyHook = SetWindowsHookExW(WH_KEYBOARD_LL, _grabKeyProc, GetModuleHandleW(null), 0);
         }
-        else if (!on && _grabMouseHook != IntPtr.Zero)
+        else if (!on) EndGrabHooks();
+    }
+
+    bool _grabHooksWait;
+
+    /// <summary>Takes the hooks out once nothing has to be kept back any more; asks again after the grace time if something has.</summary>
+    void EndGrabHooks()
+    {
+        if (_grabMouseHook == IntPtr.Zero || _guard.On) return;
+        if (!_guard.Done(Clock))
         {
-            UnhookWindowsHookEx(_grabMouseHook);
-            UnhookWindowsHookEx(_grabKeyHook);
-            _grabMouseHook = _grabKeyHook = IntPtr.Zero;
+            if (_grabHooksWait || Godot.Engine.GetMainLoop() is not Godot.SceneTree tree) return;
+            _grabHooksWait = true;
+            tree.CreateTimer(GrabGuard.Grace + 0.05, ignoreTimeScale: true).Timeout += () => { _grabHooksWait = false; EndGrabHooks(); };
+            return;
         }
+        UnhookWindowsHookEx(_grabMouseHook);
+        UnhookWindowsHookEx(_grabKeyHook);
+        _grabMouseHook = _grabKeyHook = IntPtr.Zero;
+    }
+
+    /// <summary>True = the press or release stops here. The event comes after the hook has returned: Windows lets a click through that is held up too long.</summary>
+    bool GuardGrab(int button, bool down)
+    {
+        if (!down) return _guard.Release(button);
+        var (swallow, frees) = _guard.Press(button, Clock);
+        if (frees) Godot.Callable.From(() => { if (_guard.On) CursorGrabEnded?.Invoke(); }).CallDeferred();
+        return swallow;
     }
 
     IntPtr OnGrabMouse(int code, IntPtr wParam, IntPtr lParam)
     {
-        if (code >= 0 && wParam.ToInt32() is WM_LBUTTONDOWN or WM_RBUTTONDOWN) CursorGrabEnded?.Invoke();
+        if (code >= 0)
+        {
+            var (button, down) = wParam.ToInt32() switch
+            {
+                WM_LBUTTONDOWN => (1, true), WM_LBUTTONUP => (1, false),
+                WM_RBUTTONDOWN => (2, true), WM_RBUTTONUP => (2, false),
+                WM_MBUTTONDOWN => (3, true), WM_MBUTTONUP => (3, false),
+                WM_XBUTTONDOWN => (4, true), WM_XBUTTONUP => (4, false),
+                _ => (0, false),
+            };
+            if (button != 0 && GuardGrab(button, down)) return 1;
+        }
         return CallNextHookEx(_grabMouseHook, code, wParam, lParam);
     }
 
     IntPtr OnGrabKey(int code, IntPtr wParam, IntPtr lParam)
     {
-        if (code >= 0 && wParam.ToInt32() is WM_KEYDOWN or WM_SYSKEYDOWN && System.Runtime.InteropServices.Marshal.ReadInt32(lParam) == VK_ESCAPE)
-            CursorGrabEnded?.Invoke();
+        if (code >= 0 && System.Runtime.InteropServices.Marshal.ReadInt32(lParam) == VK_ESCAPE
+            && GuardGrab(VK_ESCAPE, wParam.ToInt32() is WM_KEYDOWN or WM_SYSKEYDOWN)) return 1;
         return CallNextHookEx(_grabKeyHook, code, wParam, lParam);
     }
 

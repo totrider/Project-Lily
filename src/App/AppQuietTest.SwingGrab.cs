@@ -14,6 +14,21 @@ public partial class AppQuietTest
     // stealing in one go: the pointer snatched in the middle of a claw line swing, or taken off the cord she reeled it in on
     async Task TestSwingGrab()
     {
+        // the click that frees the pointer never reaches the program behind it (the real hook only does what this says)
+        var guard = new Lily.Platform.GrabGuard();
+        var plain = guard.Press(1, 10) == (false, false);
+        guard.On = true;
+        var dragged = !guard.Release(1);                                  // it was down before she came: that program must hear it come up
+        var freed0 = guard.Press(1, 11) == (true, true);
+        guard.On = false;                                                 // she lets go at once, the button is still down
+        var waits = !guard.Done(20) && guard.Release(1) && guard.Done(20);
+        guard.On = true;
+        guard.Press(2, 30);
+        guard.On = false;
+        var twice = guard.Release(2) && guard.Press(1, 30.2) == (true, false) && guard.Release(1);
+        Check(plain && dragged && freed0 && waits && twice && guard.Press(1, 30.5) == (false, false) && !guard.Release(1),
+            $"the click that frees the pointer is kept from the program behind it, press and release, and a quick second one too; later ones go through ({plain}, {dragged}, {freed0}, {waits}, {twice})");
+
         _body.WanderEnabled = false;
         _body.SetWandering(false);
         _body.Screens = () => new[] { Screen };

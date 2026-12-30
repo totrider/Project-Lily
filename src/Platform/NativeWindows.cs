@@ -39,7 +39,8 @@ internal static class NativeWindows
     public const uint MOUSEEVENTF_LEFTUP = 0x0004;
 
     public const int WH_MOUSE_LL = 14;
-    public const int WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204;
+    public const int WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204, WM_MBUTTONDOWN = 0x0207, WM_XBUTTONDOWN = 0x020B,
+        WM_LBUTTONUP = 0x0202, WM_RBUTTONUP = 0x0205, WM_MBUTTONUP = 0x0208, WM_XBUTTONUP = 0x020C;
     public const int VK_ESCAPE = 0x1B;
     public const int WH_KEYBOARD_LL = 13;
     public const int WM_KEYDOWN = 0x0100;
