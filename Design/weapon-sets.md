@@ -100,5 +100,8 @@ A cover for rain was left out: she has the rain cloak.
    Done: Dwarven in the game (13; `lily_arsenals5.py`; the daggers are a pair; the chained anvil is a heavy `flail` with moves of its own,
    `anvil_*` in `lily_wield.ATTACKS`: its slam angle counts what hangs from it, it lands with dust and rests on the ground, `HangChain.Floor`;
    quiet-tested, NOT seen on screen).
-   Next, one set at a time: elven, sci-fi. Sheet first, then in.
+   Elven: sheet drawn (`Art/Pipeline/lily_arsenals6.py`, 11 types + eagle war pick, willow whip), waiting for the user's review.
+   To put it in: the knives could be a pair, the eagle takes the axe's holds, the willow whip is a light `flail` (a cord of leaves),
+   the swan shield needs its drawing on her arm; bluebells (staff) and leaves (glaive) hang.
+   Next: sci-fi. Sheet first, then in.
 4. Special wands. Shield extras 3 to 5 whenever they fit in between.

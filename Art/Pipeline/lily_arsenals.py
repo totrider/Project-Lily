@@ -641,9 +641,11 @@ def panel(title, items, wide=1500):
         else:
             held = lf.in_hand(px, at, deg, chain)
         if chain:
-            tall = np.zeros((h + 24, w + 12, 4), dtype=np.uint8)
-            over(tall, chain[1], chain[0][0] - chain[2][0], chain[0][1] - chain[2][1])
-            over(tall, px, 0, 0)
+            cx, cy = chain[0][0] - chain[2][0], chain[0][1] - chain[2][1]
+            left = max(0, -cx)
+            tall = np.zeros((max(h + 24, cy + chain[1].shape[0]), left + w + 12, 4), dtype=np.uint8)
+            over(tall, chain[1], left + cx, cy)
+            over(tall, px, left, 0)
             px = tall
         cells.append((name, note, big(px, K), big(held, KH)))
     rows, row, x = [], [], gap
