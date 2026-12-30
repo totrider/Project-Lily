@@ -21,10 +21,17 @@ public partial class BodyController
     /// <see cref="Fetched"/> when she has walked over and it is in her pouch again; <see cref="Landed"/> when it comes to rest.
     /// With a <see cref="Popper"/> it is a party popper, and she fires it.
     /// With a <see cref="Post"/> it is a signpost, and she sets it up in front of her instead of putting it back.
+    /// With a <see cref="Release"/> it is a paper lantern, and she lets it fly.
     /// </summary>
     public sealed record PropPlan(Texture2D Picture, double HoldSeconds, Action? Shown = null, Action<bool>? Ended = null,
         bool Throw = false, Action? Thrown = null, Action? Fetched = null, Action? Landed = null,
-        PopperShot? Popper = null, PostPlan? Post = null);
+        PopperShot? Popper = null, PostPlan? Post = null, ReleasePlan? Release = null);
+
+    /// <summary>Something that floats: after the look she lifts it up and lets go of it. <see cref="Prepare"/> comes as she holds it up,
+    /// <see cref="LetGo"/> as it leaves her hand; both get the desktop spot of its middle there.</summary>
+    public sealed record ReleasePlan(Action<Vector2> Prepare, Action<Vector2> LetGo);
+
+    const float ReleaseArm = 62f;                                        // how high her arm is when she lets go (degrees)
 
     /// <summary>Setting up a signpost: which way she faces, where she holds it (art px in the picture), how far below that its foot is;
     /// <see cref="Prepare"/> gets the place on the ground and how high above it the foot is when she lets go (desktop px), about a second
@@ -102,6 +109,7 @@ public partial class BodyController
                 var ground = UsableRect().End.Y;
                 post.Prepare(new Vector2I(Mathf.RoundToInt(low.X), ground), Math.Max(0, ground - low.Y - post.FootBelow * BodySprite.ArtScale));
             }
+            plan.Release?.Prepare(ReleaseSpot(plan, rig));
             _tween = CreateTween();
             if (plan.Popper is { } popper) FirePopper(plan, popper, rig, right, aim, speed);
             else
@@ -111,6 +119,7 @@ public partial class BodyController
                 if (!_propping || _prop != plan) return;
                 PropHeldUp = false;
                 if (plan.Post is { } sign) { SetUpPost(plan, sign, rig, right, aim, speed); return; }
+                if (plan.Release is { } release) { LetFly(plan, release, rig, right, aim, speed); return; }
                 if (plan.Throw && State == BodyState.Ground && ThrowProp(plan, rig, right, aim, speed)) return;
                 PutBack(PropItem, right, aim, speed, () =>
                 {
@@ -177,7 +186,37 @@ public partial class BodyController
             Arm(PostArm - 10f, 0.18f, "out", ""),                        // her hand is empty
             fetch[0] with { Seconds = 0.26f, Ease = "inout" },
         };
-        var letGo = keys[1].Seconds + keys[2].Seconds;
+        PlayLetGo(plan, rig, right, keys, keys[1].Seconds + keys[2].Seconds, speed, () =>
+        {
+            post.LetGo();
+            LandSquash(0.5f);
+        });
+    }
+
+    /// <summary>Where the middle of a thing she lets fly is as it leaves her hand (desktop px).</summary>
+    Vector2 ReleaseSpot(PropPlan plan, BowRig rig) => (Vector2)_win.Position + _sprite.RigPointInWindow(rig.ReadyGrip(Mathf.DegToRad(ReleaseArm)))
+        + new Vector2(0, (2 - plan.Picture.GetHeight() / 2f) * BodySprite.ArtScale);      // (it sits on her hand)
+
+    /// <summary>She lifts it up slowly, opens her hand, and it is gone; her arm stays up a moment, then she turns to the front.</summary>
+    void LetFly(PropPlan plan, ReleasePlan release, BowRig rig, bool right, float aim, float speed)
+    {
+        var fetch = rig.FetchKeys(PropItem, right, aim);
+        var ready = fetch[^1];
+        BowRig.PouchKey Arm(float degrees, float seconds, string ease, string hold) =>
+            ready with { Near = rig.ReadyGrip(Mathf.DegToRad(degrees)), Seconds = seconds, Ease = ease, Hold = hold, Angle = 0f, Sparkle = false, Dip = false, Behind = false };
+        var keys = new[]
+        {
+            ready,
+            Arm(ReleaseArm, 0.55f, "inout", "near"),
+            Arm(ReleaseArm + 6f, 0.7f, "out", ""),
+            fetch[0] with { Seconds = 0.35f, Ease = "inout" },
+        };
+        PlayLetGo(plan, rig, right, keys, keys[1].Seconds, speed, () => release.LetGo(ReleaseSpot(plan, rig)));
+    }
+
+    /// <summary>Plays these arm poses; <paramref name="letGo"/> seconds in, the thing leaves her hand (<paramref name="then"/>). After them she turns to the front.</summary>
+    void PlayLetGo(PropPlan plan, BowRig rig, bool right, BowRig.PouchKey[] keys, float letGo, float speed, Action then)
+    {
         var total = BowRig.Seconds(keys);
         _pouching = true;
         rig.BeginFetch(PropItem, keys, 0f);
@@ -186,9 +225,7 @@ public partial class BodyController
         _tween.TweenMethod(show, 0f, letGo, letGo / speed);
         _tween.TweenCallback(Callable.From(() =>
         {
-            if (!_propping || _prop != plan) return;
-            post.LetGo();
-            LandSquash(0.5f);
+            if (_propping && _prop == plan) then();
         }));
         _tween.TweenMethod(show, letGo, total, (total - letGo) / speed);
         _tween.Finished += () =>

@@ -19,6 +19,8 @@
   "nap_woken.cheeky": { "faces": ["startled", "pout", "flinch"], "seconds": 1.6 },
   "nap_woken.gremlin": { "faces": ["angry", "startled", "pout"], "seconds": 1.6 },
   "nap_wake": { "faces": ["yawn", "sleepy"], "seconds": 2.5 },
+  "lantern": { "faces": ["content", "proud"], "seconds": 5 },
+  "lantern_go": { "faces": ["look_u", "sparkle"], "seconds": 7 },
   "envelope": { "faces": ["proud", "content", "blush"], "seconds": 6 },
   "envelope_letter": { "faces": ["content", "blush"], "seconds": 12 },
   "nap_coins": { "faces": ["sparkle", "curious", "gotcha"], "seconds": 4 },

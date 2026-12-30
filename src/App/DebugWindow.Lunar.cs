@@ -17,6 +17,9 @@ public partial class DebugWindow
         Button(acts, "Give you the red envelope", () => Run(_brain.DebugEnvelope));
         Button(acts, "Has this year's envelope been given?", () => Run(_brain.EnvelopeSummary));
         Button(acts, "The travelling shop comes, with plushies of the other animals", () => Run(_brain.DebugPlushShop));
+        Button(acts, "Let a paper lantern fly", () => Run(() => _brain.DebugLantern("hand")));
+        Button(acts, "A paper lantern drifts by", () => Run(() => _brain.DebugLantern("drift")));
+        Button(acts, "The whole flock of lanterns", () => Run(() => _brain.DebugLantern("flock")));
         Button(acts, "Say a line of the festival", () => Run(() => _brain.DebugLunarLine(false)));
         Button(acts, "Say a line about the year's animal", () => Run(() => _brain.DebugLunarLine(true)));
         Button(acts, "Pull a party popper (red and gold on a party day)", () => Run(_brain.DebugPopper));

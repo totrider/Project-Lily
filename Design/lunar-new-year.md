@@ -26,8 +26,12 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
    - **The other eleven are sold by the travelling shop, only while the festival is on (the user, 2026-12-30):** `Brain.Shop.Lunar.cs`,
      lunar.json `shop`: two a visit that she has not got yet, 888 copper each (what the envelope holds; first picks), in the places of two
      fine things. Never this year's own. When the festival ends they leave the shelf, one set aside too. Tested in group `lunar`.
-4. Flying lanterns: one now and then, a flock on the Lantern Festival's night. Click-through, not over a full-screen program,
-   thinned by performance mode.
+4. **Built 2026-12-30: flying paper lanterns.** NOT seen on screen; numbers and lines are first picks.
+   - `Brain.Lanterns.cs`, lunar.json `lanterns`: one every 20-45 minutes of the festival, let go by her (`PropPlan.Release`: she lifts it and
+     opens her hand) or drifting by; from 18:00 on the Lantern Festival a flock of 32 behind her own, again every 50-80 minutes. If she is
+     busy for five minutes it goes up without her. Signed contract, somebody there, nothing full screen in front (one that comes to the front ends it).
+   - `Body/LanternWindow.cs`: one click-through window (a column, or the whole screen for the flock), drawn 30 times a second at most;
+     performance mode thins the flock. Art `Art/Pipeline/lily_lantern.py ../../assets/ui`, then `--import`. Hers is the only one with her claw print.
 5. Dumplings (a dish, sometimes with a coin inside).
 
 ## How step 1 works

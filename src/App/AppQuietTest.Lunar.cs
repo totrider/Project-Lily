@@ -85,6 +85,103 @@ public partial class AppQuietTest
         await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle", 15);
     }
 
+    /// <summary>The paper lanterns: one now and then, from her hand or drifting by, and the flock on the evening of the Lantern Festival.</summary>
+    async Task TestLanterns(Brain brain, SpeechBubble bubble, DateTime goat, Action<DateTime> setDay)
+    {
+        var idle = 0.0;
+        brain.IdleFor = () => idle;
+        var sky = new LanternWindow { Speed = 6 };
+        AddChild(sky);
+        sky.Open(Screen.Position);
+        setDay(goat.AddDays(20).AddHours(20));
+        brain.StartLanterns(sky);
+        var speed = _body.PropSpeed;
+        _body.PropSpeed = 3;
+        bubble.Fade();
+        async Task Free() => await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle" && !bubble.Showing && !sky.Active, 40);
+        await Free();
+        var usable = _body.UsableRect();
+        brain.LanternTime();
+        Check(!sky.Active && !_body.Propping && !brain.LanternNight, "lanterns: none outside the festival");
+
+        setDay(goat.AddDays(5).AddHours(14));
+        idle = 600;
+        brain.LanternTime();
+        Check(!sky.Active && !_body.Propping, "lanterns: none while nobody is there");
+        idle = 0;
+        for (var i = 0; i < 30 && !(brain.LanternsFlown > brain.LanternsLetGo && brain.LanternsLetGo > 0); i++)
+        {
+            await Free();
+            var (flown, let) = (brain.LanternsFlown, brain.LanternsLetGo);
+            brain.LanternTime();
+            if (_body.Propping)
+            {
+                await WaitUntil(() => brain.LanternsLetGo == let + 1, 20);
+                var hers = sky.Places.FirstOrDefault();
+                Check(sky.Count == 1 && Math.Abs(hers.X - (_win.Position.X + _win.Size.X / 2f)) < _win.Size.X / 2f && hers.Y < usable.End.Y - 100 && brain.LastLanternLine.Length > 0,
+                    $"lanterns: she lets one go, from her hand ({hers}; {brain.LastLanternLine})");
+                await Delay(0.4);
+                Check(sky.Places.All(p => p.Y < hers.Y - 5 && Math.Abs(p.X - hers.X) < 100), "lanterns: and it climbs");
+            }
+            else Check(sky.Count == 1 && sky.Active && brain.LanternsFlown == flown + 1 && brain.LanternWaitMinutes is >= 20 and <= 45, $"lanterns: one drifts by, the next in {brain.LanternWaitMinutes:0} minutes");
+            await WaitUntil(() => !_body.Propping, 20);
+        }
+        Check(brain.LanternsLetGo > 0 && brain.LanternsFlown > brain.LanternsLetGo && brain.Flocks == 0, "lanterns: both kinds come, and no flock on an ordinary day");
+        await Free();
+        Check(!sky.Active && sky.Count == 0, "lanterns: at the top it is gone, and nothing runs any more");
+
+        // picked up before it flies, it does not
+        brain.DebugLantern("hand");
+        await WaitUntil(() => _body.PropHeldUp, 10);
+        var before = brain.LanternsFlown;
+        _body.BeginCarry();
+        _body.EndCarry();
+        Check(!sky.Active && brain.LanternsFlown == before, "lanterns: picked up with it in her hand, it does not fly");
+        bubble.Fade();
+        await Free();
+
+        // the evening of the Lantern Festival
+        setDay(goat.AddDays(14).AddHours(17.5));
+        Check(!brain.LanternNight && !brain.FlockDue, "lanterns: not before the evening");
+        brain.DebugLantern("drift");
+        sky.PutAway();
+        brain.LanternTime();
+        await WaitUntil(() => !_body.Propping, 20);
+        Check(brain.Flocks == 0 && brain.LanternWaitMinutes <= 31.1, $"lanterns: that afternoon the next turn is not later than the evening ({brain.LanternWaitMinutes:0} minutes)");
+        sky.PutAway();
+        bubble.Fade();
+        await Free();
+        setDay(goat.AddDays(14).AddHours(19));
+        brain.LanternTime();
+        Check(_body.Propping, "lanterns: on the evening she starts the flock herself");
+        await WaitUntil(() => brain.Flocks == 1, 20);
+        Check(sky.Count == 33 && sky.Kinds.Distinct().Count() == 3 && sky.Size.X == usable.Size.X && !brain.FlockDue, $"lanterns: hers and thirty-two more, near and far, over the whole width ({sky.Count})");
+        await WaitUntil(() => sky.Places.Count() > 14, 15);
+        var places = sky.Places.ToList();
+        Check(places.All(p => p.Y > usable.Position.Y && p.X > usable.Position.X - 20 && p.X < usable.End.X + 20) && places.Max(p => p.X) - places.Min(p => p.X) > usable.Size.X * 0.5f, "lanterns: spread over the screen");
+        // something full screen comes in front
+        var film = _desk.Open(new Platform.DesktopRect(Screen.Position.X, Screen.Position.Y, Screen.Size.X, Screen.Size.Y));
+        _desk.Fullscreen.Add(film.Value);
+        _desk.Focus(film);
+        Check(!sky.Active, "lanterns: something full screen in front, and they are gone");
+        await WaitUntil(() => !_body.Propping, 20);
+        brain.LanternTime();
+        Check(!sky.Active, "lanterns: and none go up over it");
+        _desk.Fullscreen.Remove(film.Value);
+        _desk.Close(film);
+        setDay(goat.AddDays(14).AddHours(21));
+        Check(brain.FlockDue, "lanterns: later that evening there is another");
+        setDay(goat.AddDays(15).AddHours(19));
+        Check(!brain.LanternNight, "lanterns: and none the day after");
+
+        bubble.Fade();
+        _body.PropSpeed = speed;
+        await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle", 20);
+        sky.PutAway();
+        brain.GetChildren().OfType<Timer>().Last().Stop();
+        sky.QueueFree();
+    }
+
     /// <summary>The travelling shop sells the other animals' plushies, during the festival and at no other time.</summary>
     void TestPlushShop(Brain brain, DateTime goat, Action<DateTime> setDay)
     {
@@ -226,6 +323,7 @@ public partial class AppQuietTest
 
         await TestEnvelope(brain, bubble, goat, d => today = d);
         TestPlushShop(brain, goat, d => today = d);
+        await TestLanterns(brain, bubble, goat, d => today = d);
 
         // pretending (debug)
         today = new DateTime(2027, 3, 1, 14, 0, 0);

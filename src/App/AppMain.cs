@@ -478,6 +478,11 @@ public partial class AppMain : Node
                 brain.StartSeasons("user://settings.cfg");
                 brain.StartLunar();
                 brain.StartEnvelope("user://envelope.cfg");
+                var lanterns = new LanternWindow();
+                AddChild(lanterns);
+                lanterns.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartLanterns(lanterns);
+                tray.HiddenChanged += hidden => { if (hidden) lanterns.PutAway(); };
                 brain.StartCarols();
                 // what she wears: by the calendar and the sky, or the user's pick on the settings sheet; she is dressed before she appears
                 var wardrobe = Outfits.Load();
