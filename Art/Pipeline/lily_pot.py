@@ -1,4 +1,4 @@
-"""Her copper pot (soups, stews, porridges, mash). Usage: python -I lily_pot.py <out_dir> -> copper_pot_sheet.png, for review.
+"""Her copper pot (soups, stews, porridges, mash). Usage: python -I lily_pot.py <out_dir> -> copper_pot_sheet.png and copper_pot.gif, for review.
 A pot is turned from an outline (height, radius), seen a little from above, in two layers so the spoon can stand in the soup:
 what is behind the spoon (the far wall and the soup) and what is in front of it (the near wall).
 """
@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import lily_camp as camp
 from lily_pixels import MAT, Canvas, ell, grow, rgb
-from lily_round import form
+from lily_round import form, smooth
 
 COPPER = [rgb(c) for c in ("ffe0bd", "f5a873", "d87c46", "ac5529", "7a3617")]          # glint, light, copper, shade, deep
 LINE = rgb("3a170c")
@@ -21,25 +21,30 @@ BRASS = [rgb(c) for c in ("fff0a8", "eec04e", "b98524", "7c5410")]
 IRON = [rgb(c) for c in ("9aa0b0", "6a7080", "444956", "20232c")]
 MAT.update({"p_spoon": ("dcae74", "b58247", "825628", "40260f"), "p_pole": ("a97c50", "7c5633", "523620", "26170c"),
             "p_brass": ("fff0a8", "eec04e", "b98524", "4a3008"), "p_iron": ("9aa0b0", "6a7080", "444956", "20232c")})
-FLAT = 0.36                                                                             # how much from above we look
+FLAT = 0.40                                                                             # how much from above we look
 
-SOUPS = {   # surface light, surface, edge; bits that float in it
-    "tomato soup": ("ff7a58", "e23c26", "a81f16", ("ffd0b0", "7cc048")), "pumpkin soup": ("ffb04c", "ef7d18", "b45308", ("ffe9c0",)),
-    "onion soup": ("e8b468", "c98a3a", "8e5a1c", ("b878a8", "f4e4c0")), "vegetable stew": ("d89a4c", "b0702c", "78481a", ("f08030", "ecd27c", "6cb048")),
-    "fish stew": ("fbe8c4", "ecd0a0", "b89464", ("f09a8c", "7cc048")), "spicy stew": ("f4502c", "c8241a", "84120e", ("6cb048", "f08030")),
-    "porridge": ("fff6de", "f0e0bc", "c0a878", ("c88848",)), "strawberry": ("fff0e0", "f4dcc4", "c4a07c", ("e02848", "f0607c")),
+SOUPS = {   # surface light, surface, edge; what floats in it: (light, dark) per piece
+    "tomato soup": ("ff7a58", "e23c26", "a81f16", (("fff4e0", "f4cdb0"), ("8cd054", "4c9034"))),
+    "pumpkin soup": ("ffb04c", "ef7d18", "b45308", (("fff4d8", "f0d0a0"),)),
+    "onion soup": ("e8b468", "c98a3a", "8e5a1c", (("d8a0d0", "9c6094"), ("fff0cc", "dcc088"))),
+    "vegetable stew": ("d89a4c", "b0702c", "78481a", (("ff9a3c", "d8641c"), ("fbe894", "d0b050"), ("8cd054", "4c9034"))),
+    "fish stew": ("fbe8c4", "ecd0a0", "b89464", (("ffb4a4", "d87868"), ("8cd054", "4c9034"))),
+    "spicy stew": ("f4502c", "c8241a", "84120e", (("8cd054", "4c9034"), ("ff9a3c", "d8641c"))),
+    "porridge": ("fffaec", "f0e0bc", "c0a878", (("e0a860", "b07838"),)),
+    "strawberry porridge": ("fff6ee", "f4dcc4", "c4a07c", (("ff5870", "c01c3c"),)),
 }
-RAW = ("e4f2fa", "b4d4e8", "7ca4c0", ("f08030", "ecd27c", "6cb048"))                    # water with things in it, at the start
+RAW = ("e4f2fa", "b4d4e8", "7ca4c0", (("ff9a3c", "d8641c"), ("fbe894", "d0b050"), ("8cd054", "4c9034")))   # water with things in it, at the start
 
 
-def vessel(outline, cx, top, soup, frame=0, full=1.6, patch=False, hammered=True, rim=BRASS, rimw=1):
+def vessel(outline, cx, top, soup, frame=0, full=1.6, rim=BRASS, rimw=1):
     """(behind, front) of a pot whose opening's middle is at (cx, top). outline = (px below the rim, radius) from rim to foot."""
+    OUTLINES["last"] = outline
     behind, front = Canvas(), Canvas()
     yy, xx = np.mgrid[0:behind.px.shape[0], 0:behind.px.shape[1]]
     dx = xx - cx
     ys, rs = zip(*outline)
     R = rs[0]
-    disc = lambda y, r: (dx / (r + .35)) ** 2 + ((yy - y) / max(r * FLAT + .2, .5)) ** 2 <= 1
+    disc = lambda y, r: (dx / (r + .35)) ** 2 + ((yy - y) / max(round(r * FLAT) + .3, .5)) ** 2 <= .985
     # the near wall: stacked rings from the foot up
     wall, beat = np.zeros(xx.shape, bool), np.zeros(xx.shape, bool)
     for step in np.arange(ys[-1], -0.01, -0.25):
@@ -50,8 +55,7 @@ def vessel(outline, cx, top, soup, frame=0, full=1.6, patch=False, hammered=True
         low = step / ys[-1]
         tone = np.where((low > .72) & (tone < 4), np.minimum(tone + 1, 4), tone)
         tone = np.where((low > .3) & (tone == 0) & (low < .4), 1, tone)
-        if hammered:                                                                    # the marks of the hammer
-            beat |= ring & ((xx * 5 + yy * 7) % 13 < 2) & (tone > 0) & (tone < 4) & (low < .8)
+        beat |= ring & ((xx * 5 + yy * 7) % 13 < 2) & (tone > 0) & (tone < 4) & (low < .8)
         for i, c in enumerate(COPPER):
             front.px[ring & (tone == i)] = (*c, 255)
         wall |= ring
@@ -65,10 +69,12 @@ def vessel(outline, cx, top, soup, frame=0, full=1.6, patch=False, hammered=True
         behind.px[pool] = (*rgb(base), 255)
         behind.px[pool & ~np.roll(pool, 1, 0)] = (*rgb(edge), 255)                      # shadow of the far rim
         behind.px[pool & (yy == round(top + full)) & (dx < -1) & (dx > -R + 3)] = (*rgb(light), 255)
-        rng = np.random.default_rng(3)
-        spots = np.argwhere(pool & np.roll(pool, 1, 0) & np.roll(pool, 1, 1) & np.roll(pool, -1, 1))
-        for i, (y, x) in enumerate(spots[rng.permutation(len(spots))[:8]]):
-            behind.px[y, x] = (*rgb(bits[i % len(bits)]), 255)
+        for i, (ox, oy) in enumerate(((-.62, -.1), (.52, .3), (-.12, .55), (.18, -.45), (-.38, .35), (.75, -.1), (-.3, -.55), (.3, .0))):
+            x, y = int(cx + ox * (R - 2)), int(round(top + full + oy * (R - 2) * FLAT))
+            hi, lo = bits[i % len(bits)]
+            for px, py, c in ((x, y, hi), (x + 1, y, hi), (x, y + 1, lo), (x + 1, y + 1, lo)):
+                if pool[py, px]:
+                    behind.px[py, px] = (*rgb(c), 255)
         for i, (bx, by) in enumerate(((-5, 1), (4, 0), (0, 2), (7, 1))):                # bubbles come and go
             if (i + frame) % 4 < 2 and pool[int(top + by), int(cx + bx)]:
                 behind.px[int(top + by), int(cx + bx)] = (*rgb(light), 255)
@@ -80,11 +86,6 @@ def vessel(outline, cx, top, soup, frame=0, full=1.6, patch=False, hammered=True
         cv.px[band & (dx < -R * .25) & (dx > -R * .8)] = (*rim[0], 255)
         cv.px[band & (dx > R * .4)] = (*rim[2], 255)
     front.px[(yy < top) | ((yy >= top) & mouth & ~edge)] = 0
-    if patch:                                                                           # mended with a bit of tin
-        px, py = int(cx + R * .28), int(top + ys[-1] * .5)
-        front.paint(ell(px - 2, py - 2, px + 2, py + 2) | (np.abs(xx - px) <= 2) & (np.abs(yy - py) <= 2), "p_iron", rim=1)
-        for x, y in ((px - 2, py - 2), (px + 2, py - 2), (px - 2, py + 2), (px + 2, py + 2)):
-            front.px[y, x] = (*IRON[0], 255)
     whole = wall | mouth
     ring = grow(whole) & ~whole
     for cv, half in ((behind, yy < top), (front, yy >= top)):
@@ -102,66 +103,69 @@ def loop(cv, points, r=0.4, mat="p_brass"):
     form(cv, [(*(a + (b - a) * t), r) for a, b in zip(pts, pts[1:]) for t in (0, .25, .5, .75)] + [(*pts[-1], r)], mat)
 
 
-CX, TOP = 24, 24
-# name, what it is, outline, options; the canvas is 48 wide with the ground at row TOP + height + stand
-def p_cauldron(soup, frame):
-    b, f = vessel(((0, 11), (1.5, 9.8), (4, 11.5), (8, 13), (12, 12.4), (15, 9.6), (17, 6)), CX, TOP, soup, frame)
-    legs = Canvas()
-    for x, tip in ((-8, -9.5), (8, 9.5)):
-        rod(legs, (CX + x, TOP + 13, 1.4), (CX + tip, TOP + 25, .8), "p_iron")
-    legs.blit(f)
+CX, TOP = 28, 14
+GROUND = TOP + 34            # the rim is this far above the ground: the belly hangs clear of the logs
+
+
+def soot(front, foot):
+    """The belly blackened a little by the fire, and lit by it from below."""
+    yy, xx = np.mgrid[0:front.px.shape[0], 0:front.px.shape[1]]
+    on = front.px[..., 3] > 0
+    dark = on & (yy > foot - 4) & ((xx * 3 + yy * 5) % 7 < 3)
+    front.px[dark, :3] = (front.px[dark, :3] * .62).astype(np.uint8)
+    glow = on & ~np.roll(on, -2, 0) & np.roll(on, -1, 0) & (np.abs(xx - CX) < 9)
+    front.px[glow] = (*rgb("ff9a3c"), 255)
+
+
+def ears(front, r, y, drop=4, out=4, mat="p_brass"):
     for s in (-1, 1):
-        loop(legs, ((CX + s * 11.5, TOP + 3), (CX + s * 15, TOP + 4), (CX + s * 15, TOP + 8), (CX + s * 12.5, TOP + 8)))
-    return b, legs
+        loop(front, ((CX + s * (r - .5), TOP + y), (CX + s * (r + out), TOP + y), (CX + s * (r + out), TOP + y + drop), (CX + s * (r - 1), TOP + y + drop)), .5, mat)
 
 
-def p_kettle(soup, frame):
-    b, f = vessel(((0, 11.5), (1, 10.8), (5, 12), (9, 11.8), (12.5, 9.4), (14.5, 5.5)), CX, TOP, soup, frame)
-    back = Canvas()                                                                     # tripod, chain and the pot's bow, behind everything
-    ground = TOP + 27
-    rod(back, (CX + 2, TOP - 25, .9), (CX - 7, ground - 6, 1.1), "p_pole")
-    rod(back, (CX - 2.5, TOP - 25, .9), (CX + 17, ground, 1.2), "p_pole")
-    rod(back, (CX + 1, TOP - 26, .9), (CX - 18, ground, 1.2), "p_pole")
-    for y in range(-24, -20):
-        back.px[TOP + y, CX - 2:CX + 3] = (*rgb("d8b878" if y % 2 else "9a7638"), 255)  # lashed with twine
-    for y in range(-20, -10):
-        back.px[TOP + y, CX] = (*IRON[0 if y % 3 else 2], 255)
-        if y % 3 == 0:
-            back.px[TOP + y, [CX - 1, CX + 1]] = (*IRON[1], 255)
-    loop(back, [(CX + 11.6 * math.cos(t), TOP - 1 - 9.5 * math.sin(t)) for t in np.linspace(0, math.pi, 9)], .45, "p_iron")
-    back.blit(b)
-    for s in (-1, 1):
-        f.paint(np.pad(np.ones((3, 2), bool), ((TOP, f.px.shape[0] - TOP - 3), (CX + s * 12 - (s < 0), f.px.shape[1] - CX - s * 12 + (s < 0) - 2))), "p_brass")
-    return back, f
-
-
-def trivet(front, half, foot):
-    """An iron ring on legs that lifts a flat pot over the flames."""
-    cv = Canvas()
-    for s in (-1, 1):
-        rod(cv, (CX + s * half, TOP + foot, .8), (CX + s * (half + 3), TOP + 25, .7), "p_iron")
-    cv.blit(front)
-    rod(cv, (CX - half - 1, TOP + foot + 2, .6), (CX + half + 1, TOP + foot + 2, .6), "p_iron")
-    return cv
-
-
-def p_stock(soup, frame):
-    b, f = vessel(((0, 11.5), (1.2, 11), (13.5, 11), (14.5, 10.6)), CX, TOP, soup, frame, patch=True, hammered=False)
-    f = trivet(f, 10, 16.5)
-    for s in (-1, 1):
-        loop(f, ((CX + s * 11.5, TOP + 4), (CX + s * 15.5, TOP + 4), (CX + s * 15.5, TOP + 8), (CX + s * 11.5, TOP + 8)), .7)
+def q_deep(soup, frame):
+    b, f = vessel(((0, 14.5), (1.5, 13.4), (6, 13.2), (10, 11.6), (13, 8.8), (15, 5)), CX, TOP, soup, frame)
+    soot(f, TOP + 17)
+    ears(f, 14, 2.5)
     return b, f
 
 
-def p_basin(soup, frame):
-    b, f = vessel(((0, 14.5), (1, 13.6), (5, 12.6), (9, 10.6), (11.5, 8)), CX, TOP, soup, frame, rimw=1)
-    f = trivet(f, 9, 12.5)
-    for s in (-1, 1):
-        loop(f, ((CX + s * 13.5, TOP + 2), (CX + s * 18, TOP + 1), (CX + s * 18, TOP + 5), (CX + s * 13, TOP + 5)), .7)
+def q_belly(soup, frame):
+    b, f = vessel(((0, 13.5), (1.5, 11.8), (4, 12.8), (8, 14.4), (12, 12.8), (15, 9), (16.5, 5)), CX, TOP, soup, frame)
+    soot(f, TOP + 18)
+    ears(f, 13.6, 5)
     return b, f
 
 
-POTS = [("P1", "round cauldron on legs", p_cauldron, 26), ("P2", "kettle hung from a tripod", p_kettle, 27), ("P3", "straight pot, mended with tin", p_stock, 26), ("P4", "wide preserving pan", p_basin, 26)]
+def q_bowl(soup, frame):
+    b, f = vessel(((0, 16.5), (1, 15.8), (4, 15), (8, 12.8), (11.5, 9.2), (13.5, 5)), CX, TOP, soup, frame)
+    soot(f, TOP + 15)
+    ears(f, 15.6, 2, 3)
+    return b, f
+
+
+# how each is held over the fire: big hearth stones either side, an iron ring on legs whose feet stand OUTSIDE the ring of stones
+def on_stones(cv, front):
+    if not front:
+        return
+    for s in (-1, 1):
+        x = CX + s * 15.5
+        x = int(x + s * 1.5)
+        cv.paint(ell(x - 4, GROUND - 19, x + 4, GROUND - 13), "c_stone")                # three stones piled up, widest at the foot
+        cv.paint(ell(x - 4 - (s < 0), GROUND - 13, x + 4 + (s > 0), GROUND - 7), "c_stone")
+        cv.paint(ell(x - 5, GROUND - 7, x + 5, GROUND), "c_stone")
+        camp.dot(cv, "c_moss", 1, (x - 3, GROUND - 5), (x - 2, GROUND - 6), (x - 3, GROUND - 4))
+
+
+def on_ring(cv, front, r=13.6, y=7):
+    hoop = [(CX + r * math.cos(t), TOP + y + r * FLAT * math.sin(t), .45) for t in np.linspace(0 if front else math.pi, math.pi if front else math.tau, 24)]
+    if front:
+        for s in (-1, 1):
+            rod(cv, (CX + s * r, TOP + y, .6), (CX + s * (r + 5.5), GROUND - 1, .8), "p_iron")
+    form(cv, hoop, "p_iron")
+
+
+POTS = [("Q1", "deep pan on hearth stones", q_deep, on_stones), ("Q2", "round belly on an iron ring", q_belly, lambda cv, front: on_ring(cv, front, 14.6, 8)),
+        ("Q3", "wide bowl on an iron ring", q_bowl, lambda cv, front: on_ring(cv, front, 14.8, 5)), ("Q4", "round belly on hearth stones", q_belly, on_stones)]
 
 
 def spoon(whole=True):
@@ -177,33 +181,66 @@ def spoon(whole=True):
 SPOON_GRIP = (26, 4)
 
 
-def low_fire(cv, frame, high=0.62):
-    """The fire kept low under a pot: the flames lick up its sides."""
-    t = frame / camp.FRAMES
-    for x, y in ((8, 26), (14, 25), (20, 25), (26, 26)):
-        camp.stone(cv, x, y, 3, 2)
-    camp.flames(cv, t, grown=high)
-    wide = Canvas()
-    for n, (x, tall) in enumerate(((5, 15), (29, 15), (11, 10), (23, 10))):
-        rise = tall + 2.5 * math.sin(t * math.tau + n * 1.9)
-        k = camp.tongue(x, 27, 27 - rise * high / .62, 2.9, t, n * 1.7, (-1.5 if x < 17 else 1.5))
-        yy, xx = np.mgrid[0:wide.px.shape[0], 0:wide.px.shape[1]]
-        heat = np.max([r - np.hypot(xx - a, yy - b) for a, b, r in k], axis=0)
-        for i, edge in enumerate((0, .9, 1.9)):
-            wide.px[heat > edge] = (*camp.FLAME[i], 255)
-    cv.blit(wide)
-    camp.log(cv, (7, 28), (23, 24), 1.9, end=(6, 28))
-    camp.log(cv, (28, 28), (13, 24), 1.9, end=(29, 28))
-    for x, y in ((16, 26), (18, 26), (17, 27), (14, 27), (20, 27)):
-        cv.px[y, x] = (*camp.FLAME[3 if (x + frame) % 2 else 1], 255)
-    for x, y, rx, ry in ((3, 29, 2, 2), (31, 29, 2, 2), (8, 31, 3, 2), (26, 31, 3, 2), (14, 31, 3, 2), (20, 31, 3, 2)):
-        camp.stone(cv, x, y, rx, ry)
+def lick(cv, paths, width=2.6, tones=3):
+    """Flames that run along the given curves, thick at the root and thin at the tip."""
+    yy, xx = np.mgrid[0:cv.px.shape[0], 0:cv.px.shape[1]]
+    heat = np.full(xx.shape, -9.0)
+    for path in paths:
+        n = len(path) - 1
+        for x, y, r in smooth([(x, y, width * (1 - i / n) ** .7 + .15) for i, (x, y) in enumerate(path)], 10):
+            heat = np.maximum(heat, r - np.hypot(xx - x, yy - y))
+    for i, edge in enumerate((0, .8, 1.6, 2.3)[:tones]):
+        cv.px[heat > edge] = (*camp.FLAME[i], 255)
+
+
+def hearth(outline, frame, front):
+    """The fire under a pot, on the pot's own canvas. Behind it: the far stones, the bed of flame, tongues that show past its sides.
+    In front: small tongues that lick up over the belly, the logs, the near stones."""
+    cv = Canvas()
+    t = frame / camp.FRAMES * math.tau
+    ys, rs = zip(*outline)
+    side = lambda down: np.interp(down, ys, rs)
+    root = GROUND - 7
+    foot = TOP + ys[-1] + 2
+    if not front:
+        for x in (-10, -4, 3, 9):
+            camp.stone(cv, CX + x, GROUND - 9, 3, 2)
+        paths = []
+        for s, reach, ph in ((-1, 7, 0), (1, 5, 2.4), (-1, 11, 4.2), (1, 10, 5.3)):     # up round the sides, tips beside the pot
+            up = max(reach + 4 * math.sin(t + ph), .5)
+            w = .8 * math.sin(t * 1 + ph + 1)
+            paths.append([(CX + s * 7, root), (CX + s * 11, foot - 1), (CX + s * (side(ys[-1] * .75) + 2.5), TOP + ys[-1] * .8), (CX + s * (side(up) + 2.2 + w), TOP + up)])
+        lick(cv, paths, 3.2)
+        yy, xx = np.mgrid[0:cv.px.shape[0], 0:cv.px.shape[1]]
+        for x, wide, ph in ((-9, 3.4, 1.1), (9, 3.4, 3.9), (-3.5, 3.6, 5.2), (4, 3.8, 0)):      # the bed: fat tongues, each with its own beat
+            h = (root - foot + 3) * (.95 + .4 * math.sin(t + ph))
+            bend = 2.2 * math.sin(t + ph + 1.2)
+            lick(cv, [[(CX + x, root + 1), (CX + x * 1.05 - bend * .3, root - h * .35), (CX + x * 1.15 + bend * .5, root - h * .7), (CX + x * 1.3 + bend, root - h)]], wide, 4)
+        return cv
+    # over the belly: they come and go, so there is always copper to see
+    paths = []
+    for x, tall, ph in ((-7, 6.5, 0), (1, 4.5, 2.2), (7.5, 7, 4.3)):
+        h = tall * (.4 + .6 * math.sin(t + ph))
+        if h > 1.2:
+            lean = (1 if x > 0 else -1) * h * .35
+            paths.append([(CX + x * .8, root), (CX + x * .95, foot), (CX + x + lean + .8 * math.sin(t + ph + 1), foot - h)])
+    lick(cv, paths, 2.0)
+    camp.log(cv, (CX - 11, GROUND - 5), (CX + 6, GROUND - 9), 1.8, end=(CX - 12, GROUND - 5))
+    camp.log(cv, (CX + 11, GROUND - 5), (CX - 5, GROUND - 9), 1.8, end=(CX + 12, GROUND - 5))
+    for i, (x, y) in enumerate(((-3, -8), (-1, -7), (0, -6), (2, -7), (4, -8), (-5, -6), (5, -6))):
+        cv.px[GROUND + y, CX + x] = (*camp.FLAME[3 if (i + frame // 2) % 2 else 1], 255)
+    for x, y, rx, ry in ((-15, -4, 2, 2), (15, -4, 2, 2), (-10, -2, 3, 2), (10, -2, 3, 2), (-3, -1, 3, 2), (4, -1, 3, 2)):
+        camp.stone(cv, CX + x, GROUND + y - 1, rx, ry)
+    return cv
+
+
+OUTLINES = {}
 
 
 def steam(cv, frame):
     for n, x0 in enumerate((-6, 1, 7)):
         for k in range(5):
-            y = TOP - 4 - k - (frame + n) % 3
+            y = TOP - 6 - k - (frame + n) % 3
             x = int(CX + x0 + round(math.sin(k * .9 + n + frame * .8)))
             cv.px[y, x] = (226, 232, 244, 200 - 34 * k)
 
@@ -260,57 +297,72 @@ def scene(grip, angle, tool, behind, front, still=6):
 
 
 def cooking(pot, soup, frame, taste=False):
-    _, _, draw, height = pot
-    ground, cx = 121, 30
-    hung = draw is p_kettle
-    stand = height                   # rows from the rim down to the ground
-    y = ground - stand - TOP
+    _, _, draw, stand = pot
+    x, y = 30 - CX, 121 - GROUND
     b, f = draw(soup, frame)
-    fire, mist = Canvas(), Canvas()
-    low_fire(fire, frame, .62)
+    outline = OUTLINES["last"]
+    behind, before, mist = hearth(outline, frame, False), Canvas(), Canvas()
+    stand(behind, False)
+    behind.blit(b)
+    before.blit(f)
+    before.blit(hearth(outline, frame, True))
+    stand(before, True)
     steam(mist, frame)
     rim = y + TOP
+    a = frame / camp.FRAMES * math.tau
     if taste:
         hand, angle, tool = (56, 76), .86, spoon()
     else:
-        hand = (45 + math.cos(frame * .8) * 2.5, rim - 14)
-        tip = (cx + math.cos(frame * .8) * 4, rim + 2)
+        hand = (48 + math.cos(a) * 2.5, rim - 11)
+        tip = (31 + math.cos(a) * 4, rim + 2 + math.sin(a) * 1.5)
         angle, tool = -math.atan2(tip[1] - hand[1], hand[0] - tip[0]), spoon(False)
-    back = [(fire.px, cx - 17, ground - 34), (b.px, cx - CX, y)]
-    return scene(hand, angle, tool, back, [(f.px, cx - CX, y), (mist.px, cx - CX, y)])
+    return scene(hand, angle, tool, [(behind.px, x, y)], [(before.px, x, y), (mist.px, x, y)])
+
+
+BACK = (59, 67, 84, 255)
 
 
 def sheet(path):
-    K, w, h = 4, 104, 106
+    K, w, h = 4, 100, 100
+    crop = lambda a: Image.fromarray(a, "RGBA").crop((26, 54, 26 + w, 54 + h))
     font = ImageFont.truetype("arial.ttf", 20)
-    img = Image.new("RGBA", (w * K * 4 + 20, h * K + 860), (59, 67, 84, 255))
+    img = Image.new("RGBA", (w * K * 4, h * K + 750), BACK)
     d = ImageDraw.Draw(img)
     names = list(SOUPS)
     for i, pot in enumerate(POTS):
-        art = Image.fromarray(cooking(pot, SOUPS[names[i]], i), "RGBA").crop((22, 48, 22 + w, 48 + h))
-        img.alpha_composite(art.resize((w * K, h * K), 0), (i * w * K, 24))
-        d.text((i * w * K + 40, 8), f"{pot[0]}  {pot[1]}", "white", font)
-        b, f = pot[2](SOUPS[names[i + 4]], i)
+        img.alpha_composite(crop(cooking(pot, SOUPS[names[i + 3]], i * 2)).resize((w * K, h * K), 0), (i * w * K, 24))
+        d.text((i * w * K + 20, 6), f"{pot[0]}  {pot[1]}", "white", font)
+    y = h * K + 30
+    d.text((20, y), "the same pot through one flicker of the fire (Q1), and a taste", "white", font)
+    for n in range(5):
+        a = cooking(POTS[0], SOUPS["vegetable stew"], n * 2 % 8, n == 4)
+        img.alpha_composite(crop(a).crop((0, 0 if n == 4 else 0, w, h)).resize((w * 3, h * 3), 0), (n * w * 3, y + 24))
+    y += 340
+    d.text((20, y), "what is in it: at the start, then each dish", "white", font)
+    for n, soup in enumerate((RAW, *SOUPS.values())):
+        b, f = q_deep(soup, n)
         b.blit(f)
-        big = Image.fromarray(b.px[:56, :48].copy(), "RGBA")
-        img.alpha_composite(big.resize((48 * 7, 56 * 7), 0), (i * w * K + 40, h * K + 0))
-        d.text((i * w * K + 40, h * K + 392), names[i + 4], "white", font)
-    y = h * K + 425
-    d.text((20, y), "she stirs, and tastes", "white", font)
-    for n, (frame, taste) in enumerate(((0, False), (2, False), (4, False), (0, True))):
-        art = Image.fromarray(cooking(POTS[0], SOUPS["vegetable stew"], frame, taste), "RGBA").crop((22, 48, 22 + w, 48 + h))
-        img.alpha_composite(art.resize((w * 3, h * 3), 0), (n * w * 3, y + 20))
-    d.text((1290, y), "at the start, done, game size", "white", font)
-    for n, soup in enumerate((RAW, SOUPS["porridge"])):
-        b, f = p_cauldron(soup, n)
-        b.blit(f)
-        img.alpha_composite(Image.fromarray(b.px[14:48, 4:46].copy(), "RGBA").resize((42 * 4, 34 * 4), 0), (1290 + n * 180, y + 40))
+        img.alpha_composite(Image.fromarray(b.px[4:36, 8:49].copy(), "RGBA").resize((41 * 4, 32 * 4), 0), (10 + n * 175, y + 34))
+        d.text((20 + n * 175, y + 170), (["at the start"] + names)[n], "white", ImageFont.truetype("arial.ttf", 15))
+    y += 200
+    d.text((20, y + 20), "game size", "white", font)
     for n, pot in enumerate(POTS):
-        art = Image.fromarray(cooking(pot, SOUPS["pumpkin soup"], 1), "RGBA").crop((30, 48, 118, 154))
-        img.alpha_composite(art, (1290 + n * 90, y + 200))
+        img.alpha_composite(crop(cooking(pot, SOUPS["pumpkin soup"], 1)), (130 + n * 110, y))
     img.convert("RGB").save(path)
+
+
+def moving(path):
+    """The four side by side, the fire burning and her stirring."""
+    K, w, h, frames = 4, 100, 84, []
+    for n in range(camp.FRAMES):
+        img = Image.new("RGBA", (w * K * 4, h * K), BACK)
+        for i, pot in enumerate(POTS):
+            img.alpha_composite(Image.fromarray(cooking(pot, list(SOUPS.values())[i + 3], n), "RGBA").crop((26, 70, 26 + w, 70 + h)).resize((w * K, h * K), 0), (i * w * K, 0))
+        frames.append(img.convert("RGB").quantize(128, dither=Image.Dither.NONE))
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=130, loop=0)
 
 
 if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
     sheet(os.path.join(sys.argv[1], "copper_pot_sheet.png"))
+    moving(os.path.join(sys.argv[1], "copper_pot.gif"))
