@@ -410,6 +410,7 @@ public partial class AppQuietTest
         window.PickCosmetic("halo");
         Check(_sprite.HaloShowing && _sprite.WingSet == "wings_drake", "wardrobe: a halo is a piece of an outfit too");
         // a piece of clothing with a recipe is locked until she has made it (the sunglasses stand in for one)
+        brain.SetOutfitPiece("main1", "head", Outfits.Nothing);      // (a hat's brim covers them, pushed up on her brow)
         brain.SetOutfitPiece("main1", "face", "sunglasses");
         brain.Finds.SetTestCosmetic("sunglasses", new Finds.Cosmetic("sunglasses", "Sunglasses", "test.", Finds.ClothesSlot, 0,
             new Dictionary<string, int> { ["quartz"] = 2 }, "", "mine."));
