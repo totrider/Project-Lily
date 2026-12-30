@@ -320,6 +320,16 @@ def striped_sleeves(cv, info, body, step, mat, stripe, thick=2):
             cv.px[seam & lo.is_mat(cv.px, k, (0, 1))] = col(k, 2)
 
 
+def carried_x(info, x, y, span=(25, 46)):
+    """Where a front column of her hips is at front row y as she stands turned."""
+    import lily_tq as tq
+    base = part(info, "torso", "bust", "near_leg", "far_leg") & ~kicked(info)
+    row = np.nonzero(base[y + info.sd[1]])[0]
+    phi = np.clip((x + 0.5 - (span[0] + span[1]) / 2.0) / ((span[1] - span[0]) / 2.0), -1, 1) * np.pi / 2
+    phi -= np.radians(SIDE_ANGLE if info.joints is not None else tq.TURN)
+    return row[0] + (np.sin(phi) + 1) / 2 * (row[-1] - row[0])
+
+
 def carried(cv, info, pts, mat, colour, limit=78, span=(25, 46)):
     """Side and turn views: a line of the front design (its points) carried round with her as she turns, on the cloth of
     mat; what has gone round the side is left out. span: the front columns her hips run between."""

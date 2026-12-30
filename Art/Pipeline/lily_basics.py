@@ -368,17 +368,23 @@ def _denim(cv, info):
     """What makes them jeans, carried round her: pockets with their stitching, the fly, the creases at the hips, and what
     only shows from the side: the seam down the leg and a back pocket."""
     for flip in (lambda x: x, lambda x: 71 - x):
-        def lay(pts, colour, span=(23, 48)):                        # (her hips are wider further down)
+        def lay(pts, colour, span=(23, 48)):
             md.carried(cv, info, [(flip(x), y) for x, y in pts], A, colour, span=span)
         lay([(25, 90), (27, 89), (29, 86)], (B, 1))
         lay([(25, 91), (28, 90), (30, 86)], (A, 3))
-        if info.joints is None:
-            lay([(29, 93), (33.5, 96.5), (35, 96)], (A, 3), (18, 53))
-    md.carried(cv, info, [(35, 85), (35, 93)], A, (A, 3))
     dy = info.sd[1]
     near = part(info, "near_leg") & ~arms_of(info)
-    if info.joints is None:
+    if info.joints is None:                                         # the fly runs down to where her legs part, the creases
+        import lily_tq as tq                                        # start there: narrower the further she has turned
+        xs = np.nonzero(near[wk.HIP + 3 + dy])[0]
+        if len(xs):
+            s, w = xs[0], 6 * np.cos(np.radians(tq.TURN))
+            on = lo.is_mat(cv.px, A)
+            for pts in ([(md.carried_x(info, 35, 86), 85 + dy), (s, 93 + dy)],
+                        [(s - w, 94 + dy), (s - 1.5, 96.5 + dy), (s + 1, 96.5 + dy), (s + w, 94 + dy)]):
+                cv.px[line(pts) & on] = col(A, 3)
         return
+    md.carried(cv, info, [(35, 85), (35, 93)], A, (A, 3))
     row, off = wk.leg_places(info)
     cv.px[near & (off == 0) & (row >= 98) & (row <= 113) & lo.is_mat(cv.px, A, (0, 1))] = col(A, 2)       # the seam
     cv.px[near & (off == -1) & (row >= 98) & (row <= 113) & (row % 3 == 0) & lo.is_mat(cv.px, A, (1,))] = col(A, 0)
@@ -498,16 +504,29 @@ def leggings_masks(cv, info):
 
 
 def socks_front(cv, info):
-    cloth(cv, wk.lifted(info, 106, 119), A)
-    for y in (106, 107, 110):
+    cloth(cv, wk.lifted(info, 102, 119), A)
+    for y in (102, 103, 106):
         recolour(cv, wk.lifted(info, y, y), A, B)
 
 
 def socks_masks(cv, info):
-    m = wk.between(info, 106, 119)
-    cloth(cv, m, A)
-    for y0, y1 in ((106, 107), (110, 110)):
-        recolour(cv, m & wk.between(info, y0, y1), A, B)
+    if not getattr(info, "legs", None):
+        cloth(cv, wk.between(info, 102, 119), A)
+        for y0, y1 in ((102, 103), (106, 106)):
+            recolour(cv, wk.between(info, y0, y1), A, B)
+        wk.between_legs(cv, info, A, 102, 118)
+        return
+    # from the side the bands go straight across the thigh, just above the knee: measured round the bend they would fan out
+    yy, xx = np.mgrid[0:H, 0:W]
+    row, _ = wk.leg_places(info)
+    for name, (hip, knee, *_r) in (("far_leg", info.legs[1]), ("near_leg", info.legs[0])):
+        long = np.hypot(hip[0] - knee[0], hip[1] - knee[1])
+        up = ((xx + 0.5 - knee[0]) * (hip[0] - knee[0]) + (yy + 0.5 - knee[1]) * (hip[1] - knee[1])) / long
+        leg, thigh = part(info, name) & ad.hips_of(info), row < 110
+        if name == "far_leg":
+            leg = leg & ~part(info, "near_leg")
+        cloth(cv, leg & (row <= 119) & (row > -99) & (~thigh | (up < 9.4)), A)
+        recolour(cv, leg & thigh & ((up >= 7.4) & (up < 9.4) | (up >= 3.4) & (up < 4.7)), A, B)
 
 
 def shoes(top, start, strap):
@@ -555,22 +574,25 @@ def bandana_front(cv, info):
 
 def bandana_masks(cv, info):
     dy = info.sd[1]
-    done = collar(cv, info, A)
-    ys, xs = np.nonzero(done)
-    if not len(xs):
-        return
     if info.joints is None:                                     # turning: the front's cloth, its point on her middle
         import lily_tq as tq
-        l, r = xs.min(), xs.max()
+        neck = np.nonzero((cv.px[57 + dy, :, 3] > 0) & ~arms_of(info)[57 + dy])[0]
+        if not len(neck):
+            return
+        l, r = neck[0], neck[-1]                                # as wide as her neck, not her shoulders
         body = np.nonzero(part(info, "torso", "bust")[70 + dy])[0]
         tip = body[0] + (1 - np.sin(np.radians(tq.TURN))) / 2 * (body[-1] - body[0])
-        m = poly((l, 57 + dy), (r, 57 + dy), (r + 0.5, 60 + dy), (tip + 0.7, 68.5 + dy), (tip - 0.7, 68.5 + dy), (l - 0.5, 60 + dy))
+        m = poly((l, 57 + dy), (r, 57 + dy), (r + 1, 60 + dy), (tip + 0.7, 68.5 + dy), (tip - 0.7, 68.5 + dy), (l - 0.5, 60 + dy))
         before = cv.px.copy()
-        cv.paint(m & ((before[..., 3] > 0) | done), A)
+        cv.paint(m & (before[..., 3] > 0), A)
         cv.px[line([(l + 1, 61 + dy), (tip, 67.3 + dy), (r - 1, 61 + dy)]) & m] = col(B, 1)
         put(cv, [(int(tip + a), b + dy) for a, b in ((-3, 60), (0, 62), (3, 60), (0, 59), (1, 65)) if lo.is_mat(cv.px, A)[b + dy, int(tip + a)]], B, 1)
         chin = part(info, "head") | arms_of(info)
         cv.px[chin] = before[chin]
+        return
+    done = collar(cv, info, A)
+    ys, xs = np.nonzero(done)
+    if not len(xs):
         return
     x, y = int(xs[ys >= ys.max() - 1].min()), 62 + dy
     before = cv.px.copy()

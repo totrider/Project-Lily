@@ -39,3 +39,6 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
 - Turning, trousers are lit on both legs: `lily_work.turned_legs`. Only from the side is the far leg in the shade.
 - Pleats have the same light and dark edges in every view.
 - Stripes run across the sleeve and never line up with the chest's.
+- Trousers reach the edge of her thigh and rump, right up to the tail; the dark line there is the cloth's colour, not her red.
+- Bands round a leg sit above the knee and go straight across the thigh, the same thickness in every view.
+- The bandana turned is as wide as her neck, never over a shoulder.

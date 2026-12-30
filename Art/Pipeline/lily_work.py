@@ -101,17 +101,49 @@ def cover(cv, info, mat, low, top=83):
     done = cloth(cv, on_body(front_legs(info, top, False) & (yy >= top) & (yy <= hem), info), mat)
     cv.px[done & pale] = col(mat, 1)
     cv.px[done & (yy == hem)] = col(mat, 3)
+    to_thigh_edge(cv, info, mat, top, low - 6)
+    tail_line(cv, info, mat, info.tail_whole if info.tail_whole is not None else info.tailm, top, low - 6)
+
+
+def to_thigh_edge(cv, info, mat, y0, y1):
+    """Front view: the tail's area reaches over the edge of her thigh, which stands in front of it: the cloth goes on to
+    the thigh's own outline."""
+    cloth_, held = lo.is_mat(cv.px, mat), grow(info.arms) | info.hands
+    for y in range(y0, y1 + 1):
+        xs = np.nonzero(cloth_[y])[0]
+        if not len(xs):
+            continue
+        for x in range(xs[-1] + 1, xs[-1] + 5):
+            r, g, b, a = (int(v) for v in cv.px[y, x])
+            if held[y, x] or not a or r < 2 * g or r < 2 * b:
+                break
+            if r < 150:                                             # her outline
+                cv.px[y, xs[-1] + 1:x] = col(mat, 2)
+                cv.px[y, x] = col(mat, 3)
+                break
 
 
 def cover_masks(cv, info, mat, low, top=80):
     pale = lo.is_mat(cv.px, "cream")
     row, _ = leg_places(info)
     seat = ad.hips_of(info) & band(top, HIP - 2, info.sd[1]) & ~between(info, HIP, 999)
+    seat |= part(info, "torso") & ~arms_of(info) & band(top, HIP + 6, info.sd[1])                # her rump, down to the tail
     done = cloth(cv, seat | between(info, HIP - 4, low), mat)
     cv.px[done & pale] = col(mat, 1)
     if info.joints is None:
         turned_legs(cv, info, mat, done, low)
+    tail_line(cv, info, mat, part(info, "tail"), top, low - 6)
     cv.px[done & (row == low) & part(info, "near_leg", "far_leg")] = col(mat, 3)
+
+
+def tail_line(cv, info, mat, tail, y0, y1):
+    """Where the tail comes out behind her, the dark line between it and the cloth is the cloth's, not her own red."""
+    c = lo.is_mat(cv.px, mat)
+    r, g, b = (cv.px[..., i].astype(int) for i in range(3))
+    dark = (cv.px[..., 3] > 0) & (r < 150) & (r > 2 * g) & (r > 2 * b)
+    beside = lo.moved(c, (1, 0)) | lo.moved(c, (2, 0)) & lo.moved(dark, (1, 0))
+    arms = arms_of(info) if getattr(info, "masks", None) else grow(info.arms) | info.hands
+    cv.px[dark & beside & grow(tail) & ~arms & band(y0, y1, getattr(info, "sd", (0, 0))[1])] = col(mat, 3)
 
 
 def turned_legs(cv, info, mat, done, low):
@@ -142,10 +174,14 @@ def turned_legs(cv, info, mat, done, low):
                 cv.px[y, x] = col(mat, 0 if x < left + 3 else 2 if x > end - 5 else 1)
         if y > HIP + 1 + dy and len(n):
             cv.px[y, end] = col(mat, 3)
-    # her own dark red line between the legs, where cloth lies on both sides of it
+    between_legs(cv, info, mat, HIP - 4, low)
+
+
+def between_legs(cv, info, mat, y0, y1):
+    """Turning: her own dark red line between the legs becomes the cloth's, where cloth lies on both sides of it."""
     c = lo.is_mat(cv.px, mat)
     r, g, b = (cv.px[..., i].astype(int) for i in range(3))
-    red = (cv.px[..., 3] > 0) & (r > 2 * g) & (r > 2 * b) & ~arms_of(info) & band(HIP - 4, low, dy)
+    red = (cv.px[..., 3] > 0) & (r > 2 * g) & (r > 2 * b) & ~arms_of(info) & band(y0, y1, info.sd[1])
     wide = lambda d: lo.moved(c, (d, 0)) | lo.moved(c, (2 * d, 0)) | lo.moved(c, (3 * d, 0))
     cv.px[red & wide(1) & wide(-1)] = col(mat, 3)
 
