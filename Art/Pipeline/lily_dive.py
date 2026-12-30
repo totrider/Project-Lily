@@ -101,7 +101,6 @@ def head_back(dy=0):
     for y, r in ((17.5, 1.6), (22, 2.0), (27, 2.0), (32, 1.6)):      # the crest
         m = P((35.5 - r, y + 1.5), (35.5, y - 2), (35.5 + r, y + 1.5))
         cv.paint(m, "horn", outline=False, shade=False)
-    cv.paint(P((27, 24), (30, 22.5), (31, 26), (28, 27)), "patch", outline=False, shade=False)
     cv.px[:] = np.roll(cv.px, 16 + 39 - 70 + dy, axis=0)
     dw.head(cv, dy)
     return cv
