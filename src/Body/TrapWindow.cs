@@ -192,7 +192,8 @@ public partial class TrapWindow : OverlayWindow
                 _painter.Things.Add(new Thing
                 {
                     Picture = moving, At = from, Velocity = Lob(from, to), Gravity = Fall, Zoom = Art, Life = _flight,
-                    Spin = Kind == "pie" ? (to.X >= from.X ? 1 : -1) * 5f : 0f, Burst = Kind == "pie" ? _painter.Splash.Pie : _painter.Splash.Balloon,
+                    Spin = Kind == "pie" ? (to.X >= from.X ? 1 : -1) * 5f : (to.X >= from.X ? 1 : -1) * 11f,
+                    Wobble = Kind == "balloon" ? 0.13f : 0f, Burst = Kind == "pie" ? _painter.Splash.Pie : _painter.Splash.Balloon,
                 });
                 break;
             }
@@ -242,6 +243,7 @@ public partial class TrapWindow : OverlayWindow
             t.Velocity *= Math.Max(0, 1 - t.Drag * dt);
             t.At += t.Velocity * dt;
             t.Turn += t.Spin * dt;
+            t.Age += dt;
         }
         foreach (var t in _painter.Things.FindAll(t => t.Life > 0 && _age >= t.Life))
         {
@@ -306,6 +308,7 @@ public partial class TrapWindow : OverlayWindow
         public Vector2 At, Velocity;
         public float Gravity, Drag, Spin, Turn, Zoom = 1f;
         public bool FromFoot, Fades;
+        public float Wobble, Age;               // Wobble: it sloshes, longer and thinner by this share and back
         public Vector2 Rest;                    // with a Stiffness it swings about this spot, like a head on a spring
         public float Stiffness, Life;           // Life > 0: at that age it is gone, and Burst is told where
         public Action<Vector2>? Burst;
@@ -335,10 +338,12 @@ public partial class TrapWindow : OverlayWindow
                     var points = new Vector2[10];
                     for (var i = 0; i < points.Length; i++)
                         points[i] = t.At.Lerp(end.At, i / (points.Length - 1f)) + new Vector2(i == 0 || i == points.Length - 1 ? 0 : (i % 2 == 0 ? -3 : 3) * t.Zoom, 0);
+                    DrawPolyline(points, new Color("14181c", alpha), t.Zoom * 3);         // the same dark line as the pictures have
                     DrawPolyline(points, new Color(t.Colour, alpha), t.Zoom);
                     continue;
                 }
-                DrawSetTransform(t.At.Round(), t.Turn, new Vector2(t.Zoom, t.Zoom));
+                var slosh = t.Wobble * Mathf.Sin(t.Age * 26f);
+                DrawSetTransform(t.At.Round(), t.Turn, new Vector2(t.Zoom * (1 - slosh), t.Zoom * (1 + slosh)));
                 if (t.Picture == null) { DrawRect(new Rect2(-1, -1, 2, 2), new Color(t.Colour, alpha)); continue; }
                 var size = t.Picture.GetSize();
                 DrawTexture(t.Picture, t.FromFoot ? new Vector2(-size.X / 2f, -size.Y).Round() : (-size / 2f).Round(), new Color(1, 1, 1, alpha));
