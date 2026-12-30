@@ -13,9 +13,9 @@ public partial class CharacterWindow
     {
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, TooltipText = "Drack" };
         row.AddThemeConstantOverride("separation", U(8));
-        // the bag at whole pixels is taller than the bar: it hangs a little over it, so that nothing below moves
+        // the bag at the most whole pixels that fit the bar (give or take a hair), so it stays in proportion to the coins
         var picture = GD.Load<Texture2D>("res://assets/ui/purse.png");
-        var size = picture.GetSize() * Mathf.Max(1, Mathf.RoundToInt(2 * _u));
+        var size = picture.GetSize() * Mathf.Max(1, Mathf.FloorToInt(U(34) / picture.GetSize().Y));
         var place = new Control { CustomMinimumSize = new Vector2(size.X, U(30)), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
         PurseBag = Picture(picture);
         PurseBag.Size = size;
