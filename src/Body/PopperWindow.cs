@@ -110,7 +110,7 @@ public partial class PopperWindow : OverlayWindow
             _painter.Bits.Add(new Bit
             {
                 At = from, Drag = drag, Velocity = (Spot(1f) - from) * drag,      // the air stops it after velocity / drag: at its spot
-                Colour = Colours[i % Colours.Length], Shape = (i % 5) switch { 0 => 2, 1 => 3, 2 => 1, _ => 0 },
+                Colour = Colours[i % Colours.Length], Shape = PaperBits.Kind(i), Spin = _rng.RandfRange(-4f, 4f),
                 Phase = _rng.Randf() * Mathf.Tau, Pace = _rng.RandfRange(5f, 11f),
             });
         }
@@ -129,7 +129,7 @@ public partial class PopperWindow : OverlayWindow
         for (var i = 0; i < Effects.Few(12); i++)
             _painter.Bits.Add(new Bit
             {
-                At = from, Drag = 6f, Life = _rng.RandfRange(0.2f, 0.4f), Shape = 3,
+                At = from, Drag = 6f, Life = _rng.RandfRange(0.2f, 0.4f),
                 Velocity = way.Rotated(_rng.RandfRange(-0.5f, 0.5f)) * _rng.RandfRange(80, 380) * K,
                 Colour = new Color(i % 2 == 0 ? "f4f0e6" : "c8c4bc"),
             });
@@ -204,8 +204,8 @@ public partial class PopperWindow : OverlayWindow
     {
         public Vector2 At, Velocity;
         public Color Colour;
-        public float Drag, Phase, Pace, Life;       // Life > 0: smoke, gone at that age
-        public int Shape;                           // 0 a strip, 1 a square, 2 a star, 3 a dot
+        public float Drag, Phase, Pace, Spin, Life; // Life > 0: smoke, gone at that age
+        public int Shape;                           // which kind of paper (PaperBits)
         public bool Lies;
     }
 
@@ -241,6 +241,7 @@ public partial class PopperWindow : OverlayWindow
             {
                 var light = new Color(r.Colour, Alpha);
                 var dark = new Color(r.Colour.Darkened(0.35f), Alpha);
+                var shine = new Color(r.Colour.Lightened(0.4f), Alpha);
                 var curl = 4.2f * Art * Math.Clamp((Age - 0.12f) / 0.7f, 0f, 1f);      // straight in flight, then it curls up in loops
                 var last = new Vector2(float.NaN, 0f);                                 // (many steps land on the square just drawn)
                 var along = 0f;                                                        // art px from the head
@@ -260,25 +261,28 @@ public partial class PopperWindow : OverlayWindow
                         var at = ((a.Lerp(b, f) + (side * Mathf.Sin(phase) + way * Mathf.Cos(phase)) * curl) / Art).Floor() * Art;
                         if (at == last) continue;
                         last = at;
-                        Block(at, front ? 2 : 1, front ? 2 : 1, front ? light : dark);
+                        Block(at, front ? 2 : 1, front ? 2 : 1, !front ? dark : Mathf.Cos(phase) > 0.8f ? shine : light);
                     }
                     along += length / Art;
                 }
             }
             foreach (var b in Bits)
             {
-                var turn = b.Lies ? 0.35f : Mathf.Cos(Age * b.Pace + b.Phase);         // it tumbles: thin when edge on, darker from behind
-                var c = new Color(b.Shape < 2 && turn < 0 ? b.Colour.Darkened(0.3f) : b.Colour, Alpha);
-                switch (b.Shape)
+                if (b.Life > 0)
                 {
-                    case 0: Block(b.At, 3, Math.Max(1, Mathf.Round(5 * Math.Abs(turn))), c); break;
-                    case 1: Block(b.At, Math.Max(1, Mathf.Round(4 * Math.Abs(turn))), 3, c); break;
-                    case 2:
-                        Block(b.At + new Vector2(Art, 0), 1, 3, c);
-                        Block(b.At + new Vector2(0, Art), 3, 1, c);
-                        break;
-                    default: Block(b.At, 2, 2, c); break;
+                    // a puff of smoke: round, swelling, then thinning away
+                    var f = Age / b.Life;
+                    var d = (int)Mathf.Round(3 + 4 * f);
+                    var c = new Color(b.Colour, Alpha * Math.Clamp(1.4f - f, 0f, 1f));
+                    var corner = b.At - new Vector2(d, d) / 2 * Art;
+                    Block(corner + new Vector2(Art, 0), d - 2, 1, c);
+                    Block(corner + new Vector2(0, Art), d, d - 2, c);
+                    Block(corner + new Vector2(Art, (d - 1) * Art), d - 2, 1, c);
+                    continue;
                 }
+                // lying down it is seen from low, nearly edge on
+                if (b.Lies) PaperBits.Draw(this, b.At, Art, b.Shape is PaperBits.Strip or PaperBits.Curl ? PaperBits.Strip : PaperBits.Square, Mathf.Pi / 2, 1.2f, b.Colour, Alpha);
+                else PaperBits.Draw(this, b.At, Art, b.Shape, b.Phase * 3 + Age * b.Spin, Age * b.Pace + b.Phase, b.Colour, Alpha);
             }
         }
     }

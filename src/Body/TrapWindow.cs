@@ -206,7 +206,7 @@ public partial class TrapWindow : OverlayWindow
                 _painter.Things.Add(new Thing { At = mouth, Zoom = Art, CoilTo = head, Colour = new Color("9aa4ac"), Fades = true });
                 _painter.Things.Add(head);
                 Behind();
-                Confetti(rng, mouth, 24);
+                Confetti(rng, mouth, 32);
                 _life = SpringSeconds + 0.8f;
                 break;
             }
@@ -225,9 +225,10 @@ public partial class TrapWindow : OverlayWindow
         for (var i = 0; i < Effects.Few(bits); i++)
             _painter.Things.Add(new Thing
             {
-                At = from, Gravity = 500f, Drag = 2.2f, Spin = rng.RandfRange(-12, 12),
+                At = from, Gravity = 500f, Drag = 2.6f, Spin = rng.RandfRange(-4, 4), Turn = rng.Randf() * Mathf.Tau,
+                Paper = PaperBits.Kind(i), Age = rng.Randf() * 2f, Pace = rng.RandfRange(5, 11),
                 Velocity = new Vector2(rng.RandfRange(-420, 420), rng.RandfRange(-620, -60)),
-                Colour = new Color(colours[i % colours.Length]), Zoom = Art * rng.RandfRange(1f, 1.8f),
+                Colour = new Color(colours[i % colours.Length]), Zoom = Art,
             });
     }
 
@@ -244,6 +245,10 @@ public partial class TrapWindow : OverlayWindow
             t.At += t.Velocity * dt;
             t.Turn += t.Spin * dt;
             t.Age += dt;
+            if (t.Paper < 0) continue;
+            t.At.X += Mathf.Sin(t.Age * t.Pace * 0.5f) * 28f * BodySprite.UiFactor * dt;        // it sways as it sinks
+            if (t.At.Y < _painter.Splash.Ground - Art) continue;
+            (t.At.Y, t.Velocity, t.Gravity, t.Spin, t.Turn, t.Pace, t.Age) = (_painter.Splash.Ground - Art, Vector2.Zero, 0, 0, Mathf.Pi / 2, 0, 0);
         }
         foreach (var t in _painter.Things.FindAll(t => t.Life > 0 && _age >= t.Life))
         {
@@ -303,11 +308,13 @@ public partial class TrapWindow : OverlayWindow
 
     sealed class Thing
     {
-        public Texture2D? Picture;              // null = a square of Colour, or with a Burst nothing to see
+        public Texture2D? Picture;              // null = paper or a coil, or with a Burst nothing to see
         public Color Colour;
         public Vector2 At, Velocity;
         public float Gravity, Drag, Spin, Turn, Zoom = 1f;
         public bool FromFoot, Fades;
+        public int Paper = -1;                  // a bit of confetti of this kind (PaperBits), tipping over at this Pace
+        public float Pace;
         public float Wobble, Age;               // Wobble: it sloshes, longer and thinner by this share and back
         public Vector2 Rest;                    // with a Stiffness it swings about this spot, like a head on a spring
         public float Stiffness, Life;           // Life > 0: at that age it is gone, and Burst is told where
@@ -332,6 +339,12 @@ public partial class TrapWindow : OverlayWindow
             {
                 if (t.Picture == null && t.Burst != null) continue;
                 var alpha = t.Fades ? Alpha * Alpha : Alpha;
+                if (t.Paper >= 0)
+                {
+                    DrawSetTransform(Vector2.Zero);
+                    PaperBits.Draw(this, t.At, t.Zoom, t.Paper, t.Turn, t.Pace > 0 ? t.Age * t.Pace : 1.2f, t.Colour, alpha);
+                    continue;
+                }
                 if (t.CoilTo is { } end)
                 {
                     DrawSetTransform(Vector2.Zero);
@@ -344,7 +357,7 @@ public partial class TrapWindow : OverlayWindow
                 }
                 var slosh = t.Wobble * Mathf.Sin(t.Age * 26f);
                 DrawSetTransform(t.At.Round(), t.Turn, new Vector2(t.Zoom * (1 - slosh), t.Zoom * (1 + slosh)));
-                if (t.Picture == null) { DrawRect(new Rect2(-1, -1, 2, 2), new Color(t.Colour, alpha)); continue; }
+                if (t.Picture == null) continue;
                 var size = t.Picture.GetSize();
                 DrawTexture(t.Picture, t.FromFoot ? new Vector2(-size.X / 2f, -size.Y).Round() : (-size / 2f).Round(), new Color(1, 1, 1, alpha));
             }
