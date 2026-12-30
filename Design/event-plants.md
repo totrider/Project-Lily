@@ -39,7 +39,7 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 | Cow plant | cake on its tongue, gulp, spits her into a tumble; a click makes it spit sooner (scene) | something it swallowed earlier | **built 2026-12-30** (below) |
 | Mandrake | screams when pulled, she is dizzy; with earmuffs on, smug | the root, a new find, and a little Drack | **built 2026-12-30** (below) |
 | Smiling sunflower | lets little suns go, one by one; the user clicks them or she gathers them | Drack, a share per sun, and its seeds | **built 2026-12-31** (below) |
-| Pea shooter | shoots at the pointer | peas | idea |
+| Pea shooter | shoots peas at the pointer, slow enough to dodge | Drack, a share per hit, the rest and peas from its pod | **built 2026-12-31** (below) |
 | Beanstalk | she climbs off the top and comes back (scene) | treasure, seldom something golden | idea, needs climbing art |
 | Piranha plant in a pipe | snaps at her, she bonks it with a forged weapon | coins from the pipe | idea |
 | Dancing flower | she dances or plays an instrument | Drack | idea |
@@ -72,6 +72,14 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - New picture names here must start with `tib` (`BodySprite.Load`, `notFrames`): anything else in her folder ending in `_NN.png` counts as a frame of her body, and her window grows to its size.
 - Debug: Plants > a button per kind, "the field full grown now", "a crystal shatters". Test group `tiberium`.
 - No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
+
+### Pea shooter: how it is built (2026-12-31)
+
+- `pea_shooter` in plants.json, spec `shoot`: 16 peas in bursts of 1-3 every 2.5-5 s, 140-260 copper, two `peas` (a new ingredient, one of `any_veg`). Share of all patches 0.015; the event plants together are now 0.135.
+- `Behavior/Brain.PeaShooter.cs`. Its head is drawn in 15 directions and follows the pointer (told by the pointer's own move event). A hit bursts and shakes a share loose; it knocks the pointer (0.4 of an arrow's knock) only where practice shots may (`StrayMayHit`: signed, cheeky or gremlin, no streamer mode). What is dodged is in the pod, so nothing is lost.
+- It holds its fire while the pointer has lain still for 45 s, with a full-screen program in front, while the note is open, and while Lily holds the pointer. After 10 minutes it is through all the same.
+- The peas are `DartWindow` with `Ammo.Pea`. She comes for the pod as for any ripe crop. Not a scene.
+- Art `Art/Pipeline/lily_peashooter.py` (`--sheet`). Debug: Plants > Pea shooter (three buttons). Test group `peashooter`. NOT seen on screen; speed, knock, pay and lines are first picks.
 
 ### Smiling sunflower: how it is built (2026-12-31)
 

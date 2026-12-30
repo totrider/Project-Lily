@@ -868,6 +868,8 @@
     {"id": "hp_mandrake_muffled", "franchise": "Harry Potter", "subtlety": "subtle", "on": "plant_man_muffled", "say": ["earmuffs on, pull, no fainting. full marks for me."]},
     {"id": "wonka_golden", "franchise": "Willy Wonka", "subtlety": "subtle", "on": "plant_golden", "say": ["a golden one! do I get a tour of the factory?"]},
     {"id": "stardew_patch", "franchise": "Stardew Valley", "subtlety": "subtle", "on": "plant_notice", "say": ["I inherited this farm. it's one square. I'm not giving up."]},
+    {"id": "pvz_pea_up", "franchise": "Plants vs. Zombies", "subtlety": "overt", "on": "plant_pea_up", "say": ["first line of defence! now nothing groany gets to my brains.", "put it on the left. they always come from the right."]},
+    {"id": "pvz_pea_ripe", "franchise": "Plants vs. Zombies", "subtlety": "subtle", "on": "plant_pea_ripe", "say": ["zero zombies got past it. it only cost me a hundred suns."]},
     {"id": "pvz_sun_gather", "franchise": "Plants vs. Zombies", "subtlety": "overt", "on": "plant_sun_gather", "say": ["fifty suns and I can afford another flower. that is how lawns work.", "sun first, defences later. everybody knows that."]},
     {"id": "pvz_sun_up", "franchise": "Plants vs. Zombies", "subtlety": "subtle", "on": "plant_sun_up", "say": ["one sunflower. now if anybody slow and groany comes for my brains, I am ready."]},
     {"id": "pvz_sun_done", "franchise": "Plants vs. Zombies", "subtlety": "subtle", "on": "plant_sun_done", "say": ["{crop}, and not one zombie crossed the taskbar."]},

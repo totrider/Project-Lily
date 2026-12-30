@@ -505,6 +505,9 @@ public partial class DebugWindow : Window
         Button(garden, "Sunflower: full grown and shining", () => Run(_brain.DebugShine));
         Button(garden, "Sunflower: a sun now", () => Run(_brain.DebugSun));
         Button(garden, "Sunflower: a sun is caught (as if clicked)", () => Run(_brain.DebugCatchSun));
+        Button(garden, "Pea shooter: full grown, it takes aim", () => Run(_brain.DebugPeaShooter));
+        Button(garden, "Pea shooter: a burst at the pointer now", () => Run(_brain.DebugPeaBurst));
+        Button(garden, "Pea shooter: all shot, its pod ripe", () => Run(_brain.DebugPeaRipe));
         Button(garden, "Fifty rolls of the dice: which event plants?", () => Run(_brain.DebugPlantDice));
         Button(garden, "See to the patch now", () => Run(() => _brain.DebugTend()));
         Button(garden, "What is growing?", () => Run(_brain.PlantSummary));

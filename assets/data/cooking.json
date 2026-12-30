@@ -30,6 +30,7 @@
     { "id": "lettuce", "name": "lettuce", "a": "a lettuce", "haul": false, "about": "crisp. green. suspiciously healthy." },
     {"id": "potato", "name": "potato", "a": "a potato", "haul": false, "about": "warm from the soil. well. the taskbar."},
     {"id": "carrot", "name": "carrot", "a": "a carrot", "haul": false, "about": "I pulled and it came. very satisfying."},
+    {"id": "peas", "name": "peas", "a": "some peas", "haul": false, "about": "these were meant for your pointer. now they are dinner."},
     {"id": "onion", "name": "onion", "a": "an onion", "haul": false, "about": "I am not crying. it is the onion."},
     {"id": "pumpkin", "name": "pumpkin", "a": "a pumpkin", "haul": false, "about": "nearly my size. nearly."},
     {"id": "strawberry", "name": "strawberry", "a": "a strawberry", "haul": false, "about": "there were more. I checked them for quality."},
@@ -60,7 +61,7 @@
     { "id": "fillet_lava", "name": "lava fillet", "a": "a lava fillet", "haul": false, "about": "still warm. it may be cooking itself." },
     { "id": "fillet_slime", "name": "slime fillet", "a": "a slime fillet", "haul": false, "about": "wobbly. is it meat? it is now." }
   ],
-  "groups": { "any_veg": { "name": "onion or carrot", "of": ["onion", "carrot"] },
+  "groups": { "any_veg": { "name": "onion, carrot or peas", "of": ["onion", "carrot", "peas"] },
               "any_flour": { "name": "flour or wheat", "of": ["flour", "wheat"] },
               "filling": { "name": "a vegetable, mushroom or fillet", "of": ["onion", "carrot", "lettuce", "mushroom", "fillet_river", "fillet_lake", "fillet_ocean", "fillet_swamp", "fillet_cave", "fillet_deepwater", "fillet_lava", "fillet_slime", "fillet_ice", "fillet_oasis", "fillet_quicksand", "fillet_crystal", "fillet_void", "fillet_radiant", "fillet_tar", "fillet_jungle"] },
               "any_fish": { "name": "any fillet", "of": ["fillet_river", "fillet_lake", "fillet_ocean", "fillet_swamp", "fillet_cave", "fillet_deepwater", "fillet_lava", "fillet_slime", "fillet_ice", "fillet_oasis", "fillet_quicksand", "fillet_crystal", "fillet_void", "fillet_radiant", "fillet_tar", "fillet_jungle"] },

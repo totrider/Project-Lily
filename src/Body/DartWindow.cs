@@ -20,7 +20,7 @@ public partial class DartWindow : OverlayWindow
 
     /// <summary>What a gun sends: a foam dart (sags under gravity), the hole gun's orb or the junk flinger's beam (both fly dead straight, and faster).</summary>
     /// <summary>Instruments send the last five: a floating note, a sound wave, a gust, a little rain cloud and a sparkle.</summary>
-    public enum Ammo { Dart, Hole, Beam, Spell, Note, Wave, Gust, Rain, Spark }
+    public enum Ammo { Dart, Hole, Beam, Spell, Pea, Note, Wave, Gust, Rain, Spark }
     /// <summary>What leaves each instrument, and its colours (her guitar throws lightning: it is with the spells).</summary>
     public static readonly IReadOnlyDictionary<string, (Ammo Ammo, Color A, Color B)> Tunes = new Dictionary<string, (Ammo, Color, Color)>
     {
@@ -62,7 +62,7 @@ public partial class DartWindow : OverlayWindow
     };
     public static float SpeedOf(Ammo ammo) => ammo switch
     {
-        Ammo.Spell => 1300f, Ammo.Hole => 1700f, Ammo.Beam => 2300f, Ammo.Note => 70f, Ammo.Spark => 55f, Ammo.Wave => 620f,
+        Ammo.Pea => 620f, Ammo.Spell => 1300f, Ammo.Hole => 1700f, Ammo.Beam => 2300f, Ammo.Note => 70f, Ammo.Spark => 55f, Ammo.Wave => 620f,
         Ammo.Gust => 820f, Ammo.Rain => 1f, _ => Speed,
     };
     public static float GravityOf(Ammo ammo) => ammo == Ammo.Dart ? Gravity : 0f;
@@ -317,6 +317,33 @@ public partial class DartWindow : OverlayWindow
         }
     }
 
+    static readonly Color PeaLine = new("12300c"), PeaDark = new("2f7a1c"), PeaBase = new("68c03c"), PeaLight = new("ccf49c");
+
+    /// <summary>A round pea in art pixels; where it strikes it bursts, and the bits fly out and drop.</summary>
+    void DrawPea(float px)
+    {
+        void Dot(float x, float y, float w, float h, Color c) => _art.DrawRect(new Rect2(new Vector2(x, y) * px, new Vector2(w, h) * px), c);
+        if (!Bounced)
+        {
+            foreach (var (row, half) in new[] { (-4, 2), (-3, 3), (-2, 4), (-1, 4), (0, 4), (1, 4), (2, 3), (3, 2) }) Dot(-half, row, half * 2, 1, PeaLine);
+            foreach (var (row, half) in new[] { (-3, 2), (-2, 3), (-1, 3), (0, 3), (1, 3), (2, 2) }) Dot(-half, row, half * 2, 1, row > 0 ? PeaDark : PeaBase);
+            Dot(-3, 0, 4, 1, PeaBase);
+            Dot(-2, 1, 2, 1, PeaBase);
+            Dot(-2, -2, 2, 2, PeaLight);
+            return;
+        }
+        var t = _age - _fadeFrom;
+        for (var i = 0; i < Effects.Few(11); i++)
+        {
+            var way = Vector2.FromAngle(i * 2.4f + _shots) * (34f + i * 17 % 30);
+            var at = (way * Mathf.Min(t, 0.5f) + new Vector2(0, 80f * t * t)).Round();
+            var size = i % 3 == 0 && t < 0.35f ? 3 : i % 3 != 2 && t < 0.5f ? 2 : 1;
+            if (t > 0.45f + i % 4 * 0.07f) continue;
+            if (size > 1) Dot(at.X - 1, at.Y - 1, size + 2, size + 2, PeaLine);
+            Dot(at.X, at.Y, size, size, i % 2 == 0 ? PeaBase : PeaLight);
+        }
+    }
+
     void Draw()
     {
         if (!_awake) return;
@@ -324,6 +351,7 @@ public partial class DartWindow : OverlayWindow
         var fade = Bounced ? Mathf.Clamp(1f - (_age - _fadeFrom) / FadeSeconds, 0f, 1f) : 1f;
         var dir = Vector2.FromAngle(_angle);
         if (_ammo >= Ammo.Note) { DrawSound(px, fade, dir); return; }
+        if (_ammo == Ammo.Pea) { DrawPea(px); return; }
         if (_ammo == Ammo.Spell)
         {
             // a ball of light with a tail and a few sparks circling it; where it stops it widens into a ring as it fades

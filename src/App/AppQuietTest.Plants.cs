@@ -51,7 +51,7 @@ public partial class AppQuietTest
         var data = brain.PlantData;
         var cooking = brain.CookingData;
         bool Pictured(PlantData.Crop c) => Enumerable.Range(0, 5).All(i => BodySprite.Part($"plant_{c.Id}_{i:00}.png") != null);
-        var single = data.Crops.Where(c => c.Field == null && c.Cow == null && c.Pull == null && c.Sun == null).ToList();      // (TestTiberium, TestCowPlant, TestMandrake, TestSunflower)
+        var single = data.Crops.Where(c => c.Field == null && c.Cow == null && c.Pull == null && c.Sun == null && c.Shoot == null).ToList();      // (TestTiberium, TestCowPlant, TestMandrake, TestSunflower, TestPeaShooter)
         var grown = single.Where(c => c.Gives.Length == 0).ToList();
         Check(brain.Finds.ById(PlantData.Can) is { Made: true, Recipe.Count: > 0 } && single.Count == 20 && single.All(Pictured)
             && grown.All(c => cooking.ById(c.Id) is { Haul: false } && BodySprite.Part($"ingredient_{c.Id}_00.png") != null && cooking.Recipes.Any(r => cooking.Uses(r, c.Id)))
