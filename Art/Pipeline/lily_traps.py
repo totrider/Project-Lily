@@ -212,31 +212,34 @@ def balloon_set(a):
     balloon(a)
 
 
-# ---- the hand-held popper (not a trap): the small end with its string is at the bottom, where her fist closes (16, 30) --------
+# ---- the hand-held popper (not a trap): she holds it by the neck, (16, 21), its string comes out of the bottom end (16, 27) ----
+# and she pulls that, straight away from the mouth (16, 5). The game turns the picture so the mouth points where it is fired.
 
 def tube(a):
-    m = a.mask("poly", [(14, 30), (17, 30), (21, 18), (10, 18)])
+    m = a.mask("poly", [(14, 19), (17, 19), (21, 6), (10, 6)])
     for y in range(SIZE):
         for x in range(SIZE):
             if not m[y, x]:
                 continue
             mat = "t_red" if ((y + x // 2) // 3) % 2 == 0 else "t_cream"
             a.put(x, y, mat, 0 if x < 14 else 2 if x > 17 else 1)
-    line(a, [(10, 18), (21, 18)], "t_gold", 1, 2)
+    line(a, [(10, 6), (21, 6)], "t_gold", 1, 2)
+    box(a, [14, 19, 17, 23], "t_red", 1)                # the neck, with a band of foil
+    box(a, [14, 20, 17, 21], "t_gold", 1)
+    a.put(14, 20, "t_gold", 0)
 
 
 def hand_full(a):
     tube(a)
-    ell(a, [12, 15, 19, 18], "t_purple", 1)             # the paper lid
-    line(a, [(17, 29), (21, 27), (22, 24)], "t_string", 1)
-    a.put(22, 23, "t_gold", 0)
+    ell(a, [12, 3, 19, 6], "t_purple", 1)               # the paper lid
+    line(a, [(16, 24), (16, 27)], "t_string", 1)
 
 
 def hand_spent(a):
     tube(a)
-    line(a, [(12, 17), (19, 17)], "t_iron", 2, 2)       # the empty mouth
-    line(a, [(12, 17), (8, 15), (7, 20), (9, 23)], "t_green", 1)
-    line(a, [(19, 17), (23, 15), (24, 19), (22, 22)], "t_water", 1)
+    line(a, [(12, 5), (19, 5)], "t_iron", 2, 2)         # the empty mouth
+    line(a, [(12, 5), (8, 3), (7, 8), (9, 11)], "t_green", 1)
+    line(a, [(19, 5), (23, 3), (24, 7), (22, 10)], "t_water", 1)
 
 
 TRAPS = {

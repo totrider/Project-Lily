@@ -37,7 +37,7 @@ public partial class AppQuietTest
         pantry.Clear();
         brain.Pantry = pantry;
         brain.StartOutfits(Outfits.Load(), null);
-        var popper = new TrapWindow { Speed = 3 };
+        var popper = new PopperWindow { Speed = 3 };
         AddChild(popper);
         popper.Open(Screen.Position);
         brain.StartParty(popper);
@@ -55,7 +55,14 @@ public partial class AppQuietTest
         bubble.Fade();
         Check(brain.PullPopper(), "party: she takes a popper out");
         await WaitUntil(() => brain.PoppersPulled == 1, 20);
-        Check(brain.PoppersPulled == 1 && popper.Springing && brain.LastPartyLine.Length > 0, $"party: it goes off ({brain.LastPartyLine})");
+        Check(brain.PoppersPulled == 1 && popper.Fired && popper.Streamers > 0 && brain.LastPartyLine.Length > 0, $"party: it goes off ({brain.LastPartyLine})");
+        var middle = (Vector2)Screen.Position + (Vector2)Screen.Size / 2;
+        Check((popper.Target - middle).Length() < Screen.Size.X * 0.12f, $"party: it is fired at about the middle of her screen ({popper.Target} / {middle})");
+        Check(_sprite.FacingRight == popper.Target.X >= _win.Position.X + _win.Size.X / 2f, "party: she faces the way she fires it");
+        await WaitUntil(() => popper.Age > 0.9f, 10);
+        var bits = popper.Confetti.ToArray();
+        var inside = bits.Count(b => (b - popper.Target).Length() < popper.Radius * 1.4f);
+        Check(bits.Length > 50 && inside > bits.Length * 0.8, $"party: the confetti flies to the circle, not all round her ({inside} of {bits.Length}, radius {popper.Radius:0})");
         await WaitUntil(() => !_body.Propping && !popper.Active, 20);
         Check(!_body.Propping && !popper.Active, "party: confetti gone, popper put away");
         bubble.Fade();

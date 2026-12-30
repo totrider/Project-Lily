@@ -17,7 +17,7 @@ public partial class Brain
         double TrapChance, string[] Ready, string[] Pop);
 
     readonly List<Occasion> _occasions = new();
-    TrapWindow? _popper;
+    PopperWindow? _popper;
     Timer? _partyTimer;
     (double Min, double Max) _firstMinutes = (1, 3), _partyMinutes = (30, 60);
 
@@ -28,8 +28,8 @@ public partial class Brain
     public string LastPartyLine { get; private set; } = "";
     public int PoppersPulled { get; private set; }
 
-    /// <summary>Loads the party days; <paramref name="popper"/> is where the hand-held popper's confetti is drawn.</summary>
-    public void StartParty(TrapWindow popper, string path = "res://assets/data/party.json")
+    /// <summary>Loads the party days; <paramref name="popper"/> is where what comes out of the hand-held popper is drawn.</summary>
+    public void StartParty(PopperWindow popper, string path = "res://assets/data/party.json")
     {
         _popper = popper;
         var parsed = Json.ParseString(FileAccess.GetFileAsString(path));
@@ -87,7 +87,7 @@ public partial class Brain
     }
 
     /// <summary>
-    /// She takes a party popper out of her pouch, holds it up and pulls the string. On a day that is no party it is the New Year
+    /// She takes a party popper out of her pouch, points it at the middle of the screen she is on and pulls the string. On a day that is no party it is the New Year
     /// lines. False when she cannot just now.
     /// </summary>
     public bool PullPopper() => PopperWith(_body.ShowProp);
@@ -103,16 +103,18 @@ public partial class Brain
             LastPartyLine = line;
             if (!_body.Asleep) SayWithFace(line, face);
         }
+        var screen = _body.UsableRect();
+        var target = PopperWindow.PickTarget(_body.EyePoint, screen, _rng);
         return start(new BodyController.PropPlan(full, 1.6,
             Shown: () => Say(Line(occasion.Ready), "outfit"),
-            Spent: spent, PopAfter: 1.4,
-            Popped: mouth =>
+            Ended: done => { if (!done && !_popper.Fired) _popper.PutAway(); },           // cut short before she pulled it
+            Popper: new BodyController.PopperShot(target, spent, 1.1, mouth => _popper.Load(mouth, target, screen), mouth =>
             {
-                _popper.Pop(mouth, _body.UsableRect().End.Y);
+                _popper.Fire(mouth);
                 PoppersPulled++;
                 Say(Line(occasion.Pop), "dig_legendary");
                 Changed?.Invoke();
-            }));
+            })));
     }
 
     // ---- debug ----

@@ -143,24 +143,6 @@ public partial class TrapWindow : OverlayWindow
         Reveal(generation);
     }
 
-    /// <summary>Confetti alone, out of <paramref name="mouth"/> (desktop px): the popper in her hand, not one rigged on a window.</summary>
-    public void Pop(Vector2I mouth, float groundY)
-    {
-        var generation = Restart();
-        (Kind, _foot, _picture) = ("handpopper", mouth, null);
-        Active = true;
-        Springing = true;
-        var reach = (int)(110 * Art);
-        var top = mouth.Y - reach;
-        Move(new Rect2I(mouth.X - reach, top, reach * 2, Math.Max(reach + 20, (int)Math.Min(groundY, mouth.Y + reach * 2) - top)));
-        var rng = new RandomNumberGenerator();
-        rng.Randomize();
-        Confetti(rng, (Vector2)(mouth - Position), 60);
-        (_age, _life) = (0, SpringSeconds);
-        SetProcess(true);
-        Reveal(generation);
-    }
-
     /// <summary>The speed that carries a thrown thing from one point to the other in the time of this throw.</summary>
     Vector2 Lob(Vector2 from, Vector2 to) => new((to.X - from.X) / _flight, (to.Y - from.Y) / _flight - Fall / 2 * _flight);
 

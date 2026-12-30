@@ -14,9 +14,10 @@ namespace Lily.Body;
 public sealed partial class BowRig
 {
     /// <summary>One key pose (frame px, as drawn facing left). Hold: "" | "near" | "far" (the hand the item is in). Behind: the item is
-    /// drawn behind her body. Dip: the pouch is drawn over the near hand (it is inside). Jiggle: the pouch is pushed off its place.</summary>
+    /// drawn behind her body. Dip: the pouch is drawn over the near hand (it is inside). Jiggle: the pouch is pushed off its place.
+    /// Pull: her far hand has the string of the party popper in the near one.</summary>
     public sealed record PouchKey(Vector2 Near, Vector2 Far, float Seconds, string Ease, string Hold, float Scale, float Angle,
-        bool Behind, bool Dip, bool Sparkle, Vector2 Jiggle);
+        bool Behind, bool Dip, bool Sparkle, Vector2 Jiggle, bool Pull = false);
 
     sealed record PouchItem(PouchKey[] Right, PouchKey[] Left, float Other);
 
@@ -24,6 +25,7 @@ public sealed partial class BowRig
     PouchKey[] _pat = Array.Empty<PouchKey>();
     Sprite2D? _itemBack, _itemFront, _pouchFront;
     Sparkles? _sparkles;
+    Line2D? _pullString;
     Vector2 _pouchAt;
     bool _pouchMode;
     float _pouchTime;
@@ -53,6 +55,7 @@ public sealed partial class BowRig
                 if (_itemBack != null) _itemBack.Visible = false;
                 if (_itemFront != null) _itemFront.Visible = false;
                 if (_pouchFront != null) _pouchFront.Visible = false;
+                if (_pullString != null) _pullString.Visible = false;
                 _sparkles?.Clear();
                 PouchHold = "";
                 ShowHook();
@@ -91,6 +94,9 @@ public sealed partial class BowRig
         _pat = Keys(cfg["pat"]);
         _itemBack = Layer(Back, 0);                                          // behind her far arm and her body
         _itemFront = Layer(Front, 0);                                        // under her near arm: the hand closes over it
+        _pullString = new Line2D { Width = 1f, DefaultColor = new Color("d8ccb0"), Visible = false };
+        Front.AddChild(_pullString);
+        Front.MoveChild(_pullString, 0);
         var pouch = cfg["pouch"].AsGodotDictionary();
         var file = $"{dir}/{pouch["file"].AsString()}";
         _pouchAt = V(pouch["at"]);
@@ -135,6 +141,39 @@ public sealed partial class BowRig
         var grip = _nearShoulder + u * (_upper + _fore + _hand);
         keys[^1] = keys[^1] with { Near = grip, Far = grip - u * it.Other, Angle = Mathf.RadToDeg(aim) };
         return keys;
+    }
+
+    // ---- The party popper: held out in the near hand, tipped to where it is fired, its string in the far hand ----
+
+    /// <summary>The popper's picture (Art/Pipeline/lily_traps.py): her grip on it, and from there to its mouth, to the end of its
+    /// neck, to the end of the string as it hangs, and how far back she pulls that (art px).</summary>
+    public static readonly Vector2 PopperGrip = new(16f, 21.5f);
+    public const float PopperMouth = 17f;
+    const float PopperTail = 2.5f, PopperString = 6f, PopperPulled = 13f;
+
+    /// <summary>Where her near hand holds a popper fired along <paramref name="aim"/> (radians, up is positive; frame px, facing left), and the
+    /// way it points. The arm rises less than the popper, and comes down again for a steep shot: it never crosses her face.</summary>
+    public (Vector2 Grip, Vector2 Way) PopperPose(float aim)
+    {
+        var up = Mathf.RadToDeg(aim);
+        var arm = Mathf.DegToRad(up <= 45f ? Math.Max(-20f, up * 0.3f) : Mathf.Lerp(13.5f, -4f, (up - 45f) / 45f));
+        return (_nearShoulder + new Vector2(-Mathf.Cos(arm), -Mathf.Sin(arm)) * (_upper + _fore + _hand) * 0.92f, new Vector2(-Mathf.Cos(aim), -Mathf.Sin(aim)));
+    }
+
+    /// <summary>
+    /// The keys of one shot, from holding it out (<paramref name="ready"/>) and back to that: she aims and takes the string (up to
+    /// <c>Aimed</c> seconds), holds still for <paramref name="wait"/>, pulls (it goes off at <c>Bang</c>), and lowers it after <paramref name="after"/>.
+    /// </summary>
+    public (PouchKey[] Keys, float Aimed, float Bang) PopperKeys(PouchKey ready, float aim, float wait, float after)
+    {
+        var (grip, way) = PopperPose(aim);
+        var aims = ready with { Near = grip, Far = grip - way * PopperString, Angle = Mathf.RadToDeg(aim) - 90f, Seconds = 0.35f, Ease = "inout" };
+        var holds = aims with { Seconds = wait, Pull = true };
+        var pulls = aims with { Far = grip - way * PopperPulled, Seconds = 0.08f, Ease = "in", Pull = true };
+        var kicks = pulls with { Near = grip - way * 3f, Seconds = 0.05f, Ease = "out", Pull = false };
+        var steadies = kicks with { Near = grip, Seconds = 0.2f, Ease = "inout" };
+        var keys = new[] { ready, aims, holds, pulls, kicks, steadies, steadies with { Seconds = after }, ready with { Seconds = 0.3f, Ease = "inout" } };
+        return (keys, aims.Seconds, aims.Seconds + holds.Seconds + pulls.Seconds);
     }
 
     // ---- One arrow: the bow is out in her near hand, the draw hand fetches the arrow and lays it on the string ----
@@ -274,6 +313,11 @@ public sealed partial class BowRig
         {
             _pouchFront.Visible = b.Dip && PouchInView && _pouchFront.Texture != null;
             _pouchFront.Position = _pouchAt + a.Jiggle.Lerp(b.Jiggle, e).Round();
+        }
+        if (_pullString != null)
+        {
+            _pullString.Visible = b.Pull;
+            if (b.Pull) _pullString.Points = new[] { near + (far - near).Normalized() * PopperTail, far };
         }
         _sparkles?.Step(dt, held && b.Sparkle, at);
     }
