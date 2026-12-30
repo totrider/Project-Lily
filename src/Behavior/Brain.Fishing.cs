@@ -12,6 +12,8 @@ namespace Lily.Behavior;
 /// </summary>
 public partial class Brain
 {
+    /// <summary>The chance of a reference about the very fish she landed (few fish have one, and those are rare enough).</summary>
+    const double FishNodChance = 0.6;
     bool _fishWired;
 
     public FishingData FishingData { get; set; } = FishingData.Load();
@@ -110,6 +112,7 @@ public partial class Brain
         var excitement = Finds.Rarities.FirstOrDefault(r => r.Id == fish.Rarity)?.Excitement ?? 0;
         var words = FishLine(fish.Say);
         if (helped && excitement == 0 && _rng.Randf() < 0.5f) words = FishLine("helped");
+        else if (forced.Length == 0 && MomentLine("fish_" + fish.Id, FishNodChance) is { } own) words = own;          // this very fish has a nod of its own
         else if (forced.Length == 0 && fish.Meat >= 2) words = MomentLine("fish_big") ?? words;         // a big one, or an ordinary one: now and then a nod
         else if (forced.Length == 0 && excitement == 0) words = MomentLine("fish_catch") ?? words;
         Say(words, excitement >= 2 ? "dig_rare" : "dig_keep");
@@ -139,7 +142,7 @@ public partial class Brain
             helped => Reel(helped, forced),
             Started: () =>
             {
-                if (forced.Length == 0 && MomentLine("fish_start") is { } nod) _bubble.Say(nod, 2.5);
+                if (forced.Length == 0 && (MomentLine("fish_" + LastWater) ?? MomentLine("fish_start")) is { } nod) _bubble.Say(nod, 2.5);
                 else if (FishLine(water?.Say) is { Length: > 0 } line) _bubble.Say(line, 2.5);
                 else Say("start", 2.0);
             },
