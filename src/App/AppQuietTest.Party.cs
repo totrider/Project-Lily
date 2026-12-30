@@ -65,6 +65,12 @@ public partial class AppQuietTest
         Check(bits.Length > 50 && inside > bits.Length * 0.8, $"party: the confetti flies to the circle, not all round her ({inside} of {bits.Length}, radius {popper.Radius:0})");
         await WaitUntil(() => !_body.Propping && !popper.Active, 20);
         Check(!_body.Propping && !popper.Active, "party: confetti gone, popper put away");
+        Effects.Light = true;
+        popper.Load(new Vector2(300, 900), middle, Screen);
+        popper.Fire(new Vector2(300, 900));
+        Check(popper.Confetti.Count() < bits.Length / 2 && popper.Streamers is > 0 and < 5, $"party: in performance mode it holds far less ({bits.Length} -> {popper.Confetti.Count()})");
+        popper.PutAway();
+        Effects.Light = false;
         bubble.Fade();
         await WaitUntil(() => _body.CanAct && _sprite.Current == "idle", 15);
         brain.PartyTime();

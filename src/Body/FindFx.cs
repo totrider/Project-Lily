@@ -99,7 +99,7 @@ public partial class FindFx : Node2D
         var reach = Reach[Math.Clamp(level, 0, Reach.Length - 1)];
         _rings.Add(new Ring { At = at, Life = 0.45f, Radius = reach * 0.8f, C = colour });
         if (level >= 4) _rings.Add(new Ring { At = at, Age = -0.15f, Life = 0.55f, Radius = reach, C = colour.Lerp(Colors.White, 0.5f) });
-        for (var i = 0; i < 4 + level * 5; i++)
+        for (var i = 0; i < Effects.Few(4 + level * 5); i++)
         {
             var dir = Vector2.Right.Rotated(_rng.RandfRange(0, Mathf.Tau));
             var life = _rng.RandfRange(0.35f, 0.7f);
@@ -131,7 +131,7 @@ public partial class FindFx : Node2D
     {
         Puffs++;
         Color[] greys = { new("8a8378"), new("6e665c"), new("a39a8b"), new("57504a") };
-        for (var i = 0; i < 12; i++)
+        for (var i = 0; i < Effects.Few(12); i++)
         {
             var life = _rng.RandfRange(0.4f, 0.8f);
             _bits.Add(new Bit
@@ -176,7 +176,7 @@ public partial class FindFx : Node2D
         // twinkles around the find while it glows
         if (_auraOn && Level >= 2 && _strength > 0.6f && (_twinkleDue -= dt) <= 0)
         {
-            _twinkleDue = _rng.RandfRange(0.5f, 1.2f) / Level;
+            _twinkleDue = Effects.Every(_rng.RandfRange(0.5f, 1.2f) / Level);
             var radius = GlowRadius[Level];
             var p = _at + Vector2.Right.Rotated(_rng.RandfRange(0, Mathf.Tau)) * _rng.RandfRange(radius * 0.4f, radius);
             if (p.Y > Pixel * 2)

@@ -452,7 +452,7 @@ public partial class DustPuffs : Node2D
 
     public void Burst(Vector2 at, float strength, float ahead)
     {
-        var n = Mathf.RoundToInt(6 + 12 * strength);
+        var n = Effects.Few(Mathf.RoundToInt(6 + 12 * strength));
         for (var i = 0; i < n; i++)
         {
             var side = GD.Randf() < 0.65f ? ahead : -ahead;

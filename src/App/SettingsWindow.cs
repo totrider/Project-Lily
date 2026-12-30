@@ -159,6 +159,7 @@ public partial class SettingsWindow : Window
         }
         var general = NewPage();
         BuildSize(general);
+        BuildEffects(general);
         BuildGames(general);
         BuildGarden(general);
         _tabs.Clear();
@@ -278,6 +279,31 @@ public partial class SettingsWindow : Window
         list.AddChild(Text(Word(words, "note", "Takes effect the next time she starts."), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
     }
 
+    // ---- performance mode ----
+
+    /// <summary>The tick for performance mode (for the quiet test; null until the sheet is built).</summary>
+    public TickBox? EffectsTick { get; private set; }
+
+    void BuildEffects(Container list)
+    {
+        var words = _words.ContainsKey("effects") ? _words["effects"].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        Heading(list, Word(words, "heading", "Confetti and splashes"));
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        row.AddThemeConstantOverride("separation", F(10));
+        list.AddChild(row);
+        var tick = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        tick.Toggled += on => Lily.Body.Effects.Set(on);
+        EffectsTick = tick;
+        var cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
+        cell.AddChild(tick);
+        row.AddChild(cell);
+        var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+        names.AddThemeConstantOverride("separation", -F(2));
+        names.AddChild(Text(Word(words, "performance", "Performance mode"), 19, true));
+        names.AddChild(Text(Word(words, "performance_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
+        row.AddChild(names);
+    }
+
     // ---- talking with her ----
 
     void BuildTalking(Container list)
@@ -380,6 +406,7 @@ public partial class SettingsWindow : Window
     /// <summary>The marks follow what is saved.</summary>
     void Mark()
     {
+        EffectsTick?.Set(Lily.Body.Effects.Light);
         if (LookupOn != null) LookupTick?.Set(LookupOn());
         if (RemarksOn != null) RemarksTick?.Set(RemarksOn());
         if (GameLookupOn != null) GameLookupTick?.Set(GameLookupOn());

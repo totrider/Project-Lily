@@ -175,7 +175,7 @@ public partial class TrapWindow : OverlayWindow
                 var from = Spot(16, 16);
                 var velocity = Lob(from, to);
                 _painter.Things.Add(new Thing { Picture = moving, At = from, Velocity = velocity, Gravity = Fall, Spin = (to.X >= from.X ? 1 : -1) * 6f, Zoom = Art });
-                for (var i = 0; i < 46; i++)
+                for (var i = 0; i < Effects.Few(46); i++)
                     _painter.Things.Add(new Thing
                     {
                         At = from + new Vector2(rng.RandfRange(-8, 8), rng.RandfRange(-8, 8)), Gravity = Fall,
@@ -223,7 +223,7 @@ public partial class TrapWindow : OverlayWindow
     void Confetti(RandomNumberGenerator rng, Vector2 from, int bits)
     {
         var colours = new[] { "d8303c", "f5c832", "62b8f0", "6cc24a", "d060f4" };
-        for (var i = 0; i < bits; i++)
+        for (var i = 0; i < Effects.Few(bits); i++)
             _painter.Things.Add(new Thing
             {
                 At = from, Gravity = 500f, Drag = 2.2f, Spin = rng.RandfRange(-12, 12),
@@ -237,7 +237,7 @@ public partial class TrapWindow : OverlayWindow
     {
         var rng = new RandomNumberGenerator();
         rng.Randomize();
-        for (var i = 0; i < 44; i++)
+        for (var i = 0; i < Effects.Few(44); i++)
             _painter.Things.Add(new Thing
             {
                 At = thing.At + new Vector2(rng.RandfRange(-6, 6), rng.RandfRange(-6, 6)), Gravity = Fall * 0.6f, Drag = 1.5f,

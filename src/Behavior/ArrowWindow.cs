@@ -292,9 +292,9 @@ public partial class ArrowWindow : OverlayWindow
         _arrived = null;
         _pic.Modulate = new Color(1, 1, 1, 0);
         _bursting = true; _burstAt = _pos; _burstAge = 0; _burstFx = fx;
-        for (var i = 0; i < fx.Count; i++)
+        for (var i = 0; i < Effects.Few(fx.Count); i++)
         {
-            var a = i * Mathf.Tau / fx.Count + _rng.RandfRange(-0.15f, 0.15f);
+            var a = i * Mathf.Tau / Effects.Few(fx.Count) + _rng.RandfRange(-0.15f, 0.15f);
             var v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * _rng.RandfRange(160f, 460f) + dir * 140f;
             _sparks.Add(new Spark { At = _pos, Vel = v, Life = _rng.RandfRange(0.35f, 0.65f), Drag = 4f, Size = _rng.RandiRange(1, 2), Fx = fx });
         }
@@ -398,7 +398,7 @@ public partial class ArrowWindow : OverlayWindow
             var moved = to.DistanceTo(_pos);
             _pos = to;
             Put(_pos);
-            _lingerDrip += dt * 9f + moved / fx.Every;               // a few a second at rest, more when the pointer moves
+            _lingerDrip += dt * Effects.Few(9) + moved / Effects.Every(fx.Every);               // a few a second at rest, more when the pointer moves
             while (_lingerDrip >= 1f)
             {
                 _lingerDrip -= 1f;
@@ -417,9 +417,10 @@ public partial class ArrowWindow : OverlayWindow
         if (Trail is not { } fx) return;
         _shed += flown;
         var tip = Tip(out _);
-        while (_shed >= fx.Every)
+        var every = Effects.Every(fx.Every);
+        while (_shed >= every)
         {
-            _shed -= fx.Every;
+            _shed -= every;
             var side = new Vector2(-_dir.Y, _dir.X);
             var at = tip - _dir * _rng.RandfRange(10f, 80f) + side * _rng.RandfRange(-12f, 12f);
             var vel = side * _rng.RandfRange(-40f, 40f) - _dir * _rng.RandfRange(0f, 60f);

@@ -156,7 +156,7 @@ public partial class PlantWindow : OverlayWindow
         void Drops(Vector2 spout, float side, float floor, float time)
         {
             var drop = floor - spout.Y;
-            for (var i = 0; i < 22; i++)
+            for (var i = 0; i < Effects.Few(22); i++)
             {
                 var t = (i * 0.618f + time * 1.4f) % 1f;
                 var x = spout.X - side * (1 + 7 * Mathf.Sqrt(t) - (i % 3 - 1) * 2.5f * t) * Art;

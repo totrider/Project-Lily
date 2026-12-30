@@ -283,6 +283,13 @@ public partial class AppQuietTest
         await Delay(0.4);
         Check(sheet.Showing && sheet.Tab == SettingsWindow.GeneralTab && sheet.HasTab(SettingsWindow.ChatTab) && sheet.LookupTick is { } hidden && !hidden.IsVisibleInTree(),
             "settings: the sheet opens on the General tab, the chat settings wait on their own tab");
+        Check(sheet.EffectsTick is { Checked: false } && !Lily.Body.Effects.Light && Lily.Body.Effects.Few(90) == 90, "settings: performance mode is off at first");
+        sheet.EffectsTick?.Press();
+        Lily.Body.Effects.Light = false;
+        Lily.Body.Effects.Load();
+        Check(sheet.EffectsTick!.Checked && Lily.Body.Effects.Light && Lily.Body.Effects.Few(90) < 45 && Lily.Body.Effects.Few(1) == 1, "settings: ticked it is on, remembered, and effects are made of fewer bits");
+        sheet.EffectsTick.Press();
+        Check(!Lily.Body.Effects.Light, "settings: and off again");
         sheet.ShowTab(SettingsWindow.ChatTab);
         Check(sheet.Tab == SettingsWindow.ChatTab && sheet.LookupTick!.IsVisibleInTree(), "settings: the Chat tab shows the chat settings");
         sheet.ShowTab("nonsense");

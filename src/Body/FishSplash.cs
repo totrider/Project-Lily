@@ -66,7 +66,7 @@ public sealed class FishSplash
     void Burst(float strength)
     {
         _rings.Add(0f);
-        _rings.Add(-0.18f);
+        if (!Effects.Light) _rings.Add(-0.18f);
         // how many, how far to the sides, how high, how long, how big
         var (count, side, low, high, life, size) = _style.Kind switch
         {
@@ -78,7 +78,7 @@ public sealed class FishSplash
             "mote" => (20, 26f, 20f, 50f, 1.2f, 3),
             _ => (18, 42f, 70f, 125f, 0.8f, 3),
         };
-        for (var i = 0; i < (int)Math.Round(count * strength); i++)
+        for (var i = 0; i < Effects.Few((int)Math.Round(count * strength)); i++)
             _bits.Add(new Bit
             {
                 At = new Vector2(Between(-7, 7), Between(-2, 1)),

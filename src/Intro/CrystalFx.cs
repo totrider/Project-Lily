@@ -268,7 +268,7 @@ public partial class CrystalFx : Window
     public void Burst(Vector2 artPoint, int chips)
     {
         var at = Corner + artPoint * _art.Scale + CrystalOffset();
-        for (var i = 0; i < chips; i++)
+        for (var i = 0; i < Lily.Body.Effects.Few(chips); i++)
         {
             var size = _rng.Randf() < 0.4f ? 6f : 4f;
             var chip = new Polygon2D

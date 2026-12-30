@@ -231,6 +231,7 @@ public partial class AppMain : Node
         win.Size = BodySprite.WindowSize;
         GetViewport().TransparentBg = true;
         OS.LowProcessorUsageMode = true;
+        Effects.Load();
 
         if (!OperatingSystem.IsWindows())
         {

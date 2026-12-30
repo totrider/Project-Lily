@@ -104,7 +104,7 @@ public partial class PopperWindow : OverlayWindow
         // a random spot in the circle, evenly spread over it (aimed a little high: it sinks on the way)
         Vector2 Spot(float share) => to + new Vector2(0, -40 * K) + Vector2.Right.Rotated(_rng.Randf() * Mathf.Tau) * Radius * share * Mathf.Sqrt(_rng.Randf());
 
-        for (var i = 0; i < ConfettiCount; i++)
+        for (var i = 0; i < Effects.Few(ConfettiCount); i++)
         {
             var drag = _rng.RandfRange(3.2f, 5.2f);
             _painter.Bits.Add(new Bit
@@ -114,7 +114,7 @@ public partial class PopperWindow : OverlayWindow
                 Phase = _rng.Randf() * Mathf.Tau, Pace = _rng.RandfRange(5f, 11f),
             });
         }
-        for (var i = 0; i < StreamerCount; i++)
+        for (var i = 0; i < Effects.Few(StreamerCount); i++)
         {
             var drag = _rng.RandfRange(3.4f, 4.6f);
             var ribbon = new Ribbon
@@ -126,7 +126,7 @@ public partial class PopperWindow : OverlayWindow
         }
         // a breath of smoke at the mouth
         var way = ahead.Length() < 1 ? Vector2.Up : ahead.Normalized();
-        for (var i = 0; i < 12; i++)
+        for (var i = 0; i < Effects.Few(12); i++)
             _painter.Bits.Add(new Bit
             {
                 At = from, Drag = 6f, Life = _rng.RandfRange(0.2f, 0.4f), Shape = 3,
@@ -242,6 +242,7 @@ public partial class PopperWindow : OverlayWindow
                 var light = new Color(r.Colour, Alpha);
                 var dark = new Color(r.Colour.Darkened(0.35f), Alpha);
                 var curl = 4.2f * Art * Math.Clamp((Age - 0.12f) / 0.7f, 0f, 1f);      // straight in flight, then it curls up in loops
+                var last = new Vector2(float.NaN, 0f);                                 // (many steps land on the square just drawn)
                 var along = 0f;                                                        // art px from the head
                 for (var i = 1; i < r.Points.Length; i++)
                 {
@@ -256,7 +257,10 @@ public partial class PopperWindow : OverlayWindow
                         var f = (float)s / steps;
                         var phase = (along + f * length / Art) * r.Tight + r.Phase + Age * 1.5f;
                         var front = Mathf.Cos(phase) >= 0;                             // the loop's near half is broad and lit, its far half thin
-                        Block(a.Lerp(b, f) + (side * Mathf.Sin(phase) + way * Mathf.Cos(phase)) * curl, front ? 2 : 1, front ? 2 : 1, front ? light : dark);
+                        var at = ((a.Lerp(b, f) + (side * Mathf.Sin(phase) + way * Mathf.Cos(phase)) * curl) / Art).Floor() * Art;
+                        if (at == last) continue;
+                        last = at;
+                        Block(at, front ? 2 : 1, front ? 2 : 1, front ? light : dark);
                     }
                     along += length / Art;
                 }

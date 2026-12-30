@@ -282,6 +282,7 @@ public partial class BodySprite
     /// </summary>
     public void Chips(Vector2 at, int count)
     {
+        count = Effects.Few(count);
         for (var i = 0; i < count; i++)
         {
             var size = _digRng.Randf() < 0.3f ? PixelScale * 2 : PixelScale;

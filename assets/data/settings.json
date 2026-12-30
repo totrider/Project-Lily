@@ -6,6 +6,11 @@
     "general": "General",
     "chat": "Chat"
   },
+  "effects": {
+    "heading": "Confetti and splashes",
+    "performance": "Performance mode",
+    "performance_note": "For slower computers. Confetti, splashes, sparkles and dust are made of fewer bits; everything she does stays the same. Takes effect at once."
+  },
   "games": {
     "heading": "The games you play",
     "lookup": "She may look up a game's tags",
