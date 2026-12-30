@@ -499,7 +499,7 @@ ROUND_TWO = [
 # third round, helmets set out pixel by pixel: the left half with the middle column last, mirrored, the right side a tone darker.
 # O w m d iron (line, light, base, dark), X b B a brass, E h H e horn
 INKS = {"O": ("s_iron", 3), "w": ("s_iron", 0), "m": ("s_iron", 1), "d": ("s_iron", 2), "X": ("s_brass", 3), "b": ("s_brass", 0), "B": ("s_brass", 1),
-        "a": ("s_brass", 2), "E": ("s_bone", 3), "h": ("s_bone", 0), "H": ("s_bone", 1), "e": ("s_bone", 2)}
+        "a": ("s_brass", 2), "E": ("s_bone", 3), "R": ("s_rust", 1), "h": ("s_bone", 0), "H": ("s_bone", 1), "e": ("s_bone", 2)}
 DARKER = {"w": "m", "m": "d", "b": "B", "B": "a", "h": "H", "H": "e"}
 
 
@@ -569,6 +569,92 @@ ROUND_THREE = [
     ("H6 ram's horns", back("s_brass", "s_iron", 3), NONE, RAM),
     ("H7 mail over the rim", back("s_brass", "s_iron", 3), NONE, MAIL),
     ("D2, chosen", back("s_brass", "s_burnt"), night_bowl, NONE),
+]
+
+
+# fourth round: after the first helmet again (eye slit, strap), no horns
+SLIT = halves(8, (                                                         # the first one, tidied: round, one slit, holes to breathe
+    "....Xb......",
+    "....XbbB....",
+    "....OXXbbBBB",
+    "...OwwwXXXXb",
+    "...OwOOOOOmB",
+    "....OwmmmmmB",
+    "....OmmOmOmB",
+    ".....OmdddmB",
+    "......OOOOOX"))
+BUCKET = halves(8, (                                                       # a crusader's: flat on top, so it stands by itself
+    "....Xb......",
+    "....XbbB....",
+    "....OXXbbBBB",
+    "....OwwmXXXb",
+    "....OwOOOOOB",
+    "....ObBBBBBB",
+    "....OwmOmOmB",
+    "....OwmmOmmB",
+    "....OOOOOOOX"))
+WORN = halves(8, (                                                         # a plain soldier's, with a past
+    "....Ow......",
+    "....Owwm....",
+    "....OOOwmmmm",
+    "...OwwmOOOOO",
+    "...Owmmmmmmm",
+    "....Ommmmmmm",
+    "....Ommmmmmd",
+    ".....Omddddd",
+    "......OOOOOO"))
+
+
+def slit(cv):
+    SLIT(cv)
+    helmet_after(cv)
+
+
+def arrow(cv):
+    """Right through it: feathers on the left, the point on the right."""
+    dots(cv, "s_wood", 3, (0, 11), (0, 12), (16, 13), (16, 14), (-1, 10), (-1, 12), (17, 12), (17, 14))
+    dots(cv, "s_wood", 0, (-1, 11), (0, 11), (16, 13), (17, 13))
+    dots(cv, "s_tom", 3, (-1, 9), (-2, 8), (-3, 8), (-1, 13), (-2, 13), (-3, 13))
+    dots(cv, "s_tom", 1, (-2, 9), (-3, 9), (-2, 10), (-2, 12), (-3, 12))
+    dots(cv, "s_wood", 0, (-2, 11), (-3, 11), (-3, 10))
+    dots(cv, "s_steel", 3, (18, 11), (18, 15), (19, 12), (19, 14))
+    dots(cv, "s_steel", 0, (18, 12), (18, 13), (19, 13))
+    dots(cv, "s_steel", 2, (18, 14))
+
+
+def arrowed(cv):
+    """Somebody shot it. The arrow is still in."""
+    WORN(cv)
+    dots(cv, "s_rust", 1, (4, 13), (5, 13), (5, 14), (11, 12), (12, 13), (12, 12), (9, 15))
+    dots(cv, "s_rust", 0, (4, 12), (11, 11))
+    dots(cv, "s_iron", 0, (4, 11), (8, 12), (7, 13))
+    dots(cv, "s_iron", 3, (8, 13), (9, 14), (9, 13))                        # a dent
+    dots(cv, "s_steel", 0, (3, 11), (13, 11))
+    arrow(cv)
+
+
+def shot(cv):
+    """The first helmet, and the arrow that ended its career."""
+    helmet(cv)
+    dots(cv, "s_iron", 0, (2, 10), (14, 12))
+    arrow(cv)
+
+
+def three_gems(cv):
+    night_bowl(cv)
+    for x in (2, 13):
+        dots(cv, "s_gem", 0, (x, 11))
+        dots(cv, "s_gem", 1, (x + 1, 11))
+        dots(cv, "s_gem", 3, (x, 12), (x + 1, 12))
+
+
+ROUND_FOUR = [
+    ("the first one", back("s_iron", "s_iron", 3), helmet, helmet_after),
+    ("K1 the first one, tidied", back("s_brass", "s_iron", 3), NONE, slit),
+    ("K2 crusader's bucket", back("s_brass", "s_iron", 3), NONE, BUCKET),
+    ("K3 old, with an arrow in it", back("s_iron", "s_iron", 3), NONE, arrowed),
+    ("K5 the first one, shot", back("s_iron", "s_iron", 3), NONE, shot),
+    ("D2 with side gems", back("s_brass", "s_burnt"), three_gems, NONE),
 ]
 
 
@@ -652,4 +738,5 @@ if __name__ == "__main__":
     sheet(os.path.join(out, "cold_dishes_sheet.png"))
     sheet_two(os.path.join(out, "bowls_round_two.png"), ROUND_TWO)
     sheet_two(os.path.join(out, "bowls_round_three.png"), ROUND_THREE)
+    sheet_two(os.path.join(out, "bowls_round_four.png"), ROUND_FOUR)
     print("wrote", os.path.join(out, "cold_dishes_sheet.png"))
