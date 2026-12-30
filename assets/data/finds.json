@@ -279,7 +279,7 @@
   "forge": {
     "_about": "Weapons are not dug up: she forges them in her cube. A find of a category with 'made' never comes out of the ground, a loot box or the cube's own exchange. Each has a 'recipe' (find id: how many go in). When she owns none of it yet and has every ingredient with 'keeps' (by rarity) left over (one is enough for a weapon the user marked to save up for; none for the tools in 'last_one', which may take the last of a thing, except what is in 'spare' (she cooks on a stick) unless the user marked the tool to save up for), a use of the cube (the cube's 'chance' and 'cooldown') forges it: the ingredients fly in, it rattles, and the weapon comes out, held up behind her raised hands, with one of its own 'say' lines. Each weapon is made once. While a weapon she does not have still needs a thing, she keeps that thing when she digs it up, junk included. 'start' = as she takes the cube out ({name}, {a} = the weapon), 'opening' = as it rattles, 'done' = afterwards. Pictures: find_<id>_00.png, and findhang_<id>_00.png for what hangs from one (where it is fastened: animations.json 'find_hang').",
     "_great": "A weapon with 'great': true is of the great size class (as long as she is tall, or longer): held and swung differently from the small ones.",
-    "last_one": ["frying_pan", "copper_pot", "jug", "fishing_rod", "watering_can"], "spare": ["stick"],
+    "last_one": ["frying_pan", "copper_pot", "clay_oven", "waffle_iron", "jug", "fishing_rod", "watering_can"], "spare": ["stick"],
     "keeps": { "common": 4, "uncommon": 3, "rare": 1, "epic": 1, "legendary": 1 }, "craft_start": ["I have it all. {name}, here we go!", "into the cube. I want those. {name}!"],
     "start": ["I have everything for {a} {name}. into the cube with it.", "the cube can make {a} {name} out of this. I am almost sure.", "time to make something. {a} {name}!", "all the bits for {a} {name}. do not ask how I know."],
     "opening": ["hammer hammer hammer. in there. somehow.", "it is getting hot. that is good. I think.", "come on, cube. be a forge."],
@@ -1122,6 +1122,14 @@
     { "id": "copper_pot", "category": "tool", "rarity": "uncommon", "name": "copper pot", "a": "a", "recipe": {"copper": 1, "wire": 1, "coal": 1}, "say": [
       "a copper pot! I could nearly take a bath in it. soup first.",
       "my own pot. everything tastes better out of something this shiny."
+    ] },
+    { "id": "clay_oven", "category": "tool", "rarity": "uncommon", "name": "dragon oven", "a": "a", "recipe": {"clay": 2, "flint": 3, "coal": 1}, "say": [
+      "an oven! it is a dragon. it was going to be round, and then it was a dragon.",
+      "my own oven. it sleeps, I bake. we are a good team."
+    ] },
+    { "id": "waffle_iron", "category": "tool", "rarity": "uncommon", "name": "heart waffle iron", "a": "a", "recipe": {"iron_ore": 2, "wire": 1}, "say": [
+      "a waffle iron! a HEART one. breakfast is going to know how I feel.",
+      "it opens. it shuts. it makes hearts. I am never putting it down."
     ] },
     { "id": "fishing_rod", "category": "tool", "rarity": "uncommon", "name": "fishing rod", "a": "a", "recipe": {"stick": 1, "twine": 1, "nail": 1}, "say": [
       "a fishing rod! stick, string, bent nail. it is the finest rod there is.",

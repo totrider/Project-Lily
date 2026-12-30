@@ -10,9 +10,11 @@ namespace Lily.Behavior;
 /// </summary>
 public partial class Brain
 {
-    bool _panInstead;                               // debug: this one in the pan although she has the pot
+    bool _panInstead;                               // debug: this one in the pan although she has something better
 
-    bool InPot(CookingData.Recipe recipe) => recipe.Pot && Collection.Count(CookingData.Pot) > 0;
+    /// <summary>What she makes this in: the pan, until she has forged what is better for it.</summary>
+    string MadeIn(CookingData.Recipe recipe) =>
+        recipe.Better.Length > 0 && !_panInstead && Collection.Count(recipe.Better) > 0 ? recipe.Better : recipe.Tool;
 
     /// <summary>The pot's pictures with this dish in it; null if one is missing (she uses the pan then).</summary>
     public static BodyController.PotKit? PotKitFor(CookingData.Recipe recipe)

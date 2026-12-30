@@ -117,6 +117,8 @@ public sealed partial class SwingRig
     public Vector2 FreeHand { get; set; } = new(2.5f, 20f);
     /// <summary>The near shoulder of a body still (frame px, facing left).</summary>
     public Vector2 Shoulder(int frame) => _shoulders[Math.Clamp(frame, 0, _shoulders.Length - 1)];
+    /// <summary>Her far shoulder in a body still (frame px, facing left).</summary>
+    public Vector2 FarShoulder(int frame) => Shoulder(frame) + _farShoulder;
     /// <summary>Her near arm as placed by the last <see cref="Apply"/> (for the weapon window, which draws it once more over the grip).</summary>
     /// <summary>The arm pieces and their files, for the clothes on them.</summary>
     public (Sprite2D Sprite, string File)[] Arms => new[]

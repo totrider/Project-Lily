@@ -24,20 +24,22 @@ public partial class BodySprite
         _potFront = Layer(1);                                                // the pot's near side: the spoon stands in it
     }
 
-    /// <summary>The pot over its fire, one frame of it (all its pictures are the same box; its bottom edge at <paramref name="foot"/>).</summary>
-    public void ShowPot(Texture2D behind, Texture2D before, Vector2 foot, int frame)
+    /// <summary>The pot over its fire, or the oven, one frame of it (all its pictures are the same box; its bottom edge at <paramref name="foot"/>).
+    /// <paramref name="before"/> = what is in front of what she holds, null = nothing; <paramref name="flip"/> = drawn mirrored.</summary>
+    public void ShowPot(Texture2D behind, Texture2D? before, Vector2 foot, int frame, bool flip = false)
     {
         (_potBack.Texture, _potFront.Texture) = (behind, before);
         var size = behind.GetSize() * PixelScale;
         var at = new Vector2(Mathf.Round(foot.X - size.X / 2f), foot.Y - size.Y) + size / 2f;
-        foreach (var s in new[] { _potBack, _soup, _soupNext, _potFront }) { s.Position = at; s.Visible = s.Texture != null; }
+        foreach (var s in new[] { _potBack, _soup, _soupNext, _potFront }) { s.Position = at; s.Visible = s.Texture != null; s.FlipH = flip; }
         _soup.Frame = _soupNext.Frame = frame / 2 % 4;                       // the bubbles, slower than the flames
     }
 
-    /// <summary>What is in the pot; <paramref name="next"/> = what it is turning into, <paramref name="turned"/> 0..1.</summary>
-    public void SetSoup(Texture2D now, Texture2D? next = null, float turned = 0f)
+    /// <summary>What is in the pot (null = nothing); <paramref name="next"/> = what it is turning into, <paramref name="turned"/> 0..1.</summary>
+    public void SetSoup(Texture2D? now, Texture2D? next = null, float turned = 0f)
     {
         (_soup.Texture, _soupNext.Texture) = (now, next);
+        _soup.Visible = now != null && _potBack.Visible;
         _soupNext.Visible = next != null && _potBack.Visible;
         _soupNext.Modulate = new Color(1, 1, 1, turned);
     }
@@ -47,7 +49,7 @@ public partial class BodySprite
         foreach (var s in new[] { _potBack, _soup, _soupNext, _potFront }) { s.Visible = false; s.Texture = null; }
     }
 
-    public bool PotShowing => _potFront.Visible;
+    public bool PotShowing => _potBack.Visible;
 
     /// <summary>The fire with its bottom edge at <paramref name="foot"/> (window px, inside the find's region); null = out.
     /// <paramref name="behind"/> = behind her and what she holds.</summary>

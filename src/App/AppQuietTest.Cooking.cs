@@ -120,7 +120,7 @@ public partial class AppQuietTest
             $"waffles come out of the same pan ({pantry.Count("waffles")})");
 
         // the copper pot: every stirred dish is made in it once she has it, in the pan until then
-        var stirred = data.Recipes.Where(r => r.Pot).ToList();
+        var stirred = data.Recipes.Where(r => r.Better == CookingData.Pot).ToList();
         var bare = stirred.Where(r => Brain.PotKitFor(r) == null).Select(r => r.Id).ToList();
         Check(stirred.Count == 13 && bare.Count == 0 && brain.Finds.ById(CookingData.Pot) is { Made: true, Recipe.Count: 3 } && BodySprite.FindPicture(CookingData.Pot) != null,
             $"the copper pot can be forged, and has a picture of all {stirred.Count} dishes ({string.Join(", ", bare)})");
@@ -138,7 +138,7 @@ public partial class AppQuietTest
         have.Add(CookingData.Pot);
         Check(brain.Equipped(stew) && !brain.Equipped(recipe), "the pot alone will do for a stew, not for pancakes");
         brain.DebugMood("energy", 0.9);
-        brain.DebugCook(stew.Id, pot: true);
+        brain.DebugCook(stew.Id, better: true);
         await WaitUntil(() => _body.PotStage == "stir", 30);
         Check(_sprite.PotShowing && !_sprite.FireShowing, "the pot stands over its own fire");
         await WaitUntil(() => _body.PotStage == "taste", 40);
@@ -146,7 +146,7 @@ public partial class AppQuietTest
         await WaitUntil(() => !_body.Cooking, 60);
         Check(pantry.Count(stew.Makes) == 1 && pantry.Stocked == 0 && !_sprite.PotShowing && have.Count(CookingData.Pot) == 1, "the stew is stashed, and the pot packed away");
         Stock();
-        brain.DebugCook(stew.Id, pot: true);
+        brain.DebugCook(stew.Id, better: true);
         await WaitUntil(() => _body.PotStage == "stir", 30);
         _body.Sleep();
         Check(!_body.Cooking && !_sprite.PotShowing && pantry.Stocked == stew.Needs.Values.Sum(), "cut short at the pot, the ingredients are still hers");

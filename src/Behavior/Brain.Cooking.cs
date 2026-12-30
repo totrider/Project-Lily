@@ -74,7 +74,12 @@ public partial class Brain
         if (_body.Asleep || _busy || FoodData.ById(recipe.Makes) is not { } dish) return false;
         var jug = recipe.Tool == CookingData.Jug;
         BodyController.CampKit? kit = null;
-        var pot = InPot(recipe) && !_panInstead ? PotKitFor(recipe) : null;
+        var madeIn = MadeIn(recipe);
+        var pot = madeIn == CookingData.Pot ? PotKitFor(recipe) : null;
+        var oven = madeIn == CookingData.Oven ? OvenKitFor(recipe) : null;
+        var iron = madeIn == CookingData.Iron ? IronKitFor() : null;
+        if (recipe.Tool == CookingData.Oven && oven == null) return false;       // (the pan will not do)
+        var own = pot != null ? "pot" : oven != null ? "oven" : iron != null ? "iron" : "";      // her line about it
         Godot.Texture2D? inBowl = null;
         var bowlLine = "";
         if (recipe.With.Length > 0)
@@ -85,7 +90,7 @@ public partial class Brain
         var pan = inBowl ?? BodySprite.Part(jug ? "cook_jug_00.png" : "cook_pan_00.png");
         var batter = inBowl ?? BodySprite.Part(jug ? "cook_jug_01.png" : $"cook_{recipe.Pan}_00.png");
         var golden = inBowl ?? BodySprite.Part(jug ? $"food_{dish.Id}_00.png" : $"cook_{recipe.Pan}_01.png");
-        var served = inBowl ?? BodySprite.FoodPicture(dish.Id);
+        var served = inBowl ?? (iron != null ? HeartPicture(dish.Id) : null) ?? BodySprite.FoodPicture(dish.Id);
         var fire = Enumerable.Range(0, 8).Select(i => BodySprite.Part($"cook_fire_{i:00}.png")).ToList();
         if (CookingData.Resolve(recipe, Pantry.Stock) is not { } used) return false;
         var feed = used.SelectMany(n => Enumerable.Repeat(BodySprite.Part($"ingredient_{n.Key}_00.png"), n.Value)).ToList();
@@ -99,7 +104,7 @@ public partial class Brain
         void Say(string moment, double seconds, string face = "", bool after = false)      // after: once the line before it has been read
         {
             var on = Refs.Has($"cook_{moment}_{recipe.Id}") ? $"cook_{moment}_{recipe.Id}" : $"cook_{moment}";      // now and then a nod: this dish's own, else a general one
-            if ((MomentLine(on) ?? CookLine(moment, recipe)).Replace("{dish}", moment is "start" or "pot" ? FoodData.ById(recipe.Makes)!.Name : dish.Name) is { Length: > 0 } line)
+            if ((MomentLine(on) ?? CookLine(moment, recipe)).Replace("{dish}", moment is "start" or "pot" or "oven" or "iron" ? FoodData.ById(recipe.Makes)!.Name : dish.Name) is { Length: > 0 } line)
             {
                 if (after) SayAfter(line, 5, _body.FindLift); else _bubble.Say(line, seconds, _body.FindLift);
             }
@@ -108,7 +113,7 @@ public partial class Brain
 
         return start(new BodyController.CookPlan(pan, fire!, feed!, batter, golden, served,
             _rng.RandiRange(flips.Min, flips.Max), _rng.Randf() < CookingData.OnHead, eat,
-            Started: () => Say(pot != null && _rng.Randf() < 0.5f ? "pot" : "start", 2.0, "dig_ponder"),
+            Started: () => Say(own.Length > 0 && _rng.Randf() < 0.5f ? own : "start", 2.0, "dig_ponder"),
             Poured: () => Say("pour", 2.2, after: true),
             Flipped: () =>
             {
@@ -141,7 +146,12 @@ public partial class Brain
                 Changed?.Invoke();
             },
             Jug: jug, Breath: recipe.Fiery ? Enumerable.Range(0, 4).Select(i => BodySprite.Part($"cook_flame_{i:00}.png")).OfType<Godot.Texture2D>().ToList() : null, Kit: kit,
-            Pot: pot, Tasted: () => Say("taste", 2.2, "dig_keep", after: true)));
+            Pot: pot, Tasted: () => Say("taste", 2.2, "dig_keep", after: true),
+            Oven: oven, Iron: iron, Moment: moment =>
+            {
+                if (moment is "hot" or "peek_done" or "shut") Say(moment, 1.8, moment == "shut" ? "" : "dig_keep", after: true);
+                else if (!_bubble.Showing) Say(moment, 1.6, moment == "peek" ? "dig_ponder" : "");
+            }));
     }
 
     /// <summary>What she has to cook with; for the debug window.</summary>
@@ -151,19 +161,20 @@ public partial class Brain
         var pan = Collection.Count("frying_pan") > 0;
         var jug = Collection.Count(CookingData.Jug) > 0;
         return $"{have}; frying pan: {(pan ? "yes" : "no (she forges it from iron ore, coal and a stick)")}; jug: {(jug ? "yes" : "no (from a bottle, a tin can and a stick)")}; copper pot: {(Collection.Count(CookingData.Pot) > 0 ? "yes" : "no (from copper, wire and coal)")}"
+            + $"; dragon oven: {(Collection.Count(CookingData.Oven) > 0 ? "yes" : "no (from clay, flint and coal)")}; waffle iron: {(Collection.Count(CookingData.Iron) > 0 ? "yes" : "no (from iron ore and wire)")}"
             + string.Concat(CookingData.Borrow.Select(b => $"; {b.Key}: {(string.Join(", ", b.Value.Where(x => Collection.Count(x.Id) > 0).Select(x => Finds.ById(x.Id)?.Name)) is { Length: > 0 } mine ? mine : "none")}"));
     }
 
-    /// <summary>Debug: she cooks now; the pan and the ingredients are given to her first if she lacks them.</summary>
-    public string DebugCook(string id = "pancakes", bool pot = false)
+    /// <summary>Debug: she cooks now, in the pan or (<paramref name="better"/>) in the pot, oven or iron it belongs in; that and the ingredients are given to her first if she lacks them.</summary>
+    public string DebugCook(string id = "pancakes", bool better = false)
     {
         if (!_cookWired || CookingData.Recipes.Count == 0) return "no cooking in this mode";
         if (_body.Asleep || _busy) return "she is busy";
         if (CookingData.Recipes.FirstOrDefault(r => r.Id == id) is not { } recipe) return $"no recipe called {id}";
         if (recipe.With.Length > 0) { if (Borrow(recipe.With) == null) Collection.Add(CookingData.Borrow[recipe.With][0].Id); }
-        else if (pot && recipe.Pot) { if (Collection.Count(CookingData.Pot) == 0) Collection.Add(CookingData.Pot); }
+        else if (better && recipe.Better.Length > 0) { if (Collection.Count(recipe.Better) == 0) Collection.Add(recipe.Better); }
         else if (Collection.Count(recipe.Tool) == 0) Collection.Add(recipe.Tool);
-        _panInstead = !pot;
+        _panInstead = !better;
         foreach (var (need, n) in recipe.Needs)
         {
             var thing = CookingData.Groups.TryGetValue(need, out var g) ? g.Of[0] : need;

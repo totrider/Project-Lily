@@ -1,7 +1,7 @@
 # Cooking: more implements, bowls, salads and buffs
 
-Status (2026-12-30): built: the two balance fixes below, step 1 (dishes on a stick, bowls and salads, sushi), step 2 (the copper pot) and step 3 (the
-buffs). Not seen on screen yet. The rest is a plan talked through with the user; the art of each new thing is shown for review before it goes into the game.
+Status (2026-12-30): built: the two balance fixes below, step 1 (dishes on a stick, bowls and salads, sushi), step 2 (the copper pot), step 3 (the
+buffs) and step 4 (the dragon oven, the heart waffle iron). Not seen on screen yet. The art of each new thing is shown for review before it goes into the game.
 
 ## How step 1 is built
 - Data: cooking.json `borrow` (which finds will do as a stick, bowl or knife, weight, a line for each) and on a recipe `with`,
@@ -19,6 +19,21 @@ buffs). Not seen on screen yet. The rest is a plan talked through with the user;
 - `src/Behavior/Brain.Pot.cs` (pictures), `src/Body/BodyController.Pot.cs` (stir, taste, stir), `BodySprite.ShowPot` / `SetSoup` (back and soup
   behind the spoon, front before it). `SwingRig.AddTool(..., fist)` closes her hand round a tool and cuts the forearm at the wrist.
 - Debug: Food section, 'In the copper pot'. Test group `cooking`. Not seen on screen; timing and lines are first picks.
+
+## How step 4, the dragon oven and the heart waffle iron, is built
+- cooking.json `better` = what a dish is made in once she has it, in the pan until then: pumpkin pie and rhubarb crumble in `clay_oven`, both
+  waffles in `waffle_iron` (`pot: true` is the same for the copper pot). Bread, stuffed pumpkin and home-made pizza have the oven as their
+  `tool`: no pan will do. `Brain.MadeIn` decides. Lines: `oven`, `sniff`, `hot`; `iron`, `shut`, `peek`, `peek_done`.
+- `src/Behavior/Brain.Oven.cs` (pictures), `src/Body/BodyController.Oven.cs` (peel in, sniff twice while it browns, out and steaming; the iron
+  clamped shut, one or two looks that are too pale, then golden). The oven is drawn with the pot's layers (`ShowPot`, mirrored when she faces
+  right so its mouth is toward her). `CookSteps` there is the common toolbox for a new way of cooking.
+- Waffles are hearts out of the iron; those in her stash show as hearts too once she owns it (nothing records how one was made).
+- Art: `Art/Pipeline/lily_dragon_oven.py` (called by make_sprites; `--sheet` = review sheet), peel, bakes and iron in `lily_oven.py`. The user's picks:
+  D2 (round yawn, half turned to us) and the heart iron. An opening cut into a finished dome looked "plastered on": the head is one lump of
+  clay with the lips raised out of it.
+- Debug: Food section, 'In the dragon oven' and 'In the waffle iron'. Test group `oven`. Timing, recipes and lines are first picks.
+- A kitchen picture named `x_NN.png` counts as a frame of her body and widens her window unless its prefix is in `notFrames`
+  (`BodySprite.Load`): the pot's strips did that until step 4. Test group `oven` checks her window's size.
 
 ## How step 3, the buffs, is built
 - **Counted in uses, not minutes (the user's decision 2026-12-30):** a use only goes when it did something for her. Different kinds work side by
@@ -73,8 +88,8 @@ each side (the user's wish). Helmet: K5, with an arrow right through it (the use
 | knife (borrowed) | her blades | slices | sushi |
 | frying pan (exists) | iron ore, coal, stick | flips | pancakes, omelette, fries, fry-up, fried rice, fish and chips |
 | copper pot | copper, wire, coal | stirs, tastes | soups, stews, porridges, mash |
-| waffle iron | 2 iron ore, wire | clamps shut, peeks | waffles |
-| clay oven | 2 clay, 3 flint, coal | slides in, sniffs, pulls out | pumpkin pie, rhubarb crumble; new: bread, stuffed pumpkin |
+| heart waffle iron | 2 iron ore, wire | clamps shut, peeks | waffles |
+| dragon oven | 2 clay, 3 flint, coal | slides in, sniffs, pulls out | pumpkin pie, rhubarb crumble; new: bread, stuffed pumpkin, home-made pizza |
 | jug (exists) | bottle, tin can, stick | shakes, pours | drinks |
 
 ## Bowls (for show only: no bowl makes better food)
@@ -96,7 +111,7 @@ a rare joke for when she has a pan but no bowl.
 
 ## Buffs (cooked dishes only, counted in uses, inside what the contract allows; uses are for a snack)
 Pancakes, waffles, porridge: the next 10 things cost a third less energy, corn too. Soups, stews: 2 good rests, faster and longer. Fish dishes and sushi:
-5 bites with better luck. Pumpkin, acorn: 3 digs with better luck. Rare rolls and fruit salad: a full, bigger energy bar for 2 naps. Fruit drinks and other salads: 12 quicker
+5 bites with better luck. Bread as pancakes, pizza as soup. Pumpkin, acorn: 3 digs with better luck. Rare rolls and fruit salad: a full, bigger energy bar for 2 naps. Fruit drinks and other salads: 12 quicker
 trips, more climbs and hops. Spicy stew: 3 bits of mischief, each with a flame.
 
 ## Order

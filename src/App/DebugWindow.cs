@@ -442,9 +442,12 @@ public partial class DebugWindow : Window
             var id = recipe.Id;
             Button(diving, $"Make {id} now ({(recipe.With.Length > 0 ? recipe.With : recipe.Tool.Replace('_', ' '))} and ingredients given)", () => Run(() => _brain.DebugCook(id)));
         }
-        var pot = Group(diving, "In the copper pot (given to her)");
-        foreach (var dish in _brain.CookingData.Recipes.Where(r => r.Pot))
-            Button(pot, dish.Id.Replace('_', ' '), () => Run(() => _brain.DebugCook(dish.Id, pot: true)));
+        foreach (var (tool, title) in new[] { (Behavior.CookingData.Pot, "In the copper pot"), (Behavior.CookingData.Oven, "In the dragon oven"), (Behavior.CookingData.Iron, "In the waffle iron") })
+        {
+            var better = Group(diving, $"{title} (given to her)");
+            foreach (var dish in _brain.CookingData.Recipes.Where(r => r.MadeWith(tool)))
+                Button(better, dish.Id.Replace('_', ' '), () => Run(() => _brain.DebugCook(dish.Id, better: true)));
+        }
         var camp = Group(diving, "Without a pan");
         Button(camp, "The bread burns", () => Run(() => _brain.DebugCamp("snobrod", mishap: true)));
         Button(camp, "Sushi: the wooden dagger first", () => Run(() => _brain.DebugCamp("fish_roll", mishap: true)));

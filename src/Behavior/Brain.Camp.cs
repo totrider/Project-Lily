@@ -33,10 +33,10 @@ public partial class Brain
 
     /// <summary>Has she got what this dish is made with?</summary>
     public bool Equipped(CookingData.Recipe recipe) =>
-        (recipe.With.Length > 0 ? Borrow(recipe.With) != null : Collection.Count(recipe.Tool) > 0 || InPot(recipe))
+        (recipe.With.Length > 0 ? Borrow(recipe.With) != null : Collection.Count(MadeIn(recipe)) > 0)
         && (recipe.Unless.Length == 0 || Borrow(recipe.Unless) == null);
 
-    /// <summary>What a dish looks like in her hands: a salad in any bowl of hers.</summary>
+    /// <summary>What a dish looks like in her hands: a salad in any bowl of hers, waffles as hearts once she has the iron.</summary>
     Texture2D? DishPicture(string food)
     {
         if (CookingData.Recipes.Any(r => r.Makes == food && r.With == "bowl") && Borrow("bowl") is { } bowl && CampArt.Served(bowl.Id, food) is { } served)
@@ -44,7 +44,7 @@ public partial class Brain
             LastBorrowed = bowl.Id;
             return served;
         }
-        return BodySprite.FoodPicture(food);
+        return (Collection.Count(CookingData.Iron) > 0 ? HeartPicture(food) : null) ?? BodySprite.FoodPicture(food);
     }
 
     /// <summary>What she makes this go at a dish with, and what it becomes; null if she lacks it or a picture is missing.</summary>
