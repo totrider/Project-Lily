@@ -20,7 +20,8 @@ from lily_pixels import MAT, ell, line, poly, rect, rgb
 
 W, H = 112, 80
 
-MAT.update({"moss": ("b4d860", "789c34", "506c20", "24340c"), "cap": ("fff0c8", "e0c490", "b0905c", "54381c")})
+MAT.update({"moss": ("b4d860", "789c34", "506c20", "24340c"), "cap": ("fff0c8", "e0c490", "b0905c", "54381c"),
+            "tarpit": ("6c6478", "2c2834", "1c1822", "0c0a10")})
 
 
 @contextmanager
@@ -224,6 +225,33 @@ def quicksand(cv, f):
     stroke(cv, [(74, 68), (96, 68)], "quick", 1, 2)
     for x, h in ((32, 12), (37, 16), (42, 11)):                     # ribs of something that did not get out
         stroke(cv, [(x, 66), (x - 1, 66 - h), (x + 4, 66 - h - 3)], "bobwhite", 1, 2)
+
+
+def tar(cv, f):                                     # a tar pit: black and shining, slow bubbles, something big that did not get out
+    basin(cv, f, "mud", "tarpit", glints=False)
+    for x, top in ((19, 30), (28, 20), (37, 22), (46, 33)):         # its ribs, standing in the tar and curving over
+        cv.paint(line([(x + 2, 63), (x - 4, 48), (x - 3, (50 + top) // 2), (x + 3, top), (x + 10, top - 3)], 4), "bobwhite")
+        stroke(cv, [(x - 3, 64), (x + 7, 64)], "tarpit", 0)
+        stroke(cv, [(x - 2, 65), (x + 6, 65)], "tarpit", 1)
+    for i, (x, y, w) in enumerate(((20, 69, 14), (58, 61, 14), (44, 71, 22), (80, 68, 12))):      # slow oily shine
+        o = (f + i) % 3
+        stroke(cv, [(x + o, y), (x + w - o, y)], "tarpit", 0)
+    dots(cv, [(27, 70), (28, 70), (64, 62), (65, 62), (55, 72)], "glowray", 1)
+    dots(cv, [(30, 70), (67, 62), (57, 72)], "rose", 1)
+    for i, (x, y) in enumerate(((38, 69), (72, 71), (60, 66))):     # a bubble swells and bursts
+        size = (f + i) % 3
+        if size < 2:
+            cv.paint(ell(x - 2 - size, y - 2 - size * 2, x + 2 + size, y + 1), "tarpit")
+            dots(cv, [(x - 1, y - 1 - size)], "bobwhite", 0)
+        else:
+            stroke(cv, [(x - 4, y + 1), (x + 4, y + 1)], "tarpit", 0)
+    cv.paint(ell(83, 53, 100, 64), "bobwhite")                      # a skull with a long jaw, half under
+    cv.paint(poly((84, 58), (75, 61), (75, 65), (93, 65)), "bobwhite")
+    cv.paint(ell(89, 56, 93, 60), "tarpit", outline=False)
+    for x in (77, 80, 83):
+        dots(cv, [(x, 63)], "tarpit", 2)
+    stroke(cv, [(72, 66), (101, 66)], "tarpit", 1, 2)
+    pebbles(cv, "stone", ((16, 73, 4), (97, 74, 3)))
 
 
 def fur(cv, x, y, rx):
@@ -442,7 +470,7 @@ def ice(cv, f):                                     # ice fishing: a hole cut in
             dots(cv, [(x - 1, y2), (x + 1, y2), (x, y2 - 1), (x, y2 + 1)], "snow", 0)
 
 
-PONDS = {p.__name__: p for p in (river, lake, ocean, swamp, oasis, cave, deepwater, quicksand, crystal, lava, slime, void, radiant, ice)}
+PONDS = {p.__name__: p for p in (river, lake, ocean, swamp, oasis, cave, deepwater, quicksand, crystal, lava, slime, void, radiant, ice, tar)}
 
 
 def draw(water, frame):

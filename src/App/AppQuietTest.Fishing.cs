@@ -44,15 +44,22 @@ public partial class AppQuietTest
         _body.FishOnWander = null;
 
         var data = brain.FishingData;
-        Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 32 && data.Waters.Count == 14
+        Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 44 && data.Waters.Count == 15
             && data.Kinds.All(f => (f.Meat == 0) == (f.Thanks != null))
             && data.Waters.All(w => data.Kinds.Any(f => f.Water == w.Id) && BodySprite.Part($"fish_pond_{w.Id}_02.png") != null
                 && brain.CookingData.Groups["any_fish"].Of.Contains(FishingData.Fillet(w.Id)))
             && data.Kinds.All(f => data.Waters.Any(w => w.Id == f.Water))
             && data.Kinds.All(f => BodySprite.Part($"fish_{f.Id}_00.png") != null && brain.Finds.Rarities.Any(r => r.Id == f.Rarity) && f.Say.Length > 0)
             && data.JunkFinds.All(j => brain.Finds.ById(j) != null)
+            && data.Waters.All(w => w.Finds?.Of.All(id => brain.Finds.ById(id) is { Made: false } && BodySprite.FindPicture(id) != null) != false
+                && w.Larder?.Of.All(id => brain.CookingData.ById(id) is { Haul: false } && BodySprite.Part($"ingredient_{id}_00.png") != null && data.Lines.ContainsKey("larder_" + id)) != false)
             && data.Kinds.Where(f => f.Meat > 0).All(f => brain.CookingData.ById(FishingData.Fillet(f.Water)) is { Haul: false } && BodySprite.Part($"ingredient_{FishingData.Fillet(f.Water)}_00.png") != null),
             "the fish hold together: a rod she can forge, pictures, rarities and lines");
+
+        var nods = References.Load();
+        var mute = new[] { "fish_shy_shark", "fish_acorn", "fish_fossil", "fish_mammoth_tusk", "fish_raptor_claw", "fish_dino_egg", "fish_dunkleosteus", "fish_lantern_ray", "fish_spirit_koi" }
+            .Where(m => nods.Pick(m, new System.DateTime(2026, 7, 1), () => 0.5f, "angelic") == null).ToList();
+        Check(mute.Count == 0, $"the shark, the acorn, the old bones and the new fish have nods of their own ({string.Join(", ", mute)})");
 
         brain.DebugFish("perch");
         await WaitUntil(() => _body.FishBiting, 30);
@@ -77,6 +84,18 @@ public partial class AppQuietTest
         await WaitUntil(() => _body.FishBiting, 30);
         brain.DebugHelpFish();
         Check(have.Count("boot") == 1 && brain.LastCatch == "boot", "a boot is a boot: it goes to her finds");
+        await WaitUntil(() => !_body.Fishing, 30);
+
+        brain.DebugFish("dino_egg");
+        await WaitUntil(() => _body.FishBiting, 30);
+        brain.DebugHelpFish();
+        Check(have.Count("dino_egg") == 1 && brain.LastCatch == "dino_egg" && brain.LastWater == "tar", $"the tar pit gives up old bones too ({brain.LastCatch} from {brain.LastWater})");
+        await WaitUntil(() => !_body.Fishing, 30);
+
+        brain.DebugFish("acorn");
+        await WaitUntil(() => _body.FishBiting, 30);
+        brain.DebugHelpFish();
+        Check(pantry.Stock("acorn") == 1 && brain.LastCatch == "acorn" && brain.LastWater == "ice", $"an acorn out of the ice goes into the larder ({pantry.Stock("acorn")})");
         await WaitUntil(() => !_body.Fishing, 30);
 
         brain.DebugFish("lava");

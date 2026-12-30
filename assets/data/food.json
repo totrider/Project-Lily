@@ -51,6 +51,8 @@
     {"id": "strawberry_porridge", "name": "strawberry porridge", "size": "feast", "weight": 0, "gull": 0, "about": "porridge dressed for a party."},
     {"id": "banana_porridge", "name": "banana porridge", "size": "feast", "weight": 0, "gull": 0, "about": "soft on soft on soft."},
     {"id": "rhubarb_porridge", "name": "rhubarb porridge", "size": "feast", "weight": 0, "gull": 0, "about": "wakes you up from the inside."},
+    {"id": "roasted_acorns", "name": "roasted acorns", "size": "snack", "weight": 0, "gull": 0, "about": "eat them fast. somebody with big teeth wants them back."},
+    {"id": "acorn_porridge", "name": "acorn porridge", "size": "feast", "weight": 0, "gull": 0, "about": "the whole forest, in a bowl. well. the crunchy part."},
     {"id": "rice_porridge", "name": "rice porridge", "size": "feast", "weight": 0, "gull": 0, "about": "the butter in the middle is the whole point."},
     {"id": "spicy_stew", "name": "spicy stew", "size": "feast", "weight": 0, "gull": 0, "about": "handle with water nearby."},
     {"id": "omelette", "name": "mushroom omelette", "size": "feast", "weight": 0, "gull": 0, "about": "folded with love and a spatula I do not own."},

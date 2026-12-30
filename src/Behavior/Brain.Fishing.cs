@@ -105,6 +105,7 @@ public partial class Brain
             Changed?.Invoke();
             return new BodyController.FishCatch(BodySprite.FindPicture(junk), false, Math.Max(1.8, SpeechBubble.ReadTime(about) + 0.2), true);
         }
+        if (OtherCatch(helped, forced) is { } other) return other;
         var fish = FishingData.ById(forced) ?? RollFish(helped ? FishingData.Luck : 1);
         if (fish == null) return new BodyController.FishCatch(null, false, 0);
         LastCatch = fish.Id;
@@ -128,6 +129,58 @@ public partial class Brain
             thanks == null ? null : () => Say(((forced.Length == 0 ? MomentLine("fish_gift") : null) ?? FishLine("gift")).Replace("{a}", thanks.A), "dig_rare"));
     }
 
+    /// <summary>
+    /// Not a fish but something else that lies in this water: an old bone or fossil for her collection, or an ingredient for the
+    /// larder. Null = a fish it is.
+    /// </summary>
+    BodyController.FishCatch? OtherCatch(bool helped, string forced)
+    {
+        if (FishingData.Waters.FirstOrDefault(w => w.Id == LastWater) is not { } water) return null;
+        bool Bites(FishingData.Drop? drop) => drop is { Of.Length: > 0 }
+            && (drop.Of.Contains(forced) || (forced.Length == 0 && _rng.Randf() < drop.Chance));
+
+        BodyController.FishCatch Up(string id, Godot.Texture2D? picture, string line, string face)
+        {
+            LastCatch = id;
+            LastGift = "";
+            if (line.Length > 0) _bubble.Say(line);
+            Face(face);
+            Changed?.Invoke();
+            return new BodyController.FishCatch(picture, false, Math.Max(2.2, SpeechBubble.ReadTime(line) + 0.2), true);
+        }
+
+        if (Bites(water.Finds) && RollDrop(water.Finds!.Of, helped ? FishingData.Luck : 1, forced) is { } find)
+        {
+            Collection.Add(find.Id);
+            var tier = Finds.Rarities[find.Rarity];
+            Practise(Skills.Fishing, "fish", rarity: tier.Id);
+            var line = ((forced.Length == 0 ? MomentLine("fish_" + find.Id, FishNodChance) ?? MomentLine("fish_fossil", FishNodChance) : null) ?? FishLine("fossil")).Replace("{a}", find.A);
+            return Up(find.Id, BodySprite.FindPicture(find.Id), line, tier.Excitement >= 2 ? "dig_rare" : "dig_keep");
+        }
+        if (Bites(water.Larder))
+        {
+            var id = water.Larder!.Of.Contains(forced) ? forced : water.Larder.Of[_rng.RandiRange(0, water.Larder.Of.Length - 1)];
+            Pantry.AddStock(id);
+            Practise(Skills.Fishing, "fish", rarity: "common");
+            return Up(id, BodySprite.Part($"ingredient_{id}_00.png"),
+                (forced.Length == 0 ? MomentLine("fish_" + id, FishNodChance) : null) ?? FishLine("larder_" + id), "dig_keep");
+        }
+        return null;
+    }
+
+    /// <summary>One of these finds by the rarity shares, as for the fish.</summary>
+    Finds.Find? RollDrop(string[] of, double luck, string forced)
+    {
+        if (of.Contains(forced)) return Finds.ById(forced);
+        var there = of.Select(Finds.ById).OfType<Finds.Find>().ToList();
+        var shares = Finds.Rarities.Select((r, i) => (r.Id, Share: r.Chance * (i == 0 ? 1 : luck))).Where(r => there.Any(f => Finds.Rarities[f.Rarity].Id == r.Id)).ToList();
+        if (shares.Count == 0) return null;
+        var roll = _rng.Randf() * shares.Sum(s => s.Share);
+        var rarity = shares.FirstOrDefault(s => (roll -= s.Share) <= 0).Id ?? shares[^1].Id;
+        var kinds = there.Where(f => Finds.Rarities[f.Rarity].Id == rarity).ToList();
+        return kinds[_rng.RandiRange(0, kinds.Count - 1)];
+    }
+
     bool BeginFish(Func<BodyController.FishPlan, bool> start, string forced = "", int casts = 0)
     {
         if (_body.Asleep || _busy) return false;
@@ -137,7 +190,7 @@ public partial class Brain
             if (FishLine(moment) is { Length: > 0 } line) _bubble.Say(line, seconds);
         }
         // where the pond is from: a fish asked for brings its own water, a water may be asked for by name
-        LastWater = FishingData.ById(forced)?.Water ?? (FishingData.Waters.Any(w => w.Id == forced) ? forced : RollWater());
+        LastWater = FishingData.ById(forced)?.Water ?? FishingData.Waters.FirstOrDefault(w => w.Id == forced || w.Drops(forced))?.Id ?? RollWater();
         var water = FishingData.Waters.FirstOrDefault(w => w.Id == LastWater);
         return start(new BodyController.FishPlan(LastWater, casts,
             () => _rng.RandfRange((float)FishingData.Wait.Min, (float)FishingData.Wait.Max), FishingData.Window,

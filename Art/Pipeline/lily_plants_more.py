@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 
 import lily_cooking as lc
 import lily_finds as lf
+import lily_fish_more                               # noqa: F401  (the acorn's colours)
 import lily_plants as lp
 import lily_swing as lsw
 from lily_plants import BASE, PH, PW, Small, col, cut, dots, mound, stem
@@ -626,6 +627,8 @@ def glass_of(fill, straw):
 
 
 DISHES = {
+    "roasted_acorns": heap_dish("acorn", ((5, 6, "acorncap"), (9, 5, "acorncap"), (11, 7, "acorncap"))),
+    "acorn_porridge": bowl_dish("cream_", ((5, 6, "acorn"), (8, 7, "acorn"), (11, 6, "acorn")), "soil"),
     "mash": heap_dish("cream_", ((7, 3, "petal"),)),
     "vegetable_stew": bowl_dish("cake", ((4, 6, "carrot"), (9, 7, "spud"), (11, 6, "carrot"), (7, 7, "stem")), "soil"),
     "onion_soup": bowl_dish("cake", ((4, 6, "onion"), (8, 7, "cream_"), (11, 6, "onion"))),
@@ -660,6 +663,8 @@ def in_pan(fill, spots):
 
 
 PANS = {
+    "acorns": in_pan("cake", ("acorn", "acorncap", "acorn", "acorn")),
+    "porridge_acorn": in_pan("cream_", ("acorn", "acorn", "acorn")),
     "chips": in_pan("petal", ("spud", "spud", "spud")),
     "mash": in_pan("cream_", ("spud", "petal")),
     "veg": in_pan("cake", ("carrot", "spud", "stem", "carrot")),

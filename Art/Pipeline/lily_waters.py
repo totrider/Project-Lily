@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import lily_finds as lf
+import lily_fish_more as more
 import lily_fishing as fish
 from lily_fishing import col, cut, dots, eye
 from lily_pixels import MAT, ell, line, poly, rect, rgb
@@ -630,13 +631,14 @@ def write_parts(out):
         Image.fromarray(np.ascontiguousarray(px), "RGBA").save(os.path.join(out, name + ".png"))
 
     import lily_ponds
-    for water, _, fillet, kinds in WATERS + STRANGE + DESERT + MYSTIC + ICE:
+    for water, _, fillet, kinds in WATERS + STRANGE + DESERT + MYSTIC + ICE + TAR:
         for f in range(3):
             save(f"fish_pond_{water}_{f:02d}", lily_ponds.draw(water, f))
         save(f"ingredient_fillet_{water}_00", cut(fillet, 16, 16))
         for name, _ in kinds:
             draw, size = NEW[name] if name in NEW else OLD[name]
             save(f"fish_{IDS.get(name, name.replace(' ', '_'))}_00", cut(draw, *size))
+    save("ingredient_acorn_00", cut(more.acorn, 16, 16))
 
 
 # ---- the sheet -------------------------------------------------------------------------------------------------------------------
@@ -717,22 +719,24 @@ def ice_fillet(cv):                               # a rose-pink char fillet with
     dots(cv, [(13, 2), (12, 3), (13, 3), (14, 3), (13, 4)], "snow", 0)
 
 
+NEW.update(more.FISH)
 NEW.update({"arctic char": (arctic_char, (26, 13)), "icefish": (icefish, (26, 14)), "narwhal": (narwhal, (36, 22))})
 
 ICE = (("ice", "uncommon", ice_fillet, (("arctic char", "uncommon"), ("icefish", "rare"), ("narwhal", "legendary"))),)
+TAR = (("tar", "rare", more.tar_fillet, (("lungfish", "common"), ("nautiloid", "uncommon"), ("dunkleosteus", "epic"), ("plesiosaur", "legendary"))),)
 
 
 WATERS = (  # name, how often, pond, fillet, fish as (name, rarity)
-    ("river", "common", river_fillet, (("minnow", "common"), ("trout", "uncommon"), ("golden dragon carp", "legendary"))),
-    ("lake", "common", lake_fillet, (("perch", "common"), ("pike", "rare"), ("koi", "epic"))),
-    ("ocean", "uncommon", ocean_fillet, (("sardine", "common"), ("sea_bass", "common"), ("crab", "uncommon"), ("pufferfish", "rare"), ("clownfish", "rare"), ("blue tang", "rare"))),
-    ("swamp", "uncommon", swamp_fillet, (("mudskipper", "common"), ("catfish", "uncommon"), ("eel", "rare"))),
+    ("river", "common", river_fillet, (("minnow", "common"), ("trout", "uncommon"), ("clockwork fish", "epic"), ("golden dragon carp", "legendary"))),
+    ("lake", "common", lake_fillet, (("perch", "common"), ("pike", "rare"), ("koi", "epic"), ("spirit koi", "epic"))),
+    ("ocean", "uncommon", ocean_fillet, (("sardine", "common"), ("sea_bass", "common"), ("crab", "uncommon"), ("pufferfish", "rare"), ("clownfish", "rare"), ("blue tang", "rare"), ("shy shark", "epic"))),
+    ("swamp", "uncommon", swamp_fillet, (("mudskipper", "common"), ("catfish", "uncommon"), ("eel", "rare"), ("mossback", "epic"))),
 )
 
 
 STRANGE = (
     ("cave", "rare", cave_fillet, (("blind cavefish", "uncommon"), ("glow shrimp", "rare"))),
-    ("deepwater", "rare", deep_fillet, (("squid", "rare"), ("anglerfish", "epic"))),
+    ("deepwater", "rare", deep_fillet, (("squid", "rare"), ("coelacanth", "rare"), ("lantern ray", "rare"), ("anglerfish", "epic"))),
     ("lava", "epic", lava_fillet, (("ember crab", "rare"), ("lava eel", "epic"))),
     ("slime", "epic", slime_fillet, (("gloop fish", "uncommon"), ("jellyfin", "rare"))),
 )
@@ -767,6 +771,6 @@ if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
     write_parts(sys.argv[1])
     if "--sheet" in sys.argv:
-        for name, waters in (("waters_sheet.png", WATERS), ("waters_strange_sheet.png", STRANGE), ("waters_desert_sheet.png", DESERT), ("waters_mystic_sheet.png", MYSTIC), ("waters_ice_sheet.png", ICE)):
+        for name, waters in (("waters_sheet.png", WATERS), ("waters_strange_sheet.png", STRANGE), ("waters_desert_sheet.png", DESERT), ("waters_mystic_sheet.png", MYSTIC), ("waters_ice_sheet.png", ICE), ("waters_tar_sheet.png", TAR)):
             sheet(os.path.join(sys.argv[1], name), waters)
             print("wrote", os.path.join(sys.argv[1], name))

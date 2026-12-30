@@ -187,7 +187,10 @@ The Oregon Trail, Uncharted, Baldur's Gate (approved 2026-12-30; lines in game)
 - Help! I'm a Fish (Hjælp! Jeg er en fisk, Danish animated musical, 2000; added 2026-12-30; lines in game)
   - Three children (Fly, his little sister Stella, their cousin Chuck) drink a potion, turn into sea creatures and have 48 hours to find the antidote
   - Used for: sitting down to fish, an ordinary catch, one that gets away, a thank-you present, a tall tale. Songs only as ideas, no lyrics
-- Shark Tale (added 2026-12-30; lines in game): the Sharkslayer who never slew a shark (running gag on big fish), the pufferfish who wants its money, the vegetarian shark, the whale wash
+- Shark Tale (added 2026-12-30; lines in game): the Sharkslayer who never slew a shark (running gag on big fish), the pufferfish who wants its money, the vegetarian shark, the whale wash; a small shy shark at the ocean pond who is looking for the Sharkslayer (running gag; she lets it go)
+- Ice Age (added 2026-12-30; lines in game): the acorn out of the ice, the crack and the squirrel (running gag at the ice pond; acorns are an ingredient), the odd herd, the mammoth who is not fat but fluffy
+- Jurassic Park (added 2026-12-30; lines in game): life finds a way (the tar pit), opening a park with her fossils (running gag), clever girl, the eggs that should not be, the plant eater that is not one, holding on, door handles, the magic word
+- Avatar: The Way of Water (added 2026-12-30; lines in game): the way of water, breathing before a dive, I see you (the lantern ray), the sea gives and takes
 - Jaws (approved 2026-12-30; line in game): a bigger bucket, when she lands a big fish
 - Star Trek, Indiana Jones (approved 2026-12-30; lines in game): boldly going, red shirts; the idol and the big rock (running gag)
 
@@ -216,6 +219,7 @@ Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
 - Approved 2026-12-05, lines in game: "all your base", "over 9000", "do a barrel roll" (spun), Leeroy Jenkins (stealing), nyan cat, doge
 
 - SpongeBob (deep water), The Hitchhiker's Guide to the Galaxy (thanks for all the fish), the fishing proverb (approved 2026-12-30; lines in game)
+- Avatar: The Last Airbender (added 2026-12-30; lines in game): the two koi that circle each other, the swamp that is one tree, honour restored, that's rough, tea, no war in the city, the cabbage man (running gag in her tales from expeditions)
 - Viva La Dirt League, Epic NPC Man (added 2026-12-30; running gag in game): Baelin the fisherman, "Morning! Nice day for fishing, ain't it? Hua hah!"
   - He can only say that one thing, so the gag mostly repeats it word for word
 - Flex Tape / Flex Seal (added 2026-12-28; lines in game): "that is a lot of damage", sawing things in half (a hard landing, a missed arrow)
@@ -246,7 +250,7 @@ Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
 
 ## Running gags (the author's wish, 2026-12-30)
 - Some references progress: each telling builds on the last, so they get funnier instead of repetitive. The count is kept between runs.
-- In game: settlement, dysentery, big_rock, knee, princess, isengard, jar_of_dirt, sandworm, sea_bass, found_him (clownfish), never_met (blue tang), sharkslayer, white_fish, got_away (the fish grows with every telling), morning (Baelin)
+- In game: settlement, dysentery, big_rock, knee, princess, isengard, jar_of_dirt, sandworm, sea_bass, found_him (clownfish), never_met (blue tang), sharkslayer, white_fish, got_away (the fish grows with every telling), morning (Baelin), shy_shark (the little shark and the Sharkslayer), acorn (the crack and the squirrel), park (her fossils), cabbages (expedition tales)
 
 ## Moments references can hook into (code)
 - Added 2026-12-30: expeditions (trip_leave, trip_resume, trip_back, trip_tale) and fishing (fish_start, fish_slip, fish_catch, fish_big, fish_gift; also one per pond, such as fish_quicksand, and per fish, such as fish_sandworm)
