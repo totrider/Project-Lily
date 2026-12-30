@@ -346,6 +346,16 @@ def gull_tail(b, put):
     b.px[t & ~shift(t, 0, -2)] = rgba("white", 2)
 
 
+def swept_feet(b, body, mat):
+    """In flight: both feet hang under the belly, each a short leg and one rounded foot pointing back, well apart. No single toes:
+    at this size they are only a ragged fringe."""
+    for x, tone in ((16, 2), (23, 1)):
+        y = int(np.nonzero(body[:, x + OX])[0].max()) - OY + 1
+        b.dots([(x, y), (x + 1, y), (x, y + 1)], mat, tone)
+        b.dots([(x + 1, y + 1), (x + 2, y + 1), (x + 3, y + 1)], mat, tone - 1)
+        b.dots([(x + 1, y + 2), (x + 2, y + 2), (x + 3, y + 2)], mat, tone)
+
+
 def chibi(kind, pose):
     """A big head on a small plump body, short legs. Everything is placed standing and turned a little for the other poses."""
     b, pie = Bird(), kind == "magpie"
@@ -361,8 +371,11 @@ def chibi(kind, pose):
     wx, wy = put([(19, 27)])[0]
     if fly:
         far_wing(b, pose, (wx + 3, wy - 1), dark, "white" if pie else "tip", .85)
-    legs(b, "shank" if pie else "orange", (18, 22), (35 if not fly else 34) + dy, pose)
+    if not fly:
+        legs(b, "shank" if pie else "orange", (18, 22), 35, pose)
     body = b.mask(put([(12.6, 27), (12.4, 31), (15.6, 35), (21, 36.2), (26.6, 34.4), (29.4, 30), (27.6, 25.6), (21, 23.4), (15, 24)]))
+    if fly:
+        swept_feet(b, body, "shank" if pie else "orange")
     b.fill(body, pale, 1)
     b.px[body & ~shift(body, -1, -2)] = rgba(pale, 2)
     if pie:
