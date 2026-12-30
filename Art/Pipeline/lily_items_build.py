@@ -23,6 +23,7 @@ from PIL import Image
 
 import lily_cache as cache
 import lily_items as li
+import lily_outfits as lo
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 SPRITES = os.path.join(ROOT, "assets", "sprites")
@@ -54,6 +55,30 @@ def load(path):
 
 def frames(folder):
     return {f: load(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if FRAME.match(f)}
+
+
+HEAD_ROWS = 76                              # above it a hat may paint skin on purpose, where it hides a horn
+
+
+def _hers(px):
+    """Pixels in the colours of her red skin."""
+    m = np.zeros(px.shape[:2], bool)
+    for mat in ("red", "red_far", "patch"):
+        if mat in lo.MAT:
+            m |= lo.is_mat(px, mat)
+    return m
+
+
+def same_light(bare, own, drawn):
+    """Her skin beside her own clothes catches a slightly other light than it does bare. As a difference that would go into
+    the clothes' layers, and lie as red specks on top of whatever else she wears there: so she is lit the same way in
+    both. Changes bare and the drawn frames (a list) in place."""
+    m = _hers(bare) & _hers(own) & (bare != own).any(-1)
+    m[:HEAD_ROWS] = False
+    bare[m] = own[m]
+    for px in drawn:
+        at = m & _hers(px)
+        px[at] = own[at]
 
 
 def layer(bare, worn):
@@ -204,9 +229,14 @@ def main():
     bare = frames(dirs["bare"])
     own = {f: load(os.path.join(OWN, f)) for f in bare if os.path.exists(os.path.join(OWN, f))}
     layers = {}
+    lit = {f: a.copy() for f, a in bare.items()}
+    for f in own:
+        same_light(bare[f], own[f], [])
     for n in names:
         drawn = frames(dirs[n])
         assert set(drawn) == set(bare), (n, set(drawn) ^ set(bare))
+        for f in own:
+            same_light(lit[f].copy(), own[f], [drawn[f]])
         layers[n] = {f: l for f in bare if (l := layer(bare[f], drawn[f])) is not None}
 
     def whole(ids, f):

@@ -115,9 +115,10 @@ def finish(fn, shoes=False):
     return go
 
 
-def skirt(cv, info, y0, y1, w0, w1, folds, mat=A):
+def skirt(cv, info, y0, y1, w0, w1, folds, mat=A, light=False):
     """Side and turn views: a skirt from the waist (row y0, w0 half wide) to its hem (y1, w1), hanging clear of her hips and
-    legs. folds: where the creases run, 0 at her front to 1 behind. Returns what it covers."""
+    legs, over her tail. folds: where the creases run, 0 at her front to 1 behind; light: each with a lit edge beside it.
+    Returns what it covers."""
     dy = info.sd[1]
     torso = part(info, "torso", "bust")
     legs = part(info, "near_leg", "far_leg") & ~md.kicked(info)
@@ -138,7 +139,6 @@ def skirt(cv, info, y0, y1, w0, w1, folds, mat=A):
         m[y, max(0, spans[y][0]):min(W, spans[y][1] + 1)] = True
     arm = arms_of(info)
     arm &= sum(lo.moved(arm, (x, y)).astype(int) for x in (-1, 0, 1) for y in (-1, 0, 1)) > 4        # (no stray fingertip)
-    keep = arm | (part(info, "tail") & ~torso & ~part(info, "near_leg"))
     before = cv.px.copy()
     for y, (xl, xr) in spans.items():
         def dot(x, tone):
@@ -148,11 +148,14 @@ def skirt(cv, info, y0, y1, w0, w1, folds, mat=A):
             dot(x, 0 if x <= xl + 2 else 2 if x >= xr - 3 else 1)
         if y > rows[0] + 4:
             for f in folds:
-                dot(int(round(xl + f * (xr - xl))), 2)
+                x = int(round(xl + f * (xr - xl)))
+                dot(x, 2)
+                if light and x + 1 < xr - 2:
+                    dot(x + 1, 0)
         dot(xl, 3), dot(xr, 3)
     cv.px[m & band(y1, y1, dy)] = col(mat, 3)
-    cv.px[keep] = before[keep]
-    return m & ~keep
+    cv.px[arm] = before[arm]
+    return m & ~arm
 
 
 def shoulder_straps(cv, mat, wide):
@@ -357,23 +360,58 @@ def jeans_masks(cv, info):
     legs = part(info, "near_leg", "far_leg") & ~arms_of(info)
     recolour(cv, legs & (row >= 115) & (row <= 117), A, B)
     cv.px[legs & (row == 114) & lo.is_mat(cv.px, A)] = col(A, 3)
+    _denim(cv, info)
     wrap(cv, info, lambda c, i: ad.waistband(c, i, A))
 
 
-def shorts_front(cv, info):
+def _denim(cv, info):
+    """What makes them jeans, carried round her: pockets with their stitching, the fly, the creases at the hips, and what
+    only shows from the side: the seam down the leg and a back pocket."""
+    for flip in (lambda x: x, lambda x: 71 - x):
+        def lay(pts, colour, span=(23, 48)):                        # (her hips are wider further down)
+            md.carried(cv, info, [(flip(x), y) for x, y in pts], A, colour, span=span)
+        lay([(25, 90), (27, 89), (29, 86)], (B, 1))
+        lay([(25, 91), (28, 90), (30, 86)], (A, 3))
+        if info.joints is None:
+            lay([(29, 93), (33.5, 96.5), (35, 96)], (A, 3), (18, 53))
+    md.carried(cv, info, [(35, 85), (35, 93)], A, (A, 3))
+    dy = info.sd[1]
+    near = part(info, "near_leg") & ~arms_of(info)
+    if info.joints is None:
+        return
+    row, off = wk.leg_places(info)
+    cv.px[near & (off == 0) & (row >= 98) & (row <= 113) & lo.is_mat(cv.px, A, (0, 1))] = col(A, 2)       # the seam
+    cv.px[near & (off == -1) & (row >= 98) & (row <= 113) & (row % 3 == 0) & lo.is_mat(cv.px, A, (1,))] = col(A, 0)
+    xs = np.nonzero((part(info, "torso") | near)[90 + dy])[0]
+    if len(xs):
+        x = xs[-1] - 7
+        on = lo.is_mat(cv.px, A)
+        cv.px[box(x, 89 + dy, x + 5, 95 + dy) & on] = col(A, 3)
+        cv.px[box(x + 1, 90 + dy, x + 4, 94 + dy) & on] = col(A, 1)
+        cv.px[box(x + 1, 90 + dy, x + 4, 90 + dy) & on] = col(B, 1)
+
+
+def shorts_front(cv, info, lines=True):
     m = on_body(poly((25.5, 83), (45.5, 83), (50.5, 92), (50.5, 101), (38, 102), (33, 102), (20.5, 101), (20.5, 92)), info)
     cv.paint(m, A)
     cv.px[m & band(100, 101) & lo.is_mat(cv.px, A, (0, 1, 2))] = col(B, 1)                      # turned-up hems
     cv.px[m & band(99, 99)] = col(A, 3)
-    cv.px[on_body(box(35, 88, 36, 101), info)] = col(A, 3)
-    for side in (lambda k: k, mirror):
-        cv.px[on_body(side(line([(23, 92), (27, 90), (29, 86)])), info)] = col(A, 3)
+    if lines:
+        cv.px[on_body(box(35, 88, 36, 101), info)] = col(A, 3)
+        for side in (lambda k: k, mirror):
+            cv.px[on_body(side(line([(23, 92), (27, 90), (29, 86)])), info)] = col(A, 3)
     ad.waistband(cv, info, A)
     put(cv, [(35, 83), (36, 83)], B, 0)
 
 
 def shorts_masks(cv, info):
-    wrap(cv, info, shorts_front, legs=True)
+    wrap(cv, info, _plain_shorts, legs=True)
+    for pts in ([(35, 87), (35, 101)], [(23, 92), (27, 90), (29, 86)], [(48, 92), (44, 90), (42, 86)]):
+        md.carried(cv, info, pts, A, (A, 3), span=(21, 50))
+
+
+def _plain_shorts(cv, info):
+    shorts_front(cv, info, lines=False)
 
 
 def pleats_front(cv, info):
@@ -387,7 +425,7 @@ def pleats_front(cv, info):
 
 
 def pleats_masks(cv, info):
-    m = skirt(cv, info, 83, 101, 10, 17, [0.12, 0.25, 0.38, 0.51, 0.64, 0.77, 0.9])
+    m = skirt(cv, info, 83, 101, 10, 17, [0.12, 0.25, 0.38, 0.51, 0.64, 0.77, 0.9], light=True)
     recolour(cv, m & band(97, 98, info.sd[1]), A, B)
     wrap(cv, info, lambda c, i: ad.waistband(c, i, A))
 
@@ -521,9 +559,20 @@ def bandana_masks(cv, info):
     ys, xs = np.nonzero(done)
     if not len(xs):
         return
+    if info.joints is None:                                     # turning: the front's cloth, its point on her middle
+        import lily_tq as tq
+        l, r = xs.min(), xs.max()
+        body = np.nonzero(part(info, "torso", "bust")[70 + dy])[0]
+        tip = body[0] + (1 - np.sin(np.radians(tq.TURN))) / 2 * (body[-1] - body[0])
+        m = poly((l, 57 + dy), (r, 57 + dy), (r + 0.5, 60 + dy), (tip + 0.7, 68.5 + dy), (tip - 0.7, 68.5 + dy), (l - 0.5, 60 + dy))
+        before = cv.px.copy()
+        cv.paint(m & ((before[..., 3] > 0) | done), A)
+        cv.px[line([(l + 1, 61 + dy), (tip, 67.3 + dy), (r - 1, 61 + dy)]) & m] = col(B, 1)
+        put(cv, [(int(tip + a), b + dy) for a, b in ((-3, 60), (0, 62), (3, 60), (0, 59), (1, 65)) if lo.is_mat(cv.px, A)[b + dy, int(tip + a)]], B, 1)
+        chin = part(info, "head") | arms_of(info)
+        cv.px[chin] = before[chin]
+        return
     x, y = int(xs[ys >= ys.max() - 1].min()), 62 + dy
-    if info.joints is None:
-        x += 3
     before = cv.px.copy()
     cv.paint(poly((x - 1, y - 2), (x + 8, y - 2), (x + 6, y + 3), (x + 2, y + 7), (x, y + 4)), A, rim=1)
     cv.px[line([(x + 1, y + 3), (x + 2, y + 5), (x + 6, y + 1)])] = col(B, 1)
@@ -608,10 +657,15 @@ def wearing(li, pieces, view):
     """pieces: {id: (main, trim)}; the rest of her own things stay on, as in the game."""
     import lily_items_build as build
     n = VIEWS.index(view)
-    bare = drawn(li, "bare")[n]
+    bare, seen = drawn(li, "bare")[n].copy(), lambda id: drawn(li, id)[n].copy()
+    mine = build.compose(bare, [l for id in build.OWN_ITEMS if (l := build.layer(bare, seen(id))) is not None])
+    lit = bare.copy()
+    build.same_light(bare, mine, [])
     layers = []
     for id in build.for_frame(build.loadout(list(pieces)), "walk_side_00.png" if n > 1 else "idle_00.png"):
-        l = build.layer(bare, drawn(li, id)[n])
+        px = seen(id)
+        build.same_light(lit.copy(), mine, [px])
+        l = build.layer(bare, px)
         if l is not None:
             layers.append(dyed(l, *pieces[id]) if id in pieces else l)
     return build.compose(bare, layers)

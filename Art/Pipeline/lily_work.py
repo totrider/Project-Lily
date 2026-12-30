@@ -109,7 +109,45 @@ def cover_masks(cv, info, mat, low, top=80):
     seat = ad.hips_of(info) & band(top, HIP - 2, info.sd[1]) & ~between(info, HIP, 999)
     done = cloth(cv, seat | between(info, HIP - 4, low), mat)
     cv.px[done & pale] = col(mat, 1)
+    if info.joints is None:
+        turned_legs(cv, info, mat, done, low)
     cv.px[done & (row == low) & part(info, "near_leg", "far_leg")] = col(mat, 3)
+
+
+def turned_legs(cv, info, mat, done, low):
+    """Turning, both her legs still face the light: her bare far leg is one dark tone from the hip down, which on cloth is
+    a block with a hard edge across her hip. Here it is lit like the leg of the front view, with a dark line between."""
+    import lily_tq as tq
+    if tq.TURN > 45:                                                # nearly from the side: the far leg is in the shade
+        return
+    far, near = part(info, "far_leg") & ~arms_of(info), part(info, "near_leg")
+    dy = info.sd[1]
+    line_ = lo.is_mat(cv.px, mat, (3,))
+    for y in range(HIP - 12 + dy, min(H, low + dy + 1)):
+        whole = np.nonzero(done[y])[0]
+        if not len(whole):
+            continue
+        left = whole[0]
+        n = np.nonzero(near[y])[0]
+        xs = np.nonzero(far[y] & done[y])[0] if y >= HIP - 2 + dy else np.arange(0)
+        if not len(xs):                                             # the hip above it, one light with the leg
+            half = (whole[0] + whole[-1]) // 2
+            for x in whole[whole < half]:
+                if not line_[y, x]:
+                    cv.px[y, x] = col(mat, 0 if x < left + 4 else 1)
+            continue
+        end = xs[-1]
+        for x in xs:
+            if not (line_[y, x] and x <= left + 1):
+                cv.px[y, x] = col(mat, 0 if x < left + 3 else 2 if x > end - 5 else 1)
+        if y > HIP + 1 + dy and len(n):
+            cv.px[y, end] = col(mat, 3)
+    # her own dark red line between the legs, where cloth lies on both sides of it
+    c = lo.is_mat(cv.px, mat)
+    r, g, b = (cv.px[..., i].astype(int) for i in range(3))
+    red = (cv.px[..., 3] > 0) & (r > 2 * g) & (r > 2 * b) & ~arms_of(info) & band(HIP - 4, low, dy)
+    wide = lambda d: lo.moved(c, (d, 0)) | lo.moved(c, (2 * d, 0)) | lo.moved(c, (3 * d, 0))
+    cv.px[red & wide(1) & wide(-1)] = col(mat, 3)
 
 
 def two_legs(cv, mat, crotch, hem):

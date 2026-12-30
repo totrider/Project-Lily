@@ -32,3 +32,10 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
 4. Swatch rows in the wardrobe: main and trim under the preview, shown on her at once.
 5. Make the plain clothes that exist already dyeable (white tee, loose tee, cap, sneakers, running shorts, kerchief).
 6. Basic headgear.
+
+## Rules from the reviews
+- A skirt hangs over her tail: nothing of the tail shows inside the skirt's outline (`skirt()`, and `wrap(loose=True)`).
+- Lines of the front design (pockets, fly, creases) are carried round when she turns: `lily_modern.carried`.
+- Turning, trousers are lit on both legs: `lily_work.turned_legs`. Only from the side is the far leg in the shade.
+- Pleats have the same light and dark edges in every view.
+- Stripes run across the sleeve and never line up with the chest's.

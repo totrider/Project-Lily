@@ -241,7 +241,9 @@ def wrap(cv, info, front, legs=False, loose=False, ragged=True):
                 cv.px[y, x] = c
                 painted[y, x] = True
                 edge[y] = (tex[src, cols[0]], tex[src, cols[-1]])
-    keep = arms_of(info) | (part(info, "tail") & ~torso & ~part(info, "near_leg"))       # her tail is behind her hips
+    keep = arms_of(info)
+    if not loose:                                               # her tail comes out behind her hips; a skirt hangs over it
+        keep = keep | (part(info, "tail") & ~torso & ~part(info, "near_leg"))
     cv.px[painted & keep] = before[painted & keep]              # her arms stay in front
     painted &= ~keep
     empty = cv.px[..., 3] == 0
@@ -316,6 +318,26 @@ def striped_sleeves(cv, info, body, step, mat, stripe, thick=2):
         seam = cloth_ & (lo.moved(trunk_, (1, 0)) | lo.moved(trunk_, (-1, 0)))                    # where it lies over her side
         for k in (mat, stripe):
             cv.px[seam & lo.is_mat(cv.px, k, (0, 1))] = col(k, 2)
+
+
+def carried(cv, info, pts, mat, colour, limit=78, span=(25, 46)):
+    """Side and turn views: a line of the front design (its points) carried round with her as she turns, on the cloth of
+    mat; what has gone round the side is left out. span: the front columns her hips run between."""
+    import lily_tq as tq
+    turn = np.radians(SIDE_ANGLE if info.joints is not None else tq.TURN)
+    dy = info.sd[1]
+    base = part(info, "torso", "bust", "near_leg", "far_leg") & ~kicked(info)
+    mid, half = (span[0] + span[1]) / 2.0, (span[1] - span[0]) / 2.0
+    on, path = lo.is_mat(cv.px, mat), []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        for t in np.linspace(0, 1, 25):
+            phi = np.clip((x0 + t * (x1 - x0) + 0.5 - mid) / half, -1, 1) * np.pi / 2 - turn
+            y = int(round(y0 + t * (y1 - y0))) + dy
+            row = np.nonzero(base[y])[0] if 0 <= y < H else ()
+            if len(row) and abs(phi) <= np.radians(limit):
+                path.append((int(row[0] + (np.sin(phi) + 1) / 2 * (row[-1] - row[0])), y))
+    if len(path) > 1:
+        cv.px[line(path) & on] = col(*colour)
 
 
 def one_cloth(cv, mat, low=72):

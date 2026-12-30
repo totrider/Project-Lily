@@ -119,6 +119,9 @@ def trousers_front(cv, info):
 def trousers_masks(cv, info):
     dy = info.sd[1]
     trouser_cloth(cv, hips_of(info) & band(80, 119, dy))
+    if info.joints is None:
+        import lily_work as wk
+        wk.turned_legs(cv, info, "homespun", lo.is_mat(cv.px, "homespun") & hips_of(info), 119)
     wrap(cv, info, lambda c, i: waistband(c, i, "homespun"))
 
 
