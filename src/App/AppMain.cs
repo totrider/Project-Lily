@@ -434,6 +434,7 @@ public partial class AppMain : Node
                     if (gone) sprite.Pause(); else sprite.Resume();
                 };
                 brain.StartExpeditions(sign);
+                brain.TripChanged += () => tray.SetOut(brain.Trip == Brain.Expedition.Out);
                 tray.HiddenChanged += _ => brain.CancelExpedition();
                 // the keyboard watch follows the contract: on only while Clause 5 is ticked and signed
                 // (and the weather question: only while Clause 6 is ticked and a town is written)
@@ -536,6 +537,7 @@ public partial class AppMain : Node
                 {
                     if (_intro is { Done: false }) return "the intro is running: no talking yet";
                     if (tray.Hidden) return "she is hidden";
+                    if (tray.Out) return "she is out on an expedition: a click on her sign calls her home";
                     chat.Open(_body!.HeadPoint, _body.UsableRect());
                     return "the note is open";
                 }

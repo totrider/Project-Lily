@@ -25,7 +25,20 @@ public partial class Brain
     bool _wentThisAbsence, _nearlyFull;        // one trip each time the user is away, not one after another all night
     string _place = "";
 
-    public Expedition Trip { get; private set; } = Expedition.Home;
+    public Expedition Trip
+    {
+        get => _trip;
+        private set
+        {
+            if (_trip == value) return;
+            _trip = value;
+            TripChanged?.Invoke();
+        }
+    }
+    Expedition _trip = Expedition.Home;
+    /// <summary>She left, or is back (or on her way).</summary>
+    public event Action? TripChanged;
+    double _leavingSince;
     /// <summary>Seconds of a trip for each thing she finds, and how many her sack takes.</summary>
     public double ExpeditionItemSeconds { get; set; } = 300;
     public int ExpeditionItems { get; set; } = 12;
@@ -72,6 +85,8 @@ public partial class Brain
 
     void OnExpeditionCheck()
     {
+        // something held her up on the way out for good (a walk that is cut short does not always say so)
+        if (Trip == Expedition.Leaving && Seconds() - _leavingSince > 90) CallOff();
         var idle = IdleFor?.Invoke() ?? 0;
         switch (Trip)
         {
@@ -87,17 +102,55 @@ public partial class Brain
         }
     }
 
-    /// <summary>Off she goes: to the nearer edge of her screen, and then she is gone.</summary>
+    /// <summary>Off she goes: nearly to the nearer edge of her screen, where she sets up her sign; then on to the edge, and she is gone.</summary>
     bool SetOut(bool nearlyFull = false)
     {
         var room = _body.UsableRect();
-        var x = _body.CentreX < room.Position.X + room.Size.X / 2 ? room.Position.X : room.End.X;
-        if (!_body.Chase(() => x, 4, 60, null, LeftTheScreen, false, 1.3f)) return false;
+        var right = _body.CentreX >= room.Position.X + room.Size.X / 2;
+        var edge = right ? room.End.X : room.Position.X;
+        // the sign stands a body's width inside of where she disappears, and she an arm's length short of that
+        var stop = edge - (right ? 1 : -1) * (BodySprite.WindowSize.X / 2 + (int)(110 * BodySprite.ArtScale));
+        if (!_body.Chase(() => stop, 4, 60, null, _ => SetUpSign(right, edge), false, 1.3f)) return false;
         Trip = Expedition.Leaving;
+        _leavingSince = Seconds();
         _nearlyFull = nearlyFull;
         _place = _places[_rng.RandiRange(0, _places.Length - 1)];
-        SayWithFace(LastExpeditionLine = ExpeditionLine("leave"), "dig_keep");
+        LastExpeditionLine = ExpeditionLine("leave");
         return true;
+    }
+
+    void SetUpSign(bool right, int edge)
+    {
+        if (Trip != Expedition.Leaving) return;
+        void Line() => SayWithFace(LastExpeditionLine, "dig_keep");
+        void Prepare(Vector2I foot, float lift) => _sign?.Stand(foot, 0, ExpeditionItems, !right, lift);
+        void WalkOff()
+        {
+            if (Trip == Expedition.Leaving && !_body.Chase(() => edge, 4, 60, null, LeftTheScreen, false, 1.3f)) CallOff();
+        }
+        if (BodySprite.ExpeditionPicture("sign") is { } picture)
+        {
+            // in her hand the arrow points ahead of her: the rig is drawn facing left and mirrored for the right
+            var image = (Image)picture.GetImage().Duplicate();             // (a copy: the picture itself must stay as it is)
+            if (image.IsCompressed()) image.Decompress();
+            image.FlipX();
+            var plan = new BodyController.PropPlan(ImageTexture.CreateFromImage(image), 1.2, Line, done => { if (done) WalkOff(); else CallOff(); },
+                Post: new BodyController.PostPlan(right, SignWindow.HeldGrip, SignWindow.GripHeight, Prepare, () => _sign?.Plant()));
+            if (_body.ShowProp(plan)) return;
+        }
+        // without the art for it the sign is simply there
+        Line();
+        Prepare(new Vector2I(_body.CentreX, _body.UsableRect().End.Y), 0);
+        _sign?.Plant();
+        WalkOff();
+    }
+
+    /// <summary>She does not go after all: picked up on the way, say, or called back before she was gone.</summary>
+    void CallOff()
+    {
+        if (Trip != Expedition.Leaving) return;
+        Trip = Expedition.Home;
+        _sign?.PutAway();
     }
 
     void LeftTheScreen(bool arrived)
@@ -106,13 +159,15 @@ public partial class Brain
         // at the edge the chase's goal is clamped half a window short of it, so "arrived" is not asked of it
         var room = _body.UsableRect();
         var nearest = Math.Min(_body.CentreX - room.Position.X, room.End.X - _body.CentreX);
-        if (!arrived && nearest > BodySprite.WindowSize.X) { Trip = Expedition.Home; return; }      // stopped on the way
+        if (!arrived && nearest > BodySprite.WindowSize.X) { CallOff(); return; }      // stopped on the way
         Trip = Expedition.Out;
         _bubble.Fade();
         Vanish?.Invoke(true);
         _body.Sleep();
         _leftAt = Seconds() - (_nearlyFull ? Math.Max(0, ExpeditionItemSeconds * ExpeditionItems - 20) : 0);
-        _sign?.Stand(new Vector2I(_body.CentreX, room.End.Y), Carried, ExpeditionItems);
+        _sign?.Show(Carried, ExpeditionItems);
+        _sign?.Leave();
+        SyncPlants();                                 // nobody to pick it: the patch is out of sight until she is back
     }
 
     /// <summary>Debug: one more thing in the sack, or the sign put to rest / woken.</summary>
@@ -135,12 +190,19 @@ public partial class Brain
     /// <summary>She walks back in with the sack.</summary>
     void ComeHome()
     {
+        if (Trip == Expedition.Leaving)
+        {
+            CallOff();
+            _body.AbortWalk();
+            return;
+        }
         if (Trip != Expedition.Out) return;
         _haulCount = Carried;
         Trip = Expedition.Returning;
         _sign?.PutAway();
         Vanish?.Invoke(false);
         _body.Wake();
+        SyncPlants();
         var room = _body.UsableRect();
         var inward = _body.CentreX < room.Position.X + room.Size.X / 2 ? 1 : -1;
         var x = _body.CentreX + inward * (int)(130 * BodySprite.ArtScale);

@@ -8,7 +8,8 @@ namespace Lily.Body;
 
 /// <summary>
 /// The signpost she leaves on the ground while she is out on an expedition (Brain.Expedition.cs), with a square let into it for each
-/// thing her sack takes, lit for each she has found. It stands there for as long as she is out, so after some seconds it goes to
+/// thing her sack takes, lit for each she has found. She sets it up herself: the window is made ready while she holds the sign in her
+/// hand (<see cref="Stand"/>), and the sign drops from there into the ground (<see cref="Plant"/>). Once she is gone it stands there for as long as she is out, so after some seconds it goes to
 /// rest: it shrinks about its foot, turns see-through, or both (<see cref="SignRest"/>). The pointer on it brings it back, and so
 /// does a new find, for a moment. A click on it calls her back, but only once it is full size again.
 /// One small window under the rules of <see cref="OverlayWindow"/>. It keeps its full size all the while; only the outline that
@@ -18,13 +19,17 @@ public partial class SignWindow : OverlayWindow
 {
     /// <summary>Seconds at full size: when she has just left, after a new find, and once the pointer is off it.</summary>
     public const double FirstSeconds = 8, NewsSeconds = 3, LeftSeconds = 1;
-    const double ShrinkSeconds = 0.35, GrowSeconds = 0.15;
+    const double ShrinkSeconds = 0.35, GrowSeconds = 0.15, DropSeconds = 0.14;
     // how solid the wood and the lit squares stay when faded, at full size and shrunk (a small sign needs more to be readable)
     static readonly (float Wood, float Lit) FadedLarge = (0.35f, 0.7f), FadedSmall = (0.65f, 0.9f);
 
     // art px in the picture (Art/Pipeline/lily_shop_sign.py, small_one): the first square's corner and the middle of the post's foot
     public static readonly Vector2I Squares = new(7, 8);
-    static readonly Vector2 Foot = new(22, 31);
+    static readonly Vector2 FootDrawn = new(22, 31);
+    /// <summary>Where she holds the post (art px in the picture as she carries it, the arrow pointing left: ahead of her as the rig is drawn).</summary>
+    public static readonly Vector2 HeldGrip = new(28, 26);
+    /// <summary>From that grip down to the post's foot (art px).</summary>
+    public const int GripHeight = 5;
     public const int Columns = 6, Holes = 12, Step = 4;
 
     // At any size, not only at whole screen pixels to an art pixel: the art pixels keep their hard edges and come out equally big
@@ -48,10 +53,16 @@ public partial class SignWindow : OverlayWindow
     Tween? _change;
     Vector2 _foot;                                       // where the post stands, in the window
     float _rest;                                         // 0 = full size and solid, 1 = at rest
-    bool _shown, _over;
+    float _lift;                                         // how far above the ground it is while it drops
+    bool _shown, _over, _ready, _planted, _counting, _left;
     int _regionTurn;
 
     public bool Standing { get; private set; }
+    /// <summary>It is in the ground (not still in her hand).</summary>
+    public bool Planted => _planted;
+    /// <summary>The arrow points left: the way she went.</summary>
+    public bool PointsLeft => _left;
+    Vector2 Foot => _left && _picture.Texture is { } sign ? new Vector2(sign.GetSize().X - FootDrawn.X, FootDrawn.Y) : FootDrawn;
     /// <summary>What it shows: so many of so many.</summary>
     public (int Found, int Room) Shows { get; private set; }
     /// <summary>Small and / or see-through, or on its way there.</summary>
@@ -85,27 +96,62 @@ public partial class SignWindow : OverlayWindow
         if (news) Rouse(NewsSeconds);
     }
 
-    /// <summary>Stands it with its foot at <paramref name="foot"/> (desktop px).</summary>
-    public async void Stand(Vector2I foot, int found, int room)
+    /// <summary>
+    /// Makes the window ready for a sign with its foot at <paramref name="foot"/> (desktop px), its arrow pointing left or right;
+    /// <paramref name="lift"/> = how high over that its foot is while she holds it. Nothing shows before <see cref="Plant"/>.
+    /// </summary>
+    public async void Stand(Vector2I foot, int found, int room, bool left = false, float lift = 0)
     {
         if (BodySprite.ExpeditionPicture("sign") is not { } picture) return;
         var generation = Restart();
         Hold();
         Standing = true;
         Reset();
-        Show(found, room);
+        _left = _picture.FlipH = _lit.FlipH = left;
+        _lift = Math.Max(0, lift);
         _picture.Texture = picture;
+        Shows = (found, room);
+        DrawLit();
         var art = BodySprite.ArtScale;
-        var box = Fit(new Rect2I(foot - (Vector2I)(Foot * art).Ceil(), (Vector2I)(picture.GetSize() * art).Ceil() + Vector2I.One));
+        var above = new Vector2I(0, Mathf.CeilToInt(_lift));
+        var box = Fit(new Rect2I(foot - (Vector2I)(Foot * art).Ceil() - above, (Vector2I)(picture.GetSize() * art).Ceil() + above + Vector2I.One));
         Position = box.Position;
         Size = box.Size;
         _foot = foot - box.Position;
         Lay(0);
         if (!Headless && !await Settle(generation)) return;
+        _ready = true;
+        if (_planted) Drop();
+    }
+
+    /// <summary>She lets go of it: it drops out of her hand into the ground.</summary>
+    public void Plant()
+    {
+        if (!Standing || _planted) return;
+        _planted = true;
+        if (_ready) Drop();
+    }
+
+    void Drop()
+    {
         _picture.Visible = _lit.Visible = _shown = true;
-        LetThrough();
+        var s = (Vector2)Size;
+        DisplayServer.WindowSetMousePassthrough(new[] { Vector2.Zero, new Vector2(s.X, 0), s, new Vector2(0, s.Y) }, GetWindowId());
         MousePassthrough = false;
-        _wait.Start(FirstSeconds);
+        _change?.Kill();
+        _change = CreateTween();
+        _change.TweenMethod(Callable.From<float>(lift => { _lift = lift; Lay(_rest); }), _lift, 0f, DropSeconds)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        var turn = ++_regionTurn;
+        _change.TweenCallback(Callable.From(() => LetThroughLater(turn)));
+        if (_counting) _wait.Start(FirstSeconds);
+    }
+
+    /// <summary>She is gone: from now on it may go to rest.</summary>
+    public void Leave()
+    {
+        _counting = true;
+        if (_shown) _wait.Start(FirstSeconds);
     }
 
     public void PutAway()
@@ -123,7 +169,8 @@ public partial class SignWindow : OverlayWindow
         _wait.Stop();
         _regionTurn++;
         _rest = 0;
-        _shown = _over = Resting = false;
+        _lift = 0;
+        _shown = _over = _ready = _planted = _counting = Resting = false;
         _picture.Visible = _lit.Visible = false;
     }
 
@@ -153,7 +200,7 @@ public partial class SignWindow : OverlayWindow
     /// <summary>It has stood long enough: smaller and / or see-through, as the user likes it.</summary>
     public void Rest()
     {
-        if (!_shown || _over || Resting || !SignRest.Any) return;
+        if (!_shown || !_counting || _over || Resting || !SignRest.Any) return;
         Resting = true;
         var turn = ++_regionTurn;
         Change(1, ShrinkSeconds, () => LetThroughLater(turn));
@@ -190,7 +237,7 @@ public partial class SignWindow : OverlayWindow
         // from half size up to full size it may be more and more see-through
         var large = Mathf.Clamp((small / BodySprite.ArtScale - 0.5f) * 2, 0, 1);
         _picture.Scale = _lit.Scale = Vector2.One * scale;
-        _picture.Position = _lit.Position = (_foot - Foot * scale).Round();
+        _picture.Position = _lit.Position = (_foot - new Vector2(0, _lift) - Foot * scale).Round();
         Solid = SignRest.Fade ? Mathf.Lerp(1, Mathf.Lerp(FadedSmall.Wood, FadedLarge.Wood, large), rest) : 1;
         ((ShaderMaterial)_picture.Material).SetShaderParameter("solid", Solid);
         ((ShaderMaterial)_lit.Material).SetShaderParameter("solid", SignRest.Fade ? Mathf.Lerp(1, Mathf.Lerp(FadedSmall.Lit, FadedLarge.Lit, large), rest) : 1);
@@ -219,8 +266,9 @@ public partial class SignWindow : OverlayWindow
 
     Vector2[] OutlineAt(float scale)
     {
-        var image = _picture.Texture.GetImage();
+        var image = (Image)_picture.Texture.GetImage().Duplicate();
         if (image.IsCompressed()) image.Decompress();
+        if (_left) image.FlipX();
         var from = (_foot - Foot * scale).Round();
         List<Vector2> left = new(), right = new();
         for (var y = 0; y < image.GetHeight(); y++)
@@ -246,7 +294,8 @@ public partial class SignWindow : OverlayWindow
         var image = Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgba8);
         for (var i = 0; i < lit; i++)
         {
-            var at = Squares + new Vector2I(i % Columns * Step + 1, i / Columns * Step + 1);
+            var column = _left ? Columns - 1 - i % Columns : i % Columns;      // (the picture is flipped then: they still fill from the left)
+            var at = Squares + new Vector2I(column * Step + 1, i / Columns * Step + 1);
             image.FillRect(new Rect2I(at, new Vector2I(3, 3)), new Color("f2c53a"));
             image.SetPixelv(at, new Color("fff3a6"));
         }

@@ -18,6 +18,22 @@ public partial class AppTray : Node
     /// <summary>The user asked for the note to talk with her (the same as right-clicking her).</summary>
     public event System.Action? TalkRequested;
 
+    /// <summary>She is out on an expedition: nobody to talk to, and the menu says so.</summary>
+    public bool Out { get; private set; }
+
+    public void SetOut(bool on)
+    {
+        Out = on;
+        ShowTalk();
+    }
+
+    void ShowTalk()
+    {
+        var item = Menu.GetItemIndex(TalkItem);
+        Menu.SetItemText(item, Out ? "Talk to Lily (out on an expedition)" : "Talk to Lily");
+        Menu.SetItemDisabled(item, Hidden || Out);
+    }
+
     /// <summary>The user asked to see her inventory.</summary>
     public event System.Action? InventoryRequested;
 
@@ -171,7 +187,7 @@ public partial class AppTray : Node
             case FollowItem: SetFollowActive(!_body.FollowActiveWindows); break;
             case ContractItem: ContractRequested?.Invoke(); break;
             case SettingsItem: SettingsRequested?.Invoke(); break;
-            case TalkItem: if (!Hidden) TalkRequested?.Invoke(); break;
+            case TalkItem: if (!Hidden && !Out) TalkRequested?.Invoke(); break;
             case DebugItem: SetDebug(!Debug); break;
             case QuitItem: RequestQuit(); break;
         }
@@ -193,7 +209,7 @@ public partial class AppTray : Node
         if (hidden == Hidden) return;
         Hidden = hidden;
         Menu.SetItemText(Menu.GetItemIndex(HideItem), hidden ? "Show Lily" : "Hide Lily");
-        Menu.SetItemDisabled(Menu.GetItemIndex(TalkItem), hidden);
+        ShowTalk();
         HiddenChanged?.Invoke(hidden);
         if (hidden)
         {

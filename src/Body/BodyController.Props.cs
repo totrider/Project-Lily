@@ -20,10 +20,18 @@ public partial class BodyController
     /// With <see cref="Throw"/> (on the ground only) she throws it after the look: <see cref="Thrown"/> when it leaves her hand,
     /// <see cref="Fetched"/> when she has walked over and it is in her pouch again; <see cref="Landed"/> when it comes to rest.
     /// With a <see cref="Popper"/> it is a party popper, and she fires it.
+    /// With a <see cref="Post"/> it is a signpost, and she sets it up in front of her instead of putting it back.
     /// </summary>
     public sealed record PropPlan(Texture2D Picture, double HoldSeconds, Action? Shown = null, Action<bool>? Ended = null,
         bool Throw = false, Action? Thrown = null, Action? Fetched = null, Action? Landed = null,
-        PopperShot? Popper = null);
+        PopperShot? Popper = null, PostPlan? Post = null);
+
+    /// <summary>Setting up a signpost: which way she faces, where she holds it (art px in the picture), how far below that its foot is;
+    /// <see cref="Prepare"/> gets the place on the ground and how high above it the foot is when she lets go (desktop px), about a second
+    /// before <see cref="LetGo"/>.</summary>
+    public sealed record PostPlan(bool Right, Vector2 Grip, float FootBelow, Action<Vector2I, float> Prepare, Action LetGo);
+
+    const float PostArm = -50f;                                          // how low her arm is when she lets go of it (degrees)
 
     /// <summary>
     /// A party popper: she turns to the side <see cref="Target"/> (desktop px) is on, points it there, holds still for <see cref="Wait"/>
@@ -71,7 +79,7 @@ public partial class BodyController
         if (!CanAct || _propping || _walking || _turning || _chaseActive || _leapActive || _tumbleActive
             || _sprite.Rig is not { HasPouch: true } rig || !_sprite.HasAnimation("shootbody_side")) return false;
         var size = plan.Picture.GetSize();
-        rig.AddPouchItem(PropItem, plan.Picture, plan.Popper != null ? BowRig.PopperGrip : new Vector2(size.X / 2f, size.Y - 2f));       // it sits on her hand
+        rig.AddPouchItem(PropItem, plan.Picture, plan.Post is { } held ? held.Grip : plan.Popper != null ? BowRig.PopperGrip : new Vector2(size.X / 2f, size.Y - 2f));       // it sits on her hand
         if (!rig.HasPouchItem(PropItem)) return false;                   // (no "thing" row in the pouch rig: the sprites are older than this)
         StopTween();
         _wander.Stop();
@@ -79,7 +87,7 @@ public partial class BodyController
         _prop = plan;
         _lastProp = Time.GetTicksMsec() / 1000.0;
         var speed = Math.Max(0.1f, PropSpeed);
-        var right = plan.Popper is { } shot ? shot.Target.X >= _win.Position.X + _win.Size.X / 2f : GD.Randf() < 0.5f;
+        var right = plan.Post is { } way ? way.Right : plan.Popper is { } shot ? shot.Target.X >= _win.Position.X + _win.Size.X / 2f : GD.Randf() < 0.5f;
         var aim = rig.ReadyAim(PropItem);
 
         TakeOut(PropItem, right, () => aim, speed, () =>
@@ -88,6 +96,12 @@ public partial class BodyController
             _pouching = true;                                            // she holds it up
             PropHeldUp = true;
             plan.Shown?.Invoke();
+            if (plan.Post is { } post)
+            {
+                var low = (Vector2)_win.Position + _sprite.RigPointInWindow(rig.ReadyGrip(Mathf.DegToRad(PostArm)));
+                var ground = UsableRect().End.Y;
+                post.Prepare(new Vector2I(Mathf.RoundToInt(low.X), ground), Math.Max(0, ground - low.Y - post.FootBelow * BodySprite.ArtScale));
+            }
             _tween = CreateTween();
             if (plan.Popper is { } popper) FirePopper(plan, popper, rig, right, aim, speed);
             else
@@ -96,6 +110,7 @@ public partial class BodyController
             {
                 if (!_propping || _prop != plan) return;
                 PropHeldUp = false;
+                if (plan.Post is { } sign) { SetUpPost(plan, sign, rig, right, aim, speed); return; }
                 if (plan.Throw && State == BodyState.Ground && ThrowProp(plan, rig, right, aim, speed)) return;
                 PutBack(PropItem, right, aim, speed, () =>
                 {
@@ -145,6 +160,47 @@ public partial class BodyController
             popper.Popped(Mouth());
         }));
         _tween.TweenMethod(show, bang, total, (total - bang) / speed);
+    }
+
+    /// <summary>She lowers it in front of her, lets go (it drops into the ground), gives a little with it, and turns to the front.</summary>
+    void SetUpPost(PropPlan plan, PostPlan post, BowRig rig, bool right, float aim, float speed)
+    {
+        var fetch = rig.FetchKeys(PropItem, right, aim);
+        var ready = fetch[^1];
+        BowRig.PouchKey Arm(float degrees, float seconds, string ease, string hold) =>
+            ready with { Near = rig.ReadyGrip(Mathf.DegToRad(degrees)), Seconds = seconds, Ease = ease, Hold = hold, Angle = 0f, Sparkle = false, Dip = false, Behind = false };
+        var keys = new[]
+        {
+            ready,
+            Arm(15f, 0.2f, "out", "near"),                               // up a little,
+            Arm(PostArm, 0.16f, "in", "near"),                           // and down with it
+            Arm(PostArm - 10f, 0.18f, "out", ""),                        // her hand is empty
+            fetch[0] with { Seconds = 0.26f, Ease = "inout" },
+        };
+        var letGo = keys[1].Seconds + keys[2].Seconds;
+        var total = BowRig.Seconds(keys);
+        _pouching = true;
+        rig.BeginFetch(PropItem, keys, 0f);
+        var show = Callable.From<float>(t => rig.ApplyFetch(keys, t));
+        _tween = CreateTween();
+        _tween.TweenMethod(show, 0f, letGo, letGo / speed);
+        _tween.TweenCallback(Callable.From(() =>
+        {
+            if (!_propping || _prop != plan) return;
+            post.LetGo();
+            LandSquash(0.5f);
+        }));
+        _tween.TweenMethod(show, letGo, total, (total - letGo) / speed);
+        _tween.Finished += () =>
+        {
+            if (!_propping || _prop != plan) return;
+            Turn(right, true, () =>
+            {
+                rig.PouchMode = false;
+                _pouching = false;
+                FinishProp(plan);
+            });
+        };
     }
 
     PropWindow PropFlightWindow()

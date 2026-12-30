@@ -42,6 +42,15 @@ public partial class AppQuietTest
 
         brain.ExpeditionItemSeconds = 3;
         idle = 3600 * 2;
+        await WaitUntil(() => _body.PropHeldUp, 60);
+        Check(brain.Trip == Brain.Expedition.Leaving && _body.PropHeldUp && !sign.Planted && sign.Standing, "off she goes: near the edge she takes her sign out");
+        await WaitUntil(() => sign.Planted, 20);
+        await Delay(0.6);
+        var signX = sign.Position.X + sign.Outline.Average(p => p.X);
+        Check(sign.Planted && !gone && Math.Abs(signX - _body.CentreX) < 90 * BodySprite.ArtScale && sign.PointsLeft == (_body.CentreX < Screen.GetCenter().X),
+            $"she sets it up beside her while she is still there, its arrow the way she goes (sign {signX:0}, she {_body.CentreX}, left {sign.PointsLeft})");
+        sign.Rest();
+        Check(!sign.Resting && sign.Shows.Found == 0, "sign: it does not go to rest before she is gone, and no square is lit");
         await WaitUntil(() => brain.Trip == Brain.Expedition.Out, 90);
         Check(brain.Trip == Brain.Expedition.Out && gone && _body.Asleep && sign.Standing, $"away long enough: she walks off and leaves a sign ({brain.LastExpeditionLine})");
         idle = 0;
@@ -72,6 +81,29 @@ public partial class AppQuietTest
         Check(brain.Trip != Brain.Expedition.Out && !gone, "a click on the sign calls her home");
         await WaitUntil(() => brain.Trip == Brain.Expedition.Home && _body.IdleOnGround && !_body.Digging, 90);
         Check(brain.LastHaul.Count == 2, $"called back early: the two things she had ({brain.LastHaul.Count})");
+
+        // called back, or picked up, before she is gone: no trip and no sign left behind
+        brain.DebugExpedition();
+        await WaitUntil(() => sign.Planted, 60);
+        await Delay(0.3);
+        sign.Click();
+        Check(brain.Trip == Brain.Expedition.Home && !sign.Standing && !gone, "a click on the sign before she is gone: she stays");
+        await WaitUntil(() => _body.IdleOnGround, 20);
+        await Delay(0.5);
+        _win.Position = new Vector2I(700, GroundY);
+        brain.DebugExpedition();
+        await WaitUntil(() => _body.PropHeldUp, 60);
+        var left = sign.PointsLeft;
+        _body.BeginCarry();
+        Check(left && brain.Trip == Brain.Expedition.Home && !sign.Standing, $"picked up with the sign in her hand: no trip, no sign (to the left it points left: {left})");
+        _body.EndCarry();
+        await WaitUntil(() => _body.IdleOnGround, 30);
+
+        _tray.SetOut(true);
+        var talk = _tray.Menu.GetItemIndex(AppTray.TalkItem);
+        Check(_tray.Menu.IsItemDisabled(talk) && _tray.Menu.GetItemText(talk).Contains("expedition"), "tray: while she is out the menu says so, and there is no talking");
+        _tray.SetOut(false);
+        Check(!_tray.Menu.IsItemDisabled(talk) && _tray.Menu.GetItemText(talk) == "Talk to Lily", "tray: back home she can be talked to");
 
         sign.QueueFree();
         brain.QueueFree();

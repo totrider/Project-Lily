@@ -148,6 +148,24 @@ public partial class AppQuietTest
         await WaitUntil(() => !_body.Planting, 40);
         Check(brain.Finds.All.Where(f => f.Category == "gem").Sum(f => have.Count(f.Id)) == gems + 1, "the golden plant holds a gem");
 
+        // she goes on an expedition: the patch is out of sight till she is back, and keeps
+        await WaitUntil(() => brain.PlantStage < 0 && _body.IdleOnGround, 20);
+        var sign = new SignWindow();
+        AddChild(sign);
+        sign.Open(Screen.Position);
+        brain.StartExpeditions(sign);
+        data.Patch = 180;                        // (shortened further up)
+        _win.Position = new Vector2I(Screen.End.X - _win.Size.X - 300, GroundY);
+        brain.DebugSprout("tomato");
+        var before = plot.Show.Out;
+        var sent = brain.DebugExpedition();
+        await WaitUntil(() => brain.Trip == Brain.Expedition.Out, 90);
+        Check(before && brain.Trip == Brain.Expedition.Out && !plot.Show.Out && brain.PlantStage == 0, $"while she is out on an expedition the patch is out of sight ({sent}; {brain.Trip}, before {before}, showing {plot.Show.Out}, stage {brain.PlantStage})");
+        sign.Click();
+        Check(plot.Show.Out && brain.PlantStage == 0, "she is back, and so is the patch");
+        await WaitUntil(() => brain.Trip == Brain.Expedition.Home && _body.IdleOnGround && !_body.Digging, 60);
+        sign.QueueFree();
+
         pantry.Clear();
         have.Clear();
         gull.QueueFree();

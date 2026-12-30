@@ -240,6 +240,7 @@ public partial class Brain
 
     void FadePlant()
     {
+        if (Trip == Expedition.Out) { _fade!.Start(10); return; }                      // it keeps until she is back
         if (_body.Planting && PlantStage is 0 or 3) { _fade!.Start(10); return; }      // she is on her way: it waits
         ClearPlant("faded");
     }
