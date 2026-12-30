@@ -4,7 +4,8 @@ Status (2026-12-30): design agreed with the user. Built: steps 1 and 2 (nested s
 
 ## The sign
 - A small signpost appears now and then on the ground or taskbar, stays 10-15 minutes, then packs up. Never over a
-  full-screen program or in the front window's keep-clear middle. Art: a few designs for the user to pick from first.
+  full-screen program or in the front window's keep-clear middle. Art: six designs drawn
+  (`Art/Pipeline/lily_shop_sign.py <dir>` -> `shop_signs.png`), waiting for the user's pick.
 - Left click opens the shop sheet (parchment, her purse on it). Right click sends the sign and the shop away.
 - Lily walks over, comments, stays a random 8-12 seconds, then gets on with her day. She calls out once more before it
   packs up, and comes back when the shop is opened.
