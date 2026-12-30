@@ -29,18 +29,18 @@ Bold = in the game. Names are neutral, as for all weapons.
 
 | Type | Norse | Roman | Japanese | Egyptian | Sci-fi (hers) | Elven | Dwarven |
 |---|---|---|---|---|---|---|---|
-| dagger | **broken-back knife** | **soldier's dagger** | **pronged daggers (a pair)** | flint knife with a gold grip | folding claw knife | leaf knife | square-cut pair with green glass |
-| sword | **rune sword** | **legion sword** | **blossom sword** | sickle sword | plated sword with a light seam | leaf blade, feathered guard | broad, square-ended |
-| axe | **bearded axe** | **lion cleaver** | **temple axe** | crescent axe, two holes | hinged axe with a hot edge | swept wing axe | slab blade, hammer at the back |
-| mace | **short hammer** | **arena club** (wears a gladiator's helmet) | **demon's club** | stone-headed mace | shock baton | winged-bud mace | block mace |
-| longsword | **long rune sword** | **ring sword** | **breaking wave sword** | long sickle sword | glowing-point long sword | slender long blade | two-handed, stepped guard |
-| spear | **raven spear** | **legion javelin** | **sweeping glaive** | gilded leaf spear | folding lance | long feather glaive | hooked pike |
-| staff | **seeress's iron staff** | **two-snake herald's staff** | **ringed staff** | crook or beast-headed staff | orbiting-core staff | living branch, moon stone | rune pillar with a lamp |
-| wand | **carved bone wand** | **augur's curled wand** | **fox shrine wand** | ankh | laser pointer (a pointer for the pointer) | silver twig | tuning-fork chisel |
-| greatsword | **dragon ship sword** | **great hook blade** | **mountain field sword** | great toothed scythe-sword | vented cleaver | great wing blade | anvil-edged slab |
-| great hammer | **anvil hammer** | **siege ram on a haft** | **festival drum hammer** | obelisk hammer | thruster hammer | bell-flower maul | block hammer, gold inlay |
-| shield | **round shield** | **tall shield** | **iron umbrella** | round-topped hide shield, scarab | light shield from a bracer | leaf shield, folded wings | square tower door |
-| extra | **long axe**, **knotwork great axe** | **pick-axe**, **dragon standard** | **chain sickle**, **iron war fan**, **catching fork** | - | - | - | double axe, diamond frame |
+| dagger | **broken-back knife** | **soldier's dagger** | **pronged daggers (a pair)** | **star-iron dagger** | folding claw knife | leaf knife | square-cut pair with green glass |
+| sword | **rune sword** | **legion sword** | **blossom sword** | **sickle sword** | plated sword with a light seam | leaf blade, feathered guard | broad, square-ended |
+| axe | **bearded axe** | **lion cleaver** | **temple axe** | **two-eyed axe** | hinged axe with a hot edge | swept wing axe | slab blade, hammer at the back |
+| mace | **short hammer** | **arena club** (wears a gladiator's helmet) | **demon's club** | **painted stone mace** | shock baton | winged-bud mace | block mace |
+| longsword | **long rune sword** | **ring sword** | **breaking wave sword** | **long sickle sword** | glowing-point long sword | slender long blade | two-handed, stepped guard |
+| spear | **raven spear** | **legion javelin** | **sweeping glaive** | **lotus spear** | folding lance | long feather glaive | hooked pike |
+| staff | **seeress's iron staff** | **two-snake herald's staff** | **ringed staff** | **beast-headed staff** | orbiting-core staff | living branch, moon stone | rune pillar with a lamp |
+| wand | **carved bone wand** | **augur's curled wand** | **fox shrine wand** | **key of life** | laser pointer (a pointer for the pointer) | silver twig | tuning-fork chisel |
+| greatsword | **dragon ship sword** | **great hook blade** | **mountain field sword** | **feather of truth** | vented cleaver | great wing blade | anvil-edged slab |
+| great hammer | **anvil hammer** | **siege ram on a haft** | **festival drum hammer** | **obelisk hammer** | thruster hammer | bell-flower maul | block hammer, gold inlay |
+| shield | **round shield** | **tall shield** | **iron umbrella** | **scarab shield** | light shield from a bracer | leaf shield, folded wings | square tower door |
+| extra | **long axe**, **knotwork great axe** | **pick-axe**, **dragon standard** | **chain sickle**, **iron war fan**, **catching fork** | **toothed moon**, **royal flail** | - | - | double axe, diamond frame |
 
 Looks: sci-fi = her own colours (red scale plates, dark metal, teal light, mustard warning marks), not the black and pink of
 the reference. Elven = pale silver, leaf and feather curves. Dwarven = straight edges, squares and steps, brass inlay, dark steel.
@@ -95,7 +95,7 @@ A cover for rain was left out: she has the rain cloak.
 1. Done: basic wands, staffs and shields in the game, with block and bash. This built everything the sets need.
 2. Done: Norse and Roman in the game.
 3. Done: Japanese in the game (14; the dagger is a pair, `pair` in `lily_wield.BY_WEAPON`; own types `sickle`, `fan`, `fork`; quiet-tested, NOT seen on screen).
-   Egyptian: sheet drawn (`Art/Pipeline/lily_arsenals4.py`, 11 types + toothed moon, royal flail), waiting for the user's review.
-   To put it in it still needs a hold for the flail (its beads do the hitting) and a drawing of the scarab shield on her arm.
+   Done: Egyptian in the game (13; own type `flail`: `Flail` in WieldRig / WeaponWindow, only what hangs from it hits, and it still counts
+   while it whips on for `LashSeconds` after the swing; quiet-tested, NOT seen on screen).
    Next, one set at a time: dwarven, elven, sci-fi. Sheet first, then in.
 4. Special wands. Shield extras 3 to 5 whenever they fit in between.

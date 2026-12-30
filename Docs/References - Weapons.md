@@ -224,6 +224,24 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_japanese_fan | iron war fan | tessen | yes | only fanning you |
 | w_japanese_fork | catching fork | sasumata | yes | the polite police, under arrest for pointing |
 
+## Egyptian arsenal (themed set, not one game)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_egyptian_dagger | star-iron dagger | Tutankhamun's dagger of meteoric iron | yes | fell from the sky, a king slept beside it, make a wish |
+| w_egyptian_sword | sickle sword | khopesh | yes | sickle or sword, it goes round a shield |
+| w_egyptian_axe | two-eyed axe | eye axe, two holes | yes | it is looking at you, tied on |
+| w_egyptian_mace | painted stone mace | pear-shaped mace, the Narmer palette; eye of Horus | yes | the king on the plate, hold the pose |
+| w_egyptian_spear | lotus spear | spear with the lotus flower | yes | smell the flower |
+| w_egyptian_longsword | long sickle sword | long khopesh with writing on it | yes | bird, wavy line, bird |
+| w_egyptian_greatsword | feather of truth | Maat's feather, weighing of the heart | yes | what does your heart weigh |
+| w_egyptian_hammer | obelisk hammer | obelisk with a gilded point | yes | a monument, who built it |
+| w_egyptian_wand | key of life | ankh | yes | fits no lock, everybody on the walls has one |
+| w_egyptian_staff | beast-headed staff | was sceptre, the animal of Set | yes | nobody knows what animal, square ears, storms |
+| w_egyptian_shield | scarab shield | cowhide shield; Khepri rolling the sun | yes | the beetle, the cow |
+| w_egyptian_sickle | toothed moon | toothed hook with a fist, from the user's picture | yes | the moon bites, a hand holding a moon |
+| w_egyptian_flail | royal flail | nekhakha, the pharaoh's flail | yes | shooing, her majesty |
+
 ## Ideas: Norse and Roman arsenals (user, 2026-12-30)
 
 Two themed sets, with room for some fantasy. Pictures are kept privately (Weapon ideas): 28, 29 Norse; 30, 31, 32 Roman.

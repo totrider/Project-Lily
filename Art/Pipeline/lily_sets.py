@@ -13,6 +13,7 @@ from PIL import Image
 import lily_arsenals as ar
 import lily_arsenals2 as ar2
 import lily_arsenals3 as ar3
+import lily_arsenals4 as ar4
 import lily_hook as lh
 from lily_arsenals import curve, path, shape
 from lily_basic_magic import edge
@@ -20,7 +21,7 @@ from lily_hook import big, over
 from lily_weapons2 import disc, line, rect
 
 # type: a basic weapon's, or "longaxe" (a two-handed axe or pick), "greataxe", "standard" (a banner on a pole),
-# "sickle" (with a chain and weight), "fan", "fork" (a catching fork)
+# "sickle" (with a chain and weight), "fan", "fork" (a catching fork), "flail" (its beads do the hitting)
 NORSE = {"sword": ar.n_sword, "dagger": ar.n_seax, "axe": ar.n_axe, "mace": ar.n_hammer, "spear": ar.n_spear, "longsword": ar2.n_long_sword,
          "greatsword": ar.n_wyrm_sword, "hammer": ar2.n_anvil, "wand": ar2.n_bone_wand, "staff": ar2.n_seer_staff, "shield": ar.round_shield,
          "longaxe": ar.n_long_axe, "greataxe": ar.n_great_axe}
@@ -30,10 +31,13 @@ ROMAN = {"sword": ar.r_gladius, "dagger": ar.r_pugio, "axe": ar.r_cleaver, "mace
 JAPANESE = {"sword": ar3.j_sword, "dagger": ar3.j_prongs, "axe": ar3.j_axe, "mace": ar3.j_club, "spear": ar3.j_glaive, "longsword": ar3.j_wave_sword,
             "greatsword": ar3.j_field_sword, "hammer": ar3.j_drum, "wand": ar3.j_wand, "staff": ar3.j_ring_staff, "shield": ar3.j_umbrella,
             "sickle": ar3.j_sickle, "fan": ar3.j_fan, "fork": ar3.j_catcher}
-SETS = {"norse": NORSE, "roman": ROMAN, "japanese": JAPANESE}
-_DRAWN = {e[1]: e for e in ar.NORSE + ar.ROMAN + ar2.NORSE + ar2.ROMAN + ar3.JAPANESE}         # drawing -> its row on the review sheets (canvas, fist, tip up)
+EGYPTIAN = {"sword": ar4.e_sword, "dagger": ar4.e_dagger, "axe": ar4.e_axe, "mace": ar4.e_mace, "spear": ar4.e_spear, "longsword": ar4.e_long,
+            "greatsword": ar4.e_feather, "hammer": ar4.e_obelisk, "wand": ar4.e_wand, "staff": ar4.e_staff, "shield": ar4.e_shield,
+            "sickle": ar4.e_moon, "flail": ar4.e_flail}
+SETS = {"norse": NORSE, "roman": ROMAN, "japanese": JAPANESE, "egyptian": EGYPTIAN}
+_DRAWN = {e[1]: e for e in ar.NORSE + ar.ROMAN + ar2.NORSE + ar2.ROMAN + ar3.JAPANESE + ar4.EGYPTIAN}         # drawing -> its row on the review sheets (canvas, fist, tip up)
 
-WEAPONS = [(f"w_{s}_{t}", _DRAWN[fn][0].split("  ")[1], fn, _DRAWN[fn][2], _DRAWN[fn][3], _DRAWN[fn][4]) for s, pieces in SETS.items() for t, fn in pieces.items()]
+WEAPONS = [(f"w_{s}_{t}", _DRAWN[fn][0].split("  ")[1].replace(" (extra)", ""), fn, _DRAWN[fn][2], _DRAWN[fn][3], _DRAWN[fn][4]) for s, pieces in SETS.items() for t, fn in pieces.items()]
 IDS = {w[0] for w in WEAPONS}
 
 
@@ -51,7 +55,8 @@ TWO = of_type("spear", "longsword", "longaxe", "fork")
 SHIELDS = [w[0] for w in WEAPONS if type_of(w[0]) == "shield"]
 # what casts -> its spell's glow and heart (the same list as DartWindow.Spells)
 CASTERS = {"w_norse_wand": ("58d8f0", "f2ffff"), "w_norse_staff": ("4a9cff", "e0fbff"), "w_roman_wand": ("ffc83c", "fffbe0"), "w_roman_staff": ("ff6a3c", "fff0b0"),
-           "w_japanese_wand": ("ff7aa8", "fff0f6"), "w_japanese_staff": ("5ad8ff", "ffffff")}
+           "w_japanese_wand": ("ff7aa8", "fff0f6"), "w_japanese_staff": ("5ad8ff", "ffffff"),
+           "w_egyptian_wand": ("44e8c8", "f0fffa"), "w_egyptian_staff": ("ff8a3c", "fff4c0")}
 
 
 # ---- what hangs from them, in the form of lily_finds.HANGING ----------------------------------------------------------------------------------
@@ -71,7 +76,7 @@ def _part(fn, size, top):
 
 
 def _hanging():
-    links = {"feathers": 2, "ribbon": 0, "lots": 1, "tassel": 3, "streamers": 0, "tuft": 1, "charm": 2, "weight": 9}                       # 0 = cloth: the picture itself bends
+    links = {"feathers": 2, "ribbon": 0, "lots": 1, "tassel": 3, "streamers": 0, "tuft": 1, "charm": 2, "weight": 9, "beads": 0, "linen": 0, "ankh": 2}                       # 0 = cloth: the picture itself bends
     out = {}
     for s, pieces in SETS.items():
         for t, fn in pieces.items():
@@ -150,7 +155,8 @@ def held_tall(a):
 
 # its drawing, its canvas, where her far hand is behind it (above the middle: a big one hangs down in front of her, her face stays clear)
 HELD = {"w_norse_shield": (held_round, (34, 55), (17, 23)), "w_roman_shield": (held_tall, (26, 67), (12, 24)),
-        "w_japanese_shield": (ar3.held_umbrella, (37, 53), (28, 26))}
+        "w_japanese_shield": (ar3.held_umbrella, (37, 53), (28, 26)),
+        "w_egyptian_shield": (ar4.held_scarab, (26, 61), (12, 22))}
 
 
 def held(shield):

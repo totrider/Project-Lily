@@ -57,6 +57,18 @@ public partial class AppQuietTest
             $"practice: a pointer in the way of a cut is caught once and knocked aside ({hits}; \"{brain.LastStrayLine}\"; cursor {_pointer} -> {_desk.Cursor})");
         hits = await Practise("w_key_gold", "slash", false);
         Check(hits == 0, $"practice: a pointer out of the way is left alone ({hits})");
+        // the flail: what hits is its beads, not the rod: the line that is tested starts at the rod's end and is as long as they are
+        var (rodless, longest) = (true, 0f);
+        _body.WieldSwung = line =>
+        {
+            longest = Math.Max(longest, line.Edge.Fist.DistanceTo(line.Edge.Tip));
+            rodless &= line.Edge.Fist.DistanceTo(_body.WieldShoulder) > 20f && line.Edge.Fist.DistanceTo(line.Edge.Tip) <= line.Chain.Reach + 1f;
+        };
+        hits = await Practise("w_egyptian_flail", "flail_lash", true);
+        _body.WieldSwung = null;
+        Check(hits == 1 && rodless && longest > 10f, $"practice: the flail's beads catch a pointer, not its rod ({hits}; beads {longest:0} px)");
+        hits = await Practise("w_egyptian_flail", "flail_whirl", false);
+        Check(hits == 0, $"practice: the flail leaves a pointer elsewhere alone ({hits})");
         hits = await Practise("w_foam_pistol", "shoot", true);
         Check(hits == 1, $"practice: a stray dart catches a pointer in front of the gun ({hits}; darts landed {_body.DartsLanded}; pointer {_pointer}, she at {_body.CentreX}, shoulder {_body.WieldShoulder})");
         hits = await Practise("w_foam_pistol", "shoot", false);

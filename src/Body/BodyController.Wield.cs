@@ -59,13 +59,15 @@ public partial class BodyController
     /// <summary>How often the weapon has struck in the go going on (or the last one), and the swing being done ("" = none).</summary>
     public int WieldStrikes { get; private set; }
     public string WieldSwing { get; private set; } = "";
+    /// <summary>Told every frame a weapon is swung fast enough to hit (for the self-test).</summary>
+    public Action<WeaponWindow>? WieldSwung { get; set; }
     /// <summary>Counts the attacks she has begun, ever (a hit is told once per attack).</summary>
     public int WieldSwingNo { get; private set; }
     /// <summary>Where her near shoulder is on the desktop (px), for aiming a swing.</summary>
     public Vector2 WieldShoulder => _sprite.Swinger is { } r ? (Vector2)_win.Position + r.Front.Position + r.Front.Scale * r.Shoulder(0) : new Vector2(CentreX, _win.Position.Y);
     /// <summary>How far a weapon reaches from her shoulder (desktop px): its length and her arm.</summary>
     public float WieldReachOf(string weapon) =>
-        _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? (w.Grip.X + WieldArmReach) * BodySprite.ArtScale : 0f;
+        _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? (w.Grip.X + WieldArmReach + (w.Flail ? 12f : 0f)) * BodySprite.ArtScale : 0f;      // (a flail's beads fly out past its end)
     /// <summary>How high she can leap to fight (art px), at most; the screen's top is another limit.</summary>
     public float DuelMaxUp { get; set; } = 110f;
     /// <summary>How hard gravity pulls her in a fight's leaps (px/s²).</summary>
@@ -291,7 +293,11 @@ public partial class BodyController
                 }
             }
             window.Set((Vector2)_win.Position + rig.Front.Position, rig.Front.Scale, rig, alpha, size, rig.Front.Rotation);
-            if (window.TrailOn && alpha > 0.99f) plan.Swept?.Invoke(window.Edge, window.Before);
+            if (window.Sweeping && alpha > 0.99f)
+            {
+                WieldSwung?.Invoke(window);
+                plan.Swept?.Invoke(window.Edge, window.Before);
+            }
         }
 
         void Begin()
@@ -329,6 +335,7 @@ public partial class BodyController
             }
             window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
             window.FistShown = !weapon.Bare;
+            window.Flail = weapon.Flail;
             TakeShield(plan, data, weapon, window);
             if (weapon.Held is { } holds && BodySprite.Part($"wieldpart_{holds[2..]}_00.png") is { } inHand) window.SetHeld(inHand, weapon.HeldGrip);
             // in front of her own window, whatever has raised that since (being picked up, hiding): her near arm is drawn here

@@ -2616,6 +2616,21 @@ public partial class AppQuietTest : Node
         _body.AbortWalk();
         _win.Position = new Vector2I(100, GroundY);
         _body.StartOnGround();
+        // the flail: she fights with it too, and only its beads count
+        _pointer = new Vector2I(380, (int)_body.WieldShoulder.Y + 12);
+        _desk.MoveCursor(_pointer.X, _pointer.Y);
+        hitsBefore = brain.MeleeHits;
+        sparSaid = brain.DebugMelee("w_egyptian_flail", "flail_lash");
+        await WaitUntil(() => _body.Wielding, 20);                      // (or the last fight's result is read)
+        await WaitUntil(() => brain.LastMeleeEvent != "" && !_body.Wielding, 40);
+        await Delay(0.6);
+        Check(brain.LastMeleeEvent == "hit" && brain.MeleeHits > hitsBefore, $"spar: the flail's beads find the pointer ({brain.LastMeleeEvent}; {brain.MeleeHits - hitsBefore} hits in {_body.DuelSwings} attacks; closest {brain.MeleeClosest:0} px; {sparSaid})");
+        await WaitUntil(() => _body.IdleOnGround, 15);
+        await Delay(0.6);
+        bubble.Fade();
+        _body.AbortWalk();
+        _win.Position = new Vector2I(100, GroundY);
+        _body.StartOnGround();
         // a pointer a leap up: she does not stand and wait, she jumps and cuts or spins at it in the air
         var reachPx = _body.WieldReachOf("w_key_gold");
         var jumpable = new Vector2I(380, (int)(_body.WieldShoulder.Y - 1.6f * reachPx));
@@ -3964,7 +3979,7 @@ public partial class AppQuietTest : Node
         Check(!_body.Propping, "a weapon is never the thing she takes out of her pouch to look at");
         await Delay(0.2);
         var inventory = string.Join(" | ", brain.CollectionSummary().Split((char)10));
-        Check(weapons.Count(w => w.Great) == 30 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
+        Check(weapons.Count(w => w.Great) == 32 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
             $"the summary lists what she has by category, and twenty-one weapons are of the great size ({inventory})");
         var greatSaid = brain.DebugForge("great");
         Check(_body.Cubing && weapons.Any(w => w.Great && greatSaid.Contains(w.Name)), $"the debug window can forge a random great weapon ({greatSaid})");
@@ -4160,9 +4175,9 @@ public partial class AppQuietTest : Node
         await Delay(0.3);
         // the staffs and rods: aimed like a gun, a spell flies
         var casters = DartWindow.Spells.Keys.Where(id => !DartWindow.IsLightning(id)).ToArray();
-        Check(casters.Length == 23 && casters.All(id => _body.WieldClass(id) == "cast" && (DartWindow.IsWand(id) || _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" }))
+        Check(casters.Length == 25 && casters.All(id => _body.WieldClass(id) == "cast" && (DartWindow.IsWand(id) || _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" }))
             && DartWindow.AmmoOf(id) == DartWindow.Ammo.Spell && finds.ById(id) is { Made: true, Spar.Length: > 0 }),
-            "fifteen staffs and rods and eight wands are forged weapons that cast, each with its own lines");
+            "sixteen staffs and rods and nine wands are forged weapons that cast, each with its own lines");
         async Task<(int Darts, bool Off, bool Asleep, bool Awake, float Stretched)> Watch()
         {
             var (darts, off, asleep, awake, far) = (0, false, false, false, 0f);

@@ -213,6 +213,25 @@ public partial class WeaponWindow : OverlayWindow
     public Blade Before { get; private set; }
     bool _hasBlade;
 
+    /// <summary>A flail: what hits is what hangs from it (from where it is fastened to its far end), not the weapon, and it goes on hitting for a
+    /// moment after the swing itself has stopped, while it still whips round.</summary>
+    public bool Flail { get; set; }
+    /// <summary>How long after a swing a flail's beads still count, seconds, and how fast (desktop px/s) their end must be going.</summary>
+    public float LashSeconds { get; set; } = 0.28f;
+    public float LashSpeed { get; set; } = 350f;
+    ulong _lashAt, _lashFrom;
+    /// <summary>True while the weapon can hit: during a fast swing, and for a flail while its beads whip on.</summary>
+    public bool Sweeping => TrailOn || _lashing;
+    bool _lashing;
+
+    /// <summary>The flail's beads as a line, desktop px: never longer than they are (a fast swing stretches the string for a frame or two).</summary>
+    Blade Beads()
+    {
+        var o = (Vector2)Position;
+        var (from, to) = (_chain.Anchor, _chain.Tip);
+        return new Blade(o + from, o + from + (to - from).LimitLength(_chain.Reach));
+    }
+
     /// <summary>True from <see cref="Begin"/> to <see cref="End"/>.</summary>
     public bool Active { get; private set; }
     /// <summary>True once the window has drawn itself empty at its new place and lets the weapon through.</summary>
@@ -343,11 +362,22 @@ public partial class WeaponWindow : OverlayWindow
         {
             var along = new Vector2(-_grip.X - _stretch, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
             var now = new Blade((Vector2)Position + _frame.Transform * pose.Grip, (Vector2)Position + _frame.Transform * (pose.Grip + along));
-            Before = _hasBlade && TrailOn ? Edge : now;                           // the blade's last place: a fast swing is swept from there
+            if (Flail && _hangs)
+            {
+                now = Beads();
+                var at = Time.GetTicksUsec();
+                if (TrailOn) _lashFrom = at;
+                var speed = _hasBlade && at > _lashAt ? now.Tip.DistanceTo(Edge.Tip) / ((at - _lashAt) / 1e6f) : 0f;
+                _lashAt = at;
+                _lashing = !TrailOn && _lashFrom > 0 && at - _lashFrom < LashSeconds * 1e6f && speed >= LashSpeed;
+            }
+            Before = _hasBlade && Sweeping ? Edge : now;                           // the blade's last place: a fast swing is swept from there
             Edge = now;
             _hasBlade = true;
         }
-        if (TrailOn && alpha > 0.99f)
+        if (Flail && Sweeping && alpha > 0.99f)
+            _trail.Add(Edge.Tip - (Vector2)Position, Edge.Fist - (Vector2)Position);                   // (the smear is the beads')
+        else if (TrailOn && !Flail && alpha > 0.99f)
         {
             var along = new Vector2(-_grip.X, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
             _trail.Add(_frame.Transform * (pose.Grip + along), _frame.Transform * (pose.Grip + along * 0.45f));
@@ -469,7 +499,8 @@ public partial class WeaponWindow : OverlayWindow
         _dust.Clear();
         _trail.Clear();
         _shots.Clear();
-        TrailOn = false;
+        TrailOn = _lashing = false;
+        _lashFrom = 0;
         _flash?.Kill();
         _weapon.SelfModulate = Colors.White;
         _content.Visible = false;

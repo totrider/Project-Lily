@@ -12,6 +12,7 @@ import lily_arsenals as ar
 import lily_hook as lh
 from lily_arsenals import curve, path, shape
 from lily_arsenals2 import collar, relief, tube
+from lily_basic_magic import edge
 from lily_weapons2 import disc, line, rect, shaft
 
 lh.MAT.update({
@@ -407,6 +408,46 @@ def e_obelisk(a):
         collar(a, x, x + 1, c, 2, "eg_gold")
     inlay(a, 48, 58, c), collar(a, 60, 61, c, 2, "eg_gold"), ar.bound(a, 62, 98, c, 1), collar(a, 99, 100, c, 2, "eg_gold")
     lotus(a, 111, c, 4, "eg_turq"), collar(a, 111, 114, c, 3, "eg_gold")
+
+
+# ---- the shield on her arm (as lily_sets.held_tall) --------------------------------------------------------------------------------------
+def held_scarab(a):
+    """The scarab shield from the side: the board foreshortened and bent a little round her, the beetle's far wing narrower, its thick edge toward her."""
+    W, h, cx = 19, a.h - 2, 9
+    m = (a.mask("ellipse", [1, 1, W, 27]) | a.mask("rect", [1, 14, W, h]))
+    edge(a, m, "eg_hide", 3)
+    a.fill(m, "eg_gold", 1)
+    inner = ar.shrunk(m, 2)
+    for y, x in zip(*np.nonzero(m)):
+        if not inner[y, x]:
+            a.put(x, y, "eg_gold", 0 if x < 3 or y < 5 else 2 if x > W - 2 or y > h - 2 else 1)
+        else:
+            a.put(x, y, "eg_linen", 0 if x < 5 else 2 if x > W - 4 else 1)
+    for y, x in zip(*np.nonzero(inner & ~ar.shrunk(inner))):
+        a.put(x, y, "eg_lapis", 1 if x < cx else 2)
+    core = ar.shrunk(inner)
+    for x, y, rx, ry in ((5, 15, 2.2, 3.6), (15, 13, 2, 4.4), (6, 44, 2.6, 4.6), (14, 48, 2.6, 3.6), (9, 54, 1.6, 1.6), (15, 40, 1.4, 2.6)):
+        for yy in range(a.h):
+            for xx in range(a.w):
+                r = ((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2 + 0.25 * math.sin(xx * 1.7 + yy)
+                if core[yy, xx] and r < 1:
+                    a.put(xx, yy, "eg_hide", 1 if r < 0.7 else 2)
+    cy = 30
+    for s, reach in ((-1, 6), (1, 8)):
+        wing = curve((cx + s, cy - 2), (cx + reach * 0.6 * s, cy - 6), (cx + reach * s, cy - 14), 16) + curve((cx + reach * s, cy - 14), (cx + reach * 1.05 * s, cy + 6), (cx + s, cy + 9), 20)
+        for y, x in zip(*np.nonzero(shape(a, wing) & core)):
+            r = math.hypot((x - cx) * 17 / reach / 1.05, (y - cy + 3) * 0.95)
+            mat = "eg_gold" if r < 6 else "eg_turq" if r < 11 else "eg_carn" if r < 13 else "eg_lapis"
+            a.put(x, y, mat, 2 if int(math.degrees(math.atan2(y - cy + 4, abs(x - cx) * 2)) // 13) % 2 == 0 and mat != "eg_gold" else 1)
+        path(a, wing[:17], "eg_gold", 0)
+    a.fill(a.mask("ellipse", [cx - 3, cy - 6, cx + 3, cy + 9]), "eg_lapis", 1), a.fill(a.mask("ellipse", [cx - 2, cy - 10, cx + 2, cy - 5]), "eg_lapis", 1)
+    line(a, [(cx - 2, cy - 1), (cx - 2, cy + 5)], "eg_lapis", 0), line(a, [(cx + 3, cy), (cx + 2, cy + 6)], "eg_lapis", 2)
+    line(a, [(cx - 3, cy - 2), (cx + 3, cy - 2)], "eg_gold", 1), line(a, [(cx, cy - 1), (cx, cy + 8)], "eg_gold", 1)
+    for s in (-1, 1):
+        path(a, [(cx + s, cy - 9), (cx + 3 * s, cy - 12), (cx + 2 * s, cy - 15)], "eg_gold", 1)
+        path(a, [(cx + 2 * s, cy + 8), (cx + 3 * s, cy + 11), (cx + 3 * s, cy + 13)], "eg_gold", 1)
+    a.fill(a.mask("ellipse", [cx - 3, cy - 23, cx + 3, cy - 14]), "eg_gold", 1), a.fill(a.mask("ellipse", [cx - 2, cy - 22, cx + 2, cy - 15]), "eg_carn", 1)
+    a.put(cx - 1, cy - 20, "eg_carn", 0), a.put(cx - 1, cy - 19, "eg_carn", 0), a.put(cx + 1, cy - 16, "eg_carn", 2)
 
 
 # ---- what hangs from them ------------------------------------------------------------------------------------------------------------

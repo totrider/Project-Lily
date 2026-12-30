@@ -113,6 +113,7 @@ STANCES = {
     "great_guard": K(3, -14, 4, 56, name="point to the sky"),
     "fan_rest": K(0, -14, 13, 34, other="free", name="fanning herself"),                  # an open fan: carried up before her chest
     "fan_ready": K(3, -17, 3, 40, other="free", free_at=(10, 9), name="fan spread"),      # ready: spread toward the foe, the free hand back
+    "flail_ready": K(3, -16, 2, 52, other="free", free_at=(10, 9), name="beads dangling"),       # the rod up and out, so the beads hang clear of her
     # the instruments: the small ones carried level, the blown ones up at her mouth
     "play_rest": K(0, -8, 16, 0, other="free", name="in her hand"),
     "ocarina_hold": K(3, -15, -4, 0, name="at her lips"),
@@ -164,6 +165,27 @@ ATTACKS = {
         K(4, -22, 0, 10, 0.06, "in", other="free", free_at=(5, 15), name="up", arc=True),
         K(5, -8, -20, 102, 0.06, hit=True, other="free", free_at=(8, 12), name="over", arc=True),
         K(5, -6, -21, 108, 0.12, "out", other="free", free_at=(8, 12), name="held", arc=True),
+    ],
+    # A flail: the rod leads and stops, the beads whip on past it (they do the hitting), so each cut ends in a wait for them.
+    "flail_lash": [
+        K(3, 3, -18, 128, 0.18, "out", other="free", free_at=(-7, 11), name="beads over her shoulder"),
+        K(4, -19, -10, 62, 0.07, "in", other="free", free_at=(6, 14), name="over", arc=True),
+        K(4, -22, 1, 6, 0.06, hit=True, other="free", free_at=(9, 13), name="stops dead: CRACK", arc=True),
+        K(4, -21, 2, 10, 0.2, "out", other="free", free_at=(9, 13), name="the beads come round"),
+    ],
+    "flail_whirl": [                                                 # round and round over her head, then let fly
+        K(3, -9, -18, 96, 0.14, "out", other="free", free_at=(8, 11), name="up"),
+        K(3, -3, -20, 128, 0.08, other="free", free_at=(8, 11), name="round"),
+        K(3, -11, -19, 74, 0.08, other="free", free_at=(8, 11), name="and round"),
+        K(3, -3, -20, 128, 0.08, other="free", free_at=(8, 11), name="and round again"),
+        K(4, -22, -2, 14, 0.08, "in", hit=True, other="free", free_at=(9, 13), name="FLY", arc=True),
+        K(4, -21, 0, 16, 0.2, "out", other="free", free_at=(9, 13), name="the beads come round"),
+    ],
+    "flail_back": [
+        K(3, -7, 15, -22, 0.15, "out", other="free", free_at=(-6, 13), name="low"),
+        K(4, -22, 2, 8, 0.06, "in", other="free", free_at=(5, 15), name="up", arc=True),
+        K(5, -16, -14, 68, 0.06, hit=True, other="free", free_at=(8, 12), name="flicks it up", arc=True),
+        K(5, -15, -15, 72, 0.18, "out", other="free", free_at=(8, 12), name="the beads come over"),
     ],
     # A catching fork: shoved low round somebody's middle, and kept there.
     "fork_pin": [
@@ -630,6 +652,8 @@ BY_TYPE = {
     "sickle": dict(carry="side_low", stance="axe_ready", attacks=["hook", "cleave", "backslash"], recover=0.26, weight=0.1),
     "fan": dict(carry="fan_rest", stance="fan_ready", attacks=["fan_slice", "fan_gust", "fan_rise"], recover=0.22),
     "fork": dict(carry="spear_rest", stance="spear_guard", attacks=["fork_pin", "spear_thrust", "spear_sweep"], recover=0.34, beside=9.0),
+    # a flail: "flail" = what hangs from it does the hitting, not the rod
+    "flail": dict(carry="relaxed", stance="flail_ready", attacks=["flail_lash", "flail_whirl", "flail_back"], recover=0.3, weight=0.1, flail=True),
 }
 # weapons that are held or used differently from their class
 BY_WEAPON = {
@@ -683,6 +707,7 @@ BY_WEAPON["w_metal_guitar"] = dict(carry="guitar_rest", stance="guitar_ready", a
 # two blades, one in each hand ("pair": the far hand has one too) or joined into one long one ("other": she picks which each time)
 BY_WEAPON["w_angel_blades"] = dict(BY_TYPE["dagger"], pair=True, other="w_angel_joined")
 BY_WEAPON["w_japanese_dagger"] = dict(BY_TYPE["dagger"], pair=True)               # (such prongs come in twos)
+BY_WEAPON["w_egyptian_sickle"] = dict(BY_TYPE["sickle"], stance="forward_one", attacks=["slash", "cleave", "backslash"])     # (so round that it would hide her face held upright)
 BY_WEAPON["w_angel_joined"] = dict(BY_TYPE["spear"], attacks=["spear_sweep", "spear_flurry", "spear_thrust"])
 BY_WEAPON["w_hidden_blade"] = dict(BY_TYPE["dagger"], attacks=["stab", "lunge_stab", "flick"])
 BY_WEAPON["w_stretch_pole"]["stretch"] = 8          # the capped end (art px of its picture): it can shoot out and poke
@@ -801,7 +826,7 @@ def rig(ground=lsw.GROUND):
             d["shield"] = True
         if "beside" in st:
             d["beside"] = st["beside"]
-        for extra in ("pair", "other", "stretch", "glows"):
+        for extra in ("pair", "other", "stretch", "glows", "flail"):
             if st.get(extra):
                 d[extra] = st[extra]
         if w in lili.MUZZLE:

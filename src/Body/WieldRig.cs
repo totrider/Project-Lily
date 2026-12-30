@@ -32,7 +32,8 @@ public sealed class WieldRig
     public sealed record Weapon(string Class, string Carry, string Stance, string[] Attacks, float Recover, float Weight, Vector2 Grip,
         IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null, float Beside = 0f, bool Bare = false,
         bool Pair = false, string? Other = null, int Stretch = 0, bool Glows = false,
-        Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default, bool TakesShield = false);
+        Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default, bool TakesShield = false, bool Flail = false);
+    // Flail = what hangs from it does the hitting, not the weapon itself.
     // TakesShield = her far hand is free for a shield while she holds it (one-handed weapons and wands).
     // Planted = a set-down instrument: its picture stays there (from the near shoulder of the ready stance) while her hand moves.
     // Held = the picture that hand holds meanwhile (the triangle's beater).
@@ -109,7 +110,7 @@ public sealed class WieldRig
                 asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero, Nil(w, "muzzle") ? null : V(w["muzzle"]), Nil(w, "beside") ? 0f : (float)w["beside"].AsDouble(), !Nil(w, "bare") && w["bare"].AsBool(),
                 !Nil(w, "pair") && w["pair"].AsBool(), Nil(w, "other") ? null : w["other"].AsString(), Nil(w, "stretch") ? 0 : (int)w["stretch"].AsDouble(), !Nil(w, "glows") && w["glows"].AsBool(),
                 Nil(w, "planted") ? null : V(w["planted"]), Nil(w, "held") ? null : w["held"].AsGodotDictionary()["id"].AsString(),
-                Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]), !Nil(w, "shield") && w["shield"].AsBool());
+                Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]), !Nil(w, "shield") && w["shield"].AsBool(), !Nil(w, "flail") && w["flail"].AsBool());
         }
         Weapons = weapons;
         var shields = new Dictionary<string, (string, Vector2)>();

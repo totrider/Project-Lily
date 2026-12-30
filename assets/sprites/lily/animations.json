@@ -4292,6 +4292,60 @@
         "747e86",
         "3a4248"
       ]
+    },
+    "w_egyptian_spear": {
+      "at": [
+        54,
+        17
+      ],
+      "top": [
+        4,
+        0
+      ],
+      "links": 0,
+      "kind": "cloth",
+      "tones": [
+        "f2684c",
+        "c93424",
+        "8f2019",
+        "480d0e"
+      ]
+    },
+    "w_egyptian_staff": {
+      "at": [
+        39,
+        23
+      ],
+      "top": [
+        5,
+        0
+      ],
+      "links": 2,
+      "kind": "cord",
+      "tones": [
+        "f2684c",
+        "c93424",
+        "8f2019",
+        "480d0e"
+      ]
+    },
+    "w_egyptian_flail": {
+      "at": [
+        4,
+        13
+      ],
+      "top": [
+        7,
+        0
+      ],
+      "links": 0,
+      "kind": "cloth",
+      "tones": [
+        "f2684c",
+        "c93424",
+        "8f2019",
+        "480d0e"
+      ]
     }
   },
   "wield_rig": {
@@ -5134,6 +5188,29 @@
           3
         ],
         "angle": 40.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": true,
+        "free_at": [
+          10,
+          9
+        ],
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
+      },
+      "flail_ready": {
+        "frame": 3,
+        "at": [
+          -16,
+          2
+        ],
+        "angle": 52.0,
         "of": null,
         "plus": 0.0,
         "seconds": 0.0,
@@ -11949,6 +12026,334 @@
           "fwd": 0.0,
           "roll": 0.0
         }
+      ],
+      "flail_lash": [
+        {
+          "frame": 3,
+          "at": [
+            3,
+            -18
+          ],
+          "angle": 128.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -19,
+            -10
+          ],
+          "angle": 62.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            1
+          ],
+          "angle": 6.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            2
+          ],
+          "angle": 10.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "flail_whirl": [
+        {
+          "frame": 3,
+          "at": [
+            -9,
+            -18
+          ],
+          "angle": 96.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -3,
+            -20
+          ],
+          "angle": 128.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -11,
+            -19
+          ],
+          "angle": 74.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -3,
+            -20
+          ],
+          "angle": 128.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -2
+          ],
+          "angle": 14.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            0
+          ],
+          "angle": 16.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "flail_back": [
+        {
+          "frame": 3,
+          "at": [
+            -7,
+            15
+          ],
+          "angle": -22.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.15,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            2
+          ],
+          "angle": 8.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            5,
+            15
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -16,
+            -14
+          ],
+          "angle": 68.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -15,
+            -15
+          ],
+          "angle": 72.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
       ]
     },
     "shield": {
@@ -12033,6 +12438,13 @@
         "grip": [
           28.5,
           26.5
+        ]
+      },
+      "w_egyptian_shield": {
+        "file": "wieldpart_egyptian_shield_00.png",
+        "grip": [
+          12.5,
+          22.5
         ]
       }
     },
@@ -16459,6 +16871,320 @@
           "ease": -13.5
         },
         "beside": 9.0
+      },
+      "w_egyptian_sword": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.24,
+        "weight": 0.0,
+        "grip": [
+          64.5,
+          16.5
+        ],
+        "angles": {
+          "slam": -39.0,
+          "trail": 213.0,
+          "rest": -38.0,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_egyptian_dagger": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "dagger_guard",
+        "attacks": [
+          "stab",
+          "flick",
+          "lunge_stab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.16,
+        "weight": 0.0,
+        "grip": [
+          43.5,
+          7.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 248.5,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_egyptian_axe": {
+        "class": "one",
+        "carry": "side_low",
+        "stance": "axe_ready",
+        "attacks": [
+          "hew",
+          "cleave",
+          "hook",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.34,
+        "weight": 0.35,
+        "grip": [
+          56.5,
+          23.5
+        ],
+        "angles": {
+          "slam": -41.5,
+          "trail": 225.0,
+          "rest": -40.0,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_egyptian_mace": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "mace_ready",
+        "attacks": [
+          "smash",
+          "backhand",
+          "bonk",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.35,
+        "grip": [
+          51.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -49.5,
+          "trail": 226.0,
+          "rest": -47.5,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_egyptian_spear": {
+        "class": "two",
+        "carry": "spear_rest",
+        "stance": "spear_guard",
+        "attacks": [
+          "spear_thrust",
+          "spear_flurry",
+          "spear_sweep",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.3,
+        "grip": [
+          80.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -31.0,
+          "trail": 210.0,
+          "rest": -30.5,
+          "ease": -22.0
+        },
+        "beside": 9.0
+      },
+      "w_egyptian_longsword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "long_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          90.5,
+          17.5
+        ],
+        "angles": {
+          "slam": -28.5,
+          "trail": 198.5,
+          "rest": -27.5,
+          "ease": -22.0
+        },
+        "beside": 6.0
+      },
+      "w_egyptian_greatsword": {
+        "class": "great",
+        "carry": "shoulder",
+        "stance": "great_guard",
+        "attacks": [
+          "heavy",
+          "great_cleave",
+          "great_rise",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.75,
+        "weight": 1.0,
+        "grip": [
+          110.5,
+          20.5
+        ],
+        "angles": {
+          "slam": -22.5,
+          "trail": 195.0,
+          "rest": -22.0,
+          "ease": -22.0
+        },
+        "beside": 8.0
+      },
+      "w_egyptian_hammer": {
+        "class": "great",
+        "carry": "shoulder_one",
+        "stance": "hammer_ready",
+        "attacks": [
+          "heavy",
+          "upswing",
+          "knock",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.7,
+        "weight": 1.0,
+        "grip": [
+          80.5,
+          30.5
+        ],
+        "angles": {
+          "slam": -12.5,
+          "trail": 191.5,
+          "rest": -11.5,
+          "ease": -11.5
+        },
+        "beside": 7.0
+      },
+      "w_egyptian_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          34.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          0.0,
+          12.5
+        ]
+      },
+      "w_egyptian_staff": {
+        "class": "cast",
+        "carry": "staff_rest",
+        "stance": "cast_ready",
+        "attacks": [
+          "cast",
+          "flourish",
+          "prod"
+        ],
+        "recover": 0.3,
+        "weight": 0.0,
+        "grip": [
+          72.5,
+          21.5
+        ],
+        "angles": {
+          "slam": -25.0,
+          "trail": 203.5,
+          "rest": -24.0,
+          "ease": -22.0
+        },
+        "muzzle": [
+          10.0,
+          21.5
+        ]
+      },
+      "w_egyptian_sickle": {
+        "class": "one",
+        "carry": "side_low",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "cleave",
+          "backslash",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.26,
+        "weight": 0.1,
+        "grip": [
+          49.5,
+          32.5
+        ],
+        "angles": {
+          "slam": -65.5,
+          "trail": 197.5,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_egyptian_flail": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "flail_ready",
+        "attacks": [
+          "flail_lash",
+          "flail_whirl",
+          "flail_back",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.1,
+        "grip": [
+          41.5,
+          8.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "flail": true
       }
     }
   },
