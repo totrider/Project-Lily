@@ -233,6 +233,14 @@ ATTACKS = {
         K(5, -18, -12, 74, 0.05, hit=True, other="free", free_at=(8, 12), name="it jumps", arc=True),
         K(5, -16, -13, 66, 0.26, "out", other="free", free_at=(8, 12), name="and comes down"),
     ],
+    # A drone on a lead: it would rather fly by itself, so she sends it off level and tugs it home.
+    "drone_send": [
+        K(5, 6, -4, 60, 0.2, "out", other="free", free_at=(-6, 12), name="hold it... hold it..."),
+        K(4, -22, -5, 30, 0.07, "in", hit=True, other="free", free_at=(9, 13), name="GO", arc=True),
+        K(4, -22, -6, 26, 0.16, other="free", free_at=(9, 13), name="it looks round"),
+        K(5, -10, -10, 72, 0.12, "out", hit=True, other="free", free_at=(6, 12), name="and back", arc=True),
+        K(3, -12, -8, 60, 0.18, "out", other="free", free_at=(8, 11), name="good drone"),
+    ],
     # A catching fork: shoved low round somebody's middle, and kept there.
     "fork_pin": [
         K(5, 6, 9, 6, 0.24, "out", name="takes aim"),
@@ -758,6 +766,7 @@ BY_WEAPON["w_japanese_dagger"] = dict(BY_TYPE["dagger"], pair=True)             
 BY_WEAPON["w_dwarven_dagger"] = dict(BY_TYPE["dagger"], pair=True)
 BY_WEAPON["w_dwarven_flail"] = dict(BY_TYPE["flail"], attacks=["anvil_drop", "anvil_swing", "anvil_whirl"], recover=0.55, weight=0.7)     # (no beads: an anvil)
 BY_WEAPON["w_elven_flail"] = dict(BY_TYPE["flail"], attacks=["lash_crack", "lash_round", "lash_flick"], recover=0.34, weight=0.05)      # (a whip: a willow branch)
+BY_WEAPON["w_scifi_flail"] = dict(BY_TYPE["flail"], attacks=["drone_send", "flail_whirl", "flail_lash"], recover=0.32, weight=0.15)       # (a drone on a cable)
 BY_WEAPON["w_egyptian_sickle"] = dict(BY_TYPE["sickle"], stance="forward_one", attacks=["slash", "cleave", "backslash"])     # (so round that it would hide her face held upright)
 BY_WEAPON["w_angel_joined"] = dict(BY_TYPE["spear"], attacks=["spear_sweep", "spear_flurry", "spear_thrust"])
 BY_WEAPON["w_hidden_blade"] = dict(BY_TYPE["dagger"], attacks=["stab", "lunge_stab", "flick"])

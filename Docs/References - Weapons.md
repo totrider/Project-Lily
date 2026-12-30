@@ -278,6 +278,24 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_elven_pick | silver eagle | bird-headed hammer from the user's picture; the eagles of the ring story | yes | the eagles are coming, why did we walk; the eagle has landed |
 | w_elven_flail | willow whip | the slow talking trees and the old willow by the river | yes | it took all day to say so |
 
+## Sci-fi arsenal in her colours (themed set, not one game)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_scifi_dagger | folding claw | folding knives from the user's picture | yes | ten claws and one that folds |
+| w_scifi_sword | plated sword | no one original | yes | scales like hers, hums out of tune |
+| w_scifi_axe | hinge axe | hot-edged axe from the user's picture | yes | toast |
+| w_scifi_mace | shock baton | glowing batons from the user's picture | yes | static hair |
+| w_scifi_longsword | hot-point sword | light-tipped sword from the user's picture | yes | a missing eyebrow |
+| w_scifi_spear | folding lance | lance from the user's picture | yes | never opens on the first try |
+| w_scifi_staff | orbit staff | no one original | yes | two moons that do not answer |
+| w_scifi_wand | laser pointer | a real laser pointer | yes | a pointer for the pointer; chasing the dot |
+| w_scifi_shield | light shield | starship shields in general | yes | shields up |
+| w_scifi_greatsword | vented cleaver | vented cleaver from the user's picture | yes | the button marked DO NOT |
+| w_scifi_hammer | thruster hammer | rocket hammers in general; remove-before-use tags | yes | three, two, on; the tag stays |
+| w_scifi_greataxe | moon crescent | crescent axe from the user's picture | yes | the blade is not attached |
+| w_scifi_flail | drone on a lead | no one original | yes | a good drone, says hello with its face |
+
 ## Ideas: Norse and Roman arsenals (user, 2026-12-30)
 
 Two themed sets, with room for some fantasy. Pictures are kept privately (Weapon ideas): 28, 29 Norse; 30, 31, 32 Roman.

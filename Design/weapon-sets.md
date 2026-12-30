@@ -103,7 +103,9 @@ A cover for rain was left out: she has the rain cloak.
    Done: Elven in the game (13; `lily_arsenals6.py`; own type `pick` = one-handed war pick; the willow whip is a light `flail` with moves
    of its own, `lash_*`: slow draw, snap, wait; its branch is one long cloth that lies down along the ground, `HangChain.Floor`;
    quiet-tested, NOT seen on screen).
-   Sci-fi: sheet drawn (`Art/Pipeline/lily_arsenals7.py`, 11 types + moon crescent, drone on a lead), waiting for the user's review.
-   To put it in: the drone is a `flail` on a cable, the tag on the thruster hammer hangs (cloth), the light shield needs its drawing on her arm,
-   the moon crescent is a `greataxe`; ideas: the laser pointer casts a dot, the hammer's flames only while she swings.
+   Done: Sci-fi in the game (13; `lily_arsenals7.py`; extras moon crescent = `greataxe`, drone on a lead = a `flail` on a cable with a
+   move of its own, `drone_send`; the tag on the thruster hammer hangs). The light shield's panes are see-through on her arm
+   (`lily_sets.held`: a painter may return where one sees through). NOT seen on screen; recipes and lines are first picks.
+   All seven sets are in. Ideas left: the laser pointer casts a dot, the hammer's flames only while she swings, light that comes on in
+   her hands (`ASLEEP`), special wands.
 4. Special wands. Shield extras 3 to 5 whenever they fit in between.

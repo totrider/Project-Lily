@@ -381,6 +381,43 @@ def s_crescent(a):
     band(a, 62, 63, c, 2), grip(a, 64, 104, c), band(a, 84, 85, c, 2), butt(a, 105, c, 3)
 
 
+# ---- the shield on her arm (as lily_sets.held_tall) --------------------------------------------------------------------------------------
+def held_light(a):
+    """The light shield from the side: the panes foreshortened, a bright rim toward her. Returns where one can see through it."""
+    W, h, cx, cy = 20, a.h - 1, 10, a.h // 2
+    m = shape(a, [(cx, 1), (W - 2, 12), (W, 23), (W, h - 23), (W - 2, h - 12), (cx, h - 1), (3, h - 12), (1, h - 23), (1, 23), (3, 12)])
+    for d in (2, 1):                                                                # it has next to no thickness: a second rim behind the first
+        side = np.zeros_like(m)
+        side[:, d:] = m[:, :-d]
+        a.fill(side & ~m, "sc_light", 2 if d == 2 else 1)
+    R, k = 7.0, 0.44
+    centres = [(cx + (q + (r % 2) / 2) * R * 1.7, cy + r * R * 1.5) for r in range(-5, 6) for q in range(-4, 5)]
+    glass = np.zeros_like(m)
+    for y, x in zip(*np.nonzero(m)):
+        u = cx + (x - cx) / k
+        near = sorted((math.hypot(u - px, y - py), i) for i, (px, py) in enumerate(centres))
+        px, py = centres[near[0][1]]
+        if near[1][0] - near[0][0] < 1.7:
+            a.put(x, y, "sc_light", 1)
+        elif (u - px) + (y - py) < -5.2:
+            a.put(x, y, "sc_light", 0)
+        else:
+            a.put(x, y, "sc_light", 2)
+            glass[y, x] = True
+    for y, x in zip(*np.nonzero(m & ~ar.shrunk(m, 1))):
+        a.put(x, y, "sc_light", 0)
+        glass[y, x] = False
+    for s in (-1, 1):
+        plate(a, [(cx - 1, cy + s * 6), (cx + 1, cy + s * 6), (cx + 1, cy + s * 19), (cx, cy + s * 22), (cx - 1, cy + s * 19)])
+    plate(a, [(cx - 8, cy - 1), (cx - 4, cy - 2), (cx - 4, cy + 2), (cx - 8, cy + 1)]), plate(a, [(cx + 4, cy - 2), (cx + 8, cy - 1), (cx + 8, cy + 1), (cx + 4, cy + 2)])
+    hub = shape(a, [(cx - 2, cy - 9), (cx + 3, cy - 9), (cx + 5, cy - 4), (cx + 5, cy + 4), (cx + 3, cy + 9), (cx - 2, cy + 9), (cx - 4, cy + 4), (cx - 4, cy - 4)])
+    relief(a, hub, "sc_dark")
+    scales(a, ar.shrunk(hub, 1), 4)
+    a.fill(a.mask("ellipse", [cx - 3, cy - 5, cx + 3, cy + 5]), "sc_deep", 3), a.fill(a.mask("ellipse", [cx - 2, cy - 4, cx + 2, cy + 4]), "sc_light", 1)
+    a.fill(a.mask("ellipse", [cx - 1, cy - 3, cx, cy]), "sc_light", 0)
+    return glass & (a.mat == "sc_light")
+
+
 # ---- what hangs from them ------------------------------------------------------------------------------------------------------------
 def drone_only(a, y=0):
     """A round drone the size of a fist, with an eye like hers and two stubby horns."""

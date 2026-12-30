@@ -16,6 +16,7 @@ import lily_arsenals3 as ar3
 import lily_arsenals4 as ar4
 import lily_arsenals5 as ar5
 import lily_arsenals6 as ar6
+import lily_arsenals7 as ar7
 import lily_hook as lh
 from lily_arsenals import curve, path, shape
 from lily_basic_magic import edge
@@ -42,8 +43,11 @@ DWARVEN = {"sword": ar5.d_sword, "dagger": ar5.d_dagger, "axe": ar5.d_axe, "mace
 ELVEN = {"sword": ar6.v_sword, "dagger": ar6.v_knife, "axe": ar6.v_axe, "mace": ar6.v_mace, "spear": ar6.v_glaive, "longsword": ar6.v_long,
          "greatsword": ar6.v_wing, "hammer": ar6.v_lily, "wand": ar6.v_wand, "staff": ar6.v_staff, "shield": ar6.v_shield,
          "pick": ar6.v_eagle, "flail": ar6.v_whip}
-SETS = {"norse": NORSE, "roman": ROMAN, "japanese": JAPANESE, "egyptian": EGYPTIAN, "dwarven": DWARVEN, "elven": ELVEN}
-_DRAWN = {e[1]: e for e in ar.NORSE + ar.ROMAN + ar2.NORSE + ar2.ROMAN + ar3.JAPANESE + ar4.EGYPTIAN + ar5.DWARVEN + ar6.ELVEN}         # drawing -> its row on the review sheets (canvas, fist, tip up)
+SCIFI = {"sword": ar7.s_sword, "dagger": ar7.s_claw, "axe": ar7.s_axe, "mace": ar7.s_baton, "spear": ar7.s_lance, "longsword": ar7.s_long,
+         "greatsword": ar7.s_cleaver, "hammer": ar7.s_thruster, "wand": ar7.s_pointer, "staff": ar7.s_staff, "shield": ar7.s_shield,
+         "greataxe": ar7.s_crescent, "flail": ar7.s_drone}
+SETS = {"norse": NORSE, "roman": ROMAN, "japanese": JAPANESE, "egyptian": EGYPTIAN, "dwarven": DWARVEN, "elven": ELVEN, "scifi": SCIFI}
+_DRAWN = {e[1]: e for e in ar.NORSE + ar.ROMAN + ar2.NORSE + ar2.ROMAN + ar3.JAPANESE + ar4.EGYPTIAN + ar5.DWARVEN + ar6.ELVEN + ar7.SCIFI}         # drawing -> its row on the review sheets (canvas, fist, tip up)
 
 WEAPONS = [(f"w_{s}_{t}", _DRAWN[fn][0].split("  ")[1].replace(" (extra)", "").replace(" (one of the pair)", ""), fn, _DRAWN[fn][2], _DRAWN[fn][3], _DRAWN[fn][4]) for s, pieces in SETS.items() for t, fn in pieces.items()]
 IDS = {w[0] for w in WEAPONS}
@@ -66,7 +70,8 @@ CASTERS = {"w_norse_wand": ("58d8f0", "f2ffff"), "w_norse_staff": ("4a9cff", "e0
            "w_japanese_wand": ("ff7aa8", "fff0f6"), "w_japanese_staff": ("5ad8ff", "ffffff"),
            "w_egyptian_wand": ("44e8c8", "f0fffa"), "w_egyptian_staff": ("ff8a3c", "fff4c0"),
            "w_dwarven_wand": ("6cd8ff", "f4ffff"), "w_dwarven_staff": ("ffb42c", "fffbd8"),
-           "w_elven_wand": ("b88cff", "fdf6ff"), "w_elven_staff": ("a8d8ff", "ffffff")}
+           "w_elven_wand": ("b88cff", "fdf6ff"), "w_elven_staff": ("a8d8ff", "ffffff"),
+           "w_scifi_wand": ("ff3c48", "ffe8e0"), "w_scifi_staff": ("3ce8d0", "f0fffb")}
 
 
 # ---- what hangs from them, in the form of lily_finds.HANGING ----------------------------------------------------------------------------------
@@ -86,11 +91,12 @@ def _part(fn, size, top):
 
 
 # what hangs on a chain (the game draws the links): what is at its end alone, its canvas and the point it hangs by (None = as on the sheet)
-ON_CHAIN = {ar3.weight: (ar3.iron_weight, (9, 13), (4, 1)), ar5.anvil: (ar5.anvil_end, (24, 19), (13, 1)), ar5.lamp: None}
+ON_CHAIN = {ar3.weight: (ar3.iron_weight, (9, 13), (4, 1)), ar5.anvil: (ar5.anvil_end, (24, 19), (13, 1)), ar5.lamp: None,
+            ar7.drone: (ar7.drone_only, (23, 22), (11, 0))}
 
 
 def _hanging():
-    links = {"feathers": 2, "ribbon": 0, "lots": 1, "tassel": 3, "streamers": 0, "tuft": 1, "charm": 2, "weight": 9, "beads": 0, "linen": 0, "ankh": 2, "lamp": 2, "braid": 0, "anvil": 6, "blossom": 0, "leaves": 0, "willow": 0}                       # 0 = cloth: the picture itself bends
+    links = {"feathers": 2, "ribbon": 0, "lots": 1, "tassel": 3, "streamers": 0, "tuft": 1, "charm": 2, "weight": 9, "beads": 0, "linen": 0, "ankh": 2, "lamp": 2, "braid": 0, "anvil": 6, "blossom": 0, "leaves": 0, "willow": 0, "drone": 6, "tag": 0}                       # 0 = cloth: the picture itself bends
     out = {}
     for s, pieces in SETS.items():
         for t, fn in pieces.items():
@@ -172,15 +178,19 @@ HELD = {"w_norse_shield": (held_round, (34, 55), (17, 23)), "w_roman_shield": (h
         "w_japanese_shield": (ar3.held_umbrella, (37, 53), (28, 26)),
         "w_egyptian_shield": (ar4.held_scarab, (26, 61), (12, 22)),
         "w_dwarven_shield": (ar5.held_gate, (26, 61), (12, 22)),
-        "w_elven_shield": (ar6.held_swan, (26, 61), (12, 22))}
+        "w_elven_shield": (ar6.held_swan, (26, 61), (12, 22)),
+        "w_scifi_shield": (ar7.held_light, (26, 63), (12, 23))}
 
 
 def held(shield):
     """(picture, grip) of a shield on her arm."""
     fn, size, grip = HELD[shield]
     a = lh.Art(*size)
-    fn(a)
-    return a.render(), (grip[0] + 0.5, grip[1] + 0.5)
+    glass = fn(a)
+    px = a.render()
+    if glass is not None:                                                                # (what one can see through: panes of light)
+        px[glass, 3] = 130
+    return px, (grip[0] + 0.5, grip[1] + 0.5)
 
 
 if __name__ == "__main__":

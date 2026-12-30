@@ -50,6 +50,7 @@ public partial class DartWindow : OverlayWindow
         ["w_egyptian_wand"] = (new("44e8c8"), new("f0fffa")), ["w_egyptian_staff"] = (new("ff8a3c"), new("fff4c0")),
         ["w_dwarven_wand"] = (new("6cd8ff"), new("f4ffff")), ["w_dwarven_staff"] = (new("ffb42c"), new("fffbd8")),
         ["w_elven_wand"] = (new("b88cff"), new("fdf6ff")), ["w_elven_staff"] = (new("a8d8ff"), new("ffffff")),
+        ["w_scifi_wand"] = (new("ff3c48"), new("ffe8e0")), ["w_scifi_staff"] = (new("3ce8d0"), new("f0fffb")),
     };
     /// <summary>A wand: held in one hand, its spells smaller and gentler than a staff's.</summary>
     public static bool IsWand(string weapon) => weapon.EndsWith("_wand");

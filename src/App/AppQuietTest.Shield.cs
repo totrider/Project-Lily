@@ -41,7 +41,7 @@ public partial class AppQuietTest
 
         // the themed sets: every type is there, held as the basic ones of that type are, and the shields are hers to carry
         var types = new[] { "dagger", "sword", "longsword", "greatsword", "axe", "mace", "hammer", "spear", "wand", "staff" };
-        foreach (var set in new[] { "norse", "roman", "japanese", "egyptian", "dwarven", "elven" })
+        foreach (var set in new[] { "norse", "roman", "japanese", "egyptian", "dwarven", "elven", "scifi" })
         {
             var wrong = types.Where(t => finds.ById($"w_{set}_{t}") is not { Made: true, Recipe.Count: > 0, Say.Length: > 0, Spar.Length: > 0, SparAfter.Length: > 0 }
                 || BodySprite.FindPicture($"w_{set}_{t}") == null || _body.WieldStance($"w_{set}_{t}") != _body.WieldStance($"w_steel_{t}")
@@ -53,7 +53,8 @@ public partial class AppQuietTest
             "w_japanese_wand", "w_japanese_spear", "w_japanese_staff", "w_japanese_greatsword", "w_japanese_sickle",
             "w_egyptian_spear", "w_egyptian_staff", "w_egyptian_flail",
             "w_dwarven_longsword", "w_dwarven_staff", "w_dwarven_flail",
-            "w_elven_spear", "w_elven_staff", "w_elven_flail" }.All(_body.HangingFinds.Contains),
+            "w_elven_spear", "w_elven_staff", "w_elven_flail",
+            "w_scifi_hammer", "w_scifi_flail" }.All(_body.HangingFinds.Contains),
             "the feathers, the bone lots, the ribbon, the tassels, the paper and the chain hang from them by themselves");
         Check(!_body.TakesShield("w_japanese_dagger") && !_body.TakesShield("w_dwarven_dagger") && _body.TakesShield("w_japanese_fan") && _body.WieldStance("w_japanese_fan") == "fan_ready"
             && _body.WieldAttacks("w_japanese_fan").Take(3).SequenceEqual(new[] { "fan_slice", "fan_gust", "fan_rise" }) && _body.WieldAttacks("w_japanese_fork")[0] == "fork_pin"
