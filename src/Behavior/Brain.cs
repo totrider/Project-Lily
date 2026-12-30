@@ -219,6 +219,7 @@ public partial class Brain : Node
         InitWield();
         InitSteam();
         InitMood();
+        InitBuffs();
         _typingEnd = new Timer { OneShot = true };
         AddChild(_typingEnd);
         _typingEnd.Timeout += OnTypingEnded;

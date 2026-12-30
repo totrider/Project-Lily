@@ -12,14 +12,24 @@ public sealed class FoodData
 
     public sealed record Food(string Id, string Name, string Size, double Weight, double Gull, double Energy, string About);
 
-    /// <summary>What a dish she cooked does for her for a while: <paramref name="Factors"/> multiply what they are named after
-    /// (food.json explains the names), <paramref name="FlameEvery"/> = seconds between odd flames (0 = none).</summary>
-    public sealed record Buff(string Id, string Name, string Does, string[] Dishes, IReadOnlyDictionary<string, double> Factors, double FlameEvery, string[] Say, string[] Over);
+    /// <summary>What a dish she cooked does for her: <paramref name="Factors"/> multiply what they are named after (food.json explains
+    /// the names), <paramref name="Room"/> is added to her energy bar. A snack gives <paramref name="Uses"/>, each spent by <paramref name="SpentBy"/>.</summary>
+    public sealed record Buff(string Id, string Name, string Does, string[] Dishes, IReadOnlyDictionary<string, double> Factors, double Room, bool Flame,
+        int Uses, string SpentBy, string One, string Many, string[] Say, string[] Over)
+    {
+        public string Count(int uses) => $"{uses} {(uses == 1 ? One : Many)}";
+        public string Left(int uses) => $"{Count(uses)} left";
+    }
 
     public readonly List<Food> All = new();
     public readonly List<Buff> Buffs = new();
-    public (double Min, double Max) BuffMinutes = (20, 30);
-    /// <summary>The chance that she says so when one has worn off.</summary>
+    /// <summary>How many snacks' worth of one buff she can have in her at once.</summary>
+    public double BuffMost = 4;
+    readonly Dictionary<string, double> _portions = new();
+    public int MostUses(Buff buff) => (int)Math.Round(buff.Uses * BuffMost);
+    /// <summary>The uses a dish gives: a feast more than a nibble. 0 if it has no buff.</summary>
+    public int UsesFrom(Food food) => BuffOf(food.Id) is { } b ? Math.Max(1, (int)Math.Ceiling(b.Uses * _portions.GetValueOrDefault(food.Size, 1))) : 0;
+    /// <summary>The chance that she says so when one is used up.</summary>
     public double BuffOverChance = 0.5;
     public Buff? BuffOf(string food) => Buffs.FirstOrDefault(b => b.Dishes.Contains(food));
     public readonly Dictionary<string, string[]> Lines = new();
@@ -101,18 +111,17 @@ public sealed class FoodData
                 Num(sizes, size, 0.3), f.ContainsKey("about") ? f["about"].AsString() : ""));
         }
         var buffs = Part("buffs");
-        if (buffs.ContainsKey("minutes"))
-        {
-            var minutes = buffs["minutes"].AsGodotArray();
-            data.BuffMinutes = (minutes[0].AsDouble(), minutes[1].AsDouble());
-        }
+        data.BuffMost = Num(buffs, "most", data.BuffMost);
+        if (buffs.ContainsKey("portions"))
+            foreach (var (k, v) in buffs["portions"].AsGodotDictionary()) data._portions[k.AsString()] = v.AsDouble();
         data.BuffOverChance = Num(buffs, "over_chance", data.BuffOverChance);
         foreach (var v in buffs.ContainsKey("kinds") ? buffs["kinds"].AsGodotArray() : new Godot.Collections.Array())
         {
             var b = v.AsGodotDictionary();
             string[] Words(string key) => b.ContainsKey(key) ? b[key].AsGodotArray().Select(x => x.AsString()).ToArray() : System.Array.Empty<string>();
             data.Buffs.Add(new Buff(b["id"].AsString(), b["name"].AsString(), b["does"].AsString(), Words("dishes"),
-                b["factors"].AsGodotDictionary().ToDictionary(f => f.Key.AsString(), f => f.Value.AsDouble()), Num(b, "flame_every", 0), Words("say"), Words("over")));
+                b["factors"].AsGodotDictionary().ToDictionary(f => f.Key.AsString(), f => f.Value.AsDouble()), Num(b, "room", 0),
+                b.ContainsKey("flame") && b["flame"].AsBool(), (int)Num(b, "uses", 1), b["spent_by"].AsString(), Words("left")[0], Words("left")[1], Words("say"), Words("over")));
         }
         foreach (var (k, v) in Part("say")) data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
         return data;
@@ -124,7 +133,9 @@ public sealed class FoodData
 public sealed class Pantry
 {
     readonly string _path;
-    readonly Dictionary<string, int> _stash = new(), _eaten = new(), _larder = new(), _caught = new();
+    readonly Dictionary<string, int> _stash = new(), _eaten = new(), _larder = new(), _caught = new(), _uses = new();
+    readonly List<string> _lately = new();
+    const int Remembers = 6;
 
     public Pantry(string path = "user://pantry.json")
     {
@@ -133,9 +144,10 @@ public sealed class Pantry
         var parsed = Json.ParseString(FileAccess.GetFileAsString(path));
         if (parsed.VariantType != Variant.Type.Dictionary) return;
         var d = parsed.AsGodotDictionary();
-        foreach (var (key, into) in new[] { ("stash", _stash), ("eaten", _eaten), ("larder", _larder), ("caught", _caught) })
+        foreach (var (key, into) in new[] { ("stash", _stash), ("eaten", _eaten), ("larder", _larder), ("caught", _caught), ("buffs", _uses) })
             if (d.ContainsKey(key))
                 foreach (var (k, v) in d[key].AsGodotDictionary()) into[k.AsString()] = (int)v.AsDouble();
+        if (d.ContainsKey("lately")) _lately.AddRange(d["lately"].AsGodotArray().Select(x => x.AsString()));
         // earlier fishing builds kept "raw fish", then each species, then fresh- and saltwater fillets
         foreach (var (was, now) in new[] { ("fish", "lake"), ("fish_minnow", "river"), ("fish_perch", "lake"), ("fish_catfish", "swamp"),
                      ("fish_pufferfish", "ocean"), ("fillet_fresh", "lake"), ("fillet_salt", "ocean") })
@@ -192,6 +204,24 @@ public sealed class Pantry
         return true;
     }
 
+    /// <summary>Uses left of a buff her cooking gave her (food.json, buffs).</summary>
+    public int Uses(string buff) => _uses.GetValueOrDefault(buff);
+    public void SetUses(string buff, int uses)
+    {
+        if (Uses(buff) == uses) return;
+        _uses[buff] = Math.Max(0, uses);
+        Save();
+    }
+
+    /// <summary>What she had for her last few meals, the newest first.</summary>
+    public IReadOnlyList<string> Lately => _lately;
+    public void Remember(string id)
+    {
+        _lately.Insert(0, id);
+        if (_lately.Count > Remembers) _lately.RemoveRange(Remembers, _lately.Count - Remembers);
+        Save();
+    }
+
     /// <summary>One of them is eaten; false if she has none.</summary>
     public bool Eat(string id)
     {
@@ -209,6 +239,8 @@ public sealed class Pantry
         _eaten.Clear();
         _larder.Clear();
         _caught.Clear();
+        _uses.Clear();
+        _lately.Clear();
         if (FileAccess.FileExists(_path)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(_path));
     }
 
@@ -221,6 +253,7 @@ public sealed class Pantry
             return d;
         }
         using var f = FileAccess.Open(_path, FileAccess.ModeFlags.Write);
-        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["stash"] = Of(_stash), ["eaten"] = Of(_eaten), ["larder"] = Of(_larder), ["caught"] = Of(_caught) }, "  "));
+        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["stash"] = Of(_stash), ["eaten"] = Of(_eaten), ["larder"] = Of(_larder), ["caught"] = Of(_caught),
+            ["buffs"] = Of(_uses), ["lately"] = new Godot.Collections.Array(_lately.Select(x => (Variant)x)) }, "  "));
     }
 }

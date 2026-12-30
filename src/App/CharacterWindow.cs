@@ -8,7 +8,7 @@ using Lily.Body;
 namespace Lily.App;
 
 /// <summary>
-/// Her character window, opened from the tray ('Character...'), with three pages: her inventory, her skills
+/// Her character window, opened from the tray ('Character...'), with four pages: her status, her inventory, her skills
 /// (CharacterWindow.Skills.cs) and her wardrobe (CharacterWindow.Wardrobe.cs).
 /// The inventory is laid out like a game's: a tab per category of finds, a grid of slots, and a panel about the slot picked.
 /// A thing she does not have shows as a shadow without a name; a weapon still to be
@@ -214,7 +214,7 @@ public partial class CharacterWindow : Window
         SaveButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
         var timer = new Timer { WaitTime = 0.25, Autostart = true };
-        timer.Timeout += () => { if (Visible) { Refresh(); ShowBuff(); ShowRoll(); RefreshSkills(); FollowCosmetics(); ShowPurse(); } };
+        timer.Timeout += () => { if (Visible) { Refresh(); ShowBuff(); ShowRoll(); RefreshStatus(); RefreshSkills(); FollowCosmetics(); ShowPurse(); } };
         AddChild(timer);
     }
 
@@ -512,7 +512,7 @@ public partial class CharacterWindow : Window
         _kind.Text = $"{food.Size}   {(count > 0 ? $"she has {count}" : "none stashed")}   eaten: {Pantry.Eaten(food.Id)}";
         _about.Text = known ? food.About : "";
         if (known && Food.BuffOf(food.Id) is { } buff)
-            _about.Text += $"\n\n[color=#{Gold.ToHtml(false)}]{buff.Name}[/color]: {buff.Does}, for {Food.BuffMinutes.Min:0} to {Food.BuffMinutes.Max:0} minutes";
+            _about.Text += $"\n\n[color=#{Gold.ToHtml(false)}]{buff.Name}[/color]: {buff.Does} (+{buff.Count(Food.UsesFrom(food))})";
     }
 
     /// <summary>What the food tab says is working in her now ("" = nothing).</summary>
@@ -520,9 +520,7 @@ public partial class CharacterWindow : Window
 
     void ShowBuff()
     {
-        var text = Tab == FoodTab && Her?.Buff is { } buff
-            ? $"{char.ToUpper(buff.Name[0])}{buff.Name[1..]}, from {Her.BuffDish!.Name}: {buff.Does}. {Math.Ceiling(Her.BuffMinutesLeft):0} min left"
-            : "";
+        var text = Tab == FoodTab && Her != null ? Capital(string.Join("   ·   ", Her.Buffs.Select(b => $"{b.Buff.Name}: {b.Buff.Left(b.Uses)}"))) : "";
         if (_buff.Text == text) return;
         _buff.Text = text;
         _buff.Visible = text.Length > 0;

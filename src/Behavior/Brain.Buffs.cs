@@ -7,31 +7,36 @@ using Lily.Body;
 namespace Lily.Behavior;
 
 /// <summary>
-/// What her own cooking does for her (food.json, "buffs"): eating a dish she made gives one buff for a while, and the next dish
-/// takes its place. A buff only scales what is there already: energy and boredom (MoodTick, MoodDid), leans (MoodLean), luck in
-/// digging and fishing, her pace. It never opens anything the contract keeps shut. Nothing ticks: whoever needs a factor asks for
-/// it, and one timer tells her when it has worn off. Like her mood it is not kept between runs.
+/// What her own cooking does for her (food.json, "buffs"): a dish she made gives her so many uses of its buff, and a use is only
+/// spent when it did something for her, so none is lost by waiting. Different buffs work side by side; more of the same adds uses up
+/// to a limit, never strength. The uses are kept in her pantry, between runs too. A buff only scales what is there already (energy,
+/// leans, luck, pace): it never opens anything the contract keeps shut. She likes a change, so she prefers what she lacks.
 /// </summary>
 public partial class Brain
 {
-    sealed record Running(FoodData.Food Dish, FoodData.Buff Buff, double Began, double Until);
+    /// <summary>An act that costs less than this (a stroll) gets the benefit but does not use anything up.</summary>
+    const double SmallAct = 0.02;
+    /// <summary>A rest that won back less energy than this was no proper rest, and is free too.</summary>
+    const double ProperRest = 0.1;
 
-    Running? _buff;
-    Timer? _buffTimer, _flameTimer;
+    Timer? _flameTimer;
+    int _flameTries;
+    bool _lastLap;                                  // the last quick stroll has been used up, but she is still on it
+    double _restGain;                               // energy won back since she sat or lay down
 
-    /// <summary>The buff working in her now; null = none.</summary>
-    public FoodData.Buff? Buff => _buff is { } b && Seconds() < b.Until ? b.Buff : null;
-    /// <summary>The dish it came from.</summary>
-    public FoodData.Food? BuffDish => Buff == null ? null : _buff!.Dish;
-    public double BuffMinutesLeft => Buff == null ? 0 : (_buff!.Until - Seconds()) / 60;
+    /// <summary>The buffs working in her now, with their uses left.</summary>
+    public IEnumerable<(FoodData.Buff Buff, int Uses)> Buffs => FoodData.Buffs.Select(b => (b, Pantry.Uses(b.Id))).Where(b => b.Item2 > 0);
+    public int BuffUses(string id) => Pantry.Uses(id);
     /// <summary>The last thing she said about a buff coming or going.</summary>
     public string LastBuffLine { get; private set; } = "";
 
-    /// <summary>What the buff working at the moment <paramref name="at"/> multiplies <paramref name="what"/> by; 1 = nothing.</summary>
-    double BuffedAt(string what, double at) =>
-        _buff is { } b && at >= b.Began && at < b.Until ? b.Buff.Factors.GetValueOrDefault(what, 1) : 1;
+    /// <summary>What her buffs multiply <paramref name="what"/> by; 1 = nothing.</summary>
+    double Buffed(string what) => Buffs.Aggregate(1.0, (f, b) => f * b.Buff.Factors.GetValueOrDefault(what, 1));
 
-    double Buffed(string what) => BuffedAt(what, Seconds());
+    /// <summary>How much bigger than usual her energy bar is (0 = not).</summary>
+    double ExtraRoom => Buffs.Sum(b => b.Buff.Room);
+    /// <summary>The most energy she can have now: her usual reserve, and what a light meal makes room for.</summary>
+    public double MaxEnergy => MoodRules.Reserve + ExtraRoom;
 
     /// <summary>How much likelier the rarer finds are when she digs: the game in front, times what she ate.</summary>
     public double DigLuck => _digLuck * Buffed("dig_luck");
@@ -40,106 +45,142 @@ public partial class Brain
     /// <summary>The chance that a bite nobody helps with gets away.</summary>
     public double FishSlip => FishingData.Slip * Buffed("fish_slip");
 
+    /// <summary>Her numbers as they are this moment, for her Status page.</summary>
+    public (double Energy, double Most, double Interest, double Boredom, double Naughtiness) MoodNow()
+    {
+        MoodTick();
+        return (Energy, Math.Max(MaxEnergy, Energy), Interest, Boredom, Naughtiness);
+    }
+
+    float PaceNow() => (float)(_lastLap ? FoodData.Buffs.Select(b => b.Factors.GetValueOrDefault("pace", 1)).Max() : Buffed("pace"));
+
+    // ---- eating ----
+
     /// <summary>She has eaten this: energy, and if she cooked it herself its buff. Returns what she says about the buff ("" = nothing).</summary>
     string Ate(FoodData.Food food)
     {
         MoodTick();
-        Energy = Math.Min(MoodRules.Reserve, Energy + food.Energy);
-        return StartBuff(food);
+        Pantry.Remember(food.Id);
+        var said = AddBuff(food);                           // (first: it may make room for more energy)
+        Energy = Math.Max(Energy, Math.Min(MaxEnergy, Energy + food.Energy));
+        return said;
     }
 
-    string StartBuff(FoodData.Food food)
+    string AddBuff(FoodData.Food food)
     {
         if (FoodData.BuffOf(food.Id) is not { } buff) return "";
-        MoodTick();                                         // the time so far belongs to the buff before this one
-        var now = Seconds();
-        _buff = new Running(food, buff, now, now + 60 * _rng.RandfRange((float)FoodData.BuffMinutes.Min, (float)FoodData.BuffMinutes.Max));
-        _body.Pace = () => (float)Buffed("pace");
-        if (_buffTimer == null)
-        {
-            _buffTimer = new Timer { OneShot = true };
-            _buffTimer.Timeout += BuffTimerDone;
-            AddChild(_buffTimer);
-            _flameTimer = new Timer { OneShot = true };
-            _flameTimer.Timeout += OddFlame;
-            AddChild(_flameTimer);
-        }
-        AwaitBuffEnd();
-        NextFlame();
+        MoodTick();
+        Pantry.SetUses(buff.Id, Math.Min(FoodData.MostUses(buff), Pantry.Uses(buff.Id) + FoodData.UsesFrom(food)));
         Changed?.Invoke();
         return LastBuffLine = PickLine(buff.Say);
     }
 
     string PickLine(string[] lines) => lines.Length == 0 ? "" : lines[_rng.RandiRange(0, lines.Length - 1)];
 
-    void AwaitBuffEnd()
+    /// <summary>
+    /// How much she feels like a food, whatever her hunger: most for a dish whose buff she lacks, less the more of it is still in
+    /// her, and little for what she had just now. How many of it she has does not come into it.
+    /// </summary>
+    public double Appetite(FoodData.Food food)
     {
-        if (_buff is { } b) _buffTimer?.Start(Math.Max(0.1, b.Until - Seconds() + 0.05));
+        var want = 1.0;
+        if (FoodData.BuffOf(food.Id) is { } buff) want = 0.15 + 1.85 * (1 - Math.Min(1.0, (double)Pantry.Uses(buff.Id) / FoodData.MostUses(buff)));
+        var ago = Pantry.Lately.ToList().IndexOf(food.Id);          // 0 = her last meal
+        return want * (ago < 0 ? 1 : ago < 3 ? 0.2 : 0.6);
     }
 
-    void BuffTimerDone()
+    /// <summary>One of these at random, by weight; null if there are none.</summary>
+    T? Weighted<T>(IReadOnlyList<T> of, Func<T, double> weight) where T : class
     {
-        if (_buff == null) return;
-        if (Buff != null) { AwaitBuffEnd(); return; }       // (the clock says not yet)
-        MoodTick();                                         // the last of it still counts
-        var line = PickLine(_buff.Buff.Over);
-        StopBuff();
-        if (line.Length == 0 || _rng.Randf() >= FoodData.BuffOverChance * MoodLean("talk")) return;
-        SayAfter(LastBuffLine = line);
+        if (of.Count == 0) return null;
+        var roll = _rng.Randf() * of.Sum(weight);
+        return of.FirstOrDefault(x => (roll -= weight(x)) <= 0) ?? of[^1];
     }
 
-    void StopBuff()
+    // ---- using them up ----
+
+    /// <summary>One use of every buff that is spent by this ("doing", "extra", "rest", "bite", "dig", "trip", "mischief").</summary>
+    void Spend(string by)
     {
-        _buff = null;
-        _buffTimer?.Stop();
-        _flameTimer?.Stop();
-        _body.Pace = null;
+        foreach (var (buff, uses) in Buffs.Where(b => b.Buff.SpentBy == by).ToList())
+        {
+            Pantry.SetUses(buff.Id, uses - 1);
+            if (buff.Flame) { _flameTries = 20; AwaitFlame(5); }
+            if (uses > 1) continue;
+            if (by == "trip") _lastLap = true;
+            var line = PickLine(buff.Over);
+            if (line.Length > 0 && _rng.Randf() < FoodData.BuffOverChance * MoodLean("talk")) SayAfter(LastBuffLine = line);
+        }
         Changed?.Invoke();
     }
 
-    void ExitBuffs()
+    /// <summary>She did something of her own choice: which buffs did that use?</summary>
+    void SpendOnAct(string kind, double cost, double energyBefore)
     {
-        if (_buff != null) _body.Pace = null;
-        _buff = null;
+        _lastLap = false;
+        if (cost >= SmallAct) Spend("doing");
+        if (cost >= SmallAct && energyBefore > 1) Spend("extra");
+        if (kind is "stroll" or "climb" or "hop") Spend("trip");
+        if (kind is "poke" or "steal" or "spar") Spend("mischief");
     }
 
-    // ---- the spicy stew's odd flame ----
+    void RestBegins() => _restGain = 0;
 
-    void NextFlame()
+    void RestEnds()
     {
-        if (Buff is { FlameEvery: > 0 } b) _flameTimer!.Start(b.FlameEvery * _rng.RandfRange(0.6f, 1.6f));
-        else _flameTimer?.Stop();
+        if (_restGain >= ProperRest) Spend("rest");
+        _restGain = 0;
     }
 
-    void OddFlame()
+    // ---- the spicy stew's flame, after each bit of mischief ----
+
+    void AwaitFlame(double seconds)
     {
-        if (Buff is not { FlameEvery: > 0 }) return;
-        Hiccup();
-        NextFlame();
+        if (_flameTimer == null)
+        {
+            _flameTimer = new Timer { OneShot = true };
+            _flameTimer.Timeout += () => { if (!Hiccup() && --_flameTries > 0) AwaitFlame(3); };      // once she stands still again
+            AddChild(_flameTimer);
+        }
+        _flameTimer.Start(seconds);
     }
 
     bool Hiccup() => !_busy && _body.Hiccup(Enumerable.Range(0, 4).Select(i => BodySprite.Part($"cook_flame_{i:00}.png")).OfType<Texture2D>().ToList());
 
+    void InitBuffs() => _body.Pace = PaceNow;
+
+    void ExitBuffs()
+    {
+        if (_body.Pace == PaceNow) _body.Pace = null;
+    }
+
     // ---- debug ----
 
-    /// <summary>For the debug window: what is working in her, and for how long.</summary>
-    public string BuffSummary() => Buff is { } b
-        ? $"{b.Name} from {_buff!.Dish.Name}, {BuffMinutesLeft:0.#} min left: {string.Join(", ", b.Factors.Select(f => $"{f.Key.Replace('_', ' ')} x{f.Value:0.##}"))}"
-        : "no buff";
+    /// <summary>For the debug window: what is working in her, and how much of it is left.</summary>
+    public string BuffSummary() => Buffs.Any()
+        ? "buffs: " + string.Join("; ", Buffs.Select(b => $"{b.Buff.Name} ({b.Buff.Left(b.Uses)})"))
+        : "no buffs";
 
-    /// <summary>Debug: as if she had just eaten a dish with this buff (no food is used and no energy given); "" = it wears off now.</summary>
+    /// <summary>Debug: as if she had just eaten a dish with this buff (no food is used and no energy given); "" = all of them are gone.</summary>
     public string DebugBuff(string id)
     {
+        MoodTick();
         if (id.Length == 0)
         {
-            if (Buff == null) return "no buff to end";
-            MoodTick();
-            _buff = _buff! with { Until = Seconds() };
-            BuffTimerDone();
-            return "it has worn off";
+            foreach (var (buff, _) in Buffs.ToList()) Pantry.SetUses(buff.Id, 0);
+            _lastLap = false;
+            Changed?.Invoke();
+            return BuffSummary();
         }
-        if (FoodData.Buffs.FirstOrDefault(b => b.Id == id) is not { } buff || FoodData.ById(buff.Dishes[0]) is not { } dish) return $"no buff called {id}";
-        SayAfter(StartBuff(dish));
+        if (FoodData.Buffs.FirstOrDefault(b => b.Id == id) is not { } kind || FoodData.ById(kind.Dishes[0]) is not { } dish) return $"no buff called {id}";
+        SayAfter(AddBuff(dish));
+        return BuffSummary();
+    }
+
+    /// <summary>Debug: one use of every buff that is spent by this, as if she had just done it.</summary>
+    public string DebugSpend(string by)
+    {
+        Spend(by);
         return BuffSummary();
     }
 

@@ -7,7 +7,7 @@ namespace Lily.App;
 // The pages of the window, and the Skills page: each skill's level and how far to the next.
 public partial class CharacterWindow
 {
-    public const string InventoryPage = "inventory", SkillsPage = "skills", WardrobePage = "wardrobe";
+    public const string InventoryPage = "inventory", StatusPage = "status", SkillsPage = "skills", WardrobePage = "wardrobe";
 
     /// <summary>The page showing.</summary>
     public string Page { get; private set; } = InventoryPage;
@@ -17,7 +17,7 @@ public partial class CharacterWindow
     /// <summary>Each skill's line: its level, the bar to the next, and the words under them (for the self-test).</summary>
     public Dictionary<string, (Label Level, ProgressBar Bar, Label Words)> SkillRows { get; } = new();
 
-    /// <summary>The strip of page buttons and the three pages under it; returns the inventory's page to fill.</summary>
+    /// <summary>The strip of page buttons and the pages under it; returns the inventory's page to fill.</summary>
     VBoxContainer BuildPages(VBoxContainer window)
     {
         var strip = new HBoxContainer();
@@ -36,12 +36,13 @@ public partial class CharacterWindow
             _pages[id] = page;
             return page;
         }
+        var status = NewPage(StatusPage, "Status");
         var inventory = NewPage(InventoryPage, "Inventory");
         var skills = NewPage(SkillsPage, "Skills");
         var wardrobe = NewPage(WardrobePage, "Wardrobe");
-        if (Her != null) BuildSkills(skills);
+        if (Her != null) { BuildStatus(status); BuildSkills(skills); }
         if (Her?.Wardrobe != null && Wearer != null) BuildWardrobe(wardrobe);
-        PageButtons[SkillsPage].Visible = Her != null;
+        PageButtons[StatusPage].Visible = PageButtons[SkillsPage].Visible = Her != null;
         PageButtons[WardrobePage].Visible = Her?.Wardrobe != null && Wearer != null;
         return inventory;
     }
@@ -56,6 +57,7 @@ public partial class CharacterWindow
             page.Visible = key == id;
             Plain(PageButtons[key], Box(key == id ? Slot : Panel, key == id ? Gold : Panel, 2, 4), Box(Slot, Gold, 2, 4));
         }
+        if (id == StatusPage) RefreshStatus();
         if (id == SkillsPage) RefreshSkills();
         if (id == WardrobePage) FillWardrobe();
     }

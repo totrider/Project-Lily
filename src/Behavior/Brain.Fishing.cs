@@ -87,8 +87,10 @@ public partial class Brain
             if (face.Length > 0) Face(face);
         }
 
+        var (luck, slip) = (FishLuck(helped), FishSlip);
+        if (forced.Length == 0) Spend("bite");
         var junk = FishingData.JunkFinds.Contains(forced) ? forced : "";
-        if (forced.Length == 0 && !helped && _rng.Randf() < FishSlip)
+        if (forced.Length == 0 && !helped && _rng.Randf() < slip)
         {
             LastCatch = "slipped";
             Say(MomentLine("fish_slip", SlipNodChance) ?? FishLine("slipped"), "dig_toss");
@@ -105,8 +107,8 @@ public partial class Brain
             Changed?.Invoke();
             return new BodyController.FishCatch(BodySprite.FindPicture(junk), false, Math.Max(1.8, SpeechBubble.ReadTime(about) + 0.2), true);
         }
-        if (OtherCatch(helped, forced) is { } other) return other;
-        var fish = FishingData.ById(forced) ?? RollFish(FishLuck(helped));
+        if (OtherCatch(luck, forced) is { } other) return other;
+        var fish = FishingData.ById(forced) ?? RollFish(luck);
         if (fish == null) return new BodyController.FishCatch(null, false, 0);
         LastCatch = fish.Id;
         LastGift = "";
@@ -133,7 +135,7 @@ public partial class Brain
     /// Not a fish but something else that lies in this water: an old bone or fossil for her collection, or an ingredient for the
     /// larder. Null = a fish it is.
     /// </summary>
-    BodyController.FishCatch? OtherCatch(bool helped, string forced)
+    BodyController.FishCatch? OtherCatch(double luck, string forced)
     {
         if (FishingData.Waters.FirstOrDefault(w => w.Id == LastWater) is not { } water) return null;
         bool Bites(FishingData.Drop? drop) => drop is { Of.Length: > 0 }
@@ -150,7 +152,7 @@ public partial class Brain
             return new BodyController.FishCatch(picture, false, Math.Max(2.2, SpeechBubble.ReadTime(line) + 0.2), true);
         }
 
-        if (Bites(water.Finds) && RollDrop(water.Finds!.Of, FishLuck(helped), forced) is { } find)
+        if (Bites(water.Finds) && RollDrop(water.Finds!.Of, luck, forced) is { } find)
         {
             Collection.Add(find.Id);
             var tier = Finds.Rarities[find.Rarity];

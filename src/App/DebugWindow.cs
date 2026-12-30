@@ -458,8 +458,9 @@ public partial class DebugWindow : Window
         foreach (var buff in _brain.FoodData.Buffs)
             Button(buffs, $"{buff.Name}: {buff.Does}", () => Run(() => _brain.DebugBuff(buff.Id)));
         Button(buffs, "What is working in her now?", () => Run(_brain.BuffSummary));
-        Button(buffs, "Let 10 minutes pass (for her mood too)", () => Run(() => _brain.DebugMood("minutes", 10)));
-        Button(buffs, "It wears off now", () => Run(() => _brain.DebugBuff("")));
+        foreach (var by in _brain.FoodData.Buffs.Select(b => b.SpentBy).Distinct())
+            Button(buffs, $"Use one up: {by}", () => Run(() => _brain.DebugSpend(by)));
+        Button(buffs, "All of them gone", () => Run(() => _brain.DebugBuff("")));
         Button(buffs, "A flame out of her mouth (standing still)", () => Run(_brain.DebugHiccup));
         var fishing = Section("fishing", "Fishing (on the ground)");
         Button(fishing, "Fish now (rod given; one cast)", () => Run(() => _brain.DebugFish()));

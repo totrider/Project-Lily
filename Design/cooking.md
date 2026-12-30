@@ -21,15 +21,21 @@ buffs). Not seen on screen yet. The rest is a plan talked through with the user;
 - Debug: Food section, 'In the copper pot'. Test group `cooking`. Not seen on screen; timing and lines are first picks.
 
 ## How step 3, the buffs, is built
-- food.json `buffs`: seven kinds, each with its dishes, factors, lines and what the inventory says about it. **A new dish goes into exactly one kind**
-  (test group `buffs` checks it). Fish beats soup, pumpkin and acorn beat soup and porridge. No buff: bin food, burnt bread, and home-made fries
-  (the same food as the bin's).
-- `src/Behavior/Brain.Buffs.cs`: `Ate(food)` gives energy and starts the buff; `Buffed(name)` is the factor now (1 = none), used in the
-  mood (cost, rest, bore, every lean), `DigLuck`, `FishLuck`, `FishSlip`, and `BodyController.Pace` for all her walking. Not kept
-  between runs, like her mood. The flame: `BodyController.Hiccup`.
-- Shown under the food tab's heading with the minutes left, and in each known dish's text.
-- Fishing and cooking now cost 0.03 energy each (mood.json `fish`, `cook`).
-- Debug: Food section, 'What her own dishes do for her'. Factors, minutes and lines are first picks.
+- **Counted in uses, not minutes (the user's decision 2026-12-30):** a use only goes when it did something for her. Different kinds work side by
+  side; the same kind adds uses, not strength, up to four snacks' worth. A nibble gives half, a feast double. Kept between runs.
+- food.json `buffs`: seven kinds, each with its dishes, uses, what spends one, factors and lines. **A new dish goes into exactly one kind**
+  (test group `buffs` checks it). Fish beats soup, pumpkin and acorn beat soup and porridge. No buff: bin food, burnt bread, and home-made
+  fries (the same food as the bin's).
+- What spends a use: an act that costs 0.02 energy or more (hearty); the same, begun above 100 % energy (salad); a sit or nap that won back 0.1
+  (soup); a bite; a dig, once the find shows; a stroll, climb or hop (drinks); a bit of mischief (stew, with a flame afterwards).
+- The salad's is a bigger energy bar (+40 points) instead of slower boredom (the user's idea), so food and rest are not lost on a full bar.
+- `src/Behavior/Brain.Buffs.cs`: `Ate(food)`, `Spend(by)`, `Buffed(name)` = the factor now (1 = none), `MaxEnergy`. Uses and her last six meals are in
+  the `Pantry`. The flame: `BodyController.Hiccup`.
+- **A varied diet (the user's wish):** `Appetite(food)` steers what she eats and what she cooks: a buff she lacks first, less for one that is nearly full
+  and for her last meals. How many she has of a dish does not count.
+- **Status page** in the Character window (`CharacterWindow.Status.cs`): energy, mood, buffs with uses left, last meals. The food tab lists the buffs too.
+- Fishing and cooking cost 0.03 energy each (mood.json `fish`, `cook`).
+- Debug: Food section, 'What her own dishes do for her'. Numbers and lines are first picks; not seen on screen.
 
 ## Balance
 - Built: the tools she works with (finds.json forge `last_one`) may take the last of an ingredient. The pan used to wait for a
@@ -87,10 +93,10 @@ a rare joke for when she has a pan but no bowl.
   wooden training dagger: at most a joke where she tries it, squashes the roll and takes another.
 - Rare show: the very long katana, one draw, a pause, and the roll falls into neat pieces.
 
-## Buffs (cooked dishes only, one at a time, 20-30 minutes, shown in the food section, inside what the contract allows)
-Pancakes, waffles, porridge: actions cost a third less energy. Soups, stews: rests faster, naps longer. Fish dishes and sushi: better
-fishing. Pumpkin, acorn: better luck digging. Salads: boredom builds more slowly. Fruit drinks: faster, climbs and hops more. Spicy stew: more
-mischief, the odd flame.
+## Buffs (cooked dishes only, counted in uses, inside what the contract allows; uses are for a snack)
+Pancakes, waffles, porridge: the next 10 things cost a third less energy. Soups, stews: 2 good rests, faster and longer. Fish dishes and sushi:
+5 bites with better luck. Pumpkin, acorn: 3 digs with better luck. Salads: a bigger energy bar for 6 doings on the extra. Fruit drinks: 12 quicker
+trips, more climbs and hops. Spicy stew: 3 bits of mischief, each with a flame.
 
 ## Order
 1. sticks, bowls and salads, sushi; 2. copper pot; 3. buffs; 4. clay oven and waffle iron.

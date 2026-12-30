@@ -42,11 +42,12 @@ public partial class Brain
         return lines[_rng.RandiRange(0, lines.Length - 1)];
     }
 
-    /// <summary>One of the recipes she has the tool and the ingredients for; null = none.</summary>
+    /// <summary>One of the recipes she has the tool and the ingredients for, rather one that makes a change from what she has
+    /// stashed and eaten lately; null = none.</summary>
     public CookingData.Recipe? Cookable()
     {
         var can = CookingData.Recipes.Where(r => Equipped(r) && CookingData.Resolve(r, Pantry.Stock) != null).ToList();
-        return can.Count == 0 ? null : can[_rng.RandiRange(0, can.Count - 1)];
+        return Weighted(can, r => (FoodData.ById(r.Makes) is { } dish ? Appetite(dish) : 1) / (1 + Pantry.Count(r.Makes)));
     }
 
     /// <summary>After a dive: now and then ingredients too. Returns what she says about them ("" = none).</summary>

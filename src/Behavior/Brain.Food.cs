@@ -256,14 +256,11 @@ public partial class Brain
 
     void StopSnackTimer() => _snackTimer?.Stop();
 
-    /// <summary>Which food she takes: anything from the stash, the bigger ones when worn out, the smaller when barely peckish.</summary>
-    FoodData.Food? PickSnack()
+    /// <summary>Which food she takes: what she feels like most (Appetite: a change), the bigger ones when worn out, the smaller when barely peckish.</summary>
+    public FoodData.Food? PickSnack()
     {
         var have = FoodData.All.Where(f => Pantry.Count(f.Id) > 0 && BodySprite.FoodPicture(f.Id) != null).ToList();
-        if (have.Count == 0) return null;
-        double Weight(FoodData.Food f) => Pantry.Count(f.Id) * (Energy < 0.4 ? f.Energy : Energy > 0.8 ? 1 / f.Energy : 1);
-        var roll = _rng.Randf() * have.Sum(Weight);
-        return have.FirstOrDefault(f => (roll -= Weight(f)) <= 0) ?? have[^1];
+        return Weighted(have, f => Appetite(f) * (Energy < 0.4 ? f.Energy : Energy > 0.8 ? 1 / f.Energy : 1));
     }
 
     bool Snack(FoodData.Food? food = null)

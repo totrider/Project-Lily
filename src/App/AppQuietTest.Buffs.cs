@@ -11,7 +11,7 @@ namespace Lily.App;
 
 public partial class AppQuietTest
 {
-    // what her own dishes do for her: one buff at a time, each changes what it says, wears off, and shows in the food tab
+    // what her own dishes do for her: counted in uses that only go when they helped, side by side, capped, kept; and she likes a change
     async Task TestBuffs()
     {
         _body.Screens = () => new[] { Screen };
@@ -72,13 +72,16 @@ public partial class AppQuietTest
             await WaitUntil(() => !_body.Eating, 20);
             return pantry.Count(id) == 0;
         }
+        FoodData.Buff Kind(string id) => food.Buffs.Single(b => b.Id == id);
         var ate = await Eat("tomato_soup");
-        Check(ate && brain.Buff?.Id == "cosy" && brain.BuffDish?.Id == "tomato_soup" && brain.BuffMinutesLeft is > 19 and <= 30 && brain.Energy > 0.2,
-            $"soup from her stash feeds her and warms her ({brain.BuffSummary()}; energy {brain.Energy:0.00})");
+        Check(ate && brain.BuffUses("cosy") == 2 && brain.Energy > 0.2, $"soup from her stash feeds her and warms her ({brain.BuffSummary()}; energy {brain.Energy:0.00})");
         ate = await Eat("fries");
-        Check(ate && brain.Buff?.Id == "cosy", $"fries out of a bin change nothing about it ({brain.BuffSummary()})");
+        Check(ate && brain.Buffs.Count() == 1 && brain.BuffUses("cosy") == 2, $"fries out of a bin change nothing about it ({brain.BuffSummary()})");
         ate = await Eat("orange_juice");
-        Check(ate && brain.Buff?.Id == "zippy", $"the next dish of her own takes its place ({brain.BuffSummary()})");
+        Check(ate && brain.BuffUses("cosy") == 2 && brain.BuffUses("zippy") == 6, $"another dish works beside it, and a nibble gives half ({brain.BuffSummary()})");
+        Check(pantry.Lately.SequenceEqual(new[] { "orange_juice", "fries", "tomato_soup" }), $"she remembers her last meals ({string.Join(", ", pantry.Lately)})");
+        var again = new Pantry(pantryPath);
+        Check(again.Uses("cosy") == 2 && again.Uses("zippy") == 6 && again.Lately.Count == 3, "all of it is there after a restart");
         _body.StandUp();
         await WaitUntil(() => _body.Sitting == null, 10);
         _body.FollowActiveWindows = false;
@@ -87,23 +90,20 @@ public partial class AppQuietTest
 
         // each one does what it says
         void None() => brain.DebugBuff("");
-        double Rested() { brain.DebugMood("energy", 0.5); Pass(10); brain.MoodLean("sit"); return brain.Energy - 0.5; }
-        double Bored() { brain.DebugMood("see", 0, "idle"); brain.DebugMood("interest", 0); brain.DebugMood("boredom", 0); Pass(5); brain.MoodLean("sit"); return brain.Boredom; }
         None();
-        Check(brain.Buff == null && _body.Pace == null && brain.BuffSummary() == "no buff", "and when it wears off nothing is left of it");
-        double rest = Rested(), bore = Bored();
-        brain.DebugMood("energy", 1);
+        Check(!brain.Buffs.Any() && brain.BuffSummary() == "no buffs" && _body.Pace?.Invoke() == 1, "used up, nothing is left of them");
         double climb = brain.MoodLean("climb"), urge = brain.MoodLean("urge"), nap = brain.MoodLean("nap_length");
-        double dig = brain.DigLuck, fish = brain.FishLuck(false), helped = brain.FishLuck(true), slip = brain.FishSlip;
+        double dig = brain.DigLuck, fish = brain.FishLuck(false), helped = brain.FishLuck(true), slip = brain.FishSlip, most = brain.MaxEnergy;
 
         brain.DebugBuff("cosy");
-        var warm = Rested();
-        Check(Math.Abs(warm / rest - 1.6) < 0.05 && brain.MoodLean("nap_length") > nap * 1.4, $"soup: she rests faster and naps longer (+{rest:0.000} to +{warm:0.000})");
-        brain.DebugBuff("calm");
-        var calm = Bored();
-        Check(calm < bore * 0.6 && calm > 0, $"salad: she gets bored more slowly ({bore:0.00} to {calm:0.00} in five minutes)");
+        Check(brain.MoodLean("nap_length") > nap * 1.4, "soup: she naps longer");
+        brain.DebugBuff("light");
+        Check(Math.Abs(brain.MaxEnergy - most - 0.4) < 0.001, $"salad: more energy fits in her ({most:0.0} to {brain.MaxEnergy:0.0})");
         brain.DebugMood("energy", 1);
-        brain.DebugMood("boredom", bore);
+        Pass(10);
+        brain.MoodLean("sit");
+        Check(brain.Energy > 1.05, $"and just standing about fills it beyond the usual ({brain.Energy:0.00})");
+        brain.DebugMood("energy", 1);
         brain.DebugBuff("zippy");
         Check(brain.MoodLean("climb") > climb * 1.4 && _body.Pace?.Invoke() > 1.3f, $"a fruit drink: she climbs more and walks faster (climb x{climb:0.0} to x{brain.MoodLean("climb"):0.0}, pace x{_body.Pace?.Invoke():0.00})");
         brain.DebugBuff("fiery");
@@ -111,39 +111,97 @@ public partial class AppQuietTest
         brain.DebugBuff("nose");
         Check(brain.DigLuck > dig * 1.4 && brain.FishLuck(false) == fish, $"pumpkin and acorns: better luck digging (x{dig:0.0} to x{brain.DigLuck:0.0})");
         brain.DebugBuff("fisher");
-        Check(brain.FishLuck(false) > fish * 1.5 && brain.FishLuck(true) > helped * 1.5 && brain.FishSlip < slip * 0.6 && brain.DigLuck == dig,
+        Check(brain.FishLuck(false) > fish * 1.5 && brain.FishLuck(true) > helped * 1.5 && brain.FishSlip < slip * 0.6,
             $"fish: better fish bite and fewer get away (luck x{brain.FishLuck(false):0.0}, slips {slip:0.00} to {brain.FishSlip:0.00})");
+        brain.DebugBuff("hearty");
+        Check(brain.Buffs.Count() == 7, $"all seven work side by side ({brain.BuffSummary()})");
+        for (var i = 0; i < 6; i++) brain.DebugBuff("nose");
+        Check(brain.BuffUses("nose") == food.MostUses(Kind("nose")) && food.MostUses(Kind("nose")) == 12 && brain.DigLuck < dig * 1.7, $"more of the same adds uses up to a limit, not strength ({brain.BuffUses("nose")} digs, luck x{brain.DigLuck:0.0})");
 
-        // what she does by herself costs less after pancakes, and nothing is charged for the button itself
-        double Stroll()
+        // uses go only when they helped
+        double Did(string what, double energy)
         {
-            brain.DebugMood("energy", 0.8);
-            brain.DebugMood("did", 0, "dig");
-            return 0.8 - brain.Energy;
+            brain.DebugMood("energy", energy);
+            brain.DebugMood("did", 0, what);
+            return energy - brain.Energy;
         }
         None();
-        var full = Stroll();
+        var full = Did("dig", 0.8);
         brain.DebugBuff("hearty");
-        var less = Stroll();
+        brain.DebugBuff("light");
+        var (belly, light) = (brain.BuffUses("hearty"), brain.BuffUses("light"));
+        var less = Did("dig", 0.8);
         Check(full > 0.07 && Math.Abs(less / full - 0.67) < 0.02, $"pancakes: digging costs her a third less ({full:0.000} to {less:0.000})");
+        Check(brain.BuffUses("hearty") == belly - 1 && brain.BuffUses("light") == light, "that used up one of the pancakes', and none of the salad's: she had no extra energy");
+        Did("dig", 1.2);
+        Check(brain.BuffUses("light") == light - 1, "on extra energy it does use the salad's");
+        belly = brain.BuffUses("hearty");
+        Did("stroll", 0.8);
+        Check(brain.BuffUses("hearty") == belly, "a stroll is too small to count");
 
-        // it counts for as long as it lasted and no longer
-        brain.DebugBuff("cosy");
-        var left = brain.BuffMinutesLeft;
-        brain.DebugMood("energy", 0);
-        Pass(left + 20);
-        brain.MoodLean("sit");
-        var gained = brain.Energy;
-        var fair = brain.MoodRules.RestStanding * (left * 1.6 + 20);
-        Check(brain.Buff == null && Math.Abs(gained - fair) < 0.02, $"slept through its end it counts only until then ({gained:0.00}, {fair:0.00} is fair)");
-        brain.DebugBuff("cosy");
-        brain.DebugMood("minutes", 31);
-        Check(brain.Buff == null, "the debug window's minutes pass for it too");
+        None();
         brain.DebugBuff("zippy");
-        Pass(31);
-        brain.DebugMood("minutes", 0);
-        await WaitUntil(() => _body.Pace == null, 6);
-        Check(_body.Pace == null, "her pace goes back by itself when the time is up");
+        while (brain.BuffUses("zippy") > 1) brain.DebugSpend("trip");
+        Did("stroll", 0.8);
+        Check(brain.BuffUses("zippy") == 0 && _body.Pace?.Invoke() > 1.3f, "the last quick stroll is still quick");
+        Did("stroll", 0.8);
+        Check(_body.Pace?.Invoke() == 1, "and the one after it is not");
+        brain.DebugBuff("fiery");
+        var hot = brain.BuffUses("fiery");
+        Did("poke", 0.8);
+        Check(brain.BuffUses("fiery") == hot - 1, "a bit of mischief uses one of the stew's");
+
+        // a real dig and a real bite
+        None();
+        brain.DebugBuff("nose");
+        _body.StartOnGround();
+        _body.WanderEnabled = false;
+        await WaitUntil(() => _body.CanAct && _sprite.Current == "idle", 5);
+        bubble.Fade();
+        await WaitUntil(() => !bubble.Showing, 5);
+        var digs = brain.BuffUses("nose");
+        brain.DebugDig();
+        await WaitUntil(() => brain.BuffUses("nose") < digs, 40);
+        Check(brain.BuffUses("nose") == digs - 1, $"a dig of her own uses one ({digs} to {brain.BuffUses("nose")})");
+        await WaitUntil(() => !_body.Digging, 60);
+
+        // resting: a proper nap uses one and gives more, lying down for a moment does not
+        async Task<double> Nap(double minutes)
+        {
+            await WaitUntil(() => _body.CanAct && _sprite.Current == "idle", 10);
+            _body.Nap(60);
+            await WaitUntil(() => _body.NapAsleep, 10);
+            var gained = RestedFor(minutes);
+            _body.WakeUp();
+            await WaitUntil(() => !_body.Napping, 10);
+            return gained;
+        }
+        double RestedFor(double minutes) { brain.DebugMood("energy", 0.5); Pass(minutes); brain.MoodLean("sit"); return brain.Energy - 0.5; }
+        None();
+        var plain = await Nap(2);
+        brain.DebugBuff("cosy");
+        var rests = brain.BuffUses("cosy");
+        await Nap(0.1);
+        var after = brain.BuffUses("cosy");
+        var warm = await Nap(2);
+        Check(plain > 0.3 && Math.Abs(warm / plain - 1.6) < 0.05, $"soup: a nap gives her more ({plain:0.00} to {warm:0.00} in two minutes)");
+        Check(after == rests && brain.BuffUses("cosy") == rests - 1, $"a proper nap uses one, a moment of it none ({rests}, {after}, {brain.BuffUses("cosy")})");
+
+        // she likes a change: ten soups in the stash do not mean ten soups
+        None();
+        pantry.Clear();
+        for (var i = 0; i < 10; i++) pantry.Add("tomato_soup");
+        pantry.Add("roasted_acorns");
+        pantry.Add("garden_salad");
+        brain.DebugMood("energy", 0.45);
+        int Soups() => Enumerable.Range(0, 300).Count(_ => brain.PickSnack()?.Id == "tomato_soup");
+        var first = Soups();
+        pantry.SetUses("cosy", 8);
+        pantry.Remember("tomato_soup");
+        var then = Soups();
+        Check(first is > 60 and < 145 && then < 20, $"she picks from her stash for a change, not by how much there is (soup {first} of 300; full of soup {then})");
+        var soup = food.ById("tomato_soup")!;
+        Check(brain.Appetite(food.ById("pumpkin_pie")!) > brain.Appetite(food.ById("pizza") ?? food.All.First(f => f.Weight > 0)) && brain.Appetite(soup) < 0.1, "a dish whose buff she lacks tempts her more than bin food, what she is full of hardly at all");
 
         // walking with fruit in her feet: the same way in less time
         async Task<double> Walk()
@@ -180,25 +238,37 @@ public partial class AppQuietTest
         Check(lit && !_body.Hiccuping && !_sprite.FireShowing, "anything she starts puts it out");
         _body.Wake();
 
-        // the food tab: what is working and for how long, and what each dish she knows does
+        // the food tab, and her Status page
+        None();
+        pantry.Clear();
+        pantry.Add("tomato_soup");
+        brain.DebugBuff("fiery");
+        brain.DebugBuff("nose");
         var inventory = new CharacterWindow(brain.Finds, have, Screen.Size.Y) { Her = brain, Food = food, Pantry = pantry };
         AddChild(inventory);
         inventory.Open(Screen);
         inventory.ShowTab("food");
         var running = inventory.BuffText;
-        Check(running.Contains("Fire in her belly") && running.Contains("spicy stew") && running.Contains("min left"), $"the food tab says what is working in her ({running})");
+        Check(running.Contains("ire in her belly: 6 bits of mischief left") && running.Contains("nose for treasure: 3 digs left"), $"the food tab says what is working in her ({running})");
         inventory.Select("tomato_soup");
-        Check(inventory.DetailText.Contains("rests faster") && inventory.DetailText.Contains("20 to 30 minutes"), $"a dish she knows says what it does for her ({inventory.DetailText})");
+        Check(inventory.DetailText.Contains("rests faster") && inventory.DetailText.Contains("+2 good rests"), $"a dish she knows says what it does for her ({inventory.DetailText})");
         inventory.Select("waffles");
         Check(inventory.DetailName == "???" && !inventory.DetailText.Contains("third less"), "one she has never made keeps it to itself");
-        inventory.Select("fries");
-        Check(!inventory.DetailText.Contains("minutes"), "bin food promises nothing");
         inventory.ShowTab("gem");
         Check(inventory.BuffText == "", "it stays under the food tab");
-        inventory.ShowTab("food");
+
+        brain.DebugMood("energy", 0.3);
+        inventory.ShowPage(CharacterWindow.StatusPage);
+        Check(inventory.Page == CharacterWindow.StatusPage && inventory.EnergyText.StartsWith("30 %") && inventory.EnergyText.Contains("tired") && Math.Abs(inventory.EnergyShown - 0.3 / brain.MaxEnergy) < 0.01,
+            $"status: her energy, in words and as a bar ({inventory.EnergyText})");
+        Check(inventory.BuffLines.Count == 2 && inventory.BuffLines.Any(l => l == "A nose for treasure: 3 digs left"), $"status: a line per buff ({string.Join("; ", inventory.BuffLines)})");
+        brain.DebugSpend("dig");
+        pantry.Remember("tomato_soup");
+        await WaitUntil(() => inventory.MealsShown == 1, 3);
+        Check(inventory.MealsShown == 1 && inventory.BuffLines.Any(l => l == "A nose for treasure: 2 digs left"), $"status: it follows her while it is open ({string.Join("; ", inventory.BuffLines)})");
         None();
-        await WaitUntil(() => inventory.BuffText == "", 3);
-        Check(inventory.BuffText == "", "and goes when it has worn off");
+        await WaitUntil(() => inventory.BuffLines.Count == 0, 3);
+        Check(inventory.BuffLines.Count == 0, "status: and says so when nothing is working in her");
         inventory.Close();
         inventory.QueueFree();
 

@@ -395,7 +395,7 @@ public partial class AppQuietTest
         // what she earns sits beside the body parts
         brain.Collection.SetPerk("wings_drake", false);
         window.ShowPart("wings");
-        Check(window.CosmeticSlots.Count == 5 && window.PartTabs.ContainsKey("halo") && window.PageButtons.Count == 3,
+        Check(window.CosmeticSlots.Count == 5 && window.PartTabs.ContainsKey("halo") && window.PageButtons.Count == 4,
             $"wardrobe: wings and halo are tabs among the body parts ({window.CosmeticSlots.Count} wings)");
         window.PickCosmetic("wings_angel");
         Check(window.CosmeticText.Contains("to make it:") && window.MakeButton.Visible && window.MakeButton.Disabled && !brain.Collection.HasPerk("wings_angel"),

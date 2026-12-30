@@ -237,7 +237,7 @@ public partial class Brain
         if (own && _bubble.Showing) return false;           // not in the middle of saying something
         if (own && FakeFindDue() && BeginFakeFind(start)) return true;      // (April Fools: Brain.Pranks.cs)
         if (own && _rng.Randf() < Finds.BoxChance * DigLuck && Finds.PickBox(_rng.Randf) is { } box)
-            return BeginBox(box, Finds.RollRarity(_rng.Randf, DigLuck), start);
+            return BeginBox(box, Finds.RollRarity(_rng.Randf, DigLuck), start, own: true);
         var find = forced ?? Finds.Pick(_rng.Randf, _digFavours, LastFind?.Id, category, rarity, own ? DigLuck : 1);
         if (own) find = Finds.Toward(find, Collection, _rng.Randf);
         if (find == null) return false;
@@ -260,6 +260,7 @@ public partial class Brain
         return start(new BodyController.DigPlan(swings, BodySprite.FindPicture(find.Id), keep, seconds + 0.3,
             Shown: () =>
             {
+                if (own) Spend("dig");                      // (her luck was drawn when she began; a dig cut short costs none of it)
                 LastFind = find;
                 LastFindLine = line;
                 LastPondered = ponder;
@@ -303,7 +304,7 @@ public partial class Brain
     /// A loot box comes up: she shows it, opens it, and takes out what is in it, one thing after the other, each with its own
     /// line, light and face; all of it goes into her collection.
     /// </summary>
-    bool BeginBox(Finds.Box box, int rarity, Func<BodyController.DigPlan, bool> start)
+    bool BeginBox(Finds.Box box, int rarity, Func<BodyController.DigPlan, bool> start, bool own = false)
     {
         rarity = Math.Clamp(rarity, 0, Finds.Rarities.Count - 1);
         var tier = Finds.Rarities[rarity];
@@ -339,6 +340,7 @@ public partial class Brain
         return start(new BodyController.DigPlan(_rng.RandiRange(Finds.Swings.Min, Finds.Swings.Max) + tier.Swings, closed, true, seconds + 0.3,
             Shown: () =>
             {
+                if (own) Spend("dig");
                 LastBox = (box, rarity, loot);
                 LastFind = null;
                 LastFindLine = line;

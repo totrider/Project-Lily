@@ -144,10 +144,10 @@ public partial class Brain
         if (_body.Leaning == MoodLean) _body.Leaning = null;
     }
 
-    void MoodSat() { MoodTick(); _moodSitting = true; }
-    void MoodStood() { MoodTick(); _moodSitting = false; }
-    void MoodSlept() { MoodTick(); _moodNapping = true; }
-    void MoodWoke(bool cutShort) { MoodTick(); _moodNapping = false; Changed?.Invoke(); }
+    void MoodSat() { MoodTick(); _moodSitting = true; RestBegins(); }
+    void MoodStood() { MoodTick(); _moodSitting = false; RestEnds(); }
+    void MoodSlept() { MoodTick(); _moodNapping = true; RestBegins(); }
+    void MoodWoke(bool cutShort) { MoodTick(); _moodNapping = false; RestEnds(); Changed?.Invoke(); }
     void MoodUserActs() => _lastUserAct = Seconds();
 
     /// <summary>
@@ -191,10 +191,10 @@ public partial class Brain
         MoodContext = context;
         if (context != _stretchOf) { _stretchOf = context; _stretch = 0; _breakLeft = 0; }
         if (!r.Contexts.TryGetValue(context, out var rule)) rule = new MoodRules.Context(0, 0.03, 0, 0);
+        var restful = Buffed("rest");                          // soup in her: a sit or a nap gives more
         while (minutes > 1e-6)
         {
             var h = Math.Min(minutes, 0.5);
-            var at = now - minutes * 60;                         // (what she ate counts only for as long as it lasted)
             minutes -= h;
             var target = rule.Interest;
             if (rule.Patience > 0)
@@ -208,9 +208,14 @@ public partial class Brain
                 else if ((_stretch += h) >= rule.Patience) _breakLeft = r.BreakMinutes;
             }
             Interest = target > Interest ? Math.Min(target, Interest + r.InterestRise * h) : Math.Max(target, Interest - r.InterestFall * h);
-            Boredom = Math.Clamp(Boredom + (rule.Bore * BuffedAt("bore", at) * (1 - Interest) - r.Soothe * Interest) * h, 0, 1);
-            var cap = _moodNapping || _moodSitting && Interest >= 0.5 ? r.Reserve : 1.0;      // a nap, or chilling out with something to watch, stores extra
-            if (Energy < cap) Energy = Math.Min(cap, Energy + (_moodNapping ? r.RestNapping : _moodSitting ? r.RestSitting : r.RestStanding) * BuffedAt("rest", at) * h);
+            Boredom = Math.Clamp(Boredom + (rule.Bore * (1 - Interest) - r.Soothe * Interest) * h, 0, 1);
+            var cap = _moodNapping || _moodSitting && Interest >= 0.5 ? MaxEnergy : 1 + ExtraRoom;      // a nap, or chilling out with something to watch, stores extra
+            if (Energy < cap)
+            {
+                var gain = Math.Min(cap - Energy, (_moodNapping ? r.RestNapping * restful : _moodSitting ? r.RestSitting * restful : r.RestStanding) * h);
+                Energy += gain;
+                if (_moodNapping || _moodSitting) _restGain += gain;
+            }
             Naughtiness = Math.Max(0, Naughtiness - r.Calm * h);
         }
     }
@@ -236,7 +241,9 @@ public partial class Brain
     {
         if (!MoodOn || !MoodRules.Acts.TryGetValue(kind, out var act)) return;
         MoodTick();
+        var before = Energy;
         Energy = Math.Max(0, Energy - act.Cost * Buffed("cost"));
+        SpendOnAct(kind, act.Cost, before);
         Boredom = Math.Max(0, Boredom - act.Fun);
         Changed?.Invoke();
     }
@@ -280,16 +287,12 @@ public partial class Brain
             case "see": MoodTick(); _moodPretend = context.Length > 0 ? context : null; break;
             case "did": MoodDid(context); break;
             case "really": MoodTick(); _moodPretend = null; break;
-            case "minutes":
-                MoodTick();
-                _moodAt -= value * 60;
-                if (_buff is { } b) { _buff = b with { Began = b.Began - value * 60, Until = b.Until - value * 60 }; AwaitBuffEnd(); }
-                break;
+            case "minutes": MoodTick(); _moodAt -= value * 60; break;
             default:
                 MoodTick();
                 if (what == "interest") Interest = Math.Clamp(value, 0, 1);
                 else if (what == "boredom") Boredom = Math.Clamp(value, 0, 1);
-                else if (what == "energy") Energy = Math.Clamp(value, 0, MoodRules.Reserve);
+                else if (what == "energy") Energy = Math.Clamp(value, 0, MaxEnergy);
                 else if (what == "naughtiness") Naughtiness = Math.Clamp(value, 0, 1);
                 else return $"no such mood number: {what}";
                 break;
