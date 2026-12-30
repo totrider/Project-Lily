@@ -21,9 +21,11 @@ public partial class PopperWindow : OverlayWindow
     const float Wander = 0.07f, NearestShot = 320f;
     const int ConfettiCount = 90, StreamerCount = 8, StreamerPoints = 24;
     const float StreamerStep = 5f;              // art px between two points of a streamer
-    static readonly Color[] Colours = { new("d8303c"), new("f5c832"), new("62b8f0"), new("6cc24a"), new("a060f0"), new("f06ab8"), new("f58a2c") };
+    static readonly Color[] Mixed = { new("d8303c"), new("f5c832"), new("62b8f0"), new("6cc24a"), new("a060f0"), new("f06ab8"), new("f58a2c") };
 
     readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+    /// <summary>The colours of the paper in the last shot.</summary>
+    public IReadOnlyList<Color> Colours { get; private set; } = Mixed;
     readonly RandomNumberGenerator _rng = new();
     float _age, _ground;
 
@@ -92,10 +94,11 @@ public partial class PopperWindow : OverlayWindow
         Reveal(generation);
     }
 
-    /// <summary>Bang: all of it leaves <paramref name="mouth"/> (desktop px) for the circle it was loaded for.</summary>
-    public void Fire(Vector2 mouth)
+    /// <summary>Bang: all of it leaves <paramref name="mouth"/> (desktop px) for the circle it was loaded for, in these colours (none = all of them).</summary>
+    public void Fire(Vector2 mouth, IReadOnlyList<Color>? colours = null)
     {
         if (!Active || Fired) return;
+        Colours = colours is { Count: > 0 } ? colours : Mixed;
         Fired = true;
         _age = 0f;
         var from = mouth - (Vector2)Position;
@@ -110,7 +113,7 @@ public partial class PopperWindow : OverlayWindow
             _painter.Bits.Add(new Bit
             {
                 At = from, Drag = drag, Velocity = (Spot(1f) - from) * drag,      // the air stops it after velocity / drag: at its spot
-                Colour = Colours[i % Colours.Length], Shape = PaperBits.Kind(i), Spin = _rng.RandfRange(-4f, 4f),
+                Colour = Colours[i % Colours.Count], Shape = PaperBits.Kind(i), Spin = _rng.RandfRange(-4f, 4f),
                 Phase = _rng.Randf() * Mathf.Tau, Pace = _rng.RandfRange(5f, 11f),
             });
         }
@@ -120,7 +123,7 @@ public partial class PopperWindow : OverlayWindow
             var ribbon = new Ribbon
             {
                 Points = Enumerable.Repeat(from, StreamerPoints).ToArray(), Drag = drag, Velocity = (Spot(0.95f) - from) * drag,
-                Colour = Colours[i % Colours.Length], Phase = _rng.Randf() * Mathf.Tau, Tight = _rng.RandfRange(0.3f, 0.42f),
+                Colour = Colours[i % Colours.Count], Phase = _rng.Randf() * Mathf.Tau, Tight = _rng.RandfRange(0.3f, 0.42f),
             };
             _painter.Ribbons.Add(ribbon);
         }

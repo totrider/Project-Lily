@@ -259,6 +259,7 @@ public partial class DebugWindow : Window
         Sub(box, "One weapon by name: section 'Finds', actions '...forges it' and '...takes it out and swings it'.");
 
         BuildPresents();
+        BuildLunar();
         BuildTraps();
         BuildThief();
         BuildExpeditions();

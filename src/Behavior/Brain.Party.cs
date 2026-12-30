@@ -7,14 +7,15 @@ using Lily.Body;
 namespace Lily.Behavior;
 
 /// <summary>
-/// Party days (assets/data/party.json): at New Year and on her birthday she reaches for what she has that fits (firework
+/// Party days (assets/data/party.json): at New Year, Chinese New Year and on her birthday she reaches for what she has that fits (firework
 /// arrows, the party popper trap) and pulls a hand-held party popper: one early, then only once in a while. The days are the
-/// outfits' own.
+/// outfits' own, or seasons of references.json.
 /// </summary>
 public partial class Brain
 {
     sealed record Occasion(string Outfit, Dictionary<string, double> Arrows, double SpecialArrowChance, Dictionary<string, double> Traps,
-        double TrapChance, string[] Ready, string[] Pop);
+        double TrapChance, string[] Ready, string[] Pop,
+        string[] Seasons, Color[] Colours);
 
     readonly List<Occasion> _occasions = new();
     PopperWindow? _popper;
@@ -49,8 +50,9 @@ public partial class Brain
                 Dictionary<string, double> Weights(string key) => o.ContainsKey(key)
                     ? o[key].AsGodotDictionary().ToDictionary(p => p.Key.AsString(), p => p.Value.AsDouble())
                     : new Dictionary<string, double>();
-                _occasions.Add(new Occasion(o["outfit"].AsString(), Weights("arrows"), Num("special_arrow_chance", 0), Weights("traps"),
-                    Num("trap_chance", 1), Lines("ready"), Lines("pop")));
+                _occasions.Add(new Occasion(o.ContainsKey("outfit") ? o["outfit"].AsString() : "", Weights("arrows"), Num("special_arrow_chance", 0), Weights("traps"),
+                    Num("trap_chance", 1), Lines("ready"), Lines("pop"),
+                    Lines("seasons"), Lines("colours").Select(c => new Color(c)).ToArray()));
             }
         _partyTimer = new Timer { OneShot = true };
         _partyTimer.Timeout += PartyTime;
@@ -59,8 +61,8 @@ public partial class Brain
     }
 
     /// <summary>The occasions of today (the outfit debug buttons' pretend day counts).</summary>
-    IEnumerable<Occasion> PartyNow() => _occasions.Where(o => OutfitSeasonOn(o.Outfit) &&
-        Wardrobe?.Find(o.Outfit) is { } outfit && Outfits.DateCalls(outfit, _outfitDate ?? Now(), OutfitSignedOn()));
+    IEnumerable<Occasion> PartyNow() => _occasions.Where(o => o.Seasons.Any(s => Refs.InSeason(s, _outfitDate ?? Now())) ||
+        OutfitSeasonOn(o.Outfit) && Wardrobe?.Find(o.Outfit) is { } outfit && Outfits.DateCalls(outfit, _outfitDate ?? Now(), OutfitSignedOn()));
 
     /// <summary>True on a party day.</summary>
     public bool Partying => PartyNow().Any();
@@ -80,9 +82,9 @@ public partial class Brain
     /// comes early.</summary>
     public void PartyTime()
     {
-        if (!Partying) { ScheduleParty(_firstMinutes); return; }
+        if (!Partying && !LunarFestival) { ScheduleParty(_firstMinutes); return; }
         // not a good moment: try again shortly rather than skip a whole turn
-        if (Active == null || _busy || _bubble.Showing || _sensor.IsFullscreen(_sensor.GetForeground()) || !PullPopper()) { _partyTimer?.Start(60); return; }
+        if (Active == null || _busy || _bubble.Showing || _sensor.IsFullscreen(_sensor.GetForeground()) || !(CookieTurn ? OfferCookie() : PullPopper())) { _partyTimer?.Start(60); return; }
         ScheduleParty(_partyMinutes);
     }
 
@@ -110,7 +112,7 @@ public partial class Brain
             Ended: done => { if (!done && !_popper.Fired) _popper.PutAway(); },           // cut short before she pulled it
             Popper: new BodyController.PopperShot(target, spent, 1.1, mouth => _popper.Load(mouth, target, screen), mouth =>
             {
-                _popper.Fire(mouth);
+                _popper.Fire(mouth, occasion.Colours);
                 PoppersPulled++;
                 Say(Line(occasion.Pop), "dig_legendary");
                 Changed?.Invoke();

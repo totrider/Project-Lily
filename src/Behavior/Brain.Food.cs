@@ -97,7 +97,7 @@ public partial class Brain
                 if (GullAbout) { GullAbout = false; _gullTimer?.Stop(); _gull?.FlyOff(); }
                 var haul = done ? $"{HaulIngredients()} {HaulBowl()}".Trim() : "";                              // what else was in the bin
                 if (done) haul = $"{haul} {DiveForSaving()}".Trim();
-                if (done && _rng.Randf() < FoodData.CookieChance)                      // an extra: it takes nothing's place
+                if (done && _rng.Randf() < CookieChanceNow)                      // an extra: it takes nothing's place
                 {
                     Pantry.Add(FoodData.Cookie);
                     haul = $"{haul} {FoodLine("cookie")}".Trim();
@@ -243,7 +243,7 @@ public partial class Brain
     void SatWithFood()
     {
         if (Pantry.Total == 0 || _snackTimer == null) return;
-        _cookieNext = Pantry.Count(FoodData.Cookie) > 0 && _rng.Randf() < FoodData.CookieCrack;      // curiosity, not hunger
+        _cookieNext = Pantry.Count(FoodData.Cookie) > 0 && _rng.Randf() < CookieCrackNow;      // curiosity, not hunger
         if (_cookieNext) { StartSnackTimer(); return; }
         MoodTick();
         if (_rng.Randf() >= FoodData.SnackChance(Energy)) return;
@@ -287,9 +287,8 @@ public partial class Brain
 
     void ReadFortune()
     {
-        if (FoodData.Fortunes.Length == 0) return;
-        var others = FoodData.Fortunes.Where(f => f != LastFortune).ToArray();
-        LastFortune = others.Length == 0 ? FoodData.Fortunes[0] : others[_rng.RandiRange(0, others.Length - 1)];
+        if (PickFortune(LastFortune) is not { Length: > 0 } fortune) return;
+        LastFortune = fortune;
         SayAfter($"\"{LastFortune}\"", 10);
     }
 

@@ -1,5 +1,5 @@
 {
-  "_about": "Party days (Brain.Party.cs). An occasion is on when the outfit it names is due by the calendar (outfits.json: New Year, her birthday), whether or not she is allowed to wear it. While one is on she reaches for what she has that fits it: 'arrows' and 'traps' multiply the weight of those kinds (arrows.json, traps.json), 'special_arrow_chance' raises the share of special arrows, 'trap_chance' multiplies how often she rigs a trap. She also pulls a hand-held party popper (nothing to craft; under a signed contract): the first one 'first_minutes' after a party day begins (or after she starts on one), each further one 'every_minutes' after the last. She fires it at about the middle of the screen she is on (PopperWindow.cs). 'ready' as she holds it up, 'pop' when it goes off. Several on at once: the first one's lines, the strongest favours. Art: trap_handpopper_0N.png (Art/Pipeline/lily_traps.py).",
+  "_about": "Party days (Brain.Party.cs). An occasion is on when the outfit it names is due by the calendar (outfits.json: New Year, her birthday), whether or not she is allowed to wear it, or while one of its 'seasons' is on (references.json). 'colours' = the confetti's (none: all of them). While one is on she reaches for what she has that fits it: 'arrows' and 'traps' multiply the weight of those kinds (arrows.json, traps.json), 'special_arrow_chance' raises the share of special arrows, 'trap_chance' multiplies how often she rigs a trap. She also pulls a hand-held party popper (nothing to craft; under a signed contract): the first one 'first_minutes' after a party day begins (or after she starts on one), each further one 'every_minutes' after the last. She fires it at about the middle of the screen she is on (PopperWindow.cs). 'ready' as she holds it up, 'pop' when it goes off. Several on at once: the first one's lines, the strongest favours. Art: trap_handpopper_0N.png (Art/Pipeline/lily_traps.py).",
   "first_minutes": [1, 3],
   "every_minutes": [30, 60],
   "occasions": [
@@ -9,6 +9,16 @@
       "trap_chance": 2,
       "ready": ["it is my day. I get a popper.", "happy signing day to me. ready...", "one for the birthday kobold!"],
       "pop": ["SURPRISE! ...it is me. I am the surprise.", "happy birthday to me!", "confetti! all of it is mine."]
+    },
+    {
+      "seasons": ["lunar_eve", "lunar_days", "lantern_festival"],
+      "arrows": { "firework": 12 },
+      "special_arrow_chance": 0.6,
+      "traps": { "popper": 6 },
+      "trap_chance": 3,
+      "colours": ["d8303c", "f5c832", "f58a2c"],
+      "ready": ["a second new year! cover your ears again.", "red and gold. I match the confetti.", "it has to be loud. loud is lucky.", "one for the {animal}..."],
+      "pop": ["HAPPY NEW YEAR! the other one!", "gong xi fa cai! that's 'may you get rich'. I mean me too.", "BANG! that's the bad luck gone. it ran that way.", "happy year of the {animal}!"]
     },
     {
       "outfit": "new_year",

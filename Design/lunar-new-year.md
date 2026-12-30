@@ -1,0 +1,32 @@
+# Chinese New Year
+
+A festival of its own beside the regular New Year: from the eve to the Lantern Festival (day 15). Dates are reckoned offline
+(`src/Behavior/LunarYear.cs`, up to 2100). Next: 6 February 2027 (goat), 26 January 2028 (monkey), 13 February 2029 (rooster).
+
+## Decided by the user (2026-12-30)
+- A keepsake per animal is a **plushie**, not a figurine: she can sleep with it.
+- The **red envelope** is the first thing she does on the day: a gift from her to the user, with a wholesome message inside.
+  Coins drop out of it too, and she holds on to those "for you".
+- The dragon dance is left for later (hard: a long paper dragon over her while she runs).
+
+## Steps
+1. **Built 2026-12-30:** days, the year's animal, lines, party days, cookies, settings switch, debug section. NOT seen on screen; lines and numbers are first picks.
+2. Outfit: a front-view sheet to pick from first (red and gold, high collar, knotted clasps, slit skirt, a flower by one horn, a
+   tasselled knot on the tail; clearly different from the jade set), then every view. It needs a `lunar` rule in outfits.json, beside
+   `easter`: eve to day 3 and day 15. 14 February stays Valentine's.
+3. Red envelope and the 12 plushies. Each plushie also needs its small drawing for the nap (`lily_nap_plush.py`). She gets the
+   year's own on the day; idea: the travelling shop sells the others during the festival.
+4. Flying lanterns: one now and then, a flock on the Lantern Festival's night. Click-through, not over a full-screen program,
+   thinned by performance mode.
+5. Dumplings (a dish, sometimes with a coin inside).
+
+## How step 1 works
+- `assets/data/lunar.json`: cookies and fortunes (festival ones and two per animal), how much likelier the festival's lines are.
+- references.json: a season may have `lunar: [first, last]` (days from New Year's Day); an entry may have `animal` ("goat",
+  "!dragon"), with or without a season, so the year's animal also comes up now and then the rest of the year. Running gag
+  `wrong_year`: it should be the year of the dragon (it is in 2036, with lines of its own).
+- `{animal}` and `{dragon_years}` work in any line she says (`Brain.FillYear`).
+- party.json: an occasion may go by `seasons` and have its own confetti `colours`. The first turn of the party timer is a popper;
+  after that also cookies she opens for the user, and only cookies on the days between the party days.
+- Debug section "Chinese New Year": pretend a day or an animal's year (`Brain.DebugDate` moves her whole calendar, nothing is saved).
+- Test group `lunar`.

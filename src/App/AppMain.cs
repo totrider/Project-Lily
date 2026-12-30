@@ -335,7 +335,7 @@ public partial class AppMain : Node
                 }
                 var brain = new Brain(_sensor, _body, bubble, () => demoState ?? _contract?.State, Remarks.Load()) { Refs = References.Load().RememberGags("user://gags.cfg"), Names = _contract.Names, Steam = _ledges?.Inner is DesktopSensorWindows ? new SteamWatchLog() : null };
                 if (brain.Steam is { } steamWatch) TreeExiting += steamWatch.Dispose;
-                bubble.Fill = line => _contract.Names.Fill(brain.FillLevel(line));            // {dig_level} = her digging level; {you}, {others} ... in any line she says: the words chosen on the scroll
+                bubble.Fill = line => _contract.Names.Fill(brain.FillYear(brain.FillLevel(line)));            // {dig_level} = her digging level; {you}, {others} ... in any line she says: the words chosen on the scroll
                 _brain = brain;
                 // the December presents, waiting on the ground until she and the user open them
                 var presents = new PresentPile(brain, _body, _sensor) { Blocked = () => tray.Hidden || _intro is { Done: false }, Raise = h => _sensor!.RaiseOverlay(h) };
@@ -476,6 +476,7 @@ public partial class AppMain : Node
                 // the settings sheet (tray 'Settings...'): the extra choices that would make the contract too long
                 var settings = new SettingsWindow(screenHeight);
                 AddChild(settings);
+                brain.StartLunar();
                 settings.Raise = h => _sensor!.RaiseOverlay(h);
                 // what a game in front is like, from its tags (assets/data/game_tags.json); a Steam game's tags are looked up once, only with the user's tick
                 var gameSettings = GameSettings.Load();

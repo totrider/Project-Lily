@@ -30,6 +30,9 @@ public sealed class References
         public bool Counts { get; init; } = true;
         /// <summary>The gag's lines from its nth telling on, in rising order.</summary>
         public (int From, string[] Say)[] Stages { get; init; } = Array.Empty<(int, string[])>();
+        /// <summary>The Chinese years it is for ("goat"), or not for ("!dragon"); empty = any year.</summary>
+        public string[] Animal { get; init; } = Array.Empty<string>();
+        public bool FitsAnimal(string year) => Animal.Length == 0 || Animal.Any(a => a.StartsWith('!') ? a[1..] != year : a == year);
     }
 
     /// <summary>What switches a theme on: words in a window's title or program, and/or hours of the day (from inclusive, to exclusive).</summary>
@@ -39,6 +42,7 @@ public sealed class References
 
     readonly List<Entry> _entries = new();
     readonly Dictionary<string, Span> _seasons = new();
+    readonly Dictionary<string, (int From, int To)> _lunar = new();      // seasons that go by the Chinese new year (LunarYear.Day)
     readonly Dictionary<string, ThemeRule> _themes = new();
     readonly Dictionary<string, string> _last = new();        // moment -> the entry used last, so she does not repeat herself at once
 
@@ -66,7 +70,7 @@ public sealed class References
     public Func<string, bool>? SeasonAllowed { get; set; }
 
     public IReadOnlyList<Entry> Entries => _entries;
-    public IEnumerable<string> Seasons => _seasons.Keys;
+    public IEnumerable<string> Seasons => _seasons.Keys.Concat(_lunar.Keys);
     public IEnumerable<string> Franchises => _entries.Select(e => e.Franchise).Distinct().OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
     public IEnumerable<string> Moments => _entries.SelectMany(e => e.On).Distinct().OrderBy(m => m, StringComparer.Ordinal);
     public IReadOnlyDictionary<string, ThemeRule> Themes => _themes;
@@ -97,7 +101,8 @@ public sealed class References
             foreach (var (k, v) in d["seasons"].AsGodotDictionary())
             {
                 var s = v.AsGodotDictionary();
-                if (Day(Text(s, "from")) is { } a && Day(Text(s, "to")) is { } b) r._seasons[k.AsString()] = new Span(a.Month, a.Day, b.Month, b.Day);
+                if (s.ContainsKey("lunar") && s["lunar"].AsGodotArray() is { Count: 2 } days) r._lunar[k.AsString()] = (days[0].AsInt32(), days[1].AsInt32());
+                else if (Day(Text(s, "from")) is { } a && Day(Text(s, "to")) is { } b) r._seasons[k.AsString()] = new Span(a.Month, a.Day, b.Month, b.Day);
             }
         if (d.ContainsKey("themes"))
             foreach (var (k, v) in d["themes"].AsGodotDictionary())
@@ -121,7 +126,8 @@ public sealed class References
                 var on = e.ContainsKey("on") && e["on"].VariantType == Variant.Type.Array ? Strings(e, "on") : new[] { Text(e, "on") };
                 r._entries.Add(new Entry(id, Text(e, "franchise"), Text(e, "subtlety") == "subtle", on, Strings(e, "match"),
                     e.ContainsKey("game") && e["game"].AsBool(), Text(e, "season"), Text(e, "theme"), Strings(e, "mischief"), say)
-                    { Gag = Text(e, "gag"), Counts = !e.ContainsKey("counts") || e["counts"].AsBool(), Stages = stages });
+                    { Gag = Text(e, "gag"), Counts = !e.ContainsKey("counts") || e["counts"].AsBool(), Stages = stages,
+                        Animal = e.ContainsKey("animal") && e["animal"].VariantType == Variant.Type.String ? new[] { Text(e, "animal") } : Strings(e, "animal") });
             }
         return r;
     }
@@ -194,7 +200,9 @@ public sealed class References
     public bool InSeason(string season, DateTime date)
     {
         if (SeasonOverride != null) return season == SeasonOverride;
-        if (!_seasons.TryGetValue(season, out var s) || SeasonAllowed?.Invoke(season) == false) return false;
+        if (SeasonAllowed?.Invoke(season) == false) return false;
+        if (_lunar.TryGetValue(season, out var days)) return LunarYear.Within(date, days.From, days.To);
+        if (!_seasons.TryGetValue(season, out var s)) return false;
         int day = date.Month * 100 + date.Day, from = s.FromMonth * 100 + s.FromDay, to = s.ToMonth * 100 + s.ToDay;
         return from <= to ? day >= from && day <= to : day >= from || day <= to;
     }
@@ -225,6 +233,7 @@ public sealed class References
         var fit = _entries.Where(e => e.On.Contains(on)
             && (franchise.Length == 0 || e.Franchise == franchise)
             && (e.Season.Length == 0 || InSeason(e.Season, date))
+            && e.FitsAnimal(LunarYear.Animal(date))
             && (e.Mischief.Length == 0 || e.Mischief.Contains(mischief))
             && (on == "window"
                 ? info is { } w && (OwnWindow(e, w, gamesOnly) || (e.Theme.Length > 0 && ThemeOn(e.Theme, on, date, info, gamesOnly)))

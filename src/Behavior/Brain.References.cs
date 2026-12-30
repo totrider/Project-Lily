@@ -93,7 +93,7 @@ public partial class Brain
         if (on != "window") info = Active?.Allows("windows") == true ? _frontInfo : null;     // which themes are in the air
         var day = JokeDay;          // on a joke day puns and the day's own lines come first
         var e = Refs.Pick(on, Now(), _rng.Randf, Mischief, info, gamesOnly, franchise,
-            day == null ? null : x => IsPun(x) || x.Season == day.Season ? day.PunWeight : 1);
+            x => LunarFavour(x) * (day != null && (IsPun(x) || x.Season == day.Season) ? day.PunWeight : 1));
         if (e == null) return null;
         e = Refs.AsTold(e);
         Used(e, on);

@@ -1,0 +1,50 @@
+{
+  "_about": "Chinese New Year (Brain.Lunar.cs). The days are reckoned by LunarYear.cs; day 0 is New Year's Day, -1 its eve, 14 the Lantern Festival. 'seasons' = the seasons of references.json that belong to it (their 'lunar' = first and last day), whose lines are 'line_weight' times likelier while they are on. Its party days are in party.json, its switch in seasons.json. 'cookies': during the festival a dumpster has a fortune cookie with this 'chance', sitting down she cracks one with 'crack', and they hold these 'fortunes' and the year's animal's. When the party timer comes round (party.json, every_minutes) she opens one for the user with 'offer_chance' instead of a party popper, and always on the days between the party days: 'offer' as she holds it up, then the fortune, then 'done' (she keeps the cookie). In any line of hers {animal} = whose year it is, {dragon_years} = how long until the year of the dragon ('9 years'). Lines about one animal's year: references.json, 'animal'.",
+  "seasons": ["lunar_new_year", "lunar_eve", "lunar_days", "lantern_festival"],
+  "line_weight": 8,
+  "cookies": {
+    "chance": 0.5,
+    "crack": 0.7,
+    "offer_chance": 0.5,
+    "offer": [
+      "this one's for you. hold still, I'll read it.",
+      "I saved you a fortune cookie. let's see what you've got coming.",
+      "a fortune, just for you. I haven't peeked. ...much.",
+      "crack! this half says..."
+    ],
+    "done": [
+      "the paper's yours. I'll look after the cookie part.",
+      "I think that's a good one. better than mine.",
+      "keep that somewhere safe. I'll keep the cookie somewhere safe.",
+      "the cookie doesn't lie. it also doesn't last."
+    ],
+    "fortunes": [
+      "a small red creature brings you luck. feed her.",
+      "the year will be kind to you. if it isn't, she knows where it lives.",
+      "eight good things are on their way. she's only taking two.",
+      "old worries leave with the old year. do not hold the door for them.",
+      "something you gave up looking for is about to turn up.",
+      "good luck comes to those who wear red. or who are red.",
+      "you will be given more than you asked for. act surprised.",
+      "this year your patience pays. in small coins, but it pays.",
+      "a door you thought was locked is only heavy.",
+      "somebody is glad you are here, {you}. she is holding this cookie.",
+      "you will share a good meal soon. sit next to the dumplings.",
+      "leave the broom alone today. luck sweeps out easily."
+    ],
+    "animal_fortunes": {
+      "rat": ["year of the rat: a small clever idea will get in where big ones can't.", "the rat says: keep something in the pantry. it says that a lot."],
+      "ox": ["year of the ox: slow and steady gets the field done. then lunch.", "the ox says: put it down for a bit. it'll still be heavy later."],
+      "tiger": ["year of the tiger: be brave once this week. small brave counts.", "the tiger says: you don't have to roar at everything."],
+      "rabbit": ["year of the rabbit: a soft landing is coming. hop.", "the rabbit says: always dig two ways out."],
+      "dragon": ["year of the dragon: a dragon is already on your desktop. your luck can't get any better.", "the dragon says: treat small dragons very, very well this year."],
+      "snake": ["year of the snake: you're about to outgrow something. let it go.", "the snake says: lie in the sun more."],
+      "horse": ["year of the horse: you'll get there faster than you planned. pack a snack.", "the horse says: you're allowed to just run about a bit."],
+      "goat": ["year of the goat: there's a way up. it only looks like a wall.", "the goat says: try a bite of everything. even the paper."],
+      "monkey": ["year of the monkey: the silly way of doing it is going to work.", "the monkey says: if you can reach it, it's yours. she agrees."],
+      "rooster": ["year of the rooster: one early morning will be worth it. only one.", "the rooster says: you did well. say so. loudly."],
+      "dog": ["year of the dog: an old friend is thinking of you. go first.", "the dog says: today is the best day. it says that every day."],
+      "pig": ["year of the pig: plenty is on its way. bring a bigger bowl.", "the pig says: seconds are not a crime."]
+    }
+  }
+}

@@ -137,6 +137,7 @@ public partial class AppQuietTest : Node
         ("expedition", TestExpedition),
         ("dive", TestDive),
         ("party", TestParty),
+        ("lunar", TestLunar),
         ("cooking", TestCooking),
         ("camp", TestCamp),
         ("buffs", TestBuffs),
