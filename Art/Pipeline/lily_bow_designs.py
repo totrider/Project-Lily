@@ -572,6 +572,28 @@ def arrow_firework(f=0):
     return a.render()
 
 
+def arrow_coin(f=0):
+    """Coin: one of her gold Drack coins (lily_drack's small one) turns on the end of the shaft like a propeller; mustard feathers.
+    A hit shakes a good handful of coins out of the pointer."""
+    import lily_drack
+    a = Art(RW, RH)
+    for x in range(3, 26):
+        a.put(x, RCY, "leather", 0 if x % 7 else 1)
+    for x in (24, 25):
+        a.put(x, RCY, "bronze", 0)
+    for k, (x0, x1) in enumerate(((4, 11), (3, 9), (2, 6)), start=1):
+        for x in range(x0, x1 + 1):
+            split = (x + k) % 3 == 0
+            a.put(x, RCY - k, "cord", 2 if split else 0)
+            a.put(x, RCY + k, "cord", 3 if split else 1)
+    a.put(1, RCY, "bone", 0), a.put(2, RCY, "bone", 1)
+    px = a.render()
+    face = np.array(lily_drack.small_coins("gold")[(0, 1, 2, 3, 2, 1)[f % 6]]).transpose(1, 0, 2)      # turned: it spins about the shaft
+    spot = px[RCY - 4:RCY + 5, 26:35]
+    spot[face[..., 3] > 0] = face[face[..., 3] > 0]
+    return px
+
+
 def arrow_note(f=0):
     """Note: the plain arrow with a slip of paper rolled round its shaft and tied with a red ribbon. She has written something."""
     a = Art(RW, RH)
@@ -655,6 +677,7 @@ KINDS = {
     "portal": (lambda: [arrow_portal(f) for f in range(FRAMES)], GLOW_NOCK, GLOW_LEN),
     "firework": (lambda: [arrow_firework(f) for f in range(2)], PLAIN_NOCK, PLAIN_LEN),
     "note": (lambda: [arrow_note()], PLAIN_NOCK, PLAIN_LEN),
+    "coin": (lambda: [arrow_coin(f) for f in range(6)], PLAIN_NOCK, PLAIN_LEN),
 }
 KINDS["gemshaft"] = (lambda: [arrow_gemshaft()], PLAIN_NOCK, GEM_LEN)
 

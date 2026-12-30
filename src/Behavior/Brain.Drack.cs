@@ -59,15 +59,16 @@ public partial class Brain
         Pay(copper, "level up");
     }
 
-    /// <summary>Something of hers has hit the pointer: coins may drop off it.</summary>
-    void DropCoins()
+    /// <summary>Something of hers has hit the pointer: coins may drop off it. With <paramref name="sure"/> (the coin arrow) that much
+    /// always does, whatever the dice.</summary>
+    void DropCoins((int Least, int Most)? sure = null)
     {
         var now = Time.GetTicksMsec();
-        if (_lastDrop != 0 && now - _lastDrop < Drack.HitGap * 1000) return;
-        if (_coinDice.Randf() >= Drack.HitChance) return;
+        if (sure == null && _lastDrop != 0 && now - _lastDrop < Drack.HitGap * 1000) return;
+        if (sure == null && _coinDice.Randf() >= Drack.HitChance) return;
         _lastDrop = now;
         var p = _body.Pointer();
-        Pay(Roll(Drack.HitAmount), "hit", new Vector2(p.X, p.Y));
+        Pay(Roll(sure ?? Drack.HitAmount), sure == null ? "hit" : "coin arrow", new Vector2(p.X, p.Y));
     }
 
     /// <summary>Debug: pays her outright.</summary>

@@ -43,6 +43,10 @@ public sealed class ArrowKind
     public float Flick = 1f;
     /// <summary>After a hit the sparkles stay on the pointer for this many seconds and follow it.</summary>
     public float Linger;
+    /// <summary>A miss does not stick in the edge of the monitors: it goes off there, with its burst (and <see cref="MoreBursts"/>).</summary>
+    public bool Pops;
+    /// <summary>A hit always knocks this much Drack (copper, least and most) off the pointer, instead of the usual few coins by chance.</summary>
+    public (int Least, int Most)? Coins;
     /// <summary>May be one of several arrows shot in a row.</summary>
     public bool Volley;
     public ArrowFx? Trail, Burst;
@@ -106,6 +110,8 @@ public sealed class ArrowKinds
                     Fan = F("fan", 13f), SelfChance = F("self_chance", 0f),
                     Teleport = F("teleport", 0f), BurstOut = Fx(e, "burst_out"), Notes = L("notes"), NotesAngelic = L("notes_angelic"), NoteSeconds = F("note_seconds", 6f),
                     MoreBursts = e.ContainsKey("more_bursts") ? e["more_bursts"].AsGodotArray().Select(x => FxOf(x.AsGodotDictionary())).OfType<ArrowFx>().ToArray() : Array.Empty<ArrowFx>(),
+                    Pops = e.ContainsKey("pops") && e["pops"].AsBool(),
+                    Coins = e.ContainsKey("coins") && e["coins"].AsGodotArray() is { Count: 2 } coins ? (coins[0].AsInt32(), coins[1].AsInt32()) : null,
                     Gems = e.ContainsKey("gems") && e["gems"].AsBool(),
                     Stick = F("stick", 0f), Reel = F("reel", 320f), PullFree = F("pull_free", 240f), WonLines = L("won_say"), LostLines = L("lost_say"),
                 };

@@ -395,6 +395,14 @@
         "len": 33.0,
         "frames": 1
       },
+      "coin": {
+        "nock": [
+          1.5,
+          5.5
+        ],
+        "len": 33.0,
+        "frames": 6
+      },
       "gemshaft": {
         "nock": [
           1.5,

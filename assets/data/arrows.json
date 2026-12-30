@@ -1,5 +1,5 @@
 {
-  "_about": "The kinds of arrow she shoots. 'id' is also the picture (bowarrow_<id>_NN.png, drawn by the art pipeline). flight: aimed (can miss) / homing (never misses) / bounce (off the screen edges 'bounces' times) / corkscrew (weaves 'wobble' px to the sides) / split (comes apart into three, 'fan' degrees apart) / boomerang (goes past and comes round again; with 'self_chance' it comes back at her: 'self_say') / sucker (on a cord: it sticks to the pointer and she reels it toward her at 'reel' px/s; pulling 'pull_free' px away from her in a short time pops it off; 'won_say' / 'lost_say'). gems: not one arrow but one per gem she has kept (no pictures of their own: the game straps the find's own sprite onto the 'gemshaft' arrow and takes the sparkle colours from it; {name} {a} in its lines = the gem; the rarer the gem, the bigger the burst and the harder the knock, a rare one leaves sparkles on the pointer, a legendary one homes in; with no gem kept she shoots the plain arrow; the gem is not used up). teleport: a hit drops the pointer through a hole and it comes out about this many px away ('burst_out' = the sparkles there). more_bursts: further bursts near the hit, one after the other (also when it misses and comes down). note: flight of an arrow that sticks beside the pointer with a slip of paper: one of 'notes' ('notes_angelic' for angelic) is shown on it for 'note_seconds'. stick: seconds a hit glues the pointer to the spot (a click or Escape frees it at once). flick: how far a hit knocks the pointer, times the usual (0 = not at all). linger: seconds the sparkles stay on the pointer after a hit. weight: how likely per mischief choice, among the special arrows; the plain arrow's weight only says who shoots at all. volley: may be shot several in a row. trail / burst: sparkles (tones pale to deep, shape star / heart / flake / dot, every = px between trail sparkles, count = sparkles in the burst, ring = a widening ring). say / hit_say: her lines (none = her usual ones).",
+  "_about": "The kinds of arrow she shoots. 'id' is also the picture (bowarrow_<id>_NN.png, drawn by the art pipeline). flight: aimed (can miss) / homing (never misses) / bounce (off the screen edges 'bounces' times) / corkscrew (weaves 'wobble' px to the sides) / split (comes apart into three, 'fan' degrees apart) / boomerang (goes past and comes round again; with 'self_chance' it comes back at her: 'self_say') / sucker (on a cord: it sticks to the pointer and she reels it toward her at 'reel' px/s; pulling 'pull_free' px away from her in a short time pops it off; 'won_say' / 'lost_say'). gems: not one arrow but one per gem she has kept (no pictures of their own: the game straps the find's own sprite onto the 'gemshaft' arrow and takes the sparkle colours from it; {name} {a} in its lines = the gem; the rarer the gem, the bigger the burst and the harder the knock, a rare one leaves sparkles on the pointer, a legendary one homes in; with no gem kept she shoots the plain arrow; the gem is not used up). teleport: a hit drops the pointer through a hole and it comes out about this many px away ('burst_out' = the sparkles there). more_bursts: further bursts near the hit, one after the other. pops: a miss goes off with its burst where it reaches the edge of the screen, instead of sticking there. coins: [least, most] copper a hit always knocks off the pointer (raised by her scavenging level like all she earns) instead of the usual few coins by chance. note: flight of an arrow that sticks beside the pointer with a slip of paper: one of 'notes' ('notes_angelic' for angelic) is shown on it for 'note_seconds'. stick: seconds a hit glues the pointer to the spot (a click or Escape frees it at once). flick: how far a hit knocks the pointer, times the usual (0 = not at all). linger: seconds the sparkles stay on the pointer after a hit. weight: how likely per mischief choice, among the special arrows; the plain arrow's weight only says who shoots at all. volley: may be shot several in a row. trail / burst: sparkles (tones pale to deep, shape star / heart / flake / dot, every = px between trail sparkles, count = sparkles in the burst, ring = a widening ring). say / hit_say: her lines (none = her usual ones).",
   "arrows": [
     {
       "id": "plain", "name": "Plain arrow",
@@ -45,7 +45,7 @@
     },
     {
       "id": "frost", "name": "Frost arrow",
-      "flight": "aimed", "linger": 4,
+      "flight": "aimed", "linger": 4, "pops": true,
       "weight": { "cheeky": 1.5, "gremlin": 1.5 },
       "trail": { "tones": ["ffffff", "d8f4ff", "8fd3f5", "3f8fd0"], "shape": "flake", "every": 20 },
       "burst": { "tones": ["ffffff", "d8f4ff", "8fd3f5", "3f8fd0"], "shape": "flake", "count": 12 },
@@ -54,7 +54,7 @@
     },
     {
       "id": "sticky", "name": "Sticky arrow (glues the pointer down for a moment)",
-      "flight": "aimed", "flick": 0, "stick": 1.3,
+      "flight": "aimed", "flick": 0, "stick": 1.3, "pops": true,
       "weight": { "cheeky": 1.5, "gremlin": 2 },
       "burst": { "tones": ["fff3c4", "ffd166", "e0a93b", "9a6a1c"], "shape": "dot", "count": 12 },
       "say": ["honey arrow! do not move!", "this one is sticky. very sticky.", "hold still. ...you will have to, in a moment."],
@@ -71,7 +71,7 @@
     },
     {
       "id": "portal", "name": "Portal arrow (the pointer comes out somewhere else)",
-      "flight": "aimed", "flick": 0, "teleport": 620,
+      "flight": "aimed", "flick": 0, "teleport": 620, "pops": true,
       "weight": { "cheeky": 1.2, "gremlin": 1.8 },
       "trail": { "tones": ["ffffff", "c9fff4", "4fe0c8", "1b8f8a"], "shape": "star", "every": 18 },
       "burst": { "tones": ["ffffff", "c9fff4", "4fe0c8", "1b8f8a"], "shape": "dot", "count": 12, "ring": true },
@@ -81,7 +81,7 @@
     },
     {
       "id": "firework", "name": "Firework arrow",
-      "flight": "aimed", "flick": 1.4, "speed": 0.9,
+      "flight": "aimed", "flick": 1.4, "speed": 0.9, "pops": true,
       "weight": { "cheeky": 1.5, "gremlin": 1.5 },
       "trail": { "tones": ["ffffff", "fff0a8", "ffb347", "e2582a"], "shape": "dot", "every": 9 },
       "burst": { "tones": ["ffffff", "ffe9a8", "ffc23d", "e2582a"], "shape": "star", "count": 30, "ring": true },
@@ -103,10 +103,19 @@
     },
     {
       "id": "gem", "name": "Gem-tipped arrow (one of the gems she kept)",
-      "gems": true, "flight": "aimed", "flick": 1.1,
+      "gems": true, "flight": "aimed", "flick": 1.1, "pops": true,
       "weight": { "cheeky": 1.5, "gremlin": 1.5 },
       "say": ["{a} {name} arrow! dug it up myself!", "my best {name}. I want it back afterwards!", "shiny one coming!", "this {name} cost me a whole afternoon of digging."],
       "hit_say": ["ha! hit by {a} {name}. fancy.", "that is what treasure is for.", "now give it back. it is mine."]
+    },
+    {
+      "id": "coin", "name": "Coin arrow (a hit knocks a handful of Drack off the pointer)",
+      "flight": "aimed", "coins": [20, 45], "pops": true,
+      "weight": { "cheeky": 1.5, "gremlin": 1.5 },
+      "trail": { "tones": ["ffffff", "fff3a6", "f2c53a", "b98314"], "shape": "star", "every": 22 },
+      "burst": { "tones": ["ffffff", "fff3a6", "f2c53a", "b98314"], "shape": "dot", "count": 16, "ring": true },
+      "say": ["you have to spend money to make money!", "let us see what falls out of that pointer.", "this one is an investment.", "toll time, {you}!"],
+      "hit_say": ["ka-ching!", "hehe. your pointer was full of coins!", "one hit, one handful. good business.", "mine now! all of it!"]
     },
     {
       "id": "heart", "name": "Heart arrow (a gift: it does not move the pointer)",

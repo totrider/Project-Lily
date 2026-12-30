@@ -424,7 +424,7 @@ public partial class Brain
         var speed = Math.Clamp(from.DistanceTo(p) / 0.8f, ArrowSpeed, 6000f) * kind.Speed;
         void Hit(Vector2 dir)
         {
-            DropCoins();
+            DropCoins(kind.Coins);
             if (kind.Stick > 0) { StickPointer(kind, dir); return; }      // it glues the pointer down instead
             var at = _arrow.Position2;
             for (var i = 0; i < kind.MoreBursts.Length; i++) BangLater(i, at, kind.MoreBursts[i]);
@@ -442,14 +442,15 @@ public partial class Brain
         {
             LastArrowEvent = "miss";
             if (Pesters) { Say(_remarks.PokeMissSay, on: "poke_miss"); Face("poke_miss"); }
-            if (kind.MoreBursts.Length > 0 && kind.Burst != null)            // a firework goes off wherever it comes down
-            {
-                var at = _arrow.Position2;
-                _arrow.Burst(Vector2.Up);
-                for (var i = 0; i < kind.MoreBursts.Length; i++) BangLater(i, at, kind.MoreBursts[i]);
-                return;
-            }
-            _arrow.FadeOut(0.8);
+            Spent();
+        }
+        // it has come down at the edge of the monitors: it goes off there (firework, frost...) or sticks like a plain arrow
+        void Spent()
+        {
+            if (!kind.Pops || kind.Burst == null) { _arrow.FadeOut(0.8); return; }
+            var at = _arrow.Position2;
+            _arrow.Burst(AwayFromEdge(at));
+            for (var i = 0; i < kind.MoreBursts.Length; i++) BangLater(i, at, kind.MoreBursts[i]);
         }
         if (kind.Lines.Length > 0) Say(kind.Lines);
         switch (kind.Flight)
@@ -542,18 +543,29 @@ public partial class Brain
             var aim = p + new Vector2(_rng.RandfRange(-30, 30), side * _rng.RandfRange(70, 120));      // she misses above or below it
             Say(_remarks.PokeMissSay, on: "poke_miss");
             Face("poke_miss");
-            _arrow.FireStraight(from, aim - from, speed, ScreensBounds(), _ => _arrow.FadeOut(0.8));
+            _arrow.FireStraight(from, aim - from, speed, ScreensBounds(), _ => { LastArrowEvent = "miss"; Spent(); });
             return;
         }
         _arrow.Fire(from, Pointer, speed, Hit, commitRange: _rng.RandfRange(200f, 340f), hitRadius: _rng.RandfRange(34f, 48f), bounds: ScreensBounds(),
             missed: Missed, turnRate: _rng.RandfRange(0.5f, 1.1f));
     }
 
-    /// <summary>One of a firework's further bursts: a moment later, a little way off the first.</summary>
+    /// <summary>The way back in from the edge of the monitors that <paramref name="at"/> is nearest to.</summary>
+    Vector2 AwayFromEdge(Vector2 at)
+    {
+        var b = ScreensBounds();
+        var (left, right, top, bottom) = (at.X - b.Position.X, b.End.X - at.X, at.Y - b.Position.Y, b.End.Y - at.Y);
+        var nearest = Math.Min(Math.Min(left, right), Math.Min(top, bottom));
+        return nearest == bottom ? Vector2.Up : nearest == top ? Vector2.Down : nearest == left ? Vector2.Right : Vector2.Left;
+    }
+
+    /// <summary>One of a firework's further bursts: a moment later, a little way off the first (never off the monitors).</summary>
     void BangLater(int i, Vector2 at, ArrowFx fx)
     {
         var a = _rng.RandfRange(0f, Mathf.Tau);
         var where = at + new Vector2(Mathf.Cos(a), Mathf.Sin(a) * 0.8f) * _rng.RandfRange(60f, 130f);
+        var b = ScreensBounds().Grow(-40f);
+        where = new Vector2(Mathf.Clamp(where.X, b.Position.X, b.End.X), Mathf.Clamp(where.Y, b.Position.Y, b.End.Y));
         var w = MoreArrow(i);
         var bang = CreateTween();
         bang.TweenInterval(0.16 * (i + 1) + _rng.RandfRange(0f, 0.08f));

@@ -2330,6 +2330,40 @@ public partial class AppQuietTest : Node
         Check(first && most >= 2 && _desk.Cursor != before, $"firework: it goes off on the pointer and more bangs follow around it ({most} at once)");
         await Delay(0.8);
 
+        // coin: a hit always pays, and more than an ordinary one
+        await Ready();
+        var paid = 0;
+        void Paid(int copper, Vector2? at) { if (at != null) paid += copper; }
+        brain.CoinsEarned += Paid;
+        brain.Drack.HitChance = 0;                                       // (an ordinary hit drops nothing now)
+        brain.DebugArrow("coin");
+        await WaitUntil(() => brain.Arrow is { Flying: true }, 15);
+        await WaitUntil(() => brain.Arrow is { Flying: false }, 20);
+        Check(brain.LastArrowEvent == "hit" && brain.LastCoinsFor == "coin arrow" && paid >= 20 && paid > brain.Drack.HitAmount.Most,
+            $"coin: a hit knocks a handful of coins off the pointer ({paid} copper; {brain.LastArrowEvent})");
+
+        // a miss: the ones with something in them go off at the edge of the screen, a plain one sticks; and nobody pays for a miss
+        brain.MissChance = 100;
+        paid = 0;
+        foreach (var id in new[] { "firework", "frost", "sticky", "portal", "gem", "coin", "plain" })
+        {
+            await Ready();
+            before = _desk.Cursor;
+            brain.DebugArrow(id);
+            await WaitUntil(() => brain.Arrow is { Flying: true }, 15);
+            await WaitUntil(() => brain.Arrow is { Flying: false }, 20);
+            var (went, tip) = (brain.Arrow is { Bursting: true }, brain.Arrow!.Position2);
+            var b = (Rect2)_body.UsableRect();
+            var atEdge = Math.Min(Math.Min(tip.X - b.Position.X, b.End.X - tip.X), Math.Min(tip.Y - b.Position.Y, b.End.Y - tip.Y)) < 2f;
+            var bangs = 0;
+            for (var i = 0; id == "firework" && i < 12; i++) { await Delay(0.08); bangs = Math.Max(bangs, brain.BangsNow); }
+            Check(brain.LastArrowEvent == "miss" && atEdge && went == (id != "plain") && (id != "firework" || bangs >= 2) && _desk.Cursor == before && paid == 0,
+                $"{id}, missed: {(id == "plain" ? "it sticks in" : "it goes off at")} the edge of the screen (at {tip}, burst {went}, more bangs {bangs}, {brain.LastArrowEvent}, paid {paid})");
+            await WaitUntil(() => brain.Arrow is { Visible: false }, 12);
+        }
+        brain.MissChance = 0;
+        brain.CoinsEarned -= Paid;
+
         // note: it sticks beside the pointer with something to read, leaves the pointer alone, and fades
         await Ready();
         before = _desk.Cursor;
