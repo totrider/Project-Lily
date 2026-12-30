@@ -36,7 +36,7 @@ public partial class AppQuietTest
         var seasons = brain.Refs.Seasons.ToList();
         Check(brain.Events.Count >= 10 && brain.Events.Select(e => e.Id).Distinct().Count() == brain.Events.Count && brain.Events.All(e => e.Name.Length > 0 && e.Note.Length > 0
             && e.Seasons.All(seasons.Contains) && e.Outfits.All(o => wardrobe.Find(o) != null)), $"seasons: the list names only what there is ({brain.Events.Count})");
-        Check(seasons.All(s => brain.Events.Any(e => e.Seasons.Contains(s))) && wardrobe.All.Where(o => o.Dates.Length > 0 || o.Easter != null || o.Birthday).All(o => brain.Events.Any(e => e.Outfits.Contains(o.Id))),
+        Check(seasons.All(s => brain.Events.Any(e => e.Seasons.Contains(s))) && wardrobe.All.Where(o => o.Dated).All(o => brain.Events.Any(e => e.Outfits.Contains(o.Id))),
             "seasons: every season and every outfit with a date has a switch");
         Check(brain.EventsOn && brain.Events.All(e => brain.EventOn(e.Id)), "seasons: all are on at first");
         Check(brain.Refs.InSeason("christmas", today) && brain.CarolDay && brain.PresentsOwed.Count > 0 && brain.OutfitWhy.Contains("Christmas"), $"seasons: December is Christmas ({brain.OutfitWhy})");

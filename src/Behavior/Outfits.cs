@@ -22,6 +22,9 @@ public sealed class Outfits
         public int Priority;
         public (int From, int To)[] Dates = Array.Empty<(int, int)>();       // month * 100 + day
         public (int Before, int After)? Easter;                               // days around Easter Sunday
+        public (int First, int Last)? Lunar;                                  // days since the Chinese new year (-1 = its eve)
+        /// <summary>Has it a day of its own in the calendar?</summary>
+        public bool Dated => Dates.Length > 0 || Easter != null || Lunar != null || Birthday;
         public string[] Sky = Array.Empty<string>();
         public bool Birthday, Manual;
         public string[] Say = Array.Empty<string>();                          // what she says when she has put it on
@@ -95,6 +98,11 @@ public sealed class Outfits
                 var e = d["easter"].AsGodotArray();
                 o.Easter = ((int)e[0].AsDouble(), (int)e[1].AsDouble());
             }
+            if (d.ContainsKey("lunar"))
+            {
+                var l = d["lunar"].AsGodotArray();
+                o.Lunar = ((int)l[0].AsDouble(), (int)l[1].AsDouble());
+            }
             if (d.ContainsKey("dates"))
             {
                 var spans = new List<(int, int)>();
@@ -137,6 +145,7 @@ public sealed class Outfits
             var offset = (date.Date - EasterSunday(date.Year)).Days;
             if (offset >= e.Before && offset <= e.After) return true;
         }
+        if (o.Lunar is { } moon && LunarYear.Within(date, moon.First, moon.Last)) return true;
         // her birthday: the day the contract was signed, from the year after
         if (o.Birthday && signedOn is { } s && date.Year > s.Year)
         {

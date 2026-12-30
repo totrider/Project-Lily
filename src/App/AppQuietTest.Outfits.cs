@@ -67,6 +67,9 @@ public partial class AppQuietTest
         Check(Pick(new DateTime(2026, 12, 30)) == "new_year" && Pick(new DateTime(2027, 1, 2)) == "new_year" && Pick(new DateTime(2027, 1, 3)) == "", "outfits: a span runs over new year");
         Check(Pick(new DateTime(2026, 10, 1)) == "autumn" && Pick(new DateTime(2026, 10, 31)) == "halloween", "outfits: a holiday beats the season it falls in");
         Check(Pick(new DateTime(2027, 3, 26)) == "easter" && Pick(new DateTime(2027, 3, 29)) == "easter" && Pick(new DateTime(2027, 3, 30)) == "", "outfits: Easter moves with the year (Good Friday to Easter Monday)");
+        var lunar = LunarYear.NewYear(2027)!.Value;
+        Check(string.Join(",", Enumerable.Range(-2, 18).Select(n => Pick(lunar.AddDays(n)))) is var worn && worn == ",lunar_eve,lunar_eve,lunar_days,lunar_days,,,,,,valentine,,,,,,lunar_lanterns,", $"outfits: the Chinese new year has three outfits, each on its own days ({worn})");
+        Check(new[] { "lunar_eve", "lunar_days", "lunar_lanterns" }.All(id => wardrobe.Find(id)!.Items.All(i => Body.Clothes.Installed(i)) && BodySprite.HasOutfit(id)), "outfits: the festival's clothes are all drawn");
         Check(Pick(new DateTime(2026, 7, 15), "rain") == "rain" && Pick(new DateTime(2026, 7, 15), "snow", temp: -1) == "frost" && Pick(new DateTime(2026, 7, 15), "clear") == "", "outfits: the sky calls for the rain cloak or the frost things");
         var wetXmas = Pick(new DateTime(2026, 12, 10), "rain");
         Check(wetXmas == "christmas", $"outfits: an outfit is worn whole: a holiday beats the weather and takes nothing from it ({wetXmas})");
@@ -262,6 +265,7 @@ public partial class AppQuietTest
         brain.DebugOutfitNow();
         Check(_body.Outfit == "rain", "outfits: the debug button makes the waiting change happen");
         Check(brain.DebugOutfitDay("valentine").Contains("02-14") && brain.OutfitPending == "valentine", "outfits: debug can pretend it is an outfit's day");
+        Check(brain.DebugOutfitDay("lunar_lanterns").Contains("pretending") && brain.OutfitWhy.Contains("Lion dancer"), $"outfits: debug can pretend it is the Lantern Festival ({brain.OutfitWhy})");
         brain.DebugOutfitDay(null);
         Check(brain.OutfitPending == null && _body.Outfit == "rain", "outfits: and take the pretended day back");
 

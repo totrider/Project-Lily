@@ -420,6 +420,7 @@ public partial class Brain
         var year = Now().Year;
         DateTime? day = o.Dates.Length > 0 ? new DateTime(year, o.Dates[0].From / 100, o.Dates[0].From % 100)
             : o.Easter != null ? Outfits.EasterSunday(year)
+            : o.Lunar is { } moon ? LunarYear.NewYear(year)?.AddDays(moon.First)
             : o.Birthday && OutfitSignedOn() is { } s ? new DateTime(s.Year + 1, s.Month, Math.Min(s.Day, 28))
             : null;
         if (day == null) return o.Birthday ? "her birthday is the day the contract was signed: it is not signed" : $"{o.Name} has no day of its own (sky: {string.Join("/", o.Sky)}{(o.Manual ? "; by hand only" : "")})";

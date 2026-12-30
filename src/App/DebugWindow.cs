@@ -397,7 +397,7 @@ public partial class DebugWindow : Window
             box.AddChild(days);
             foreach (var o in wardrobe.All)
             {
-                if (o.Dates.Length == 0 && o.Easter == null && !o.Birthday) continue;
+                if (!o.Dated) continue;
                 var id = o.Id;
                 Button(days, o.Name, () => Run(() => _brain.DebugOutfitDay(id)));
             }

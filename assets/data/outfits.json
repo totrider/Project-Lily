@@ -1,5 +1,5 @@
 {
-  "about": "What Lily wears and when. An outfit is a set of items ('items', ids of items.json). Each slot goes to the set of highest priority that is due and has something for it (ties: the first in this list); an item of several slots is worn only when it can have all of them; top, bottom and pouch fall back to her own. 'dates' are spans MM-DD (a span may run over new year); 'easter' = days before and after Easter Sunday; 'sky' = what the weather clause last saw (storm, snow, rain, fog, hot, cold, clear, cloudy); 'birthday' = the day the contract was signed, in later years; 'temp_below' = also when it is this cold or colder (degrees C), and then it stays on until it is 'temp_off' or warmer, so a temperature that hovers at the line does not make her change back and forth; 'temp_above' = when it is this warm or warmer, with 'sea_above' only if the sea at the town is that warm too (a town away from the coast has no sea, so never), on until the air is down to 'temp_off' or the sea to 'sea_off'; 'not_sky' = never under these skies; 'manual' = only when picked by hand; 'say' = what she says when she has put it on (settings.say_chance; {you} and the other name words work). Weather outfits follow the weather of the moment: after the weather made her change (on, off or to another one) it cannot make her change again for settings.weather_hold_minutes. 'when' = the same rule in a few words, for the settings sheet.",
+  "about": "What Lily wears and when. An outfit is a set of items ('items', ids of items.json). Each slot goes to the set of highest priority that is due and has something for it (ties: the first in this list); an item of several slots is worn only when it can have all of them; top, bottom and pouch fall back to her own. 'dates' are spans MM-DD (a span may run over new year); 'easter' = days before and after Easter Sunday; 'lunar' = days after the Chinese new year (-1 = its eve, 0 = the day itself, 14 = the Lantern Festival; LunarYear.cs); 'sky' = what the weather clause last saw (storm, snow, rain, fog, hot, cold, clear, cloudy); 'birthday' = the day the contract was signed, in later years; 'temp_below' = also when it is this cold or colder (degrees C), and then it stays on until it is 'temp_off' or warmer, so a temperature that hovers at the line does not make her change back and forth; 'temp_above' = when it is this warm or warmer, with 'sea_above' only if the sea at the town is that warm too (a town away from the coast has no sea, so never), on until the air is down to 'temp_off' or the sea to 'sea_off'; 'not_sky' = never under these skies; 'manual' = only when picked by hand; 'say' = what she says when she has put it on (settings.say_chance; {you} and the other name words work). Weather outfits follow the weather of the moment: after the weather made her change (on, off or to another one) it cannot make her change again for settings.weather_hold_minutes. 'when' = the same rule in a few words, for the settings sheet.",
   "settings": {
     "weather_hold_minutes": 60,
     "check_minutes": 30,
@@ -126,6 +126,45 @@
         "it is the red hat season! I already own the red.",
         "I dressed up. now where are the presents?",
         "jingle jingle. that is all I know of the song."
+      ]
+    },
+    {
+      "id": "lunar_eve",
+      "items": ["hair_peony", "plum_dress", "festive_bangles", "lucky_knot"],
+      "name": "Plum blossom dress",
+      "when": "Chinese New Year's Eve and New Year's Day",
+      "priority": 80,
+      "lunar": [-1, 0],
+      "say": [
+        "a new dress for the new year. the other new year. I get two.",
+        "red scares the bad luck off. I am red all over already. it has no chance.",
+        "plum blossoms! they flower while it is still cold. stubborn little things. I like them."
+      ]
+    },
+    {
+      "id": "lunar_days",
+      "items": ["fan_piece", "scale_top", "scale_skirt", "coin_belt", "festive_wraps", "lucky_knot"],
+      "name": "Scales and gold",
+      "when": "The second and third day of the Chinese New Year",
+      "priority": 80,
+      "lunar": [1, 2],
+      "say": [
+        "scales on top of scales. nobody can say I did not dress up.",
+        "there is a lucky coin on my belt. it is not for spending. it is for having.",
+        "day two is for visiting. so. hello, {you}. I am visiting."
+      ]
+    },
+    {
+      "id": "lunar_lanterns",
+      "items": ["lion_cap", "lion_vest", "lion_trousers", "lion_belt", "lion_cuffs", "lucky_knot"],
+      "name": "Lion dancer",
+      "when": "The Lantern Festival, two weeks after the Chinese New Year",
+      "priority": 80,
+      "lunar": [14, 14],
+      "say": [
+        "I am a lion today. rawr. now where are the drums?",
+        "lions dance and get fed lettuce. I would rather be fed cake.",
+        "the hat has eyes. so now I can see twice as many lanterns."
       ]
     },
     {

@@ -5,6 +5,7 @@ import lily_hats as ht
 import lily_work as wk
 import lily_ragcoat_items as rc
 import lily_royal as ry
+import lily_lunar_items as lu
 import lily_capes as cp
 import lily_adventure as ad
 import lily_modern as md
@@ -192,6 +193,12 @@ item("tattered_coat", "back", behind=rc.coat_behind, body=rc.coat_front, side=di
      turn_neck=rc.coat_collar, turn_body=[rc.coat_sleeves], arm=dict(upper=("rc_black", 0.9)))
 ITEMS["tattered_coat"].update(own_front=True, over="top")
 item("black_mane", "head", **rc.hair_views())
+
+# ---- Chinese New Year (lily_lunar_items)
+for id, slots, front, masks, arm, in_front in lu.PIECES:
+    piece(id, slots, front, masks, arm=arm, arms_front=in_front)
+for id, views in lu.HEADS.items():
+    item(id, "head", **views)
 
 # ---- neck and back
 item("witch_collar", "neck", body=lambda cv, info: lo.cape_collar(cv, "purple", "orange"),

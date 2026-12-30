@@ -12,11 +12,10 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
 ## Steps
 1. **Built 2026-12-30:** days, the year's animal, lines, party days, cookies, settings switch, debug section. NOT seen on screen; lines and numbers are first picks.
 2. Outfits: **the user picked three (2026-12-30): A festive dress, B two pieces, D lion dancer** (C, the padded jacket, stays a draft).
-   Front views in `Art/Pipeline/lily_lunar.py`; next is every view, as items, once the head redraw in the art scripts is committed.
+   Front views in `Art/Pipeline/lily_lunar.py`; every view: step 6.
    A's sleeves are part of the dress, cut from her own shoulders (the user: separate sleeve pieces looked plastered on); keep that in
    every view. Cloth deeper than her skin, edged with gold; no white fur on red without gold (it says Santa).
-   Days, a first pick: A on the eve and New Year's Day, B on days 2 and 3, D at the Lantern Festival. It needs a `lunar` rule in
-   outfits.json, beside `easter`. 14 February stays Valentine's.
+   Days (agreed): A on the eve and New Year's Day, B on days 2 and 3, D at the Lantern Festival. 14 February stays Valentine's.
 3. **Built 2026-12-30: the red envelope and the 12 plushies.** NOT seen on screen; the plushies, letters and the 888 copper are first picks.
    - `Brain.Envelope.cs`, words and numbers in lunar.json `envelope`: on New Year's Day, once somebody is at the computer, before the
      first popper; under a signed contract, once a year (user://envelope.cfg). A missed day is made up for until the Lantern Festival;
@@ -36,7 +35,11 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
    - A dish of the frying pan all year (cooking.json: flour, egg, and any vegetable, mushroom or fillet), buff "a nose for treasure". Art in `lily_plants_more.py`.
    - `Brain.Dumplings.cs`, lunar.json `dumplings`: eating them, from the pan or her stash, she bites on a coin 15 % of the time (8-28 copper), during the
      festival half the time (58-88). She is six times likelier to pick them when she cooks then.
-6. The three outfits in every view (waits for the head redraw).
+6. **Built 2026-12-30: the three outfits.** NOT seen on screen; names and lines are first picks.
+   - 14 pieces in every view, `Art/Pipeline/lily_lunar_items.py` (`SETS` = what each outfit is made of; the lucky knot on her tail is in all three).
+     Nothing to craft: they are simply hers, and can be mixed in the wardrobe like any other.
+   - outfits.json `lunar_eve` (A), `lunar_days` (B), `lunar_lanterns` (D); the date rule `lunar: [first, last]` is read by `Outfits.cs`
+     and reckoned by `LunarYear.cs`. The festival's switch on the settings sheet covers them. Tested in group `outfits`.
 
 ## How step 1 works
 - `assets/data/lunar.json`: cookies and fortunes (festival ones and two per animal), how much likelier the festival's lines are.

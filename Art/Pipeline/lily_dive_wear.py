@@ -8,6 +8,7 @@ import numpy as np
 
 import lily_base2 as lb
 import lily_royal as ry
+import lily_lunar_items as lu
 import lily_ragcoat_items as rc
 import lily_capes as cp
 import lily_adventure as ad
@@ -288,6 +289,11 @@ OVER_TAIL.update(ry.BACK_OVER_TAIL)
 BENT.update(ry.BACK_BENT)
 BENT_OVER_TAIL.update(ry.BACK_OVER_TAIL)
 HEADS.update(ry.BACK_HEADS)
+BODY.update(lu.BACK_BODY)
+OVER_TAIL.update(lu.BACK_OVER_TAIL)
+BENT.update(lu.BACK_BENT)
+BENT_OVER_TAIL.update(lu.BACK_OVER_TAIL)
+HEADS.update(lu.BACK_HEADS)
 BODY.update(wk.BACK_BODY)
 BODY["loose_tee"] = wk.BACK_BODY["miner_shirt"]
 BENT.update(wk.BACK_BENT)

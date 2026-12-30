@@ -2,7 +2,7 @@
   "_about": "The switches for special days on the settings sheet (tab 'Seasons'), in this order; all are on at first. Each takes away everything of its day: 'seasons' = seasons of references.json (lines, joke days and their pranks), 'outfits' = outfits of outfits.json (she does not put them on by herself, and a party day of party.json goes by its outfit). 'christmas' also covers the december presents and 'carols' the songs (carols.json); 'under' = only while that one is on too. A new special day gets a row here. The dates live in those files: 'note' only tells them.",
   "events": [
     { "id": "new_year", "name": "New Year", "note": "30 December to 2 January: party clothes, confetti and more fireworks.", "seasons": ["new_year"], "outfits": ["new_year"] },
-    { "id": "lunar_new_year", "name": "Chinese New Year", "note": "In January or February, for 15 days: confetti, fireworks, fortune cookies and flying lanterns.", "seasons": ["lunar_new_year", "lunar_eve", "lunar_days", "lantern_festival"] },
+    { "id": "lunar_new_year", "name": "Chinese New Year", "note": "In January or February, for 15 days: three outfits, confetti, fireworks, fortune cookies and flying lanterns.", "seasons": ["lunar_new_year", "lunar_eve", "lunar_days", "lantern_festival"], "outfits": ["lunar_eve", "lunar_days", "lunar_lanterns"] },
     { "id": "valentine", "name": "Valentine's Day", "note": "14 February: she dresses up for it.", "outfits": ["valentine"] },
     { "id": "april_fools", "name": "April Fools' Day", "note": "1 April: silly glasses, far more jokes, and a few harmless pranks.", "seasons": ["april_fools"], "outfits": ["april_fools"] },
     { "id": "easter", "name": "Easter", "note": "Good Friday to Easter Monday: bunny ears.", "outfits": ["easter"] },
