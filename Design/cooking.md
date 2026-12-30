@@ -33,7 +33,10 @@ Making the pan or jug leaves her one stick, unless the user marked that tool to 
 Bowls, salads, stick dishes, sushi and seaweed: `Art/Pipeline/lily_salads.py <dir>` writes the game's pictures (called by
 make_sprites), `--sheet` draws the review sheets.
 Campfire (stone ring, logs, 8-frame flames that reach the pan) and the sushi stump: `Art/Pipeline/lily_camp.py`, drawn behind
-her and what she holds; `cook_flame_*` is the spicy stew's breath. Diamond bowl: D2, black and gold with one big diamond (the user's pick,
+her and what she holds; `cook_flame_*` is the spicy stew's breath.
+Copper pot: `Art/Pipeline/lily_pot.py <dir>` draws `copper_pot_sheet.png` (four shapes P1-P4, her stirring and tasting), waiting for
+the user's pick; nothing exported yet. It takes the fourteen dishes that are stirred, not flipped (`flips` [0, 0]). To build: the spoon
+stands between a back and a front layer, her forearm is cut short under a closed fist, and the fire is kept low and wide. Diamond bowl: D2, black and gold with one big diamond (the user's pick,
 2026-12-30; a pale bowl looked like porcelain). With a small gem on
 each side (the user's wish). Helmet: K5, with an arrow right through it (the user's pick). Possible extra, not decided: D3, a bowl carved from one diamond. A bowl is a back and a front, the salad is laid between them.
 
