@@ -283,7 +283,7 @@ public partial class BodyController
             box = box.Expand(new Vector2(_hookAnchor.X + reach, _hookAnchor.Y)).Expand(new Vector2(_hookAnchor.X - reach, _hookAnchor.Y));
         }
         box = box.Grow(150f);
-        HookLine()?.Begin(new Rect2I((Vector2I)box.Position.Floor(), (Vector2I)box.Size.Ceil()));
+        HookLine()?.Begin(new Rect2I((Vector2I)box.Position.Floor(), (Vector2I)box.Size.Ceil()), _hookAnchor.X > CentreX);      // (the way HookDraw faces her)
     }
 
     Vector2 HookMuzzle() => _sprite.Rig is { } rig ? (Vector2)_win.Position + _sprite.RigPointInWindow(rig.HookMuzzle) : (Vector2)_win.Position;

@@ -189,6 +189,24 @@ public partial class AppQuietTest
         await WaitUntil(() => rig.PouchHold == "hook", 8);
         Check(rig.Claw!.Hook.Id == "hook_anchor", $"claw line: the next time it comes out it has the new hook ({rig.Claw.Hook.Id})");
         await WaitUntil(() => _body.IdleOnGround && !_body.Pouching, 15);
+
+        // a swing to either side: past the lowest point the line leans the other way, hook and device do not turn over
+        foreach (var to in new[] { 1, -1 })
+        {
+            _win.Position = new Vector2I(to > 0 ? 200 : 1500, GroundY);
+            var swung = _body.HookSwingTo(_body.CentreX + to * 1100);
+            var leans = new HashSet<bool>();
+            var ways = new HashSet<bool>();
+            await WaitUntil(() => _body.HookLineShowing && !rig.HookHeadOn, 10);
+            while (_body.HookLineShowing)
+            {
+                leans.Add(_body.ClawWindow!.Dir.X > 0);
+                ways.Add(_body.ClawWindow.Mirrored);
+                await Delay(0.01);
+            }
+            Check(swung && leans.Count == 2 && ways.SetEquals(new[] { to > 0 }), $"claw line: on a swing to the {(to > 0 ? "right" : "left")} the hook stays the way it was shot ({swung}; leans {leans.Count}, ways {string.Join("/", ways)})");
+            await WaitUntil(() => _body.IdleOnGround && !_body.Pouching, 20);
+        }
     }
 
     async Task TestPickaxe(Brain brain, string main)

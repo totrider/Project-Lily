@@ -61,6 +61,9 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   works out muzzle and tip from the parts, and is the still picture for hand and pouch. A hook has two pictures: shut, open.
 - `BowRig.Claw.cs` = in her hands and the wardrobe's loop (held, shot, reeled in); `HookWindow` = in flight, given the parts before each
   shot; the cord is a strip laid from the hook back, so it seems to come out of the barrel. It moves only while a line is out.
+- Hook and device keep the side up they were shot with (`HookWindow.Mirrored`), so nothing turns over at the lowest point of a swing.
+- Moving parts are drawn for review, not in the game: `lily_claw_moves.py Art/Work/gear` (3 handles, 7 barrels, 6 hooks; some move by
+  themselves, some with the cord running out, some with the bite).
 - Another claw line waits until the one in use is put away (`BodyController.WearClaw`).
 - The glove (the user's hand sheet, 2026-12-30): ink outline, fat round fingers, rolled cuff; a fist in flight, a grabbing hand
   when it bites. Never a single finger standing out by itself (the first one gave the middle finger).

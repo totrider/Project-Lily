@@ -35,6 +35,11 @@ public partial class HookWindow : OverlayWindow
     /// <summary>Which frame of a moving cord shows (it moves only while a line is out).</summary>
     public int CordFrame => _painter.CordFrame;
 
+    /// <summary>The pictures are drawn upside down along the line, because the line was shot to the right (they are drawn pointing left).</summary>
+    public bool Mirrored => _painter.Mirrored;
+    /// <summary>Which way the line points now.</summary>
+    public Vector2 Dir => _painter.Dir;
+
     /// <summary>True from <see cref="Begin"/> to <see cref="End"/>: a line is out (or about to be).</summary>
     public bool Active { get; private set; }
 
@@ -45,8 +50,11 @@ public partial class HookWindow : OverlayWindow
     /// Puts the window over <paramref name="box"/> (desktop pixels, cut to the desktop): everything drawn until <see cref="End"/> must lie
     /// inside it. The line shows only a moment later, so call this when she starts to aim, not when the head flies.
     /// </summary>
-    public async void Begin(Rect2I box)
+    /// <param name="right">Whether she shoots to the right. Hook and device stay that way up until <see cref="End"/>, also when a swing
+    /// carries her past the lowest point: a hook that has bitten does not turn over.</param>
+    public async void Begin(Rect2I box, bool right)
     {
+        _painter.Mirrored = right;
         var generation = Restart();
         Active = true;
         Ready = false;
@@ -117,15 +125,15 @@ public partial class HookWindow : OverlayWindow
         public float Art = 2;
         public Vector2 CordFrom, HeadTip, Dir = Vector2.Up;
         public Vector2? DeviceGrip;
-        public bool Open;
+        public bool Open, Mirrored;
         public bool Blank = true;
 
         public override void _Draw()
         {
             if (Blank) return;
-            // the pictures point left: turned so that left is along the line, and kept the right way up when it points to the right
+            // the pictures point left: turned so that left is along the line, and mirrored so that a line shot to the right starts the right way up
             var turn = Dir.Angle() + Mathf.Pi;
-            var scale = new Vector2(Art, Dir.X > 0 ? -Art : Art);
+            var scale = new Vector2(Art, Mirrored ? -Art : Art);
             var from = (DeviceGrip is { } g ? g + Dir * Claw.ToMuzzle * Art : CordFrom) - Dir * Art;      // both ends a pixel inside what they are fastened to
             var to = HeadTip - Dir * (Claw.Hook.Length - 1f) * Art;
             var length = (to - from).Dot(Dir) / Art;
