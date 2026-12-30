@@ -1055,13 +1055,18 @@ def page(rows, path=None, gap=20, label=18):
 
 
 def strung(id, string="linen", pull=0, frame=0):
+    """A bow with its string. Cut to the room all frames take together, so the bow stays put while the string moves."""
     px, piv, up, lo = bow(id)
-    cv = np.zeros((px.shape[0] + 8, px.shape[1] + 24, 4))
     at = (piv[0] + 2, piv[1] + 4)
-    stamp(cv, px, piv, at)
     a, b = (at[0] + up[0], at[1] - up[1]), (at[0] + lo[0], at[1] - lo[1])
-    lay(cv, [a, (at[0] + pull, at[1]), b] if pull else [a, b], STRIPS[string](frame))
-    return crop(cv)
+    shots = []
+    for f in range(FR):
+        cv = np.zeros((px.shape[0] + 8, px.shape[1] + 24, 4))
+        stamp(cv, px, piv, at)
+        lay(cv, [a, (at[0] + pull, at[1]), b] if pull else [a, b], STRIPS[string](f))
+        shots.append(cv)
+    ys, xs = np.nonzero(np.max([c[..., 3] for c in shots], axis=0))
+    return shots[frame][ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
 def rows_of(cells, n):
