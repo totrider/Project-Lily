@@ -526,7 +526,7 @@
     { "id": "diablo_cube", "franchise": "Diablo", "subtlety": "overt", "on": "cube", "say": ["everything goes in the cube. something better comes out.", "three in. press the button. hope."] },
     { "id": "mc_cube", "franchise": "Minecraft", "subtlety": "subtle", "on": "cube", "say": ["crafting. three in a row. I know the recipe."] },
     { "id": "pkmn_cube", "franchise": "Pokemon", "subtlety": "overt", "on": "cube", "say": ["what? the three of them are evolving!"] },
-    { "id": "rs_cube", "franchise": "RuneScape", "subtlety": "subtle", "on": "cube", "say": ["three of the same in, one better out. best money maker there is."] },
+    { "id": "rs_cube", "franchise": "RuneScape", "subtlety": "subtle", "on": "cube", "say": ["three of the same in, one better out. best trade there is."] },
 
     { "id": "mgs_hide", "franchise": "Metal Gear", "subtlety": "overt", "on": "hide", "say": ["nobody will see me back here.", "this window is my cardboard box."] },
     { "id": "hp_hide", "franchise": "Harry Potter", "subtlety": "subtle", "on": "hide", "say": ["cloak on. I am invisible now."] },

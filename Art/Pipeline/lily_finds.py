@@ -2263,8 +2263,8 @@ DICE = [    # id, label, drawing (all 21 x 21)
 
 
 TREASURE = [
-    ("gold_coin", "Gold coin", lambda a: coin(a)),
-    ("coin_pile", "Heap of coins", coin_pile),
+    ("gold_coin", "Ancient coin", lambda a: coin(a)),
+    ("coin_pile", "Heap of ancient coins", coin_pile),
     ("gold_ring", "Ruby ring", ring),
     ("goblet", "Golden goblet", goblet),
     ("crown", "Crown", crown),

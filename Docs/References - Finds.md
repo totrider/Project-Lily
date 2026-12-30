@@ -38,7 +38,7 @@ The user's ideas. Art in `Art/Pipeline/lily_platformer.py` (review sheet `Art/Wo
 
 | Id | Name in game | Original | Rarity (proposed) | Behaviour to build later |
 |---|---|---|---|---|
-| coin_yellow / coin_red / coin_blue | yellow / red / blue coin | the coins | common / uncommon / rare | none: finds only; must not read as the gold coin |
+| coin_yellow / coin_red / coin_blue | yellow / red / blue coin | the coins | common / uncommon / rare | none: finds only; must not read as the ancient coin (id gold_coin) or as Drack |
 | bright_star | bright star | Super Star | legendary | rainbow glow while she holds it up |
 | green_shell | green shell | Koopa shell | uncommon | thrown, it skids along the ground and bounces off the screen edges |
 | ember_flower | ember flower | Fire Flower | rare | adds a fire arrow to her shots |
