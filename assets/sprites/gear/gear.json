@@ -1835,5 +1835,352 @@
     }
    ]
   }
+ },
+ "claw": {
+  "handle": {
+   "horn": {
+    "size": [
+     14,
+     19
+    ],
+    "at": [
+     2,
+     9.5
+    ],
+    "length": 8
+   },
+   "bronze": {
+    "size": [
+     13,
+     19
+    ],
+    "at": [
+     2,
+     9.5
+    ],
+    "length": 8
+   },
+   "ring": {
+    "size": [
+     15,
+     17
+    ],
+    "at": [
+     2,
+     8.5
+    ],
+    "length": 8
+   },
+   "vine": {
+    "size": [
+     19,
+     21
+    ],
+    "at": [
+     3,
+     11.5
+    ],
+    "length": 8
+   },
+   "guard": {
+    "size": [
+     18,
+     17
+    ],
+    "at": [
+     2,
+     8.5
+    ],
+    "length": 7
+   },
+   "bone": {
+    "size": [
+     16,
+     19
+    ],
+    "at": [
+     3,
+     9.5
+    ],
+    "length": 8
+   },
+   "iron": {
+    "size": [
+     15,
+     23
+    ],
+    "at": [
+     2,
+     11.5
+    ],
+    "length": 8
+   },
+   "candy": {
+    "size": [
+     16,
+     15
+    ],
+    "at": [
+     3,
+     6.5
+    ],
+    "length": 9
+   }
+  },
+  "barrel": {
+   "scale": {
+    "size": [
+     19,
+     15
+    ],
+    "at": [
+     2,
+     7.5
+    ],
+    "length": 15
+   },
+   "drum": {
+    "size": [
+     19,
+     15
+    ],
+    "at": [
+     2,
+     7.5
+    ],
+    "length": 15
+   },
+   "spool": {
+    "size": [
+     19,
+     19
+    ],
+    "at": [
+     2,
+     9.5
+    ],
+    "length": 15,
+    "cords": [
+     "braid",
+     "chain",
+     "spine",
+     "candy",
+     "vine",
+     "bunting",
+     "water",
+     "fire",
+     "bolt",
+     "star"
+    ]
+   },
+   "log": {
+    "size": [
+     22,
+     18
+    ],
+    "at": [
+     3,
+     10.5
+    ],
+    "length": 17
+   },
+   "glass": {
+    "size": [
+     21,
+     17
+    ],
+    "at": [
+     2,
+     8.5
+    ],
+    "length": 17
+   },
+   "clock": {
+    "size": [
+     18,
+     17
+    ],
+    "at": [
+     2,
+     8.5
+    ],
+    "length": 13
+   },
+   "cannon": {
+    "size": [
+     23,
+     21
+    ],
+    "at": [
+     2,
+     12.5
+    ],
+    "length": 19
+   },
+   "ribs": {
+    "size": [
+     20,
+     16
+    ],
+    "at": [
+     2,
+     8.5
+    ],
+    "length": 16
+   }
+  },
+  "hook": {
+   "shard": {
+    "size": [
+     16,
+     21
+    ],
+    "at": [
+     2,
+     10.5
+    ],
+    "length": 11
+   },
+   "talon": {
+    "size": [
+     15,
+     21
+    ],
+    "at": [
+     2,
+     10.5
+    ],
+    "length": 11
+   },
+   "fang": {
+    "size": [
+     15,
+     19
+    ],
+    "at": [
+     2,
+     9.5
+    ],
+    "length": 11
+   },
+   "claw": {
+    "size": [
+     17,
+     20
+    ],
+    "at": [
+     2,
+     10.5
+    ],
+    "length": 13
+   },
+   "skull": {
+    "size": [
+     19,
+     21
+    ],
+    "at": [
+     2,
+     11.5
+    ],
+    "length": 14
+   },
+   "bloom": {
+    "size": [
+     16,
+     23
+    ],
+    "at": [
+     2,
+     11.5
+    ],
+    "length": 12
+   },
+   "anchor": {
+    "size": [
+     17,
+     23
+    ],
+    "at": [
+     2,
+     11.5
+    ],
+    "length": 13
+   },
+   "flake": {
+    "size": [
+     16,
+     19
+    ],
+    "at": [
+     2,
+     9.5
+    ],
+    "length": 12
+   },
+   "glove": {
+    "size": [
+     19,
+     20
+    ],
+    "at": [
+     2,
+     11.5
+    ],
+    "length": 15
+   }
+  },
+  "cord": {
+   "braid": {
+    "period": 3,
+    "half": 1,
+    "frames": 1
+   },
+   "chain": {
+    "period": 9,
+    "half": 2,
+    "frames": 1
+   },
+   "spine": {
+    "period": 7,
+    "half": 3,
+    "frames": 1
+   },
+   "candy": {
+    "period": 6,
+    "half": 1,
+    "frames": 1
+   },
+   "vine": {
+    "period": 28,
+    "half": 5,
+    "frames": 6
+   },
+   "bunting": {
+    "period": 30,
+    "half": 5,
+    "frames": 6
+   },
+   "water": {
+    "period": 12,
+    "half": 3,
+    "frames": 6
+   },
+   "fire": {
+    "period": 18,
+    "half": 5,
+    "frames": 6
+   },
+   "bolt": {
+    "period": 24,
+    "half": 5,
+    "frames": 6
+   },
+   "star": {
+    "period": 24,
+    "half": 4,
+    "frames": 6
+   }
+  }
  }
 }

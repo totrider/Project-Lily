@@ -30,7 +30,7 @@ lh.MAT.update({
     "g_wood": ("b98552", "8a5a32", "5f3b20", "2f1b10"), "g_leaf": ("a5dc62", "5fae3c", "35782f", "17401f"),
     "g_petal": ("ffd9ea", "f590bd", "c65a92", "6a2750"), "g_lacquer": ("5d5870", "35323f", "22202b", "0f0e15"),
     "g_gold": ("fff0a0", "f2c23e", "b98320", "5e3c0e"), "g_silver": ("ffffff", "cfd8ea", "8f9bb8", "3b4260"),
-    "g_skin": ("f2808f", "c23f5c", "862544", "3f0f28"), "g_white": ("ffffff", "eef0f8", "b9c0d8", "565d7c"),
+    "g_skin": ("f2808f", "c23f5c", "862544", "3f0f28"), "g_white": ("ffffff", "eef0f8", "b9c0d8", "565d7c"), "g_glove": ("ffffff", "e9ecf6", "b4bcd6", "23253a"),
     "g_candy": ("ff7a74", "e2303a", "a5182b", "520a1a"), "g_steel": ("d3dae8", "8e99b0", "626c86", "262b3c"), "g_iron": ("9aa3b5", "5c6478", "3b4154", "191c28"),
     "g_pink": ("ffc4d8", "ff7aa8", "d0447c", "6a1840"), "g_ember": ("ffe08a", "ff9a3c", "d9541e", "5a1a0c"),
     "g_violet": ("e6c6ff", "a96bf0", "6c3bb8", "2c1660"), "g_ice": ("ffffff", "bdeeff", "6fbfe8", "24527e"),
@@ -999,22 +999,51 @@ def o_flake(a, o):
     return 12
 
 
+# a cartoon glove after the old rubber-hose hands: ink outline, fat round fingers, a rolled cuff. W light, w base, s shade, # ink
+GLOVE_FIST = (-6, """
+..WWWWWWW..
+.WWWWWWWWW.
+WWWWWWWWWWW
+WWWWW#WWWWW
+####WW#WWWW
+WWWWWWW#WWw
+WWWWWWW#www
+####WWW#www
+wwwwwww#www
+wwwwww#wwws
+.wwww#wwwss
+..wwwwwsss.
+....ssss...""")
+GLOVE_GRAB = (-9, """
+....WWWWW..
+..WWWWWWWW.
+.WWWWWWWWWW
+WWWWW###WWW
+WWWW#WWW#WW
+WWW#WWWWWWW
+.W.WWWWWWWw
+...WWW..Www
+...WW...www
+........www
+........www
+...ww..wwww
+..Wwwwwwwws
+..wwwwwwwss
+...wwwwwss.
+....wwss...""")
+
+
 def o_glove(a, o):
-    """A cartoon glove: it points on the way, and grabs when it gets there."""
-    R(a, 6, -4, 12, 4, "g_white")
-    if not o:
-        R(a, 0, -2, 6, 0, "g_white")
-        for y in (1, 3):
-            R(a, 5, y, 7, y + 1, "g_white", 1), D(a, 5, y + 1, "g_white", 2)
-        R(a, 7, -6, 9, -5, "g_white", 0)
-    else:
-        for y, x in ((-7, 2), (-2, 0), (3, 2)):
-            P(a, [(7, max(-3, min(2, y))), (x, y), (x, y + 2), (7, max(-1, min(4, y + 2)))], "g_white")
-        R(a, 8, 5, 10, 8, "g_white")
-    for y in (-2, 0, 2):
-        L(a, [(9, y), (11, y)], "g_white", 2)
-    R(a, 12, -5, 13, 5, "g_candy")
-    return 14
+    """A fist on the way out, a grabbing hand when it gets there. (Never one finger by itself: the first one gave the middle finger.)"""
+    top, rows = GLOVE_GRAB if o else GLOVE_FIST
+    for y, row in enumerate(rows.strip("\n").split("\n")):
+        for x, c in enumerate(row):
+            if c != ".":
+                D(a, x, top + y, "g_glove", "Wws#".index(c))
+    R(a, 11, -3, 11, 3, "g_glove", 3)
+    R(a, 12, -5, 13, 5, "g_glove")                                      # the rolled cuff
+    R(a, 14, -4, 14, 4, "g_candy")
+    return 15
 
 
 HOOKS = [("shard", "Shard (hers now)", o_shard), ("talon", "Talon", o_talon), ("fang", "Fang", o_fang), ("claw", "Her claw", o_claw),

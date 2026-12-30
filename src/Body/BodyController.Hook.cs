@@ -109,6 +109,7 @@ public partial class BodyController
 
         StopTween();
         _wander.Stop();
+        TakeClaw();
         _hookActive = true;
         _hookCeiling = false;
         _grabCaught = false; _grabReach = 0f;
@@ -187,6 +188,7 @@ public partial class BodyController
 
         StopTween();
         _wander.Stop();
+        TakeClaw();
         _hookActive = true;
         _hookCeiling = true;
         _hookFling = fling;
@@ -288,10 +290,9 @@ public partial class BodyController
 
     HookWindow? HookLine()
     {
-        if (_hookWin != null) return _hookWin;
-        if (_sprite.Rig is not { HasHook: true } rig) return null;
-        _hookWin = new HookWindow(rig.HookBody!, rig.HookHead!, rig.HookHeadOpen!, rig.HookGripPivot, rig.HookMuzzlePivot, rig.HookTipPivot,
-            rig.HookHeadBackPivot, BodySprite.ArtScale);
+        if (_sprite.Rig?.Claw is not { } claw) return null;
+        if (_hookWin != null) { _hookWin.Claw = claw; return _hookWin; }
+        _hookWin = new HookWindow(BodySprite.ArtScale) { Claw = claw };
         AddChild(_hookWin);
         _hookWin.Open(_win.Position);                                   // shown once, tiny and held; never hidden again (see HookWindow)
         return _hookWin;

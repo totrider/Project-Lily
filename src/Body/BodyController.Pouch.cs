@@ -27,6 +27,7 @@ public partial class BodyController
     void TakeOut(string item, bool right, Func<float> aim, float speed, Action then)
     {
         if (_sprite.Rig is not { HasPouch: true } rig || !rig.HasPouchItem(item) || !_sprite.HasAnimation("shootbody_side")) { then(); return; }
+        if (!_hookActive) TakeClaw();
         _pouching = true;
         void Fetch()
         {

@@ -1,7 +1,7 @@
 # Gear slots: looks for the bow and the claw line
 
 Status (2026-12-30): the art is approved by the user (`Art/Pipeline/lily_gear.py`). **Bows and strings (12 of
-each) and the pickaxe's parts are in the game.** Next: the claw line's four parts, then seasonal sets and skill rewards.
+each), the pickaxe's parts and the claw line's parts are in the game.** Next: seasonal sets and skill rewards.
 
 ## Slots (the user's wish)
 
@@ -10,11 +10,11 @@ The Wardrobe has two tabs at the top (the user's decision, 2026-12-30): **Outfit
 
 - Bow: **bow**, **string**
 - **Wings** (moved here from the clothes by the user, who may make them do something one day)
-- Claw line: **handle**, **barrel**, **hook**, **cord** (not in the game yet)
+- Claw line: **handle**, **barrel**, **hook**, **cord**
 - Pickaxe (the user's idea, 2026-12-30): **shaft**, **core**, **left pick**, **right pick**
 
-Gear has a tab per thing (Bow, Pickaxe, Wings, later Claw line) and only that thing's parts in a row of their own under it (the
-user's wish, 2026-12-30: with all parts in one row it was unclear what belonged to what). A new thing = a row in `GearThings`
+Gear has a tab per thing (Bow, Pickaxe, Claw line, Wings) and only that thing's parts in a row of their own under it (the
+user's wish, 2026-12-30: with all parts in one row it was unclear what belonged to what); no words in front of the parts, the marked tab says it. A new thing = a row in `GearThings`
 (`CharacterWindow.Gear.cs`). The bow's own part is called "Frame"; the claw line's cord is "Cord", never "String".
 
 While the tab is open the side preview shows her aiming the bow or the claw line with the picked parts.
@@ -53,10 +53,20 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   every change goes through `Change`, so it can be undone. "Empty it" / "Reset" only touch the half showing. Test group `gear`.
 - A new bow or string = a drawing in `lily_gear.py`, the export, and a row in finds.json `cosmetics`.
 
-## What the claw line needs
+## How the claw line is built (in the game since 2026-12-30)
 
-- The hook's grip / muzzle / tip per part instead of one number. `HookWindow`: cord as a strip, device as handle + barrel, room
-  for the widest hook. The pouch rig fetches the put-together device.
+- 8 handles, 8 barrels, 9 hooks, 10 cords (`lily_gear.py`); slots `handle`, `barrel`, `hook`, `cord`. Hers from the start: horn, scales,
+  shard, braid.
+- The parts sit on one line; each says its length from its front joint to the next (`gear.json` `claw`). `GearArt.Claw.cs`: `ClawLine`
+  works out muzzle and tip from the parts, and is the still picture for hand and pouch. A hook has two pictures: shut, open.
+- `BowRig.Claw.cs` = in her hands and the wardrobe's loop (held, shot, reeled in); `HookWindow` = in flight, given the parts before each
+  shot; the cord is a strip laid from the hook back, so it seems to come out of the barrel. It moves only while a line is out.
+- Another claw line waits until the one in use is put away (`BodyController.WearClaw`).
+- The glove (the user's hand sheet, 2026-12-30): ink outline, fat round fingers, rolled cuff; a fist in flight, a grabbing hand
+  when it bites. Never a single finger standing out by itself (the first one gave the middle finger).
+- Checks: test group `gear` tries every handle, barrel and hook together and one shot; `hook`, `pouch`, `swinggrab` cover the rest.
+- `hookpart_*.png` and `hook_rig` in animations.json (from `lily_hook.py`) are not read by the game any more.
+- Not seen on screen. Recipes, rarities and lines are first picks.
 
 ## How the pickaxe is built (in the game since 2026-12-30)
 

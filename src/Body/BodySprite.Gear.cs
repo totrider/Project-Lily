@@ -30,6 +30,11 @@ public partial class BodySprite
         Rig is not { Loaded: true } rig ? null
             : HoldingPreview("shootbody", items, wings, halo, (body, left, arms) => rig.Aiming(bow, strip, body, left, arms));
 
+    /// <summary>Her in these things, shooting a claw line: gives the picture for each of the 24 frames of its loop (null: no art).</summary>
+    public Func<int, Texture2D>? ClawPreview(IEnumerable<string> items, string? wings, bool halo, GearArt.ClawLine claw) =>
+        Rig is not { Loaded: true } rig ? null
+            : HoldingPreview("shootbody", items, wings, halo, (body, left, arms) => rig.Shooting(claw, body, left, arms));
+
     /// <summary>Her armless side body in these things, for a rig to put arms and what they hold on.</summary>
     Func<int, Texture2D>? HoldingPreview(string pose, IEnumerable<string> items, string? wings, bool halo,
         Func<Texture2D, int, Func<string, Texture2D>, Func<int, GearArt.Canvas>> hold)

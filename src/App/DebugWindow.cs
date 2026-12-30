@@ -474,7 +474,7 @@ public partial class DebugWindow : Window
         var digging = Section("digging", "Digging (on the ground)");
         box = Group(digging, "Dig now");
         Button(box, "Dig (her own dice: rarity first, then what kind of thing)", () => Run(() => _brain.DebugDig()));
-        Button(box, "Her pickaxe: any four parts", () => Run(_brain.DebugRandomPick));
+        Button(box, "Her pickaxe: any four parts", () => Run(() => _brain.DebugRandomGear("pickaxe", GearArt.PickSlots)));
         foreach (var (slot, part) in new[] { (GearArt.ShaftSlot, "shaft"), (GearArt.CoreSlot, "core"), (GearArt.LeftSlot, "left pick (it strikes)"), (GearArt.RightSlot, "right pick") })
             Button(box, $"Her pickaxe: the next {part}", () => Run(() => _brain.DebugNextGear(slot)));
         Button(box, "Dig, look it over and keep it (whatever it is)", () => Run(() => _brain.DebugDig("", true)));
@@ -611,6 +611,8 @@ public partial class DebugWindow : Window
             Button(group, "What is there?", () => Run(ListLedges));
 
             group = Group(box, "Claw line");
+            Button(group, "Any four parts", () => Run(() => _brain.DebugRandomGear("claw line", GearArt.ClawSlots)));
+            foreach (var slot in GearArt.ClawSlots) Button(group, $"The next {slot}", () => Run(() => _brain.DebugNextGear(slot)));
             Button(group, "Shoot up onto a window", () => Run(body.DebugHookClimb));
             Button(group, "Swing across the screen from its top", () => Run(body.DebugHookSwing));
             Button(group, "Swing over to another monitor", () => Run(body.DebugHookSwingAcross));

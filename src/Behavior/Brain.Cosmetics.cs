@@ -102,15 +102,15 @@ public partial class Brain
         return AskMake(id) ?? $"she is making the {item.Name}";
     }
 
-    /// <summary>Debug: a pickaxe of four parts picked at random (hers from now on).</summary>
-    public string DebugRandomPick()
+    /// <summary>Debug: a pickaxe (or a claw line) of four parts picked at random (hers from now on).</summary>
+    public string DebugRandomGear(string what, string[] slots)
     {
-        foreach (var slot in GearArt.PickSlots)
+        foreach (var slot in slots)
         {
             var all = Finds.Cosmetics.Where(c => c.Slot == slot).ToList();
             if (all.Count > 0) SetCosmetic(all[_rng.RandiRange(0, all.Count - 1)].Id, true);
         }
-        return "her pickaxe: " + string.Join(", ", GearArt.PickSlots.Select(s => Finds.CosmeticById(WornGear(s))?.Name)) + " (from the next dig on)";
+        return $"her {what}: " + string.Join(", ", slots.Select(s => Finds.CosmeticById(WornGear(s))?.Name)) + " (from the next time she takes it out)";
     }
 
     /// <summary>Debug: the next look of her bow, string or a part of her pickaxe, for the main outfit and the one she has on (hers from now on).</summary>

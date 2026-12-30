@@ -7,24 +7,24 @@ using Lily.Body;
 
 namespace Lily.App;
 
-// The two halves of the Wardrobe, and its Gear half: her bow, its string, the four parts of her pickaxe and her wings. On the bow
-// and the pickaxe the side view is her holding it with the picked parts; it moves if they do.
+// The two halves of the Wardrobe, and its Gear half: her bow, its string, the parts of her pickaxe and her claw line, and her
+// wings. On all but the wings the side view is her holding it with the picked parts; it moves if they do.
 public partial class CharacterWindow
 {
     public const string OutfitSection = "outfit", GearSection = "gear";
     readonly Dictionary<string, string> _lastPart = new() { [OutfitSection] = "head", [GearSection] = GearArt.BowSlot };
 
     /// <summary>Her gear: the things she uses, each with the parts it is made of. A tab per thing; only the parts of the one picked show under it.</summary>
-    sealed record GearThing(string Id, string Name, string Whose, (string Slot, string Name)[] Parts);
+    sealed record GearThing(string Id, string Name, (string Slot, string Name)[] Parts);
     static readonly GearThing[] GearThings =
     {
-        new("bow", "Bow", "Her bow:", new[] { (GearArt.BowSlot, "Frame"), (GearArt.StringSlot, "String") }),
-        new("pickaxe", "Pickaxe", "Her pickaxe:", new[] { (GearArt.ShaftSlot, "Shaft"), (GearArt.CoreSlot, "Core"), (GearArt.LeftSlot, "Left pick"), (GearArt.RightSlot, "Right pick") }),
-        new("wings", "Wings", "", new[] { ("wings", "Wings") }),
+        new("bow", "Bow", new[] { (GearArt.BowSlot, "Frame"), (GearArt.StringSlot, "String") }),
+        new("pickaxe", "Pickaxe", new[] { (GearArt.ShaftSlot, "Shaft"), (GearArt.CoreSlot, "Core"), (GearArt.LeftSlot, "Left pick"), (GearArt.RightSlot, "Right pick") }),
+        new("claw", "Claw line", new[] { (GearArt.HandleSlot, "Handle"), (GearArt.BarrelSlot, "Barrel"), (GearArt.HookSlot, "Hook"), (GearArt.CordSlot, "Cord") }),
+        new("wings", "Wings", new[] { ("wings", "Wings") }),
     };
     readonly Dictionary<string, string> _lastOfThing = new();
     Control _partRow = null!;
-    Label _partOf = null!;
 
     /// <summary>The tabs of the Gear half, by the thing's id, and the thing showing ("" among the clothes).</summary>
     public Dictionary<string, Button> ThingTabs { get; } = new();
@@ -37,9 +37,6 @@ public partial class CharacterWindow
     void AddThings(Container things, Container parts)
     {
         _partRow = parts;
-        _partOf = Text("", 14, Faint);
-        parts.AddChild(_partOf);
-        parts.MoveChild(_partOf, 0);
         foreach (var thing in GearThings)
         {
             var made = thing.Parts.Where(p => _finds.Cosmetics.Any(c => c.Slot == p.Slot)).ToList();
@@ -66,7 +63,6 @@ public partial class CharacterWindow
         foreach (var (id, tab) in ThingTabs) { MarkTab(tab, id == thing?.Id); tab.Visible = thing != null; }
         foreach (var (id, tab) in PartTabs) { MarkTab(tab, id == Part); tab.Visible = ThingOf(id) == thing; }
         _partRow.Visible = thing is { Parts.Length: > 1 };
-        _partOf.Text = thing?.Whose ?? "";
     }
 
     /// <summary>The two tabs at the top of the Wardrobe, and the one showing.</summary>
@@ -117,15 +113,21 @@ public partial class CharacterWindow
     void ShowAim(IEnumerable<string> items, string? wings, bool halo)
     {
         _aimShots.Clear();
+        string Of(string slot) => Shown(slot) ?? GearArt.Own(slot);
+        if (GearArt.IsClaw(Part))
+        {
+            _aim = Wearer!.ClawPreview(items, wings, halo, GearArt.Rigged(Of(GearArt.HandleSlot), Of(GearArt.BarrelSlot), Of(GearArt.HookSlot), Of(GearArt.CordSlot)));
+            Start(24);
+            return;
+        }
         if (GearArt.IsPick(Part))
         {
-            string Of(string slot) => Shown(slot) ?? GearArt.Own(slot);
             var pick = GearArt.PutTogether(Of(GearArt.ShaftSlot), Of(GearArt.CoreSlot), Of(GearArt.LeftSlot), Of(GearArt.RightSlot));
             _aim = Wearer!.PickPreview(items, wings, halo, pick);
             Start(pick.Moves ? 24 : 1);
             return;
         }
-        string bow = Shown(GearArt.BowSlot) ?? GearArt.OwnBow, strip = Shown(GearArt.StringSlot) ?? GearArt.OwnString;
+        string bow = Of(GearArt.BowSlot), strip = Of(GearArt.StringSlot);
         _aim = Wearer!.AimPreview(items, wings, halo, bow, strip);
         // (a string's six frames fit into a bow's twenty-four)
         Start(Math.Max(GearArt.Bows.GetValueOrDefault(bow)?.Frames ?? 1, GearArt.Strings.GetValueOrDefault(strip)?.Frames ?? 1));

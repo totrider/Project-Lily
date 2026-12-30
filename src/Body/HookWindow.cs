@@ -18,22 +18,22 @@ namespace Lily.Body;
 /// </summary>
 public partial class HookWindow : OverlayWindow
 {
-    static readonly Color CordLight = new("e0a93b"), CordDark = new("6e4a14");
     const float StripHalfWidth = 64f;       // the device and the open head are about 40 px across; the rest is room for a frame of swing
     const float StripLead = 90f;            // ahead of the head: it flies up to about 45 px per frame
 
     readonly Painter _painter;
     bool _hasLine;
 
-    public HookWindow(Texture2D body, Texture2D head, Texture2D headOpen, Vector2 grip, Vector2 muzzle, Vector2 tip, Vector2 headBack, float scale)
+    public HookWindow(float scale)
     {
-        _painter = new Painter
-        {
-            Body = body, Head = head, HeadOpen = headOpen, Grip = grip, Muzzle = muzzle, Tip = tip, HeadBack = headBack, Art = scale,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-        };
+        _painter = new Painter { Art = scale, TextureFilter = CanvasItem.TextureFilterEnum.Nearest, TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled };
         AddChild(_painter);
     }
+
+    /// <summary>The claw line it draws. (Given before every shot: she may have another one by then.)</summary>
+    public GearArt.ClawLine Claw { get => _painter.Claw; set => _painter.Claw = value; }
+    /// <summary>Which frame of a moving cord shows (it moves only while a line is out).</summary>
+    public int CordFrame => _painter.CordFrame;
 
     /// <summary>True from <see cref="Begin"/> to <see cref="End"/>: a line is out (or about to be).</summary>
     public bool Active { get; private set; }
@@ -76,6 +76,7 @@ public partial class HookWindow : OverlayWindow
         _painter.Dir = dir.LengthSquared() > 0.0001f ? dir.Normalized() : Vector2.Up;
         _painter.Open = open;
         _painter.DeviceGrip = deviceGrip - origin;
+        _painter.CordFrame = Effects.Light ? 0 : (int)(Time.GetTicksMsec() / (GearArt.FrameSeconds * 1000f)) % _painter.Claw.Cord.Frames;      // (she calls this every frame)
         _painter.Blank = false;
         _painter.QueueRedraw();
         _hasLine = true;
@@ -111,8 +112,8 @@ public partial class HookWindow : OverlayWindow
 
     sealed partial class Painter : Node2D
     {
-        public Texture2D Body = null!, Head = null!, HeadOpen = null!;
-        public Vector2 Grip, Muzzle, Tip, HeadBack;      // in the pictures' own pixels (they point left)
+        public GearArt.ClawLine Claw = null!;
+        public int CordFrame;
         public float Art = 2;
         public Vector2 CordFrom, HeadTip, Dir = Vector2.Up;
         public Vector2? DeviceGrip;
@@ -125,20 +126,27 @@ public partial class HookWindow : OverlayWindow
             // the pictures point left: turned so that left is along the line, and kept the right way up when it points to the right
             var turn = Dir.Angle() + Mathf.Pi;
             var scale = new Vector2(Art, Dir.X > 0 ? -Art : Art);
-            var from = DeviceGrip is { } g ? g + Dir * (Grip.X - Muzzle.X) * Art : CordFrom;
-            var to = HeadTip - Dir * (HeadBack.X - Tip.X) * Art;
-            if ((to - from).Dot(Dir) > 0)
+            var from = (DeviceGrip is { } g ? g + Dir * Claw.ToMuzzle * Art : CordFrom) - Dir * Art;      // both ends a pixel inside what they are fastened to
+            var to = HeadTip - Dir * (Claw.Hook.Length - 1f) * Art;
+            var length = (to - from).Dot(Dir) / Art;
+            if (length > 0f)
             {
-                DrawLine(from, to, CordDark, Art + 2);
-                DrawLine(from, to, CordLight, Art);
+                // the pattern starts at the hook, so the cord comes out of the barrel instead of growing at the other end
+                var cord = Claw.Cord;
+                DrawSetTransform(to, (from - to).Angle(), scale);
+                float half = cord.Rows / 2f, x = length / cord.Period, y0 = CordFrame / (float)cord.Frames, y1 = y0 + 1f / cord.Frames;
+                DrawPolygon(new[] { new Vector2(0, -half), new Vector2(length, -half), new Vector2(length, half), new Vector2(0, half) }, new[] { Colors.White },
+                    new[] { new Vector2(0, y0), new Vector2(x, y0), new Vector2(x, y1), new Vector2(0, y1) }, cord.Sheet);
             }
             if (DeviceGrip is { } grip)
             {
                 DrawSetTransform(grip, turn, scale);
-                DrawTexture(Body, -Grip);
+                var (body, hold) = Claw.Still(false);
+                DrawTexture(body, -hold);
             }
             DrawSetTransform(HeadTip, turn, scale);
-            DrawTexture(Open ? HeadOpen : Head, -Tip);
+            var hook = Claw.Hook;
+            DrawTextureRectRegion(hook.Sheet, new Rect2(-hook.At, hook.Size), hook.Region(Open));
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
     }

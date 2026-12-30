@@ -596,7 +596,7 @@ void fragment() {
         if (config.ContainsKey("bow_rig"))
         {
             Rig = new BowRig(SpriteDir, config["bow_rig"].AsGodotDictionary());
-            if (config.ContainsKey("hook_rig")) Rig.LoadHook(SpriteDir, config["hook_rig"].AsGodotDictionary());
+            Rig.SetClaw(GearArt.Rigged("", "", "", ""));
             if (config.ContainsKey("pouch_rig")) Rig.LoadPouch(SpriteDir, config["pouch_rig"].AsGodotDictionary());
             if (Swinger != null) foreach (var (tool, picture, grip) in Swinger.Tools) Rig.AddPouchItem(tool, picture, grip);
             AddChild(Rig.Back);                                            // the far arm goes behind the body...
@@ -761,13 +761,7 @@ void fragment() {
                 if (rc.ContainsKey("arrows"))                                               // the arrow on the string reaches further than the bow
                     foreach (var (_, a) in rc["arrows"].AsGodotDictionary())
                         reach = Math.Max(reach, arm + (float)a.AsGodotDictionary()["len"].AsDouble() + 2f);
-                if (config.ContainsKey("hook_rig"))
-                {
-                    // the claw line is held out further than the bow: from her grip to the tip of its head
-                    var hc = config["hook_rig"].AsGodotDictionary();
-                    var hookLength = (float)(hc["grip"].AsGodotArray()[0].AsDouble() - hc["tip"].AsGodotArray()[0].AsDouble());
-                    reach = Math.Max(reach, (float)(rc["upper"].AsDouble() + rc["fore"].AsDouble() + rc["hand"].AsDouble()) + hookLength + 3f);
-                }
+                reach = Math.Max(reach, arm + GearArt.LongestClaw + 3f);                     // the claw line is held out further than the bow, whatever its parts
                 for (var k = 0; k < 32; k++)
                 {
                     var ang = k * Mathf.Tau / 32f;

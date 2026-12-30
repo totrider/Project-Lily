@@ -177,75 +177,6 @@ public sealed partial class BowRig
         Loaded = _bow.Texture != null && _nearUpper.Texture != null;
     }
 
-    // ---- The claw line: held in the bow arm's hand instead of the bow (art by Art/Pipeline/lily_hook.py, numbers in "hook_rig") ----
-
-    Sprite2D? _hookReady, _hookBody;
-    Vector2 _hookGrip, _hookMuzzle, _hookTip, _hookHeadBack;
-    bool _hookMode, _hookHeadOn = true;
-
-    public bool HasHook => _hookReady?.Texture != null && _hookBody?.Texture != null && HookHead != null && HookHeadOpen != null;
-
-    /// <summary>The device without its head, and the head closed (in flight) and open (biting): pictures pointing left, for the cord's window.</summary>
-    public Texture2D? HookBody => _hookBody?.Texture;
-    public Texture2D? HookHead { get; private set; }
-    public Texture2D? HookHeadOpen { get; private set; }
-    /// <summary>In the pictures' own pixels: where her hand grips the device, where the cord leaves it, the head's tip and the head's cord end.</summary>
-    public Vector2 HookGripPivot => _hookGrip;
-    public Vector2 HookMuzzlePivot => _hookMuzzle;
-    public Vector2 HookTipPivot => _hookTip;
-    public Vector2 HookHeadBackPivot => _hookHeadBack;
-
-    /// <summary>She holds the claw line instead of the bow (no string, no arrow).</summary>
-    public bool HookMode
-    {
-        get => _hookMode;
-        set { _hookMode = value; ShowHook(); }
-    }
-
-    /// <summary>False once the head has been shot off: the device is shown without it.</summary>
-    public bool HookHeadOn
-    {
-        get => _hookHeadOn;
-        set { _hookHeadOn = value; ShowHook(); }
-    }
-
-    /// <summary>Where the cord leaves the device and where the tip of its head is, in frame pixels (facing left), after <see cref="Update"/>.</summary>
-    public Vector2 HookMuzzle { get; private set; }
-    public Vector2 HookTip { get; private set; }
-
-    public void LoadHook(string dir, Godot.Collections.Dictionary cfg)
-    {
-        Vector2 V(string k) { var a = cfg[k].AsGodotArray(); return new Vector2((float)a[0].AsDouble(), (float)a[1].AsDouble()); }
-        _hookGrip = V("grip"); _hookMuzzle = V("muzzle"); _hookTip = V("tip"); _hookHeadBack = V("head_back");
-        Sprite2D Part(string file)
-        {
-            var s = new Sprite2D
-            {
-                Texture = ResourceLoader.Exists($"{dir}/{file}") ? GD.Load<Texture2D>($"{dir}/{file}") : null,
-                Centered = false,
-                Offset = -_hookGrip,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                Visible = false,
-            };
-            Front.AddChild(s);
-            Front.MoveChild(s, 0);                                           // under her arm: the hand closes over the grip
-            return s;
-        }
-        _hookReady = Part("hookpart_ready_00.png");
-        _hookBody = Part("hookpart_body_00.png");
-        HookHead = ResourceLoader.Exists($"{dir}/hookpart_head_00.png") ? GD.Load<Texture2D>($"{dir}/hookpart_head_00.png") : null;
-        HookHeadOpen = ResourceLoader.Exists($"{dir}/hookpart_headopen_00.png") ? GD.Load<Texture2D>($"{dir}/hookpart_headopen_00.png") : null;
-    }
-
-    void ShowHook()
-    {
-        BowShown = !_hookMode && !_pouchMode;
-        if (_hookMode) _arrow.Visible = false;
-        if (_hookReady != null) _hookReady.Visible = _hookMode && _hookHeadOn;
-        if (_hookBody != null) _hookBody.Visible = _hookMode && !_hookHeadOn;
-        GearSeen();
-    }
-
     public Vector2 NearShoulder => _nearShoulder;
     /// <summary>The palm of her near hand, likewise (as the pouch poses place it).</summary>
     public Vector2 NearHand => _nearFore.Position + new Vector2(-Mathf.Sin(_nearFore.Rotation), Mathf.Cos(_nearFore.Rotation)) * (_fore + _hand);
@@ -266,12 +197,12 @@ public sealed partial class BowRig
         Put(_nearUpper, _nearShoulder, a);
         Put(_nearFore, elbow, a);
         Put(_bow, grip, Aim);
-        if (_hookReady != null && _hookBody != null)
+        if (_claw != null && _hookReady != null && _hookBody != null)
         {
             Put(_hookReady, grip, Aim);
             Put(_hookBody, grip, Aim);
-            HookMuzzle = grip + u * (_hookGrip.X - _hookMuzzle.X);
-            HookTip = grip + u * (_hookGrip.X - _hookTip.X);
+            HookMuzzle = grip + u * _claw.ToMuzzle;
+            HookTip = grip + u * _claw.ToTip;
         }
 
         var nock = grip - u * StringAt(Pull);
