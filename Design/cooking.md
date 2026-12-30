@@ -130,3 +130,12 @@ trips, more climbs and hops. Spicy stew: 3 bits of mischief, each with a flame.
 ## Later: a home
 All of this is her camp kitchen. If she gets a home, the user can build her a kitchen there for bonus meals or something of the
 kind (the user's idea); the oven is then the camp version of a proper one.
+
+## Meat from a trap (2026-12-31): drawn for review, NOTHING BUILT
+- The user's idea, instead of meat out of the dumpster (turned down): she sets a trap, hides behind a bush that pops up, a shadowy figure walks
+  in, the trap shuts, shakes and shuffles until she comes to it, and there is only the loot. No animals are ever shown.
+- Drawn: `Art/Pipeline/lily_hunt.py <dir>` = trap_sheet.png (crate on a stick, three bushes, four shadows, the steps) and meat_sheet.png (steak, bacon,
+  sausages, burger, drumsticks: raw, in the pan, dish; two on a stick; fries, rice, corn, acorns and fry-up as single bits with a toss).
+- Proposed, not decided: the shadow hints at the meat, bait from her larder draws different ones, a click helps her hold the crate, it can go
+  wrong (bait stolen, an old boot), picked up midway the trap waits; the trap is forged once.
+- Loose food should be tossed as bits: today everything that is no soup flips like a pancake.
