@@ -259,5 +259,6 @@ public partial class BodyController
         EndSwallow(false);
         EndPull();
         EndChop();
+        EndGather();
     }
 }

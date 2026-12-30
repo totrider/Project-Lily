@@ -38,7 +38,8 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 | Tiberium | spreads along the free taskbar to a set size and stops there; she chops from the outside in, clicks shatter crystals | Drack per crystal, sometimes a crystal | in the game in four kinds (green, blue, each with or without the tree); not seen on screen |
 | Cow plant | cake on its tongue, gulp, spits her into a tumble; a click makes it spit sooner (scene) | something it swallowed earlier | **built 2026-12-30** (below) |
 | Mandrake | screams when pulled, she is dizzy; with earmuffs on, smug | the root, a new find, and a little Drack | **built 2026-12-30** (below) |
-| Sunflower / pea shooter | drops little suns / shoots at the pointer | Drack / peas | idea |
+| Smiling sunflower | lets little suns go, one by one; the user clicks them or she gathers them | Drack, a share per sun, and its seeds | **built 2026-12-31** (below) |
+| Pea shooter | shoots at the pointer | peas | idea |
 | Beanstalk | she climbs off the top and comes back (scene) | treasure, seldom something golden | idea, needs climbing art |
 | Piranha plant in a pipe | snaps at her, she bonks it with a forged weapon | coins from the pipe | idea |
 | Dancing flower | she dances or plays an instrument | Drack | idea |
@@ -71,6 +72,14 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - New picture names here must start with `tib` (`BodySprite.Load`, `notFrames`): anything else in her folder ending in `_NN.png` counts as a frame of her body, and her window grows to its size.
 - Debug: Plants > a button per kind, "the field full grown now", "a crystal shatters". Test group `tiberium`.
 - No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
+
+### Smiling sunflower: how it is built (2026-12-31)
+
+- `smiling_sunflower` in plants.json (an ordinary `sunflower` crop exists too), spec `sun`: 8 suns, one every 4-8 s, at most 4 lying about, 150-280 copper in all, the last sun big and worth 3 shares, then `sunflower_seeds`. Share of all patches 0.02; the event plants together are now 0.12.
+- `Behavior/Brain.Sunflower.cs`: sway, blink, puffed cheeks, when and where a sun lands, shares. The copper and seeds are settled at the watering (`Owed`); every share is taken off the promise before it is paid, and the rest is paid if the garden is switched off or the program closed. Not a scene: she can be picked up at any time, the suns wait.
+- `Body/SunWindow.cs`: the suns (click-through except for the suns, in the air too). The flower itself stands in the plant window. `Body/BodyController.Gather.cs`: she walks from one to the next; meant for anything else that lies about to be picked up.
+- Suns land in places a sun's width apart (`SunSpot`), so that one side has room for four beside the edge of the screen.
+- Art `Art/Pipeline/lily_sunflower.py` (`--sheet`). Debug: Plants > Sunflower (three buttons). Test group `sunflower`. NOT seen on screen; times, share, pay and lines are first picks.
 
 ### Mandrake: how it is built (2026-12-30)
 - plants.json crop with a `pull` (`find`, `pays` copper, `muffs` = clothes that keep the scream out); 1.5 % of all patches (events together 10 %). It grows like any crop and then sleeps in the ground until she sees to it.

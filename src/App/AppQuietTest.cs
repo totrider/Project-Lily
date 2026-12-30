@@ -148,6 +148,7 @@ public partial class AppQuietTest : Node
         ("tiberium", TestTiberium),
         ("cowplant", TestCowPlant),
         ("mandrake", TestMandrake),
+        ("sunflower", TestSunflower),
         ("scene", TestScene),
         ("locks", TestLocks),
         ("drack", TestDrack),
@@ -2132,7 +2133,7 @@ public partial class AppQuietTest : Node
 
         // the ones about her garden and her kitchen: each names a moment, crop or dish there is
         var crops = PlantData.Load().Crops.Select(c => "plant_" + c.Id).Concat(new[] { "plant_notice", "plant_water", "plant_grow", "plant_pick" })
-            .Concat(PlantData.Load().Lines.Keys.Where(k => k.StartsWith("tib_") || k.StartsWith("cow_") || k.StartsWith("man_")).Select(k => "plant_" + k)).ToHashSet();
+            .Concat(PlantData.Load().Lines.Keys.Where(k => k.StartsWith("tib_") || k.StartsWith("cow_") || k.StartsWith("man_") || k.StartsWith("sun_")).Select(k => "plant_" + k)).ToHashSet();
         var kitchen = new[] { "start", "pour", "done", "eat" }.SelectMany(m => CookingData.Load().Recipes.Select(r => $"cook_{m}_{r.Id}").Append($"cook_{m}")).ToHashSet();
         var lost = refs.Moments.Where(m => m.StartsWith("plant_") && !crops.Contains(m) || m.StartsWith("cook_") && !kitchen.Contains(m)).ToList();
         Check(lost.Count == 0 && new[] { "plant_potato", "plant_notice", "plant_water", "plant_grow", "plant_pick", "cook_start", "cook_done_mash", "cook_pour_vegetable_stew" }.All(m => refs.Pick(m, summer, () => 0.5f, "angelic") != null),

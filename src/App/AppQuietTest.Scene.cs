@@ -115,7 +115,7 @@ public partial class AppQuietTest
         _body.PlantSpeed = 4f;
         var data = brain.PlantData;
         var events = data.Crops.Where(c => c.Event).ToList();
-        Check(events.Any(c => c.Id == "golden") && events.All(c => c.Chance > 0) && events.Sum(c => c.Chance) <= 0.12, "event plants have a chance of their own, together about one patch in ten");
+        Check(events.Any(c => c.Id == "golden") && events.All(c => c.Chance > 0) && events.Sum(c => c.Chance) <= 0.13, "event plants have a chance of their own, together about one patch in eight");
         (data.Ripe, data.Fetch, data.Move) = (0.5, 0.4, 1.2);
         int Gems() => brain.Finds.All.Where(f => f.Category == "gem").Sum(f => have.Count(f.Id));
         var gems = Gems();

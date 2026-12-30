@@ -15,7 +15,7 @@ public sealed class PlantData
 
     /// <summary><see cref="Gives"/>: "" = an ingredient, "food" = straight into her stash, "find" = a gem.
     /// An <see cref="Event"/> plant comes up by its own <see cref="Chance"/> per patch, not by weight.</summary>
-    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "", bool Event = false, double Chance = 0, FieldSpec? Field = null, CowSpec? Cow = null, PullSpec? Pull = null);
+    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "", bool Event = false, double Chance = 0, FieldSpec? Field = null, CowSpec? Cow = null, PullSpec? Pull = null, SunSpec? Sun = null);
 
     /// <summary>A crop that spreads (Brain.Tiberium.cs): its colour, whether a blossom tree seeds it, how many pods come besides the first, seconds
     /// between two steps of growth, the Drack it gives in all and the chance of a crystal on top.</summary>
@@ -27,6 +27,10 @@ public sealed class PlantData
 
     /// <summary>A crop that screams when it is pulled (Brain.Mandrake.cs): the find it leaves her, the Drack under it, and the clothes that keep the scream out.</summary>
     public sealed record PullSpec(string Find, (int Least, int Most) Pays, string[] Muffs);
+
+    /// <summary>A crop that gives little suns (Brain.Sunflower.cs): how many, seconds between two, how many may lie about at once, the Drack they come
+    /// to together, how many times an ordinary sun the last, big one is worth, and the food it leaves when it is through.</summary>
+    public sealed record SunSpec(int Suns, (double Min, double Max) Every, int Lying, (int Least, int Most) Pays, int Big, string Leaves);
 
     public readonly List<Crop> Crops = new();
     public readonly Dictionary<string, string[]> Lines = new();
@@ -55,7 +59,8 @@ public sealed class PlantData
                 c.ContainsKey("event") && c["event"].AsBool(), c.ContainsKey("chance") ? c["chance"].AsDouble() : 0,
                 c.ContainsKey("field") ? ReadField(c["field"].AsGodotDictionary()) : null,
                 c.ContainsKey("cow") ? ReadCow(c["cow"].AsGodotDictionary()) : null,
-                c.ContainsKey("pull") ? ReadPull(c["pull"].AsGodotDictionary()) : null));
+                c.ContainsKey("pull") ? ReadPull(c["pull"].AsGodotDictionary()) : null,
+                c.ContainsKey("sun") ? ReadSun(c["sun"].AsGodotDictionary()) : null));
         }
         foreach (var (k, v) in d.ContainsKey("say") ? d["say"].AsGodotDictionary() : new Godot.Collections.Dictionary())
             data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
@@ -73,6 +78,13 @@ public sealed class PlantData
     {
         var pays = p["pays"].AsGodotArray();
         return new PullSpec(p["find"].AsString(), (pays[0].AsInt32(), pays[1].AsInt32()), p["muffs"].AsGodotArray().Select(x => x.AsString()).ToArray());
+    }
+
+    static SunSpec ReadSun(Godot.Collections.Dictionary s)
+    {
+        var (every, pays) = (s["every"].AsGodotArray(), s["pays"].AsGodotArray());
+        return new SunSpec(s["suns"].AsInt32(), (every[0].AsDouble(), every[1].AsDouble()), s["lying"].AsInt32(), (pays[0].AsInt32(), pays[1].AsInt32()),
+            s["big"].AsInt32(), s["leaves"].AsString());
     }
 
     static FieldSpec ReadField(Godot.Collections.Dictionary f)
@@ -194,7 +206,7 @@ public partial class Brain
     string RollCrop()
     {
         var chance = _rng.Randf();
-        foreach (var e in PlantData.Crops.Where(c => c.Event && (c.Field == null || _field != null) && (c.Cow == null || _cow is { Loaded: true })))
+        foreach (var e in PlantData.Crops.Where(c => c.Event && (c.Field == null || _field != null) && (c.Cow == null || _cow is { Loaded: true }) && (c.Sun == null || _suns != null)))
             if ((chance -= (float)e.Chance) < 0) return e.Id;
         // what she has little of is likelier, so that with many crops a recipe still fills up
         double Weight(PlantData.Crop c) => c.Gives.Length > 0 ? c.Weight : c.Weight / (1 + Pantry.Stock(c.Id));
@@ -255,6 +267,7 @@ public partial class Brain
         _fade!.Start(PlantData.Ripe);
         _takenFor = 0;
         _fetchRipe!.Start(PlantData.Fetch / 2);
+        if (SunCrop is { } sun) BeginShine(sun);
     }
 
     const string PlantScene = "plant";           // what it owes her is kept under this name (Owed)
@@ -272,7 +285,7 @@ public partial class Brain
             Owed.Promise(PlantScene, FieldPrize(field));
             return;
         }
-        if ((CowCrop is { } cow ? CowPrize(cow) : PullCrop is { } pull ? PullPrize(pull) : null) is { } prize)
+        if ((CowCrop is { } cow ? CowPrize(cow) : PullCrop is { } pull ? PullPrize(pull) : SunCrop is { } sun ? SunPrize(sun) : null) is { } prize)
         {
             HandOverLate(PlantScene);
             Owed.Promise(PlantScene, prize);
@@ -293,6 +306,7 @@ public partial class Brain
         if (CowUp) { MoveCow(foot); _takenFor = 0; return; }
         if (PlantPicture(PlantStage) is not { } picture) return;
         PlacePatch(foot, picture);
+        MoveSuns();
         _takenFor = 0;
     }
 
@@ -312,7 +326,7 @@ public partial class Brain
         if (PlantStage != 3) return;
         if (_body.State == BodyController.BodyState.Perched && _body.CanAct && !_busy && PatchOut) _body.DropDown(_ => { });
         else if (FieldUp) KeepField();
-        else if (EventPlant) KeepEventPlant();
+        else if (EventPlant) { KeepEventPlant(); KeepSuns(); }
         _fetchRipe!.Start(PlantData.Fetch);
     }
 
@@ -373,6 +387,7 @@ public partial class Brain
         _plot?.PutAway();
         _field?.Leave();
         EndCow();
+        EndShine();
         NextSprout();
     }
 
@@ -391,6 +406,7 @@ public partial class Brain
         _plot.Redraw();
         SyncField();
         SyncCow();
+        SyncSuns();
         if (PatchOut) RaisePlot();
     }
 
@@ -398,6 +414,7 @@ public partial class Brain
     {
         RaiseField();
         RaiseCow();
+        RaiseSuns();
         if (_plot != null) _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, _plot.GetWindowId()));
     }
 
@@ -414,12 +431,13 @@ public partial class Brain
     {
         if (FieldCrop != null && PlantStage == 3) return BeginChop();
         if (CowCrop != null && PlantStage == 3) return BeginCake();
+        if (SunCrop != null && PlantStage == 3) return BeginGather();
         var ripe = PlantStage == 3;
         var planted = Crop;
         MoodTick();
         if (!_body.TendPlant(new BodyController.TendPlan(PlantFoot,
                 () => PlantStage == 3,
-                () => Crop == planted && PlantStage is >= 0 and <= 3 && ((FieldCrop == null && CowCrop == null) || PlantStage == 0),      // (a field takes its time: she does not stand and wait)
+                () => Crop == planted && PlantStage is >= 0 and <= 3 && ((FieldCrop == null && CowCrop == null && SunCrop == null) || PlantStage == 0),      // (a field takes its time: she does not stand and wait)
                 WaterPlant,
                 PickPlant,
                 Watering: () => SayPlant("water"),
@@ -432,7 +450,7 @@ public partial class Brain
     public string PlantSummary()
     {
         var can = Collection.Count(PlantData.Can) > 0 ? "yes" : "no (she forges it from two tin cans and a bent nail)";
-        var patch = PlantStage < 0 ? "no patch" : $"{Crop}, stage {PlantStage}{(PatchOut ? "" : " (hidden: something has the spot)")}{FieldSummary()}{CowSummary()}";
+        var patch = PlantStage < 0 ? "no patch" : $"{Crop}, stage {PlantStage}{(PatchOut ? "" : " (hidden: something has the spot)")}{FieldSummary()}{CowSummary()}{SunSummary()}";
         var larder = string.Join(", ", PlantData.Crops.Where(c => c.Gives.Length == 0).Select(c => $"{c.Id} {Pantry.Stock(c.Id)}"));
         return $"watering can: {can}; {patch}; {larder}; plants are {(_plantsOn ? "on" : "off (settings)")}";
     }

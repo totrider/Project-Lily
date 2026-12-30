@@ -433,6 +433,10 @@ public partial class AppMain : Node
                 AddChild(cow);
                 cow.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseCow(cow);
+                var suns = new SunWindow();
+                AddChild(suns);
+                suns.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseSuns(suns);
                 brain.StartScenes(new Owed(), settingsPath);
                 brain.StartPlants(plot, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncPlants();
