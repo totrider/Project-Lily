@@ -35,6 +35,12 @@ public sealed class FoodData
     public string[] Fortunes = System.Array.Empty<string>();
     public double SnackRested = 0.05, SnackWornOut = 0.5, SnackAfterMin = 2, SnackAfterMax = 6;
 
+    /// <summary>With this much energy or more she does not snack at all (a fortune cookie is curiosity, not hunger).</summary>
+    public double SnackHungryBelow = 0.5;
+    /// <summary>The chance that she takes something from her stash as she sits down.</summary>
+    public double SnackChance(double energy) => energy >= SnackHungryBelow ? 0
+        : Mathf.Lerp(SnackWornOut, SnackRested, Math.Clamp(energy / Math.Max(0.01, SnackHungryBelow), 0, 1));
+
     public Food? ById(string id) => All.FirstOrDefault(f => f.Id == id);
 
     public static FoodData Load(string path = Path)
@@ -67,6 +73,7 @@ public sealed class FoodData
         var snack = Part("snack");
         data.SnackRested = Num(snack, "rested", data.SnackRested);
         data.SnackWornOut = Num(snack, "worn_out", data.SnackWornOut);
+        data.SnackHungryBelow = Num(snack, "hungry_below", data.SnackHungryBelow);
         if (snack.ContainsKey("after"))
         {
             var after = snack["after"].AsGodotArray();

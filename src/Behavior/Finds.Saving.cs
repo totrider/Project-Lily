@@ -87,9 +87,9 @@ public sealed partial class Finds
     /// <summary>How many of a find are spoken for by the things she is saving for, and by what has to be made for them first.</summary>
     public int Reserved(string id, Collection has) => Goals(has).Sum(g => g.Takes.GetValueOrDefault(id));
 
-    /// <summary>The things to be found that a goal still lacks (she keeps one of each back); not the weapons it takes.</summary>
+    /// <summary>The things to be found that a goal still lacks (she keeps one of each back, unless it is for a tool that may take the last); not the weapons it takes.</summary>
     public List<(Find Thing, int More)> StillToFind(Goal goal, Collection has) => goal.Takes
-        .Select(t => (Thing: ById(t.Key), More: t.Value + 1 - has.Count(t.Key)))
+        .Select(t => (Thing: ById(t.Key), More: t.Value + (TakesLast(goal.Id) ? 0 : 1) - has.Count(t.Key)))
         .Where(t => t.Thing is { Made: false } && t.More > 0).Select(t => (t.Thing!, t.More)).ToList();
 
     /// <summary>

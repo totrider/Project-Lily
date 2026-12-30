@@ -246,8 +246,7 @@ public partial class Brain
         _cookieNext = Pantry.Count(FoodData.Cookie) > 0 && _rng.Randf() < FoodData.CookieCrack;      // curiosity, not hunger
         if (_cookieNext) { StartSnackTimer(); return; }
         MoodTick();
-        var chance = Mathf.Lerp(FoodData.SnackWornOut, FoodData.SnackRested, Math.Clamp(Energy, 0, 1));
-        if (Energy >= MoodRules.Reserve - 0.01 || _rng.Randf() >= chance) return;
+        if (_rng.Randf() >= FoodData.SnackChance(Energy)) return;
         StartSnackTimer();
     }
 

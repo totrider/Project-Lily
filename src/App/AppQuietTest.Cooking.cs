@@ -57,6 +57,16 @@ public partial class AppQuietTest
         foreach (var (id, n) in recipe.Needs)
             while (data.Have(id, pantry.Stock) < n) pantry.AddStock(data.Groups.TryGetValue(id, out var g) ? g.Of[0] : id);
         Check(brain.Cookable() == null, "without a frying pan she cannot cook");
+        var panFind = brain.Finds.ById(recipe.Tool)!;
+        foreach (var (id, n) in panFind.Recipe!) { have.Take(id, have.Count(id)); for (var i = 0; i < n; i++) have.Add(id); }
+        Check(brain.Finds.CanForge(panFind, have), "a pan may take the last ore, coal and stick she has");
+        have.SetSaved(panFind.Id, true);
+        Check(brain.Finds.CanForge(panFind, have) && brain.Finds.StillToFind(brain.Finds.Goals(have).Single(g => g.Id == panFind.Id), have).Count == 0,
+            "and so it may when the user asked her to save up for it");
+        have.SetSaved(panFind.Id, false);
+        var eats = brain.FoodData;
+        Check(eats.SnackChance(1) == 0 && eats.SnackChance(eats.SnackHungryBelow) == 0 && eats.SnackChance(0.1) > eats.SnackChance(0.4) && eats.SnackChance(0.4) > 0,
+            $"rested she leaves her stash alone; the more tired, the likelier a snack ({eats.SnackChance(0.4):0.00}, {eats.SnackChance(0.1):0.00})");
         have.Add(recipe.Tool);
         Check(brain.Cookable() == recipe, "with the pan and the ingredients she can");
         var acorns = pantry.Stock("acorn");

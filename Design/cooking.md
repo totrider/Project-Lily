@@ -1,0 +1,60 @@
+# Cooking: more implements, bowls, salads and buffs
+
+Status (2026-12-30): built: the two balance fixes below. The rest is a plan talked through with the user; the art of each
+new thing is shown for review before it goes into the game.
+
+## Balance
+- Built: the tools she works with (finds.json forge `last_one`) may take the last of an ingredient. The pan used to wait for a
+  spare of each, so she had a full larder and never cooked.
+- Built: she does not snack with `hungry_below` 0.5 energy or more (food.json). A rough simulation of her day: stash empty
+  about 86-90 % of the time before, about 28 % with a pan and this limit (64 % with a limit of 0.7).
+- Energy: a dive costs 0.06, fishing and cooking 0.01 each; a feast gives 0.6, which is also 3 minutes of napping or 12 of
+  sitting. Food always pays, but matters little: hence the buffs. To do with the buffs: fishing and cooking cost a bit more.
+- Watch: the battle pan's recipe uses up the frying pan; she has to make a new one before she cooks again.
+
+## The rule for what is borrowed (agreed)
+A stick, bowl or knife is needed but never used up, and nothing records which one a dish was made with. The stash only
+knows "fruit salad". Which bowl or knife shows is picked from what she owns, each time she prepares or eats. A small oddity the user
+accepts: if she uses her stick for a weapon, a kabob already in the stash still has one.
+Making the pan or jug should leave her one stick, unless the user marked that tool to save up for (to do with the stick dishes).
+
+## Implements
+| Implement | Made from | Move | Dishes |
+|---|---|---|---|
+| stick (borrowed) | - | held over the fire, turned | grilled fish, corn on the cob; new: fish kabob, vegetable skewer, snobroed (bread on a stick; now and then burnt) |
+| bowl (borrowed) | below | tossed, now and then a leaf on her head | salads |
+| knife (borrowed) | her blades | slices | sushi |
+| frying pan (exists) | iron ore, coal, stick | flips | pancakes, omelette, fries, fry-up, fried rice, fish and chips |
+| copper pot | copper, wire, coal | stirs, tastes | soups, stews, porridges, mash |
+| waffle iron | 2 iron ore, wire | clamps shut, peeks | waffles |
+| clay oven | 2 clay, 3 flint, coal | slides in, sniffs, pulls out | pumpkin pie, rhubarb crumble; new: bread, stuffed pumpkin |
+| jug (exists) | bottle, tin can, stick | shakes, pours | drinks |
+
+## Bowls (for show only: no bowl makes better food)
+Wooden (common, dumpster or digging), steel (common, dumpster), scrap (uncommon, forged: scrap, nail), coconut half (the
+`coconuts` find), old helmet (rare, digging), diamond-studded (legendary, forged: steel bowl, diamond); her small skull as a rare joke.
+One "heap of food" picture per salad is laid over any bowl. She favours her fanciest one a little; a line for each.
+Later soups, stews and porridges can be eaten from them too.
+
+## Salads (no fire)
+Fruit salad and garden salad (lettuce, tomato, onion or carrot); new: potato salad, fish salad (any fillet). The warm salad stays as
+a rare joke for when she has a pan but no bowl.
+
+## Sushi (no fire; the user's idea)
+- Rice + any fillet, rolled in seaweed (a new ingredient, a by-catch at the ocean). Kinds: fish roll, vegetable roll (carrot), and a
+  "mystery roll" when the fillet is from a strange water (lava, void, slime, radiant).
+- Any small sharp blade she has made will do, picked anew each time: the daggers, wicked knife, elven blade, hidden blade. Never the
+  wooden training dagger: at most a joke where she tries it, squashes the roll and takes another.
+- Rare show: the very long katana, one draw, a pause, and the roll falls into neat pieces.
+
+## Buffs (cooked dishes only, one at a time, 20-30 minutes, shown in the food section, inside what the contract allows)
+Pancakes, waffles, porridge: actions cost a third less energy. Soups, stews: rests faster, naps longer. Fish dishes and sushi: better
+fishing. Pumpkin, acorn: better luck digging. Salads: boredom builds more slowly. Fruit drinks: faster, climbs and hops more. Spicy stew: more
+mischief, the odd flame.
+
+## Order
+1. sticks, bowls and salads, sushi; 2. copper pot; 3. buffs; 4. clay oven and waffle iron.
+
+## Later: a home
+All of this is her camp kitchen. If she gets a home, the user can build her a kitchen there for bonus meals or something of the
+kind (the user's idea); the oven is then the camp version of a proper one.

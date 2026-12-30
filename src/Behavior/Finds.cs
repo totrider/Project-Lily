@@ -106,16 +106,19 @@ public sealed partial class Finds
     // ---- forging: a weapon is made in the cube from a recipe of finds, once (finds.json 'forge' and each weapon's 'recipe') ----
 
     string[] _craftStart = Array.Empty<string>();
-    string[] _forgeStart = Array.Empty<string>(), _forgeOpening = Array.Empty<string>(), _forgeDone = Array.Empty<string>();
+    string[] _forgeLast = Array.Empty<string>(), _forgeStart = Array.Empty<string>(), _forgeOpening = Array.Empty<string>(), _forgeDone = Array.Empty<string>();
 
     /// <summary>
     /// How many of an ingredient she must have for <paramref name="goal"/> (a weapon or a cosmetic craft). What the user has
     /// marked to save up for, and a weapon that has to be made for it first, needs only the recipe and one to keep (a weapon
     /// used up in an upgrade: just the weapon).
-    /// Anything else must also leave her stockpile (by rarity) and what is being saved for something else.
+    /// Anything else must also leave her stockpile (by rarity) and what is being saved for something else. A tool she works with
+    /// (finds.json forge 'last_one') may take the last one of a thing: it is worth more to her than the spare.
     /// </summary>
-    public int ForgeNeeds(string goal, Find thing, int recipe, Collection has) => recipe + (thing.Made ? 0
+    public int ForgeNeeds(string goal, Find thing, int recipe, Collection has) => recipe + (thing.Made || TakesLast(goal) ? 0
         : OnTheList(goal, has) ? 1 : Math.Max(1, _forgeKeeps.GetValueOrDefault(RarityOf(thing).Id, 1))) + (OnTheList(goal, has) ? 0 : Reserved(thing.Id, has));
+
+    bool TakesLast(string goal) => _forgeLast.Contains(goal);
 
     /// <summary>What a recipe of <paramref name="find"/> still lacks, as (ingredient, how many more she needs); empty = she has it all.</summary>
     public List<(Find Thing, int More)> ForgeMissing(Find find, Collection has) => Missing(find.Id, find.Recipe, has);
@@ -510,6 +513,7 @@ public sealed partial class Finds
         {
             var g = d["forge"].AsGodotDictionary();
             ReadKeeps(g, f._forgeKeeps);
+            f._forgeLast = Strings(g, "last_one");
             f._forgeStart = Strings(g, "start");
             f._forgeOpening = Strings(g, "opening");
             f._forgeDone = Strings(g, "done");
