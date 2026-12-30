@@ -18,7 +18,12 @@ public sealed partial class Jokes
     public sealed record CrystalPrank(string[] Say);
     /// <summary>The travelling shop stands on its head and sells Thing (a find) for Price; Say by moment ("come", "open", "bought").</summary>
     public sealed record ShopPrank(string Thing, int Price, IReadOnlyDictionary<string, string[]> Say);
-    public sealed record Pranks(FindPrank? Find, CrystalPrank? Crystal, ShopPrank? Shop);
+    public sealed record Pranks(FindPrank? Find, CrystalPrank? Crystal, ShopPrank? Shop)
+    {
+        public BackwardsPrank? Backwards { get; init; }
+    }
+    /// <summary>She walks backwards for Strolls short walks and sees nothing odd in it. Chance per pause on the ground; the rest as for the find.</summary>
+    public sealed record BackwardsPrank(double Chance, int Times, double GapMinutes, double PresentSeconds, int Strolls, string[] Start, string[] Middle, string[] End);
 
     static Pranks ReadPranks(Godot.Collections.Dictionary day)
     {
@@ -31,6 +36,10 @@ public sealed partial class Jokes
                 Lines(f, "props"), Lines(f, "say"), Lines(f, "reveal")) : null,
             One("crystal") is { } c ? new CrystalPrank(Lines(c, "say")) : null,
             One("shop") is { } s ? new ShopPrank(s["thing"].AsString(), s["price"].AsInt32(),
-                new[] { "come", "open", "bought" }.ToDictionary(m => m, m => Lines(s, m))) : null);
+                new[] { "come", "open", "bought" }.ToDictionary(m => m, m => Lines(s, m))) : null)
+        {
+            Backwards = One("backwards") is { } b ? new BackwardsPrank(b["chance"].AsDouble(), b["times"].AsInt32(), b["gap_minutes"].AsDouble(), b["present_seconds"].AsDouble(),
+                b["strolls"].AsInt32(), Lines(b, "start"), Lines(b, "middle"), Lines(b, "end")) : null,
+        };
     }
 }

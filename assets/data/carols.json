@@ -1,5 +1,7 @@
 {
-  "comment": "Carols she hums to herself in December, one snippet at a time every 'every_minutes' once the contract is signed. Only old songs that are out of copyright: no modern Christmas pop.",
+  "comment": "Carols she hums to herself from 'from' to 'to' (after that people are getting ready for New Year), one snippet at a time every 'every_minutes' once the contract is signed. Only old songs that are out of copyright: no modern Christmas pop.",
+  "from": "12-01",
+  "to": "12-25",
   "every_minutes": [8, 18],
   "snippets": [
     "♪ jingle bells, jingle bells... ♪",

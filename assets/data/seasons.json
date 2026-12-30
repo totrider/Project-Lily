@@ -1,0 +1,17 @@
+{
+  "_about": "The switches for special days on the settings sheet (tab 'Seasons'), in this order; all are on at first. Each takes away everything of its day: 'seasons' = seasons of references.json (lines, joke days and their pranks), 'outfits' = outfits of outfits.json (she does not put them on by herself, and a party day of party.json goes by its outfit). 'christmas' also covers the december presents and 'carols' the songs (carols.json); 'under' = only while that one is on too. A new special day gets a row here. The dates live in those files: 'note' only tells them.",
+  "events": [
+    { "id": "new_year", "name": "New Year", "note": "30 December to 2 January: party clothes, confetti and more fireworks.", "seasons": ["new_year"], "outfits": ["new_year"] },
+    { "id": "valentine", "name": "Valentine's Day", "note": "14 February: she dresses up for it.", "outfits": ["valentine"] },
+    { "id": "april_fools", "name": "April Fools' Day", "note": "1 April: silly glasses, far more jokes, and a few harmless pranks.", "seasons": ["april_fools"], "outfits": ["april_fools"] },
+    { "id": "easter", "name": "Easter", "note": "Good Friday to Easter Monday: bunny ears.", "outfits": ["easter"] },
+    { "id": "may_fourth", "name": "May the Fourth", "note": "4 May: a line for the fans.", "seasons": ["may_fourth"] },
+    { "id": "midsummer", "name": "Midsummer", "note": "20 to 24 June: she dresses up for it.", "outfits": ["midsummer"] },
+    { "id": "pirate_day", "name": "Talk Like a Pirate Day", "note": "19 September: pirate clothes and pirate talk.", "seasons": ["pirate_day"], "outfits": ["pirate"] },
+    { "id": "autumn", "name": "Autumn", "note": "22 September to 30 November: autumn clothes.", "outfits": ["autumn"] },
+    { "id": "halloween", "name": "Halloween", "note": "Late October: a costume and spooky lines.", "seasons": ["halloween"], "outfits": ["halloween"] },
+    { "id": "christmas", "name": "Christmas", "note": "December: a present every day to the 24th, Christmas clothes and lines.", "seasons": ["christmas", "december"], "outfits": ["christmas"] },
+    { "id": "carols", "under": "christmas", "name": "Christmas songs", "note": "1 to 25 December: now and then she hums one." },
+    { "id": "birthday", "name": "Her birthday", "note": "The day you signed the contract, each year: party clothes and confetti.", "outfits": ["birthday"] }
+  ]
+}

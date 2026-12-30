@@ -23,6 +23,11 @@ public partial class AppQuietTest
         var heard = Enumerable.Range(0, 50).Select(_ => brain.HumCarol() ? bubble.Text : "").ToList();
         Check(heard.All(brain.Carols.Contains) && heard.Zip(heard.Skip(1)).All(p => p.First != p.Second), $"carols: she hums them, never one twice in a row ({bubble.Text})");
 
+        var day = new System.DateTime(2027, 11, 30, 12, 0, 0);
+        brain.Now = () => day;
+        bool On(int month, int date) { day = new System.DateTime(2027, month, date, 12, 0, 0); return brain.CarolDay; }
+        Check(!On(11, 30) && On(12, 1) && On(12, 25) && !On(12, 26) && !On(12, 31) && !On(1, 1), "carols: from 1 to 25 December, not a day longer");
+
         bubble.QueueFree();
         brain.QueueFree();
         await Delay(0.2);

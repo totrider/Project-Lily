@@ -468,6 +468,7 @@ public partial class AppMain : Node
                 if (!args.Contains("--stealdemo")) brain.StartStreamer(settingsPath);      // (the demo's made-up steal may be recorded)
                 brain.StartJokes("user://jokes_told.json");
                 brain.StartPranks("user://pranks.cfg");
+                brain.StartSeasons("user://settings.cfg");
                 brain.StartCarols();
                 // what she wears: by the calendar and the sky, or the user's pick on the settings sheet; she is dressed before she appears
                 var wardrobe = Outfits.Load();
@@ -481,6 +482,7 @@ public partial class AppMain : Node
                 var gameProfiles = new GameProfiles(GameTags.Load(), new GameProfileCache()) { Lookup = new GameLookupSteamSpy(), MayLookUp = () => gameSettings.Lookup };
                 brain.Games = gameProfiles;
                 settings.PlantsOn = () => brain.PlantsOn;
+                settings.Seasons = brain;
                 settings.SetPlants = brain.SetPlantsOn;
                 settings.GrabInScenes = () => _body!.GrabInScenes;
                 settings.SetGrabInScenes = brain.SetGrabInScenes;

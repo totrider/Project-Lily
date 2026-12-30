@@ -465,7 +465,8 @@ public partial class BodyController : Node
 
     void ScheduleWander()
     {
-        if (WanderEnabled && !Asleep && !Listening) _wander.Start(GD.RandRange(WanderPause.Min, WanderPause.Max) * LeanOf("pause"));
+        if (WanderEnabled && !Asleep && !Listening && WalksBackwards) _wander.Start(GD.RandRange(BackwardsPause.Min, BackwardsPause.Max));
+        else if (WanderEnabled && !Asleep && !Listening) _wander.Start(GD.RandRange(WanderPause.Min, WanderPause.Max) * LeanOf("pause"));
     }
 
     /// <summary>Turns wandering on or off while she is running ("Stay put"). A walk in progress is finished first.</summary>
@@ -1259,6 +1260,7 @@ public partial class BodyController : Node
     void WanderOnGround()
     {
         if (_hiding || SettleOnMovedGround()) return;
+        if (StrollBackwards()) return;
         if (PlantOnPause()) return;
         if (GD.Randf() < Odds("sit", TaskbarSitChance) && SitOnTaskbar() && Took("sit")) return;
         if (NapOnPause() && Took("nap")) return;
@@ -1310,17 +1312,19 @@ public partial class BodyController : Node
         _tween?.Kill();
         _wander.Stop();
         speed *= Math.Clamp(Pace?.Invoke() ?? 1f, 0.5f, 2f);
-        _sprite.Face(right);
+        var look = right != _moonwalk;                         // (backwards: the other way than she goes)
+        _moonwalk = false;
+        _sprite.Face(look);
         _sprite.SetPlaybackScale(Cadence(speed));
         var dist = Math.Abs(to - from);
         var dir = right ? 1.0 : -1.0;
         var v = (double)_sprite.SpeedOf("walk_side", WalkSpeed) * speed;
-        var anim = right ? "turn_r" : "turn_l";
+        var anim = look ? "turn_r" : "turn_l";
         var turn = _sprite.HasAnimation(anim) ? _sprite.AnimationSeconds(anim) / Math.Max(TurnSpeed, 0.01f) : 0.0;
         turn = Math.Min(turn, dist / v);                       // a very short walk: a shorter turn
         // Time the steady part to a whole number of walk cycles, so the walk ends on the frame it began on (the one that
         // matches the turn's last pose) and the turn back to the front starts from it. The distance changes a little.
-        var cycle = _sprite.AnimationSeconds(WalkAnimationFor(right)) / Cadence(speed);
+        var cycle = _sprite.AnimationSeconds(WalkAnimationFor(look)) / Cadence(speed);
         if (turn > 0 && cycle > 0)
         {
             // (ending in the side view, there is no turn back to the front at the end: the walk just stops in mid-stride)
@@ -1341,7 +1345,7 @@ public partial class BodyController : Node
             return dist - v * u * u / (2 * turn);
         }
 
-        if (turn > 0) Turn(right, false, () => { _walking = true; _sprite.PlayFrom(WalkAnimation(), _sprite.TurnFrame(WalkAnimation())); });
+        if (turn > 0) Turn(look, false, () => { _walking = true; _sprite.PlayFrom(WalkAnimation(), _sprite.TurnFrame(WalkAnimation())); });
         else { _walking = true; UpdateAnimation(); }
 
         var slowing = false;
@@ -1352,7 +1356,7 @@ public partial class BodyController : Node
             if (endInSide || slowing || turn <= 0 || t < total - turn) return;
             slowing = true;                                     // the last stretch: turn back to the front while stopping
             _walking = false;
-            Turn(right, true, UpdateAnimation);
+            Turn(look, true, UpdateAnimation);
         }), 0f, (float)total, total);
         _tween.Finished += () =>
         {

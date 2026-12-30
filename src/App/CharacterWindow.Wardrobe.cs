@@ -214,7 +214,7 @@ public partial class CharacterWindow
         var items = her.OutfitItems(Editing);
         var mine = IsMainId(Editing);
         _outfitName.Text = OutfitTitle(Editing);
-        _outfitWhen.Text = mine ? (Editing == main ? "what she wears when nothing else calls" : "one of her own") : wardrobe.Find(Editing)!.When;
+        _outfitWhen.Text = mine ? (Editing == main ? "what she wears when nothing else calls" : "one of her own") : wardrobe.Find(Editing)!.When + (her.OutfitSeasonOff(Editing) ? " (switched off in the settings)" : "");
         _trying.RemoveAll(_have.HasPerk);       // made or earned since: the outfit says whether she wears it
         var clothes = _trying.Where(t => Clothes.Find(t) != null).ToList();
         var seen = items.Where(i => !clothes.Any(t => Overlaps(i, t))).Concat(clothes).ToList();

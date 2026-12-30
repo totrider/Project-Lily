@@ -4,7 +4,13 @@
   "subtitle": "The small print that did not fit on the contract. Change it whenever you like.",
   "tabs": {
     "general": "General",
+    "seasons": "Seasons",
     "chat": "Chat"
+  },
+  "seasons": {
+    "heading": "Seasonal events",
+    "all": "Celebrate the seasons",
+    "all_note": "Special days change her clothes, her lines and what she gets up to. Unticked, every day is an ordinary day. What you have collected stays yours."
   },
   "effects": {
     "heading": "Confetti and splashes",

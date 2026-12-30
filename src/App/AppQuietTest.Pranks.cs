@@ -88,6 +88,41 @@ public partial class AppQuietTest
         }
         Check(again == 1, "pranks: not again so soon");
 
+        // backwards day
+        await WaitUntil(() => _body.IdleOnGround && !bubble.Showing, 20);
+        var back = pranks.Backwards!;
+        Check(back is { Start.Length: > 1, Middle.Length: > 1, End.Length: > 1, Strolls: > 2 }, "pranks: words for backwards day");
+        _body.WanderPause = (0.2, 0.4);
+        _body.BackwardsPause = (0.2, 0.4);
+        _win.Position = new Vector2I(Screen.Position.X + Screen.Size.X / 2, GroundY);
+        _body.WanderEnabled = true;
+        _body.Pace = () => 2f;
+        Check(brain.DebugBackwards().StartsWith("she walks") && _body.WalksBackwards, "pranks: she walks backwards");
+        var heard = new System.Collections.Generic.HashSet<string>();
+        int wrong = 0, seen = 0, last = _win.Position.X;
+        var until = Time.GetTicksMsec() + 60000;
+        while (Time.GetTicksMsec() < until && !heard.Overlaps(back.End))
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (bubble.Showing) heard.Add(bubble.Text);
+            var moved = _win.Position.X - last;
+            last = _win.Position.X;
+            if (moved == 0 || Math.Abs(moved) > 60 || !_body.WalksBackwards || !_sprite.Current.Contains("walk")) continue;
+            seen++;
+            if (moved > 0 == _sprite.WantsRight || _sprite.FacingRight != _sprite.WantsRight) wrong++;
+        }
+        Check(seen > 20 && wrong == 0, $"pranks: she looks the other way than she goes ({seen} steps, {wrong} wrong)");
+        Check(heard.Overlaps(back.Start) && heard.Overlaps(back.Middle) && heard.Overlaps(back.End) && !_body.WalksBackwards, $"pranks: she finds nothing odd in it, and owns up at the end ({string.Join(" | ", heard)})");
+        _body.Chase(() => Screen.Position.X + 300, 20, 20, null, _ => { }, false, 3f);
+        await WaitUntil(() => !_body.IsChasing, 20);
+        Check(!_sprite.WantsRight || _win.Position.X > Screen.Position.X + 300, "pranks: afterwards she walks the right way round");
+        _body.Pace = null;
+        _body.WanderEnabled = false;
+        _body.SetWandering(false);
+        _body.WanderPause = (3, 7);
+        _body.BackwardsPause = (1, 2.5);
+        _body.AbortWalk();
+
         // the crystal
         var transit = new CrystalTransit(_win, 0, _desk, _body, _sprite, () => Screen, () => CrystalTint.Fallback) { Speed = 2f };
         AddChild(transit);

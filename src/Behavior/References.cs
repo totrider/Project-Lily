@@ -62,6 +62,8 @@ public sealed class References
     public (double Min, double Max) MusingSeconds { get; set; } = (600, 1500);
     /// <summary>Debug: behave as if this season were on ("" = none), whatever the date. Null = by the date.</summary>
     public string? SeasonOverride { get; set; }
+    /// <summary>Whether a season may be on at all (the settings sheet's switches); a debug season does not ask.</summary>
+    public Func<string, bool>? SeasonAllowed { get; set; }
 
     public IReadOnlyList<Entry> Entries => _entries;
     public IEnumerable<string> Seasons => _seasons.Keys;
@@ -192,7 +194,7 @@ public sealed class References
     public bool InSeason(string season, DateTime date)
     {
         if (SeasonOverride != null) return season == SeasonOverride;
-        if (!_seasons.TryGetValue(season, out var s)) return false;
+        if (!_seasons.TryGetValue(season, out var s) || SeasonAllowed?.Invoke(season) == false) return false;
         int day = date.Month * 100 + date.Day, from = s.FromMonth * 100 + s.FromDay, to = s.ToMonth * 100 + s.ToDay;
         return from <= to ? day >= from && day <= to : day >= from || day <= to;
     }

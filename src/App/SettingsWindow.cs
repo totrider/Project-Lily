@@ -168,6 +168,12 @@ public partial class SettingsWindow : Window
         ShopSign = BuildSign(general, "shop_sign", "The shop's sign", SignRest.Shop);
         _tabs.Clear();
         _tabs[GeneralTab] = (general, null!);
+        if (Seasons != null)
+        {
+            var seasons = NewPage();
+            BuildSeasons(seasons);
+            _tabs[SeasonsTab] = (seasons, null!);
+        }
         var chat = NewPage();
         BuildTalking(chat);
         if (chat.GetChildCount() > 0) _tabs[ChatTab] = (chat, null!);
@@ -181,7 +187,7 @@ public partial class SettingsWindow : Window
                 var id = key;
                 var button = new Button
                 {
-                    Text = Word(words, id, id == ChatTab ? "Chat" : "General"), Flat = true, ToggleMode = false,
+                    Text = Word(words, id, id == ChatTab ? "Chat" : id == SeasonsTab ? "Seasons" : "General"), Flat = true, ToggleMode = false,
                     FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand,
                     SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 };
@@ -205,13 +211,13 @@ public partial class SettingsWindow : Window
         Mark();
     }
 
-    public const string GeneralTab = "general", ChatTab = "chat";
+    public const string GeneralTab = "general", SeasonsTab = "seasons", ChatTab = "chat";
     readonly Dictionary<string, (Control Page, Button Button)> _tabs = new();
 
-    /// <summary>The tab showing now ("general" or "chat").</summary>
+    /// <summary>The tab showing now ("general", "seasons" or "chat").</summary>
     public string Tab { get; private set; } = GeneralTab;
 
-    /// <summary>Whether the sheet has this tab (the chat tab only when the app gave it something to hold).</summary>
+    /// <summary>Whether the sheet has this tab (the seasons and chat tabs only when the app gave them something to hold).</summary>
     public bool HasTab(string id) => _tabs.ContainsKey(id);
 
     /// <summary>Shows one page of the sheet. An unknown tab leaves things as they are.</summary>
@@ -509,6 +515,7 @@ public partial class SettingsWindow : Window
     void Mark()
     {
         EffectsTick?.Set(Lily.Body.Effects.Light);
+        MarkSeasons();
         ExpeditionSign?.Show();
         ShopSign?.Show();
         if (LookupOn != null) LookupTick?.Set(LookupOn());

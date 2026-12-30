@@ -59,7 +59,7 @@ public partial class Brain
     }
 
     /// <summary>The occasions of today (the outfit debug buttons' pretend day counts).</summary>
-    IEnumerable<Occasion> PartyNow() => _occasions.Where(o =>
+    IEnumerable<Occasion> PartyNow() => _occasions.Where(o => OutfitSeasonOn(o.Outfit) &&
         Wardrobe?.Find(o.Outfit) is { } outfit && Outfits.DateCalls(outfit, _outfitDate ?? Now(), OutfitSignedOn()));
 
     /// <summary>True on a party day.</summary>

@@ -26,6 +26,8 @@ public partial class Brain
     public void StartPranks(string? path)
     {
         _prankFile = path;
+        _body.BackwardsOnWander = BackwardsNow;
+        TreeExiting += () => { if (_body.BackwardsOnWander == BackwardsNow) _body.BackwardsOnWander = null; };
         _pranks.Clear();
         var file = new ConfigFile();
         if (path == null || file.Load(path) != Error.Ok) return;
@@ -122,6 +124,41 @@ public partial class Brain
         for (var i = 0; i < 20; i++)
             if (BeginFakeFind(plan => { said = _body.DebugDig(plan); return true; })) break;
         return said;
+    }
+
+    // ---- backwards day ----
+
+    double _backwardsAt = double.NegativeInfinity;
+
+    /// <summary>A pause on the ground: does she start walking backwards now?</summary>
+    bool BackwardsNow()
+    {
+        if (JokeDay?.Pranks.Backwards is not { } p || PrankTimes("backwards") >= p.Times || Clock - _backwardsAt < p.GapMinutes * 60 || _bubble.Showing
+            || (IdleFor?.Invoke() ?? 0) >= p.PresentSeconds || _sensor.IsFullscreen(_sensor.GetForeground()) || _rng.Randf() >= p.Chance) return false;
+        PrankPlayed("backwards");
+        return BeginBackwards();
+    }
+
+    bool BeginBackwards()
+    {
+        if ((JokeDay ?? Jokes.Days.FirstOrDefault(d => d.Pranks.Backwards != null))?.Pranks.Backwards is not { } p) return false;
+        _backwardsAt = Clock;
+        _body.WalkBackwards(p.Strolls, moment =>
+        {
+            var lines = moment switch { "start" => p.Start, "middle" => p.Middle, _ => p.End };
+            SayWithFace(LastPrankLine = PrankLine(lines), moment == "end" ? "joke_punch" : "humming");
+        });
+        return true;
+    }
+
+    /// <summary>Debug: she walks backwards for a minute, whatever the date.</summary>
+    public string DebugBackwards()
+    {
+        if (_body.Asleep || _busy || !_body.IdleOnGround) return "she is busy, or not on the ground";
+        if (!_body.WanderEnabled) return "she is told to stay put: let her roam first";
+        if (!BeginBackwards()) return "no words for it";
+        _body.DebugWander();
+        return "she walks backwards for a minute";
     }
 
     // ---- the empty crystal ----

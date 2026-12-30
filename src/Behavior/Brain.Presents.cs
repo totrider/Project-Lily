@@ -35,7 +35,7 @@ public partial class Brain
     DateTime PresentBirthday => _pretendDay != null ? DateTime.MinValue : OutfitSignedOn() ?? PresentToday;
 
     /// <summary>The days whose present is waiting, oldest first.</summary>
-    public IReadOnlyList<int> PresentsOwed => Log.Owed(Presents, PresentToday, PresentBirthday);
+    public IReadOnlyList<int> PresentsOwed => _pretendDay == null && !EventOn("christmas") ? Array.Empty<int>() : Log.Owed(Presents, PresentToday, PresentBirthday);
     /// <summary>True while she holds a present that has not flown open yet (the pile does not show it meanwhile).</summary>
     public bool Unwrapping => _unwrapping;
     /// <summary>What came out of the last present, and which day's it was.</summary>

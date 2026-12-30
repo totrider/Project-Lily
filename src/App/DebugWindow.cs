@@ -154,6 +154,7 @@ public partial class DebugWindow : Window
         Button(box, "Tell a joke or pun", () => _brain.TellJoke());
         Button(box, "Pretend it is 1 April (jokes, lines, glasses)", () => { _season.Select(new System.Collections.Generic.List<string>(_brain.Refs.Seasons).IndexOf("april_fools") + 2); Run(() => _brain.DebugAprilFools(true)); });
         Button(box, "April Fools: a legendary find that is an old boot", () => Run(_brain.DebugFakeFind));
+        Button(box, "April Fools: she walks backwards for a minute", () => Run(_brain.DebugBackwards));
         Button(box, "April Fools: she is not in the crystal (click it)", () => Run(PopNothing));
         Button(box, "April Fools: the shop on its head (pretends it is 1 April)", () => { _season.Select(new System.Collections.Generic.List<string>(_brain.Refs.Seasons).IndexOf("april_fools") + 2); Run(() => { _brain.DebugAprilFools(true); return _brain.DebugShop(); }); });
         Button(box, "1 April is over (today again)", () => { _season.Select(0); Run(() => _brain.DebugAprilFools(false)); });

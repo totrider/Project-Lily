@@ -148,7 +148,7 @@ public partial class Brain
         var known = LastSky.Length > 0 || LastTempC != null;
         var run = known || _weatherAsked ? _outfitRun : new Outfits.WeatherRun { Id = _outfitRun.Id, Since = _outfitRun.Since };
         var before = (run.Id, run.Since);
-        var want = Wardrobe.Pick(_outfitDate ?? Now(), LastSky, LastTempC, LastSeaC, OutfitSignedOn(), _outfitsOff, BodySprite.HasOutfit, run, out var why, main, o => OutfitItems(o.Id));
+        var want = Wardrobe.Pick(_outfitDate ?? Now(), LastSky, LastTempC, LastSeaC, OutfitSignedOn(), OutfitsNotNow(), BodySprite.HasOutfit, run, out var why, main, o => OutfitItems(o.Id));
         OutfitWhy = why;
         _wantedSet = Wardrobe.LastLead.Length > 0 ? Wardrobe.LastLead : MainId(MainOutfit);
         if (before != (run.Id, run.Since) && _outfitDate == null && ReferenceEquals(run, _outfitRun)) SaveOutfits();

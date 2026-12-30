@@ -18,6 +18,12 @@
           "say": ["LEGENDARY!! behold! the {name}!", "oh. OH. the light! the rays! it's... the {name} of destiny!", "a legendary! songs will be sung about this {name}!", "at last! the lost {name} of the ancients!"],
           "reveal": ["april fools! I brought that one from home. here's the real find.", "april fools! you should see your face. now, what's REALLY in here?", "april fools! nobody sings about those. let me dig out the real one."]
         },
+        "backwards": {
+          "chance": 0.2, "times": 2, "gap_minutes": 60, "present_seconds": 180, "strolls": 6,
+          "start": ["!olleH ...I mean, hello! have you noticed anything?", "today is backwards day. I didn't make the rules.", "I'm going for a walk. that way. ...no, THAT way."],
+          "middle": ["what? this is how everybody walks.", "I can see where I've been. it's very useful.", "why is everybody else going the wrong way?", "it's the future that's behind me."],
+          "end": ["and that's enough of that. april fools!", "april fools! ...I'm so dizzy.", "!sloof lirpA. that's april fools, if you were wondering."]
+        },
         "crystal": {
           "say": ["looking for somebody?", "april fools! I took the door.", "oh, that crystal? empty. I've been standing over there for ages.", "april fools! nobody checks the side of the screen."]
         },

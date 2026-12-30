@@ -111,7 +111,7 @@ public sealed class Outfits
     }
 
     /// <summary>"MM-DD" as month * 100 + day.</summary>
-    static int? Day(string text)
+    public static int? Day(string text)
     {
         var p = text.Split('-');
         return p.Length == 2 && int.TryParse(p[0], out var m) && int.TryParse(p[1], out var d) ? m * 100 + d : null;
