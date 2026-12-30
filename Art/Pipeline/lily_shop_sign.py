@@ -1,6 +1,7 @@
-"""The travelling shop's signpost: six designs to pick from. All original pixel art, at her own pixel size, lit from the
+"""Her signposts. The travelling shop's: six designs, of which the user picked A, the hanging coin (CHOSEN). The one she leaves
+while she is out on an expedition: designs that match it, with room for the squares that count what is in her sack. All original pixel art, at her own pixel size, lit from the
 upper left; the bottom row stands on the ground. The coin on them is her currency's (lily_drack).
-Usage: python -I lily_shop_sign.py <out_dir>   -> shop_signs.png (enlarged, and at game size beside her)
+Usage: python -I lily_shop_sign.py <out_dir>   -> shop_signs.png, expedition_signs.png (enlarged, and at game size beside her)
 """
 import math
 import os
@@ -13,6 +14,7 @@ import lily_drack as ld
 
 W, H = 64, 72
 G = H - 1                       # the ground row
+COLUMNS, ROOM, FOUND = 6, 12, 7  # the expedition sign's squares: to a row, in all, and lit on the sheet
 
 # highlight, base, shade, line
 MAT = {
@@ -294,15 +296,125 @@ def purse():
     return s
 
 
+CHOSEN = hanging
+
+
+# ---- the sign she leaves while she is out: the same post, cap, woods, nails and grass ----
+
+PAW = """
+....##....
+.#..##..#.
+.##.##.##.
+.##.##.##.
+..........
+...####...
+..######..
+..######..
+...#..#...
+"""
+
+
+def cells(grid, x, y):
+    return {(x + i, y + j) for j, r in enumerate(grid.strip("\n").split("\n")) for i, c in enumerate(r) if c == "#"}
+
+
+def paw(s, x, y):
+    """Her footprint burnt into pale wood."""
+    pts = cells(PAW, x, y)
+    s.put({(a + 1, b + 1) for a, b in pts} - pts, "pale", 0)
+    s.put(pts, "dark", 3)
+
+
+def tally(s, x, y, found, room=ROOM, columns=COLUMNS):
+    """The squares for what is in her sack, let into the wood; gold = found. The game draws these itself."""
+    for i in range(room):
+        a, b = x + i % columns * 4, y + i // columns * 4
+        s.put(rect(a, b, a + 4, b + 4), "dark", 3)
+        s.put(rect(a + 1, b + 1, a + 3, b + 3), "gold" if i < found else "dark", 1)
+        s.put({(a + 1, b + 1)}, "gold" if i < found else "dark", 0)
+
+
+def staff(s, x=29):
+    s.post(x, x + 5, 7)
+    s.part(rect(x - 2, 5, x + 7, 7), "dark")
+
+
+def trail_arrow():
+    """1: one broad arrow, framed like the coin's board, her footprint on it; the squares on a plank below."""
+    s = Sign()
+    staff(s)
+    s.part(poly((8, 12), (48, 12), (59, 22), (48, 32), (8, 32)), "dark")
+    s.part(poly((11, 15), (47, 15), (54, 22), (47, 29), (11, 29)), "pale")
+    s.grain("pale", (13, 18, 6), (35, 17, 8), (14, 26, 7), (38, 26, 7), (42, 21, 5))
+    for p in ((9, 22), (30, 13), (30, 31), (57, 22)):
+        s.put({p}, "gold", 0)
+    paw(s, 26, 18)
+    wide, high = COLUMNS * 4 + 1, (ROOM + COLUMNS - 1) // COLUMNS * 4 + 1
+    x = 32 - wide // 2
+    s.part(rect(x - 3, 38, x + wide + 2, 38 + high + 5), "wood")
+    s.nail((x - 2, 39), (x + wide, 39))
+    tally(s, x, 41, FOUND)
+    s.grass((24, 4), (26, 2), (37, 3), (39, 5))
+    return s
+
+
+def hanging_plank():
+    """2: the shop sign's twin; the same arm, with a square board on the chains, footprint above and squares below."""
+    s = Sign()
+    s.part(bar(21, 27, 28, 20, 3), "dark")
+    s.post(15, 20, 7)
+    s.part(rect(13, 5, 22, 7), "dark")
+    s.part(rect(10, 12, 58, 16), "wood")
+    s.grain("wood", (24, 14, 7), (36, 13, 5), (46, 15, 6))
+    s.part(rect(58, 11, 59, 17), "iron")
+    s.nail((16, 14), (19, 14))
+    for x in (31, 53):
+        s.chain(x, 18, 24)
+    high = (ROOM + COLUMNS - 1) // COLUMNS * 4 + 1
+    s.part(rect(26, 25, 58, 43 + high), "dark")
+    s.part(rect(28, 27, 56, 41 + high), "pale")
+    s.grain("pale", (30, 30, 5), (49, 33, 5), (30, 37, 6))
+    paw(s, 37, 29)
+    tally(s, 42 - COLUMNS * 2, 40, FOUND)
+    s.grass((10, 3), (12, 5), (24, 4), (26, 2))
+    return s
+
+
+def bundle():
+    """3: a smaller arrow, and her travelling bundle and the squares under it."""
+    s = Sign()
+    staff(s, 20)
+    s.part(poly((6, 12), (42, 12), (52, 21), (42, 30), (6, 30), (9, 21)), "wood")
+    s.grain("wood", (12, 15, 7), (36, 15, 6), (13, 27, 6), (36, 26, 7))
+    s.part(disc(24, 21, 7.4), "pale")
+    paw(s, 19, 17)
+    s.nail((10, 14), (42, 27))
+    wide, high = COLUMNS * 4 + 1, (ROOM + COLUMNS - 1) // COLUMNS * 4 + 1
+    s.part(rect(23 - wide // 2 - 2, 36, 23 + wide // 2 + 2, 36 + high + 3), "wood")
+    tally(s, 23 - wide // 2, 38, FOUND)
+    # the bundle, tied in her teal, leaning on its stick
+    s.part({(x + t, y) for y in range(40, 58) for x in (round(56 - (y - 40) * 0.28),) for t in range(2)}, "dark")
+    s.part(disc(49, 63, 8.4, 7.4), "teal", wide=2)
+    s.part(poly((44, 55), (47, 53), (49, 55), (52, 52), (54, 55), (50, 57)), "teal")
+    for x, y in ((45, 61), (50, 59), (53, 64), (47, 66), (51, 68)):
+        s.put({(x, y)}, "gold", 0)
+    s.grass((15, 3), (17, 5), (28, 3), (30, 2))
+    return s
+
+
+EXPEDITION = (("1  Trail arrow", trail_arrow), ("2  Hanging plank", hanging_plank), ("3  Arrow and bundle", bundle))
+
 DESIGNS = (("A  Hanging coin", hanging), ("B  Market stall", stall), ("C  Pedlar's post", pedlar), ("D  Standing stone", menhir),
            ("E  Chalkboard", chalkboard), ("F  Coin purse", purse))
 
 
-def sheet(out):
+def sheet(out, designs, name_of_file, first=None):
+    """The designs enlarged, three to a row, then at game size beside her; first = pictures to compare with, before them."""
+    rows = (len(designs) + 2) // 3
     K, cw = 6, W * 6 + 24
-    s = Image.new("RGBA", (cw * 3 + 16, 2 * (H * K + 48) + 330), (58, 60, 70, 255))
+    s = Image.new("RGBA", (cw * 3 + 16, rows * (H * K + 48) + 330), (58, 60, 70, 255))
     d = ImageDraw.Draw(s)
-    signs = [(name, draw().img) for name, draw in DESIGNS]
+    signs = [(name, draw().img) for name, draw in designs]
     for i, (name, img) in enumerate(signs):
         x, y = 16 + (i % 3) * cw, 10 + (i // 3) * (H * K + 48)
         d.text((x, y), name, font=ld.font(18), fill=(255, 255, 255))
@@ -315,12 +427,14 @@ def sheet(out):
     d.text((16, ground - 260), "At game size, beside her", font=ld.font(18), fill=(255, 255, 255))
     d.line((0, ground, s.width, ground), fill=(110, 112, 124), width=2)
     s.alpha_composite(her, (24, ground - her.height))
-    for i, (name, img) in enumerate(signs):
-        s.alpha_composite(ld.scaled(img, 2), (190 + i * 166, ground - H * 2))
-        d.text((190 + i * 166 + 56, ground - H * 2 - 24), name[0], font=ld.font(16), fill=(200, 202, 210))
-    s.save(os.path.join(out, "shop_signs.png"))
+    for i, (name, img) in enumerate(list(first or ()) + signs):
+        s.alpha_composite(ld.scaled(img, 2), (190 + i * 166, ground - img.height * 2))
+        d.text((190 + i * 166 + 64, ground - H * 2 - 24), name.split("  ")[0], anchor="ma", font=ld.font(16), fill=(200, 202, 210))
+    s.save(os.path.join(out, name_of_file))
 
 
 if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
-    sheet(sys.argv[1])
+    sheet(sys.argv[1], DESIGNS, "shop_signs.png")
+    now = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sprites", "lily", "expedition_sign_00.png")
+    sheet(sys.argv[1], EXPEDITION, "expedition_signs.png", [("shop", CHOSEN().img), ("today", Image.open(now).convert("RGBA"))])
