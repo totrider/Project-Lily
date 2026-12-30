@@ -15,7 +15,7 @@ public partial class BodyController
     public sealed record CookPlan(Texture2D Pan, IReadOnlyList<Texture2D> Fire, IReadOnlyList<Texture2D> Feed, Texture2D Batter, Texture2D Golden,
         Texture2D Picture, int Flips, bool Head, bool Eat, Action? Started = null, Action? Poured = null, Action? Flipped = null, Action? OnHead = null,
         Action? Served = null, Action<bool>? Ended = null, bool Jug = false, IReadOnlyList<Texture2D>? Breath = null, CampKit? Kit = null, PotKit? Pot = null, Action? Tasted = null,
-        OvenKit? Oven = null, IronKit? Iron = null, Action<string>? Moment = null);
+        OvenKit? Oven = null, IronKit? Iron = null, Action<string>? Moment = null, Texture2D? Empty = null);
 
     bool _cooking;
     CookPlan? _cook;
@@ -227,6 +227,7 @@ public partial class BodyController
         _fireTween = null;
         _sprite.ShowFire(null);
         _sprite.HidePot();
+        SheatheShow();
     }
 
     /// <summary>Facing the front again she holds the stack over her head, then eats it or puts it away.</summary>
@@ -264,8 +265,8 @@ public partial class BodyController
             _tween.TweenMethod(Callable.From<float>(f => _sprite.MoveFind(show.Lerp(mouth, f))), 0f, 1f, 0.35 / speed);
             for (var bite = 1; bite <= 3; bite++)
             {
-                var size = 1f - 0.25f * bite;
-                _tween.TweenCallback(Callable.From(() => { _sprite.MoveFind(mouth, plan.Jug ? 1f : size); if (!plan.Jug) _sprite.Chips(mouth, 3); LandSquash(0.2f); }));
+                var (number, size) = (bite, plan.Jug || plan.Empty != null ? 1f : 1f - 0.25f * bite);      // (a bowl is emptied, not eaten)
+                _tween.TweenCallback(Callable.From(() => { _sprite.MoveFind(mouth, size); if (number == 3 && plan.Empty != null) _sprite.TurnFind(plan.Empty, mouth); if (!plan.Jug) _sprite.Chips(mouth, 3); LandSquash(0.2f); }));
                 _tween.TweenInterval(0.55 / speed);
             }
         }

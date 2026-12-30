@@ -741,6 +741,52 @@ SERVE = {
 HEAPS = {"fruit_salad": (h_fruit, "coconuts"), "garden_salad": (h_garden, "bowl_wood"), "potato_salad": (h_potato, "bowl_steel"), "fish_salad": (h_fish, "bowl_scrap")}
 
 
+# What she ladles out of the pot, in any bowl of hers: light, middle, dark of the surface, and what swims in it (x, y, material, tone).
+def soup(tones, bits=(), heap=False):
+    def draw(cv):
+        light, mid, dark = ((*rgb(t), 255) for t in tones)
+        inner = ell(2, 5, 14, 11)                                           # full to the brim: the bowls are seen nearly level
+        cv.px[inner] = mid
+        rows = np.nonzero(inner.any(1))[0]
+        cv.px[inner & ~np.roll(inner, 1, axis=0)] = dark                    # its far edge
+        if heap:
+            hill = ell(3, 3, 13, 11) & ~rect(0, rows[0] + 2, 16, 16)
+            cv.px[hill] = mid
+            cv.px[hill & ell(3, 3, 9, 8)] = light
+            cv.px[hill & ~np.roll(np.roll(hill, 1, axis=0), 1, axis=1) & ell(3, 3, 9, 8)] = light
+            cv.px[hill & ~np.roll(hill, 1, axis=1) & ~np.roll(hill, 1, axis=0)] = dark
+        else:
+            cv.px[rows[1], 5:9] = cv.px[rows[2], 3:5] = light
+        for x, y, mat, tone in bits:
+            dots(cv, mat, tone, (x, y))
+        for x, y in ((5, 1), (5, 2), (6, 3), (11, 0), (10, 1), (10, 2), (11, 3)):      # it is hot
+            cv.px[y, x] = (236, 240, 248, 150)
+    return draw
+
+
+def pieces(*things):
+    """Chunks two wide and two high, lit from the upper left, their feet in the soup."""
+    return tuple(b for x, y, mat in things for b in ((x, y - 1, mat, 0), (x + 1, y - 1, mat, 1), (x, y, mat, 1), (x + 1, y, mat, 2)))
+
+
+CREAMY = ("fffaec", "f0e0bc", "c0a878")
+POT_HEAPS = {
+    "tomato_soup": soup(("ff7a58", "e23c26", "a81f16"), pieces((6, 6, "s_mayo"), (9, 8, "s_leaf"))),
+    "pumpkin_soup": soup(("ffb04c", "ef7d18", "b45308"), pieces((6, 8, "s_mayo"), (8, 6, "s_mayo"))),
+    "onion_soup": soup(("e8b468", "c98a3a", "8e5a1c"), pieces((5, 6, "s_oni"), (8, 8, "s_dough"), (10, 6, "s_oni"))),
+    "vegetable_stew": soup(("d89a4c", "b0702c", "78481a"), pieces((4, 6, "s_car"), (7, 8, "s_corn"), (8, 6, "s_leaf"), (11, 6, "s_car"))),
+    "fish_stew": soup(("fbe8c4", "ecd0a0", "b89464"), pieces((5, 6, "s_fish"), (8, 8, "s_leaf"), (10, 6, "s_fish"))),
+    "spicy_stew": soup(("f4502c", "c8241a", "84120e"), pieces((5, 6, "s_leaf"), (7, 8, "s_car"), (10, 6, "s_lava"))),
+    "porridge": soup(CREAMY, pieces((7, 6, "s_sear"))),
+    "strawberry_porridge": soup(CREAMY, pieces((5, 6, "s_ber"), (8, 8, "s_ber"), (10, 6, "s_ber"))),
+    "banana_porridge": soup(CREAMY, pieces((5, 6, "s_ban"), (8, 8, "s_ban"), (10, 6, "s_ban"))),
+    "rhubarb_porridge": soup(CREAMY, pieces((5, 6, "s_mel"), (8, 8, "s_pale"), (10, 6, "s_mel"))),
+    "rice_porridge": soup(("ffffff", "ece8dc", "b4ac98"), pieces((7, 6, "s_corn"))),
+    "acorn_porridge": soup(("f4e2bc", "dcc08c", "a07c44"), pieces((5, 6, "s_baked"), (8, 8, "s_baked"), (10, 6, "s_baked"))),
+    "mash": soup(("fff4c0", "f2dc88", "c09c48"), pieces((7, 4, "s_corn")), heap=True),
+}
+
+
 def heap_only(heap):
     def draw(cv):
         heap(cv)
@@ -842,6 +888,15 @@ def roll_cut(centre, rice="s_rice", wrap="s_nori"):
     return draw
 
 
+def roll_slit(centre, rice="s_rice", wrap="s_nori"):
+    """Cut, and it has not noticed yet: two hairlines of light."""
+    def draw(cv):
+        roll_whole(centre, rice, wrap)(cv)
+        for x in (6, 12):
+            flat(cv, rect(x, 1, x, 5), "s_glow", 0)
+    return draw
+
+
 def roll_flat(cv):
     cv.paint(poly((1, 4), (4, 3), (8, 5), (13, 3), (17, 4), (17, 5), (1, 5)), "s_nori")
     for x, y in ((0, 5), (3, 2), (6, 4), (9, 4), (12, 2), (18, 5), (10, 5), (5, 1), (15, 2)):
@@ -882,6 +937,8 @@ def export(out):
     for name, (heap, bowl) in HEAPS.items():
         save(f"heap_{name}_00", cut(heap_only(heap), 23, 17, 3))
         save(f"food_{name}_00", cut(served((bowl, "", *SERVE[bowl]), heap), 17, 17))
+    for name, heap in POT_HEAPS.items():
+        save(f"heap_{name}_00", cut(heap_only(heap), 23, 17, 3))
     for name, draw in DISHES.items():
         save(f"food_{name}_00", cut(draw, 17, 17))
     for name, stages in ROAST.items():
@@ -891,6 +948,7 @@ def export(out):
     for name, look in ROLLS.items():
         save(f"roll_{name}_00", cut(roll_whole(*look), 19, 7))
         save(f"roll_{name}_01", cut(roll_cut(*look), 19, 7))
+        save(f"roll_{name}_02", cut(roll_slit(*look), 19, 7))
     save("roll_squashed_00", cut(roll_flat, 19, 7))
     save("cook_leaf_00", cut(leaf, 11, 8))
     save("ingredient_seaweed_00", cut(seaweed, 16, 16))

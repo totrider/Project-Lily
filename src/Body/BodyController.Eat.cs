@@ -15,10 +15,11 @@ public partial class BodyController
     public float EatSpeed { get; set; } = 1f;
 
     /// <summary>She eats <paramref name="food"/> where she sits; <paramref name="done"/> when it is gone. False if she is not seated.</summary>
-    public bool Nibble(Texture2D food, Action done)
+    public bool Nibble(Texture2D food, Action done, Texture2D? empty = null)
     {
         if (Eating || _sit == null || _sprite.Current != $"sit{_sit}") return false;
         Eating = true;
+        BowlEmptied = false;
         var speed = Math.Max(0.1f, EatSpeed);
         var lap = BodySprite.FrameToWindow(new Vector2(55.5f, 101f));       // (frame px of the sitting frames)
         var mouth = BodySprite.FrameToWindow(new Vector2(55.5f, 77f));
@@ -30,9 +31,9 @@ public partial class BodyController
         _eatTween.TweenInterval(0.6 / speed);
         for (var bite = 1; bite <= 3; bite++)
         {
-            var size = 1f - 0.22f * bite;
-            _eatTween.TweenMethod(Callable.From<float>(f => _sprite.MoveFind(lap.Lerp(mouth, f), size + 0.22f)), 0f, 1f, 0.3 / speed);
-            _eatTween.TweenCallback(Callable.From(() => { _sprite.MoveFind(mouth, size); _sprite.Chips(mouth, 3); }));
+            var (number, size, before) = (bite, empty != null ? 1f : 1f - 0.22f * bite, empty != null ? 1f : 1.22f - 0.22f * bite);
+            _eatTween.TweenMethod(Callable.From<float>(f => _sprite.MoveFind(lap.Lerp(mouth, f), before)), 0f, 1f, 0.3 / speed);
+            _eatTween.TweenCallback(Callable.From(() => { _sprite.MoveFind(mouth, size); if (number == 3 && empty != null) { _sprite.TurnFind(empty, mouth); BowlEmptied = true; } _sprite.Chips(mouth, 3); }));
             _eatTween.TweenInterval(0.25 / speed);
             _eatTween.TweenMethod(Callable.From<float>(f => _sprite.MoveFind(mouth.Lerp(lap, f), size)), 0f, 1f, 0.3 / speed);
             _eatTween.TweenInterval(0.35 / speed);
@@ -40,6 +41,9 @@ public partial class BodyController
         _eatTween.TweenCallback(Callable.From(() => { EndNibble(); done(); }));
         return true;
     }
+
+    /// <summary>What she eats came in a bowl, and that is empty now (for the self-test).</summary>
+    public bool BowlEmptied { get; private set; }
 
     void EndNibble()
     {

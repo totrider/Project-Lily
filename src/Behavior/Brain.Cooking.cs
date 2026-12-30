@@ -87,9 +87,14 @@ public partial class Brain
             if (CampKitFor(recipe, wrong => Say(wrong, 2.6, "dig_toss", after: true)) is not { } camp) return false;
             (kit, dish, inBowl, bowlLine) = camp;
         }
-        var pan = inBowl ?? BodySprite.Part(jug ? "cook_jug_00.png" : "cook_pan_00.png");
-        var batter = inBowl ?? BodySprite.Part(jug ? "cook_jug_01.png" : $"cook_{recipe.Pan}_00.png");
-        var golden = inBowl ?? BodySprite.Part(jug ? $"food_{dish.Id}_00.png" : $"cook_{recipe.Pan}_01.png");
+        var show = kit?.Show.Length > 0;
+        if (show) own = "show";
+        Godot.Texture2D? empty = null;
+        if (kit == null && InBowl(dish.Id) is { } ladled) (inBowl, empty, bowlLine) = ladled;      // a soup out of the pot goes into a bowl of hers
+        else if (kit?.Kind == "bowl") empty = kit.Pictures[0];
+        var pan = (kit != null ? inBowl : null) ?? BodySprite.Part(jug ? "cook_jug_00.png" : "cook_pan_00.png");
+        var batter = (kit != null ? inBowl : null) ?? BodySprite.Part(jug ? "cook_jug_01.png" : $"cook_{recipe.Pan}_00.png");
+        var golden = (kit != null ? inBowl : null) ?? BodySprite.Part(jug ? $"food_{dish.Id}_00.png" : $"cook_{recipe.Pan}_01.png");
         var served = inBowl ?? (iron != null ? HeartPicture(dish.Id) : null) ?? BodySprite.FoodPicture(dish.Id);
         var fire = Enumerable.Range(0, 8).Select(i => BodySprite.Part($"cook_fire_{i:00}.png")).ToList();
         if (CookingData.Resolve(recipe, Pantry.Stock) is not { } used) return false;
@@ -104,7 +109,7 @@ public partial class Brain
         void Say(string moment, double seconds, string face = "", bool after = false)      // after: once the line before it has been read
         {
             var on = Refs.Has($"cook_{moment}_{recipe.Id}") ? $"cook_{moment}_{recipe.Id}" : $"cook_{moment}";      // now and then a nod: this dish's own, else a general one
-            if ((MomentLine(on) ?? CookLine(moment, recipe)).Replace("{dish}", moment is "start" or "pot" or "oven" or "iron" ? FoodData.ById(recipe.Makes)!.Name : dish.Name) is { Length: > 0 } line)
+            if ((MomentLine(on) ?? CookLine(moment, recipe)).Replace("{dish}", moment is "start" or "pot" or "oven" or "iron" or "show" ? FoodData.ById(recipe.Makes)!.Name : dish.Name) is { Length: > 0 } line)
             {
                 if (after) SayAfter(line, 5, _body.FindLift); else _bubble.Say(line, seconds, _body.FindLift);
             }
@@ -113,8 +118,8 @@ public partial class Brain
 
         return start(new BodyController.CookPlan(pan, fire!, feed!, batter, golden, served,
             _rng.RandiRange(flips.Min, flips.Max), _rng.Randf() < CookingData.OnHead, eat,
-            Started: () => Say(own.Length > 0 && _rng.Randf() < 0.5f ? own : "start", 2.0, "dig_ponder"),
-            Poured: () => Say("pour", 2.2, after: true),
+            Started: () => Say(own.Length > 0 && (show || _rng.Randf() < 0.5f) ? own : "start", 2.0, "dig_ponder"),
+            Poured: () => { if (!show) Say("pour", 2.2, after: true); },      // (the show has its own words)
             Flipped: () =>
             {
                 if (pot != null) { if (_body.CookFlips % 3 == 2 && !_bubble.Showing) Say("stir", 1.4); return; }
@@ -127,7 +132,7 @@ public partial class Brain
                 made = true;
                 LastDish = dish;
                 Practise(Skills.Cooking, "dish");
-                if (bowlLine.Length > 0 && _rng.Randf() < 0.5f) { _bubble.Say(bowlLine, 2.6, _body.FindLift); Face("dig_keep"); }
+                if (bowlLine.Length > 0 && _rng.Randf() < (kit != null ? 0.5f : 0.25f)) { _bubble.Say(bowlLine, 2.6, _body.FindLift); Face("dig_keep"); }
                 else Say(LastMishap == "burnt" && kit != null ? "burnt_done" : "done", 2.6, "dig_keep");
                 Changed?.Invoke();
             },
@@ -149,9 +154,9 @@ public partial class Brain
             Pot: pot, Tasted: () => Say("taste", 2.2, "dig_keep", after: true),
             Oven: oven, Iron: iron, Moment: moment =>
             {
-                if (moment is "hot" or "peek_done" or "shut") Say(moment, 1.8, moment == "shut" ? "" : "dig_keep", after: true);
+                if (moment is "hot" or "peek_done" or "shut" or "fell") Say(moment, 1.8, moment == "shut" ? "" : "dig_keep", after: true);
                 else if (!_bubble.Showing) Say(moment, 1.6, moment == "peek" ? "dig_ponder" : "");
-            }));
+            }, Empty: empty));
     }
 
     /// <summary>What she has to cook with; for the debug window.</summary>

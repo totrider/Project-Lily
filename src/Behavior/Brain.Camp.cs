@@ -36,15 +36,13 @@ public partial class Brain
         (recipe.With.Length > 0 ? Borrow(recipe.With) != null : Collection.Count(MadeIn(recipe)) > 0)
         && (recipe.Unless.Length == 0 || Borrow(recipe.Unless) == null);
 
-    /// <summary>What a dish looks like in her hands: a salad in any bowl of hers, waffles as hearts once she has the iron.</summary>
-    Texture2D? DishPicture(string food)
+    /// <summary>A salad, soup, stew or porridge in any bowl of hers; null = not that kind of food, or she has no bowl.</summary>
+    (Texture2D Full, Texture2D Empty, string Line)? InBowl(string food)
     {
-        if (CookingData.Recipes.Any(r => r.Makes == food && r.With == "bowl") && Borrow("bowl") is { } bowl && CampArt.Served(bowl.Id, food) is { } served)
-        {
-            LastBorrowed = bowl.Id;
-            return served;
-        }
-        return StashPicture(food, Collection);
+        if (!CookingData.Recipes.Any(r => r.Makes == food && (r.With == "bowl" || r.Better == CookingData.Pot)) || Borrow("bowl") is not { } bowl
+            || CampArt.Served(bowl.Id, food) is not { } full || CampArt.Served(bowl.Id) is not { } empty) return null;
+        LastBorrowed = bowl.Id;
+        return (full, empty, bowl.Say.Length > 0 ? bowl.Say[_rng.RandiRange(0, bowl.Say.Length - 1)] : "");
     }
 
     /// <summary>What she makes this go at a dish with, and what it becomes; null if she lacks it or a picture is missing.</summary>
@@ -80,8 +78,9 @@ public partial class Brain
             knife = BodySprite.FindPicture(thing.Id);
             if (knife == null || _body.WieldGrip(thing.Id) is not { } held) return null;
             grip = held;
+            if (thing.Show) pictures.Add(BodySprite.Part($"roll_{id}_02.png"));
             var (dull, chance) = CookingData.Dud;
-            if (Collection.Count(dull) > 0 && (wrong || _rng.Randf() < chance) && _body.WieldGrip(dull) is { } dullGrip)
+            if (!thing.Show && Collection.Count(dull) > 0 && (wrong || _rng.Randf() < chance) && _body.WieldGrip(dull) is { } dullGrip)
             {
                 (dud, dudGrip) = (BodySprite.FindPicture(dull), dullGrip);
                 if (dud != null) LastMishap = "squashed";
@@ -90,7 +89,7 @@ public partial class Brain
         served ??= BodySprite.FoodPicture(dish.Id);
         if (served == null || pictures.Contains(null)) return null;
         var line = thing.Say.Length > 0 ? thing.Say[_rng.RandiRange(0, thing.Say.Length - 1)] : "";
-        return (new BodyController.CampKit(kind, $"{thing.Id} {dish.Id}", pictures!, knife, grip, dud, dudGrip, () => mishap(LastMishap == "burnt" ? "burnt" : "dud")),
+        return (new BodyController.CampKit(kind, $"{thing.Id} {dish.Id}", pictures!, knife, grip, dud, dudGrip, () => mishap(LastMishap == "burnt" ? "burnt" : "dud"), thing.Show ? thing.Id : ""),
             dish, served, line);
     }
 
@@ -103,6 +102,20 @@ public partial class Brain
         var bowl = Finds.ById(lacks[_rng.RandiRange(0, lacks.Count - 1)])!;
         Collection.Add(bowl.Id);
         return CookLine("bin").Replace("{a}", bowl.A).Replace("{name}", bowl.Name);
+    }
+
+    /// <summary>Debug: a soup and a bowl of hers to eat it from.</summary>
+    public string DebugSoup()
+    {
+        if (Borrow("bowl") == null) Collection.Add(CookingData.Borrow["bowl"][0].Id);
+        return DebugStash("tomato_soup");
+    }
+
+    /// <summary>Debug: she eats a soup now; one is given to her first.</summary>
+    public string DebugEatSoup()
+    {
+        DebugSoup();
+        return Snack(FoodData.ById("tomato_soup")) ? $"soup out of: {Finds.ById(LastBorrowed)?.Name}" : "she has to be sitting (body: Sit down)";
     }
 
     /// <summary>Debug: a dish without a pan, with this very stick, bowl or blade (given to her if she lacks it), and if asked with its mishap.</summary>

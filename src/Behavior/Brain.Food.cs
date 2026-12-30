@@ -266,10 +266,11 @@ public partial class Brain
     bool Snack(FoodData.Food? food = null)
     {
         food ??= PickSnack();
-        if (food == null || _busy || Pantry.Count(food.Id) == 0 || DishPicture(food.Id) is not { } picture) return false;
+        if (food == null || _busy || Pantry.Count(food.Id) == 0 || StashPicture(food.Id, Collection) is not { } picture) return false;
+        var bowl = InBowl(food.Id);                                           // (then it is the food that goes, not the bowl)
         var cookie = food.Id == FoodData.Cookie;
         var line = (cookie ? null : MomentLine("eat")) ?? FoodLine(cookie ? "crack" : "eat", food);
-        if (!_body.Nibble(picture, () =>
+        if (!_body.Nibble(bowl?.Full ?? picture, () =>
             {
                 if (!Pantry.Eat(food.Id)) return;
                 var buffed = Ate(food);
@@ -278,7 +279,7 @@ public partial class Brain
                 SayAfter(clink.Length > 0 ? clink : buffed);
                 if (cookie) ReadFortune();
                 Changed?.Invoke();
-            })) return false;
+            }, bowl?.Empty)) return false;
         SayAfter(line, 4);
         return true;
     }

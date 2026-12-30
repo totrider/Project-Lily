@@ -22,7 +22,7 @@ public sealed class CookingData
     // With = made with something she only borrows, instead of a tool (a kind in Borrow); Unless = not while she has one of that
     // kind; Better = what she makes it in instead once she has that (soup in the copper pot); Burnt = the chance that it burns, and the food it is then.
     /// <summary>A find that will do as a stick, bowl or knife; Say = her lines about serving in it.</summary>
-    public sealed record Borrowed(string Id, double Weight, string[] Say);
+    public sealed record Borrowed(string Id, double Weight, string[] Say, bool Show = false);      // Show = a sword far too long for it: one draw (BodyController.SushiShow.cs)
     public readonly Dictionary<string, Borrowed[]> Borrow = new();
     /// <summary>The blade that only squashes a roll, and the chance that she tries it first.</summary>
     public (string Id, double Chance) Dud = ("", 0);
@@ -107,7 +107,7 @@ public sealed class CookingData
             else data.Borrow[k.AsString()] = of.Select(b =>
             {
                 var how = b.Value.AsGodotDictionary();
-                return new Borrowed(b.Key.AsString(), Num(how, "weight", 1), how.ContainsKey("say") ? how["say"].AsGodotArray().Select(x => x.AsString()).ToArray() : Array.Empty<string>());
+                return new Borrowed(b.Key.AsString(), Num(how, "weight", 1), how.ContainsKey("say") ? how["say"].AsGodotArray().Select(x => x.AsString()).ToArray() : Array.Empty<string>(), how.ContainsKey("show") && how["show"].AsBool());
             }).ToArray();
         }
         foreach (var v in d.ContainsKey("ingredients") ? d["ingredients"].AsGodotArray() : new Godot.Collections.Array())

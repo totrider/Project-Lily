@@ -4,6 +4,7 @@ using Godot;
 using Lily.Behavior;
 using Lily.Body;
 using Lily.Contract;
+using Lily.Platform;
 
 namespace Lily.App;
 
@@ -49,7 +50,7 @@ public partial class AppQuietTest
         var bare = camp.Where(r => brain.FoodData.ById(r.Makes) is not { Weight: 0 } || BodySprite.FoodPicture(r.Makes) == null
             || r.With == "bowl" && data.Borrow["bowl"].Any(b => CampArt.Served(b.Id, r.Makes) == null)
             || r.With == "stick" && Enumerable.Range(0, 4).Any(i => BodySprite.Part($"roast_{r.Id}_{i:00}.png") == null)
-            || r.With == "knife" && Enumerable.Range(0, 2).Any(i => BodySprite.Part($"roll_{r.Id}_{i:00}.png") == null)).Select(r => r.Id).ToList();
+            || r.With == "knife" && Enumerable.Range(0, 3).Any(i => BodySprite.Part($"roll_{r.Id}_{i:00}.png") == null)).Select(r => r.Id).ToList();
         Check(bare.Count == 0, $"camp: every dish has its pictures, a salad in each of the bowls ({string.Join(", ", bare)})");
 
         void Stock(CookingData.Recipe r)
@@ -115,6 +116,40 @@ public partial class AppQuietTest
         Check(_body.CampStage == "cut" && _body.CookFlips >= 2, $"camp: the real one cuts it ({_body.CookFlips} cuts)");
         await WaitUntil(() => !_body.Cooking, 60);
         Check(pantry.Count("fish_roll") == 1 && pantry.Stocked == 0, "camp: fish rolls in her stash");
+
+        // the very long sword: one draw, a pause, and only then does the roll fall apart
+        Stock(roll);
+        brain.DebugCamp("fish_roll", "w_long_katana");
+        await WaitUntil(() => _body.CampStage == "draw", 30);
+        var line = _body.WeaponLine;
+        Check(line is { Active: true } && brain.LastBorrowed == "w_long_katana" && _body.CookFlips == 0, "camp: she stands ready with the very long sword");
+        await WaitUntil(() => _body.CampStage == "still", 30);
+        Check(line!.Active && _body.CookFlips == 0 && !_body.Wielding, "camp: the cut is done, and nothing has happened yet");
+        await WaitUntil(() => _body.CampStage == "cut", 30);
+        Check(!line.Active && _body.CookFlips == 1 && _sprite.Swinger!.NearArmShown, "camp: the sword is away, and the roll falls apart from one cut");
+        await WaitUntil(() => !_body.Cooking, 60);
+        Check(pantry.Count("fish_roll") == 1 && pantry.Stocked == 0 && have.Count("w_long_katana") == 1, "camp: rolls in her stash, and the sword is still hers");
+        Stock(roll);
+        brain.DebugCamp("fish_roll", "w_long_katana");
+        await WaitUntil(() => _body.CampStage == "draw", 30);
+        _body.Sleep();
+        Check(!_body.Cooking && !line.Active && _sprite.Swinger.NearArmShown && pantry.Stocked == roll.Needs.Values.Sum(), "camp: cut short mid-show, the sword is gone and the ingredients are still hers");
+        _body.Wake();
+        await Delay(0.3);
+
+        // soups out of the pan or the pot, in a bowl of hers
+        var soups = data.Recipes.Where(r => r.Better == CookingData.Pot).ToList();
+        var unserved = soups.SelectMany(r => data.Borrow["bowl"].Where(b => CampArt.Served(b.Id, r.Makes) == null).Select(b => $"{r.Makes} in {b.Id}")).ToList();
+        Check(soups.Count == 13 && unserved.Count == 0, $"camp: every soup, stew and porridge fits every bowl ({string.Join(", ", unserved)})");
+        have.Take("bowl_wood", have.Count("bowl_wood"));
+        have.Take("old_helmet", have.Count("old_helmet"));
+        have.Add("bowl_steel");
+        pantry.Clear();
+        brain.DebugMood("energy", 0.9);
+        brain.DebugCook("tomato_soup");
+        await WaitUntil(() => !_body.Cooking, 60);
+        Check(pantry.Count("tomato_soup") == 1 && brain.LastBorrowed == "bowl_steel" && have.Count("bowl_steel") == 1, "camp: tomato soup, served in the shiny bowl");
+
         Stock(camp.Single(r => r.Id == "lava_roll"));
         Check(data.Resolve(roll, pantry.Stock) == null && data.Resolve(camp.Single(r => r.Id == "lava_roll"), pantry.Stock) != null, "camp: a strange fillet makes a mystery roll, not a fish roll");
 
@@ -128,6 +163,24 @@ public partial class AppQuietTest
             await WaitUntil(() => !_body.Diving, 30);
         }
         Check(data.Bin.Of.All(id => have.Count(id) == 1), $"camp: three dives bring up each of the two bowls once ({string.Join(", ", data.Bin.Of.Select(id => have.Count(id)))})");
+
+        // a soup when she sits, out of a bowl again: the bowl is empty at the end, not eaten
+        var sitSeconds = _body.SitSeconds;
+        _body.SitSeconds = (60, 60);
+        var seat = _desk.Open(new DesktopRect(500, 600, 600, 300));
+        _desk.Focus(seat);
+        _body.FollowActiveWindows = true;
+        _body.WanderEnabled = true;
+        await WaitUntil(() => _body.State == BodyController.BodyState.Perched, 8);
+        _body.WanderEnabled = _body.FollowActiveWindows = false;
+        _body.SitDown();
+        await WaitUntil(() => _body.Sitting != null && brain.DebugEatSoup().StartsWith("soup"), 10);
+        var eaten = pantry.Eaten("tomato_soup");
+        await WaitUntil(() => !_body.Eating, 20);
+        Check(_body.BowlEmptied && pantry.Eaten("tomato_soup") == eaten + 1 && data.Bin.Of.Contains(brain.LastBorrowed), $"camp: she eats her soup out of a bowl of hers and leaves it empty ({brain.LastBorrowed})");
+        _body.SitSeconds = sitSeconds;
+        _desk.Close(seat);
+        await WaitUntil(() => _body.State == BodyController.BodyState.Ground, 8);
 
         pantry.Clear();
         have.Clear();

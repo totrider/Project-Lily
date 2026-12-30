@@ -11,7 +11,6 @@ buffs) and step 4 (the dragon oven, the heart waffle iron). Not seen on screen y
   `src/Body/CampArt.cs` (a salad laid into a bowl at run time). A salad from the stash is shown in a bowl she owns, else its icon.
 - Forging a pan or jug leaves her one stick (finds.json forge `spare`) unless the tool is marked to save up for.
 - Debug: Food section, 'Without a pan'. Test group `camp`. Chances, recipes and lines are first picks.
-- Not built from the plan: the very long katana's show.
 
 ## How step 2, the copper pot, is built
 - cooking.json `pot` on the 13 dishes that are stirred: made in the pot once she has it (with or without a pan), in the pan until then.
@@ -19,6 +18,17 @@ buffs) and step 4 (the dragon oven, the heart waffle iron). Not seen on screen y
 - `src/Behavior/Brain.Pot.cs` (pictures), `src/Body/BodyController.Pot.cs` (stir, taste, stir), `BodySprite.ShowPot` / `SetSoup` (back and soup
   behind the spoon, front before it). `SwingRig.AddTool(..., fist)` closes her hand round a tool and cuts the forearm at the wrist.
 - Debug: Food section, 'In the copper pot'. Test group `cooking`. Not seen on screen; timing and lines are first picks.
+
+## Extras after step 4 (2026-12-30): the long sword's sushi show, soups in her bowls
+- The show: `w_long_katana` is a knife in cooking.json `borrow` with `"show": true` (likelier than the others, `weight` 3). The roll lies ready;
+  she stands with the sword low behind her, one draw over her head onto the stump, nothing happens; when the sword is away two hairlines of
+  light show, and the roll falls apart. `src/Body/BodyController.SushiShow.cs`, sword drawn by the weapon window. Lines `show`, `stand`, `wait`,
+  `fell`. Never together with the wooden dagger. Another very long sword = another entry with `show`.
+- Every dish of the copper pot (also when made in the pan) is served in, and eaten out of, a bowl of hers when she has one (`Brain.InBowl`,
+  filling `heap_<dish>_00`, `POT_HEAPS` in lily_salads.py). Without a bowl it is the tin one as before. Which bowl is not remembered; the
+  inventory shows the tin one. A new pot dish needs its filling (test group `camp` checks).
+- Eating from a bowl empties it, the bowl no longer shrinks with each bite (salads too).
+- Debug: 'Without a pan' > 'Sushi show with: very long sword', 'Soup from a bowl'. Timing and lines are first picks; not seen on screen.
 
 ## How step 4, the dragon oven and the heart waffle iron, is built
 - cooking.json `better` = what a dish is made in once she has it, in the pan until then: pumpkin pie and rhubarb crumble in `clay_oven`, both

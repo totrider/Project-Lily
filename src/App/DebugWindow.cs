@@ -454,7 +454,8 @@ public partial class DebugWindow : Window
         foreach (var bowl in _brain.CookingData.Borrow["bowl"])
             Button(camp, $"Salad in: {_brain.Finds.ById(bowl.Id)?.Name}", () => Run(() => _brain.DebugCamp("garden_salad", bowl.Id)));
         foreach (var knife in _brain.CookingData.Borrow["knife"])
-            Button(camp, $"Sushi with: {_brain.Finds.ById(knife.Id)?.Name}", () => Run(() => _brain.DebugCamp("fish_roll", knife.Id)));
+            Button(camp, $"Sushi{(knife.Show ? " show" : "")} with: {_brain.Finds.ById(knife.Id)?.Name}", () => Run(() => _brain.DebugCamp("fish_roll", knife.Id)));
+        Button(camp, "Soup from a bowl (she has to be sitting)", () => Run(() => _brain.DebugEatSoup()));
         Button(diving, "Put one of each ingredient in her larder", () => Run(() => _brain.DebugStock()));
         Button(diving, "What can she cook?", () => Run(_brain.CookingSummary));
         var buffs = Group(diving, "What her own dishes do for her (as if she had just eaten one)");

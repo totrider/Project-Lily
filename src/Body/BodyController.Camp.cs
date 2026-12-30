@@ -13,14 +13,15 @@ public partial class BodyController
     /// stick: the bare stick, then the food on it raw, raw turned, done, done turned, and if it burns, burnt, burnt turned;
     /// bowl: empty, full, the heap of food alone, the leaf that lands on her head;
     /// knife: the stump, the roll, the roll in slices, the squashed roll.
+    /// Show = the weapon (its id) is a very long sword: one draw, and a sixth picture, the roll with the cuts in it (BodyController.SushiShow.cs).
     /// Id names them. Knife = the blade and where her fist holds it; Dud = one she tries first that only squashes the roll.</summary>
     public sealed record CampKit(string Kind, string Id, IReadOnlyList<Texture2D> Pictures, Texture2D? Knife = null, Vector2 KnifeGrip = default,
-        Texture2D? Dud = null, Vector2 DudGrip = default, Action? Mishap = null);
+        Texture2D? Dud = null, Vector2 DudGrip = default, Action? Mishap = null, string Show = "");
 
     /// <summary>Where a weapon's picture is held.</summary>
     public Vector2? WieldGrip(string weapon) => _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) ? w.Grip : null;
 
-    /// <summary>How the go at the fire, bowl or board stands: "", "fire", "burnt", "toss", "squashed", "cut".</summary>
+    /// <summary>How the go at the fire, bowl or board stands: "", "fire", "burnt", "toss", "squashed", "cut"; with the long sword "draw", "still", "cut".</summary>
     public string CampStage { get; private set; } = "";
 
     static float CampReach => 10f * K;                                        // the fire and the stump are wider than the food
@@ -208,6 +209,6 @@ public partial class BodyController
 
         if (kit.Kind == "stick") Roast();
         else if (kit.Kind == "bowl") Toss();
-        else Slice();
+        else if (kit.Show.Length == 0 || !BeginShow(plan, kit, swinger, right, speed)) Slice();
     }
 }

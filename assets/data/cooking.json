@@ -4,7 +4,7 @@
   "acorns": { "_about": "Besides the ice pond and the little oak on the taskbar (Brain.Acorns.cs): 'dig' = the chance that one lies buried where she digs, 'trip' = that she brings 'count' of them home from an expedition.", "dig": 0.08, "trip": 0.35, "count": [1, 3] },
   "cook": { "chance": 0.08, "cooldown": 600, "flips": [2, 4], "on_head": 0.25, "eat_below": 0.45 },
   "borrow": {
-    "_about": "Dishes with 'with' (stick, bowl, knife) instead of a 'tool' (Brain.Camp.cs): any one of these finds will do. It is never used up and nothing remembers which one it was; one she owns is picked anew each time she makes or eats the dish ('weight', 1 if absent), a bowl now and then with a line of its own ('say'). Pictures: roast_<dish>, serve_<find> + heap_<dish>, roll_<dish> (Art/Pipeline/lily_salads.py).",
+    "_about": "Dishes with 'with' (stick, bowl, knife) instead of a 'tool' (Brain.Camp.cs): any one of these finds will do. It is never used up and nothing remembers which one it was; one she owns is picked anew each time she makes or eats the dish ('weight', 1 if absent), a bowl now and then with a line of its own ('say'). A blade with 'show' is far too long for it: she does one draw, and the roll falls apart a moment later. Soups, stews and porridges ('pot') are served and eaten out of a bowl of hers too. Pictures: roast_<dish>, serve_<find> + heap_<dish>, roll_<dish> (Art/Pipeline/lily_salads.py).",
     "stick": { "stick": {} },
     "bowl": {
       "bowl_wood": { "say": ["the wooden bowl. a classic. it smells of soup."] },
@@ -15,7 +15,7 @@
       "bowl_diamond": { "weight": 2, "say": ["the GOOD bowl. nobody breathe on it.", "the diamonds make it taste richer."] },
       "skull": { "weight": 0.1, "say": ["to eat, or not to eat. to eat.", "he does not mind. I asked."] }
     },
-    "knife": { "w_bronze_dagger": {}, "w_steel_dagger": {}, "w_gold_dagger": {}, "w_gem_dagger": {}, "w_glow_dagger": {}, "w_wicked_knife": {}, "w_hidden_blade": {}, "w_norse_dagger": {}, "w_roman_dagger": {}, "w_egyptian_dagger": {} },
+    "knife": { "w_bronze_dagger": {}, "w_long_katana": { "weight": 3, "show": true }, "w_steel_dagger": {}, "w_gold_dagger": {}, "w_gem_dagger": {}, "w_glow_dagger": {}, "w_wicked_knife": {}, "w_hidden_blade": {}, "w_norse_dagger": {}, "w_roman_dagger": {}, "w_egyptian_dagger": {} },
     "dud": { "_about": "She may try this one first: it squashes the roll, and she takes a real blade.", "id": "w_wood_dagger", "chance": 0.15 },
     "bin": { "_about": "The chance that a finished dive also brings up one of these bowls she does not have yet.", "chance": 0.12, "of": ["bowl_wood", "bowl_steel"] }
   },
@@ -143,6 +143,10 @@
     "sniff": ["sniff sniff...", "it smells brown. brown is good.", "not yet. nearly. sniff.", "I am helping by smelling it."],
     "hot": ["hot hot hot. look at it STEAM.", "the dragon gave it back. good dragon.", "out it comes! nobody touch it. except me."],
     "iron": ["the heart iron is on. {dish}!", "clamp, wait, waffle. that is the whole plan.", "{dish}. in the shape of how I feel about {dish}."],
+    "show": ["{dish}. the long way.", "one roll. one sword. it is longer than the kitchen.", "everybody stand back. further. further."],
+    "stand": ["one cut.", "quiet now. I am concentrating.", "I have waited my whole life for this roll."],
+    "wait": ["...", "wait for it.", "it does not know yet."],
+    "fell": ["one cut. three pieces. do not do the maths.", "...there.", "the roll never felt a thing.", "and THAT is why I own a very long sword."],
     "shut": ["and... CLAMP.", "squish.", "clamped. now nobody peek."],
     "peek": ["just a small peek... no. too pale.", "not yet. I only looked.", "still pale. shut, shut, shut."],
     "peek_done": ["golden! it is a heart!", "ohh. look at the little squares.", "NOW it is ready."],
