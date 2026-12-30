@@ -21,7 +21,9 @@ Making the pan or jug should leave her one stick, unless the user marked that to
 
 ## Art
 Bowls, salads, stick dishes, sushi and seaweed: `Art/Pipeline/lily_salads.py <dir>` draws `cold_dishes_sheet.png` (first drawn 2026-12-30,
-waiting for the user's review; nothing exported yet). A bowl is a back and a front, the salad is laid between them.
+waiting for the user's review; nothing exported yet). Diamond bowl: D2, black and gold with one big diamond (the user's pick,
+2026-12-30; a pale bowl looked like porcelain). Helmet: horned, still being chosen (`bowls_round_three.png`; hanging horns looked like
+limp arms). Possible extra, not decided: D3, a bowl carved from one diamond. A bowl is a back and a front, the salad is laid between them.
 
 ## Implements
 | Implement | Made from | Move | Dishes |

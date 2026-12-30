@@ -377,7 +377,7 @@ SUSHI = [
     ("mystery: void", plate_of("s_glow", "s_void", "s_nori", ((2, 2, "s_void"), (14, 3, "s_glow")))),
     ("mystery: slime", plate_of("s_weed", "s_slime", "s_nori", ((3, 14, "s_slime"), (12, 14, "s_slime"), (12, 15, "s_slime")))),
     ("mystery: radiant", plate_of("s_lava", "s_glow", "s_brass", ((2, 2, "s_glow"), (14, 2, "s_glow")))),
-    ("wooden dagger...", squashed),
+    ("squashed roll", squashed),
 ]
 
 
@@ -385,6 +385,216 @@ def picture(draw):
     cv = Canvas()
     draw(cv)
     return Image.fromarray(np.ascontiguousarray(cv.px[:S, :S]), "RGBA")
+
+
+# ---- second round: other diamond bowls and helmets (3 px of room each side: a negative x is left of the bowl) --------------------------
+def gem(cv, x, y, big=False):
+    """A cut diamond: flat top, facets, a point below, in a dark setting."""
+    rows = ("OOOOOOO", "OwwwcbO", "OwcccbO", ".OwcbO.", "..OcO..", "...O...") if big else ("OOOOO", "OwcbO", ".OcO.", "..O..")
+    for j, row in enumerate(rows):
+        for i, c in enumerate(row):
+            if c != ".":
+                dots(cv, "s_gem", {"O": 3, "w": 0, "c": 1, "b": 2}[c], (x + i, y + j))
+
+
+def gold_bowl(cv):
+    shell(cv, "s_brass")
+    lip(cv, "s_brass")
+    gem(cv, 5, 10, True)
+    for x in (2, 13):                                                       # a small one to either side, gold between them
+        dots(cv, "s_gem", 0, (x, 11))
+        dots(cv, "s_gem", 1, (x + 1, 11))
+        dots(cv, "s_gem", 3, (x, 12), (x + 1, 12))
+
+
+def night_bowl(cv):
+    shell(cv, "s_iron")
+    flat(cv, ROUND & rect(0, 11, 16, 16), "s_burnt", 1)
+    flat(cv, ROUND & rect(0, 11, 4, 13), "s_burnt", 0)
+    flat(cv, ROUND & rect(11, 12, 16, 16), "s_burnt", 2)
+    flat(cv, FRONT_EDGE, "s_brass", 1)
+    dots(cv, "s_brass", 0, (3, 9), (4, 10), (5, 10))
+    flat(cv, rect(5, 15, 11, 15), "s_brass", 1)
+    gem(cv, 5, 10, True)
+
+
+def carved_bowl(cv):
+    """The whole bowl is one cut stone."""
+    m = (poly((1, 9), (15, 9), (15, 10), (10, 15), (6, 15), (1, 10))) & ~(OPEN & ~FRONT_EDGE)
+    cv.paint(m, "s_gem", shade=False)
+    for pts, tone in ((((1, 9), (5, 10), (6, 15), (1, 10)), 0), (((5, 10), (8, 10), (7, 15), (6, 15)), 1), (((8, 10), (11, 10), (10, 15), (7, 15)), 0),
+                      (((11, 10), (15, 9), (15, 10), (10, 15)), 2)):
+        flat(cv, poly(*pts) & m, "s_gem", tone)
+    flat(cv, line([(5, 11), (7, 15)]) & m, "s_gem", 2)
+    flat(cv, line([(11, 11), (9, 15)]) & m, "s_gem", 3)
+    flat(cv, FRONT_EDGE & m, "s_gem", 0)
+    dots(cv, "s_steel", 0, (-1, 7), (-2, 8), (-1, 8), (0, 8), (-1, 9), (17, 12), (16, 13), (17, 13), (18, 13), (17, 14))
+
+
+def dome(cv, mat="s_iron"):
+    m = ((ell(1, 1, 15, 16) & rect(0, 9, 16, 16)) | ROUND) & ~(OPEN & ~FRONT_EDGE)
+    shell(cv, mat, m)
+    flat(cv, FRONT_EDGE, "s_brass", 1)
+    dots(cv, "s_brass", 0, (3, 9), (4, 10), (5, 10), (6, 10))
+    return m
+
+
+def horned(cv):
+    m = dome(cv)
+    flat(cv, m & rect(7, 11, 9, 16), "s_brass", 1)
+    flat(cv, m & rect(7, 11, 7, 16), "s_brass", 0)
+    dots(cv, "s_brass", 3, (8, 12), (8, 14))
+    dots(cv, "s_steel", 0, (4, 12), (12, 12))
+
+
+def horned_after(cv):                                                      # upside down: the horns curve to the ground, like feet
+    for side in (lambda x: x, lambda x: 16 - x):
+        dots(cv, "s_bone", 3, *[(side(x), y) for x, y in ((1, 10), (0, 9), (-1, 10), (-2, 11), (-3, 12), (-3, 13), (-3, 14), (-2, 15), (-1, 16), (0, 15), (0, 14), (0, 13), (1, 12), (-1, 15))])
+        dots(cv, "s_bone", 1, *[(side(x), y) for x, y in ((0, 10), (0, 11), (0, 12), (-1, 11), (-1, 12), (-1, 13), (-2, 12), (-2, 13), (-1, 14), (-2, 14))])
+        dots(cv, "s_bone", 0, *[(side(x), y) for x, y in ((0, 10), (-1, 11), (-2, 13))])
+
+
+def visored(cv):
+    """A knight's: the pointed visor with its slit, a red plume from the crown lying on the ground."""
+    m = dome(cv, "s_steel")
+    cv.paint(poly((3, 11), (13, 11), (12, 14), (8, 16), (4, 14)) & m, "s_iron")
+    flat(cv, rect(4, 12, 12, 12), "s_iron", 3)
+    dots(cv, "s_iron", 1, (8, 12))
+    dots(cv, "s_iron", 3, (6, 14), (8, 14), (10, 14))
+    dots(cv, "s_brass", 1, (2, 11), (14, 11))
+
+
+def visored_after(cv):                                                     # one feather, curling up at its end
+    dots(cv, "s_tom", 3, *[(x, 14) for x in range(11, 16)], *[(x, 16) for x in range(11, 18)], (18, 15), (18, 14), (19, 13), (18, 12), (17, 12), (16, 13))
+    dots(cv, "s_tom", 1, *[(x, 15) for x in range(10, 18)], (16, 14), (17, 14), (17, 13), (18, 13))
+    dots(cv, "s_tom", 0, (11, 15), (12, 15), (13, 15), (16, 14), (17, 13))
+
+
+def spartan(cv):
+    """Bronze, upside down: the face opening runs from the rim down between the cheek plates and widens into the eyes."""
+    m = dome(cv, "s_rust")
+    flat(cv, rect(7, 10, 9, 13), "s_burnt", 3)
+    flat(cv, rect(4, 13, 12, 13), "s_burnt", 3)
+    flat(cv, rect(4, 12, 5, 12) | rect(11, 12, 12, 12), "s_burnt", 3)
+    dots(cv, "s_brass", 0, (3, 12), (6, 11), (10, 11), (13, 12))
+    dots(cv, "s_brass", 1, (8, 13), (8, 14), (6, 12), (10, 12))
+
+
+def spartan_after(cv):
+    flat(cv, poly((3, 15), (13, 15), (15, 17), (1, 17)) & rect(0, 15, 16, 16), "s_tom", 3)
+    dots(cv, "s_tom", 1, *[(x, 15) for x in range(4, 13)], *[(x, 16) for x in range(3, 14)])
+    dots(cv, "s_tom", 0, *[(x, 15) for x in range(4, 9)])
+
+
+ROUND_TWO = [
+    ("D1 gold, three diamonds", back("s_brass", "s_brass"), gold_bowl, NONE),
+    ("D2 black, one diamond", back("s_brass", "s_burnt"), night_bowl, NONE),
+    ("D3 carved from one", back("s_gem", "s_gem"), NONE, carved_bowl),
+    ("H1 horned", back("s_brass", "s_iron", 3), horned, horned_after),
+    ("H2 visor and plume", back("s_brass", "s_iron", 3), visored, visored_after),
+    ("H3 bronze, crested", back("s_brass", "s_burnt", 2), spartan, spartan_after),
+]
+
+
+# third round, helmets set out pixel by pixel: the left half with the middle column last, mirrored, the right side a tone darker.
+# O w m d iron (line, light, base, dark), X b B a brass, E h H e horn
+INKS = {"O": ("s_iron", 3), "w": ("s_iron", 0), "m": ("s_iron", 1), "d": ("s_iron", 2), "X": ("s_brass", 3), "b": ("s_brass", 0), "B": ("s_brass", 1),
+        "a": ("s_brass", 2), "E": ("s_bone", 3), "h": ("s_bone", 0), "H": ("s_bone", 1), "e": ("s_bone", 2)}
+DARKER = {"w": "m", "m": "d", "b": "B", "B": "a", "h": "H", "H": "e"}
+
+
+def halves(top, rows):
+    def draw(cv):
+        for y, row in enumerate(rows, top):
+            for i, c in enumerate(row):
+                if c != ".":
+                    dots(cv, *INKS[DARKER.get(c, c)], (8 + 11 - i, y))
+                    dots(cv, *INKS[c], (i - 3, y))
+    return draw
+
+
+HANDLES = halves(2, (                                                      # the horns sweep up past the rim, like two handles
+    ".E..........",
+    "EhE.........",
+    "EhE.........",
+    "EhHE........",
+    "EhHE........",
+    ".EHHE.......",
+    ".EHHHXb.....",
+    "..EHHXbbB...",
+    "...EEOXXbbBB",
+    "....OwwwXXXb",
+    "....OwwmmmXb",
+    ".....OwmmmXB",
+    ".....OwmmdXB",
+    "......OmddXB",
+    ".......OOOOX"))
+STAND = halves(8, (                                                        # the horns reach down and out: it stands on their points
+    "....Xb......",
+    "....XbbB....",
+    "...EOXXbbBBB",
+    "..EHhwwwXXXb",
+    ".EHhEOwwmmXb",
+    "EHhE.OwmmmXB",
+    "EHE...OmmdXB",
+    "EE.....OmdXB",
+    "E.......OOOX"))
+RAM = halves(6, (                                                          # curled horns, one on each side
+    ".EEE........",
+    "EhhHE.......",
+    "EhEEHXb.....",
+    "EHEhHXbbB...",
+    "EHHeHEXXbbBB",
+    ".EEEHwwwXXXb",
+    "...EeOwwmmXb",
+    "....EOwmmmXB",
+    "......OmmdXB",
+    "......OmddXB",
+    ".......OOOOX"))
+MAIL = halves(8, (                                                         # no horns: its curtain of mail is folded down over the rim
+    "....Xb......",
+    "....XbbB....",
+    "...OwOXbbBBB",
+    "...OOwOwOXXX",
+    "...OwOwOwOwO",
+    "....OwOwOwOw",
+    ".....O.OwOwO",
+    "......OmmOXO",
+    ".......OOOOX"))
+
+ROUND_THREE = [
+    ("H1 (before)", back("s_brass", "s_iron", 3), horned, horned_after),
+    ("H4 horns up, as handles", back("s_brass", "s_iron", 3), NONE, HANDLES),
+    ("H5 stands on its horns", back("s_brass", "s_iron", 3), NONE, STAND),
+    ("H6 ram's horns", back("s_brass", "s_iron", 3), NONE, RAM),
+    ("H7 mail over the rim", back("s_brass", "s_iron", 3), NONE, MAIL),
+    ("D2, chosen", back("s_brass", "s_burnt"), night_bowl, NONE),
+]
+
+
+def wide(draw):
+    cv = Canvas()
+    draw(cv)
+    return Image.fromarray(np.ascontiguousarray(np.roll(cv.px, 3, axis=1)[:S, :S + 6]), "RGBA")
+
+
+def sheet_two(path, bowls):
+    im = Image.new("RGBA", (1240, 480), (*rgb("3b4354"), 255))
+    d = ImageDraw.Draw(im)
+    try:
+        d.font = ImageFont.truetype("arial.ttf", 13)
+    except OSError:
+        pass
+    for i, (name, b, f, after) in enumerate(bowls):
+        bowl, x = (name, "", b, f, after), 20 + i * 203
+        d.text((x, 12), name, fill=(236, 226, 207))
+        for j, heap in enumerate((None, SALADS[i % 4][1])):
+            p = wide(served(bowl, heap))
+            im.alpha_composite(p.resize((p.width * 8, p.height * 8), 0), (x, 36 + j * 160))
+        for j, (_, heap) in enumerate(SALADS):
+            p = wide(served(bowl, heap))
+            im.alpha_composite(p.resize((p.width * 2, p.height * 2), 0), (x + j * 47, 410))
+    im.convert("RGB").save(path)
 
 
 def sheet(path):
@@ -440,4 +650,6 @@ if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
     sheet(os.path.join(out, "cold_dishes_sheet.png"))
+    sheet_two(os.path.join(out, "bowls_round_two.png"), ROUND_TWO)
+    sheet_two(os.path.join(out, "bowls_round_three.png"), ROUND_THREE)
     print("wrote", os.path.join(out, "cold_dishes_sheet.png"))
