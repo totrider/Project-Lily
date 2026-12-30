@@ -165,7 +165,7 @@ public partial class Brain
         if (SteamData.Of(kind) is not { } page) return $"no Steam page kind '{kind}' in steam.json";
         if (page.Say.Count == 0) return $"'{kind}' has no lines";
         var (name, whose) = page.Name == "after_colons" ? ("Someone", "a made-up name") : SteamSample(page.Yours);
-        Say(page.Named ? page.Say.FindAll(l => l.Contains("{title}")) is { Count: > 0 } named ? named : page.Say : page.Say, page.Named ? name : null);
+        Say(page.Named ? page.Say.FindAll(l => l.Contains("{title}")) is { Count: > 0 } named ? named : page.Say : page.Say, page.Named ? name : null, turn: Turn.Now);
         Face("game");
         return page.Named ? $"Steam, {kind}: said, with {whose} as the example ({name})" : $"Steam, {kind}: said";
     }
@@ -176,7 +176,7 @@ public partial class Brain
         var lines = start ? SteamData.PlayStart : SteamData.PlayEnd;
         if (lines.Count == 0) return "steam.json has no lines for that";
         var (name, whose) = SteamSample(true);
-        Say(lines, name);
+        Say(lines, name, turn: Turn.Now);
         Face("game");
         return (start ? "Steam, a game was started: said" : "Steam, the game ended: said") + $", with {whose} as the example ({name})";
     }

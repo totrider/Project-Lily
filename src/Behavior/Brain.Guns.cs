@@ -54,7 +54,7 @@ public partial class Brain
             arrived: () =>
             {
                 var after = Finds.TripAfterLine(weapon, _rng.Randf);
-                if (after.Length > 0) _bubble.Say(after, 1.6 + after.Length * 0.05);
+                SayAfter(after);
                 Face("dig_keep");
             });
         return _body.Wield(plan) ? $"she takes out the hole gun and shoots a way to {trip.Where switch { "ledge" => "a window ledge", "monitor" => "another monitor", "wall" => "the side of the screen", _ => "further along the floor" }}" : "she cannot hold it right now";

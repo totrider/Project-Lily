@@ -45,9 +45,9 @@ public partial class Brain
         var tier = Finds.RarityOf(result);
         var needs = Finds.CubeNeeds;
         var startLine = Reference("cube", Refs.Chance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : Finds.CubeStartLine(input, _rng.Randf);
-        var startSeconds = 1.8 + startLine.Length * 0.045;
+        var startSeconds = SpeechBubble.ReadTime(startLine);
         var said = Finds.Line(result, Collection.Count(result.Id) + 1, _rng.Randf);
-        var hold = 2.0 + said.Length * 0.05 + tier.Hold;
+        var hold = SpeechBubble.ReadTime(said) + tier.Hold;
         var item = new BodyController.DigItem(made, hold + 0.2, () =>
         {
             // the exchange itself, in one go
@@ -81,7 +81,7 @@ public partial class Brain
             Emptied: () =>
             {
                 var done = Finds.CubeDoneLine(_rng.Randf);
-                if (done.Length > 0) _bubble.Say(done, 1.6 + done.Length * 0.05);
+                if (done.Length > 0) _bubble.Say(done);
                 Face("dig_keep");
             },
             Feed: Enumerable.Repeat(thing, needs).ToArray()));

@@ -74,7 +74,7 @@ public partial class Brain
             if (cape.Length == 0 && Skills.Up.Length == 0) return;
             LastSkillLine = (cape.Length > 0 ? cape : Skills.Up[_rng.RandiRange(0, Skills.Up.Length - 1)])
                 .Replace("{skill}", skill.Name.ToLowerInvariant()).Replace("{level}", SkillLevel(skill.Id).ToString());
-            _bubble.Say(LastSkillLine, 2.4 + LastSkillLine.Length * 0.05);
+            _bubble.Say(LastSkillLine);
             Face("dig_level");
         };
     }

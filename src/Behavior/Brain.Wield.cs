@@ -104,7 +104,7 @@ public partial class Brain
                 // the sleepy flute often works on its own player
                 if (done && weapon.Id == "w_dream_flute" && _rng.Randf() < FluteNapChance && _body.Nap(_rng.RandfRange(20f, 60f))) return;
                 if (!done || after.Length == 0 || StrayHits != strayed) return;     // (not 'nothing was harmed' after that)
-                _bubble.Say(after, 1.6 + after.Length * 0.05);
+                SayAfter(after);
                 Face("dig_keep");
             }));
     }

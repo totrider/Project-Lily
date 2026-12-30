@@ -83,7 +83,7 @@ public partial class Brain
         string One(string[] lines) => lines.Length == 0 ? "" : lines[_rng.RandiRange(0, lines.Length - 1)];
         var line = $"{One(wish.Say)} {One(wish.After)}".Trim().Replace("{name}", got.Count == 1 ? got[0].Name : "it");
         LastWishLine = line;
-        if (line.Length > 0) _bubble.Say(line, 3 + line.Length * 0.05);
+        if (line.Length > 0) _bubble.Say(line);
         _body.LevelUp(Finds.LevelColour, 4, 4);
         Face("dig_legendary");
         _saidLevel = DigLevel;
@@ -133,7 +133,7 @@ public partial class Brain
         var line = cape.Length > 0 ? cape : FillLevel(Finds.LevelLine(from, level, _rng.Randf));
         LastLevelLine = line;
         LastLevelSaid = level;
-        if (line.Length > 0) _bubble.Say(line, 2.4 + line.Length * 0.05);
+        SayAfter(line, 15);
         Face("dig_level");
         Changed?.Invoke();
     }
@@ -248,9 +248,9 @@ public partial class Brain
         var ponder = verdict != null || (chance > 0 && chance < 1);
         var ponderLine = ponder ? Finds.PonderLine(_rng.Randf) : "";
         var verdictLine = ponder ? Finds.VerdictLine(find, keep, owned, _rng.Randf) : "";
-        var verdictSeconds = 1.6 + verdictLine.Length * 0.05;
+        var verdictSeconds = SpeechBubble.ReadTime(verdictLine);
         var line = (own && !find.Quiet ? FindReference(find) : null) ?? Finds.Line(find, owned + 1, _rng.Randf);      // her own digs only: a debug dig shows the find's own line
-        var seconds = 2.5 + line.Length * 0.06 + (thrill ? tier.Hold : 0);
+        var seconds = SpeechBubble.ReadTime(line) + (thrill ? tier.Hold : 0);
         var swings = _rng.RandiRange(Finds.Swings.Min, Finds.Swings.Max) + (thrill ? tier.Swings : 0);
         return start(new BodyController.DigPlan(swings, BodySprite.FindPicture(find.Id), keep, seconds + 0.3,
             Shown: () =>
@@ -272,7 +272,7 @@ public partial class Brain
             Glow: tier.Colour,
             Dust: find.Junk,
             Quiet: find.Quiet,
-            PonderSeconds: ponder ? Finds.PonderSeconds : 0,
+            PonderSeconds: ponder ? Math.Max(Finds.PonderSeconds, SpeechBubble.ReadTime(ponderLine)) : 0,
             Pondering: () =>
             {
                 if (ponderLine.Length > 0) _bubble.Say(ponderLine, Finds.PonderSeconds, _body.FindLift);
@@ -303,7 +303,7 @@ public partial class Brain
         var loot = Finds.Loot(box, rarity, _rng.Randf).Where(f => BodySprite.FindPicture(f.Id) != null).ToList();
         if (loot.Count == 0) return false;
         var line = Finds.BoxLine(box, rarity, _rng.Randf);
-        var seconds = 2.2 + line.Length * 0.05;
+        var seconds = SpeechBubble.ReadTime(line);
         var had = new Dictionary<string, int>();
         var items = new List<BodyController.DigItem>();
         foreach (var find in loot)
@@ -311,7 +311,7 @@ public partial class Brain
             var f = find;
             had[f.Id] = had.GetValueOrDefault(f.Id) + 1;
             var said = Finds.Line(f, Collection.Count(f.Id) + had[f.Id], _rng.Randf);
-            var hold = 1.8 + said.Length * 0.045;
+            var hold = SpeechBubble.ReadTime(said);
             items.Add(new BodyController.DigItem(BodySprite.FindPicture(f.Id)!, hold + 0.2, () =>
             {
                 LastFind = f;
@@ -351,7 +351,7 @@ public partial class Brain
             Emptied: () =>
             {
                 var done = Finds.BoxDoneLine(box, _rng.Randf);
-                if (done.Length > 0) _bubble.Say(done, 1.6 + done.Length * 0.05);
+                if (done.Length > 0) _bubble.Say(done);
                 Face("dig_keep");
             }));
     }

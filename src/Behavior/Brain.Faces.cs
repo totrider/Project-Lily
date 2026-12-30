@@ -54,8 +54,7 @@ public partial class Brain
         Face(kind);
         var now = Time.GetTicksMsec() / 1000.0;
         if (!Pesters || _handledAt.TryGetValue(kind, out var last) && now - last < HandledCooldown) return;
-        _handledAt[kind] = now;
-        if (_remarks.HandledSay.TryGetValue(kind, out var lines)) Say(lines, seconds: 2.2, on: kind);      // a reference for "spun", "upside_down"... may take its place
+        if (_remarks.HandledSay.TryGetValue(kind, out var lines) && Say(lines, on: kind, turn: Turn.Skip)) _handledAt[kind] = now;      // a reference for "spun", "upside_down"... may take its place
     }
 
     /// <summary>Put down dizzy: she needs a moment (face, and a line).</summary>
@@ -63,7 +62,7 @@ public partial class Brain
     {
         if (_body.Dizziness < _body.DizzyAt * 0.7f) return;
         Face("release_dizzy");
-        if (Pesters && _remarks.HandledSay.TryGetValue("release_dizzy", out var lines)) Say(lines, seconds: 2.2);
+        if (Pesters && _remarks.HandledSay.TryGetValue("release_dizzy", out var lines)) Say(lines, turn: Turn.Skip);
     }
 
     void OnTumbleEndedFace() => Face("tumble_end");

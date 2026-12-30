@@ -191,7 +191,7 @@ public partial class IntroDirector : Node
     {
         for (var round = 0; round < 6; round++)
         {
-            var seconds = (1.8 + line.Length * 0.05) * Pace;
+            var seconds = SpeechBubble.ReadTime(line) * Pace;
             _cutOff = false;
             _lineEnds = Now() + seconds;
             _bubble.Say(line, seconds);
@@ -202,7 +202,7 @@ public partial class IntroDirector : Node
             if (_text.Resume.Length > 0)
             {
                 var back = Pick(_text.Resume);
-                var backSeconds = (1.4 + back.Length * 0.05) * Pace;
+                var backSeconds = SpeechBubble.ReadTime(back) * Pace;
                 _bubble.Say(back, backSeconds);
                 await Wait(backSeconds + 0.3 * Pace);
             }

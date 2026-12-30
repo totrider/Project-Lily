@@ -59,7 +59,7 @@ public partial class Brain
         if (BodySprite.FindPicture(find.Id) is not { } picture) return false;
         var die = find.Sides > 0 && _body.State == BodyController.BodyState.Ground;                  // a die is thrown, not admired
         var line = die ? Finds.DiceThrowLine(find, _rng.Randf) : LookLine(find);
-        var seconds = 2.2 + line.Length * 0.06;
+        var seconds = SpeechBubble.ReadTime(line);
         var count = Math.Max(1, Collection.Count(find.Id));
         return start(new BodyController.PropPlan(picture, seconds,
             Shown: () =>
@@ -97,7 +97,7 @@ public partial class Brain
     void SayProp(string line)
     {
         LastPropLine = line;
-        if (line.Length > 0 && !_body.Asleep) _bubble.Say(line, 1.6 + line.Length * 0.05);
+        SayAfter(line, 5);
     }
 
     /// <summary>Debug: she throws one of her dice now (a random one of any kind, owned or not) and reads out the number.</summary>

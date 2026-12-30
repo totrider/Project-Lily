@@ -63,8 +63,8 @@ public partial class Brain
             if (BodySprite.FindPicture(id) is not { } picture) return false;
             feed.AddRange(Enumerable.Repeat(picture, n));
         }
-        var startSeconds = 1.8 + startLine.Length * 0.045;
-        var hold = 2.4 + said.Length * 0.05 + tier.Hold;
+        var startSeconds = SpeechBubble.ReadTime(startLine);
+        var hold = SpeechBubble.ReadTime(said) + tier.Hold;
         var item = new BodyController.DigItem(made, hold + 0.2, () =>
         {
             // the making itself, in one go: nothing is taken unless everything is there
@@ -93,7 +93,7 @@ public partial class Brain
             Emptied: () =>
             {
                 var after = Finds.ForgeDoneLine(_rng.Randf);
-                if (after.Length > 0) _bubble.Say(after, 1.6 + after.Length * 0.05);
+                if (after.Length > 0) _bubble.Say(after);
                 Face("dig_keep");
             },
             Feed: feed));

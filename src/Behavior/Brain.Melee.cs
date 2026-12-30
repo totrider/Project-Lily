@@ -134,7 +134,7 @@ public partial class Brain
                 {
                     LastMeleeEvent = "miss";
                     var miss = Finds.MissLine(weapon, cls, _rng.Randf);
-                    if (miss.Length > 0) { LastMeleeLine = miss; _bubble.Say(miss, 1.6 + miss.Length * 0.05); }
+                    if (miss.Length > 0) { LastMeleeLine = miss; SayAfter(miss, 4); }
                     Face("poke_miss");
                 }
             });
@@ -175,7 +175,7 @@ public partial class Brain
         Flick(dir, MeleeFlick + MeleeFlickWeight * _body.WieldWeight(weapon.Id), _body.DuelCeiling(weapon.Id, pointer.Y));
         LastMeleeEvent = "hit";
         var hit = Finds.HitLine(weapon, _meleeClass, _rng.Randf);
-        if (hit.Length > 0) { LastMeleeLine = hit; _bubble.Say(hit, 1.6 + hit.Length * 0.05); }
+        if (hit.Length > 0) { LastMeleeLine = hit; SayAfter(hit, 2); }
         Face("poke_hit");
     }
 
@@ -193,7 +193,7 @@ public partial class Brain
         if (_meleeHitNo == _body.WieldSwingNo) return;                  // (she says her line once an attack)
         _meleeHitNo = _body.WieldSwingNo;
         var hit = Finds.HitLine(weapon, _meleeClass, _rng.Randf);
-        if (hit.Length > 0) { LastMeleeLine = hit; _bubble.Say(hit, 1.6 + hit.Length * 0.05); }
+        if (hit.Length > 0) { LastMeleeLine = hit; SayAfter(hit, 2); }
         Face("poke_hit");
     }
 
@@ -207,7 +207,7 @@ public partial class Brain
             if (attempt != _meleeAttempt || _meleeLanded > 0) return;
             LastMeleeEvent = "miss";
             var miss = Finds.MissLine(weapon, cls, _rng.Randf);
-            if (miss.Length > 0) { LastMeleeLine = miss; _bubble.Say(miss, 1.6 + miss.Length * 0.05); }
+            if (miss.Length > 0) { LastMeleeLine = miss; SayAfter(miss, 4); }
             Face("poke_miss");
         };
     }

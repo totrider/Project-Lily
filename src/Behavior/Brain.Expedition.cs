@@ -178,7 +178,7 @@ public partial class Brain
         }).ToList();
         var closed = BodySprite.ExpeditionPicture("sack");
         var back = ExpeditionLine("back");
-        var started = closed != null && _body.Unwrap(new BodyController.DigPlan(0, closed, true, 0.9,
+        var started = closed != null && _body.Unwrap(new BodyController.DigPlan(0, closed, true, Math.Max(0.9, SpeechBubble.ReadTime(back)),
             Excitement: 1,
             Glow: Finds.LevelColour,
             Loot: items,

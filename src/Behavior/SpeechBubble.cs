@@ -69,7 +69,58 @@ public partial class SpeechBubble : Window
     public Func<string, string>? Fill { get; set; }
 
     /// <summary>
-    /// Says <paramref name="text"/> for a few seconds (longer for longer lines). <paramref name="lift"/> raises the bubble by that many
+    /// How long a line needs to be read, in seconds: a moment to notice it, then its length, and a little more per letter for a
+    /// long one. No line shows for less (unless the next one takes its place); whoever times something to a line asks here.
+    /// </summary>
+    public static double ReadTime(string text) => text.Length == 0 ? 0 : 2.0 + text.Length * 0.07 + Math.Max(0, text.Length - 60) * 0.02;
+
+    sealed record Line(string Text, double? Seconds, int Lift, Func<bool>? Ready);
+    Line? _waiting;
+    Tween? _patience, _retry;
+
+    /// <summary>A line is waiting for the one on show to be read.</summary>
+    public bool HasWaiting => _waiting != null;
+
+    /// <summary>
+    /// Says a line without cutting off another: at once when nothing is showing, else when the line on show has had its time.
+    /// Only one line waits (a newer one takes its place), and after <paramref name="patience"/> seconds it is stale and dropped.
+    /// <paramref name="ready"/>: asked before it is said; false = not a good moment, it goes on waiting.
+    /// </summary>
+    public void SayWhenFree(string text, double? seconds = null, int lift = 0, double patience = 12, Func<bool>? ready = null)
+    {
+        _waiting = new Line(text, seconds, lift, ready);
+        _patience?.Kill();
+        _patience = CreateTween();
+        _patience.TweenInterval(patience);
+        _patience.TweenCallback(Callable.From(DropWaiting));
+        SayWaiting();
+    }
+
+    void DropWaiting()
+    {
+        _waiting = null;
+        _patience?.Kill();
+        _retry?.Kill();
+    }
+
+    /// <summary>The waiting line's turn, if nothing is showing (it is asked again when the line on show ends).</summary>
+    void SayWaiting()
+    {
+        _retry?.Kill();
+        if (_waiting is not { } line || Showing) return;
+        if (line.Ready?.Invoke() == false)
+        {
+            _retry = CreateTween();
+            _retry.TweenInterval(0.5);
+            _retry.TweenCallback(Callable.From(SayWaiting));
+            return;
+        }
+        DropWaiting();
+        Say(line.Text, line.Seconds, line.Lift);
+    }
+
+    /// <summary>
+    /// Says <paramref name="text"/> now, in place of whatever is showing, for at least its <see cref="ReadTime"/>. <paramref name="lift"/> raises the bubble by that many
     /// pixels for this line: she is holding something up over her head and the bubble goes above it.
     /// </summary>
     public void Say(string text, double? seconds = null, int lift = 0)
@@ -88,19 +139,25 @@ public partial class SpeechBubble : Window
         Raise?.Invoke(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, GetWindowId()));
         _tween = CreateTween();
         _tween.TweenProperty(_box, "modulate:a", 1f, 0.15);
-        _tween.TweenInterval(seconds ?? (2.5 + text.Length * 0.06));
-        _tween.TweenCallback(Callable.From(Fade));
+        _tween.TweenInterval(Math.Max(seconds ?? 0, ReadTime(text)));
+        _tween.TweenCallback(Callable.From(FadeOut));
     }
 
-    /// <summary>Fades the bubble out now.</summary>
+    /// <summary>Fades the bubble out now; a line that was waiting is dropped.</summary>
     public void Fade()
+    {
+        DropWaiting();
+        FadeOut();
+    }
+
+    void FadeOut()
     {
         if (!Visible || _closing) return;
         _closing = true;
         _tween?.Kill();
         _tween = CreateTween();
         _tween.TweenProperty(_box, "modulate:a", 0f, 0.25);
-        _tween.TweenCallback(Callable.From(() => { Visible = false; _closing = false; SetProcess(false); _text = ""; _fx?.Kill(); }));
+        _tween.TweenCallback(Callable.From(() => { Visible = false; _closing = false; SetProcess(false); _text = ""; _fx?.Kill(); SayWaiting(); }));
     }
 
     /// <summary>

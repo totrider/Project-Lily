@@ -75,15 +75,16 @@ public partial class Brain
         var picture = food == null ? null : BodySprite.FoodPicture(food.Id);
         var gullComes = food != null && picture != null && _gull != null && _rng.Randf() < food.Gull;
         var into = MomentLine("food_dive") ?? FoodLine("dive");
+        var found = food == null ? "" : FoodLine("found", food);
         return new BodyController.DivePlan(4.0, food == null ? 2.0 : 0.6,
             Dived: () => _bubble.Say(into, 2.0),
             Surfaced: () => { if (food == null) _bubble.Say(LastDiveLine = FoodLine("empty"), 3.0); },
             Prize: picture,
-            HoldSeconds: gullComes ? 1.6 + FoodData.GullPatience + 1.2 : 2.2,      // long enough for the gull to fly in and strike
+            HoldSeconds: gullComes ? 1.6 + FoodData.GullPatience + 1.2 : Math.Max(2.2, SpeechBubble.ReadTime(found) + 0.2),      // long enough for the gull to fly in and strike
             Held: at =>
             {
                 _heldFood = food;
-                _bubble.Say(LastDiveLine = FoodLine("found", food), 1.8, _body.FindLift);
+                _bubble.Say(LastDiveLine = found, 1.8, _body.FindLift);
                 if (gullComes) CallGull(at);
             },
             Ended: done =>
@@ -99,7 +100,7 @@ public partial class Brain
                 {
                     if (done) Practise(Skills.Scavenging, "dive");
                     if (haul.Length == 0) return;
-                    _bubble.Say(haul, 2.4);
+                    SayAfter(haul);
                     Changed?.Invoke();
                     return;
                 }
@@ -107,7 +108,7 @@ public partial class Brain
                 Pantry.Add(kept.Id);
                 if (done) Practise(Skills.Scavenging, "dive");
                 var tucked = done && LastGull != "shooed" ? FoodLine("tucked", kept) : "";
-                if ($"{tucked} {haul}".Trim() is { Length: > 0 } words) _bubble.Say(words, haul.Length > 0 ? 3.0 : 1.6);
+                if ($"{tucked} {haul}".Trim() is { Length: > 0 } words) SayAfter(words);
                 Changed?.Invoke();
             });
     }
@@ -201,7 +202,7 @@ public partial class Brain
                 if (cookie) ReadFortune();
                 Changed?.Invoke();
             })) return false;
-        _bubble.Say(line, 2.0);
+        SayAfter(line, 4);
         return true;
     }
 
@@ -210,7 +211,7 @@ public partial class Brain
         if (FoodData.Fortunes.Length == 0) return;
         var others = FoodData.Fortunes.Where(f => f != LastFortune).ToArray();
         LastFortune = others.Length == 0 ? FoodData.Fortunes[0] : others[_rng.RandiRange(0, others.Length - 1)];
-        _bubble.Say($"\"{LastFortune}\"", 3.0 + LastFortune.Length * 0.06);
+        SayAfter($"\"{LastFortune}\"", 10);
     }
 
     // ---- debug ----

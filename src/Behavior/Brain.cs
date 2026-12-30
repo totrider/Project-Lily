@@ -43,23 +43,23 @@ public partial class Brain : Node
         if (c == null) return;
         if (clauseId == Lily.Contract.Names.OthersSelect)
         {
-            if (Names != null) { Say(Names.SameWord ? _remarks.ContractNameSame : _remarks.ContractOthers); Face("contract_name"); }
+            if (Names != null) { Say(Names.SameWord ? _remarks.ContractNameSame : _remarks.ContractOthers, turn: Turn.Now); Face("contract_name"); }
             return;
         }
         if (clauseId == "mischief")
         {
             var pick = c.Choices.GetValueOrDefault("mischief") ?? "";
-            if (_remarks.ContractMischief.TryGetValue(pick, out var m)) { Say(m); if (!Face($"contract_mischief_{pick}")) Face("contract_mischief"); }
+            if (_remarks.ContractMischief.TryGetValue(pick, out var m)) { Say(m, turn: Turn.Now); if (!Face($"contract_mischief_{pick}")) Face("contract_mischief"); }
             return;
         }
         var on = c.Allows(clauseId);
         if (clauseId == "town_auto")                   // a box under the weather clause: its own words, and it never counts toward "everything on"
         {
-            if (c.Allows("weather") && (on ? _remarks.ContractTickOn : _remarks.ContractTickOff).TryGetValue(clauseId, out var autoLines)) Say(autoLines);
+            if (c.Allows("weather") && (on ? _remarks.ContractTickOn : _remarks.ContractTickOff).TryGetValue(clauseId, out var autoLines)) Say(autoLines, turn: Turn.Now);
             return;
         }
-        if (on && Array.TrueForAll(OptionalTicks, c.Allows) && _remarks.ContractAllOn.Length > 0) { Say(_remarks.ContractAllOn); Face("contract_all_on"); return; }
-        if ((on ? _remarks.ContractTickOn : _remarks.ContractTickOff).TryGetValue(clauseId, out var lines)) { Say(lines); if (!Face($"contract_{(on ? "on" : "off")}_{clauseId}")) Face(on ? "contract_on" : "contract_off"); }
+        if (on && Array.TrueForAll(OptionalTicks, c.Allows) && _remarks.ContractAllOn.Length > 0) { Say(_remarks.ContractAllOn, turn: Turn.Now); Face("contract_all_on"); return; }
+        if ((on ? _remarks.ContractTickOn : _remarks.ContractTickOff).TryGetValue(clauseId, out var lines)) { Say(lines, turn: Turn.Now); if (!Face($"contract_{(on ? "on" : "off")}_{clauseId}")) Face(on ? "contract_on" : "contract_off"); }
     }
 
     /// <summary>What she calls people (set by the app; without it she never remarks on the naming clause).</summary>
@@ -74,7 +74,7 @@ public partial class Brain : Node
         var before = _lastYou;
         _lastYou = you;
         if (before == null || string.Equals(before, you, StringComparison.OrdinalIgnoreCase)) return;
-        Say(Names.SameWord ? _remarks.ContractNameSame : Names.YouIsDefault ? _remarks.ContractNameDefault : _remarks.ContractName);
+        Say(Names.SameWord ? _remarks.ContractNameSame : Names.YouIsDefault ? _remarks.ContractNameDefault : _remarks.ContractName, turn: Turn.Now);
         Face("contract_name");
     }
 
@@ -83,9 +83,9 @@ public partial class Brain : Node
     {
         var c = _contract();
         if (c == null) { AfterSigned?.Invoke(); return; }
-        if (Array.TrueForAll(OptionalTicks, k => !c.Allows(k))) { Say(_remarks.ContractSignedNone); Face("signed_none"); }
-        else if (Array.TrueForAll(OptionalTicks, c.Allows)) { Say(_remarks.ContractSignedAll); Face("signed_all"); }
-        else { Say(_remarks.ContractSigned); Face("signed"); }
+        if (Array.TrueForAll(OptionalTicks, k => !c.Allows(k))) { Say(_remarks.ContractSignedNone, turn: Turn.Now); Face("signed_none"); }
+        else if (Array.TrueForAll(OptionalTicks, c.Allows)) { Say(_remarks.ContractSignedAll, turn: Turn.Now); Face("signed_all"); }
+        else { Say(_remarks.ContractSigned, turn: Turn.Now); Face("signed"); }
         WrapUp();
     }
 
@@ -106,12 +106,12 @@ public partial class Brain : Node
             try
             {
                 // the first reaction was just said; give it time to be read
-                await ToSignal(GetTree().CreateTimer(WrapUpGap + 2.4), SceneTreeTimer.SignalName.Timeout);
+                await ToSignal(GetTree().CreateTimer(WrapUpGap + SpeechBubble.ReadTime(_bubble.Text)), SceneTreeTimer.SignalName.Timeout);
                 for (var i = 0; i < count; i++)
                 {
                     if (!IsInsideTree()) return;
                     var line = lines[i];
-                    var seconds = 1.8 + line.Length * 0.05;
+                    var seconds = SpeechBubble.ReadTime(line);
                     _bubble.Say(line, seconds);
                     await ToSignal(GetTree().CreateTimer(seconds + 0.5), SceneTreeTimer.SignalName.Timeout);
                 }
@@ -125,7 +125,7 @@ public partial class Brain : Node
     public bool WrappingUp { get; private set; }
 
     /// <summary>The scroll was closed without signing.</summary>
-    public void ReactToClosedEarly() { Say(_remarks.ContractClosedEarly); Face("closed_early"); }
+    public void ReactToClosedEarly() { Say(_remarks.ContractClosedEarly, turn: Turn.Now); Face("closed_early"); }
 
     // ---- typing rhythm (Clause 5: timing only, never which keys) ----
 
@@ -303,10 +303,32 @@ public partial class Brain : Node
         return UrgeSummary() + "\n" + $"windows:{(c.Allows("windows") ? "on" : "off")}, games: {(c.Allows("games") ? "on" : "off")}, typing: {(c.Allows("typing") ? "on" : "off")}, mischief: {Mischief}";
     }
 
-    /// <summary>Says one of the lines. <paramref name="on"/> names the moment: now and then a reference for it takes the line's place.</summary>
-    /// <returns>Whether she actually spoke (not while closing words are being said, asleep, napping or in a conversation).</returns>
-    bool Say(IReadOnlyList<string> lines, string? title = null, string? temp = null, double? seconds = null, string? on = null)
+    /// <summary>What a line does when another is still being read.</summary>
+    enum Turn
     {
+        /// <summary>Waits for it, and for the end of whatever she is performing (dropped when it gets stale).</summary>
+        Wait,
+        /// <summary>Is not said at all: a cry or a reaction that would make no sense later.</summary>
+        Skip,
+        /// <summary>Takes its place: an answer to what the user just clicked.</summary>
+        Now,
+    }
+
+    /// <summary>She is in the middle of something with lines of its own (a dig, a go at fishing ...): remarks about other things wait.</summary>
+    bool Performing => _unwrapping || _body.Digging || _body.Wielding || _body.Propping || _body.Holing || _body.Diving || _body.Cooking
+        || _body.Fishing || _body.Planting || _body.Eating;
+
+    /// <summary>A line that belongs to what she is doing, but must not cut off the one before it: said once that has been read.</summary>
+    void SayAfter(string line, double patience = 8, int lift = 0)
+    {
+        if (line.Length > 0) _bubble.SayWhenFree(line, null, lift, patience, () => !WrappingUp && !_body.Asleep && !_body.Listening && !_body.Napping);
+    }
+
+    /// <summary>Says one of the lines. <paramref name="on"/> names the moment: now and then a reference for it takes the line's place.</summary>
+    /// <returns>Whether she spoke or will as soon as the line on show has been read (not while closing words are being said, asleep, napping or in a conversation).</returns>
+    bool Say(IReadOnlyList<string> lines, string? title = null, string? temp = null, double? seconds = null, string? on = null, Turn turn = Turn.Wait)
+    {
+        if (turn == Turn.Skip && _bubble.Showing) return false;
         if (WrappingUp) return false;                                            // her closing words after the signing are not cut into
         if (_body.Asleep || _body.Listening || _body.Napping) return false;      // while the note is open the conversation has her attention; asleep she says nothing
         if (on != null && Reference(on, Refs.Chance) is { } reference) lines = reference.Say;
@@ -314,7 +336,8 @@ public partial class Brain : Node
         var line = lines[_rng.RandiRange(0, lines.Count - 1)];
         if (title != null) line = line.Replace("{title}", title);
         if (temp != null) line = line.Replace("{temp}", temp);
-        _bubble.Say(line, seconds);
+        if (turn != Turn.Wait) _bubble.Say(line, seconds);
+        else _bubble.SayWhenFree(line, seconds, ready: () => !WrappingUp && !_body.Asleep && !_body.Listening && !_body.Napping && !Performing && _pending == null);
         return true;
     }
 
@@ -404,7 +427,7 @@ public partial class Brain : Node
             "others" => _remarks.ContractOthers,
             _ => _remarks.GenericWindow,
         };
-        Say(lines, "Example");
+        Say(lines, "Example", turn: Turn.Now);
     }
 
     public void HideBubble() => _bubble.Fade();
@@ -436,7 +459,7 @@ public partial class Brain : Node
         if (asleep) return;
         if (!Pesters || _rng.Randf() >= GrabChance) return;
         // she leaps up to the pointer first: a bubble shown at once would flash at the spot she just left
-        GetTree().CreateTimer(GrabSayDelay * (Pace > 0 ? Pace : 1)).Timeout += () => { if (_body.State == Lily.Body.BodyController.BodyState.Carried) Say(_remarks.GrabbedSay, on: "grabbed"); };
+        GetTree().CreateTimer(GrabSayDelay * (Pace > 0 ? Pace : 1)).Timeout += () => { if (_body.State == Lily.Body.BodyController.BodyState.Carried) Say(_remarks.GrabbedSay, on: "grabbed", turn: Turn.Skip); };
     }
 
     /// <summary>Seconds after being picked up before she protests (the leap to the pointer takes 0.14 s).</summary>
@@ -449,16 +472,15 @@ public partial class Brain : Node
         _tumbleKind = kind;
         Face(kind is "suck" or "pop" ? kind : "thrown");
         if (!Pesters) return;
-        Say(kind switch { "suck" => _remarks.SuckSay, "pop" => _remarks.PopSay, _ => _remarks.TumbleSay }, seconds: 1.6, on: kind == "thrown" ? "tumble" : kind);
+        Say(kind switch { "suck" => _remarks.SuckSay, "pop" => _remarks.PopSay, _ => _remarks.TumbleSay }, seconds: 1.6, on: kind == "thrown" ? "tumble" : kind, turn: Turn.Skip);
     }
 
     void OnReleased()
     {
-        _bubble.Fade();
-        GazeAfterTouch();
+        GazeAfterTouch();                            // (what she was saying stays up until it has been read)
         if (_body.Dizziness >= _body.DizzyAt * 0.7f) { DizzyOnRelease(); return; }
         if (!_body.Tumbling) Face("released");       // (a throw has its own face already)
-        if (Pesters && _rng.Randf() < GrabChance * 0.6) Say(_remarks.ReleasedSay, on: "released");
+        if (Pesters && _rng.Randf() < GrabChance * 0.6) Say(_remarks.ReleasedSay, on: "released", turn: Turn.Skip);
     }
 
     /// <summary>The idle timer ran out (the self-test calls this instead of waiting minutes).</summary>

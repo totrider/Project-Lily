@@ -119,6 +119,8 @@ public partial class Brain
 
     /// <summary>Seconds to wait before trying again when she could not speak (asleep, in a conversation, closing words).</summary>
     public double WeatherRetry { get; set; } = 20;
+    /// <summary>Seconds before she looks again whether she has finished what she was saying or doing.</summary>
+    public double WeatherBusyRetry { get; set; } = 3;
 
     /// <summary>The hours of the day (local clock) her scheduled sky updates begin: morning, midday, evening, night.</summary>
     public int[] WeatherSlotHours { get; set; } = { 7, 12, 18, 22 };
@@ -169,6 +171,7 @@ public partial class Brain
         var wait = (slotOwed ? WeatherSlotGap : wetStarted ? Math.Min(WeatherWetCooldown, WeatherCooldown) : WeatherCooldown) - since;
         if (wait > 0) { _remarkTimer.Start(wait + 0.05); return; }                // the quiet time is not over: speak the moment it is
         if (StreamerOn) { _remarkTimer.Start(WeatherRetry); return; }              // the line would name the town: not in front of an audience
+        if (_bubble.Showing || _bubble.HasWaiting || Performing) { _remarkTimer.Start(WeatherBusyRetry); return; }      // it never cuts into what she is saying or doing
         var line = WeatherLine(LastSky, LastBand, r);
         if (slotOwed && line != null)
             line = (_remarks.WeatherSlot.TryGetValue(slot, out var intro) && intro.Length > 0 ? intro[_rng.RandiRange(0, intro.Length - 1)] + " " : "") + line;

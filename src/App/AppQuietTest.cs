@@ -1002,6 +1002,7 @@ public partial class AppQuietTest : Node
         watch.Show(true, "Welcome to");
         await WaitUntil(() => brain.SteamKind == "store_front", 3);
         Check(brain.SteamKind == "store_front" && data.Of("store_front")!.Say.Contains(bubble.Text), $"the store front: she notices and says so ({brain.SteamKind}: {bubble.Text})");
+        bubble.Fade();                             // (the line before it would be left to be read)
         watch.Show(true, "Meltopia o");
         await WaitUntil(() => brain.SteamKind == "game", 3);
         Check(brain.SteamName == "Meltopia" && bubble.Text.Contains("Meltopia") && !bubble.Text.Contains('{'), $"a game's page: she names the game ({bubble.Text})");
@@ -1009,6 +1010,7 @@ public partial class AppQuietTest : Node
         watch.Show(true, "Meltopia o");
         await Delay(0.6);
         Check(bubble.Text == said, "the same page again: nothing new to say");
+        bubble.Fade();                             // (the line before it would be left to be read)
         watch.Show(false, "Meltopia o");
         await WaitUntil(() => brain.SteamKind == "library", 3);
         Check(brain.SteamKind == "library" && data.Of("library")!.Say.Contains(bubble.Text), $"the browser went away: back in the library ({bubble.Text})");
@@ -1020,18 +1022,22 @@ public partial class AppQuietTest : Node
         watch.Show(true, "Steam Comm");
         await Delay(0.6);
         Check(brain.SteamKind == "library", $"an address is to come: she waits for it ({brain.SteamKind})");
+        bubble.Fade();                             // (the line before it would be left to be read)
         watch.Show(true, "Steam Comm", "steamcommunity.com/id/other/", "Steam Community :: Rival");
         await WaitUntil(() => brain.SteamKind == "profile", 3);
         Check(brain.SteamKind == "profile" && brain.SteamName == "Rival" && bubble.Text.Contains("Rival"), $"the address came: someone's profile, by name ({brain.SteamKind}: {bubble.Text})");
         watch.Show(true, "Welcome to");
         await WaitUntil(() => brain.SteamKind == "store_front", 4);
         Check(brain.SteamKind == "store_front", $"no address came: she makes do with the title ({brain.SteamKind})");
+        bubble.Fade();                             // (the line before it would be left to be read)
         watch.Show(false, "Welcome to", "/library/app/440");
         await WaitUntil(() => brain.SteamKind == "library_game", 3);
         Check(brain.SteamName == "Hat Fortress" && bubble.Text.Contains("Hat Fortress"), $"a game selected in the library: she names it ({bubble.Text})");
         brain.SteamPlayChance = 1;
+        bubble.Fade();                             // (the line before it would be left to be read)
         watch.Play(440);
         Check(brain.SteamPlaying == "Hat Fortress" && data.PlayStart.Exists(l => l.Replace("{title}", "Hat Fortress") == bubble.Text), $"a game is started: she says so ({bubble.Text})");
+        bubble.Fade();
         watch.Play(0);
         Check(brain.SteamPlaying == "" && data.PlayEnd.Exists(l => l.Replace("{title}", "Hat Fortress") == bubble.Text), $"the game ends: she says so ({bubble.Text})");
         await TestSteamGames(data, watch, brain, bubble);
@@ -1098,6 +1104,7 @@ public partial class AppQuietTest : Node
         watch.Library[441] = now.AddDays(-400);
         async Task<bool> Sees(string kind, bool browser, string title, string address, string full = "", string from = "")
         {
+            bubble.Fade();
             watch.Show(browser, title, address, full, from);
             await WaitUntil(() => brain.SteamKind == kind, 3);
             return brain.SteamKind == kind && data.Of(kind)!.Say.Exists(l => l.Replace("{title}", brain.SteamName) == bubble.Text);
@@ -1612,6 +1619,29 @@ public partial class AppQuietTest : Node
         her.Position = (Vector2I)bubble.Anchor - offset + new Vector2I(30, 20);
         await Delay(0.5);
         Check(bubble.TailOut && bubble.Position == rest, "she comes back to it: the tail points at her again, the box stays");
+        // a line that waits its turn, and how long a line shows
+        Check(SpeechBubble.ReadTime(new string('a', 100)) > SpeechBubble.ReadTime(new string('a', 50)) * 1.5, "a long line gets clearly more time than a short one");
+        const string first = "The first line, which somebody is still reading.";
+        bubble.Say(first, 0.1);
+        bubble.SayWhenFree("Second.");
+        bubble.SayWhenFree("Third.");
+        await Delay(SpeechBubble.ReadTime(first) * 0.8);
+        Check(bubble.Text == first && bubble.HasWaiting, $"asked for too short a time it still shows until it is read, and nothing cuts it off ({bubble.Text})");
+        await WaitUntil(() => bubble.Text == "Third.", 5);
+        Check(bubble.Text == "Third." && !bubble.HasWaiting, $"then the newest of the waiting lines is said ({bubble.Text})");
+        bubble.Say(first);
+        bubble.SayWhenFree("Stale.", patience: 0.5);
+        await WaitUntil(() => !bubble.Visible, 10);
+        await Delay(0.3);
+        Check(!bubble.Visible, "a line that waited too long is dropped");
+        var free = false;
+        bubble.SayWhenFree("Busy.", ready: () => free);
+        await Delay(1.0);
+        Check(!bubble.Visible && bubble.HasWaiting, "not a good moment: it goes on waiting");
+        free = true;
+        await WaitUntil(() => bubble.Text == "Busy.", 3);
+        Check(bubble.Text == "Busy.", "and is said when it is one");
+
         bubble.Say("Next.", 60);
         Check(bubble.Attached && Over(her.Position + offset), "the next line is attached to her again");
 
@@ -1759,9 +1789,20 @@ public partial class AppQuietTest : Node
         Check(_body.FaceName == "startled", $"picked up: startled first ({_body.FaceName})");
         await Delay(0.5);                              // she protests once she has leaped up to the pointer
         Check(bubble.Showing, "cheeky: she protests when picked up");
+        const string unread = "Something long enough that it takes a while to read it all.";
+        bubble.Say(unread);
         Check(brain.Faces.FacesFor("carried", "cheeky").Contains(_body.FaceName) && _sprite.FaceShowing, $"held: the face of a cheeky one being carried, on the hanging pose ({_body.FaceName})");
         _body.EndCarry();
         Check(_body.FaceName == "", $"put down: her own face again ({_body.FaceName})");
+        Check(bubble.Showing && bubble.Text == unread, $"put down: what she was saying stays up until it is read ({bubble.Text})");
+        _body.StartTumble(new Vector2(0, -400), 3f);
+        Check(bubble.Text == unread, $"thrown while a line is unread: no cry in its place ({bubble.Text})");
+        await WaitUntil(() => !_body.Tumbling, 8);
+        _win.Position = new Vector2I(_win.Position.X, GroundY);
+        _body.StartOnGround();
+        bubble.Fade();
+        await Delay(0.5);
+        _sprite.ClearFace();
         await TestGaze(brain);
         await TestDebugWindow(brain);
         await Delay(1.0);
@@ -1924,6 +1965,16 @@ public partial class AppQuietTest : Node
         Check(bubble.Showing && Array.Exists(remarks.WeatherWear["cold"], w => bubble.Text.EndsWith(w)), $"the quiet time over: the owed remark about the cold is said ({bubble.Text})");
         brain.WeatherCooldown = 0;
         await Quiet();
+        // the weather never cuts into what she is saying: it waits until that has been read
+        bubble.Say("a word about the fish she has just caught");
+        var fishy = bubble.Text;
+        fake.Report = new WeatherReport("Autoville", 3, 30, true);
+        brain.AskWeatherNow();
+        await Delay(1.0);
+        Check(brain.LastBand == "hot" && bubble.Text == fishy, $"the weather changes while she talks: she finishes first ({bubble.Text})");
+        await WaitUntil(() => bubble.Showing && bubble.Text != fishy, 15);
+        Check(Array.Exists(remarks.WeatherWear["hot"], w => bubble.Text.EndsWith(w)), $"and then she tells about the weather ({bubble.Text})");
+        await Quiet();
         // fixed times of the day: the first answer in a new part of the day brings its own sky update, once
         var realNow = brain.Now;
         brain.WeatherSlotGap = 0.1;
@@ -2078,7 +2129,7 @@ public partial class AppQuietTest : Node
         refs.Chance = 1;
         _body.StartTumble(new Vector2(0, -400), 3f);
         Check(SaidReference("tumble"), $"thrown: a reference takes the place of her cry ({bubble.Text})");
-        await WaitUntil(() => brain.LastMoment == "landed_hard", 10);
+        await WaitUntil(() => brain.LastMoment == "landed_hard" && SaidReference("landed_hard"), 15);     // (once her cry has been read)
         Check(SaidReference("landed_hard"), $"she has something to say about the hard landing ({bubble.Text})");
         await WaitUntil(() => !_body.Tumbling, 8);
         _body.Screens = () => new[] { Screen };
@@ -3626,9 +3677,11 @@ public partial class AppQuietTest : Node
             $"the experience comes when she holds the find up; no celebration in the middle of the dig (level {brain.DigLevel})");
         await WaitUntil(() => !_body.Digging, 40);
         await Delay(0.1);
-        Check(_body.LevelCheers == levelCheers + 1 && brain.LastLevelSaid == brain.DigLevel && bubble.Showing && bubble.Text == brain.LastLevelLine
-            && bubble.Text.Contains(brain.DigLevel.ToString()) && !bubble.Text.Contains('{'), $"the dig over, she celebrates the new level ({bubble.Text})");
+        Check(_body.LevelCheers == levelCheers + 1 && brain.LastLevelSaid == brain.DigLevel, $"the dig over, she celebrates the new level ({brain.LastLevelSaid})");
         Check(brain.Faces.FacesFor("dig_level", "angelic").Contains(_body.FaceName), $"with a face for it ({_body.FaceName})");
+        await WaitUntil(() => bubble.Text == brain.LastLevelLine, 15);
+        Check(bubble.Showing && bubble.Text == brain.LastLevelLine && bubble.Text.Contains(brain.DigLevel.ToString()) && !bubble.Text.Contains('{'),
+            $"and says so once her line about the find has been read ({bubble.Text})");
         Check(Math.Abs(new Collection(path).Xp - collection.Xp) < 0.01 && brain.CollectionSummary().Contains($"digging level {brain.DigLevel}"), $"the experience is saved, and the summary names the level ({brain.LevelSummary()})");
         await Delay(1.5);
         brain.DebugSetLevel(9);
@@ -4244,8 +4297,8 @@ public partial class AppQuietTest : Node
         await WaitUntil(() => _body.PropFlight is { Flying: true }, 15);
         var flight = _body.PropFlight;
         Check(flight is { Active: true, Flying: true } && _body.Propping && !_body.CanAct, "after the look she throws it: it flies in a window of its own");
-        var tossLine = bubble.Text;
-        Check(bubble.Showing && tossLine == brain.LastPropLine && tossLine.Length > 0, $"she says something as it goes ({tossLine})");
+        var tossLine = brain.LastPropLine;             // (said at once, or as soon as her line about the thing has been read)
+        Check(tossLine.Length > 0 && (bubble.HasWaiting || bubble.Showing && bubble.Text == tossLine), $"she says something as it goes ({tossLine})");
         float highest = 1e9f, lowest = -1e9f;
         var inside = true;
         await WaitUntil(() =>
@@ -4266,6 +4319,7 @@ public partial class AppQuietTest : Node
         Check(!_body.Propping && !flight.Active && _body.CanAct && _sprite.Current == "idle" && !rig.PouchMode
             && Math.Abs(_win.Position.X + BodySprite.WindowSize.X / 2f - rest.X) < 40 && _body.State == BodyController.BodyState.Ground,
             $"she walks over to it and it goes back into her pouch ({_win.Position.X + BodySprite.WindowSize.X / 2f - rest.X:0} px from where it lay)");
+        await WaitUntil(() => bubble.Text == brain.LastPropLine, 10);
         Check(bubble.Text == brain.LastPropLine && bubble.Text != tossLine && collection.Count("ruby") == 2, $"with a word about it, and the collection as it was ({bubble.Text})");
         bubble.Fade();
         await Delay(0.3);

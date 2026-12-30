@@ -79,7 +79,7 @@ public partial class Brain
     {
         void Say(string line, string face = "")
         {
-            if (line.Length > 0) _bubble.Say(line, 2.0 + line.Length * 0.04);
+            if (line.Length > 0) _bubble.Say(line);
             if (face.Length > 0) Face(face);
         }
 
@@ -96,9 +96,10 @@ public partial class Brain
         {
             LastCatch = junk;
             Collection.Add(junk);
-            Say(FishLine("junk", thing.Name), "dig_junk");
+            var about = FishLine("junk", thing.Name);
+            Say(about, "dig_junk");
             Changed?.Invoke();
-            return new BodyController.FishCatch(BodySprite.FindPicture(junk), false, 1.8, true);
+            return new BodyController.FishCatch(BodySprite.FindPicture(junk), false, Math.Max(1.8, SpeechBubble.ReadTime(about) + 0.2), true);
         }
         var fish = FishingData.ById(forced) ?? RollFish(helped ? FishingData.Luck : 1);
         if (fish == null) return new BodyController.FishCatch(null, false, 0);
@@ -113,7 +114,9 @@ public partial class Brain
         var thanks = fish.Meat == 0 && fish.Thanks != null ? Thanks(fish.Thanks) : null;
         LastGift = thanks?.Id ?? "";
         Changed?.Invoke();
-        return new BodyController.FishCatch(BodySprite.Part($"fish_{fish.Id}_00.png"), fish.Meat == 0, 2.0 + excitement * 0.6, fish.Upright,
+        return new BodyController.FishCatch(BodySprite.Part($"fish_{fish.Id}_00.png"), fish.Meat == 0,
+            Math.Max(2.0 + excitement * 0.6, SpeechBubble.ReadTime(words) + 0.2),      // she holds it up until her words about it are read
+            fish.Upright,
             thanks == null ? null : BodySprite.FindPicture(thanks.Id),
             thanks == null ? null : () => Say(FishLine("gift").Replace("{a}", thanks.A), "dig_rare"));
     }
@@ -138,8 +141,8 @@ public partial class Brain
                 else Say("start", 2.0);
             },
             Cast: () => { if (!_bubble.Showing) Say("cast", 0.9); },
-            Bite: () => Say("bite", FishingData.Window),
-            Ended: done => { if (done) Say("done", 2.0); }, Splash: water?.Splash));
+            Bite: () => { if (!_bubble.Showing) Say("bite", FishingData.Window); },
+            Ended: done => { if (done) SayAfter(FishLine("done")); }, Splash: water?.Splash));
     }
 
     /// <summary>What she has caught; for the debug window.</summary>

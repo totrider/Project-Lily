@@ -51,7 +51,7 @@ public partial class Brain
         if (Jokes.Next() is not { } joke) return false;
         _punchTimer?.Stop();
         _pending = null;
-        var read = 2.0 + joke.Setup.Length * 0.06;
+        var read = SpeechBubble.ReadTime(joke.Setup);
         _bubble.Say(joke.Setup, read);
         Face(joke.Punchline.Length > 0 ? "joke_setup" : "joke_punch");
         if (joke.Punchline.Length == 0) return true;

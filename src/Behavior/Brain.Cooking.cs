@@ -86,19 +86,21 @@ public partial class Brain
         LastDish = null;
         var made = false;
 
-        void Say(string moment, double seconds, string face = "")
+        void Say(string moment, double seconds, string face = "", bool after = false)      // after: once the line before it has been read
         {
             if (CookLine(moment, recipe).Replace("{dish}", dish.Name) is { Length: > 0 } line)
-                _bubble.Say(line, seconds, _body.FindLift);
+            {
+                if (after) SayAfter(line, 5, _body.FindLift); else _bubble.Say(line, seconds, _body.FindLift);
+            }
             if (face.Length > 0) Face(face);
         }
 
         return start(new BodyController.CookPlan(pan, fire!, feed!, batter, golden, served,
             _rng.RandiRange(flips.Min, flips.Max), _rng.Randf() < CookingData.OnHead, eat,
             Started: () => Say("start", 2.0, "dig_ponder"),
-            Poured: () => Say("pour", 2.2),
-            Flipped: () => Say("flip", 0.9),
-            OnHead: () => Say("head", 2.4, "dig_toss"),
+            Poured: () => Say("pour", 2.2, after: true),
+            Flipped: () => { if (!_bubble.Showing) Say("flip", 0.9); },
+            OnHead: () => Say("head", 2.4, "dig_toss", after: true),
             Served: () =>
             {
                 if (!Pantry.Cook(used, recipe.Makes)) return;
@@ -115,9 +117,9 @@ public partial class Brain
                 {
                     MoodTick();
                     Energy = Math.Min(MoodRules.Reserve, Energy + dish.Energy);
-                    Say("eat", 2.0, "dig_keep");
+                    Say("eat", 2.0, "dig_keep", after: true);
                 }
-                else Say("stash", 2.0);
+                else Say("stash", 2.0, after: true);
                 Changed?.Invoke();
             },
             Jug: jug, Fiery: recipe.Fiery));

@@ -206,7 +206,7 @@ public partial class Brain
         var lines = on?.Say ?? Wardrobe.OwnSay;
         if (lines.Length == 0) return;
         LastOutfitLine = lines[_rng.RandiRange(0, lines.Length - 1)];
-        _bubble.Say(LastOutfitLine);
+        SayAfter(LastOutfitLine, 12);
         Face(on == null ? "outfit_own" : "outfit");
     }
 
@@ -410,7 +410,7 @@ public partial class Brain
         CheckOutfit();
         // she also says what she would say about it: the sky or the temperature, then what to wear (no quiet time, and the town is a stand-in)
         var line = WeatherLine(sky, LastBand, new WeatherReport("your town", 0, temp, true, sea));
-        if (line != null) Say(new[] { line }, "your town", $"{temp:0}");
+        if (line != null) Say(new[] { line }, "your town", $"{temp:0}", turn: Turn.Now);
         return $"pretending the sky is '{sky}' at {temp:0} degrees{(sea is { } w ? $", sea {w:0}" : ", no sea")} (until the weather is asked again); " + OutfitSummary();
     }
 

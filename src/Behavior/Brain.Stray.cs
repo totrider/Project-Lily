@@ -93,7 +93,7 @@ public partial class Brain
         if (_straySwingNo == _body.WieldSwingNo) return;                 // (a burst: one line)
         _straySwingNo = _body.WieldSwingNo;
         var line = Finds.StrayLine(weapon, _body.WieldClass(weapon.Id) ?? "one", _rng.Randf);
-        if (line.Length > 0) { LastStrayLine = line; _bubble.Say(line, 1.6 + line.Length * 0.05); }
+        if (line.Length > 0) { LastStrayLine = line; SayAfter(line, 2); }
         Face("practice_stray");
     }
 }

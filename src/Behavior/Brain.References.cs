@@ -57,19 +57,19 @@ public partial class Brain
     /// <summary>The first strike of a dig: now and then a word about digging (short: the find gets its own line).</summary>
     void OnDigStruck(int number)
     {
-        if (number == 1 && !_bubble.Showing) SayReference("dig", DigSayChance, seconds: 1.8);
+        if (number == 1 && !_bubble.Showing) SayReference("dig", DigSayChance, turn: Turn.Now);
     }
 
     /// <summary>Gone behind a window ("hide"), or looking out from behind it ("peek").</summary>
     void OnHideMoment(string kind)
     {
-        if (!_bubble.Showing) SayReference(kind, kind == "peek" ? PeekSayChance : HideSayChance, seconds: 2.2);
+        if (!_bubble.Showing) SayReference(kind, kind == "peek" ? PeekSayChance : HideSayChance, turn: Turn.Now);
     }
 
     /// <summary>A leap, a spin, a rising cut, a slam, a claw line swing or a pounce at the pointer: she shouts its name, unless she is saying something already.</summary>
     void OnSpecialMove(string move)
     {
-        if (!_bubble.Showing) SayReference("special_" + move, SpecialSayChance, seconds: 1.4);
+        if (!_bubble.Showing) SayReference("special_" + move, SpecialSayChance, turn: Turn.Now);
     }
 
     /// <summary>
@@ -119,10 +119,10 @@ public partial class Brain
     }
 
     /// <summary>Says a reference for this moment; false when there was none (or the dice said no).</summary>
-    bool SayReference(string on, double chance, string? title = null, double? seconds = null, WindowInfo? info = null, bool gamesOnly = false)
+    bool SayReference(string on, double chance, string? title = null, double? seconds = null, WindowInfo? info = null, bool gamesOnly = false, Turn turn = Turn.Wait)
     {
         if (_body.Asleep || Reference(on, chance, info, gamesOnly) is not { } e) return false;
-        Say(e.Say, title, seconds: seconds);
+        Say(e.Say, title, seconds: seconds, turn: turn);
         return true;
     }
 
@@ -176,7 +176,7 @@ public partial class Brain
     string DebugSay(References.Entry e, WindowInfo? info, string on)
     {
         Used(e, on.Length > 0 ? on : e.On[0]);
-        Say(e.Say, info is { } w ? _remarks.Name(w).Name : "Example");
+        Say(e.Say, info is { } w ? _remarks.Name(w).Name : "Example", turn: Turn.Now);
         return $"{e.Franchise} ({(e.Subtle ? "subtle" : "overt")}, on {string.Join("/", e.On)}{(e.Theme.Length > 0 ? ", theme " + e.Theme : "")}{(e.Season.Length > 0 ? ", " + e.Season : "")}): {_bubble.Text}";
     }
 }

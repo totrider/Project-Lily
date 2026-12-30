@@ -282,7 +282,7 @@ public partial class Brain
     void SayPlant(string moment, string crop = "", string face = "")
     {
         if (PlantData.Lines.GetValueOrDefault(moment) is not { Length: > 0 } lines) return;
-        _bubble.Say(lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{crop}", crop), 2.2);
+        SayAfter(lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{crop}", crop), 5);
         if (face.Length > 0) Face(face);
     }
 

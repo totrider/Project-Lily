@@ -81,7 +81,7 @@ public partial class Brain
 
     void SayWithFace(string line, string face)
     {
-        if (line.Length > 0) _bubble.Say(line, 2.2 + line.Length * 0.05);
+        SayAfter(line, 6);
         Face(face);
     }
 
@@ -102,7 +102,7 @@ public partial class Brain
             had[f.Id] = had.GetValueOrDefault(f.Id) + 1;
             // in the big box the everyday things only get their name, so the good ones have the room
             var said = special && f.Rarity < 2 ? $"{f.Name}!" : Finds.Line(f, Collection.Count(f.Id) + had[f.Id], _rng.Randf);
-            var hold = special && f.Rarity < 2 ? 0.8 : 1.8 + said.Length * 0.045;
+            var hold = special && f.Rarity < 2 ? 0.8 : SpeechBubble.ReadTime(said);
             items.Add(new BodyController.DigItem(BodySprite.FindPicture(f.Id)!, hold + 0.2, () =>
             {
                 LastFind = f;
