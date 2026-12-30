@@ -52,7 +52,7 @@ public partial class Brain
                     break;
                 case "hush":
                     SayPlant("man_hush");
-                    if (muffled) Face("mandrake_muffled");
+                    if (muffled) Face("mandrake_muffled"); else _body.ShowFace(null);      // the noise is over, so is the pained face
                     break;
                 case "kept":
                     Practise(Skills.Scavenging, "harvest");

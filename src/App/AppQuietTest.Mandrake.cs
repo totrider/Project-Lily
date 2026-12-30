@@ -69,6 +69,9 @@ public partial class AppQuietTest
         Check(_body.ShownThing() is { } shown && shown.End.Y <= _win.Position.Y + hands.Y + 20, "mandrake: her speech bubble keeps off it");
         Check(!_body.Grab() && _body.HoldingRoot, "mandrake: she cannot be picked up with it");
         _body.LetGo();
+        Check(_sprite.FaceName is "flinch" or "scream", $"mandrake: a pained face as long as it screams ({_sprite.FaceName})");
+        await WaitUntil(() => plot.Show.Cry < 0 && _sprite.FaceName is not ("flinch" or "scream"), 20);
+        Check(plot.Show.Crop != null && Roots() == 0 && _sprite.FaceName is not ("flinch" or "scream"), $"mandrake: it goes quiet and her face is her own again, before the root is put away ({_sprite.FaceName})");
         await WaitUntil(() => Roots() == 1, 30);
         Check(Roots() == 1 && !Owes() && brain.Drack.Purse >= crop.Pull!.Pays.Least && plot.Show.Cry < 0, "mandrake: it screams itself to sleep, and the root is hers");
         await WaitUntil(() => _body.Reeling, 20);
