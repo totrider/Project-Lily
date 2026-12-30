@@ -9,6 +9,7 @@ Every part carries its own joints, so sizes are free:
 All point left (she faces left; the game mirrors it).
 Usage: python -I lily_gear.py <out_dir> [bows] [strings] [claw] [mixes]   -> those sheets (default all), and strings.gif, the strings moving
 """
+import functools
 import json
 import math
 import os
@@ -1055,7 +1056,12 @@ def page(rows, path=None, gap=20, label=18):
 
 
 def strung(id, string="linen", pull=0, frame=0):
-    """A bow with its string. Cut to the room all frames take together, so the bow stays put while the string moves."""
+    return strung_frames(id, string, pull)[frame]
+
+
+@functools.lru_cache(maxsize=None)
+def strung_frames(id, string, pull):
+    """A bow with its string, every frame. Cut to the room all frames take together, so the bow stays put while the string moves."""
     px, piv, up, lo = bow(id)
     at = (piv[0] + 2, piv[1] + 4)
     a, b = (at[0] + up[0], at[1] - up[1]), (at[0] + lo[0], at[1] - lo[1])
@@ -1066,7 +1072,7 @@ def strung(id, string="linen", pull=0, frame=0):
         lay(cv, [a, (at[0] + pull, at[1]), b] if pull else [a, b], STRIPS[string](f))
         shots.append(cv)
     ys, xs = np.nonzero(np.max([c[..., 3] for c in shots], axis=0))
-    return shots[frame][ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    return [c[ys.min():ys.max() + 1, xs.min():xs.max() + 1] for c in shots]
 
 
 def rows_of(cells, n):
