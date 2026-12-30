@@ -1,8 +1,8 @@
 # Weapon sets
 
 Status (2026-12-30): step 1 is built: the 15 basic wands, staffs and shields are in the game, with wand casting, block and bash
-(quiet-tested, NOT seen on screen; names, recipes, lines and numbers are first picks). Norse and Roman: every piece is drawn
-(`lily_arsenals.py`, and the last nine in `lily_arsenals2.py`), the last nine await the user's review; none is in the game. Basic weapons as they are: `basic-weapons.md`.
+(quiet-tested, NOT seen on screen; names, recipes, lines and numbers are first picks). Step 2 is built: the Norse and Roman sets, 13 weapons each, are in the
+game (quiet-tested, NOT seen on screen; names, recipes, lines, spell colours and holds are first picks). Next: step 3. Basic weapons as they are: `basic-weapons.md`.
 
 ## Decided by the user
 
@@ -25,7 +25,7 @@ Status (2026-12-30): step 1 is built: the 15 basic wands, staffs and shields are
 
 ## Sets
 
-Bold = drawn. Names are neutral, as for all weapons.
+Bold = in the game. Names are neutral, as for all weapons.
 
 | Type | Norse | Roman | Japanese | Egyptian | Sci-fi (hers) | Elven | Dwarven |
 |---|---|---|---|---|---|---|---|
@@ -73,18 +73,26 @@ A cover for rain was left out: she has the rain cloak.
 - `DartWindow.IsWand`: smaller and gentler spells. A new casting weapon needs its colours in `CASTERS` and `DartWindow.Spells`.
 - Test group `shield`; debug: Mischief and weapons > Wands / Shields.
 
+## How a themed set is built
+
+- Drawings in `lily_arsenals.py` / `lily_arsenals2.py`; `lily_sets.py` says which drawing is which type (`SETS`), what swings (`HANGING`,
+  made from `HANGS`), the spell colours and the shields on her arm (`HELD`: own canvas and grip each; a tall one is held above its middle so her face stays clear).
+- Ids are `w_<set>_<type>`: the type gives the hold and attacks (`lily_wield.BY_TYPE`). Extra types: `longaxe` (axe or pick, two hands),
+  `greataxe`, `standard` (banner on a pole, swung like a spear).
+- Also needed per set: finds in finds.json (great ones `"great": true`), casters in `DartWindow.Spells`, a shelf in `CharacterWindow.Weapons.cs`, the
+  dagger as a kitchen knife in cooking.json, rows in the weapon references doc, the counts in `TestDig`, the set's name in `TestShield`.
+
 ## How it fits what is there
 
 - Melee types reuse the holds and attacks in `lily_wield.BY_TYPE`; staffs reuse the casting class `cast`.
 - Wand = a new one-handed casting hold with quick flicks. New: small spells, weaker than a staff's.
 - Shield = the far hand. The angel blades already put a second picture there (`pair`), so the drawing side exists; new are
   picking a weapon AND a shield, the block pose, and an edge-on drawing of each shield (the sheets fake it).
-- The standard gets one move of its own: she plants it, and the banner waves.
+- Not built: the standard gets one move of its own: she plants it, and the banner waves. Now the banner is stiff, part of the picture.
 
 ## Order (each step is reviewed before the next)
 
 1. Done: basic wands, staffs and shields in the game, with block and bash. This built everything the sets need.
-2. Norse and Roman: all drawn; after the user's review both sets go in (`HANGS` = what swings: feathers, ribbon, bone lots, tassel;
-   both shields still need a drawing of their own for her arm, `HELD`).
+2. Done: Norse and Roman in the game.
 3. One set at a time: Japanese, Egyptian, dwarven, elven, sci-fi. Sheet first, then in.
 4. Special wands. Shield extras 3 to 5 whenever they fit in between.

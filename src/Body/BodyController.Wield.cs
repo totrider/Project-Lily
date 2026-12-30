@@ -313,6 +313,7 @@ public partial class BodyController
             var reach = (Math.Max(weapon.Grip.X, size.X - weapon.Grip.X) + size.Y / 2f + 28f) * BodySprite.ArtScale
                 + (weapon.Stretch > 0 ? StretchMost * BodySprite.ArtScale : 0f)
                 + (hang is { } h ? (h.Links * 2 + h.Charm.GetSize().Y) * BodySprite.ArtScale : 0);
+            reach = Math.Max(reach, ShieldReach(plan, data));
             var shoulder = (Vector2)_win.Position + rig.Front.Position + rig.Front.Scale * rig.Shoulder(0);
             var half = Mathf.CeilToInt(reach + (data.Steps.Length > 0 ? data.Steps.Max(Math.Abs) : 0f) * BodySprite.ArtScale);
             var (ahead, above) = (Mathf.CeilToInt(travel * BodySprite.ArtScale), Mathf.CeilToInt(rise * BodySprite.ArtScale));   // room for a leap

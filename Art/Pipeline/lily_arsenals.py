@@ -1,4 +1,4 @@
-"""Review sheet: two themed weapon sets, Norse and Roman, each with a few invented touches. Nothing here is in the game yet.
+"""Review sheet: two themed weapon sets, Norse and Roman, each with a few invented touches. lily_sets.py puts them in the game.
 All point left, the grip on the canvas's middle row, an axe's edge on the underside, as in lily_finds.WEAPONS.
 Usage: python -I lily_arsenals.py <out_dir>  -> sheet.png and one picture per set"""
 import math

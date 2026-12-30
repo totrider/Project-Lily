@@ -169,10 +169,46 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_bongos | bongos | just for fun | yes | rhythm check |
 | w_triangle | triangle | the orchestra triangle joke | yes | waiting for the one note |
 
+## Norse arsenal (themed set, not one game)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_norse_dagger | broken-back knife | seax | yes | raiders' knife, cheese, over the sea |
+| w_norse_sword | rune sword | Viking rune sword | yes | runes, the feasting hall, sagas |
+| w_norse_axe | bearded axe | bearded axe | yes | the beard, building boats |
+| w_norse_mace | storm hammer | Thor's hammer (Mjolnir) | yes | short handle and the fly that bit the smith, worthy, comes back |
+| w_norse_spear | raven spear | Odin's spear (Gungnir) | yes | two ravens, never misses, giving an eye |
+| w_norse_longsword | long rune sword | Norse long sword | yes | a poem down the blade |
+| w_norse_greatsword | dragon ship sword | invented: a longship's prow | yes | ramming, rowing, the iceberg |
+| w_norse_hammer | anvil hammer | the dwarf brothers' smithing | yes | the bet over a head |
+| w_norse_wand | carved bone wand | rune casting | yes | throwing the runes |
+| w_norse_staff | seeress's staff | the volva's staff | yes | seeing what comes, the lots |
+| w_norse_shield | painted round shield | Viking round shield | yes | shield wall, a dragon chasing its tail |
+| w_norse_longaxe | long axe | Dane axe, the lone axeman of Stamford Bridge | yes | holding the bridge, look under it |
+| w_norse_greataxe | knotwork great axe | berserkers | yes | the endless knot |
+
+## Roman arsenal (themed set, not one game)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_roman_dagger | soldier's dagger | pugio, the Ides of March | yes | meetings in March, twenty-three, you too |
+| w_roman_sword | legion sword | gladius | yes | marching, I came I saw |
+| w_roman_axe | lion cleaver | invented: beast-headed cleaver | yes | the lion, the empire's kitchen |
+| w_roman_mace | arena club | gladiators | yes | thumbs, the crowd |
+| w_roman_spear | legion javelin | pilum | yes | bends so it cannot be thrown back |
+| w_roman_longsword | ring sword | spatha | yes | a rider's sword, the ribbon |
+| w_roman_greatsword | great hook blade | Dacian falx | yes | bars on the helmets, round the shield |
+| w_roman_hammer | siege ram | battering ram | yes | the gate, baa |
+| w_roman_wand | augur's curled wand | lituus | yes | birds voting, signs in the sky |
+| w_roman_staff | herald's staff | Mercury's staff (caduceus) | yes | deliveries, do not blame the messenger |
+| w_roman_shield | legion tall shield | scutum | yes | the tortoise |
+| w_roman_longaxe | legion pick-axe | dolabra | yes | digging, roads |
+| w_roman_standard | dragon standard | legion standard, with her claw print | yes | never lose it, hail |
+
 ## Ideas: Norse and Roman arsenals (user, 2026-12-30)
 
 Two themed sets, with room for some fantasy. Pictures are kept privately (Weapon ideas): 28, 29 Norse; 30, 31, 32 Roman.
-Draft sheet: `python -I Art\Pipeline\lily_arsenals.py Art\Work\arsenals`. Awaiting review, nothing in the game yet.
+Draft sheet: `python -I Art\Pipeline\lily_arsenals.py Art\Work\arsenals`. Both sets are in the game (tables above).
 
 - From the Norse pictures: lettered broad sword with a lobed pommel, bearded hand axes with spirals, long broad axe, great
   double axe with knotwork and crossed lashings, seax, painted round shield; also a horn (she has a war horn), a bow and a quiver.

@@ -39,6 +39,14 @@ public partial class BodyController
     double _shieldClock, _shieldLast, _shieldMoveAt, _nextBlock, _nextBash;       // (the clock runs at WieldSpeed)
     bool _bashLanded;
 
+    /// <summary>How far (desktop px) this practice's shield reaches from her shoulder, held out as far as it goes: a tall one reaches farther than a dagger.</summary>
+    static float ShieldReach(WieldPlan plan, WieldRig data)
+    {
+        if (plan.Shield == null || !data.Shields.TryGetValue(plan.Shield, out var own) || BodySprite.Part(own.File) is not { } picture) return 0f;
+        var size = picture.GetSize();
+        return (new Vector2(Math.Max(own.Grip.X, size.X - own.Grip.X), Math.Max(own.Grip.Y, size.Y - own.Grip.Y)).Length() + 28f) * BodySprite.ArtScale;
+    }
+
     void TakeShield(WieldPlan plan, WieldRig data, WieldRig.Weapon weapon, WeaponWindow window)
     {
         DropShield();

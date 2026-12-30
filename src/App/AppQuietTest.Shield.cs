@@ -39,6 +39,18 @@ public partial class AppQuietTest
             && !_body.TakesShield("w_steel_longsword") && !_body.TakesShield("w_steel_spear") && !_body.TakesShield("w_slab_sword") && !_body.TakesShield("w_angel_blades"),
             "a shield is no weapon by itself: it goes beside a one-handed weapon, not a two-handed or a paired one");
 
+        // the themed sets: every type is there, held as the basic ones of that type are, and the shields are hers to carry
+        var types = new[] { "dagger", "sword", "longsword", "greatsword", "axe", "mace", "hammer", "spear", "wand", "staff" };
+        foreach (var set in new[] { "norse", "roman" })
+        {
+            var wrong = types.Where(t => finds.ById($"w_{set}_{t}") is not { Made: true, Recipe.Count: > 0, Say.Length: > 0, Spar.Length: > 0, SparAfter.Length: > 0 }
+                || BodySprite.FindPicture($"w_{set}_{t}") == null || _body.WieldStance($"w_{set}_{t}") != _body.WieldStance($"w_steel_{t}")
+                || !_body.WieldAttacks($"w_{set}_{t}").SequenceEqual(_body.WieldAttacks($"w_steel_{t}"))).ToList();
+            var own = finds.All.Count(f => f.Id.StartsWith($"w_{set}_"));
+            Check(wrong.Count == 0 && own == 13 && _body.IsShield($"w_{set}_shield") && BodySprite.FindPicture($"w_{set}_shield") != null, $"the {set} set is whole ({own} weapons; wrong: {string.Join(", ", wrong)})");
+        }
+        Check(new[] { "w_norse_spear", "w_norse_staff", "w_roman_longsword", "w_roman_greatsword" }.All(_body.HangingFinds.Contains), "the feathers, the bone lots, the ribbon and the tassel hang from them by themselves");
+
         void Reset()
         {
             _body.AbortWalk();
@@ -80,6 +92,26 @@ public partial class AppQuietTest
         var debugSaid = brain.DebugWield("shield", "bash");
         for (var i = 0; i < 3000 && _body.Wielding; i++) { await Delay(0.01); shoved = Math.Max(shoved, _body.ShieldShove); }
         Check(_body.ShieldBashes > bashes && shoved > 3f && _desk.Cursor == (40, 40), $"a bash is a step into it, and a pointer elsewhere is left alone ({debugSaid}; {shoved:0.0} art px)");
+
+        // the tall shield reaches farther than a dagger: the window has room for all of it
+        Reset();
+        await Delay(0.3);
+        brain.Collection.Clear();
+        brain.Collection.Add("w_roman_dagger");
+        brain.Collection.Add("w_roman_shield");
+        said = brain.DebugWield("w_roman_dagger", "stab");
+        (shown, inside) = (false, true);
+        for (var i = 0; i < 3000 && _body.Wielding; i++)
+        {
+            await Delay(0.01);
+            if (_body.WeaponLine is not { Active: true, ShieldShown: true } line) continue;
+            shown = true;
+            inside &= new Rect2(Vector2.Zero, line.Size).Encloses(line.ShieldBox);
+        }
+        Check(shown && inside && brain.LastShield?.Id == "w_roman_shield", $"the tall shield beside a dagger: none of it is cut off by the window ({said}; shown {shown}, inside {inside})");
+        brain.Collection.Clear();
+        brain.Collection.Add("w_steel_sword");
+        brain.Collection.Add("w_steel_shield");
 
         // a spar: the pointer rushes at her and bounces off
         Reset();

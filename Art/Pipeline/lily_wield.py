@@ -19,6 +19,7 @@ import lily_basic_magic as lbm
 import lily_bow as lbow
 import lily_finds as lf
 import lily_instruments as lili
+import lily_sets
 import lily_side as ls
 import lily_swing as lsw
 
@@ -26,7 +27,8 @@ GUNS = set()                                                   # (the hole gun a
 FOAM = set(lf.GUN_BORE)                                         # the guns (foam, hole, junk): the "gun" class, aimed along the bore and fired, never swung
 TWO = {"w_gunblade", "w_water_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
        "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima",
-       "w_king_sword", "w_reforged_sword", "w_wizard_sword", "w_trident", "w_stretch_pole", "w_angel_joined"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) in ("spear", "longsword")}
+       "w_king_sword", "w_reforged_sword", "w_wizard_sword", "w_trident", "w_stretch_pole", "w_angel_joined"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) in ("spear", "longsword")} | lily_sets.TWO
+SHIELDS = lbm.SHIELDS + lily_sets.SHIELDS
 
 
 # Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
@@ -37,11 +39,16 @@ ASLEEP = {"w_light_on": "w_light_off", "w_hidden_blade": "w_hidden_blade_off", "
 
 def type_of(weapon):
     """The type of a basic weapon (sword, wand, ...), or None for a special one."""
-    return lily_basic.type_of(weapon) or lbm.type_of(weapon)
+    return lily_basic.type_of(weapon) or lbm.type_of(weapon) or lily_sets.type_of(weapon)
+
+
+def held(shield):
+    """(picture, grip) of a shield as she carries it."""
+    return (lily_sets if shield in lily_sets.HELD else lbm).held(shield)
 
 
 def class_of(weapon):
-    if weapon in GUNS or weapon in ASLEEP.values() or weapon in lbm.SHIELDS:      # (a shield is no weapon by itself: see SHIELD)
+    if weapon in GUNS or weapon in ASLEEP.values() or weapon in SHIELDS:      # (a shield is no weapon by itself: see SHIELD)
         return None
     if weapon in FOAM:
         return "gun"
@@ -586,6 +593,10 @@ BY_TYPE = {
     "wand": dict(carry="relaxed", stance="wand_ready", attacks=["wand_flick", "wand_swish", "wand_patter"], recover=0.2),
     "staff": dict(),                                                # (as every staff: BY_CLASS "cast")
     "hammer": dict(stance="hammer_ready", attacks=["heavy", "upswing", "knock"], beside=7.0),
+    # only in the themed sets (lily_sets): an axe or pick for both hands, a great double axe, a banner on a pole
+    "longaxe": dict(carry="side_low", stance="long_guard", attacks=["long_cut", "chop", "rising_cross"], recover=0.42, weight=0.45, beside=9.0),
+    "greataxe": dict(carry="shoulder", stance="great_guard", attacks=["heavy", "great_cleave", "great_rise"], recover=0.75, beside=9.0),
+    "standard": dict(carry="spear_rest", stance="spear_guard", attacks=["spear_sweep", "heavy", "spear_thrust"], recover=0.5, weight=0.6, beside=11.0),
 }
 # weapons that are held or used differently from their class
 BY_WEAPON = {
@@ -777,7 +788,7 @@ def rig(ground=lsw.GROUND):
         stances={n: key(k) for n, k in STANCES.items()},
         attacks={n: [key(k) for k in keys] for n, keys in ATTACKS.items()},
         shield={n: [x, y, tilt] for n, (x, y, tilt) in SHIELD.items()},
-        shields={s: dict(file=f"wieldpart_{s[2:]}_00.png", grip=list(lbm.held(s)[1])) for s in lbm.SHIELDS},
+        shields={s: dict(file=f"wieldpart_{s[2:]}_00.png", grip=list(held(s)[1])) for s in SHIELDS},
         weapons=weapons)
 
 
@@ -798,8 +809,8 @@ def fist():
 
 def write_parts(out_dir):
     Image.fromarray(fist()[0], "RGBA").save(os.path.join(out_dir, "wieldpart_fist_00.png"))
-    for s in lbm.SHIELDS:                                           # a shield as she carries it (its find picture is the front)
-        Image.fromarray(lbm.held(s)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{s[2:]}_00.png"))
+    for s in SHIELDS:                                           # a shield as she carries it (its find picture is the front)
+        Image.fromarray(held(s)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{s[2:]}_00.png"))
     for part in sorted(lili.PARTS):
         Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))
 
@@ -848,7 +859,7 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw
     lsw.place(out, ff, ffp, fel, faf)
     lf.over(out, body, ox, oy)
     if shield:
-        spx, sgrip = lbm.held(shield[0])
+        spx, sgrip = held(shield[0])
         v = (far[0] - sf[0], far[1] - sf[1])
         k = min(1.0, (lsw.ARM_U + lsw.ARM_F + lsw.HAND - 0.3) / (math.hypot(*v) or 1.0))
         lsw.place(out, spx, sgrip, (sf[0] + v[0] * k, sf[1] + v[1] * k), math.radians(SHIELD[shield[1]][2]))

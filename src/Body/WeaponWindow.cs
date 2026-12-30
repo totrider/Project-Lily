@@ -88,6 +88,20 @@ public partial class WeaponWindow : OverlayWindow
     public Vector2 ShieldMiddle => _shield.Texture == null ? default
         : (Vector2)Position + _frame.Transform * (_shield.Transform * (_shield.Offset + _shield.Texture.GetSize() / 2f));
 
+    /// <summary>The box round the whole shield as it is held now, in the window's own pixels (for the self-test).</summary>
+    public Rect2 ShieldBox
+    {
+        get
+        {
+            if (_shield.Texture == null) return default;
+            var t = _frame.Transform * _shield.Transform;
+            var size = _shield.Texture.GetSize();
+            var box = new Rect2(t * _shield.Offset, Vector2.Zero);
+            foreach (var c in new[] { new Vector2(size.X, 0), size, new Vector2(0, size.Y) }) box = box.Expand(t * (c + _shield.Offset));
+            return box;
+        }
+    }
+
     /// <summary>The shield she carries this time (null = none) and where her hand is behind it.</summary>
     public void SetShield(Texture2D? picture, Vector2 grip)
     {

@@ -5451,11 +5451,14 @@ PLUSH += lily_zodiac.PLUSH                 # the twelve animals of the Chinese c
 WEAPONS += lily_weapons2.WEAPONS
 GREAT |= lily_weapons2.GREAT
 WEAPONS += lily_basic_magic.WEAPONS                                # the basic wands, staffs and shields
-CASTERS = {**lily_weapons2.CASTERS, **lily_basic_magic.CASTERS}
+import lily_sets
+WEAPONS += lily_sets.WEAPONS                                       # the themed sets
+HANGING.update(lily_sets.HANGING)
+CASTERS = {**lily_weapons2.CASTERS, **lily_basic_magic.CASTERS, **lily_sets.CASTERS}
 import lily_instruments
 WEAPONS += lily_instruments.WEAPONS
 INSTRUMENTS = lily_instruments.IDS
-GREAT |= lily_basic.GREAT
+GREAT |= lily_basic.GREAT | lily_sets.GREAT
 
 
 def weapon(entry):
