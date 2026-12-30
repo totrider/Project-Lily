@@ -250,6 +250,7 @@ public partial class Brain : Node
         ExitFishing();
         ExitTarget();
         ExitPlants();
+        ExitCow();
         ExitScenes();
         ExitProps();
         ExitCube();
@@ -480,6 +481,7 @@ public partial class Brain : Node
     {
         _tumbleKind = kind;
         Face(kind is "suck" or "pop" ? kind : "thrown");
+        if (kind == "spit") { Say(PlantData.Lines.GetValueOrDefault("cow_out") ?? System.Array.Empty<string>(), seconds: 1.6, on: "plant_cow_out", turn: Turn.Now); return; }
         if (!Pesters) return;
         Say(kind switch { "suck" => _remarks.SuckSay, "pop" => _remarks.PopSay, _ => _remarks.TumbleSay }, seconds: 1.6, on: kind == "thrown" ? "tumble" : kind, turn: Turn.Skip);
     }

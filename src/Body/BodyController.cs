@@ -1402,7 +1402,7 @@ public partial class BodyController : Node
     /// <summary>Seconds a pop-out takes to grow from a white speck to her full size.</summary>
     public double PopSeconds { get; set; } = 0.5;
 
-    enum TumbleMode { Free, Suck, Pop }
+    enum TumbleMode { Free, Suck, Pop, Spit }
 
     bool _tumbleActive;
     TumbleMode _tumbleMode;
@@ -1418,7 +1418,7 @@ public partial class BodyController : Node
     public float TumbleAngle => _tAngle;
     /// <summary>Raised when a tumble comes to rest and she stands up again (on the ground or on a window).</summary>
     public event Action? TumbleEnded;
-    /// <summary>A tumble began: "thrown", "suck" (into the crystal) or "pop" (out of it). She cries out (the Brain).</summary>
+    /// <summary>A tumble began: "thrown", "suck" (into the crystal), "pop" (out of it) or "spit" (out of the cow plant). She cries out (the Brain).</summary>
     public event Action<string>? TumbleBegan;
 
     Vector2 BodyCentre() => (Vector2)_win.Position + new Vector2(_win.Size.X / 2f, _win.Size.Y / 2f);
@@ -1440,7 +1440,7 @@ public partial class BodyController : Node
         _tumbleActive = true;
         _sprite.SetTumble(_tAngle, _tScale, _tGlow);
         SetProcess(true);
-        TumbleBegan?.Invoke(mode switch { TumbleMode.Suck => "suck", TumbleMode.Pop => "pop", _ => "thrown" });
+        TumbleBegan?.Invoke(mode switch { TumbleMode.Suck => "suck", TumbleMode.Pop => "pop", TumbleMode.Spit => "spit", _ => "thrown" });
         return true;
     }
 
@@ -1486,6 +1486,7 @@ public partial class BodyController : Node
             _tGlow = 1f - k;
             if (k >= 1f && _tumbleDone != null) { var d = _tumbleDone; _tumbleDone = null; d(); }
         }
+        if (_tumbleMode == TumbleMode.Spit) _tScale = Math.Min(1f, _tScale + dt * 2.5f);
         _tVel.Y += TumbleGravity * K * dt;
         _tPos += _tVel * dt;
         _tAngle += _tOmega * dt;

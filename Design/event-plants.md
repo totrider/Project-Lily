@@ -20,8 +20,8 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 ## The plants
 | Plant | What happens | Always gives | Status |
 |---|---|---|---|
-| Tiberium | spreads along the free taskbar to a set size and stops there; she chops from the outside in, clicks shatter crystals | Drack per crystal + the crystal | art redrawn after the user's references, for review |
-| Cow plant | cake on its tongue, gulp, spits her into a tumble; a click makes it spit sooner (scene) | something it swallowed earlier | art redrawn after the user's references, for review |
+| Tiberium | spreads along the free taskbar to a set size and stops there; she chops from the outside in, clicks shatter crystals | Drack per crystal, sometimes a crystal | in the game in four kinds (green, blue, each with or without the tree); not seen on screen |
+| Cow plant | cake on its tongue, gulp, spits her into a tumble; a click makes it spit sooner (scene) | something it swallowed earlier | **built 2026-12-30** (below) |
 | Mandrake | screams when pulled, she is dizzy; with earmuffs on, smug | the root, a new find | art redrawn after the user's references, for review |
 | Sunflower / pea shooter | drops little suns / shoots at the pointer | Drack / peas | idea |
 | Beanstalk | she climbs off the top and comes back (scene) | treasure, seldom something golden | idea, needs climbing art |
@@ -39,13 +39,38 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 ### Tiberium: what the user told about it
 - It is organic: deep root networks draw minerals out of the earth and build the crystals from them, which is why they are valuable. So the roots spread first and a new pod comes up where one ends; her lines may say so.
 - Stages: mound with glowing cracks, closed pod with a lit slit, opening, full grown.
-- Blue tiberium = the rare variant of the event (drawn; needs a find of its own and a better reward).
+- Blue tiberium = the rare variant of the event, with a find of its own (`tiberium_blue`) and a better reward.
 - It grows to a set number of pods within a fair time, so it looks like a field, never more; then it waits for her like every event plant. There is NO burnt-out stage (it was made up, not in the lore; the user's correction).
 - The crystals glow: every pod gleams at random moments of its own (uneven gaps, about 2.5 to 10 s; a fixed beat looked odd to the user), now and then one gleam runs through the whole field; the light in roots and ground flickers, a halo in four steps breathes, motes rise (`Glints`, `alight`, `sparks`). In the game: truly random, thinned by performance mode.
 - Roots dig into the taskbar (the user's idea) as an EXTRA layer on top of the surface roots (`deep`, 19 art px deep, grows with the pod); a pulse of light climbs them, then the pod above gleams (subtle, the user's wish: a tint of at most 42 % over the bark, never a flash); on the blossom tree it climbs before each breath of spores. Only on a screen whose taskbar is at the bottom and showing; with the taskbar at the top, at a side or hidden only the surface roots show. Only where no button is under them, clicks go through, and nothing of the event is lost if the taskbar comes in front of them.
 - Blossom tree = what makes a bigger field: a tree changed by tiberium, a pulsing bulb that draws breath and lets spores go; where one lands a new pod starts (`Spread` in the art script is the storyboard: three breaths, two spores each, about 11 s in all, sped up for the preview).
 - The blossom tree comes in blue too, with a blue field (the same drawing in other colours, `BLUE`; the user takes that liberty with the lore).
 - Everything stands on one level bottom row (`Relief.ground`): roots that dipped a row lower made the rest hover.
+
+### Tiberium: how it is built
+- plants.json: the crops with a `field` (kind, tree, pods, step, pays, crystal, crystal_chance). Of all patches 4 % are tiberium: green field 1.8, green tree 0.9, blue field 0.7, blue tree 0.6 (the user: the blue tree must not be super rare, so it pays less than first planned).
+- Most of the harvest is Drack (the user: otherwise she piles up crystals): settled at the watering (`Owed`), shared over the pods, paid pod by pod where it stands; the crystal, if the dice gave one, comes with the last pod.
+- `Behavior/Brain.Tiberium.cs` = the field (growth steps, where pods find room, clicks, pay); `Body/FieldWindow.cs` = what it looks like (light, spores, splinters) and, in the same file, `RootsWindow` for the roots in the taskbar, which never takes a click; `Body/FieldArt.cs` = pictures and shader; `Body/BodyController.Chop.cs` = her pickaxe round; art `Art/Pipeline/lily_tiberium.py` (`--sheet`).
+- Only a full-grown field takes clicks, and only where something stands. A pod whose place is taken hides; after `move` seconds it is given up (its share goes to the others), and if none can show the field comes up elsewhere.
+- Not a scene: she may be picked up at any time, the rest of the field keeps.
+- New picture names here must start with `tib` (`BodySprite.Load`, `notFrames`): anything else in her folder ending in `_NN.png` counts as a frame of her body, and her window grows to its size.
+- Debug: Plants > a button per kind, "the field full grown now", "a crystal shatters". Test group `tiberium`.
+- No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
+
+## Later: a meteor (the user's idea, 2026-12-30)
+- An event of its own, nothing to do with planting: something comes down from the sky near her. A second way to get tiberium (a green or blue meteor seeds a field where it lands), and room for other meteors with other things in them.
+- Same promise as every event: it always gives something. Not designed yet.
+
+
+## The cow plant as built (2026-12-30)
+- Watered it grows (bud, plant) and holds its cake out to the side she stands on (the other one if there is no room there). It waits as long as it takes and moves if its place stays taken.
+- She walks up and reaches; the cake is snatched away. Up to here she can be picked up as ever (then it holds the cake out again).
+- The scene is only: lunge, gulp, in its cheeks 9-14 s with her tail sticking out, muffled lines. A click on the plant or a try to pick her up = a knock: it shakes and keeps her 3 s less. Its place being covered makes it spit at once.
+- Out she flies: the scene ends first, then `BodyController.SpitOut` = the tumble in the mode `Spit` (grows to full size, no crystal glow). On her feet again the plant burps up the present, which flies over to her; it licks its lips and wilts.
+- Always pays, settled at the watering: one proper find (treasure, keepsake, gem, plush, fossil; never junk; luck 3), 60-160 copper, and with 35 % the cake as food. Cut short (hidden, quit, plants switched off, caught in the air) she gets it all the same.
+- 1.5 % of all patches; all event plants together 8.5 %. Numbers and lines: plants.json (`cow`, `cow_*`).
+- Art `Art/Pipeline/lily_cow.py` (19 poses; `--sheet`): two strips, the whole plant behind her window and only jaws, tongue and skull in front of it, so she goes in between its teeth. Moves in `assets/data/cowplant.json`. Code: `Body/CowPlant.cs`, `BodyController.Swallow.cs`, `Behavior/Brain.CowPlant.cs`. Debug section Plants; test group `cowplant`.
+- NOT seen on screen: the order of the three windows, clicks on the plant, the timing.
 
 ## After this
 - Go through everything else she does and pick the moments that should be scenes (the user's wish).

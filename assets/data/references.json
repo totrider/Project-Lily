@@ -862,6 +862,8 @@
     {"id": "signs_corn", "franchise": "Signs", "subtlety": "subtle", "on": "plant_corn", "say": ["if there's a circle in my corn tomorrow, it wasn't me."]},
     {"id": "mario_chili", "franchise": "Super Mario", "subtlety": "subtle", "on": "plant_chili", "say": ["a flower would have done the same. with less crying."]},
     {"id": "dk_banana", "franchise": "Donkey Kong", "subtlety": "subtle", "on": "plant_banana", "say": ["one banana for the hoard. if a big ape asks, you saw nothing."]},
+    {"id": "sims_cow_bait", "franchise": "The Sims", "subtlety": "subtle", "on": "plant_cow_bait", "say": ["everyone says never take the cake. everyone is not hungry."]},
+    {"id": "portal_cow_out", "franchise": "Portal", "subtlety": "subtle", "on": "plant_cow_gift", "say": ["so the cake was a lie. but {crop} is real."]},
     {"id": "wonka_golden", "franchise": "Willy Wonka", "subtlety": "subtle", "on": "plant_golden", "say": ["a golden one! do I get a tour of the factory?"]},
     {"id": "stardew_patch", "franchise": "Stardew Valley", "subtlety": "subtle", "on": "plant_notice", "say": ["I inherited this farm. it's one square. I'm not giving up."]},
     {"id": "pvz_patch", "franchise": "Plants vs. Zombies", "subtlety": "subtle", "on": "plant_notice", "say": ["good spot. no zombies on the lawn. yet."]},

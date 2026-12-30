@@ -429,6 +429,10 @@ public partial class AppMain : Node
                 AddChild(field);
                 field.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseField(field);
+                var cow = new CowPlant();
+                AddChild(cow);
+                cow.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseCow(cow);
                 brain.StartScenes(new Owed(), settingsPath);
                 brain.StartPlants(plot, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncPlants();

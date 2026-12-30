@@ -58,7 +58,8 @@ public partial class AppQuietTest
 
         // eaten from the stash: energy and the buff; bin food leaves a running one alone; another dish takes its place
         _body.SitSeconds = (90, 90);
-        _desk.Focus(_desk.Open(new DesktopRect(500, 600, 600, 300)));
+        var ledge = _desk.Open(new DesktopRect(500, 600, 600, 300));
+        _desk.Focus(ledge);
         _body.FollowActiveWindows = true;
         _body.WanderEnabled = true;
         await WaitUntil(() => _body.State == BodyController.BodyState.Perched, 8);
@@ -288,6 +289,7 @@ public partial class AppQuietTest
         gull.QueueFree();
         pantry.Clear();
         have.Clear();
+        _desk.Close(ledge);
         _body.StartOnGround();
         await Delay(0.2);
     }
