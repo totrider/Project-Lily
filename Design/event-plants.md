@@ -18,7 +18,7 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 | Loot box | from holding it up to the last thing |
 | Digging up something rare or better | from the last swing until it is put away |
 | Dumpster dive | from climbing in until the food is in her pouch |
-| Forging (and crafting clothes, wings, bows) | from the first thing that goes in to the end |
+| Forging a weapon (crafting clothes, wings and gear is not locked) | from the first thing that goes in to the end |
 | Red envelope, the big Christmas box | from the opening to the end |
 | Portal gun trip | only the thin step in and the step out |
 | The crystal she quits into | the whole pull |
