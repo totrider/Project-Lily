@@ -11,9 +11,12 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
 
 ## Steps
 1. **Built 2026-12-30:** days, the year's animal, lines, party days, cookies, settings switch, debug section. NOT seen on screen; lines and numbers are first picks.
-2. Outfit (**sheet drawn 2026-12-30, awaiting the user's pick**: `Art/Pipeline/lily_lunar.py`, four designs A-D; the cloth is deeper than her skin and edged with gold; no white fur on red, it says Santa): a front-view sheet to pick from first (red and gold, high collar, knotted clasps, slit skirt, a flower by one horn, a
-   tasselled knot on the tail; clearly different from the jade set), then every view. It needs a `lunar` rule in outfits.json, beside
-   `easter`: eve to day 3 and day 15. 14 February stays Valentine's.
+2. Outfits: **the user picked three (2026-12-30): A festive dress, B two pieces, D lion dancer** (C, the padded jacket, stays a draft).
+   Front views in `Art/Pipeline/lily_lunar.py`; next is every view, as items, once the head redraw in the art scripts is committed.
+   A's sleeves are part of the dress, cut from her own shoulders (the user: separate sleeve pieces looked plastered on); keep that in
+   every view. Cloth deeper than her skin, edged with gold; no white fur on red without gold (it says Santa).
+   Days, a first pick: A on the eve and New Year's Day, B on days 2 and 3, D at the Lantern Festival. It needs a `lunar` rule in
+   outfits.json, beside `easter`. 14 February stays Valentine's.
 3. Red envelope and the 12 plushies. Each plushie also needs its small drawing for the nap (`lily_nap_plush.py`). She gets the
    year's own on the day; idea: the travelling shop sells the others during the festival.
 4. Flying lanterns: one now and then, a flock on the Lantern Festival's night. Click-through, not over a full-screen program,

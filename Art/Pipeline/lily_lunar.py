@@ -106,10 +106,16 @@ def a_top(cv, body):
     """One piece from collar to hem: nipped in at the waist, round over the hips, slit high on both sides."""
     m = poly((28, 58.5), (35.5, 61), (43, 58.5), (46.5, 63), (47, 70), (43.5, 79), (45, 85), (50, 92), (48, 100), (46, 110),
              (25, 110), (23, 100), (21, 92), (26, 85), (27.5, 79), (24, 70), (24.5, 63))
-    cv.paint(m, R)
+    # the sleeves are her own shoulders and upper arms, cut off on a slant and painted in one go with the dress: no outline between
+    yy, xx = np.mgrid[0:H, 0:W]
+    out = np.where(xx < 36, 35 - xx, xx - 36)                 # columns out from her middle
+    hem = 71 - (out - 9) * 0.35
+    shoulders = (body.px[..., 3] > 0) & (yy >= 58) & (yy <= hem) & (out >= 5) & (out <= 20)
+    cv.paint(m | shoulders, R)
+    cuff = shoulders & ~m & (yy > hem - 1)
+    cv.px[cuff] = col(G, 0)
     for i, side in enumerate(BOTH):
-        cv.paint(side(poly((25.5, 60), (28, 59.5), (27, 67), (20, 68.5), (20.5, 63.5))), R, rim=1)       # cap sleeves
-        edge(cv, [(20, 68), (26, 67)] if i == 0 else [(51, 68), (45, 67)], G, 0)
+        edge(cv, [(27, 63), (26, 66), (26, 69)] if i == 0 else [(44, 63), (45, 66), (45, 69)], R, 2)       # a soft fold at the armhole
         flap = [(21, 92), (23, 100), (25, 109)]                 # gold down both slits
         edge(cv, flap if i == 0 else [(71 - x, y) for x, y in flap], G, 0)
         edge(cv, [(25, 72), (28, 79)] if i == 0 else [(46, 72), (43, 79)], R, 0 if i == 0 else 2)
