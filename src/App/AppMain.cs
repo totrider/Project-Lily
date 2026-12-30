@@ -422,6 +422,13 @@ public partial class AppMain : Node
                 var plot = new PlantWindow();
                 AddChild(plot);
                 plot.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                var roots = new RootsWindow();
+                AddChild(roots);
+                roots.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                var field = new FieldWindow(roots);
+                AddChild(field);
+                field.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseField(field);
                 brain.StartScenes(new Owed(), settingsPath);
                 brain.StartPlants(plot, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncPlants();

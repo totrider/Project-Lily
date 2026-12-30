@@ -497,6 +497,9 @@ void fragment() {
         var config = Json.ParseString(FileAccess.GetFileAsString($"{SpriteDir}/animations.json")).AsGodotDictionary();
         var byAnimation = new SortedDictionary<string, SortedDictionary<int, Texture2D>>();
         var pattern = new Regex(@"^(?<anim>[A-Za-z0-9_]+)_(?<n>\d+)\.png$");
+        // pictures in her folder that are not her: the rigs, the finds and the tiberium field load their own. Anything wider or taller than
+        // she is belongs here, or her window grows to its size.
+        string[] notFrames = { "bowpart", "hangpart", "hookpart", "swingtool", "pouchpart", "find_", "napplush_", "tib" };
         var eyePattern = new Regex(@"^eye-(?<anim>[A-Za-z0-9_]+)-(?<state>[a-z]+)_(?<n>\d+)\.png$");
         foreach (var file in DirAccess.GetFilesAt(SpriteDir))
         {
@@ -511,7 +514,7 @@ void fragment() {
                 continue;
             }
             var m = pattern.Match(file);
-            if (!m.Success || m.Groups["anim"].Value.StartsWith("bowpart") || m.Groups["anim"].Value.StartsWith("hangpart") || m.Groups["anim"].Value.StartsWith("hookpart") || m.Groups["anim"].Value.StartsWith("swingtool") || m.Groups["anim"].Value.StartsWith("pouchpart") || m.Groups["anim"].Value.StartsWith("find_") || m.Groups["anim"].Value.StartsWith("napplush_")) continue;      // (the rig loads its own parts)
+            if (!m.Success || System.Array.Exists(notFrames, m.Groups["anim"].Value.StartsWith)) continue;
             var anim = m.Groups["anim"].Value;
             if (!byAnimation.TryGetValue(anim, out var list)) byAnimation[anim] = list = new();
             list[int.Parse(m.Groups["n"].Value)] = GD.Load<Texture2D>($"{SpriteDir}/{anim}_{m.Groups["n"].Value}.png");

@@ -1,0 +1,97 @@
+{
+ "_about": "Written by Art/Pipeline/lily_tiberium.py with the pictures (which explains them); read by src/Body/FieldArt.cs. Art px.",
+ "cell": [
+  108,
+  84
+ ],
+ "base": 81,
+ "steps": 9,
+ "deep": [
+  108,
+  20,
+  4
+ ],
+ "tree": [
+  96,
+  116,
+  113,
+  6
+ ],
+ "tree_deep": 100,
+ "shapes": [
+  {
+   "half": 21,
+   "high": 17,
+   "tall": 66
+  },
+  {
+   "half": 15,
+   "high": 11,
+   "tall": 39
+  },
+  {
+   "half": 17,
+   "high": 12,
+   "tall": 47
+  },
+  {
+   "half": 12,
+   "high": 8,
+   "tall": 32
+  },
+  {
+   "half": 9,
+   "high": 7,
+   "tall": 25
+  },
+  {
+   "half": 9,
+   "high": 6,
+   "tall": 24
+  }
+ ],
+ "kinds": {
+  "tib": {
+   "crystal": [
+    "0a3010",
+    "12601c",
+    "1f9428",
+    "3cc838",
+    "74ec4c",
+    "b4fc7c",
+    "f0ffd0"
+   ],
+   "glow": [
+    "0c2c10",
+    "14501a",
+    "208428",
+    "38b838",
+    "68e450",
+    "a8ff78",
+    "e8ffc8"
+   ],
+   "shine": "46ff5a"
+  },
+  "blue": {
+   "crystal": [
+    "0a1c48",
+    "10347c",
+    "1c58b4",
+    "2f86e4",
+    "5cb4fc",
+    "a0dcff",
+    "f0fcff"
+   ],
+   "glow": [
+    "0a1838",
+    "102c60",
+    "184c9c",
+    "2c80dc",
+    "5cb8ff",
+    "a4e0ff",
+    "ecfaff"
+   ],
+   "shine": "46aaff"
+  }
+ }
+}

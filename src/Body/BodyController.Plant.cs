@@ -255,5 +255,6 @@ public partial class BodyController
         _tend = null;
         Plot?.EmptyHands();
         plan?.Ended?.Invoke(false);
+        EndChop();
     }
 }

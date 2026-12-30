@@ -15,7 +15,11 @@ public sealed class PlantData
 
     /// <summary><see cref="Gives"/>: "" = an ingredient, "food" = straight into her stash, "find" = a gem.
     /// An <see cref="Event"/> plant comes up by its own <see cref="Chance"/> per patch, not by weight.</summary>
-    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "", bool Event = false, double Chance = 0);
+    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "", bool Event = false, double Chance = 0, FieldSpec? Field = null);
+
+    /// <summary>A crop that spreads (Brain.Tiberium.cs): its colour, whether a blossom tree seeds it, how many pods come besides the first, seconds
+    /// between two steps of growth, the Drack it gives in all and the chance of a crystal on top.</summary>
+    public sealed record FieldSpec(string Kind, bool Tree, int Pods, double Step, (int Least, int Most) Pays, string Crystal, double CrystalChance);
 
     public readonly List<Crop> Crops = new();
     public readonly Dictionary<string, string[]> Lines = new();
@@ -41,11 +45,19 @@ public sealed class PlantData
             var c = v.AsGodotDictionary();
             data.Crops.Add(new Crop(c["id"].AsString(), c.ContainsKey("weight") ? c["weight"].AsDouble() : 1,
                 c.ContainsKey("name") ? c["name"].AsString() : "", c.ContainsKey("gives") ? c["gives"].AsString() : "",
-                c.ContainsKey("event") && c["event"].AsBool(), c.ContainsKey("chance") ? c["chance"].AsDouble() : 0));
+                c.ContainsKey("event") && c["event"].AsBool(), c.ContainsKey("chance") ? c["chance"].AsDouble() : 0,
+                c.ContainsKey("field") ? ReadField(c["field"].AsGodotDictionary()) : null));
         }
         foreach (var (k, v) in d.ContainsKey("say") ? d["say"].AsGodotDictionary() : new Godot.Collections.Dictionary())
             data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
         return data;
+    }
+
+    static FieldSpec ReadField(Godot.Collections.Dictionary f)
+    {
+        var pays = f["pays"].AsGodotArray();
+        return new FieldSpec(f["kind"].AsString(), f["tree"].AsBool(), f["pods"].AsInt32(), f["step"].AsDouble(), (pays[0].AsInt32(), pays[1].AsInt32()),
+            f["crystal"].AsString(), f["crystal_chance"].AsDouble());
     }
 }
 
@@ -132,7 +144,7 @@ public partial class Brain
     }
 
     /// <summary>A patch that wants her: unwatered or ripe, and showing.</summary>
-    bool PlantWaiting => _plot != null && PlantStage is 0 or 3 && _plot.Show.Out;
+    bool PlantWaiting => _plot != null && PlantStage is 0 or 3 && PatchOut;
 
     void NextSprout(double seconds = -1)
     {
@@ -160,7 +172,7 @@ public partial class Brain
     string RollCrop()
     {
         var chance = _rng.Randf();
-        foreach (var e in PlantData.Crops.Where(c => c.Event))
+        foreach (var e in PlantData.Crops.Where(c => c.Event && (c.Field == null || _field != null)))
             if ((chance -= (float)e.Chance) < 0) return e.Id;
         // what she has little of is likelier, so that with many crops a recipe still fills up
         double Weight(PlantData.Crop c) => c.Gives.Length > 0 ? c.Weight : c.Weight / (1 + Pantry.Stock(c.Id));
@@ -203,12 +215,14 @@ public partial class Brain
         if (PlantStage != 0) return;
         _fade!.Stop();
         PromisePlant();
+        if (FieldCrop is { } field) { BeginField(field); return; }
         _grow!.Start(PlantData.Grow / 3 / Math.Max(0.1f, _body.PlantSpeed));
     }
 
     void GrowOn()
     {
         if (PlantStage is < 0 or > 2) return;
+        if (FieldCrop is { } field) { GrowField(field); return; }
         SetPlantStage(PlantStage + 1);
         if (PlantStage == 1 && _body.Planting) SayPlant("grow");          // she is standing there watching
         if (PlantStage < 3) { _grow!.Start(PlantData.Grow / 3 / Math.Max(0.1f, _body.PlantSpeed)); return; }
@@ -226,6 +240,12 @@ public partial class Brain
     void PromisePlant()
     {
         if (!EventPlant) return;
+        if (FieldCrop is { } field)
+        {
+            HandOverLate(PlantScene);
+            Owed.Promise(PlantScene, FieldPrize(field));
+            return;
+        }
         var gem = Finds.Toward(Finds.Pick(_rng.Randf, category: "gem", luck: 4), Collection, _rng.Randf, new[] { "gem" });
         if (gem == null) return;
         HandOverLate(PlantScene);                      // (left over from before a restart)
@@ -257,7 +277,8 @@ public partial class Brain
     void FetchRipe()
     {
         if (PlantStage != 3) return;
-        if (_body.State == BodyController.BodyState.Perched && _body.CanAct && !_busy && _plot?.Show.Out == true) _body.DropDown(_ => { });
+        if (_body.State == BodyController.BodyState.Perched && _body.CanAct && !_busy && PatchOut) _body.DropDown(_ => { });
+        else if (FieldUp) KeepField();
         else if (EventPlant) KeepEventPlant();
         _fetchRipe!.Start(PlantData.Fetch);
     }
@@ -317,6 +338,7 @@ public partial class Brain
         Crop = "";
         if (how.Length > 0) LastPlant = how;
         _plot?.PutAway();
+        _field?.Leave();
         NextSprout();
     }
 
@@ -333,11 +355,13 @@ public partial class Brain
         if (_plot == null || PlantStage < 0) return;
         _plot.Show.Out = !_body.Asleep && _body.PlantSpotClear(PlantFoot, PatchWidth);
         _plot.Redraw();
-        if (_plot.Show.Out) RaisePlot();
+        SyncField();
+        if (PatchOut) RaisePlot();
     }
 
     void RaisePlot()
     {
+        RaiseField();
         if (_plot != null) _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, _plot.GetWindowId()));
     }
 
@@ -352,12 +376,13 @@ public partial class Brain
 
     bool BeginTend()
     {
+        if (FieldCrop != null && PlantStage == 3) return BeginChop();
         var ripe = PlantStage == 3;
         var planted = Crop;
         MoodTick();
         if (!_body.TendPlant(new BodyController.TendPlan(PlantFoot,
                 () => PlantStage == 3,
-                () => Crop == planted && PlantStage is >= 0 and <= 3,
+                () => Crop == planted && PlantStage is >= 0 and <= 3 && (FieldCrop == null || PlantStage == 0),      // (a field takes its time: she does not stand and wait)
                 WaterPlant,
                 PickPlant,
                 Watering: () => SayPlant("water"),
@@ -370,7 +395,7 @@ public partial class Brain
     public string PlantSummary()
     {
         var can = Collection.Count(PlantData.Can) > 0 ? "yes" : "no (she forges it from two tin cans and a bent nail)";
-        var patch = PlantStage < 0 ? "no patch" : $"{Crop}, stage {PlantStage}{(_plot?.Show.Out == true ? "" : " (hidden: something has the spot)")}";
+        var patch = PlantStage < 0 ? "no patch" : $"{Crop}, stage {PlantStage}{(PatchOut ? "" : " (hidden: something has the spot)")}{FieldSummary()}";
         var larder = string.Join(", ", PlantData.Crops.Where(c => c.Gives.Length == 0).Select(c => $"{c.Id} {Pantry.Stock(c.Id)}"));
         return $"watering can: {can}; {patch}; {larder}; plants are {(_plantsOn ? "on" : "off (settings)")}";
     }

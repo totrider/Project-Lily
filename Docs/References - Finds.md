@@ -87,7 +87,7 @@ Devil fruits, after the user's reference sheets (2026-12-27): a familiar fruit o
 - Unobtainium = Avatar (the film spells it unobtanium). The user's reference: a flat rough grey-silver slab, blue underneath, floating above a round plate with a glowing blue ring.
 - Star fragment (id star_shard) = Zelda: Breath of the Wild: a pale glowing burr of blunt prongs going every way, fallen to the ground.
 - Kryptonite (Superman): the user's references: a dense cluster of sharp green crystals growing out of dark rock (comic), long rough emerald-green points; the old handbook also has red, gold, blue and white kinds (not added).
-- Tiberium (Command & Conquer): the user's references: bright green flat-topped prisms standing in a round ringed pod.
+- Tiberium, green and blue (Command & Conquer): the user's references: blunt six-sided columns standing in a round pod of ringed bark; blue = the rare, more valuable kind. Drawn with the taskbar event (`Art/Pipeline/lily_tiberium.py`).
 - The user's decision: one colour each of kyber and kryptonite, no variants. Kyber is the red one, kryptonite green.
 - Second pass feedback: moonstone and ruby = raw ore or a cut people recognise, not a literal moon or heart. Copper grows like silver: a tangle of wire, not a plant. Pyrite references: intergrown striated brassy cubes (also small silvery druzy lumps). Smoky quartz: a tall brown point, dark inside, small clear points at its foot, or a cluster. Bismuth: stepped hopper squares with hooked corners, gold, pink and teal.
 - Fluorite references: intergrown cubes and octahedra (green, purple, pink) on rock; the first one, one big green truncated crystal on pale mica, is what was drawn. Turquoise: the stone itself with its veins, NOT set as jewellery.

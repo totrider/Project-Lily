@@ -489,6 +489,8 @@ public partial class DebugWindow : Window
             var id = crop.Id;
             Button(garden, $"A {id} patch", () => Run(() => _brain.DebugSprout(id)));
         }
+        Button(garden, "Tiberium: the field full grown now", () => Run(_brain.DebugGrowField));
+        Button(garden, "Tiberium: a crystal shatters (as if clicked)", () => Run(_brain.DebugShatter));
         Button(garden, "Fifty rolls of the dice: which event plants?", () => Run(_brain.DebugPlantDice));
         Button(garden, "See to the patch now", () => Run(() => _brain.DebugTend()));
         Button(garden, "What is growing?", () => Run(_brain.PlantSummary));

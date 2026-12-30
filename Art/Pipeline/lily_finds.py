@@ -93,7 +93,6 @@ M.update({
     "soultip": ("e8ffff", "8ce4ee", "58a8d0", "143c58"),
     "starlight": ("fffef0", "fff2bc", "ecca6c", "8a6c24"),
     "rosetta": ("7c7a84", "4e4c58", "34323e", "141218"),
-    "tiberium": ("e8ffd0", "5ce848", "1e9c34", "07421c"),
     "pod": ("b09a5c", "6e5c34", "463a22", "1a140a"),
     "brownq": ("e6d6c6", "94786a", "5a4236", "261a14"),
     "bi_gold": ("fff6a0", "f0cc30", "c08c10", "4a3404"),
@@ -753,23 +752,12 @@ def doubloon(a):
     a.put(5, 4, "white", 0), a.put(4, 5, "white", 0)
 
 
-def tiberium(a, m):
-    """After the user's reference: flat-topped green prisms standing in a round ringed pod."""
-    for pts in ([(0, 4), (2, 4), (6, 12), (3, 12), (0, 7)],                              # the left one, leaning out
-                [(16, 3), (16, 6), (13, 12), (11, 12), (14, 3)],                        # the right one
-                [(8, 0), (10, 2), (10, 12), (7, 12), (7, 2)]):                          # the tall middle one
-        P(a, pts, m, 1)
-    for x0, y0, x1, y1 in ((0, 5, 3, 11), (14, 4, 11, 11), (7, 2, 7, 11)):              # lit edges
-        a.fill(a.mask("line", [(x0, y0), (x1, y1)], 1), m, 0)
-    for x0, y0, x1, y1 in ((2, 4, 6, 12), (16, 6, 13, 12), (10, 2, 10, 12)):           # shaded edges
-        a.fill(a.mask("line", [(x0, y0), (x1, y1)], 1), m, 2)
-    a.put(1, 4, "white", 0), a.put(8, 1, "white", 0), a.put(15, 4, "white", 0)
-    a.fill(a.mask("ellipse", [1, 11, 15, 16]), "pod", 1)                                # the pod, ringed
-    a.fill(a.mask("ellipse", [3, 11, 13, 13]), "pod", 3)
-    for x in (4, 7, 11):                                                             # the crystals go down into its mouth
-        a.fill(a.mask("rect", [x, 11, x + 1, 12]), m, 2)
-    a.fill(a.mask("line", [(2, 14), (5, 15), (11, 15), (14, 14)], 1), "pod", 2)
-    a.fill(a.mask("line", [(2, 13), (5, 14), (11, 14), (14, 13)], 1), "pod", 0)
+def tiberium(kind):
+    """Drawn with the event plants it grows on (lily_tiberium.py), as finished pixels."""
+    def draw(a, m):
+        import lily_tiberium
+        return lily_tiberium.find(kind)
+    return draw
 
 
 # ---- second pass over the older gems and minerals: each its own silhouette, after how the real stone grows or is cut ----------
@@ -1222,7 +1210,8 @@ GEMS = [    # id, name, shape, material (the crystals and gems first, then the o
     ("red_sugar", "Red sugar", red_sugar, "sugar"),
     ("unobtainium", "Unobtainium", unobtainium, "unobt"),
     ("kryptonite", "Kryptonite", kryptonite, "krypt"),
-    ("tiberium", "Tiberium crystal", tiberium, "tiberium"),
+    ("tiberium", "Tiberium crystal", tiberium("tib"), ""),
+    ("tiberium_blue", "Blue tiberium crystal", tiberium("blue"), ""),
     ("soul_gem", "Soul gem", soul_gem, "soul"),
     ("star_shard", "Star fragment", star_shard, "starlight"),
 ]
@@ -1355,8 +1344,8 @@ DUDS = [    # id, name, drawing
 def gem(i):
     _, _, shape, mat = GEMS[i]
     a = Art(17, 17)
-    shape(a, mat)
-    return a.render()
+    done = shape(a, mat)
+    return a.render() if done is None else done
 
 
 def dud(i):

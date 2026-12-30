@@ -1,5 +1,5 @@
 {
-  "_about": "Taskbar plants (Brain.Plants.cs). With the watering can she forged (finds.json), now and then a seed patch appears on an empty stretch of the taskbar ('every': seconds between patches; 'retry' when there was no room). On a pause she walks over and waters it; the plant grows by itself in 'grow' seconds and she picks it. Not watered within 'patch' seconds the patch fades; ripe and not picked within 'ripe' seconds it fades. 'crops': ingredient ids (cooking.json), 'weight' = how often (a crop she has little of is likelier still). 'gives': 'food' = what she picks goes into her food stash (sunflower_seeds), 'find' = the rare golden plant holds a gem (finds.json). An event plant has 'event': true and, instead of a weight, 'chance' = its share of all patches; all of them together should come to about 0.1. Once watered it waits for her for as long as it takes, she comes back for it from another monitor ('fetch': seconds between looks), it moves if its spot stays taken ('move' seconds), and what it gives is settled at the watering (user://owed.json), so she always gets it. Art: Art/Pipeline/lily_plants.py and lily_plants_more.py.",
+  "_about": "Taskbar plants (Brain.Plants.cs). With the watering can she forged (finds.json), now and then a seed patch appears on an empty stretch of the taskbar ('every': seconds between patches; 'retry' when there was no room). On a pause she walks over and waters it; the plant grows by itself in 'grow' seconds and she picks it. Not watered within 'patch' seconds the patch fades; ripe and not picked within 'ripe' seconds it fades. 'crops': ingredient ids (cooking.json), 'weight' = how often (a crop she has little of is likelier still). 'gives': 'food' = what she picks goes into her food stash (sunflower_seeds), 'find' = the rare golden plant holds a gem (finds.json). An event plant has 'event': true and, instead of a weight, 'chance' = its share of all patches; all of them together should come to about 0.1. Once watered it waits for her for as long as it takes, she comes back for it from another monitor ('fetch': seconds between looks), it moves if its spot stays taken ('move' seconds), and what it gives is settled at the watering (user://owed.json), so she always gets it. A crop with a 'field' is the tiberium event (Brain.Tiberium.cs; story and rules in Design/event-plants.md): 'kind' = its colour (tib green, blue), 'tree' = a blossom tree seeds it, 'pods' = how many come besides the first if the taskbar has room, 'step' = seconds between two steps of growth, 'pays' = the Drack (copper, raised by her scavenging level) the whole field gives, shared over its pods, 'crystal_chance' = the chance that a 'crystal' (finds.json) comes with the last pod: most of the harvest is money, so she does not pile up crystals. Art: Art/Pipeline/lily_plants.py, lily_plants_more.py and lily_tiberium.py.",
   "every": [900, 1800],
   "retry": 60,
   "patch": 180,
@@ -27,7 +27,11 @@
     {"id": "rice", "weight": 2.5},
     {"id": "acorn", "weight": 1.5},
     {"id": "sunflower", "weight": 1.5, "name": "sunflower seeds", "gives": "food"},
-    {"id": "golden", "event": true, "chance": 0.03, "name": "a golden plant", "gives": "find"}
+    {"id": "golden", "event": true, "chance": 0.03, "name": "a golden plant", "gives": "find"},
+    {"id": "tiberium", "event": true, "chance": 0.021, "name": "a tiberium field", "field": {"kind": "tib", "tree": false, "pods": 5, "step": 4, "pays": [250, 400], "crystal": "tiberium", "crystal_chance": 0.25}},
+    {"id": "tiberium_tree", "event": true, "chance": 0.0054, "name": "a blossom tree and its field", "field": {"kind": "tib", "tree": true, "pods": 6, "step": 4, "pays": [450, 700], "crystal": "tiberium", "crystal_chance": 0.4}},
+    {"id": "tiberium_blue", "event": true, "chance": 0.0027, "name": "a blue tiberium field", "field": {"kind": "blue", "tree": false, "pods": 5, "step": 4, "pays": [700, 1100], "crystal": "tiberium_blue", "crystal_chance": 0.25}},
+    {"id": "tiberium_blue_tree", "event": true, "chance": 0.0009, "name": "a blue blossom tree and its field", "field": {"kind": "blue", "tree": true, "pods": 6, "step": 4, "pays": [1300, 2000], "crystal": "tiberium_blue", "crystal_chance": 0.5}}
   ],
   "say": {
     "notice": ["ooh. a little patch.", "something wants watering.", "seeds! on the taskbar. naturally."],
@@ -35,6 +39,13 @@
     "grow": ["look at it go!", "it is doing it. it is growing.", "so fast. I am a very good farmer."],
     "pick": ["{crop}! I grew that.", "mine. {crop}, all mine.", "one {crop}, fresh from the taskbar."],
     "golden": ["it was holding {crop}!!", "a golden plant... {crop}. I am rich.", "{crop}! the plant just gave it to me."],
-    "back": ["you waited for me.", "there you are. still good."]
+    "back": ["you waited for me.", "there you are. still good."],
+    "tib_spread": ["it is not stopping at one. look, the roots are going for a walk.", "the roots drink the metal out of the ground. that is what the crystals are made of. free metal!", "um. it is spreading. that is fine. that is probably fine."],
+    "tib_tree": ["that is not a crystal. that is a TREE.", "why is it breathing. trees should not breathe.", "it has bulgy bits. I have decided not to touch the bulgy bits."],
+    "tib_ripe": ["it stopped growing. now it is mine.", "harvest time! where did I put my pickaxe.", "all grown! you can smash some too, {you}. just click them."],
+    "tib_chop": ["outside first, middle last. I am a professional.", "stand back. this is a job for a pickaxe.", "do not breathe the dust. I will hold my breath too. starting... now."],
+    "tib_click": ["ooh, you got one!", "smash! we are such a good team.", "nice hit! leave a few for me."],
+    "tib_done": ["all cleared. {crop}, straight out of the ground!", "that made {crop}! this taskbar is a gold mine.", "{crop} for a bit of gardening. I should do this every day."],
+    "tib_crystal": ["and one crystal stayed whole! {crop}!", "{crop}! this one is not for selling. this one is for looking at.", "look what was in the last one. {crop}!"]
   }
 }

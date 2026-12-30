@@ -205,6 +205,14 @@ public sealed partial class SwingRig
         return swing with { Tool = tool, Keys = keys };
     }
 
+    /// <summary>Where a swing's tool comes down (frame px, facing left).</summary>
+    public Vector2 StrikeOf(Swing swing)
+    {
+        var tool = _tools[swing.Tool];
+        var hit = swing.Keys.FirstOrDefault(k => k.Hit)?.Pose ?? swing.Ready;
+        return hit.Grip + (tool.Strike - tool.Grip).Rotated(hit.Angle);
+    }
+
     /// <summary>Puts a tool in her hands (by its name in "tools"). False if there is no such tool.</summary>
     public bool Hold(string tool)
     {
