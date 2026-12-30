@@ -514,7 +514,7 @@ public partial class AppMain : Node
                 _contract.FieldChanged += brain.ReactToField;
                 _contract.SignedEvent += brain.ReactToSigned;
                 _contract.ClosedEarly += brain.ReactToClosedEarly;
-                // talking with her: a right-click on her (or the tray) opens the note. The language model runs in a hidden helper
+                // talking with her: 'Talk to Lily' (right-click her, or the tray) opens the note. The language model runs in a hidden helper
                 // program that is started with the first question and stopped after some idle minutes.
                 var chatSettings = Lily.Chat.ChatSettings.Load();
                 var chatConfig = Lily.Chat.ChatConfig.Load();
@@ -557,7 +557,7 @@ public partial class AppMain : Node
                     rehearsal.Raise = h => _sensor!.RaiseOverlay(h);
                     rehearsal.Installed += chat.Redraw;                // nothing usable chosen: she stays without one, to try again
                     chat.Redraw();
-                    return "she has forgotten the model: right-click her and use the link on the note (a restart brings it back)";
+                    return "she has forgotten the model: right-click her, choose Talk to Lily and use the link on the note (a restart brings it back)";
                 }
                 string Talk()
                 {
@@ -567,7 +567,12 @@ public partial class AppMain : Node
                     chat.Open(_body!.HeadPoint, _body.UsableRect());
                     return "the note is open";
                 }
-                _body.AskedToTalk += () => Talk();
+                // a right-click on her: her own small menu
+                var herMenu = new LilyMenu(_sensor, _body);
+                herMenu.Add("Talk to Lily", () => Talk(), () => _intro is { Done: false } ? "not yet" : null);
+                herMenu.Add("Character...", () => inventory.Open(_body!.UsableRect()));
+                AddChild(herMenu);
+                tray.HiddenChanged += _ => herMenu.Close();
                 tray.TalkRequested += () => Talk();
                 // she stays put and listens while the note is open, says something about the note, and remarks on nothing else meanwhile
                 // looking things up before she answers: only with the user's tick on the settings sheet (the search words go to the encyclopedia)
@@ -589,6 +594,7 @@ public partial class AppMain : Node
                 tray.HiddenChanged += hidden => { if (hidden) chat.Close(); };
                 var chatDebug = new Lily.Chat.ChatDebug
                 {
+                    Open = Talk,
                     Ask = question => { var said = Talk(); if (chat.Showing) chat.Submit(question); return said; },
                     Status = () => $"{chatHelper.Status}; thinks on the {(chatSettings.Use == Lily.Chat.ChatSettings.Processor ? "processor" : "graphics card")}; folder {chatSettings.Folder}; she remembers {chatDirector.History.Count / 2} exchange(s)",
                     Start = () => { _ = chatHelper.EnsureAsync(); return "the helper program is being started (ask for its state in a moment)"; },

@@ -57,6 +57,7 @@ public sealed class LedgeSensor : IDesktopSensor
         _inner.ForegroundChanged += id => ForegroundChanged?.Invoke(id);
         _inner.PointerMoved += () => PointerMoved?.Invoke();
         _inner.KeyActivity += () => KeyActivity?.Invoke();
+        _inner.EscapePressed += () => EscapePressed?.Invoke();
         _inner.CursorGrabEnded += () => CursorGrabEnded?.Invoke();
         _inner.WindowClicked += (id, x, y) => WindowClicked?.Invoke(id, x, y);
         _inner.RecorderChanged += () => RecorderChanged?.Invoke();
@@ -178,6 +179,7 @@ public sealed class LedgeSensor : IDesktopSensor
     public event Action<WindowId>? ForegroundChanged;
     public event Action? PointerMoved;
     public event Action? KeyActivity;
+    public event Action? EscapePressed;
     public event Action? CursorGrabEnded;
     public event Action<WindowId, int, int>? WindowClicked;
 
@@ -268,6 +270,7 @@ public sealed class LedgeSensor : IDesktopSensor
     // ---- passed straight on ----
 
     public void SetKeyWatch(bool on) => _inner.SetKeyWatch(on);
+    public void SetEscapeWatch(bool on) => _inner.SetEscapeWatch(on);
     public event Action? RecorderChanged;
     public string Recorder => _inner.Recorder;
     public void SetRecorderWatch(IReadOnlyCollection<string>? programs) => _inner.SetRecorderWatch(programs);

@@ -49,6 +49,12 @@ public interface IDesktopSensor : IDisposable
     /// <summary>Turns the global keyboard watch on or off. It stays off unless the user ticked the typing clause.</summary>
     void SetKeyWatch(bool on);
 
+    /// <summary>Escape was pressed while her menu is open (it is kept from the program behind). Raised only while <see cref="SetEscapeWatch"/> is on.</summary>
+    event Action? EscapePressed;
+
+    /// <summary>Starts or stops waiting for the Escape key: a menu of hers never gets the keyboard, so it cannot hear the key itself. On only while one is open.</summary>
+    void SetEscapeWatch(bool on);
+
     /// <summary>Puts the real pointer at a desktop position (she carries it along when she steals it).</summary>
     void MoveCursor(int x, int y);
 

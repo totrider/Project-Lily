@@ -154,7 +154,89 @@ public partial class AppQuietTest
         Check(again.Folder == "X:/models here" && again.Use == ChatSettings.Processor && Math.Abs(again.IdleMinutes - 2) < 1e-6, "chat: the settings are remembered");
         DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(file));
 
+        await TestLilyMenu();
         await TestChatWindow(persona, config);
+    }
+
+    // the menu a right-click on her opens
+    async Task TestLilyMenu()
+    {
+        if (_tray.Hidden) _tray.SetHidden(false);
+        _body.StartOnGround();
+        await WaitUntil(() => _body.State == Lily.Body.BodyController.BodyState.Ground, 4);
+        int talks = 0, characters = 0;
+        string? why = null;
+        var menu = new LilyMenu(_desk, _body);
+        menu.Add("Talk to Lily", () => talks++, () => why);
+        menu.Add("Character...", () => characters++);
+        AddChild(menu);
+        void RightClick() => _sprite.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true });
+        async Task Open() { await Delay(1.2); RightClick(); await Delay(0.05); }     // (longer than the moment after closing in which a click only closes)
+
+        await Open();
+        Check(menu.Menu.Visible && menu.Menu.ItemCount == 2 && talks == 0, "her menu: a right-click opens it with its two entries, and nothing is chosen yet");
+        Check(_body.HeldStill && !_body.CanAct && !_body.Listening && _desk.EscapeWatch, "her menu: while it is open she starts nothing, but is not being talked to");
+        menu.Menu.EmitSignal(PopupMenu.SignalName.IdPressed, 0);
+        menu.Menu.EmitSignal(PopupMenu.SignalName.IdPressed, 1);
+        Check(talks == 1 && characters == 1, "her menu: each entry does its own thing");
+        RightClick();
+        Check(!menu.Menu.Visible && !_body.HeldStill && _body.CanAct && !_desk.EscapeWatch, "her menu: a second right-click closes it, and she is free again");
+        RightClick();
+        Check(!menu.Menu.Visible, "her menu: the click that closed it does not open it again");
+
+        await Open();
+        _desk.PressEscape();
+        Check(!menu.Menu.Visible, "her menu: Escape closes it");
+        await Open();
+        _body.BeginCarry();
+        Check(!menu.Menu.Visible && !_body.HeldStill, "her menu: picking her up closes it");
+        _body.EndCarry();
+        await WaitUntil(() => _body.CanAct && _win.Position.Y == GroundY, 8);
+
+        why = "not yet";
+        await Open();
+        Check(menu.Menu.IsItemDisabled(0) && menu.Menu.GetItemText(0).Contains("not yet") && !menu.Menu.IsItemDisabled(1), "her menu: an entry that cannot be used now is greyed and says why");
+        menu.Menu.EmitSignal(PopupMenu.SignalName.IdPressed, 0);
+        Check(talks == 1, "her menu: and it does nothing");
+        menu.Close();
+
+        // a stroll is broken off, and goes on being possible afterwards
+        var (wandered, pause) = (_body.WanderEnabled, _body.WanderPause);
+        _body.WanderPause = (0.05, 0.1);
+        _body.StayNear(Screen.GetCenter().X, 500);
+        _body.SetWandering(true);
+        var x = _win.Position.X;
+        await WaitUntil(() => Math.Abs(_win.Position.X - x) > 8, 20);
+        await Open();
+        x = _win.Position.X;
+        await Delay(1.5);
+        Check(menu.Menu.Visible && _win.Position.X == x, $"her menu: she stands still while it is open ({x} to {_win.Position.X})");
+        menu.Close();
+        await WaitUntil(() => _win.Position.X != x, 30);
+        Check(_win.Position.X != x, "her menu: closed, she strolls again");
+        _body.RoamFreely();
+        _body.SetWandering(wandered);
+        _body.WanderPause = pause;
+
+        // a nap goes on
+        _body.StartOnGround();
+        var lying = false;
+        await WaitUntil(() => lying = _body.Nap(60), 8);                      // (the stroll may still be ending)
+        if (lying)
+        {
+            await WaitUntil(() => _body.NapAsleep, 5);
+            await Open();
+            menu.Menu.EmitSignal(PopupMenu.SignalName.IdPressed, 1);
+            menu.Close();
+            Check(_body.NapAsleep, "her menu: opening it does not wake her");
+        }
+        else Check(false, "her menu: she lies down for the test");
+        _body.StartOnGround();
+
+        var screen = new Rect2I(1920, 0, 1920, 1040);
+        Check(PopupPlace.For(new Vector2I(3830, 10), new Vector2I(180, 60), screen) == new Vector2I(3660, 0) && PopupPlace.For(new Vector2I(2000, 900), new Vector2I(180, 60), screen) == new Vector2I(2000, 840),
+            "her menu: it opens above the pointer and stays inside that screen");
+        menu.QueueFree();
     }
 
     // the note, the right-click that asks for it, and her standing still while it is open
@@ -164,13 +246,13 @@ public partial class AppQuietTest
         _body.StartOnGround();
         await WaitUntil(() => _body.State == Lily.Body.BodyController.BodyState.Ground, 4);
 
-        // a right-click on her asks for the note; not while she is held
+        // a right-click on her asks for her menu; not while she is held
         var asked = 0;
-        void OnAsked() => asked++;
-        _body.AskedToTalk += OnAsked;
+        void OnAsked(Vector2I at) => asked++;
+        _body.AskedForMenu += OnAsked;
         void RightClick() => _sprite.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true });
         RightClick();
-        Check(asked == 1, "chat: a right-click on her asks for the note");
+        Check(asked == 1, "chat: a right-click on her asks for her menu");
         _sprite.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = false });
         Check(asked == 1 && _body.State == Lily.Body.BodyController.BodyState.Ground, "chat: letting the right button go does nothing, and she is not picked up");
         MovePointer(_win.Position + _win.Size / 2);
@@ -181,7 +263,7 @@ public partial class AppQuietTest
         Button(false);
         await WaitUntil(() => _body.State == Lily.Body.BodyController.BodyState.Ground, 6);
         await Delay(0.3);
-        Check(_body.DebugTalk().Contains("note") && asked == 2, "chat: the debug button does what a right-click does");
+        Check(_body.DebugMenu().Contains("menu") && asked == 2, "chat: the debug button does what a right-click does");
 
         // the tray's entry
         var fromTray = 0;
@@ -258,7 +340,7 @@ public partial class AppQuietTest
         await WaitUntil(() => !note.Visible, 3);
         Check(!note.Visible && closed == 2 && !_body.Listening, "chat: closed, she roams again");
 
-        _body.AskedToTalk -= OnAsked;
+        _body.AskedForMenu -= OnAsked;
         _tray.TalkRequested -= OnTray;
         note.QueueFree();
     }

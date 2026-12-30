@@ -115,7 +115,7 @@
       "stage_download": "Downloading",
       "stage_check": "Checking",
       "stage_place": "Putting in place",
-      "done": "Done. Right-click her to talk.",
+      "done": "Done. Right-click her and choose Talk to Lily.",
       "not_pinned": "This build does not say what to download, so nothing was fetched.",
       "no_space": "Not enough room there: {need} is needed and {free} is free. Choose another folder.",
       "bad_checksum": "What arrived was not the expected file, so it was thrown away. Try again.",

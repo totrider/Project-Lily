@@ -28,6 +28,12 @@ public sealed class DesktopSensorFake : IDesktopSensor
     /// <summary>A test types a key; like the real hook, nothing is raised unless the watch is on.</summary>
     public void PressKey() { if (KeyWatch) KeyActivity?.Invoke(); }
 
+    public event Action? EscapePressed;
+    public bool EscapeWatch { get; private set; }
+    public void SetEscapeWatch(bool on) => EscapeWatch = on;
+    /// <summary>A test presses Escape; like the real hook, nothing is raised unless it is waited for.</summary>
+    public void PressEscape() { if (EscapeWatch) EscapePressed?.Invoke(); }
+
     /// <summary>Where the last <see cref="MoveCursor"/> put the pretend pointer.</summary>
     public (int X, int Y) Cursor { get; private set; }
     public void MoveCursor(int x, int y) => Cursor = (x, y);

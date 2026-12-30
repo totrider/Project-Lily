@@ -15,7 +15,7 @@ public partial class AppTray : Node
 {
     public const int HideItem = 1, StayItem = 2, QuitItem = 3, ContractItem = 4, DebugItem = 5, FollowItem = 6, TalkItem = 7, SettingsItem = 8, StreamerItem = 9, InventoryItem = 10;
 
-    /// <summary>The user asked for the note to talk with her (the same as right-clicking her).</summary>
+    /// <summary>The user asked for the note to talk with her (also on the menu a right-click on her opens: LilyMenu).</summary>
     public event System.Action? TalkRequested;
 
     /// <summary>She is out on an expedition: nobody to talk to, and the menu says so.</summary>
@@ -120,19 +120,8 @@ public partial class AppTray : Node
     void ShowMenu(Vector2I at)
     {
         if (Menu.Visible) { Menu.Hide(); return; }
-        var size = (Vector2I)Menu.GetContentsMinimumSize();
-        // the screen of the tray icon, not the one Lily (the menu's parent window) is on: a popup is kept on its parent's screen
-        // unless it is told which screen it belongs to
-        var index = DisplayServer.GetScreenFromRect(new Rect2(at, Vector2.One));
-        if (index < 0) index = DisplayServer.GetPrimaryScreen();
-        var screen = DisplayServer.ScreenGetUsableRect(index);
-        var x = Mathf.Clamp(at.X, screen.Position.X, screen.End.X - size.X);
-        var y = Mathf.Clamp(at.Y - size.Y, screen.Position.Y, screen.End.Y - size.Y);
         _shownAt = Time.GetTicksMsec();
-        Menu.Popup(new Rect2I(x, y, size.X, size.Y));
-        // Popup() clamps the rectangle to its parent window's screen (Lily's), so set the real position afterwards.
-        Menu.Position = new Vector2I(x, y);
-        Menu.GrabFocus();
+        PopupPlace.Open(Menu, at);
     }
 
     ulong _shownAt;

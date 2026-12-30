@@ -331,7 +331,8 @@ public partial class DebugWindow : Window
         Button(box, "Mood on", () => Run(() => _brain.DebugMood("on")));
 
         box = Section("chat", "Chat (the note; the language model on this computer)");
-        Button(box, "Open the note (as a right-click on her)", () => Run(() => Body?.DebugTalk() ?? "no body in this mode"));
+        Button(box, "Open her right-click menu", () => Run(() => Body?.DebugMenu() ?? "no body in this mode"));
+        Button(box, "Open the note", () => Run(() => Chat?.Open?.Invoke() ?? "no chat in this mode"));
         Button(box, "Ask her: 'hi lily! what are you up to?'", () => Run(() => Chat?.Ask?.Invoke("hi lily! what are you up to?") ?? "no chat in this mode"));
         Button(box, "Ask her: 'who won the battle of hastings?'", () => Run(() => Chat?.Ask?.Invoke("who won the battle of hastings?") ?? "no chat in this mode"));
         Button(box, "Helper program: what is it doing?", () => Run(() => Chat?.Status?.Invoke() ?? "no chat in this mode"));

@@ -36,6 +36,7 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
         _grabMouseProc = OnGrabMouse;
         _clickProc = OnClick;
         _grabKeyProc = OnGrabKey;
+        _escapeProc = OnEscape;
         _recorderProc = OnRecorderEvent;
     }
 
@@ -184,6 +185,32 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
             Godot.GD.PushError($"DesktopSensorWindows key event failed: {e}");
         }
         return CallNextHookEx(_keyHook, code, wParam, lParam);
+    }
+
+    public event Action? EscapePressed;
+    readonly LowLevelProc _escapeProc;
+    IntPtr _escapeHook;
+
+    /// <summary>Low-level keyboard hook, installed only while a menu of hers is open. It asks "is this Escape?" and nothing else.</summary>
+    public void SetEscapeWatch(bool on)
+    {
+        if (on && _escapeHook == IntPtr.Zero)
+            _escapeHook = SetWindowsHookExW(WH_KEYBOARD_LL, _escapeProc, GetModuleHandleW(null), 0);
+        else if (!on && _escapeHook != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_escapeHook);
+            _escapeHook = IntPtr.Zero;
+        }
+    }
+
+    IntPtr OnEscape(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code >= 0 && wParam.ToInt32() is WM_KEYDOWN or WM_SYSKEYDOWN && System.Runtime.InteropServices.Marshal.ReadInt32(lParam) == VK_ESCAPE)
+        {
+            Godot.Callable.From(() => EscapePressed?.Invoke()).CallDeferred();      // after the hook has returned: the menu closes and takes the hook away
+            return 1;
+        }
+        return CallNextHookEx(_escapeHook, code, wParam, lParam);
     }
 
     public void Start()
@@ -465,6 +492,7 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
     public void Dispose()
     {
         SetKeyWatch(false);
+        SetEscapeWatch(false);
         SetCursorGrab(false);
         SetClickWatch(false);
         StopRecorderWatch();
