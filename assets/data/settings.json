@@ -16,6 +16,14 @@
     "lookup": "She may look up a game's tags",
     "lookup_note": "When a Steam game you play is new to her, she asks SteamSpy once what kind of game it is (mining, dragons, farming...) so she digs up things that fit. Only the game's number leaves your computer, once per game; the answer is kept on your computer. Unticked, or with the games clause unticked, she only guesses from the game's name. Needs Clause 4."
   },
+  "shop_sign": {
+    "heading": "The shop's sign",
+    "shrink": "It shrinks after a while",
+    "shrink_note": "The travelling shop's sign gets smaller a few seconds after it has come. It grows back while the pointer is on it. A left click opens the shop, a right click sends it away.",
+    "percent_value": "down to {n}% of its size",
+    "fade": "It fades after a while",
+    "fade_note": "It turns see-through at the same time, and solid again while the pointer is on it."
+  },
   "sign": {
     "heading": "Her signpost",
     "shrink": "It shrinks after a while",

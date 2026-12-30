@@ -1,6 +1,6 @@
 # Shop: a travelling sign where Drack is spent
 
-Status (2026-12-30): design agreed with the user. Built: steps 1 and 2 (nested saving up; the shop's logic, nothing to see yet).
+Status (2026-12-30): design agreed with the user. Built: steps 1 to 3 (nested saving up, the shop's logic, and the shop itself: sign, sheet, her visits). Not seen on a real screen yet.
 
 ## The sign
 - A small signpost appears now and then on the ground or taskbar, stays 10-15 minutes, then packs up. Never over a
@@ -11,8 +11,12 @@ Status (2026-12-30): design agreed with the user. Built: steps 1 and 2 (nested s
   turns see-through, and the pointer brings it back; two ticks and a size slider of its own on the settings sheet, apart
   from the expedition sign's. Take the behaviour from `SignWindow.cs` / `SignRest.cs` (share it, do not copy it). A left click on it at rest only
   brings it back; a right click sends it away at any size.
-- She has to be home (proposed 2026-12-30, not confirmed yet): no shop sign appears while she is out on an expedition (a
-  visit that is due waits until she is back), and she does not set out while the shop's sign stands.
+- She has to be home (agreed 2026-12-30): no shop sign appears while she is out on an expedition (a visit that is due waits
+  until she is back), and she does not set out while the shop is here.
+- Nothing the user does by chance costs a visit: it only comes while they are about (input in the last two minutes), the sign
+  waits out of sight under a full-screen program or while she is hidden and then stays at least five more minutes, it never
+  packs up under an open sheet, and picking her up on her way to it only holds her up.
+- It comes every 90-150 minutes (the first time after 20). First picks.
 - Left click opens the shop sheet (parchment, her purse on it). Right click sends the sign and the shop away.
 - Lily walks over, comments, stays a random 8-12 seconds, then gets on with her day. She calls out once more before it
   packs up, and comes back when the shop is opened.
@@ -44,8 +48,9 @@ notes), and discovered (she has had one). Seeing a thing does not count as disco
 1. Nested saving up and leaning finds: done.
 2. Shop logic: done. `assets/data/shop.json` (every number), `Behavior/Shop.cs` (stock, buying, set aside, saved in
    user://shop.json), `Behavior/Brain.Shop.cs` (`OpenShop`, `BuyOffer`, debug), debug section "Shop", test group `shop`.
-   Nothing opens a visit by itself yet: how often it comes, its end timer and "seen in the shop" belong to step 3.
-3. The sign and the shop sheet, her part in it, debug buttons.
+3. The sign, the sheet, her visits, "seen in the shop": done. `Body/RestingSign.cs` (shared with the expedition sign),
+   `Body/ShopSignWindow.cs`, `Body/BodyController.Shop.cs` (where it can stand), `Behavior/Brain.Shop.Visit.cs` (the clock and her
+   part), `App/ShopWindow.cs` (the sheet), `Collection.Seen`.
 4. A recipe pass: 135 of 206 finds are in no recipe. Many are fine as collectibles; 19 of 33 ores and 7 of 27 gems do nothing yet.
 
 Left out for now: selling her spare finds (it could turn digging into a money machine), a shopkeeper, themed visits.

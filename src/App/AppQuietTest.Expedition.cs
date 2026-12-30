@@ -146,7 +146,7 @@ public partial class AppQuietTest
         float Bottom() => sign.Outline.Max(p => p.Y);
         await WaitUntil(() => sign.Outline.Length > 2, 10);
         var (wide, foot) = (Width(), Bottom());
-        Check(SignRest.Shrink && SignRest.Fade && sign.Full && sign.Shrunk == 1 && sign.Solid == 1, "sign: at first full size and solid; shrinking and fading are both on");
+        Check(SignRest.Expedition.Shrink && SignRest.Expedition.Fade && sign.Full && sign.Shrunk == 1 && sign.Solid == 1, "sign: at first full size and solid; shrinking and fading are both on");
         await WaitUntil(() => sign.Resting && sign.Shrunk < 0.99f, 20);
         await WaitUntil(() => Width() < wide * 0.7f, 10);
         var small = sign.Shrunk;
@@ -180,8 +180,8 @@ public partial class AppQuietTest
         await WaitUntil(() => sign.Resting && Math.Abs(sign.Shrunk - 0.75f) < 0.01f && Math.Abs(Width() - wide * 0.75f) < 3, 10);
         Check(Math.Abs(sign.Shrunk - 0.75f) < 0.01f && Math.Abs(Width() - wide * 0.75f) < 3 && sheet.SignSizeSlider.Editable, $"sign: the slider says how small it gets ({sign.Shrunk:0.00})");
         sheet.SignSizeSlider.Value = 40;
-        SignRest.Load();
-        Check(SignRest.Percent == 40, "sign: and that is remembered");
+        SignRest.Expedition.Load();
+        Check(SignRest.Expedition.Percent == 40, "sign: and that is remembered");
         sheet.SignSizeSlider.Value = 50;
         sheet.SignShrinkTick!.Press();
         Check(!sheet.SignSizeSlider.Editable, "settings: with shrinking off the slider is out of use");
@@ -192,10 +192,10 @@ public partial class AppQuietTest
         await WaitUntil(() => sign.Resting && sign.Shrunk == small, 10);
         Check(sign.Shrunk == small && sign.Solid == 1, $"sign: without fading it only shrinks ({sign.Shrunk:0.00}, {sign.Solid:0.00})");
         sheet.SignShrinkTick.Press();
-        SignRest.Load();
+        SignRest.Expedition.Load();
         await Delay(5);
-        Check(!SignRest.Any && sign.Full && sign.Shrunk == 1 && sign.Solid == 1, "sign: with neither it stays as it is, and the choice is remembered");
-        SignRest.Set(true, true);
+        Check(!SignRest.Expedition.Any && sign.Full && sign.Shrunk == 1 && sign.Solid == 1, "sign: with neither it stays as it is, and the choice is remembered");
+        SignRest.Expedition.Set(true, true);
         sheet.Close();
         sheet.QueueFree();
         await WaitUntil(() => sign.Resting, 10);

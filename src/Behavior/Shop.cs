@@ -18,6 +18,15 @@ public sealed class ShopData
     public const string Special = "special";
 
     public (int Least, int Most) Minutes { get; private set; } = (10, 15);
+    /// <summary>Minutes between two visits, and before the very first one.</summary>
+    public (int Least, int Most) Every { get; private set; } = (90, 150);
+    public double First { get; private set; } = 20;
+    /// <summary>Seconds: since the user's last input at which it still comes, before its end at which she calls out, and how long she stays at the sign.</summary>
+    public double PresentSeconds { get; private set; } = 120;
+    public double LastCall { get; private set; } = 90;
+    public (int Least, int Most) Stay { get; private set; } = (8, 12);
+    public IReadOnlyDictionary<string, string[]> Say => _say;
+    readonly Dictionary<string, string[]> _say = new();
     public IReadOnlyList<Basket> Baskets { get; private set; } = Array.Empty<Basket>();
     public string[] SpecialRarities { get; private set; } = Array.Empty<string>();
     public int GoalTimes { get; set; }
@@ -36,6 +45,12 @@ public sealed class ShopData
         static string[] Words(Variant v) => v.AsGodotArray().Select(x => x.AsString()).ToArray();
         static (int, int) Range(Variant v, int at = 0) => (v.AsGodotArray()[at].AsInt32(), v.AsGodotArray()[at + 1].AsInt32());
         data.Minutes = Range(d["minutes"]);
+        data.Every = Range(d["every"]);
+        data.First = d["first"].AsDouble();
+        data.PresentSeconds = d["present_seconds"].AsDouble();
+        data.LastCall = d["last_call"].AsDouble();
+        data.Stay = Range(d["stay"]);
+        foreach (var (moment, lines) in d["say"].AsGodotDictionary()) data._say[moment.AsString()] = Words(lines);
         data.Baskets = d["baskets"].AsGodotDictionary().Select(b =>
         {
             var e = b.Value.AsGodotDictionary();
@@ -80,6 +95,10 @@ public sealed class Shop
     /// <summary>When the visit going on ends; 0 = none.</summary>
     public double Until { get; private set; }
     public bool IsOpen => Until > Now();
+    /// <summary>A visit has begun and nobody has ended it yet, even if its time is up.</summary>
+    public bool Visiting => Until > 0;
+    /// <summary>When it comes again; 0 = not decided yet.</summary>
+    public double Next { get; private set; }
     /// <summary>What is on offer; between visits only the thing set aside.</summary>
     public IReadOnlyList<Offer> Offers => _offers;
     readonly List<Offer> _offers = new();
@@ -96,6 +115,7 @@ public sealed class Shop
         var d = parsed.AsGodotDictionary();
         if (!d.ContainsKey("until") || !d.ContainsKey("offers")) return;
         Until = d["until"].AsDouble();
+        if (d.ContainsKey("next")) Next = d["next"].AsDouble();
         foreach (var e in d["offers"].AsGodotArray().Select(x => x.AsGodotDictionary()))
             _offers.Add(new Offer(e["id"].AsString(), e["basket"].AsString(), e["price"].AsInt32(), e["off"].AsInt32(), e["left"].AsInt32(),
                 e["goal"].AsString(), e["aside"].AsBool()));
@@ -114,8 +134,34 @@ public sealed class Shop
         _offers.AddRange(kept);
         Stock(finds, has, roll);
         Until = Now() + 60 * (Data.Minutes.Least + roll() * (Data.Minutes.Most - Data.Minutes.Least));
+        Next = Until + Pause(roll);
         Save();
         return true;
+    }
+
+    double Pause(Func<float> roll) => 60 * (Data.Every.Least + roll() * (Data.Every.Most - Data.Every.Least));
+
+    /// <summary>Decides when it comes next, counted from now (<paramref name="first"/>: the very first time).</summary>
+    public void PlanNext(Func<float> roll, bool first = false)
+    {
+        Next = Now() + (first ? 60 * Data.First : Pause(roll));
+        Save();
+    }
+
+    /// <summary>The visit going on lasts at least this much longer (the user is looking at the sheet, or could not see the sign).</summary>
+    public void StayFor(double seconds)
+    {
+        if (!Visiting || Until >= Now() + seconds) return;
+        Until = Now() + seconds;
+        Save();
+    }
+
+    /// <summary>Debug: the visit ends this soon.</summary>
+    public void CutTo(double seconds)
+    {
+        if (!Visiting) return;
+        Until = Now() + seconds;
+        Save();
     }
 
     /// <summary>The visit is over (its time is up, or it was sent away): only what was set aside stays.</summary>
@@ -229,6 +275,6 @@ public sealed class Shop
         foreach (var o in _offers)
             offers.Add(new Godot.Collections.Dictionary { ["id"] = o.Id, ["basket"] = o.Basket, ["price"] = o.Price, ["off"] = o.Off, ["left"] = o.Left, ["goal"] = o.Goal, ["aside"] = o.Aside });
         using var f = FileAccess.Open(_path, FileAccess.ModeFlags.Write);
-        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["until"] = Until, ["offers"] = offers }, "  "));
+        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["until"] = Until, ["next"] = Next, ["offers"] = offers }, "  "));
     }
 }

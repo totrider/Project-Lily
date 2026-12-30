@@ -1888,6 +1888,7 @@ public partial class AppQuietTest : Node
         await Quiet();
         var fake = new WeatherFake { Report = new WeatherReport("Testville", 63, 9, true) };
         brain.Weather = fake;
+        brain.UrgeScale = 0;                         // no shot at the pointer (and a word about it) between the weather lines
         brain.WeatherCooldown = 0;
         state.Signed = true;
         state.Ticks["weather"] = false;

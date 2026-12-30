@@ -134,5 +134,6 @@ public partial class AppQuietTest
         brain.QueueFree();
         bubble.QueueFree();
         await Delay(0.1);
+        await TestShopVisit();
     }
 }

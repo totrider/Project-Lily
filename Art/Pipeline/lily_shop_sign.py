@@ -299,6 +299,12 @@ def purse():
 CHOSEN = hanging
 
 
+def for_game():
+    """The shop's sign as the game shows it (shop_sign_00.png): cropped, its bottom row on the ground."""
+    img = CHOSEN().img
+    return img.crop(img.getbbox())
+
+
 # ---- the sign she leaves while she is out: the same post, cap, woods, nails and grass ----
 
 PAW = ld.CLAW                   # her claw print, the one on the coin: there is only this one

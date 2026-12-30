@@ -1,6 +1,6 @@
 """Her expeditions: the signpost she leaves while she is out (drawn in lily_shop_sign.py, no square lit), and the haul sack,
 closed and open (25 x 25, bottom row on the ground). Uses lily_hook's Art canvas. Usage: python -I lily_expedition.py <out_dir>
--> expedition_sign_00.png, expedition_sack_00.png, expedition_sack_open_00.png
+-> shop_sign_00.png, expedition_sign_00.png, expedition_sack_00.png, expedition_sack_open_00.png
 """
 import os
 import sys
@@ -58,6 +58,7 @@ if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
     signs.small_one(found=0).save(os.path.join(out, "expedition_sign_00.png"))
+    signs.for_game().save(os.path.join(out, "shop_sign_00.png"))              # the travelling shop's
     for name, draw in (("sack", sack), ("sack_open", sack_open)):
         a = Art(25, 25)
         draw(a)

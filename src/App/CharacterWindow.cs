@@ -325,8 +325,18 @@ public partial class CharacterWindow : Window
             Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
         var icon = Picture(BodySprite.FindPicture(id));
         icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
-        if (count == 0) icon.Modulate = known ? Spent : new Color(0, 0, 0, 0.55f);
+        var seen = _have.Seen(id);
+        if (count == 0) icon.Modulate = known || seen ? Spent : new Color(0, 0, 0, 0.55f);
         slot.AddChild(icon);
+        if (seen)
+        {
+            // seen in the shop, never had: a coin in the corner tells it from what she has run out of
+            var coin = Picture(GD.Load<Texture2D>("res://assets/ui/drackpop_gold_0.png"));
+            coin.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, U(5));
+            coin.OffsetLeft = coin.OffsetRight - U(18);
+            coin.OffsetBottom = coin.OffsetTop + U(18);
+            slot.AddChild(coin);
+        }
         if (count > 1)
         {
             var number = Text(count.ToString(), 14, Ink, HorizontalAlignment.Right);
@@ -525,11 +535,12 @@ public partial class CharacterWindow : Window
         var rarity = _finds.RarityOf(find);
         var made = _finds.Categories.First(c => c.Id == find.Category).Made;
         _big.Texture = BodySprite.FindPicture(find.Id);
-        _big.Modulate = known ? Colors.White : new Color(0, 0, 0, 0.55f);
+        var seen = _have.Seen(find.Id);
+        _big.Modulate = known ? Colors.White : seen ? Spent : new Color(0, 0, 0, 0.55f);
         // a weapon to make is named (it is something to aim for); anything else she has not got is a mystery
-        _name.Text = known || made ? find.Name : "???";
+        _name.Text = known || made || seen ? find.Name : "???";
         _name.AddThemeColorOverride("font_color", rarity.Colour);
-        _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : known ? "none left" : made ? "not made yet" : "not found yet")}{(count > 0 ? "" : _have.IsSaved(find.Id) ? "   saving up" : _finds.GoalOf(find.Id, _have) is { } bigger ? $"   for the {bigger.Name}" : "")}";
+        _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : known ? "none left" : made ? "not made yet" : seen ? "seen in the shop, never had one" : "not found yet")}{(count > 0 ? "" : _have.IsSaved(find.Id) ? "   saving up" : _finds.GoalOf(find.Id, _have) is { } bigger ? $"   for the {bigger.Name}" : "")}";
         var lines = new List<string>();
         if (known && find.Trivia.Concat(find.Say).FirstOrDefault() is { } fact) lines.Add(fact.Replace("[", "[lb]"));
         if (find.Recipe is { Count: > 0 } recipe && count == 0)
@@ -564,6 +575,7 @@ public partial class CharacterWindow : Window
     {
         if (!_built) return;
         var state = string.Join(",", _finds.All.Where(f => _have.Count(f.Id) > 0).Select(f => $"{f.Id}:{_have.Count(f.Id)}")) + (Food == null || Pantry == null ? "" : string.Join(",", Food.All.Select(f => $"{Pantry.Count(f.Id)}/{Pantry.Eaten(f.Id)}"))) + (Cooking == null || Pantry == null ? "" : string.Join(",", Cooking.Ingredients.Select(i => Pantry.Stock(i.Id)))) + "|" + string.Join(",", _have.Saved) + (Fishing == null || Pantry == null ? "" : "|" + string.Join(",", Fishing.Kinds.Select(f => Pantry.Caught(f.Id))));
+        state += $"|{_finds.All.Count(f => _have.Seen(f.Id))}";
         if (state == _state) return;
         _state = state;
         _summary.Text = $"{_have.Total} things   ·   {_finds.All.Count(f => _have.Known(f.Id))} of {_finds.All.Count} kinds";

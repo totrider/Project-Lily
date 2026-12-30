@@ -768,6 +768,7 @@ public sealed class Collection
         if (d.ContainsKey("known"))
             foreach (var k in d["known"].AsGodotArray().Select(x => x.AsString()))
                 if (!Gone.Contains(k)) _known.Add(Renamed.GetValueOrDefault(k, k));
+        if (d.ContainsKey("seen")) _seen.UnionWith(d["seen"].AsGodotArray().Select(x => x.AsString()));
         if (d.ContainsKey("xp")) { Xp = d["xp"].AsDouble(); HasXp = true; }
         if (d.ContainsKey("saving"))
             _saving.UnionWith(d["saving"].AsGodotArray().Select(x => x.AsString()));
@@ -807,6 +808,16 @@ public sealed class Collection
     /// <summary>Whether she has ever had one: a discovery stays when the last of them goes.</summary>
     public bool Known(string id) => _known.Contains(id);
 
+    readonly HashSet<string> _seen = new();
+    /// <summary>She has seen one for sale but never had one: its picture and name are no secret any more, the rest is.</summary>
+    public bool Seen(string id) => _seen.Contains(id) && !Known(id);
+    public void See(IEnumerable<string> ids)
+    {
+        var before = _seen.Count;
+        _seen.UnionWith(ids);
+        if (_seen.Count > before) Save();
+    }
+
     readonly Dictionary<string, bool> _perks = new();          // what a wish gave for good -> whether she wears it
     public bool HasPerk(string id) => _perks.ContainsKey(id);
     public bool PerkOn(string id) => _perks.GetValueOrDefault(id);
@@ -844,6 +855,7 @@ public sealed class Collection
     {
         _counts.Clear();
         _known.Clear();
+        _seen.Clear();
         _perks.Clear();
         _saving.Clear();
         Xp = 0;
@@ -860,6 +872,6 @@ public sealed class Collection
         var perks = new Godot.Collections.Dictionary();
         foreach (var (k, v) in _perks) perks[k] = v;
         using var f = FileAccess.Open(_path, FileAccess.ModeFlags.Write);
-        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["found"] = found, ["known"] = new Godot.Collections.Array<string>(_known.OrderBy(k => k)), ["xp"] = Math.Round(Xp, 2), ["perks"] = perks, ["saving"] = new Godot.Collections.Array<string>(_saving.OrderBy(k => k)) }, "  "));
+        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["found"] = found, ["known"] = new Godot.Collections.Array<string>(_known.OrderBy(k => k)), ["seen"] = new Godot.Collections.Array<string>(_seen.OrderBy(k => k)), ["xp"] = Math.Round(Xp, 2), ["perks"] = perks, ["saving"] = new Godot.Collections.Array<string>(_saving.OrderBy(k => k)) }, "  "));
     }
 }

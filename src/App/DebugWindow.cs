@@ -444,8 +444,12 @@ public partial class DebugWindow : Window
         Button(purse, "A drop off the pointer", () => Run(_brain.DebugDrop));
         Button(purse, "What is in her purse?", () => Run(_brain.PurseSummary));
         Button(purse, "Empty her purse", () => Run(_brain.DebugEmptyPurse));
-        var shop = Section("shop", "Shop (stock only: no sign or sheet yet)");
-        Button(shop, "A new visit now", () => Run(_brain.DebugShop));
+        var shop = Section("shop", "Shop");
+        Sub(shop, "By itself it comes every one and a half to two and a half hours, while you are there.");
+        Button(shop, "The shop comes now (its sign, fresh stock)", () => Run(_brain.DebugShop));
+        Button(shop, "Open the shop sheet", () => Run(_brain.DebugShopSheet));
+        Button(shop, "The sign: shrink and fade now, or back", () => Run(_brain.DebugShopSign));
+        Button(shop, "Last call: it packs up in 30 seconds", () => Run(_brain.DebugShopLastCall));
         Button(shop, "What does it sell?", () => Run(_brain.ShopSummary));
         Button(shop, "Buy something she can afford", () => Run(_brain.DebugBuy));
         Button(shop, "Set something aside for the next visit", () => Run(_brain.DebugSetAside));

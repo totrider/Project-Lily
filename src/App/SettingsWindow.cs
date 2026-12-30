@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Lily.Body;
 using Lily.Contract;
 
 namespace Lily.App;
@@ -162,7 +163,8 @@ public partial class SettingsWindow : Window
         BuildEffects(general);
         BuildGames(general);
         BuildGarden(general);
-        BuildSign(general);
+        ExpeditionSign = BuildSign(general, "sign", "Her signpost", SignRest.Expedition);
+        ShopSign = BuildSign(general, "shop_sign", "The shop's sign", SignRest.Shop);
         _tabs.Clear();
         _tabs[GeneralTab] = (general, null!);
         var chat = NewPage();
@@ -305,36 +307,46 @@ public partial class SettingsWindow : Window
         row.AddChild(names);
     }
 
-    // ---- the sign she leaves when she goes on an expedition ----
+    // ---- the signs: the one she leaves when she goes on an expedition, and the travelling shop's ----
 
-    public TickBox? SignShrinkTick { get; private set; }
-    public TickBox? SignFadeTick { get; private set; }
-    public HSlider? SignSizeSlider { get; private set; }
-
-    Label? _signSize;
-    string _signSizeWords = "";
-
-    void ShowSignSize()
+    /// <summary>One sign's settings: whether it shrinks, how far, and whether it fades.</summary>
+    public sealed class SignGroup
     {
-        if (SignSizeSlider == null || _signSize == null) return;
-        SignSizeSlider.SetValueNoSignal(Lily.Body.SignRest.Percent);
-        SignSizeSlider.Editable = Lily.Body.SignRest.Shrink;
-        SignSizeSlider.Modulate = _signSize.Modulate = new Color(1, 1, 1, Lily.Body.SignRest.Shrink ? 1f : 0.4f);
-        _signSize.Text = _signSizeWords.Replace("{n}", $"{Lily.Body.SignRest.Percent}");
+        public TickBox ShrinkTick = null!, FadeTick = null!;
+        public HSlider Size = null!;
+        internal Label Says = null!;
+        internal string Words = "";
+        internal SignRest How = null!;
+
+        internal void Show()
+        {
+            ShrinkTick.Set(How.Shrink);
+            FadeTick.Set(How.Fade);
+            Size.SetValueNoSignal(How.Percent);
+            Size.Editable = How.Shrink;
+            Size.Modulate = Says.Modulate = new Color(1, 1, 1, How.Shrink ? 1f : 0.4f);
+            Says.Text = Words.Replace("{n}", $"{How.Percent}");
+        }
     }
 
-    void BuildSign(Container list)
+    public SignGroup? ExpeditionSign { get; private set; }
+    public SignGroup? ShopSign { get; private set; }
+    public TickBox? SignShrinkTick => ExpeditionSign?.ShrinkTick;
+    public TickBox? SignFadeTick => ExpeditionSign?.FadeTick;
+    public HSlider? SignSizeSlider => ExpeditionSign?.Size;
+
+    SignGroup BuildSign(Container list, string wordsKey, string heading, SignRest how)
     {
-        var words = _words.ContainsKey("sign") ? _words["sign"].AsGodotDictionary() : new Godot.Collections.Dictionary();
-        Heading(list, Word(words, "heading", "Her signpost"));
-        _signSizeWords = Word(words, "percent_value", "down to {n}% of its size");
+        var words = _words.ContainsKey(wordsKey) ? _words[wordsKey].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        Heading(list, Word(words, "heading", heading));
+        var group = new SignGroup { How = how, Words = Word(words, "percent_value", "down to {n}% of its size") };
         TickBox Row(string key, string or, Action<bool> set)
         {
             var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
             row.AddThemeConstantOverride("separation", F(10));
             list.AddChild(row);
             var tick = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
-            tick.Toggled += on => set(on);
+            tick.Toggled += on => { set(on); group.Show(); };
             var cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
             cell.AddChild(tick);
             row.AddChild(cell);
@@ -345,27 +357,24 @@ public partial class SettingsWindow : Window
             row.AddChild(names);
             return tick;
         }
-        SignShrinkTick = Row("shrink", "It shrinks after a while", on =>
+        group.ShrinkTick = Row("shrink", "It shrinks after a while", on => how.Set(on, how.Fade));
+        group.Says = Text("", 17, false, true, HorizontalAlignment.Center, false, 0.8f);
+        group.Size = new HSlider
         {
-            Lily.Body.SignRest.Set(on, Lily.Body.SignRest.Fade);
-            ShowSignSize();
-        });
-        _signSize = Text("", 17, false, true, HorizontalAlignment.Center, false, 0.8f);
-        SignSizeSlider = new HSlider
-        {
-            MinValue = Lily.Body.SignRest.MinPercent, MaxValue = Lily.Body.SignRest.MaxPercent, Step = 5, Value = Lily.Body.SignRest.Percent,
+            MinValue = SignRest.MinPercent, MaxValue = SignRest.MaxPercent, Step = 5, Value = how.Percent,
             CustomMinimumSize = new Vector2(0, F(24)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FocusMode = Control.FocusModeEnum.None,
         };
-        SignSizeSlider.ValueChanged += v =>
+        group.Size.ValueChanged += v =>
         {
-            if ((int)v != Lily.Body.SignRest.Percent) Lily.Body.SignRest.Set(Lily.Body.SignRest.Shrink, Lily.Body.SignRest.Fade, (int)v);
-            ShowSignSize();
+            if ((int)v != how.Percent) how.Set(how.Shrink, how.Fade, (int)v);
+            group.Show();
         };
-        list.AddChild(SignSizeSlider);
-        list.AddChild(_signSize);
-        ShowSignSize();
-        SignFadeTick = Row("fade", "It fades after a while", on => Lily.Body.SignRest.Set(Lily.Body.SignRest.Shrink, on));
+        list.AddChild(group.Size);
+        list.AddChild(group.Says);
+        group.FadeTick = Row("fade", "It fades after a while", on => how.Set(how.Shrink, on));
+        group.Show();
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
+        return group;
     }
 
     // ---- talking with her ----
@@ -471,9 +480,8 @@ public partial class SettingsWindow : Window
     void Mark()
     {
         EffectsTick?.Set(Lily.Body.Effects.Light);
-        SignShrinkTick?.Set(Lily.Body.SignRest.Shrink);
-        SignFadeTick?.Set(Lily.Body.SignRest.Fade);
-        ShowSignSize();
+        ExpeditionSign?.Show();
+        ShopSign?.Show();
         if (LookupOn != null) LookupTick?.Set(LookupOn());
         if (RemarksOn != null) RemarksTick?.Set(RemarksOn());
         if (GameLookupOn != null) GameLookupTick?.Set(GameLookupOn());

@@ -232,7 +232,7 @@ public partial class AppMain : Node
         GetViewport().TransparentBg = true;
         OS.LowProcessorUsageMode = true;
         Effects.Load();
-        SignRest.Load();
+        SignRest.LoadAll();
 
         if (!OperatingSystem.IsWindows())
         {
@@ -436,6 +436,16 @@ public partial class AppMain : Node
                 brain.StartExpeditions(sign);
                 brain.TripChanged += () => tray.SetOut(brain.Trip == Brain.Expedition.Out);
                 tray.HiddenChanged += _ => brain.CancelExpedition();
+                // the travelling shop: its sign on the ground, and its sheet
+                var shopSign = new ShopSignWindow();
+                AddChild(shopSign);
+                shopSign.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                var shopSheet = new ShopWindow(brain, screenHeight) { Raise = h => _sensor!.RaiseOverlay(h) };
+                AddChild(shopSheet);
+                brain.OpenShopSheet = () => shopSheet.Open(_body!.UsableRect());
+                brain.CloseShopSheet = shopSheet.Close;
+                brain.StartShop(shopSign);
+                tray.HiddenChanged += _ => brain.SyncShop();
                 // the keyboard watch follows the contract: on only while Clause 5 is ticked and signed
                 // (and the weather question: only while Clause 6 is ticked and a town is written)
                 var weather = new Lily.Weather.OpenMeteoWeather();

@@ -1,6 +1,11 @@
 {
-  "about": "The travelling shop (Shop.cs, Brain.Shop.cs; design: Design/shop.md). Amounts in copper (100 = 1 silver). 'minutes' = how long a visit lasts. 'baskets' = how many different things of which rarities; 'special' is one more, of its rarities, that she has never had if there is one. 'goal' = that many times per visit, with this chance, a thing missing for one of the things she is saving up for (one goal per visit, at random) takes a place in the basket of its rarity. 'rarities': 'price' each, 'stack' [least, most] for the categories in 'stacks' (anything else is one of a kind), 'discount' = chance of a discount tag and the percent off [least, most], in steps of 'step' (baskets only, never the special). Weapons, tools and the wish orbs are never sold; junk only when something she is saving for needs it, at 'junk_price'.",
+  "about": "The travelling shop (Shop.cs, Brain.Shop.cs; design: Design/shop.md). Amounts in copper (100 = 1 silver). 'minutes' = how long a visit lasts; 'every' = minutes between two visits, 'first' = before the very first one; it only comes while the user is about (last input less than 'present_seconds' ago), she is home and nothing full screen is in front. 'last_call' = seconds before the end at which she calls out once more; 'stay' = how many seconds she stays at the sign. 'say' = her lines: come (the sign is there), look (she is at it), open (the user opens the shop), bought, bought_fine (epic or better), poor, last, gone, dismissed; {name} = the thing. 'baskets' = how many different things of which rarities; 'special' is one more, of its rarities, that she has never had if there is one. 'goal' = that many times per visit, with this chance, a thing missing for one of the things she is saving up for (one goal per visit, at random) takes a place in the basket of its rarity. 'rarities': 'price' each, 'stack' [least, most] for the categories in 'stacks' (anything else is one of a kind), 'discount' = chance of a discount tag and the percent off [least, most], in steps of 'step' (baskets only, never the special). Weapons, tools and the wish orbs are never sold; junk only when something she is saving for needs it, at 'junk_price'.",
   "minutes": [10, 15],
+  "every": [90, 150],
+  "first": 20,
+  "present_seconds": 120,
+  "last_call": 90,
+  "stay": [8, 12],
   "baskets": { "ordinary": { "count": 6, "rarities": ["common", "uncommon"] }, "fine": { "count": 3, "rarities": ["rare", "epic", "legendary"] } },
   "special": ["rare", "epic", "legendary"],
   "goal": { "times": 2, "chance": 0.5 },
@@ -13,5 +18,16 @@
     "rare": { "price": 400, "stack": [1, 2], "discount": [0.1, 10, 25] },
     "epic": { "price": 1600, "stack": [1, 1], "discount": [0.05, 10, 15] },
     "legendary": { "price": 6000, "stack": [1, 1], "discount": [0.02, 10, 10] }
+  },
+  "say": {
+    "come": ["ooh! the shop is here!", "a sign with a coin on it! that means shopping.", "look look look, the travelling shop!"],
+    "look": ["shiny things for shiny coins. seems fair.", "I am only looking. with my hands.", "one of these has my name on it. I can feel it.", "click the sign, I want to see what they have!"],
+    "open": ["ooh, show me show me!", "what do they have, what do they have?", "no touching without paying. I know the rules."],
+    "bought": ["{name}! mine!", "worth every coin.", "a pleasure doing business.", "into the hoard with it."],
+    "bought_fine": ["{name}! I will never be poor in spirit again. only in coins.", "the {name}! hold me. no, hold IT. carefully."],
+    "poor": ["my purse says no.", "I would need more Drack for that.", "do they take pebbles?"],
+    "last": ["last call! the shop is about to pack up.", "they are packing up soon! anything else?", "the shop leaves in a moment. just saying."],
+    "gone": ["bye bye, shop. come again!", "and off it goes. my purse can rest."],
+    "dismissed": ["no shopping today. all right.", "shoo, shop. next time!"]
   }
 }

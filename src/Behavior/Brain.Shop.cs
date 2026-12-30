@@ -23,8 +23,14 @@ public partial class Brain
     /// <summary>The user buys <paramref name="n"/> of an offer (its place in <see cref="Shop.Offers"/>).</summary>
     public Shop.Sale BuyOffer(int index, int n = 1)
     {
+        var find = index >= 0 && index < Shop.Offers.Count ? Finds.ById(Shop.Offers[index].Id) : null;
         var sale = Shop.Buy(index, n, Drack, Collection);
-        if (sale == Shop.Sale.Sold) Changed?.Invoke();
+        if (sale == Shop.Sale.Sold)
+        {
+            Changed?.Invoke();
+            if (_shopSign != null && find != null) ShopSay(find.Rarity >= 3 ? "bought_fine" : "bought", "dig_keep", find.Name);
+        }
+        else if (sale == Shop.Sale.TooDear && _shopSign != null) ShopSay("poor", "dig_toss");
         return sale;
     }
 
@@ -39,6 +45,14 @@ public partial class Brain
     /// <summary>Debug: a new visit now; one that is going on leaves first.</summary>
     public string DebugShop()
     {
+        if (_shopSign != null)
+        {
+            if (ShopWaits is { Length: > 0 } why) return why;
+            if (Shop.Visiting) { Shop.Leave(); _shopSign.PutAway(); CloseShopSheet?.Invoke(); LeaveShopSide(); }
+            if (!ShopComes()) return "no free place for its sign on her screen";
+            SetShopClock();
+            return ShopSummary();
+        }
         if (Shop.IsOpen) Shop.Leave();
         OpenShop();
         return ShopSummary();
@@ -69,7 +83,8 @@ public partial class Brain
     /// <summary>Debug: the visit ends now.</summary>
     public string DebugShopLeaves()
     {
-        Shop.Leave();
+        if (ShopHere) EndShop("gone");
+        else Shop.Leave();
         return ShopSummary();
     }
 }

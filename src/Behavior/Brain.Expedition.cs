@@ -83,7 +83,7 @@ public partial class Brain
         return lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{place}", _place);
     }
 
-    bool FreeToLeave => !_body.Asleep && !_busy && !_bubble.Showing && !Unwrapping && ThiefLoot == null && _body.IdleOnGround && !_body.Digging && !_body.Wielding
+    bool FreeToLeave => !ShopHere && !_body.Asleep && !_busy && !_bubble.Showing && !Unwrapping && ThiefLoot == null && _body.IdleOnGround && !_body.Digging && !_body.Wielding
         && !StreamerOn && !_sensor.IsFullscreen(_sensor.GetForeground());
 
     void OnExpeditionCheck()
@@ -222,7 +222,7 @@ public partial class Brain
             return $"She found something: {Carried} of {ExpeditionItems}.";
         }
         if (_sign.Resting) { _sign.Rouse(SignWindow.FirstSeconds); return "The sign is back to full size."; }
-        if (!SignRest.Any) return "Shrinking and fading are both off on the settings sheet.";
+        if (!SignRest.Expedition.Any) return "Shrinking and fading are both off on the settings sheet.";
         _sign.Rest();
         return "The sign goes to rest.";
     }
@@ -336,6 +336,7 @@ public partial class Brain
         if (_sign == null) return "no expeditions in this mode";
         if (Trip == Expedition.Out) { ComeHome(); return "she is coming home"; }
         if (Trip != Expedition.Home) return "she is on her way already";
+        if (ShopHere) return "not while the shop is here";
         if (!_body.IdleOnGround) return "she has to be standing idle on the ground";
         if (!SetOut(nearlyFull)) return "she cannot set out just now";
         return nearlyFull ? "she is off; home with a full sack in about twenty seconds" : "she is off; the sign fills as she finds things, click it to call her back";
