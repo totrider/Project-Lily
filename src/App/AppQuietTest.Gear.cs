@@ -235,10 +235,11 @@ public partial class AppQuietTest
         window.ShowPart("head");
         var walking = Side();
         Check(window.SectionTabs.Count == 2 && window.Section == CharacterWindow.OutfitSection && window.PartTabs["halo"].Visible
-            && new[] { "bow", "string", "shaft", "core", "pickl", "pickr", "wings" }.All(p => !window.PartTabs[p].Visible), "gear tab: Outfit and Gear at the top; among the clothes no bow, string or wings");
+            && new[] { "bow", "string", "shaft", "core", "pickl", "pickr", "wings" }.All(p => !window.PartTabs[p].IsVisibleInTree()) && window.ThingTabs.Values.All(t => !t.Visible), "gear tab: Outfit and Gear at the top; among the clothes no bow, string or wings");
         window.SectionTabs[CharacterWindow.GearSection].EmitSignal(BaseButton.SignalName.Pressed);
         var aiming = Side();
-        Check(window.Part == GearArt.BowSlot && window.PartTabs.Where(t => t.Value.Visible).Select(t => t.Key).SequenceEqual(new[] { "bow", "string", "shaft", "core", "pickl", "pickr", "wings" }) && window.CosmeticSlots.Count == 12 && !aiming.SequenceEqual(walking) && !window.AimMoves,
+        Check(window.Part == GearArt.BowSlot && window.PartTabs.Where(t => t.Value.Visible).Select(t => t.Key).SequenceEqual(new[] { "bow", "string" })
+            && window.ThingTabs.Keys.SequenceEqual(new[] { "bow", "pickaxe", "wings" }) && window.ThingTabs.Values.All(t => t.IsVisibleInTree()) && window.CosmeticSlots.Count == 12 && !aiming.SequenceEqual(walking) && !window.AimMoves,
             $"gear tab: it opens on the bows and shows her aiming ({window.CosmeticSlots.Count} bows)");
         window.PickCosmetic("bow_moon");
         await Delay(0.2);
@@ -256,7 +257,20 @@ public partial class AppQuietTest
         var room = window.UndoButton.GetParent<Control>().Size.X;
         var top = window.AutoTick.GetParent<Control>();
         Check(wide <= room && top.GetGlobalRect().End.X <= window.Size.X && window.UndoButton.GetGlobalRect().End.X <= window.Size.X, $"gear tab: all the buttons fit (the row is {wide} of {room}, the top ends at {top.GetGlobalRect().End.X} of {window.Size.X})");
-        window.ShowPart(GearArt.LeftSlot);
+        window.ThingTabs["pickaxe"].EmitSignal(BaseButton.SignalName.Pressed);
+        Check(window.Part == GearArt.ShaftSlot && window.PartTabs.Where(t => t.Value.IsVisibleInTree()).Select(t => t.Key).SequenceEqual(GearArt.PickSlots), "gear tab: the pickaxe's tab shows its four parts and nothing of the bow");
+        window.PartTabs[GearArt.LeftSlot].EmitSignal(BaseButton.SignalName.Pressed);
+        window.ThingTabs["wings"].EmitSignal(BaseButton.SignalName.Pressed);
+        Check(window.Part == "wings" && window.CosmeticSlots.Count == 5 && !window.PartTabs.Values.Any(t => t.IsVisibleInTree()), "gear tab: the wings are one thing, with no parts to choose from");
+        window.ThingTabs["bow"].EmitSignal(BaseButton.SignalName.Pressed);
+        var back = window.Part;
+        window.ThingTabs["pickaxe"].EmitSignal(BaseButton.SignalName.Pressed);
+        await Delay(0.1);
+        Check(back == GearArt.StringSlot && window.Part == GearArt.LeftSlot, $"gear tab: each thing opens on the part it was last on ({back}, {window.Part})");
+        var things = window.ThingTabs["pickaxe"].GetGlobalRect();
+        var row = window.PartTabs[GearArt.LeftSlot].GetGlobalRect();
+        Check(row.Position.Y >= things.End.Y && window.PartTabs[GearArt.RightSlot].GetGlobalRect().End.X <= window.Size.X && window.GridHeight >= window.GridRows(1),
+            $"gear tab: the parts are a row of their own under it, and fit ({things}, {row}, {window.GridHeight})");
         var digs = Side();
         window.PickCosmetic("pickl_flame");
         await Delay(0.2);

@@ -14,12 +14,67 @@ public partial class CharacterWindow
     public const string OutfitSection = "outfit", GearSection = "gear";
     readonly Dictionary<string, string> _lastPart = new() { [OutfitSection] = "head", [GearSection] = GearArt.BowSlot };
 
+    /// <summary>Her gear: the things she uses, each with the parts it is made of. A tab per thing; only the parts of the one picked show under it.</summary>
+    sealed record GearThing(string Id, string Name, string Whose, (string Slot, string Name)[] Parts);
+    static readonly GearThing[] GearThings =
+    {
+        new("bow", "Bow", "Her bow:", new[] { (GearArt.BowSlot, "Frame"), (GearArt.StringSlot, "String") }),
+        new("pickaxe", "Pickaxe", "Her pickaxe:", new[] { (GearArt.ShaftSlot, "Shaft"), (GearArt.CoreSlot, "Core"), (GearArt.LeftSlot, "Left pick"), (GearArt.RightSlot, "Right pick") }),
+        new("wings", "Wings", "", new[] { ("wings", "Wings") }),
+    };
+    readonly Dictionary<string, string> _lastOfThing = new();
+    Control _partRow = null!;
+    Label _partOf = null!;
+
+    /// <summary>The tabs of the Gear half, by the thing's id, and the thing showing ("" among the clothes).</summary>
+    public Dictionary<string, Button> ThingTabs { get; } = new();
+    public string Thing => ThingOf(Part)?.Id ?? "";
+    static GearThing? ThingOf(string slot) => GearThings.FirstOrDefault(t => t.Parts.Any(p => p.Slot == slot));
+
+    /// <summary>Shows a thing of her gear, on the part it was last on.</summary>
+    public void ShowThing(string id) => ShowPart(_lastOfThing.GetValueOrDefault(id) ?? GearThings.First(t => t.Id == id).Parts[0].Slot);
+
+    void AddThings(Container things, Container parts)
+    {
+        _partRow = parts;
+        _partOf = Text("", 14, Faint);
+        parts.AddChild(_partOf);
+        parts.MoveChild(_partOf, 0);
+        foreach (var thing in GearThings)
+        {
+            var made = thing.Parts.Where(p => _finds.Cosmetics.Any(c => c.Slot == p.Slot)).ToList();
+            if (made.Count == 0) continue;
+            var tab = SmallButton(thing.Name, () => ShowThing(thing.Id));
+            things.AddChild(tab);
+            ThingTabs[thing.Id] = tab;
+            foreach (var (slot, name) in made) AddPartTab(parts, slot, name);
+        }
+    }
+
+    void AddPartTab(Container row, string slot, string name)
+    {
+        var tab = SmallButton(name, () => ShowPart(slot), 14);
+        row.AddChild(tab);
+        PartTabs[slot] = tab;
+    }
+
+    /// <summary>Which tabs show, and which are lit. A thing of one part (her wings) needs no row of parts.</summary>
+    void MarkTabs()
+    {
+        var thing = ThingOf(Part);
+        foreach (var (id, tab) in SectionTabs) MarkTab(tab, id == Section);
+        foreach (var (id, tab) in ThingTabs) { MarkTab(tab, id == thing?.Id); tab.Visible = thing != null; }
+        foreach (var (id, tab) in PartTabs) { MarkTab(tab, id == Part); tab.Visible = ThingOf(id) == thing; }
+        _partRow.Visible = thing is { Parts.Length: > 1 };
+        _partOf.Text = thing?.Whose ?? "";
+    }
+
     /// <summary>The two tabs at the top of the Wardrobe, and the one showing.</summary>
     public Dictionary<string, Button> SectionTabs { get; } = new();
     public string Section => SectionOf(Part);
 
-    /// <summary>Which half a slot belongs to. (Another thing she uses = its slot here.)</summary>
-    static string SectionOf(string slot) => GearArt.IsSlot(slot) || slot == "wings" ? GearSection : OutfitSection;
+    /// <summary>Which half a slot belongs to. (Another thing she uses = a row in GearThings.)</summary>
+    static string SectionOf(string slot) => ThingOf(slot) != null ? GearSection : OutfitSection;
 
     /// <summary>True for a piece of an outfit (an item or a cosmetic) that belongs to the half showing.</summary>
     bool InSection(string id) => SectionOf(_finds.CosmeticById(id) is { } c && c.Slot != Finds.ClothesSlot ? c.Slot : "") == Section;

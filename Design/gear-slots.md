@@ -13,6 +13,10 @@ The Wardrobe has two tabs at the top (the user's decision, 2026-12-30): **Outfit
 - Claw line: **handle**, **barrel**, **hook**, **cord** (not in the game yet)
 - Pickaxe (the user's idea, 2026-12-30): **shaft**, **core**, **left pick**, **right pick**
 
+Gear has a tab per thing (Bow, Pickaxe, Wings, later Claw line) and only that thing's parts in a row of their own under it (the
+user's wish, 2026-12-30: with all parts in one row it was unclear what belonged to what). A new thing = a row in `GearThings`
+(`CharacterWindow.Gear.cs`). The bow's own part is called "Frame"; the claw line's cord is "Cord", never "String".
+
 While the tab is open the side preview shows her aiming the bow or the claw line with the picked parts.
 
 ## How parts fit

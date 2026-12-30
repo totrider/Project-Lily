@@ -134,19 +134,13 @@ public partial class CharacterWindow
         foreach (var slot in Clothes.Slots)
         {
             if (!Clothes.Items.Any(i => i.Slots.Contains(slot.Id) && !Clothes.IsOwn(i.Id) && Clothes.Installed(i.Id))) continue;
-            var id = slot.Id;
-            var tab = SmallButton(slot.Name, () => ShowPart(id), 14);
-            tabs.AddChild(tab);
-            PartTabs[id] = tab;
+            AddPartTab(tabs, slot.Id, slot.Name);
         }
-        foreach (var (slot, name) in new[] { ("halo", "Halo"), (GearArt.BowSlot, "Bow"), (GearArt.StringSlot, "String"),
-            (GearArt.ShaftSlot, "Shaft"), (GearArt.CoreSlot, "Core"), (GearArt.LeftSlot, "Left pick"), (GearArt.RightSlot, "Right pick"), ("wings", "Wings") })
-        {
-            if (!_finds.Cosmetics.Any(c => c.Slot == slot)) continue;
-            var tab = SmallButton(name, () => ShowPart(slot), 14);
-            tabs.AddChild(tab);
-            PartTabs[slot] = tab;
-        }
+        if (_finds.Cosmetics.Any(c => c.Slot == "halo")) AddPartTab(tabs, "halo", "Halo");
+        var parts = new HBoxContainer();
+        parts.AddThemeConstantOverride("separation", U(3));
+        page.AddChild(parts);
+        AddThings(tabs, parts);
         // the name and the crafting buttons share a row, so the panel below leaves the things their room
         var named = new HBoxContainer { CustomMinimumSize = new Vector2(0, U(30)) };
         named.AddThemeConstantOverride("separation", U(8));
@@ -187,6 +181,7 @@ public partial class CharacterWindow
         if (!_built || !PartTabs.ContainsKey(id)) return;
         Part = id;
         _lastPart[Section] = id;
+        if (Thing.Length > 0) _lastOfThing[Thing] = id;
         Cosmetic = _trying.FirstOrDefault(InPart) ?? "";
         _cosRefusal = "";
         FillWardrobe();
@@ -245,8 +240,7 @@ public partial class CharacterWindow
         ResetButton.TooltipText = $"{(mine ? "takes everything out of" : "puts back")} this outfit's {(Section == GearSection ? "gear" : "clothes")}";
         ShowUndo();
 
-        foreach (var (id, tab) in SectionTabs) MarkTab(tab, id == Section);
-        foreach (var (id, tab) in PartTabs) { MarkTab(tab, id == Part); tab.Visible = SectionOf(id) == Section; }
+        MarkTabs();
         foreach (var child in _pieces.GetChildren()) { _pieces.RemoveChild(child); child.QueueFree(); }
         Pieces.Clear();
         CosmeticSlots.Clear();
