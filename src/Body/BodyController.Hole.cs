@@ -178,6 +178,11 @@ public partial class BodyController
         _holeB?.Close();
     }
 
+    const string HoleSceneName = "hole";
+
+    /// <summary>Half in one hole and half in the other she cannot be picked up (she does not bounce either: she is squeezed thin already).</summary>
+    void LockHole() { if (!InScene) BeginScene(new Scene(HoleSceneName, 20, _ => { })); }
+
     /// <summary>The gun is away: she walks into the first hole.</summary>
     void BeginHoleWalk(HoleTrip trip, Action? arrived)
     {
@@ -191,10 +196,15 @@ public partial class BodyController
         var from = _win.Position.X;
         var right = into >= from;
         var y = _win.Position.Y;
-        void Thin(int x) => _sprite.SetSquash(Mathf.Clamp(Math.Abs(into - x) / 60f, 0.03f, 1f), 1f);      // she goes in edge-on, the last stretch
+        void Thin(int x)                                                     // she goes in edge-on, the last stretch
+        {
+            _sprite.SetSquash(Mathf.Clamp(Math.Abs(into - x) / 60f, 0.03f, 1f), 1f);
+            if (Math.Abs(into - x) < 60) LockHole();
+        }
         void Arrived()
         {
             if (!_holing || _trip != trip) return;
+            LockHole();
             _tween?.Kill();
             _tween = CreateTween();
             var at = _win.Position.X;
@@ -240,6 +250,7 @@ public partial class BodyController
             if (!_holing || _trip != trip) return;
             _holing = false;
             _trip = null;
+            if (SceneName == HoleSceneName) EndScene();
             _sprite.SetSquash(1f, 1f);
             HoleTrips++;
             HoleLast = trip.Ledge ? "ledge" : trip.Where;

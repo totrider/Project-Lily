@@ -149,6 +149,7 @@ public partial class AppQuietTest : Node
         ("cowplant", TestCowPlant),
         ("mandrake", TestMandrake),
         ("scene", TestScene),
+        ("locks", TestLocks),
         ("drack", TestDrack),
         ("props", TestProps),
         ("bubbleroom", TestBubbleRoom),
@@ -2754,11 +2755,13 @@ public partial class AppQuietTest : Node
             var trips = _body.HoleTrips;
             var orbsBefore = _body.DartsLanded;
             var tripSaid = brain.HoleTripNow("ledge", true);
-            var (thin, shots, bothOpen) = (1f, 0, false);
+            var (thin, shots, bothOpen, lockedThin, lockedWide) = (1f, 0, false, false, false);
             for (var i = 0; i < 4000 && _body.HoleTrips == trips; i++)
             {
                 await Delay(0.01);
                 thin = Math.Min(thin, _sprite.Squash.X);
+                if (!_body.InScene && _sprite.Squash.X < 0.6f && _body.Holing) lockedWide = true;
+                if (_body.InScene && _body.State == BodyController.BodyState.Perched && _sprite.Squash.X < 0.6f && !_body.Grab()) { lockedThin = true; _body.LetGo(); }
                 shots = Math.Max(shots, _body.DartsInFlight);
                 bothOpen |= _body.HoleAOpen && _body.HoleBOpen;
             }
@@ -2766,6 +2769,7 @@ public partial class AppQuietTest : Node
             Check(tripSaid.Contains("takes out") && _body.HoleTrips == trips + 1 && _body.HoleLast == "ledge" && _body.State == BodyController.BodyState.Perched && _body.Perch == ledge
                 && thin < 0.2f && shots > 0 && _sprite.Squash == Vector2.One && _body.DartsLanded == orbsBefore + 2 && bothOpen,
                 $"hole gun trip: two orbs open two holes, she goes in thin and comes out on the window's ledge ({tripSaid}; thinnest {thin:0.00}; orbs landed {_body.DartsLanded - orbsBefore}; holes open together {bothOpen}; state {_body.State})");
+            Check(lockedThin && !lockedWide && !_body.InScene, $"hole gun trip: squeezed thin she cannot be picked up, on the ledge either; then she can ({lockedThin}, {lockedWide})");
             await WaitUntil(() => !_body.Holing, 5);
             await WaitUntil(() => _body.HolesGone, 5);
             Check(_body.HolesGone, "and both holes close behind her");
@@ -4649,6 +4653,8 @@ public partial class AppQuietTest : Node
         Check(transit.Busy && transit.Crystal != null, "a crystal opens for her");
         await WaitUntil(() => _body.Tumbling, 8);
         Check(_body.Tumbling, "she tumbles toward the crystal");
+        Check(!_body.Grab() && _body.Tumbling && _body.InScene, "and cannot be picked up on the way (a scene)");
+        _body.LetGo();
         var crystalAt = transit.Crystal!.CentrePoint;
         var smallest = 1f;
         var glow = 0f;
@@ -4669,6 +4675,8 @@ public partial class AppQuietTest : Node
         Check(closest < 90f, $"she reached the crystal ({closest:0} px away)");
         Check(quit && _body.Asleep && !_desk.OverlayVisible && !transit.Busy && transit.Crystal == null && !_sprite.Tumbling,
             $"the crystal closed on her and then it was done (done {quit}, asleep {_body.Asleep}, visible {_desk.OverlayVisible}, busy {transit.Busy})");
+
+        Check(!_body.InScene, "the scene is over with it");
 
         // out again
         var popped = false;

@@ -16,6 +16,7 @@ public partial class BodyController
         Texture2D? Prize = null, double HoldSeconds = 0, Action<Vector2>? Held = null);
 
     bool _diving;
+    const string DiveSceneName = "dive";
     DivePlan? _dive;
 
     /// <summary>True from the moment the bin lands until it is gone again.</summary>
@@ -74,7 +75,9 @@ public partial class BodyController
 
         _sprite.PlayOnce("dive_bin", false, () =>
         {
-            if (Live()) _sprite.PlayOnce("dive_climb", false, Rummage, speed);
+            if (!Live()) return;
+            BeginScene(new Scene(DiveSceneName, (plan.RummageSeconds + plan.LookSeconds + plan.HoldSeconds) / speed + 30));      // head first in a bin: nobody pulls her out
+            _sprite.PlayOnce("dive_climb", false, Rummage, speed);
         }, speed);
         return true;
     }
@@ -126,6 +129,7 @@ public partial class BodyController
         _diving = false;
         _dive = null;
         FindLift = 0;
+        if (SceneName == DiveSceneName) EndScene();
         _sprite.HideFind();
         UpdateAnimation();
         LandSquash(0.6f);

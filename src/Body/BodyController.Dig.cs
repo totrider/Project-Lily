@@ -22,7 +22,22 @@ public partial class BodyController
     public sealed record DigPlan(int Swings, Texture2D? Find, bool Keep, double HoldSeconds, Action? Shown = null, Action<bool>? Ended = null, int Excitement = 0,
         double PonderSeconds = 0, Action? Pondering = null, double VerdictSeconds = 0, Action? Judged = null, Color Glow = default, bool Dust = false,
         IReadOnlyList<DigItem>? Loot = null, Texture2D? Opened = null, Action? Opening = null, Action? Emptied = null,
-        IReadOnlyList<Texture2D>? Feed = null, bool Quiet = false, double OpeningSeconds = 0);
+        IReadOnlyList<Texture2D>? Feed = null, bool Quiet = false, double OpeningSeconds = 0,
+        Action? Unearthed = null, DigLock Lock = DigLock.None);
+
+    /// <summary>From when on it is a scene, to the end of it: her last swing, the moment she holds the thing up, or the opening of the box
+    /// (her cube: the first thing that goes in). <see cref="DigPlan.Unearthed"/> = the last strike has brought the find up.</summary>
+    public enum DigLock { None, LastSwing, Shown, Opening }
+
+    void LockDig(DigPlan plan, DigLock at)
+    {
+        if (plan.Lock != at || !_digging || _dig != plan) return;
+        var seconds = plan.HoldSeconds + plan.PonderSeconds + plan.VerdictSeconds + plan.OpeningSeconds + (plan.Feed?.Count ?? 0) * 0.5;
+        foreach (var item in plan.Loot ?? Array.Empty<DigItem>()) seconds += item.HoldSeconds + 1;
+        BeginScene(new Scene(DigSceneName, seconds / Math.Max(0.1f, DigSpeed) + 30));
+    }
+
+    const string DigSceneName = "dig";
 
     /// <summary>
     /// One thing out of a loot box (<see cref="DigPlan.Loot"/>: the find is the closed box, <see cref="DigPlan.Opened"/> its open
@@ -118,6 +133,7 @@ public partial class BodyController
             {
                 var number = n;
                 var first = true;
+                if (n == swings) _tween.TweenCallback(Callable.From(() => LockDig(plan, DigLock.LastSwing)));
                 for (var i = 0; i < swing.Keys.Length; i++)
                 {
                     var a = from;
@@ -180,6 +196,7 @@ public partial class BodyController
         _struckAt = at;
         DigStruck?.Invoke(number);
         if (!last || plan.Find == null) return;
+        plan.Unearthed?.Invoke();
         var half = plan.Find.GetSize() * BodySprite.ArtScale / 2f;
         var rest = new Vector2(Mathf.Clamp(at.X, half.X + 4, BodySprite.WindowSize.X - half.X - 4), BodySprite.FeetY - half.Y);
         var top = rest + new Vector2(0, -34f * K);
@@ -233,6 +250,7 @@ public partial class BodyController
         _tween.TweenCallback(Callable.From(() =>
         {
             _sprite.FindRegion(show + new Vector2(0, -bob), show + new Vector2(0, bob));        // (smaller: applied at once)
+            LockDig(plan, DigLock.Shown);
             plan.Shown?.Invoke();
             Cheer(plan);
             if (plan.Excitement >= 2) _sprite.Fx.Burst(show, plan.Glow, plan.Excitement);      // ta-da
@@ -244,6 +262,7 @@ public partial class BodyController
             // a loot box: it rattles, flies open, and what is in it comes out one thing at a time, each straight into her pouch
             bool Live() => _digging && _dig == plan;
             var pocket = new Vector2(centre - 22f * K, BodySprite.FeetY - 76f * K);
+            _tween.TweenCallback(Callable.From(() => LockDig(plan, DigLock.Opening)));
             if (plan.Feed is { Count: > 0 } feed)
             {
                 // her cube: the things come out of the pouch and drop into it, one after the other
@@ -527,6 +546,7 @@ public partial class BodyController
         Cubing = false;
         _dig = null;
         FindLift = 0;
+        if (SceneName == DigSceneName) EndScene();
         _findTween?.Kill();
         _sprite.HideFind();
         UpdateAnimation();

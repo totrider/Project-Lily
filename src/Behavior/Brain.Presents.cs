@@ -116,6 +116,7 @@ public partial class Brain
         var opening = Presents.Say("open", _rng.Randf, day);
         _bubble.Fade();
         var started = _body.Unwrap(new BodyController.DigPlan(0, closed, true, 0.9,
+            Lock: special ? BodyController.DigLock.Opening : BodyController.DigLock.None,
             Excitement: special ? 4 : 1,
             Glow: special ? best.Colour : Finds.LevelColour,
             Loot: items,

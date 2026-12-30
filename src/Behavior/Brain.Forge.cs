@@ -45,7 +45,7 @@ public partial class Brain
             LastFind = weapon;
             LastFindLine = said;
             LastVerdict = true;
-        }, start);
+        }, start, scene: true);
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ public partial class Brain
     /// held up behind her raised hands. The ingredients go and <paramref name="done"/> is called in one go, at that moment.
     /// </summary>
     bool CubeUp(IReadOnlyDictionary<string, int> recipe, Texture2D made, Finds.Rarity tier, int excitement, string startLine, string said,
-        Action done, Func<BodyController.DigPlan, bool> start)
+        Action done, Func<BodyController.DigPlan, bool> start, bool scene = false)
     {
         var closed = BodySprite.FindPicture("cube");
         if (closed == null) return false;
@@ -96,7 +96,8 @@ public partial class Brain
                 if (after.Length > 0) _bubble.Say(after);
                 Face("dig_keep");
             },
-            Feed: feed));
+            Feed: feed,
+            Lock: scene ? BodyController.DigLock.Opening : BodyController.DigLock.None));
     }
 
     /// <summary>A weapon, or a tool she holds as one (the guns); not the frying pan.</summary>

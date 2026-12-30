@@ -55,7 +55,7 @@ public partial class Brain
     void OnSceneTugged()
     {
         Face("busy");
-        if (Active == null || Seconds() - _busyAt < 6) return;
+        if (Active == null || _bubble.Showing || Seconds() - _busyAt < 6) return;        // (a line still being read, her letter say, is not cut off)
         if (Say(_remarks.HandledSay.GetValueOrDefault("busy") ?? Array.Empty<string>(), turn: Turn.Now)) _busyAt = Seconds();
     }
 

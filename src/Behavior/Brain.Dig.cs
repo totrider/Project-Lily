@@ -257,9 +257,13 @@ public partial class Brain
         var line = (own && !find.Quiet ? FindReference(find) : null) ?? Finds.Line(find, owned + 1, _rng.Randf);      // her own digs only: a debug dig shows the find's own line
         var seconds = SpeechBubble.ReadTime(line) + (thrill ? tier.Hold : 0);
         var swings = _rng.RandiRange(Finds.Swings.Min, Finds.Swings.Max) + (thrill ? tier.Swings : 0);
+        var (up, shown) = (false, false);
         return start(new BodyController.DigPlan(swings, BodySprite.FindPicture(find.Id), keep, seconds + 0.3,
+            Unearthed: () => { up = true; Unearth(keep ? new[] { find } : Array.Empty<Finds.Find>()); },
+            Lock: thrill && find.Rarity >= 2 ? BodyController.DigLock.LastSwing : BodyController.DigLock.None,       // from rare on she is not to be interrupted
             Shown: () =>
             {
+                shown = true;
                 if (own) Spend("dig");                      // (her luck was drawn when she began; a dig cut short costs none of it)
                 LastFind = find;
                 LastFindLine = line;
@@ -268,13 +272,18 @@ public partial class Brain
                 LastVerdictLine = "";
                 GainXp(Finds.XpOf(find, keep && owned == 0, DigLevel));       // digging it up is what counts, kept or not; a new kind for the hoard counts more
                 EarnFind(find);
-                if (keep && !ponder) Collection.Add(find.Id);
+                if (keep && !ponder) Claim(find);
                 if (line.Length > 0) _bubble.Say(line, seconds, _body.FindLift);          // above what she holds up
                 Face(find.Junk ? "dig_junk" : find.Quiet ? "dig_quiet" : $"dig_{tier.Id}");
                 Changed?.Invoke();
             },
             Ended: done =>
             {
+                if (!done && up)
+                {
+                    if (!shown && own) Spend("dig");
+                    DigCut(shown ? Array.Empty<Finds.Find>() : new[] { find });
+                }
                 if (done && own) BuriedAcorn();
                 if (done && !AskWish()) AnnounceLevel();
             },
@@ -293,7 +302,7 @@ public partial class Brain
             {
                 LastVerdict = keep;
                 LastVerdictLine = verdictLine;
-                if (keep) Collection.Add(find.Id);
+                if (keep) Claim(find);
                 if (verdictLine.Length > 0) _bubble.Say(verdictLine, verdictSeconds, _body.FindLift);
                 Face(keep ? "dig_keep" : "dig_toss");
                 Changed?.Invoke();
@@ -318,6 +327,7 @@ public partial class Brain
         var seconds = SpeechBubble.ReadTime(line);
         var had = new Dictionary<string, int>();
         var items = new List<BodyController.DigItem>();
+        var (up, shown, out_) = (false, false, 0);
         foreach (var find in loot)
         {
             var f = find;
@@ -331,15 +341,19 @@ public partial class Brain
                 LastVerdict = true;
                 GainXp(Finds.XpOf(f, Collection.Count(f.Id) == 0, DigLevel));
                 EarnFind(f);
-                Collection.Add(f.Id);
+                Claim(f);
+                out_++;
                 if (said.Length > 0) _bubble.Say(said, hold, _body.FindLift);
                 Face(f.Junk ? "dig_junk" : $"dig_{Finds.RarityOf(f).Id}");
                 Changed?.Invoke();
             }, Finds.RarityOf(f).Colour, Finds.Excitement(f)));
         }
         return start(new BodyController.DigPlan(_rng.RandiRange(Finds.Swings.Min, Finds.Swings.Max) + tier.Swings, closed, true, seconds + 0.3,
+            Unearthed: () => { up = true; Unearth(loot); },
+            Lock: BodyController.DigLock.Shown,
             Shown: () =>
             {
+                shown = true;
                 if (own) Spend("dig");
                 LastBox = (box, rarity, loot);
                 LastFind = null;
@@ -350,7 +364,15 @@ public partial class Brain
                 Face($"dig_{tier.Id}");
                 Changed?.Invoke();
             },
-            Ended: done => { if (done && !AskWish()) AnnounceLevel(); },
+            Ended: done =>
+            {
+                if (!done && up)
+                {
+                    if (!shown && own) Spend("dig");
+                    DigCut(loot.Skip(out_));
+                }
+                if (done && !AskWish()) AnnounceLevel();
+            },
             Excitement: Math.Max(1, tier.Excitement),
             Glow: tier.Colour,
             Loot: items,

@@ -13,6 +13,7 @@ public partial class Brain
 {
     CritterWindow? _gull;
     Timer? _gullTimer, _snackTimer;
+    const string DiveScene = "dive";
     FoodData.Food? _heldFood;                       // what she holds up out of the bin, not yet stashed
     bool _diveWired;
 
@@ -79,41 +80,51 @@ public partial class Brain
     {
         var picture = food == null ? null : BodySprite.FoodPicture(food.Id);
         var gullComes = food != null && picture != null && _gull != null && _rng.Randf() < food.Gull;
+        var (inside, held) = (false, false);
         var into = MomentLine("food_dive") ?? FoodLine("dive");
         var found = food == null ? "" : FoodLine("found", food);
         return new BodyController.DivePlan(4.0, food == null ? 2.0 : 0.6,
-            Dived: () => _bubble.Say(into, 2.0),
+            Dived: () =>
+            {
+                inside = true;
+                // from here on it is hers, unless the gull gets it
+                HandOverLate(DiveScene);
+                _heldFood = food;
+                if (food != null) Owed.Promise(DiveScene, new Owed.Prize(Food: new[] { food.Id }));
+                _bubble.Say(into, 2.0);
+            },
             Surfaced: () => { if (food == null) _bubble.Say(LastDiveLine = FoodLine("empty"), 3.0); },
             Prize: picture,
             HoldSeconds: gullComes ? 1.6 + FoodData.GullPatience + 1.2 : Math.Max(2.2, SpeechBubble.ReadTime(found) + 0.2),      // long enough for the gull to fly in and strike
             Held: at =>
             {
-                _heldFood = food;
+                held = true;
                 _bubble.Say(LastDiveLine = found, 1.8, _body.FindLift);
                 if (gullComes) CallGull(at);
             },
             Ended: done =>
             {
                 if (GullAbout) { GullAbout = false; _gullTimer?.Stop(); _gull?.FlyOff(); }
-                var haul = done ? $"{HaulIngredients()} {HaulBowl()}".Trim() : "";                              // what else was in the bin
-                if (done) haul = $"{haul} {DiveForSaving()}".Trim();
-                if (done && _rng.Randf() < CookieChanceNow)                      // an extra: it takes nothing's place
+                if (!inside) return;                                                   // (she never got into the bin)
+                var haul = $"{HaulIngredients()} {HaulBowl()}".Trim();                              // what else was in the bin
+                haul = $"{haul} {DiveForSaving()}".Trim();
+                if (_rng.Randf() < CookieChanceNow)                      // an extra: it takes nothing's place
                 {
                     Pantry.Add(FoodData.Cookie);
                     haul = $"{haul} {FoodLine("cookie")}".Trim();
                 }
                 if (_heldFood is not { } kept)
                 {
-                    if (done) Practise(Skills.Scavenging, "dive");
+                    Practise(Skills.Scavenging, "dive");
                     if (haul.Length == 0) return;
                     SayAfter(haul);
                     Changed?.Invoke();
                     return;
                 }
                 _heldFood = null;                                                      // cut short or not, what was not snatched is hers
-                Pantry.Add(kept.Id);
-                if (done) Practise(Skills.Scavenging, "dive");
-                var tucked = done && LastGull != "shooed" ? FoodLine("tucked", kept) : "";
+                if (Owed.For(DiveScene) != null) { Pantry.Add(kept.Id); Owed.Settle(DiveScene); }
+                Practise(Skills.Scavenging, "dive");
+                var tucked = (done || !held) && LastGull != "shooed" ? FoodLine("tucked", kept) : "";
                 if (LastGull == "shooed" && GullGolden && _bubble.HasWaiting) haul = "";       // (she has better things to tell; it is hers all the same)
                 if ($"{tucked} {haul}".Trim() is { Length: > 0 } words) SayAfter(words);
                 Changed?.Invoke();
@@ -167,6 +178,7 @@ public partial class Brain
         if (!GullAbout || _gull == null || _heldFood is not { } food) return;
         GullAbout = false;
         _heldFood = null;
+        Owed.Settle(DiveScene);
         LastGull = "stolen";
         if (BodySprite.FoodPicture(food.Id) is { } picture) _gull.Carry(picture);
         _gull.FlyOff();

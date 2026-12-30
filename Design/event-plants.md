@@ -12,6 +12,21 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 - Rewards: settle them when the scene starts, `Brain.Owed.Promise(scene, prize)`; `HandOver` pays in the scene, `HandOverLate` when it was cut. Saved in user://owed.json, so quitting costs nothing (paid at the next start).
 - Debug: Body > Being handled > "Locked in a scene for 10 seconds". Test group `scene`.
 
+### Her other doings that are scenes (built 2026-12-30, the user's pick of eight; test group `locks`; not seen on screen)
+| What | Locked |
+|---|---|
+| Loot box | from holding it up to the last thing |
+| Digging up something rare or better | from the last swing until it is put away |
+| Dumpster dive | from climbing in until the food is in her pouch |
+| Forging (and crafting clothes, wings, bows) | from the first thing that goes in to the end |
+| Red envelope, the big Christmas box | from the opening to the end |
+| Portal gun trip | only the thin step in and the step out |
+| The crystal she quits into | the whole pull |
+
+- Digs, boxes, forging and presents share `DigPlan.Lock` (`DigLock`: LastSwing / Shown / Opening) in `BodyController.Dig.cs`. A new one names its lock there.
+- **What she has found is never lost:** `Brain.Unearthed.cs` promises finds as they leave the ground (`Unearth`), `Claim` takes one as she holds it up, `DigCut` pays the rest when she is called away. The dive's food is promised once she is in the bin; the gull may still steal it.
+- Left grabbable on purpose: common digs, ordinary presents, the plain cube run, cooking, fishing, expeditions, chopping tiberium, the wish dragon, pointer stealing, claw line, sparring, archery, naps, sitting, hiding, lanterns, poppers.
+
 ## Event plants: the shared rules (built, the golden plant uses them)
 - plants.json `"event": true` + `chance` = share of all patches. All together about 1 in 10.
 - Once watered it never times out; from another monitor she goes back to it; if its spot stays taken it comes up elsewhere.

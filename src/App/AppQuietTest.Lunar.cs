@@ -53,6 +53,9 @@ public partial class AppQuietTest
         _body.DigSpeed = 1;                                                // (at her own pace: the letter has to be read)
         brain.EnvelopeTime();
         await WaitUntil(() => brain.EnvelopesGiven == 1, 30);
+        var reading = bubble.Text;
+        Check(_body.InScene && !_body.Grab() && _body.Digging && bubble.Text == reading, "envelope: opened it is a scene, and a tug does not cut her letter off");
+        _body.LetGo();
         var letter = brain.LastLetter;
         Check(letter.Count is 1 or 2 && bubble.Text == brain.FillYear(letter[0]) && !brain.EnvelopeDue && have.Count("plush_year_goat") == 1 && brain.Drack.Purse == 888,
             $"envelope: a letter, the goat and 888 copper ({bubble.Text}; {brain.Drack.Purse})");

@@ -114,7 +114,11 @@ public partial class AppQuietTest
             pile.Click();
         }
         Check(pile.LastClick == "open", $"the last pull opens it ({pile.LastClick})");
+        await WaitUntil(() => _body.DigLooted == 2, 60);
+        Check(_body.InScene && !_body.Grab() && _body.Digging, "the big box is a scene: she cannot be picked up while she unpacks it");
+        _body.LetGo();
         await WaitUntil(() => !_body.Digging, 90);
+        Check(!_body.InScene, "and it ends with the last thing");
         Check(_body.DigLooted == presents.SpecialCount && collection.Total == had + presents.SpecialCount,
             $"all {presents.SpecialCount} things come out ({_body.DigLooted})");
         brain.DebugPresentDay(0);

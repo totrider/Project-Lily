@@ -95,6 +95,7 @@ public partial class Brain
                 _bubble.Say(offer, SpeechBubble.ReadTime(offer), _body.FindLift);
                 Face("envelope");
             },
+            Lock: BodyController.DigLock.Opening,
             Excitement: 2, Glow: gold, Opened: BodySprite.FindPicture("red_envelope_open"),
             Loot: new[]
             {

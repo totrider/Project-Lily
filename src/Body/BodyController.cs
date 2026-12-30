@@ -1598,6 +1598,7 @@ public partial class BodyController : Node
         if (!BeginTumble(TumbleMode.Suck, BodyCentre(), vel, (float)(GD.Randf() < 0.5f ? -6 : 6), 0f, 1f, 0f)) return false;
         _tTarget = crystal;
         _tumbleDone = arrived;
+        BeginScene(new Scene("suck", 12, _ => { }));
         return true;
     }
 
@@ -1626,6 +1627,7 @@ public partial class BodyController : Node
             _tumbleActive = false;
             _tScale = 0.05f; _tGlow = 1f;
             PlaceTumble();
+            EndScene();
             var d = _tumbleDone; _tumbleDone = null; d?.Invoke();
         }
     }
@@ -1901,7 +1903,7 @@ public partial class BodyController : Node
         EndFish();
         EndTarget();
         EndPlant();
-        CutScene();
+        if (!_holeSwitch) CutScene();       // (stepping out onto a ledge is still the same trip)
         cutLeap?.Invoke(false, false);      // a leap that was cut short: its caller hears that it is over (see CutLeap)
         cutDrop?.Invoke(false);
     }

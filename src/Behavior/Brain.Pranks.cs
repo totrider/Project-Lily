@@ -75,14 +75,16 @@ public partial class Brain
         var reveal = PrankLine(prank.Reveal);
         var said = Finds.Line(real, Collection.Count(real.Id) + 1, _rng.Randf);
         var hold = SpeechBubble.ReadTime(said) + Finds.RarityOf(real).Hold;
+        var (up, seen) = (false, false);
         var item = new BodyController.DigItem(picture, hold + 0.2, () =>
         {
+            seen = true;
             LastFind = real;
             LastFindLine = said;
             LastVerdict = true;
             GainXp(Finds.XpOf(real, Collection.Count(real.Id) == 0, DigLevel));
             EarnFind(real);
-            Collection.Add(real.Id);
+            Claim(real);
             if (said.Length > 0) _bubble.Say(said, hold, _body.FindLift);
             Face($"dig_{Finds.RarityOf(real).Id}");
             Changed?.Invoke();
@@ -102,7 +104,12 @@ public partial class Brain
                 Face($"dig_{top.Id}");
                 Changed?.Invoke();
             },
-            Ended: done => { if (done && !AskWish()) AnnounceLevel(); },
+            Unearthed: () => { up = true; Unearth(new[] { real }); },
+            Ended: done =>
+            {
+                if (!done && up && !seen) DigCut(new[] { real });
+                if (done && !AskWish()) AnnounceLevel();
+            },
             Excitement: top.Excitement,
             Glow: top.Colour,
             Loot: new[] { item },
