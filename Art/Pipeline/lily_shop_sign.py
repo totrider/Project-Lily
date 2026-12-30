@@ -1,7 +1,7 @@
 """Her signposts. The travelling shop's: six designs, of which the user picked A, the hanging coin (CHOSEN). The one she leaves
 while she is out on an expedition: designs that match it, with room for the squares that count what is in her sack. All original pixel art, at her own pixel size, lit from the
 upper left; the bottom row stands on the ground. The coin on them is her currency's (lily_drack).
-Usage: python -I lily_shop_sign.py <out_dir>   -> shop_signs.png, expedition_signs.png (enlarged, and at game size beside her)
+Usage: python -I lily_shop_sign.py <out_dir>   -> shop_signs.png, expedition_signs.png, expedition_small.png (enlarged, and at game size beside her)
 """
 import math
 import os
@@ -302,15 +302,15 @@ CHOSEN = hanging
 # ---- the sign she leaves while she is out: the same post, cap, woods, nails and grass ----
 
 PAW = """
-....##....
-.#..##..#.
-.##.##.##.
-.##.##.##.
-..........
-...####...
-..######..
-..######..
-...#..#...
+....#....
+#...#...#
+##.###.##
+.#.###.#.
+.#######.
+..#####..
+...###...
+...###...
+....#....
 """
 
 
@@ -404,6 +404,163 @@ def bundle():
 
 EXPEDITION = (("1  Trail arrow", trail_arrow), ("2  Hanging plank", hanging_plank), ("3  Arrow and bundle", bundle))
 
+# ---- the same, smaller and rougher: it stands there for as long as she is out, so it must not take much room ----
+
+def plank(s, mat, x0, x1, y0, y1, slope, point=0, torn=True):
+    """A crooked board: one end torn off, the other sawn or cut to a point. Returns how far each column is shifted down."""
+    def dy(x):
+        return round((x - (x0 + x1) / 2) * slope)
+    bites = (0, 2, 1, 3, 1, 0, 2, 3, 1, 2, 0, 1, 2, 0, 1, 3)
+    mid = (y0 + y1) / 2
+    m = set()
+    for y in range(y0, y1 + 1):
+        left = x0 + (bites[(y - y0) % len(bites)] if torn else 0)
+        right = x1 + (round(point * (1 - abs(y - mid) / ((y1 - y0) / 2 + 0.5))) if point else -bites[(y - y0 + 5) % len(bites)] // 2)
+        m |= {(x, y + dy(x)) for x in range(left, right + 1)}
+    s.part(m, mat)
+    return dy
+
+
+def rough_post(s, x, top):
+    """A branch with the bark on: not quite straight, broken off at the top, the stub of a twig, stones at its foot."""
+    m = set()
+    for y in range(top, G + 1):
+        k = 1 if (y // 9) % 3 == 1 else 0
+        m |= {(x + k + i, y) for i in range(4)}
+    m -= {(x, top), (x + 1, top), (x, top + 1)}
+    s.part(m, "dark")
+    for y in range(top + 6, G - 2, 7):
+        s.put(rect(x + 2, y, x + 2, y + 2), "dark", 3)
+    for cx, w in ((x - 3, 3), (x + 7, 2.4)):
+        s.part({q for q in disc(cx, G - 1, w, 2.2) if q[1] <= G}, "stone")
+
+
+def rope(s, x, y0, y1):
+    """Lashed on instead of nailed: a few turns of cord, crossed."""
+    for y in range(y0, y1 + 1):
+        s.put(rect(x, y, x + 5, y), "cream", 1 if (y - y0) % 2 == 0 else 2)
+    s.put({(x - 1, y) for y in range(y0, y1 + 1)} | {(x + 6, y) for y in range(y0, y1 + 1)}, "cream", 3)
+
+
+def cropped(s):
+    return s.img.crop(s.img.getbbox())
+
+
+def small_two():
+    """4: a torn arrow with her footprint, and the squares on an offcut below it."""
+    s = Sign()
+    rough_post(s, 28, 29)
+    dy = plank(s, "wood", 14, 40, 33, 45, -0.09, point=7)
+    s.put({(x, 36 + dy(x)) for x in (18, 19, 20, 21, 34, 35, 36, 37, 38)} | {(x, 43 + dy(x)) for x in (17, 18, 19, 36, 37, 38)}, "wood", 2)
+    s.knot("wood", 40, 39 + dy(40))
+    pts = cells(PAW, 23, 35)
+    s.put({(a + 1, b + 1) for a, b in pts} - pts, "wood", 0)
+    s.put(pts, "dark", 3)
+    plank(s, "pale", 14, 46, 49, 61, 0.05)
+    tally(s, 18, 51, FOUND)
+    s.grass((21, 3), (39, 4), (41, 2))
+    return cropped(s)
+
+
+def small_one():
+    """5: a single torn arrow, the squares let straight into it."""
+    s = Sign()
+    rough_post(s, 28, 42)
+    dy = plank(s, "wood", 11, 47, 46, 60, -0.06, point=8)
+    s.put({(x, 48 + dy(x)) for x in (15, 16, 17, 45, 46, 47)} | {(x, 58 + dy(x)) for x in (16, 17, 18, 19, 43, 44, 45, 46)}, "wood", 2)
+    s.knot("wood", 48, 52 + dy(48))
+    tally(s, 17, 49, FOUND)
+    s.grass((21, 3), (38, 4), (40, 2))
+    return cropped(s)
+
+
+def small_bundle():
+    """6: number 5 with her footprint on a scrap of her teal cloth tied to the top of the post."""
+    s = Sign()
+    rough_post(s, 28, 31)
+    flag = {(x, y + (1 if (x // 4) % 2 else 0)) for y in range(33, 44) for x in range(33, 48 - (abs(y - 38) < 2) * 2)}
+    s.part(flag, "teal")
+    s.put({(x, y) for x, y in cells(PAW, 35, 34)}, "cream", 0)
+    s.put(rect(28, 34, 32, 34) | rect(28, 41, 32, 41), "cream", 1)
+    dy = plank(s, "wood", 11, 47, 48, 61, -0.06, point=8)
+    s.put({(x, 50 + dy(x)) for x in (15, 16, 17, 45, 46, 47)} | {(x, 59 + dy(x)) for x in (16, 17, 18, 19, 43, 44, 45)}, "wood", 2)
+    s.knot("wood", 48, 54 + dy(48))
+    tally(s, 17, 50, FOUND)
+    s.grass((21, 3), (38, 4), (40, 2))
+    return cropped(s)
+
+
+SMALL = (("4  Torn arrow, offcut below", small_two), ("5  One torn arrow", small_one), ("6  Torn arrow, teal flag", small_bundle))
+FADED, FADED_SQUARES = 0.35, 0.7         # how solid the sign and its squares stay once it has faded
+
+
+def faded(img, sign=FADED, squares=FADED_SQUARES):
+    """The sign faded, the squares less so (here: whatever is gold)."""
+    out = img.copy()
+    golds = {ld.rgba(MAT["gold"][k]) for k in (0, 1)}
+    for y in range(img.height):
+        for x in range(img.width):
+            c = img.getpixel((x, y))
+            out.putpixel((x, y), c[:3] + (int(c[3] * (squares if c in golds else sign)),))
+    return out
+
+
+def window(d, x0, y0, x1, y1, dark):
+    """Something like a window with text in it, to look through the sign at."""
+    d.rectangle((x0, y0, x1, y1), fill=(30, 31, 38) if dark else (250, 250, 250))
+    words = "the quick kobold digs under the lazy dragon and finds a shiny rock " * 4
+    for i, y in enumerate(range(y0 + 10, y1 - 14, 20)):
+        tone = ((156, 220, 254), (206, 145, 120), (212, 212, 212), (106, 153, 85))[i % 4] if dark else (50, 50, 56)
+        text = words[i * 7:]
+        while d.textlength(text, font=ld.font(13)) > x1 - x0 - 20:
+            text = text[:-1]
+        d.text((x0 + 10, y), text, font=ld.font(13), fill=tone)
+
+
+def small_sheet(out, today):
+    K = 6
+    s = Image.new("RGBA", (1240, 1010), (58, 60, 70, 255))
+    d = ImageDraw.Draw(s)
+    signs = [(n, f()) for n, f in SMALL]
+    for i, (name, img) in enumerate(signs):
+        x = 16 + i * 408
+        d.text((x, 10), name, font=ld.font(18), fill=(255, 255, 255))
+        s.alpha_composite(ld.scaled(img, K), (x + 20, 320 - img.height * K))
+        d.line((x, 320, x + 384, 320), fill=(110, 112, 124), width=2)
+    # how big: her, today's sign with its squares, the big arrow, the small ones
+    ground = 570
+    d.text((16, 345), "Size, beside her", font=ld.font(18), fill=(255, 255, 255))
+    her = Image.open(os.path.join(os.path.dirname(today), "idle_00.png")).convert("RGBA")
+    her = ld.scaled(her.crop(her.getbbox()), 2)
+    s.alpha_composite(her, (24, ground - her.height))
+    old = Sign()
+    tally(old, 0, 0, FOUND)
+    now = Image.new("RGBA", (25, 36), (0, 0, 0, 0))
+    now.alpha_composite(old.img.crop((0, 0, 25, 9)))
+    now.alpha_composite(Image.open(today).convert("RGBA"), (0, 11))
+    row = [("shop", CHOSEN().img), ("today", now), ("1", trail_arrow().img)] + [(n[0], i) for n, i in signs]
+    for i, (name, img) in enumerate(row):
+        x = 190 + i * 166
+        big = ld.scaled(img, 2)
+        s.alpha_composite(big, (x, ground - big.height))
+        d.text((x + big.width // 2, ground - 170), name, anchor="ma", font=ld.font(16), fill=(200, 202, 210))
+    d.line((0, ground, s.width, ground), fill=(110, 112, 124), width=2)
+    # what it could turn into after a while, over a light and a dark window
+    states = (("solid", 2, False), ("faded", 2, True), ("half size", 1, False), ("half, faded", 1, True))
+    for j, dark in enumerate((False, True)):
+        top = 640 + j * 185
+        window(d, 0, top, s.width, top + 150, dark)
+        for i, (_, img) in enumerate(signs):
+            x = 20 + i * 408
+            for name, k, fade in states:
+                big = ld.scaled(faded(img, 0.65, 0.9) if fade and k == 1 else faded(img) if fade else img, k)
+                s.alpha_composite(big, (x, top + 150 - big.height))
+                if j == 0:
+                    d.text((x + big.width // 2, top - 24), name, anchor="ma", font=ld.font(13), fill=(255, 255, 255))
+                x += big.width + (14 if k == 2 else 40)
+    s.save(os.path.join(out, "expedition_small.png"))
+
+
 DESIGNS = (("A  Hanging coin", hanging), ("B  Market stall", stall), ("C  Pedlar's post", pedlar), ("D  Standing stone", menhir),
            ("E  Chalkboard", chalkboard), ("F  Coin purse", purse))
 
@@ -438,3 +595,4 @@ if __name__ == "__main__":
     sheet(sys.argv[1], DESIGNS, "shop_signs.png")
     now = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sprites", "lily", "expedition_sign_00.png")
     sheet(sys.argv[1], EXPEDITION, "expedition_signs.png", [("shop", CHOSEN().img), ("today", Image.open(now).convert("RGBA"))])
+    small_sheet(sys.argv[1], now)

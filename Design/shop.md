@@ -6,8 +6,11 @@ Status (2026-12-30): design agreed with the user. Built: steps 1 and 2 (nested s
 - A small signpost appears now and then on the ground or taskbar, stays 10-15 minutes, then packs up. Never over a
   full-screen program or in the front window's keep-clear middle. Art: design A, the hanging
   coin (the user's pick of six, 2026-12-30; `Art/Pipeline/lily_shop_sign.py <dir>`, `CHOSEN`). Her expedition sign is to be
-  redrawn to match it but stay easy to tell apart: three designs in the same script (`EXPEDITION`), waiting for a pick.
-  They have the sack's squares let into the wood, so `SignWindow` has to draw them there instead of above the sign.
+  redrawn to match it but stay easy to tell apart: the user found the first three
+  (`EXPEDITION`) too big and too neat for something that stays up for the whole trip, so there are three smaller, rougher
+  ones (`SMALL`, sheet `expedition_small.png`), waiting for a pick. Proposed (the user's idea, not confirmed yet): after some
+  seconds it shrinks to half size about its foot, grows back under the pointer, and shows itself for a moment when the sack
+  gets something new. Shrinking rather than fading: a faded sign still takes the clicks. All of them have the sack's squares let into the wood, so `SignWindow` has to draw them there instead of above the sign.
 - Left click opens the shop sheet (parchment, her purse on it). Right click sends the sign and the shop away.
 - Lily walks over, comments, stays a random 8-12 seconds, then gets on with her day. She calls out once more before it
   packs up, and comes back when the shop is opened.
