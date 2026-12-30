@@ -46,6 +46,7 @@ public partial class DartWindow : OverlayWindow
         // the themed sets (lily_sets.CASTERS)
         ["w_norse_wand"] = (new("58d8f0"), new("f2ffff")), ["w_norse_staff"] = (new("4a9cff"), new("e0fbff")),
         ["w_roman_wand"] = (new("ffc83c"), new("fffbe0")), ["w_roman_staff"] = (new("ff6a3c"), new("fff0b0")),
+        ["w_japanese_wand"] = (new("ff7aa8"), new("fff0f6")), ["w_japanese_staff"] = (new("5ad8ff"), new("ffffff")),
     };
     /// <summary>A wand: held in one hand, its spells smaller and gentler than a staff's.</summary>
     public static bool IsWand(string weapon) => weapon.EndsWith("_wand");

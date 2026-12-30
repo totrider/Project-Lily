@@ -403,6 +403,37 @@ def j_umbrella(a):
     disc(a, c, c, 5, "ar_dark", 1), disc(a, c, c, 3.4, "ar_gold", 1), a.put(c - 1, c - 2, "ar_gold", 0), a.put(c - 2, c - 1, "ar_gold", 0), disc(a, c, c, 1, "ar_dark", 2)
 
 
+def held_umbrella(a):
+    """The umbrella on her arm, from the side: the canopy bulging away from her, the ribs running from its point to the rim, the handle toward her hand."""
+    c, tip, rim, R, n = a.h // 2, 4, 21, a.h // 2 - 1, 6
+    shaft(a, rim - 1, a.w - 4, c, 1, "ar_dark")
+    wrap(a, rim + 3, a.w - 5, "jp_lac"), collar(a, a.w - 4, a.w - 3, c, 2, "ar_gold")
+    for y in range(a.h):
+        for x in range(tip, rim + 1):
+            r = ((x - tip + 0.6) / (rim - tip + 0.6)) ** 0.5
+            s = (y - c) / (R * r)
+            if abs(s) > 1:
+                continue
+            u = math.asin(s)                                                      # where round the canopy this is: up, toward us, down
+            k = (u / math.pi + 0.5) * n
+            fold = k - math.floor(k)
+            if x > rim - 1.8 * math.sin(math.pi * fold):
+                continue                                                         # scalloped between the ribs
+            light = -u + (0.25 if fold < 0.5 else -0.25)
+            tone = 0 if light > 0.75 else 1 if light > -0.45 else 2
+            a.put(x, y, "jp_paper" if 0.78 < r < 0.92 else "jp_red", tone)
+            if x > rim - 1.8 * math.sin(math.pi * fold) - 1:
+                a.put(x, y, "ar_dark", 0 if light > 0.2 else 1)
+    for k in range(1, n):
+        u = (k / n - 0.5) * math.pi
+        path(a, [(tip + (rim - tip) * (i / 12) ** 2, c + R * (i / 12) * math.sin(u)) for i in range(2, 13)], "jp_red", 3)
+    for k in range(n + 1):
+        a.put(rim, round(c + R * math.sin((k / n - 0.5) * math.pi)), "ar_gold", 0)
+    for y in (-12, 1, 13):
+        blossom(a, 14 if y != 1 else 12, c + y, True)
+    rect(a, [1, c - 1, tip + 1, c + 1], "ar_gold", 1), line(a, [(1, c - 1), (tip + 1, c - 1)], "ar_gold", 0), line(a, [(2, c + 1), (tip + 1, c + 1)], "ar_gold", 2)
+
+
 # ---- what hangs from them ------------------------------------------------------------------------------------------------------------
 def streamers(a):
     """Two strips of folded white paper."""
@@ -428,6 +459,11 @@ def charm(a):
     for x, y in ((4, 8), (3, 9), (4, 9), (5, 9), (4, 10), (4, 12), (3, 13), (5, 13), (4, 14), (3, 15), (5, 15)):
         a.put(x, y, "ar_dark", 2)
     line(a, [(4, 1), (4, 2)], "jp_red", 1)
+
+
+def iron_weight(a):
+    """The weight alone, as it hangs in the game (there the chain is drawn link by link)."""
+    a.fill(shape(a, [(3, 1), (5, 1), (7, 5), (7, 9), (5, 11), (3, 11), (1, 9), (1, 5)]), "ar_dark"), line(a, [(2, 4), (2, 8)], "ar_steel", 0)
 
 
 def weight(a):

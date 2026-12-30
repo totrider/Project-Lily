@@ -3962,7 +3962,7 @@ public partial class AppQuietTest : Node
         Check(!_body.Propping, "a weapon is never the thing she takes out of her pouch to look at");
         await Delay(0.2);
         var inventory = string.Join(" | ", brain.CollectionSummary().Split((char)10));
-        Check(weapons.Count(w => w.Great) == 28 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
+        Check(weapons.Count(w => w.Great) == 30 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
             $"the summary lists what she has by category, and twenty-one weapons are of the great size ({inventory})");
         var greatSaid = brain.DebugForge("great");
         Check(_body.Cubing && weapons.Any(w => w.Great && greatSaid.Contains(w.Name)), $"the debug window can forge a random great weapon ({greatSaid})");
@@ -4158,9 +4158,9 @@ public partial class AppQuietTest : Node
         await Delay(0.3);
         // the staffs and rods: aimed like a gun, a spell flies
         var casters = DartWindow.Spells.Keys.Where(id => !DartWindow.IsLightning(id)).ToArray();
-        Check(casters.Length == 21 && casters.All(id => _body.WieldClass(id) == "cast" && (DartWindow.IsWand(id) || _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" }))
+        Check(casters.Length == 23 && casters.All(id => _body.WieldClass(id) == "cast" && (DartWindow.IsWand(id) || _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" }))
             && DartWindow.AmmoOf(id) == DartWindow.Ammo.Spell && finds.ById(id) is { Made: true, Spar.Length: > 0 }),
-            "fourteen staffs and rods and seven wands are forged weapons that cast, each with its own lines");
+            "fifteen staffs and rods and eight wands are forged weapons that cast, each with its own lines");
         async Task<(int Darts, bool Off, bool Asleep, bool Awake, float Stretched)> Watch()
         {
             var (darts, off, asleep, awake, far) = (0, false, false, false, 0f);

@@ -25,11 +25,12 @@ public partial class CharacterWindow
     VBoxContainer _shelves = null!;
 
     /// <summary>The shelf a named weapon stands on, in the order the shelves show.</summary>
-    static readonly string[] Families = { "Norse arsenal", "Roman arsenal", "Swords", "Key swords", "Light and core blades", "Great weapons", "Foam guns", "Odds and ends" };
+    static readonly string[] Families = { "Norse arsenal", "Roman arsenal", "Japanese arsenal", "Swords", "Key swords", "Light and core blades", "Great weapons", "Foam guns", "Odds and ends" };
 
     static string FamilyOf(Finds.Find f) =>
         f.Id.StartsWith("w_norse_") ? "Norse arsenal"
         : f.Id.StartsWith("w_roman_") ? "Roman arsenal"
+        : f.Id.StartsWith("w_japanese_") ? "Japanese arsenal"
         : f.Id.StartsWith("w_key_") ? "Key swords"
         : f.Id.StartsWith("w_light_") || f.Id.StartsWith("w_core_") ? "Light and core blades"
         : f.Id.StartsWith("w_foam_") ? "Foam guns"

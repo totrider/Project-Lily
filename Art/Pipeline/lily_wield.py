@@ -111,6 +111,8 @@ STANCES = {
     "guitar_rest": K(0, -4, 14, 40, name="hugged to her"),                       # the guitar: the near hand strums, the far one frets
     "guitar_ready": K(3, -5, 13, 28, name="ready to play"),
     "great_guard": K(3, -14, 4, 56, name="point to the sky"),
+    "fan_rest": K(0, -14, 13, 34, other="free", name="fanning herself"),                  # an open fan: carried up before her chest
+    "fan_ready": K(3, -17, 3, 40, other="free", free_at=(10, 9), name="fan spread"),      # ready: spread toward the foe, the free hand back
     # the instruments: the small ones carried level, the blown ones up at her mouth
     "play_rest": K(0, -8, 16, 0, other="free", name="in her hand"),
     "ocarina_hold": K(3, -15, -4, 0, name="at her lips"),
@@ -142,6 +144,33 @@ ATTACKS = {
         K(5, 7, 3, 6, 0.22, "out", name="draws back"),
         K(4, -22, -1, 2, 0.05, "in", hit=True, name="THRUST"),
         K(4, -22, -1, 2, 0.14, name="held"),
+    ],
+    # An open war fan: its rim is the edge. A slice down, two quick flaps (the wind does half the work), and a slice up.
+    "fan_slice": [
+        K(5, 5, -15, 122, 0.16, "out", other="free", free_at=(-7, 12), name="fan back"),
+        K(4, -21, -6, 26, 0.06, "in", other="free", free_at=(6, 15), name="slice", arc=True),
+        K(4, -18, 12, -28, 0.05, hit=True, other="free", free_at=(9, 13), name="through", arc=True),
+        K(4, -17, 14, -32, 0.12, "out", other="free", free_at=(9, 13), name="held", arc=True),
+    ],
+    "fan_gust": [
+        K(5, -8, -17, 98, 0.18, "out", other="free", free_at=(8, 11), name="draws breath"),
+        K(4, -22, 0, 12, 0.07, "in", hit=True, other="free", free_at=(9, 13), name="WHOOSH", arc=True),
+        K(3, -14, -15, 82, 0.15, "out", other="free", free_at=(8, 11), name="again", arc=True),
+        K(4, -21, 4, -4, 0.07, "in", hit=True, other="free", free_at=(9, 13), name="WHOOSH", arc=True),
+        K(4, -21, 4, -8, 0.12, "out", other="free", free_at=(9, 13), name="held"),
+    ],
+    "fan_rise": [
+        K(3, -8, 17, -44, 0.13, "out", other="free", free_at=(-6, 13), name="low"),
+        K(4, -22, 0, 10, 0.06, "in", other="free", free_at=(5, 15), name="up", arc=True),
+        K(5, -8, -20, 102, 0.06, hit=True, other="free", free_at=(8, 12), name="over", arc=True),
+        K(5, -6, -21, 108, 0.12, "out", other="free", free_at=(8, 12), name="held", arc=True),
+    ],
+    # A catching fork: shoved low round somebody's middle, and kept there.
+    "fork_pin": [
+        K(5, 6, 9, 6, 0.24, "out", name="takes aim"),
+        K(4, -15, 9, 0, 0.07, "in", hit=True, name="GOTCHA"),
+        K(6, -16, 8, -4, 0.12, "out", name="leans on it"),
+        K(6, -16, 8, -5, 0.3, name="stay"),
     ],
     # A club's blow: one hand, a short overhand knock that stops on the thing hit and bounces back off it.
     "bonk": [
@@ -597,6 +626,10 @@ BY_TYPE = {
     "longaxe": dict(carry="side_low", stance="long_guard", attacks=["long_cut", "chop", "rising_cross"], recover=0.42, weight=0.45, beside=9.0),
     "greataxe": dict(carry="shoulder", stance="great_guard", attacks=["heavy", "great_cleave", "great_rise"], recover=0.75, beside=9.0),
     "standard": dict(carry="spear_rest", stance="spear_guard", attacks=["spear_sweep", "heavy", "spear_thrust"], recover=0.5, weight=0.6, beside=11.0),
+    # a sickle with a chain and weight, an open war fan, a catching fork
+    "sickle": dict(carry="side_low", stance="axe_ready", attacks=["hook", "cleave", "backslash"], recover=0.26, weight=0.1),
+    "fan": dict(carry="fan_rest", stance="fan_ready", attacks=["fan_slice", "fan_gust", "fan_rise"], recover=0.22),
+    "fork": dict(carry="spear_rest", stance="spear_guard", attacks=["fork_pin", "spear_thrust", "spear_sweep"], recover=0.34, beside=9.0),
 }
 # weapons that are held or used differently from their class
 BY_WEAPON = {
@@ -649,6 +682,7 @@ for _id, _style in {
 BY_WEAPON["w_metal_guitar"] = dict(carry="guitar_rest", stance="guitar_ready", attacks=["riff", "power_chord", "solo"], recover=0.25, weight=0.0, beside=-22.0)
 # two blades, one in each hand ("pair": the far hand has one too) or joined into one long one ("other": she picks which each time)
 BY_WEAPON["w_angel_blades"] = dict(BY_TYPE["dagger"], pair=True, other="w_angel_joined")
+BY_WEAPON["w_japanese_dagger"] = dict(BY_TYPE["dagger"], pair=True)               # (such prongs come in twos)
 BY_WEAPON["w_angel_joined"] = dict(BY_TYPE["spear"], attacks=["spear_sweep", "spear_flurry", "spear_thrust"])
 BY_WEAPON["w_hidden_blade"] = dict(BY_TYPE["dagger"], attacks=["stab", "lunge_stab", "flick"])
 BY_WEAPON["w_stretch_pole"]["stretch"] = 8          # the capped end (art px of its picture): it can shoot out and poke
@@ -850,6 +884,9 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw
     free = p.get("free_at") or FREE
     if shield:                                                      # (id, how it is held): her far hand is behind it
         free, p = SHIELD[shield[1]][:2], dict(p, other="free")
+    if style_of(weapon).get("pair"):
+        off = p["at"]
+        free, p = (off[0] - 4, off[1] + 6), dict(p, other="free")
     beside = style_of(weapon).get("beside", BESIDE)
     far = (g[0] + back[0] * beside, g[1] + back[1] * beside) if p["other"] == "grip" else (sf[0] + free[0], sf[1] + free[1])
     (nu, nup), (nf, nfp) = lbow.arm_parts("red")
@@ -864,6 +901,8 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw
         k = min(1.0, (lsw.ARM_U + lsw.ARM_F + lsw.HAND - 0.3) / (math.hypot(*v) or 1.0))
         lsw.place(out, spx, sgrip, (sf[0] + v[0] * k, sf[1] + v[1] * k), math.radians(SHIELD[shield[1]][2]))
     st = style_of(weapon)
+    if st.get("pair"):                                              # (as BodyController.Wield: the far hand a little lower and behind, its blade 16 degrees lower)
+        lsw.place(out, px, grip, far, a - math.radians(16))
     if "planted" in st:                                             # it stays put while her hand moves (in the ready stance's place)
         dx, dy = planted_at(weapon, ground)
         rs = lsw.shoulder(STANCES[st["stance"]]["frame"])

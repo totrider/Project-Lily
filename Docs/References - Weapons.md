@@ -205,6 +205,25 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_roman_longaxe | legion pick-axe | dolabra | yes | digging, roads |
 | w_roman_standard | dragon standard | legion standard, with her claw print | yes | never lose it, hail |
 
+## Japanese arsenal (themed set, not one game)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_japanese_dagger | pronged daggers | sai | yes | a pair of forks, the turtle who carries them, pizza |
+| w_japanese_sword | blossom sword | katana | yes | petals, folded a thousand times, the click at the end |
+| w_japanese_axe | temple axe | masakari, temple carpentry | yes | the heart cut in it, building a roof |
+| w_japanese_mace | demon's club | kanabo; "an oni with a club" | yes | nobody can stop him, beans to drive demons out |
+| w_japanese_spear | sweeping glaive | naginata; Benkei on the bridge | yes | nobody crosses, the tuft |
+| w_japanese_longsword | breaking wave sword | nagamaki; Hokusai's great wave | yes | the tiny boats |
+| w_japanese_greatsword | mountain field sword | odachi; snowy mountain under the moon | yes | a whole view, too long to draw |
+| w_japanese_hammer | festival drum hammer | otsuchi made of a taiko drum | yes | don, don, ka |
+| w_japanese_wand | fox shrine wand | shrine streamers, Inari's fox | yes | watching the rice, fried tofu |
+| w_japanese_staff | ringed staff | pilgrim's shakujo | yes | warning the bugs, eighty-eight temples |
+| w_japanese_shield | iron umbrella | oiled-paper umbrella, the fighting-umbrella trope | yes | weather |
+| w_japanese_sickle | chain sickle | kusarigama | yes | the chain round her own tail |
+| w_japanese_fan | iron war fan | tessen | yes | only fanning you |
+| w_japanese_fork | catching fork | sasumata | yes | the polite police, under arrest for pointing |
+
 ## Ideas: Norse and Roman arsenals (user, 2026-12-30)
 
 Two themed sets, with room for some fantasy. Pictures are kept privately (Weapon ideas): 28, 29 Norse; 30, 31, 32 Roman.
