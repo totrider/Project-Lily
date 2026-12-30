@@ -6,7 +6,7 @@ Some parts move: by themselves (a loop of LOOP frames) or with the swing (see Mo
             faces left) or the right pick (the back of the head: above it), mirrored but lit from above both times
 Every pick has a marked TIP, the one point that strikes (the user's rule): it is not the picture's edge, so a design may be drawn
 beyond it. The sheet solves the strike from it the way the game does (SwingRig.Fitted) and says so if a mix does not work.
-Usage: python -I lily_pick_gear.py <out_dir> [parts] [mixes] [moving] [digging]
+Usage: python -I lily_pick_gear.py <out_dir> [parts] [mixes] [moving] [digging] [hits]
        python -I lily_pick_gear.py check       -> tries every pick on every shaft
 """
 import math
@@ -555,15 +555,17 @@ def c_lantern(a):
 
 
 def c_heart(a):
+    # upright when the pickaxe is: the lobes at the head's end, the point toward her hands (the user's correction)
     k = now.f % now.beat
     n = 1 if now.f and k in (1, 2) else 0                                        # thump
-    disc(a, 3 + n * 0.8, "g_pink", None, -3 - n, -2 - n), disc(a, 3 + n * 0.8, "g_pink", None, 3 + n, -2 - n)
-    a.fill(a.mask("poly", [(CX - 6 - n, CY - 1), (CX + 6 + n, CY - 1), (CX, CY + 6 + n)]), "g_pink", 1)
+    for y in (-3 - n, 3 + n):
+        disc(a, 3 + n * 0.8, "g_pink", 1, -2 - n, y)
+    a.fill(a.mask("poly", [(CX - 1, CY - 6 - n), (CX - 1, CY + 6 + n), (CX + 6 + n, CY)]), "g_pink", 1)
     if n:
-        block(a, -2, 2, 1, "g_pink", 1), dots(a, [(b, -2, 1) for b in (-1, 0, 1)], "g_pink")
-    dots(a, [(b - n, y - n, 0) for b, y in ((-4, -3), (-5, -2), (-3, -4), (-4, -2))], "g_pink")
-    dots(a, [(b + n, y + n, 2) for b, y in ((5, 0), (4, 1), (3, 2), (2, 3), (1, 4), (5, -1))] + [(0, 5 + n, 2)], "g_pink")
-    dots(a, ((-4 - n, -3 - n, 0),), "white")
+        block(a, -2, 1, 2, "g_pink", 1)
+    dots(a, [(b - n, y - n, 0) for b, y in ((-4, -4), (-4, -3), (-3, -5), (-3, -4), (-2, -6), (-1, -6))], "g_pink")
+    dots(a, [(b + n, y + n, 2) for b, y in ((0, 5), (1, 4), (2, 3), (3, 2), (4, 1), (5, 0))] + [(b, 6 + 2 * n, 2) for b in (-3, -2, -1)], "g_pink")
+    dots(a, ((-4 - n, -4 - n, 0),), "white")
 
 
 def c_moon(a):
@@ -859,9 +861,152 @@ def timeline(grip, tip):
     return out
 
 
+# ---- what flies up where the tip bites ------------------------------------------------------------------------------------------------------
+# The game throws bits of earth from the tip on every strike already; each front pick adds its own. All numbers in art px and seconds.
+
+SHAPES = {"dot": ((0, 0),), "clod": ((0, 0), (1, 0), (0, 1), (1, 1)), "shard": ((0, 0), (1, -1), (0, -1), (2, -2)), "splinter": ((0, 0), (1, -1), (2, -2), (3, -3)),
+          "flake": ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)), "leaf": ((0, 0), (1, 0), (1, -1), (2, -1), (2, -2)), "petal": ((0, 0), (1, 0), (0, -1)), "crumb": ((0, 0), (1, 0))}
+EARTH = ("6b4a2f", "8a6a48", "4a3524", "9a958c", "c9b79a")                  # (BodySprite.ChipColours)
+SPARK = ("fff8d0", "ffd868", "ff9a3c")
+
+
+def bits(n, colours, shape="dot", side=13, up=(7, 22), life=(0.28, 0.48), fall=1.0, late=0.0, sway=0.0):
+    """n bits thrown to both sides; fall: 1 = like the earth, below 0 = they rise; late = the last of them starts this much later."""
+    return dict(n=n, colours=colours, shape=shape, side=side, up=up, life=life, fall=fall, late=late, sway=sway)
+
+
+def dust(n, side, size=3.0, colour="b9a48c"):
+    return bits(n, (colour,), "puff", side, (0, 3), (0.35, 0.6), 0.0) | dict(size=size)
+
+
+HITS = {
+    "crystal": [bits(7, ("d8ffff", "48dff0", "1fa8c8"), "shard", 16, (9, 24)), bits(2, ("ffffff",), "flake", 9, (10, 20), (0.2, 0.35))],
+    "iron": [bits(10, SPARK, "streak", 24, (8, 26), (0.18, 0.36))],
+    "horn": [bits(4, EARTH, "clod", 15, (10, 26)), dust(2, 9)],
+    "talon": [bits(6, EARTH, "clod", 17, (12, 28)), dust(2, 9)],
+    "saw": [bits(4, EARTH, "clod", 15), bits(4, ("ffffff", "ecd9b8"), "petal", 14, (10, 24))],
+    "ice": [bits(6, ("ffffff", "bdeeff", "6fbfe8"), "splinter", 16), bits(4, ("ffffff",), "flake", 12, (8, 16), (0.5, 0.8), 0.15, sway=2)],
+    "branch": [bits(5, ("a5dc62", "5fae3c", "35782f"), "leaf", 17, (12, 22), (0.6, 0.9), 0.25, sway=3), bits(2, ("ffd9ea", "f590bd"), "petal", 14, (12, 20), (0.6, 0.9), 0.25, sway=3)],
+    "candy": [bits(11, ("e2303a", "ffffff", "ff7a74"), "crumb", 17, (8, 24))],
+    "moon": [bits(5, ("fff0a0", "f2c23e"), "flake", 14, (10, 22), (0.45, 0.75), 0.2), bits(5, ("dfe6ff", "ffffff"), "dot", 16, (8, 22), (0.4, 0.7), 0.2)],
+    "wing": [dust(8, 24, 3.6), bits(3, EARTH, "clod", 20, (4, 10))],
+    "drill": [bits(20, SPARK, "streak", 24, (6, 26), (0.16, 0.3), late=0.22), bits(5, EARTH, "clod", 12, (10, 24), late=0.15)],
+    "hammer": [dust(8, 20, 3.4), bits(6, EARTH, "clod", 20, (5, 13))],
+    "axe": [bits(6, SPARK, "streak", 19, (8, 22), (0.16, 0.3)), bits(4, EARTH, "clod", 15)],
+    "flame": [bits(10, ("fff3a8", "ffb02e", "f0601c"), "dot", 11, (6, 14), (0.45, 0.8), -0.12, late=0.15, sway=2), dust(2, 8, 2.6, "6a5a58")],
+    "bolt": [dict(arc=True), bits(8, ("ffffff", "a8e4ff", "4c9cf0"), "streak", 22, (8, 26), (0.16, 0.32))],
+    "cluster": [bits(8, ("ecd0ff", "b06cf0", "7038b4"), "shard", 16, (9, 24)), bits(2, ("ffffff",), "flake", 9, (10, 20), (0.2, 0.35))],
+}
+
+
+def spray(cell, pick, at, t, seed):
+    """Paints what flies from a strike t seconds ago at the point `at` onto a picture. The same strike gives the same bits every time."""
+    import random
+    rng = random.Random(seed)
+
+    def dot(x, y, colour, k=1.0):
+        x, y = int(math.floor(x)), int(math.floor(y))
+        if 0 <= x < cell.shape[1] and 0 <= y < cell.shape[0] and k > 0.03:
+            lay = cell[y, x].astype(float)
+            al = lay[3] / 255
+            full = k + al * (1 - k)
+            cell[y, x] = (*((np.array(rgb(colour)) * k + lay[:3] * al * (1 - k)) / full), 255 * full)
+    for g in [bits(5, EARTH)] + HITS[pick]:
+        if g.get("arc"):                                                         # lightning runs off along the ground, both ways
+            for way in (-1, 1):
+                x, y = at[0], at[1]
+                reach = min(1.0, (t + STEP) / 0.1)
+                for k in range(int(26 * reach)):
+                    x += way
+                    y = min(at[1], max(at[1] - 4, y + rng.choice((-1, 0, 1)) * (1 if k % 2 else 2)))
+                    if t < 0.2 and k > (t - 0.1) * 220:
+                        dot(x, y, "ffffff" if k % 3 else "a8e4ff"), dot(x, y + 1, "4c9cf0", 0.7)
+            continue
+        for i in range(g["n"]):
+            r = [rng.random() for _ in range(6)]
+            life = g["life"][0] + (g["life"][1] - g["life"][0]) * r[0]
+            age = t - g["late"] * i / max(1, g["n"] - 1)
+            if not 0 <= age < life:
+                continue
+            f = age / life
+            colour = g["colours"][int(r[1] * len(g["colours"]))]
+            dx = (1 if i % 2 else -1) * (0.25 + 0.75 * r[2]) * g["side"]
+            top = g["up"][0] + (g["up"][1] - g["up"][0]) * r[3]
+            fade = min(1.0, (1 - f) / 0.3)
+
+            def where(f):
+                rise = 4 * f * (1 - f) if g["fall"] == 1 else (1 - (1 - f) ** 3) - max(0, g["fall"]) * f * f * 1.5 + max(0, -g["fall"]) * f * 9
+                return at[0] + dx * (1 - (1 - f) ** 1.7) + g["sway"] * min(1, f * 3) * math.sin(f * 7 + r[4] * 6), at[1] - max(0.0, rise * top)
+            x, y = where(f)
+            if g["shape"] == "puff":
+                x, y = at[0] + dx * (1 - (1 - f) ** 2), at[1] - 1 - top * f
+                size = g["size"] * (0.5 + 0.6 * f) * (0.8 + 0.4 * r[5])
+                for py in range(int(y - size), int(y + size) + 1):
+                    for px in range(int(x - size), int(x + size) + 1):
+                        if math.hypot(px - x, py - y) <= size and py <= at[1]:
+                            dot(px, py, colour, 0.6 * (1 - f))
+            elif g["shape"] == "streak":                                          # drawn along the way it flies
+                for k in range(6):
+                    q = where(max(0.0, f - k * 0.03))
+                    dot(*q, colour if k > 1 else "ffffff", fade * (1 - k * 0.13))
+            else:
+                flip = -1 if (r[5] > 0.5) ^ (g["sway"] > 0 and int(f * 5) % 2 == 1) else 1
+                for px, py in SHAPES[g["shape"]] if r[4] > 0.25 or g["sway"] else SHAPES[g["shape"]][:2]:
+                    dot(x + px * flip, y + py, colour, fade)
+
+
+def struck(run, grip, tip):
+    """(picture, where the tip is) of every strike in a timeline; the point in a swung() picture's pixels."""
+    import lily_swing as sw
+    out = []
+    for i, (p, m) in enumerate(run):
+        if m.hit == 1.0:
+            v = sw.rot((tip[0] - grip[0], tip[1] - grip[1]), math.radians(p["angle"]))
+            out.append((i, (p["grip"][0] + v[0] + 50, p["grip"][1] + v[1] + 44)))
+    return out
+
+
+def bite(pick):
+    """The last strike of a swing close up, with what flies up."""
+    mix = ("wood", "iron", pick, "iron")
+    _, grip, tip = build(*mix)
+    run = timeline(grip, tip)
+    hit, at = struck(run, grip, tip)[-1]
+    x, y = int(at[0]), int(at[1])
+    out = []
+    for i in range(hit - 3, hit + 17):
+        p, m = run[min(i, hit + 1)]                                              # (she stays down, so the bits are seen)
+        m.f = i % LOOP
+        cell = swung(p, build(*mix, at=m)[0], grip)
+        if i >= hit:
+            spray(cell, pick, at, (i - hit) * STEP, pick)
+        out.append(cell[y - 34:y + 8, x - 32:x + 32])
+    return out
+
+
+def sheet_hits(out):
+    from concurrent.futures import ProcessPoolExecutor
+    ids = [id for id, _, _ in PICKS]
+    with ProcessPoolExecutor(4) as pool:
+        done = list(pool.map(bite, ids))
+    page = lambda i: lg.page(lg.rows_of([(n, lg.tile(d[i], 4)) for (_, n, _), d in zip(PICKS, done)], 6))
+    frames = [page(i) for i in range(len(done[0]))]
+    save_gif(frames, os.path.join(out, "pick_hits.gif"), int(STEP * 1000))
+    from PIL import Image
+    strip = Image.new("RGB", (frames[0].width, frames[0].height * 2))
+    for k, i in enumerate((4, 7)):
+        strip.paste(frames[i], (0, k * frames[0].height))
+    strip.save(os.path.join(out, "pick_hits_frames.png"))
+
+
 def digging(mix):
     _, grip, tip = build(*mix[1:])
-    return [swung(p, build(*mix[1:], at=m)[0], grip)[20:180, 8:142] for p, m in timeline(grip, tip)]
+    run = timeline(grip, tip)
+    cells = [swung(p, build(*mix[1:], at=m)[0], grip) for p, m in run]
+    for hit, at in struck(run, grip, tip):
+        for i in range(hit, min(len(cells), hit + 20)):
+            spray(cells[i], mix[3], at, (i - hit) * STEP, f"{mix[0]} {hit}")
+    return [c[20:180, 8:142] for c in cells]
 
 
 def sheet_digging(out):
@@ -874,7 +1019,7 @@ def sheet_digging(out):
     lg.page([[(f"picture {i}", lg.tile(d[i], 2)) for i in (0, hits[0] - 4, hits[0] - 1, hits[0], hits[0] + 2)] for d in done[:5]], os.path.join(out, "pick_digging_frames.png"))
 
 
-SHEETS = {"parts": sheet_parts, "mixes": sheet_mixes, "moving": sheet_moving, "digging": sheet_digging}
+SHEETS = {"parts": sheet_parts, "mixes": sheet_mixes, "moving": sheet_moving, "digging": sheet_digging, "hits": sheet_hits}
 
 if __name__ == "__main__":
     if sys.argv[1] == "check":

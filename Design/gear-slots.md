@@ -66,6 +66,10 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   lantern, clock wheel, eye, night sky; with the swing drill, wing, skull, heart, steam pipe (`Moment`: hit, fold, jaw, spin, beat);
   glints on crystal, ice, amethyst, geode. The tip never moves. Frame 0 at rest = the still picture, for performance mode.
   Left for later: swaying leaves, falling petals.
+- Hit particles drawn for review (`hits`; the user asked): the game's earth chips from the tip stay, and each front pick adds its own
+  (`HITS`: shards, sparks, splinters, leaves, crumbs, stars, dust, embers, bolts along the ground). In the game: thinned by `Effects.Few`,
+  and `BodySprite.Chips` is where they start.
+- The heart core stands upright when the pickaxe does (the user's correction): a core with an up and a down is drawn that way.
 - The core sits where shaft and picks meet and brings the joints for both; the shaft keeps the places of both her hands.
 - `SwingRig`'s sweep must still fit her window with the longest picks. The pouch fetches the put-together pickaxe.
 - Preview: her with the pickaxe raised or at the strike.
