@@ -20,7 +20,7 @@ public partial class SpeechBubble : Window
     readonly Window _lily;
     readonly Func<Rect2I> _usable;
     readonly Control _box;
-    readonly Vector2I _headOffset;
+    Vector2I _headOffset;
     string _text = "";
     Tween? _tween;
     bool _closing;
@@ -64,6 +64,19 @@ public partial class SpeechBubble : Window
     public bool Fits(string text) => Measure(Fill != null ? Fill(text) : text).Y <= ThemeDB.FallbackFont.GetHeight(FontSize) * (MostLines + 0.5f);
 
     int _lift;
+    float? _aside;              // this line stands beside her: its middle's distance from the anchor (null: above her)
+
+    /// <summary>Where the top of her head is now, as an offset from her window's corner (a tall hat raises it): asked for every new line.</summary>
+    public Func<Vector2I>? Head { get; set; }
+
+    /// <summary>
+    /// The place on the desktop of the thing she is showing, or null. The bubble never covers it: it goes above it, and where the
+    /// screen has no room for that, beside her.
+    /// </summary>
+    public Func<Rect2I?>? KeepClear { get; set; }
+
+    /// <summary>The bubble stands beside her because there is no room above, for tests.</summary>
+    public bool Aside => _aside != null;
 
     /// <summary>Fills in the name tokens of a line ({you}, {others}, ...) before it is shown: every line she says passes here.</summary>
     public Func<string, string>? Fill { get; set; }
@@ -244,7 +257,7 @@ public partial class SpeechBubble : Window
             var k = Lily.Body.BodySprite.UiFactor;
             var margin = _tailOut ? 0 : ReachBack * k;
             var near = Math.Abs(d.X) <= HoldSide * k - margin && d.Y >= -(HoldUp * k - margin) && d.Y <= HoldDown * k - margin;
-            if (near != _tailOut) ShowTail(near);
+            if (_aside == null && near != _tailOut) ShowTail(near);
         }
         Place();
     }
@@ -253,6 +266,8 @@ public partial class SpeechBubble : Window
     void Follow()
     {
         _fx?.Kill();
+        _aside = null;
+        if (Head != null) _headOffset = Head();
         _tailOut = true;
         _tail = 1;
         _attached = true;
@@ -280,13 +295,15 @@ public partial class SpeechBubble : Window
     /// <summary>Bottom centre of the bubble sits just above the anchor; it stays inside the usable screen, and its tail leans toward her.</summary>
     void Place()
     {
-        var pos = new Vector2I(Mathf.RoundToInt(_anchor.X) - Size.X / 2, Mathf.RoundToInt(_anchor.Y) - Size.Y - 2 - _lift);
         // The screen to stay on is hers only while the bubble is attached to her. Once it has let go it keeps the screen it was on:
         // flung over to another monitor, she would otherwise pull the bubble across with her.
         if (_attached) _area = _usable();
-        var area = _area;
-        pos.X = Math.Clamp(pos.X, area.Position.X, Math.Max(area.Position.X, area.End.X - Size.X));
-        if (pos.Y < area.Position.Y) pos.Y = area.Position.Y;
+        var pos = Spot();
+        if (_attached && _aside == null && KeepClear?.Invoke() is { } thing && new Rect2I(pos, Size).Intersects(thing))
+        {
+            StepClear(pos, thing);
+            pos = Spot();
+        }
         if (Position != pos) Position = pos;
         if (!_tailOut) return;              // (a tail on its way in keeps its lean)
         var tipX = Math.Clamp(Target.X - pos.X, Math.Min(TailInset, Size.X / 2f), Math.Max(Size.X - TailInset, Size.X / 2f));
@@ -296,6 +313,44 @@ public partial class SpeechBubble : Window
             _box.QueueRedraw();
         }
     }
+
+    /// <summary>Where the bubble belongs: over the anchor (or beside it), inside the screen.</summary>
+    Vector2I Spot()
+    {
+        var pos = new Vector2I(Mathf.RoundToInt(_anchor.X + (_aside ?? 0)) - Size.X / 2, Mathf.RoundToInt(_anchor.Y) - Size.Y - 2 - _lift);
+        pos.X = Math.Clamp(pos.X, _area.Position.X, Math.Max(_area.Position.X, _area.End.X - Size.X));
+        if (pos.Y < _area.Position.Y) pos.Y = _area.Position.Y;
+        return pos;
+    }
+
+    /// <summary>
+    /// The bubble would cover the thing she shows: it goes higher, or, when the top of the screen is in the way (the longer the
+    /// line, the further down it would reach), beside her and the thing. It stays there for the rest of the line.
+    /// </summary>
+    void StepClear(Vector2I pos, Rect2I thing)
+    {
+        var up = pos.Y + Size.Y - (thing.Position.Y - Sized(4));
+        if (pos.Y - up >= _area.Position.Y)
+        {
+            _lift += up;
+            return;
+        }
+        var left = Math.Min(thing.Position.X, _anchor.X - Sized(HeadHalf)) - Sized(8);
+        var right = Math.Max(thing.End.X, _anchor.X + Sized(HeadHalf)) + Sized(8);
+        var roomLeft = left - _area.Position.X;
+        var roomRight = _area.End.X - right;
+        // on the side away from the thing when it fits there, else where there is more room
+        var goRight = thing.GetCenter().X <= _anchor.X;
+        if ((goRight ? roomRight : roomLeft) < Size.X) goRight = roomRight > roomLeft;
+        _aside = (goRight ? right + Size.X / 2f : left - Size.X / 2f) - _anchor.X;
+        _fx?.Kill();
+        _tailOut = false;                   // (a tail pointing down beside her would point at nothing)
+        _tail = 0;
+        _box.QueueRedraw();
+    }
+
+    /// <summary>Half the width of her head with its horns, about, at her full size.</summary>
+    const int HeadHalf = 70;
 
     void DrawBubble()
     {

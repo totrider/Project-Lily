@@ -329,6 +329,20 @@ public partial class BodyController
         plan.Ended?.Invoke(true);
     }
 
+    /// <summary>The place on the desktop of the thing she is showing (over her head, or held out on her hand), or null: her speech bubble keeps off it.</summary>
+    public Rect2I? ShownThing()
+    {
+        if (FindLift > 0 && (_sprite.FindShowing || AloftWide))
+        {
+            var gap = Math.Min(8, FindLift);                             // (the lift goes this much higher than the thing's top)
+            return new Rect2I(_win.Position + new Vector2I(0, BodySprite.FeetY - BodySprite.Headroom - FindLift + gap), new Vector2I(BodySprite.WindowSize.X, Math.Max(1, FindLift - gap)));
+        }
+        if (!PropHeldUp || _prop is not { Post: null, Popper: null } plan || !_sprite.TryGetHand(out var hand)) return null;
+        var size = plan.Picture.GetSize() * BodySprite.ArtScale;         // it sits on her hand
+        var corner = (Vector2)_win.Position + hand + new Vector2(-size.X / 2f, 2 * BodySprite.ArtScale - size.Y);
+        return new Rect2I((Vector2I)corner.Floor(), (Vector2I)size.Ceil()).Grow(4);
+    }
+
     /// <summary>Ends a look or a throw at once (called for every interruption, through StopTween): the thing is simply back in her pouch.</summary>
     void EndProp()
     {

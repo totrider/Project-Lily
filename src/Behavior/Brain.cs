@@ -198,6 +198,8 @@ public partial class Brain : Node
         _remarks = remarks;
         // held, she swings around the pointer: what she says then stays at the pointer, where it can be read
         bubble.Holder = () => body.State == BodyController.BodyState.Carried ? body.Pointer() : null;
+        bubble.Head = () => new Vector2I(BodySprite.WindowSize.X / 2, BodySprite.FeetY - BodySprite.Headroom);
+        bubble.KeepClear = body.ShownThing;
     }
 
     public override void _Ready()

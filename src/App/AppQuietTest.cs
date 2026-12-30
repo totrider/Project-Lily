@@ -142,6 +142,7 @@ public partial class AppQuietTest : Node
         ("plants", TestPlants),
         ("drack", TestDrack),
         ("props", TestProps),
+        ("bubbleroom", TestBubbleRoom),
         ("wish", TestWish),
         ("outfits", TestOutfits),
         ("gear", TestGear),
@@ -3560,8 +3561,10 @@ public partial class AppQuietTest : Node
         void OnStrike(int n) { strikes = n; struckAt = _sprite.SwingStrikeInWindow().Y; }
         _body.DigStruck += OnStrike;
 
-        // a gem
+        // a gem (the light show is counted from here: an earlier group in the same run may have had a burst of its own)
         var chips = _sprite.ChipsFlown;
+        var fx = _sprite.Fx;
+        var (glints, bursts, puffs) = (fx.Glints, fx.Bursts, fx.Puffs);
         var said = brain.DebugDig("ruby");
         Check(_body.Digging && !_body.CanAct, $"she starts to dig ({said})");
         await WaitUntil(() => rig.PouchHold == "pickaxe", 8);
@@ -3572,11 +3575,10 @@ public partial class AppQuietTest : Node
         Check(strikes >= finds.Swings.Min + 1 && strikes <= finds.Swings.Max + 1 && _body.DigPaused && Math.Abs(struckAt - BodySprite.FeetY) <= 3f,
             $"{strikes} swings (one more for an epic find, with a pause before the last), the point meets the ground (row {struckAt:0.#}, her soles {BodySprite.FeetY})");
         Check(_sprite.FindShowing && _sprite.ChipsFlown > chips && brain.LastFind == null, "chips fly, and on the last strike something comes up out of the ground");
-        var fx = _sprite.Fx;
-        Check(fx.Level == 3 && fx.AuraOn && fx.Alive && fx.Glints == 1 && fx.Bursts == 1 && fx.Puffs == 0,
-            $"an epic find: a glint from the hole before the last swing, then it comes up glowing with a burst (level {fx.Level}, {fx.Glints} glint, {fx.Bursts} burst)");
+        Check(fx.Level == 3 && fx.AuraOn && fx.Alive && fx.Glints == glints + 1 && fx.Bursts == bursts + 1 && fx.Puffs == puffs,
+            $"an epic find: a glint from the hole before the last swing, then it comes up glowing with a burst (level {fx.Level}, {fx.Glints - glints} glint, {fx.Bursts - bursts} burst)");
         await WaitUntil(() => brain.LastFind != null, 20);
-        Check(fx.Bursts == 2 && fx.AuraOn, "and another burst as she holds it up");
+        Check(fx.Bursts == bursts + 2 && fx.AuraOn, "and another burst as she holds it up");
         Check(brain.LastFind?.Id == "ruby" && _sprite.Current == "present" && !swinger.Visible && _sprite.FindShowing,
             $"the pickaxe is back in the pouch, she faces the front and raises her arms ({_sprite.Current})");
         var headTop = BodySprite.FeetY - BodySprite.Headroom;
@@ -3601,7 +3603,7 @@ public partial class AppQuietTest : Node
         Check(brain.Faces.FacesFor("dig_junk", "angelic").Contains(_body.FaceName) && _body.DigCheers == 0 && !_body.DigPaused, $"with a long face and no bouncing ({_body.FaceName})");
         await WaitUntil(() => !_body.Digging, 30);
         Check(!_body.Digging && !_sprite.FindShowing && collection.Count("boot") == 0 && collection.Total == 1, "an old boot is thrown away: the collection is unchanged");
-        Check(fx.Puffs == 1 && fx.Bursts == 2 && fx.Level == 0, "junk comes up in a puff of dust, with no glow");
+        Check(fx.Puffs == puffs + 1 && fx.Bursts == bursts + 2 && fx.Level == 0, "junk comes up in a puff of dust, with no glow");
         bubble.Fade();
 
         // she judges for herself what is worth keeping
