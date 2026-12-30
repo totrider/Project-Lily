@@ -122,7 +122,7 @@ def k_branch(p):
     p.blade([(0, 0), (-2, 7), (1, 13), (7, 18)], [(0, 7.5), (0.6, 5.4), (1, 1.6)], "g_wood")
     for b, r in ((0, 5), (-1, 9), (2, 13)):
         p.put(b, r, "g_wood", 2), p.put(b, r + 1, "g_wood", 2)
-    for b, r in ((-10, 15), (5, 9)):
+    for b, r in ((-10, 15), (2, 8)):
         d = -1 if b < 0 else 1                                                # a leaf hanging outward from its stem, lit along the vein
         for x, y, tone in ((0, 0, 1), (1, 0, 0), (0, 1, 1), (1, 1, 0), (2, 1, 1), (3, 1, 1), (1, 2, 2), (2, 2, 0), (3, 2, 1), (3, 3, 2), (4, 3, 1)):
             p.put(b + d * x, r - 1 + y, "g_leaf", tone)
