@@ -743,6 +743,10 @@
     {"id": "hiaf_catch", "franchise": "Help! I'm a Fish", "subtlety": "overt", "on": "fish_catch", "say": ["you're not a child who drank a potion, are you? blink twice. ...no? bucket, then."]},
     {"id": "hiaf_slip", "franchise": "Help! I'm a Fish", "subtlety": "subtle", "on": "fish_slip", "say": ["that one was in a terrible hurry. 48 hours to find the antidote, probably."]},
     {"id": "hiaf_gift", "franchise": "Help! I'm a Fish", "subtlety": "subtle", "on": "fish_gift", "say": ["{a}! and such good manners. I think that fish used to be somebody's cousin."]},
-    {"id": "hiaf_tale", "franchise": "Help! I'm a Fish", "subtlety": "overt", "on": "trip_tale", "say": ["I drank a potion in {place} and was a fish for almost two days. good swimmer. terrible conversation."]}
+    {"id": "hiaf_tale", "franchise": "Help! I'm a Fish", "subtlety": "overt", "on": "trip_tale", "say": ["I drank a potion in {place} and was a fish for almost two days. good swimmer. terrible conversation."]},
+    {"id": "shark_slayer", "franchise": "Shark Tale", "subtlety": "overt", "on": "fish_big", "gag": "sharkslayer", "stages": [{"from": 1, "say": ["a big one! if anybody asks, it was a shark. and I wrestled it."]}, {"from": 2, "say": ["they call me the Sharkslayer now. by 'they' I mean me."]}, {"from": 3, "say": ["the Sharkslayer strikes again! please don't look too closely at the shark."]}, {"from": 4, "say": ["what if a real shark hears about the Sharkslayer? ...I'd like to take it all back."]}, {"from": 5, "say": ["{n} sharks! none of them were sharks. but a slayer has a name to keep up.", "the Sharkslayer needs no bait. ...the Sharkslayer has eaten the bait."]}]},
+    {"id": "shark_puffer", "franchise": "Shark Tale", "subtlety": "subtle", "on": "fish_pufferfish", "say": ["it puffed up and asked where its money is. I've never met this fish in my life."]},
+    {"id": "shark_ocean", "franchise": "Shark Tale", "subtlety": "subtle", "on": "fish_ocean", "say": ["there's a shark out there who only eats vegetables. nicest boy. don't tell his dad."]},
+    {"id": "shark_tale", "franchise": "Shark Tale", "subtlety": "overt", "on": "trip_tale", "say": ["I got a job washing whales in {place}. I started at the tail. I never saw the other end."]}
   ]
 }
