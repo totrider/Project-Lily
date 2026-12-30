@@ -8,11 +8,20 @@ public partial class CharacterWindow
     readonly Label[] _purse = new Label[3];
     readonly Control[] _purseParts = new Control[3];
 
-    /// <summary>Her Drack, in the top bar: a number and its coin for gold, silver and copper.</summary>
+    /// <summary>Her Drack, in the top bar: her bag (as in the shop), then a number and its coin for gold, silver and copper.</summary>
     Control BuildPurse()
     {
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, TooltipText = "Drack" };
         row.AddThemeConstantOverride("separation", U(8));
+        // the bag at whole pixels is taller than the bar: it hangs a little over it, so that nothing below moves
+        var picture = GD.Load<Texture2D>("res://assets/ui/purse.png");
+        var size = picture.GetSize() * Mathf.Max(1, Mathf.RoundToInt(2 * _u));
+        var place = new Control { CustomMinimumSize = new Vector2(size.X, U(30)), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
+        PurseBag = Picture(picture);
+        PurseBag.Size = size;
+        PurseBag.Position = new Vector2(0, Mathf.Round((U(30) - size.Y) / 2));
+        place.AddChild(PurseBag);
+        row.AddChild(place);
         var metals = new[] { "gold", "silver", "copper" };
         for (var i = 0; i < 3; i++)
         {
@@ -34,6 +43,8 @@ public partial class CharacterWindow
         return row;
     }
 
+    /// <summary>For the self-test: her bag beside her money.</summary>
+    public TextureRect? PurseBag { get; private set; }
     /// <summary>What the purse line reads, for the self-test.</summary>
     public string PurseShown { get; private set; } = "";
 

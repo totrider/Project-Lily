@@ -128,9 +128,14 @@ public partial class AppQuietTest
         await WaitUntil(() => brain.AtShop, 60);
         Check(brain.AtShop, "sheet: she comes over to look");
         Check(sheet.BuyButton.Disabled && sheet.Says.Length > 0, "sheet: with an empty purse nothing can be bought");
-        var bag = new CharacterWindow(brain.Finds, have);
+        var bag = new CharacterWindow(brain.Finds, have) { Her = brain };
         AddChild(bag);
         bag.Open(Screen);
+        await Delay(0.3);
+        var icon = bag.PurseBag!.GetGlobalRect();
+        var bar = ((Control)bag.PurseBag.GetParent().GetParent().GetParent()).GetGlobalRect();
+        Check(icon.Position.Y >= 3 && icon.End.Y <= bar.End.Y + 8 && icon.Position.X > bar.Position.X && bag.PurseBag.GetParent().GetIndex() == 0,
+            $"inventory: her bag hangs beside her money ({icon}, the bar {bar})");
         var special = shop.Offers.ToList().FindIndex(o => o.Basket == ShopData.Special);
         var thing = brain.Finds.ById(shop.Offers[special].Id)!;
         bag.ShowTab(thing.Tab);

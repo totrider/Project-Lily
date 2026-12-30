@@ -54,7 +54,7 @@ notes), and discovered (she has had one). Seeing a thing does not count as disco
    The first version was a parchment list; the user found it bland. Since 2026-12-30 it is a wooden market stall
    (`Art/Pipeline/lily_shop_stall.py` writes the layers and `shop_stall.json`): six pedestals with red cloth, a glass case, a
    pillar for the special one, price tags, the details on the counter. The user's decisions: her purse top right as in the
-   inventory, shown by her own bag (`assets/ui/purse.png`, meant to be used in the inventory later too) instead of words; the
+   inventory, shown by her own bag (`assets/ui/purse.png`, used in the inventory too) instead of words; the
    kind of a thing as its inventory icon instead of a word; no time limit once it is open: the cross (or Escape) asks "Leave the
    shop?", and yes ends the visit. The sign alone still packs up after 10-15 minutes if nobody opens it. What moves
    (`ShopWindow.Life.cs`): awning, light rays, glint, twinkles, hops, bought things fly into her bag; performance mode thins it.
