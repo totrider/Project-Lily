@@ -39,6 +39,9 @@ public partial class Brain
     /// <summary>She left, or is back (or on her way).</summary>
     public event Action? TripChanged;
     double _leavingSince;
+    bool _heldUp;                              // picked up (or stopped) on the way out or home: she carries on when she can
+    /// <summary>Something stopped her on her way; she carries on by herself.</summary>
+    public bool HeldUp => _heldUp;
     /// <summary>Seconds of a trip for each thing she finds, and how many her sack takes.</summary>
     public double ExpeditionItemSeconds { get; set; } = 300;
     public int ExpeditionItems { get; set; } = 12;
@@ -86,7 +89,8 @@ public partial class Brain
     void OnExpeditionCheck()
     {
         // something held her up on the way out for good (a walk that is cut short does not always say so)
-        if (Trip == Expedition.Leaving && Seconds() - _leavingSince > 90) CallOff();
+        if (Trip == Expedition.Leaving && !_heldUp && Seconds() - _leavingSince > 90) HoldUp();
+        if (_heldUp) CarryOn();
         var idle = IdleFor?.Invoke() ?? 0;
         switch (Trip)
         {
@@ -110,12 +114,17 @@ public partial class Brain
         var edge = right ? room.End.X : room.Position.X;
         // the sign stands a body's width inside of where she disappears, and she an arm's length short of that
         var stop = edge - (right ? 1 : -1) * (BodySprite.WindowSize.X / 2 + (int)(110 * BodySprite.ArtScale));
-        if (!_body.Chase(() => stop, 4, 60, null, _ => SetUpSign(right, edge), false, 1.3f)) return false;
+        if (!_body.Chase(() => stop, 4, 60, null, there => { if (there) SetUpSign(right, edge); else HoldUp(); }, false, 1.3f)) return false;
+        var again = Trip == Expedition.Leaving;                        // held up before she had set up the sign
         Trip = Expedition.Leaving;
+        _heldUp = false;
         _leavingSince = Seconds();
-        _nearlyFull = nearlyFull;
-        _place = _places[_rng.RandiRange(0, _places.Length - 1)];
-        LastExpeditionLine = ExpeditionLine("leave");
+        if (!again)
+        {
+            _nearlyFull = nearlyFull;
+            _place = _places[_rng.RandiRange(0, _places.Length - 1)];
+        }
+        LastExpeditionLine = ExpeditionLine(again ? "resume" : "leave");
         return true;
     }
 
@@ -124,17 +133,13 @@ public partial class Brain
         if (Trip != Expedition.Leaving) return;
         void Line() => SayWithFace(LastExpeditionLine, "dig_keep");
         void Prepare(Vector2I foot, float lift) => _sign?.Stand(foot, 0, ExpeditionItems, !right, lift);
-        void WalkOff()
-        {
-            if (Trip == Expedition.Leaving && !_body.Chase(() => edge, 4, 60, null, LeftTheScreen, false, 1.3f)) CallOff();
-        }
         if (BodySprite.ExpeditionPicture("sign") is { } picture)
         {
             // in her hand the arrow points ahead of her: the rig is drawn facing left and mirrored for the right
             var image = (Image)picture.GetImage().Duplicate();             // (a copy: the picture itself must stay as it is)
             if (image.IsCompressed()) image.Decompress();
             image.FlipX();
-            var plan = new BodyController.PropPlan(ImageTexture.CreateFromImage(image), 1.2, Line, done => { if (done) WalkOff(); else CallOff(); },
+            var plan = new BodyController.PropPlan(ImageTexture.CreateFromImage(image), 1.2, Line, done => { if (done) WalkOff(edge); else HoldUp(); },
                 Post: new BodyController.PostPlan(right, SignWindow.HeldGrip, SignWindow.GripHeight, Prepare, () => _sign?.Plant()));
             if (_body.ShowProp(plan)) return;
         }
@@ -142,15 +147,50 @@ public partial class Brain
         Line();
         Prepare(new Vector2I(_body.CentreX, _body.UsableRect().End.Y), 0);
         _sign?.Plant();
-        WalkOff();
+        WalkOff(edge);
     }
 
-    /// <summary>She does not go after all: picked up on the way, say, or called back before she was gone.</summary>
-    void CallOff()
+    void WalkOff(int edge)
     {
-        if (Trip != Expedition.Leaving) return;
-        Trip = Expedition.Home;
+        if (Trip == Expedition.Leaving && !_body.Chase(() => edge, 4, 60, null, LeftTheScreen, false, 1.3f)) HoldUp();
+    }
+
+    /// <summary>
+    /// Something stopped her on her way out or home, mostly the user picking her up, who cannot know what she was about to do. The trip
+    /// is not lost: she carries on once she is free. A sign that stands already stays; one still in her hand goes back in the pouch.
+    /// </summary>
+    void HoldUp()
+    {
+        if (Trip is not (Expedition.Leaving or Expedition.Returning)) return;
+        _heldUp = true;
+        if (Trip == Expedition.Leaving && _sign is { Planted: false }) _sign.PutAway();
+    }
+
+    void CarryOn()
+    {
+        // put down on a window: she comes down first
+        if (_body.State == BodyController.BodyState.Perched && _body.CanAct && !_busy && !_bubble.Showing) { _body.DropDown(_ => { }); return; }
+        if (Trip == Expedition.Returning)
+        {
+            if (_body.Asleep || _busy || !_body.IdleOnGround || _body.IsChasing) return;
+            _heldUp = false;
+            Unpack();
+            return;
+        }
+        if (Trip != Expedition.Leaving) { _heldUp = false; return; }
+        if (!FreeToLeave) return;
+        var room = _body.UsableRect();
+        if (_sign is { Planted: true } sign && room.HasPoint(sign.Position + sign.Size / 2))
+        {
+            _heldUp = false;
+            _leavingSince = Seconds();
+            SayWithFace(LastExpeditionLine = ExpeditionLine("resume"), "dig_keep");
+            WalkOff(sign.PointsLeft ? room.Position.X : room.End.X);
+            return;
+        }
+        // no sign yet, or it is on another monitor than she is now: from the start
         _sign?.PutAway();
+        SetOut(_nearlyFull);
     }
 
     void LeftTheScreen(bool arrived)
@@ -159,7 +199,7 @@ public partial class Brain
         // at the edge the chase's goal is clamped half a window short of it, so "arrived" is not asked of it
         var room = _body.UsableRect();
         var nearest = Math.Min(_body.CentreX - room.Position.X, room.End.X - _body.CentreX);
-        if (!arrived && nearest > BodySprite.WindowSize.X) { CallOff(); return; }      // stopped on the way
+        if (!arrived && nearest > BodySprite.WindowSize.X) { HoldUp(); return; }      // stopped on the way
         Trip = Expedition.Out;
         _bubble.Fade();
         Vanish?.Invoke(true);
@@ -190,15 +230,10 @@ public partial class Brain
     /// <summary>She walks back in with the sack.</summary>
     void ComeHome()
     {
-        if (Trip == Expedition.Leaving)
-        {
-            CallOff();
-            _body.AbortWalk();
-            return;
-        }
         if (Trip != Expedition.Out) return;
         _haulCount = Carried;
         Trip = Expedition.Returning;
+        _heldUp = false;
         _sign?.PutAway();
         Vanish?.Invoke(false);
         _body.Wake();
@@ -226,6 +261,15 @@ public partial class Brain
         return haul.OrderBy(f => f.Rarity).ToList();
     }
 
+    /// <summary>What was in the sack is hers.</summary>
+    void Keep(List<Finds.Find> haul)
+    {
+        foreach (var f in haul) Collection.Add(f.Id);
+        Practise(Skills.Adventuring, "trip");
+        Practise(Skills.Adventuring, "haul", haul.Count);
+        Changed?.Invoke();
+    }
+
     void Unpack()
     {
         if (Trip != Expedition.Returning) return;
@@ -239,10 +283,7 @@ public partial class Brain
         {
             if (taken) return;
             taken = true;
-            foreach (var f in haul) Collection.Add(f.Id);
-            Practise(Skills.Adventuring, "trip");
-            Practise(Skills.Adventuring, "haul", haul.Count);
-            Changed?.Invoke();
+            Keep(haul);
         }
         var tale = LastExpeditionLine = ExpeditionLine("tale");
         var each = Math.Min(1.6, 12.0 / haul.Count);                   // a full sack is not a minute of holding things up
@@ -271,10 +312,17 @@ public partial class Brain
         SayWithFace(back + " " + tale, "dig_keep");
     }
 
-    /// <summary>The trip is off: the user has hidden her, or shown her again.</summary>
+    /// <summary>The trip is over: the user has hidden her, or shown her again. What she had found by then she keeps, only without the show.</summary>
     public void CancelExpedition()
     {
         if (Trip == Expedition.Home) return;
+        if (Trip is Expedition.Out or Expedition.Returning)
+        {
+            _haulCount = Carried;
+            LastHaul = Haul();
+            Keep((List<Finds.Find>)LastHaul);
+        }
+        _heldUp = false;
         Trip = Expedition.Home;
         _expeditionDone = Seconds();
         _sign?.PutAway();

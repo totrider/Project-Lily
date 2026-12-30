@@ -82,22 +82,50 @@ public partial class AppQuietTest
         await WaitUntil(() => brain.Trip == Brain.Expedition.Home && _body.IdleOnGround && !_body.Digging, 90);
         Check(brain.LastHaul.Count == 2, $"called back early: the two things she had ({brain.LastHaul.Count})");
 
-        // called back, or picked up, before she is gone: no trip and no sign left behind
-        brain.DebugExpedition();
-        await WaitUntil(() => sign.Planted, 60);
-        await Delay(0.3);
-        sign.Click();
-        Check(brain.Trip == Brain.Expedition.Home && !sign.Standing && !gone, "a click on the sign before she is gone: she stays");
-        await WaitUntil(() => _body.IdleOnGround, 20);
-        await Delay(0.5);
-        _win.Position = new Vector2I(700, GroundY);
+        // nothing the user does by chance costs a trip: a click on the sign before she is gone, or picking her up, only holds her up
+        _win.Position = new Vector2I(500, GroundY);
         brain.DebugExpedition();
         await WaitUntil(() => _body.PropHeldUp, 60);
         var left = sign.PointsLeft;
         _body.BeginCarry();
-        Check(left && brain.Trip == Brain.Expedition.Home && !sign.Standing, $"picked up with the sign in her hand: no trip, no sign (to the left it points left: {left})");
+        Check(left && brain.Trip == Brain.Expedition.Leaving && brain.HeldUp && !sign.Standing, $"picked up with the sign in her hand: it goes back in the pouch, the trip waits (to the left it points left: {left})");
+        await Delay(1);
         _body.EndCarry();
-        await WaitUntil(() => _body.IdleOnGround, 30);
+        await WaitUntil(() => sign.Planted, 90);
+        Check(sign.Planted && !gone, $"put down, she starts again and sets up her sign ({brain.LastExpeditionLine})");
+        await Delay(0.3);
+        sign.Click();
+        Check(brain.Trip == Brain.Expedition.Leaving && sign.Planted, "a click on the sign before she is gone changes nothing");
+        await WaitUntil(() => _body.IsChasing, 20);
+        _body.BeginCarry();
+        await Delay(1);
+        Check(brain.HeldUp && sign.Standing && !gone, "picked up when the sign stands already: it stays");
+        _body.EndCarry();
+        await WaitUntil(() => brain.Trip == Brain.Expedition.Out, 90);
+        Check(brain.Trip == Brain.Expedition.Out && gone && sign.Standing, "put down, she walks on and is off");
+
+        // picked up on her way in with the sack: she unpacks when she is put down
+        var trips = brain.LastHaul;
+        sign.Click();
+        await WaitUntil(() => _body.IsChasing, 10);
+        _body.BeginCarry();
+        await Delay(1);
+        Check(brain.Trip == Brain.Expedition.Returning, "picked up on her way home: the sack is still full");
+        _body.EndCarry();
+        await WaitUntil(() => brain.Trip == Brain.Expedition.Home, 60);
+        Check(brain.LastHaul != trips && brain.LastHaul.Count > 0, $"put down, she unpacks it ({brain.LastHaul.Count})");
+        await WaitUntil(() => _body.IdleOnGround && !_body.Digging, 60);
+        bubble.Fade();
+
+        // hidden through the tray while she is out: what she had found is kept
+        await Delay(0.5);
+        brain.DebugExpedition();
+        await WaitUntil(() => brain.Trip == Brain.Expedition.Out, 90);
+        var owned = brain.Finds.All.Sum(f => have.Count(f.Id));
+        brain.CancelExpedition();
+        Check(brain.Trip == Brain.Expedition.Home && brain.Finds.All.Sum(f => have.Count(f.Id)) == owned + 1, "hidden while she is out: her finds so far are kept");
+        gone = false;
+        _body.Wake();
 
         _tray.SetOut(true);
         var talk = _tray.Menu.GetItemIndex(AppTray.TalkItem);

@@ -453,7 +453,7 @@ public partial class Brain : Node
         EndFling();
         EndSteal(true);
         CancelShot();
-        CallOff();                               // picked up on her way out: no trip
+        HoldUp();                                // on her way out or home: it waits till she is put down
         _busy = false;
         ScheduleIgnored();                       // being held is not being ignored
         var asleep = GrabbedAsleep();            // picked up in her sleep: the woken face and line, not the usual protest
