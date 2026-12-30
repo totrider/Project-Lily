@@ -8,9 +8,11 @@ Status (2026-12-30): design agreed with the user. Built: steps 1 and 2 (nested s
   coin (the user's pick of six, 2026-12-30; `Art/Pipeline/lily_shop_sign.py <dir>`, `CHOSEN`). Her expedition sign was
   redrawn to match it (the user's pick: number 5, one torn arrow, her claw print from the coin on its tip; `small_one`).
 - The shop sign rests like the expedition sign (the user's wish, 2026-12-30): after a while it shrinks about its foot and
-  turns see-through, and the pointer brings it back; two ticks of its own on the settings sheet, apart from the expedition
-  sign's. Take the behaviour from `SignWindow.cs` / `SignRest.cs` (share it, do not copy it). A left click on it at rest only
+  turns see-through, and the pointer brings it back; two ticks and a size slider of its own on the settings sheet, apart
+  from the expedition sign's. Take the behaviour from `SignWindow.cs` / `SignRest.cs` (share it, do not copy it). A left click on it at rest only
   brings it back; a right click sends it away at any size.
+- She has to be home (proposed 2026-12-30, not confirmed yet): no shop sign appears while she is out on an expedition (a
+  visit that is due waits until she is back), and she does not set out while the shop's sign stands.
 - Left click opens the shop sheet (parchment, her purse on it). Right click sends the sign and the shop away.
 - Lily walks over, comments, stays a random 8-12 seconds, then gets on with her day. She calls out once more before it
   packs up, and comes back when the shop is opened.

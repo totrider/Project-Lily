@@ -19,7 +19,8 @@
   "sign": {
     "heading": "Her signpost",
     "shrink": "It shrinks after a while",
-    "shrink_note": "While she is out on an expedition, the sign she leaves goes down to half its size after a few seconds. It grows back while the pointer is on it, and for a moment when she finds something new.",
+    "shrink_note": "While she is out on an expedition, the sign she leaves gets smaller after a few seconds. It grows back while the pointer is on it, and for a moment when she finds something new.",
+    "percent_value": "down to {n}% of its size",
     "fade": "It fades after a while",
     "fade_note": "The same, but it turns see-through; the squares that count her finds stay clearer. With both ticked it does both, with neither it stays as it is."
   },

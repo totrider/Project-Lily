@@ -116,7 +116,15 @@ public partial class AppQuietTest
         sheet.Open(Screen);
         await Delay(0.4);
         Check(sheet.SignShrinkTick is { Checked: true } && sheet.SignFadeTick is { Checked: true }, "settings: both ticks for the sign are set at first");
+        sheet.SignSizeSlider!.Value = 75;
+        await WaitUntil(() => sign.Resting && Math.Abs(sign.Shrunk - 0.75f) < 0.01f && Math.Abs(Width() - wide * 0.75f) < 3, 10);
+        Check(Math.Abs(sign.Shrunk - 0.75f) < 0.01f && Math.Abs(Width() - wide * 0.75f) < 3 && sheet.SignSizeSlider.Editable, $"sign: the slider says how small it gets ({sign.Shrunk:0.00})");
+        sheet.SignSizeSlider.Value = 40;
+        SignRest.Load();
+        Check(SignRest.Percent == 40, "sign: and that is remembered");
+        sheet.SignSizeSlider.Value = 50;
         sheet.SignShrinkTick!.Press();
+        Check(!sheet.SignSizeSlider.Editable, "settings: with shrinking off the slider is out of use");
         await WaitUntil(() => sign.Resting && sign.Solid < 0.5f, 10);
         Check(sign.Resting && sign.Shrunk == 1 && sign.Solid < 0.5f, $"sign: without shrinking it only fades ({sign.Shrunk:0.00}, {sign.Solid:0.00})");
         sheet.SignShrinkTick.Press();

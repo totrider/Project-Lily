@@ -309,11 +309,25 @@ public partial class SettingsWindow : Window
 
     public TickBox? SignShrinkTick { get; private set; }
     public TickBox? SignFadeTick { get; private set; }
+    public HSlider? SignSizeSlider { get; private set; }
+
+    Label? _signSize;
+    string _signSizeWords = "";
+
+    void ShowSignSize()
+    {
+        if (SignSizeSlider == null || _signSize == null) return;
+        SignSizeSlider.SetValueNoSignal(Lily.Body.SignRest.Percent);
+        SignSizeSlider.Editable = Lily.Body.SignRest.Shrink;
+        SignSizeSlider.Modulate = _signSize.Modulate = new Color(1, 1, 1, Lily.Body.SignRest.Shrink ? 1f : 0.4f);
+        _signSize.Text = _signSizeWords.Replace("{n}", $"{Lily.Body.SignRest.Percent}");
+    }
 
     void BuildSign(Container list)
     {
         var words = _words.ContainsKey("sign") ? _words["sign"].AsGodotDictionary() : new Godot.Collections.Dictionary();
         Heading(list, Word(words, "heading", "Her signpost"));
+        _signSizeWords = Word(words, "percent_value", "down to {n}% of its size");
         TickBox Row(string key, string or, Action<bool> set)
         {
             var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
@@ -331,7 +345,25 @@ public partial class SettingsWindow : Window
             row.AddChild(names);
             return tick;
         }
-        SignShrinkTick = Row("shrink", "It shrinks after a while", on => Lily.Body.SignRest.Set(on, Lily.Body.SignRest.Fade));
+        SignShrinkTick = Row("shrink", "It shrinks after a while", on =>
+        {
+            Lily.Body.SignRest.Set(on, Lily.Body.SignRest.Fade);
+            ShowSignSize();
+        });
+        _signSize = Text("", 17, false, true, HorizontalAlignment.Center, false, 0.8f);
+        SignSizeSlider = new HSlider
+        {
+            MinValue = Lily.Body.SignRest.MinPercent, MaxValue = Lily.Body.SignRest.MaxPercent, Step = 5, Value = Lily.Body.SignRest.Percent,
+            CustomMinimumSize = new Vector2(0, F(24)), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FocusMode = Control.FocusModeEnum.None,
+        };
+        SignSizeSlider.ValueChanged += v =>
+        {
+            if ((int)v != Lily.Body.SignRest.Percent) Lily.Body.SignRest.Set(Lily.Body.SignRest.Shrink, Lily.Body.SignRest.Fade, (int)v);
+            ShowSignSize();
+        };
+        list.AddChild(SignSizeSlider);
+        list.AddChild(_signSize);
+        ShowSignSize();
         SignFadeTick = Row("fade", "It fades after a while", on => Lily.Body.SignRest.Set(Lily.Body.SignRest.Shrink, on));
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
     }
@@ -441,6 +473,7 @@ public partial class SettingsWindow : Window
         EffectsTick?.Set(Lily.Body.Effects.Light);
         SignShrinkTick?.Set(Lily.Body.SignRest.Shrink);
         SignFadeTick?.Set(Lily.Body.SignRest.Fade);
+        ShowSignSize();
         if (LookupOn != null) LookupTick?.Set(LookupOn());
         if (RemarksOn != null) RemarksTick?.Set(RemarksOn());
         if (GameLookupOn != null) GameLookupTick?.Set(GameLookupOn());

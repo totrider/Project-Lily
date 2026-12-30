@@ -27,8 +27,22 @@ public partial class SignWindow : OverlayWindow
     static readonly Vector2 Foot = new(22, 31);
     public const int Columns = 6, Holes = 12, Step = 4;
 
-    readonly Sprite2D _picture = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Centered = false, Visible = false };
-    readonly Pips _pips = new() { Visible = false };
+    // At any size, not only at whole screen pixels to an art pixel: the art pixels keep their hard edges and come out equally big
+    // (only the screen pixel an edge falls in is mixed). "solid" = how see-through it is.
+    static readonly Shader Sharp = new() { Code = """
+        shader_type canvas_item;
+        uniform float solid = 1.0;
+        void fragment() {
+            vec2 at = UV / TEXTURE_PIXEL_SIZE;
+            vec2 edge = floor(at + 0.5);
+            vec4 c = texture(TEXTURE, (edge + clamp((at - edge) / max(fwidth(at), vec2(0.0001)), -0.5, 0.5)) * TEXTURE_PIXEL_SIZE);
+            COLOR = vec4(c.rgb, c.a * solid);
+        }
+        """ };
+
+    static Sprite2D Layer() => new() { TextureFilter = CanvasItem.TextureFilterEnum.Linear, Centered = false, Visible = false, Material = new ShaderMaterial { Shader = Sharp } };
+
+    readonly Sprite2D _picture = Layer(), _lit = Layer();
     readonly Timer _wait = new() { OneShot = true };
     static readonly bool Headless = DisplayServer.GetName() == "headless";      // (nothing is drawn, so there is nothing to wait for)
     Tween? _change;
@@ -39,20 +53,20 @@ public partial class SignWindow : OverlayWindow
 
     public bool Standing { get; private set; }
     /// <summary>What it shows: so many of so many.</summary>
-    public (int Found, int Room) Shows => (_pips.Found, _pips.Room);
+    public (int Found, int Room) Shows { get; private set; }
     /// <summary>Small and / or see-through, or on its way there.</summary>
     public bool Resting { get; private set; }
     /// <summary>At full size and solid: now a click counts.</summary>
     public bool Full => !Resting && _rest <= 0.001f;
     /// <summary>Its size (1 = full) and how solid its wood is, right now.</summary>
     public float Shrunk => _picture.Scale.X / BodySprite.ArtScale;
-    public float Solid => _picture.Modulate.A;
+    public float Solid { get; private set; } = 1;
     public event Action? Clicked;
 
     public SignWindow()
     {
         AddChild(_picture);
-        AddChild(_pips);
+        AddChild(_lit);
         AddChild(_wait);
         _wait.Timeout += Rest;
         MouseEntered += () => Hover(true);
@@ -65,9 +79,9 @@ public partial class SignWindow : OverlayWindow
     public void Show(int found, int room)
     {
         if ((found, room) == Shows) return;
-        var news = found > _pips.Found && _shown;
-        (_pips.Found, _pips.Room) = (found, room);
-        _pips.QueueRedraw();
+        var news = found > Shows.Found && _shown;
+        Shows = (found, room);
+        DrawLit();
         if (news) Rouse(NewsSeconds);
     }
 
@@ -88,7 +102,7 @@ public partial class SignWindow : OverlayWindow
         _foot = foot - box.Position;
         Lay(0);
         if (!Headless && !await Settle(generation)) return;
-        _picture.Visible = _pips.Visible = _shown = true;
+        _picture.Visible = _lit.Visible = _shown = true;
         LetThrough();
         MousePassthrough = false;
         _wait.Start(FirstSeconds);
@@ -110,7 +124,7 @@ public partial class SignWindow : OverlayWindow
         _regionTurn++;
         _rest = 0;
         _shown = _over = Resting = false;
-        _picture.Visible = _pips.Visible = false;
+        _picture.Visible = _lit.Visible = false;
     }
 
     // ---- resting ----
@@ -165,19 +179,21 @@ public partial class SignWindow : OverlayWindow
         if (done != null) _change.TweenCallback(Callable.From(done));
     }
 
-    /// <summary>The size of an art pixel at rest: half, but whole screen pixels, or the squares would come out uneven.</summary>
-    static float SmallScale => Math.Min(BodySprite.ArtScale, Math.Max(1f, MathF.Round(BodySprite.ArtScale / 2f)));
+    /// <summary>The size of an art pixel at rest: the user's percentage, but never so small that the squares cannot be told apart.</summary>
+    static float SmallScale => Math.Min(BodySprite.ArtScale, Math.Max(0.75f, BodySprite.ArtScale * SignRest.Percent / 100f));
 
     void Lay(float rest)
     {
         _rest = rest;
-        var scale = SignRest.Shrink ? Mathf.Lerp(BodySprite.ArtScale, SmallScale, rest) : BodySprite.ArtScale;
-        var faded = SignRest.Shrink ? FadedSmall : FadedLarge;
-        _picture.Scale = _pips.Scale = Vector2.One * scale;
-        _picture.Position = (_foot - Foot * scale).Round();
-        _pips.Position = _picture.Position + (Vector2)Squares * scale;
-        _picture.Modulate = new Color(1, 1, 1, SignRest.Fade ? Mathf.Lerp(1, faded.Wood, rest) : 1);
-        _pips.Modulate = new Color(1, 1, 1, SignRest.Fade ? Mathf.Lerp(1, faded.Lit, rest) : 1);
+        var small = SignRest.Shrink ? SmallScale : BodySprite.ArtScale;
+        var scale = Mathf.Lerp(BodySprite.ArtScale, small, rest);
+        // from half size up to full size it may be more and more see-through
+        var large = Mathf.Clamp((small / BodySprite.ArtScale - 0.5f) * 2, 0, 1);
+        _picture.Scale = _lit.Scale = Vector2.One * scale;
+        _picture.Position = _lit.Position = (_foot - Foot * scale).Round();
+        Solid = SignRest.Fade ? Mathf.Lerp(1, Mathf.Lerp(FadedSmall.Wood, FadedLarge.Wood, large), rest) : 1;
+        ((ShaderMaterial)_picture.Material).SetShaderParameter("solid", Solid);
+        ((ShaderMaterial)_lit.Material).SetShaderParameter("solid", SignRest.Fade ? Mathf.Lerp(1, Mathf.Lerp(FadedSmall.Lit, FadedLarge.Lit, large), rest) : 1);
     }
 
     /// <summary>The smaller outline only once the smaller picture has reached the screen, or its edges would be cut off on the way.</summary>
@@ -221,21 +237,20 @@ public partial class SignWindow : OverlayWindow
         return left.Concat(right).ToArray();
     }
 
-    /// <summary>The lit squares; the empty ones are in the picture. A sack of another size than there are squares lights its share of them.</summary>
-    sealed partial class Pips : Node2D
+    /// <summary>The lit squares, as a picture that lies on the sign's (the empty ones are in that). A sack of another size than there are squares lights its share.</summary>
+    void DrawLit()
     {
-        public int Found, Room;
-
-        public override void _Draw()
+        var (found, room) = Shows;
+        var lit = room == Holes || room <= 0 ? Math.Min(found, Holes) : Math.Min(Holes, found * Holes / room);
+        var size = _picture.Texture is { } sign ? (Vector2I)sign.GetSize() : new Vector2I(50, 31);
+        var image = Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgba8);
+        for (var i = 0; i < lit; i++)
         {
-            var lit = Room == Holes || Room <= 0 ? Math.Min(Found, Holes) : Math.Min(Holes, Found * Holes / Room);
-            for (var i = 0; i < lit; i++)
-            {
-                var at = new Vector2(i % Columns * Step + 1, i / Columns * Step + 1);
-                DrawRect(new Rect2(at, new Vector2(3, 3)), new Color("f2c53a"));
-                DrawRect(new Rect2(at, Vector2.One), new Color("fff3a6"));
-            }
+            var at = Squares + new Vector2I(i % Columns * Step + 1, i / Columns * Step + 1);
+            image.FillRect(new Rect2I(at, new Vector2I(3, 3)), new Color("f2c53a"));
+            image.SetPixelv(at, new Color("fff3a6"));
         }
+        _lit.Texture = ImageTexture.CreateFromImage(image);
     }
 
     public override void _Input(InputEvent e)
