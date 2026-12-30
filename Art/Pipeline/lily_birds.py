@@ -346,14 +346,23 @@ def gull_tail(b, put):
     b.px[t & ~shift(t, 0, -2)] = rgba("white", 2)
 
 
-def swept_feet(b, body, mat):
-    """In flight: both feet hang under the belly, each a short leg and one rounded foot pointing back, well apart. No single toes:
-    at this size they are only a ragged fringe."""
-    for x, tone in ((16, 2), (23, 1)):
-        y = int(np.nonzero(body[:, x + OX])[0].max()) - OY + 1
-        b.dots([(x, y), (x + 1, y), (x, y + 1)], mat, tone)
-        b.dots([(x + 1, y + 1), (x + 2, y + 1), (x + 3, y + 1)], mat, tone - 1)
-        b.dots([(x + 1, y + 2), (x + 2, y + 2), (x + 3, y + 2)], mat, tone)
+# one foot for every pose: (steps from the ankle toward the toes, rows down from the ankle, lighter or not)
+FOOT = ((0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 1), (1, 1, 1), (2, 1, 1), (3, 1, 1))
+
+
+def foot(b, x, y, mat, tone, tucked=False):
+    """The ankle at (x, y). Standing: toes forward, a short leg above. Tucked: the same leg and foot folded back along the belly,
+    toes to the tail, lying along the underside: half on the belly, half its outline, so nothing dangles."""
+    if tucked:
+        spots = [(x + i, y + j, t) for i, j, t in FOOT] + [(x - 1, y, 1), (x - 2, y - 1, 1), (x - 1, y - 1, 1)]
+    else:
+        spots = [(x - i, y + j, t) for i, j, t in FOOT] + [(x, y - 1, 1), (x, y - 2, 1)]
+    m = np.zeros((H, W), bool)
+    for i, j, _ in spots:
+        m[j + OY, i + OX] = True
+    b.edge(m, mat)
+    for i, j, t in spots:
+        b.dots([(i, j)], mat, min(2, tone + t))
 
 
 def chibi(kind, pose):
@@ -371,15 +380,17 @@ def chibi(kind, pose):
     wx, wy = put([(19, 27)])[0]
     if fly:
         far_wing(b, pose, (wx + 3, wy - 1), dark, "white" if pie else "tip", .85)
+    skin = "shank" if pie else "orange"
     if not fly:
-        legs(b, "shank" if pie else "orange", (18, 22), 35, pose)
+        foot(b, 23, 37, skin, 1)
+        foot(b, 18, 37, skin, 0)
     body = b.mask(put([(12.6, 27), (12.4, 31), (15.6, 35), (21, 36.2), (26.6, 34.4), (29.4, 30), (27.6, 25.6), (21, 23.4), (15, 24)]))
-    if fly:
-        swept_feet(b, body, "shank" if pie else "orange")
     b.fill(body, pale, 1)
     b.px[body & ~shift(body, -1, -2)] = rgba(pale, 2)
     if pie:
         b.shape(put([(8, 18), (32, 18), (32, 30.4), (26, 31.4), (20, 29.4), (15, 30.6), (8, 30)]), "black", 1, body)
+    if fly and pose != "fly3":                            # (the lowered wing covers it, but for a stray sliver)
+        foot(b, 24, 30, skin, 0, tucked=True)               # the far one is hidden behind the body
     head = b.mask(face(ring(14.6, 19.4, 8.6, 7.9, .04)))
     if not pie:
         # the shadow of the head on the breast, soft: one white on another needs no line
