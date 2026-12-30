@@ -9,6 +9,8 @@ namespace Lily.Behavior;
 // under her), drowsy when she wakes by herself. Lines: remarks.json "nap_say" (woken / woken_angelic / wake); a reference
 // for the moments "nap_woken" and "nap_wake" may take a line's place (a dragon woken on its hoard...). Faces: faces.json
 // "nap_woken" and "nap_wake". The faces need no contract; the lines need a signed one, as all her talk does.
+// Waking by herself she sometimes finds a few coins in her blanket (drack.json "nap"): they fall out as she gets up, and what
+// she says and how she looks is then about them ("nap_coins" in all three files).
 public partial class Brain
 {
     /// <summary>Chance that being disturbed in her sleep gets a line, and that waking by herself does.</summary>
@@ -21,10 +23,16 @@ public partial class Brain
     /// <summary>Seconds after she starts to get up before she yawns and speaks (getting up takes about 0.7 s).</summary>
     public double NapWakeDelay { get; set; } = 1.0;
 
-    /// <summary>"nap_woken" or "nap_wake": how her last nap ended ("" = none yet). For the debug window and the self-test.</summary>
+    /// <summary>Chance that finding coins in her blanket gets a line (higher than an ordinary waking: something happened).</summary>
+    public double NapCoinsSayChance { get; set; } = 0.9;
+
+    /// <summary>Seconds after she starts to get up before the coins fall out: while the blanket is still being lifted.</summary>
+    public double NapCoinsDelay { get; set; } = 0.25;
+
+    /// <summary>"nap_woken", "nap_wake" or "nap_coins": how her last nap ended ("" = none yet). For the debug window and the self-test.</summary>
     public string LastNapMoment { get; private set; } = "";
 
-    bool _napGrabbed;
+    bool _napGrabbed, _napCoinsSure;
 
     /// <summary>The plushie she takes to bed: one of those she owns, any of them; null while she has none.</summary>
     string? PickNapPlush(IReadOnlyCollection<string> pictured)
@@ -53,12 +61,33 @@ public partial class Brain
             return;
         }
         LastNapMoment = "nap_wake";
+        var coins = false;
+        if (_napCoinsSure || _coinDice.Randf() < Drack.NapChance)
+            GetTree().CreateTimer(NapCoinsDelay * (Pace > 0 ? Pace : 1)).Timeout += () =>
+            {
+                if (_body.Listening || _body.Asleep || _body.State == BodyController.BodyState.Carried) return;
+                coins = true;
+                LastNapMoment = "nap_coins";
+                Pay(Roll(Drack.NapAmount), "nap", _body.BlanketTop);
+            };
+        _napCoinsSure = false;
         GetTree().CreateTimer(NapWakeDelay * (Pace > 0 ? Pace : 1)).Timeout += () =>
         {
             if (_body.Napping || _body.Listening || _body.Asleep || _body.State == BodyController.BodyState.Carried) return;
-            Face("nap_wake");
-            if (Active != null && _rng.Randf() < NapWakeChance) NapSay("wake", "nap_wake");
+            Face(coins ? "nap_coins" : "nap_wake");
+            if (Active == null || _rng.Randf() >= (coins ? NapCoinsSayChance : NapWakeChance)) return;
+            if (coins) NapSay("coins", "nap_coins");
+            else NapSay("wake", "nap_wake");
         };
+    }
+
+    /// <summary>Debug: a short nap (or the end of the one she is having) with coins in the blanket, whatever the dice.</summary>
+    public string DebugNapCoins()
+    {
+        _napCoinsSure = true;
+        var said = _body.DebugNap(4);
+        if (!_body.Napping) _napCoinsSure = false;
+        return $"{said}; there will be coins in the blanket";
     }
 
     void Disturbed(double delay)

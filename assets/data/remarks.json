@@ -127,7 +127,8 @@
   "nap_say": {
     "woken": ["mmf! wha... who... I was ASLEEP.", "five more minutes. FIVE.", "I was having the best dream. there were gems. so many gems. and you ruined it.", "nnngh. the blanket! you made me drop the blanket!", "who wakes a sleeping kobold? you. it is always you, {you}.", "I was not sleeping. I was resting my eyes. loudly.", "...is it morning? it is not morning. why am I awake.", "hssss. ...sorry. that was the sleep talking.", "you owe me one nap, {you}. with interest."],
     "woken_angelic": ["mm? oh. hello, {you}.", "yaaawn... is it time to get up?", "oh! I dozed off. sorry.", "mmh. I was dreaming of gems. hello."],
-    "wake": ["yaaawn... that was a good one.", "mmh. what did I miss?", "good nap. ten out of ten. would nap again.", "I dreamed I had a hoard. it was mostly blankets.", "stretch... and up. hello again, {you}.", "yaaawn. I am awake. mostly."]
+    "wake": ["yaaawn... that was a good one.", "mmh. what did I miss?", "good nap. ten out of ten. would nap again.", "I dreamed I had a hoard. it was mostly blankets.", "stretch... and up. hello again, {you}.", "yaaawn. I am awake. mostly."],
+    "coins": ["yaaawn... oh! there are coins in my blanket. best blanket.", "so THAT is what was poking me in the tail.", "I went to sleep and woke up richer. I should nap for a living.", "I wondered where those coins went. I was lying on them.", "other people find crumbs in bed. I find money.", "clink? my blanket went clink! blankets do not go clink.", "did the tooth fairy come? ...no, all my teeth are still here. I keep the coins.", "I dreamed I had a hoard. then I woke up, and I had a very small one.", "that is my emergency nap money. now it is my regular money.", "{you}, did you put these in my blanket? no? then they are mine."]
   },
   "handled_say": {
     "spun": ["wheeee... the room is going round...", "round and round and round... I am getting dizzy!", "I am not a spinning top!", "ooh. ooh. everything is swirly."],

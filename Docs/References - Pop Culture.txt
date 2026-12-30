@@ -219,6 +219,7 @@ Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
 ## Moments references can hook into (code)
 - Added 2026-12-05: starting to dig, what came up (ordinary / rare and better / junk), going into hiding, peeking out, spun or upside down while carried
 - Added 2026-12-10: disturbed in her sleep (nap_woken), waking up by herself (nap_wake)
+- Added 2026-12-30: coins in her blanket when she wakes by herself (nap_coins)
 - Added 2026-12-28: eating a snack (eat), diving for food (food_dive), forging (forge), rain (weather_rain)
 - Added 2026-12-27: special moves with a weapon (special_leap, special_spin, special_rising, special_slam)
 - Not yet: special arrows by kind

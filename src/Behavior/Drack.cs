@@ -15,6 +15,9 @@ public sealed class Drack
     public float HitChance { get; set; }
     public double HitGap { get; set; }
     public (int Least, int Most) HitAmount { get; private set; }
+    /// <summary>Coins in her blanket when she wakes by herself.</summary>
+    public float NapChance { get; set; }
+    public (int Least, int Most) NapAmount { get; private set; }
     public IReadOnlyDictionary<string, (int Least, int Most)> Finds => _finds;
     public IReadOnlyDictionary<string, (int Least, int Most)> Catch => _catch;
     public IReadOnlyDictionary<string, (int Least, int Most)> Acts => _acts;
@@ -44,6 +47,9 @@ public sealed class Drack
         HitChance = (float)hit["chance"].AsDouble();
         HitGap = hit["gap"].AsDouble();
         HitAmount = Range(hit["amount"]);
+        var nap = root["nap"].AsGodotDictionary();
+        NapChance = (float)nap["chance"].AsDouble();
+        NapAmount = Range(nap["amount"]);
         foreach (var (table, into) in new[] { ("finds", _finds), ("catch", _catch), ("acts", _acts) })
             foreach (var (k, v) in root[table].AsGodotDictionary()) into[k.AsString()] = Range(v);
     }

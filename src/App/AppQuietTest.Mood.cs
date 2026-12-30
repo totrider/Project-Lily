@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -165,6 +166,9 @@ public partial class AppQuietTest
         var napTired = brain.MoodLean("nap");
         Check(napRested <= 1.01 && napTired > 50, $"nap: rested she hardly ever naps, worn out she is far likelier to (x{napRested:0.0} against x{napTired:0.0})");
         _body.NapSpeed = 4f;
+        brain.Drack = new Drack("user://nap_selftest_drack.json");
+        brain.Drack.Empty();
+        brain.Drack.NapChance = 0;                         // (no coins in the blanket until their own check)
         brain.DebugMood("energy", 0.2);
         await WaitUntil(() => _body.Nap(600), 8);          // (a walk from the checks before may still be ending)
         var napSaid = _body.Napping ? "she lies down" : _body.DebugNap(600);
@@ -205,6 +209,25 @@ public partial class AppQuietTest
         await WaitUntil(() => !_body.Napping, 4);
         await Delay(brain.NapWakeDelay + 0.3);
         brain.Collection.Add("plush_cube");
+
+        // coins in the blanket: they fall out as she gets up, and she is pleased instead of drowsy
+        var fell = new List<(int Copper, Vector2? At)>();
+        void OnCoins(int copper, Vector2? at) => fell.Add((copper, at));
+        brain.CoinsEarned += OnCoins;
+        Check(brain.Drack.Purse == 0 && brain.LastNapMoment == "nap_wake", "nap: most times there is nothing in the blanket");
+        brain.DebugNapCoins();
+        await WaitUntil(() => fell.Count > 0, 8);
+        await WaitUntil(() => !_body.Napping, 4);
+        await Delay(brain.NapWakeDelay + 0.3);
+        var most = brain.Drack.NapAmount.Most * brain.CoinBonus + 1;
+        Check(fell.Count == 1 && fell[0].Copper >= brain.Drack.NapAmount.Least && fell[0].Copper <= most && brain.Drack.Purse == fell[0].Copper && brain.LastCoinsFor == "nap",
+            $"nap: coins fall out of the blanket, once, into her purse ({fell.Count} times, {brain.Drack.Purse} copper)");
+        Check(fell.Count == 1 && fell[0].At is { } spot && System.Math.Abs(spot.X - _win.Position.X - BodySprite.WindowSize.X / 2f) < 2 && spot.Y < _win.Position.Y + BodySprite.FeetY,
+            "nap: from the blanket, not from the ground beside her");
+        Check(brain.LastNapMoment == "nap_coins" && brain.LastFaceMoment.StartsWith("nap_coins"), $"nap: and she looks pleased about it ({brain.LastNapMoment}, face moment {brain.LastFaceMoment})");
+        Check(Remarks.Load().NapSay.TryGetValue("coins", out var coinLines) && coinLines.Length > 3 && References.Load().Entries.Count(e => e.On.Contains("nap_coins")) > 3,
+            "nap: lines and references for the coins are in the data");
+        brain.CoinsEarned -= OnCoins;
 
         // picked up in her sleep: the nap is over at once
         _body.Nap(600);

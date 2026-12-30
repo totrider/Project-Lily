@@ -415,6 +415,7 @@ public partial class Brain : Node
             "released" => _remarks.ReleasedSay,
             "nap_woken" => NapLines(Mischief == "angelic" ? "woken_angelic" : "woken"),
             "nap_wake" => NapLines("wake"),
+            "nap_coins" => NapLines("coins"),
             "tumble" => _remarks.TumbleSay,
             "spun" or "spun_hard" or "upside_down" or "shaken" or "release_dizzy" => _remarks.HandledSay.GetValueOrDefault(group) ?? Array.Empty<string>(),
             "suck" => _remarks.SuckSay,

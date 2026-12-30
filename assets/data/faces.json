@@ -18,6 +18,7 @@
   "nap_woken.cheeky": { "faces": ["startled", "pout", "flinch"], "seconds": 1.6 },
   "nap_woken.gremlin": { "faces": ["angry", "startled", "pout"], "seconds": 1.6 },
   "nap_wake": { "faces": ["yawn", "sleepy"], "seconds": 2.5 },
+  "nap_coins": { "faces": ["sparkle", "curious", "gotcha"], "seconds": 4 },
   "upside_down": { "faces": ["startled", "blush", "pout"], "seconds": 0 },
   "shaken": { "faces": ["scream", "startled"], "seconds": 0 },
 

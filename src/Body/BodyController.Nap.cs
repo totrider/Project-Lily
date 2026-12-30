@@ -38,6 +38,9 @@ public partial class BodyController
     public event Action? NapBegan;
     public event Action<bool>? NapEnded;
 
+    /// <summary>The top of her blanket (desktop pixels): where things that were lost in it fall from.</summary>
+    public Vector2 BlanketTop => new(_win.Position.X + BodySprite.WindowSize.X / 2f, _win.Position.Y + BodySprite.FeetY - 9f - 90f * BodySprite.UiFactor);
+
     NapPhase _nap;
     Timer? _napTimer;
     bool _napWakeSoon;
