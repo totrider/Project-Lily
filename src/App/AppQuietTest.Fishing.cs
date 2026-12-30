@@ -44,7 +44,7 @@ public partial class AppQuietTest
         _body.FishOnWander = null;
 
         var data = brain.FishingData;
-        Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 44 && data.Waters.Count == 15
+        Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 50 && data.Waters.Count == 16
             && data.Kinds.All(f => (f.Meat == 0) == (f.Thanks != null))
             && data.Waters.All(w => data.Kinds.Any(f => f.Water == w.Id) && BodySprite.Part($"fish_pond_{w.Id}_02.png") != null
                 && brain.CookingData.Groups["any_fish"].Of.Contains(FishingData.Fillet(w.Id)))
@@ -57,7 +57,7 @@ public partial class AppQuietTest
             "the fish hold together: a rod she can forge, pictures, rarities and lines");
 
         var nods = References.Load();
-        var mute = new[] { "fish_shy_shark", "fish_acorn", "fish_fossil", "fish_mammoth_tusk", "fish_raptor_claw", "fish_dino_egg", "fish_dunkleosteus", "fish_lantern_ray", "fish_spirit_koi" }
+        var mute = new[] { "fish_shy_shark", "fish_acorn", "fish_fossil", "fish_mammoth_tusk", "fish_raptor_claw", "fish_dino_egg", "fish_dunkleosteus", "fish_lantern_ray", "fish_spirit_koi", "fish_coelacanth", "fish_fern_print", "fish_bone", "fish_crab" }
             .Where(m => nods.Pick(m, new System.DateTime(2026, 7, 1), () => 0.5f, "angelic") == null).ToList();
         Check(mute.Count == 0, $"the shark, the acorn, the old bones and the new fish have nods of their own ({string.Join(", ", mute)})");
 
@@ -89,7 +89,7 @@ public partial class AppQuietTest
         brain.DebugFish("dino_egg");
         await WaitUntil(() => _body.FishBiting, 30);
         brain.DebugHelpFish();
-        Check(have.Count("dino_egg") == 1 && brain.LastCatch == "dino_egg" && brain.LastWater == "tar", $"the tar pit gives up old bones too ({brain.LastCatch} from {brain.LastWater})");
+        Check(have.Count("dino_egg") == 1 && brain.LastCatch == "dino_egg" && brain.LastWater == "jungle" && brain.LastDropLine.Contains("dinosaur egg"), $"a pond gives up old bones too ({brain.LastCatch} from {brain.LastWater}: {brain.LastDropLine})");
         await WaitUntil(() => !_body.Fishing, 30);
 
         brain.DebugFish("acorn");

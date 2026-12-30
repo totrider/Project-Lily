@@ -11,7 +11,8 @@ namespace Lily.Behavior;
 /// way off and runs for it.
 /// She gives chase, and the user can help with a click on the bird. While it is about she starts nothing of her own. The thing
 /// leaves her collection only if the bird gets away over the edge, so anything that cuts the visit short costs nothing. Needs no
-/// contract: it looks at nothing of the user's.
+/// contract: it looks at nothing of the user's. While she has an acorn in her larder it is now and then a squirrel instead
+/// ('squirrel' in the data), on foot, and the acorn is all it wants.
 /// </summary>
 public partial class Brain
 {
@@ -22,12 +23,19 @@ public partial class Brain
     float _thiefRunMin = 1.9f, _thiefRunMax = 2.4f, _thiefChase = 3f;
     double _thiefPeck = 0.8, _thiefDone = -1e9;
     bool _chasingThief, _thiefSwing;
+    readonly Dictionary<string, string[]> _squirrelLines = new();
+    readonly Dictionary<string, double> _squirrelDrops = new();
     int _thiefWay = 1;                  // which way it flies past her, and runs: +1 right
 
     /// <summary>What a beaten bird may leave behind, by weight: ids of finds, or of ingredients to cook with.</summary>
     public Dictionary<string, double> ThiefDrops { get; } = new();
     public double ThiefChance { get; set; } = 0.03;
     public double ThiefCooldown { get; set; } = 2400;
+    /// <summary>With an acorn in her larder: the chance that the thief is the squirrel.</summary>
+    public double SquirrelChance { get; set; } = 0.25;
+    /// <summary>The thief about now, or the last one, is the squirrel.</summary>
+    public bool ThiefIsSquirrel { get; private set; }
+    const string Squirrel = "squirrel";
     /// <summary>What the bird is after or has in its beak (null: no thief about).</summary>
     public Finds.Find? ThiefLoot { get; private set; }
     /// <summary>How the last visit ended: "caught" (by her), "helped" (by the user), "lost"; "" before any.</summary>
@@ -58,9 +66,19 @@ public partial class Brain
         if (d.ContainsKey("drops"))
             foreach (var (k, v) in d["drops"].AsGodotDictionary())
                 ThiefDrops[k.AsString()] = v.AsDouble();
-        if (d.ContainsKey("say"))
-            foreach (var (k, v) in d["say"].AsGodotDictionary())
-                _thiefLines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
+        static void Lines(Godot.Collections.Dictionary from, Dictionary<string, string[]> into)
+        {
+            foreach (var (k, v) in from["say"].AsGodotDictionary())
+                into[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
+        }
+        if (d.ContainsKey("say")) Lines(d, _thiefLines);
+        if (d.ContainsKey(Squirrel))
+        {
+            var it = d[Squirrel].AsGodotDictionary();
+            SquirrelChance = it["chance"].AsDouble();
+            Lines(it, _squirrelLines);
+            foreach (var (k, v) in it["drops"].AsGodotDictionary()) _squirrelDrops[k.AsString()] = v.AsDouble();
+        }
         _thiefCheck = new Timer { WaitTime = check, Autostart = true };
         _thiefCheck.Timeout += OnThiefCheck;
         AddChild(_thiefCheck);
@@ -76,7 +94,7 @@ public partial class Brain
 
     string ThiefLine(string moment, string drop = "nothing")
     {
-        if (!_thiefLines.TryGetValue(moment, out var lines) || lines.Length == 0) return "";
+        if (!(ThiefIsSquirrel ? _squirrelLines : _thiefLines).TryGetValue(moment, out var lines) || lines.Length == 0) return "";
         return lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{name}", ThiefLoot?.Name ?? "thing")
             .Replace("{drop}", drop);
     }
@@ -97,17 +115,25 @@ public partial class Brain
         BeginThief();
     }
 
-    bool BeginThief()
+    /// <param name="squirrel">Which of the two it is; null = her larder and the dice say.</param>
+    bool BeginThief(bool? squirrel = null)
     {
-        if (_critter == null || ThiefLoot != null || _critter.Now != CritterWindow.Doing.Away || ThiefPick() is not { } loot) return false;
+        if (_critter == null || ThiefLoot != null || _critter.Now != CritterWindow.Doing.Away) return false;
+        var hasAcorn = Pantry.Stock(Acorn) > 0 && CookingData.ById(Acorn) != null;
+        var furry = hasAcorn && (squirrel ?? _rng.Randf() < SquirrelChance);
+        // the acorn is no find: it goes about under a find's name only while it is being carried off
+        var loot = furry ? new Finds.Find(Acorn, "acorn", "an", "", 0, 1, false, 1, Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>()) : ThiefPick();
+        if (loot == null) return false;
+        var kind = furry ? Squirrel : _thiefKind;
         var room = _body.UsableRect();
         // past her towards the side with more room, so there is ground to run over afterwards
         _thiefWay = _body.CentreX < room.Position.X + room.Size.X / 2 ? 1 : -1;
         var art = BodySprite.ArtScale;
-        var from = new Vector2(Math.Clamp(_body.CentreX - _thiefWay * 520, room.Position.X, room.End.X), room.End.Y - 110 * art);
+        var from = new Vector2(Math.Clamp(_body.CentreX - _thiefWay * 520, room.Position.X, room.End.X), furry ? room.End.Y : room.End.Y - 110 * art);
         // the snatch is at her side, about where she keeps her things, wherever she has got to by then: its bill goes there
-        var beak = CritterWindow.BeakOf(_thiefKind, "fly2");
-        if (!_critter.Swoop(_thiefKind, room, from, () => new Vector2(_body.CentreX - _thiefWay * (beak.X - 2) * art, room.End.Y - (26 + beak.Y) * art), room.End.Y)) return false;
+        var beak = CritterWindow.BeakOf(kind, "fly2");
+        if (!_critter.Swoop(kind, room, from, () => new Vector2(_body.CentreX - _thiefWay * (beak.X - 2) * art, room.End.Y - (26 + beak.Y) * art), room.End.Y, furry)) return false;
+        ThiefIsSquirrel = furry;
         // in front of her: a click meant for the bird at her side must not pick her up
         _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, _critter.GetWindowId()));
         ThiefLoot = loot;
@@ -120,7 +146,7 @@ public partial class Brain
     void OnThiefSwooped()
     {
         if (ThiefLoot == null) return;
-        _critter!.Carry(BodySprite.FindPicture(ThiefLoot.Id)!);
+        _critter!.Carry((ThiefIsSquirrel ? BodySprite.Part($"ingredient_{Acorn}_00.png") : BodySprite.FindPicture(ThiefLoot.Id))!);
         var room = _body.UsableRect();
         _critter.Hop(Math.Clamp(_body.CentreX + _thiefWay * 150 * BodySprite.ArtScale, room.Position.X + 40, room.End.X - 40));
         SayWithFace(LastThiefLine = ThiefLine("chase"), "dig_junk");
@@ -167,7 +193,7 @@ public partial class Brain
     (string Id, string Phrase, bool Cooks)? ThiefDrop()
     {
         var pool = new List<((string Id, string Phrase, bool Cooks) Thing, double Weight)>();
-        foreach (var (id, weight) in ThiefDrops)
+        foreach (var (id, weight) in ThiefIsSquirrel ? _squirrelDrops : ThiefDrops)
         {
             if (weight <= 0) continue;
             if (Finds.ById(id) is { } find) pool.Add(((id, $"{find.A} {find.Name}", false), weight));
@@ -214,7 +240,8 @@ public partial class Brain
         var line = ThiefLine("lost");
         _critter.FlyOff();
         LastThief = "lost";
-        Collection.Take(loot.Id, 1);
+        if (ThiefIsSquirrel) Pantry.TakeStock(Acorn);
+        else Collection.Take(loot.Id, 1);
         EndThief();
         SayWithFace(LastThiefLine = line, "dig_toss");
         Changed?.Invoke();
@@ -229,6 +256,16 @@ public partial class Brain
 
     // ---- debug ----
 
+    /// <summary>Debug: the squirrel comes now; she is given an acorn if she has none.</summary>
+    public string DebugSquirrel()
+    {
+        if (_critter == null) return "no thief in this mode";
+        if (ThiefLoot != null) return "something is after her things already";
+        if (_body.Asleep) return "she is hidden";
+        if (Pantry.Stock(Acorn) == 0) Pantry.AddStock(Acorn);
+        return BeginThief(true) ? "a squirrel is coming for the acorn" : "the last one is still leaving: try again in a moment";
+    }
+
     /// <summary>Debug: the magpie comes now.</summary>
     public string DebugThief()
     {
@@ -236,6 +273,6 @@ public partial class Brain
         if (ThiefLoot != null) return "it is here already";
         if (_body.Asleep) return "she is hidden";
         if (ThiefPick() == null) return "she has nothing a magpie would want: it takes spares, or common and uncommon things";
-        return BeginThief() ? $"a magpie is coming for the {ThiefLoot!.Name}" : "it is still leaving: try again in a moment";
+        return BeginThief(false) ? $"a magpie is coming for the {ThiefLoot!.Name}" : "it is still leaving: try again in a moment";
     }
 }

@@ -638,7 +638,6 @@ def write_parts(out):
         for name, _ in kinds:
             draw, size = NEW[name] if name in NEW else OLD[name]
             save(f"fish_{IDS.get(name, name.replace(' ', '_'))}_00", cut(draw, *size))
-    save("ingredient_acorn_00", cut(more.acorn, 16, 16))
 
 
 # ---- the sheet -------------------------------------------------------------------------------------------------------------------
@@ -723,7 +722,8 @@ NEW.update(more.FISH)
 NEW.update({"arctic char": (arctic_char, (26, 13)), "icefish": (icefish, (26, 14)), "narwhal": (narwhal, (36, 22))})
 
 ICE = (("ice", "uncommon", ice_fillet, (("arctic char", "uncommon"), ("icefish", "rare"), ("narwhal", "legendary"))),)
-TAR = (("tar", "rare", more.tar_fillet, (("lungfish", "common"), ("nautiloid", "uncommon"), ("dunkleosteus", "epic"), ("plesiosaur", "legendary"))),)
+TAR = (("tar", "rare", more.tar_fillet, (("tar tadpole", "common"), ("bonefish", "uncommon"), ("oilfin", "rare"), ("skull crab", "rare"), ("pitch drake", "legendary"))),
+       ("jungle", "rare", more.jungle_fillet, (("lungfish", "common"), ("piranha", "uncommon"), ("nautiloid", "uncommon"), ("dunkleosteus", "epic"), ("plesiosaur", "legendary"))))
 
 
 WATERS = (  # name, how often, pond, fillet, fish as (name, rarity)

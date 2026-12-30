@@ -357,6 +357,23 @@ def p_rice(cv):                                   # a small sack, open at the to
     dots(cv, [(0, 15), (15, 14), (15, 15)], "cream_", 0)
 
 
+def oak(cv):                                      # a very small oak, with everything on it an oak needs
+    cv.paint(rect(8, 9, 11, BASE), "bark")
+    lines(cv, "bark", 1, [(9, 11), (5, 8)], [(10, 10), (14, 7)])
+    for box in ((0, 4, 9, 12), (10, 3, 19, 11), (4, 0, 14, 8)):
+        cv.paint(ell(*box), "dleaf")
+    dots(cv, [(6, 2), (8, 1), (13, 5), (3, 6), (11, 3), (16, 5)], "dleaf", 0)
+    for x, y in ((3, 9), (9, 7), (15, 8)):
+        cv.paint(rect(x - 1, y, x + 1, y), "acorncap", shade=False)
+        cv.paint(poly((x - 1, y + 1), (x + 1, y + 1), (x, y + 3)), "acorn", outline=False)
+    mound(cv)
+
+
+def h_oak(cv):
+    cv.paint(rect(9, 9, 10, BASE), "bark")
+    leafy(cv, (((9, 12), (4, 8)), ((10, 11), (15, 7)), ((9, 9), (9, 3))), "dleaf", 2.6)
+
+
 CROPS = (  # name, ripe painter, produce painter, what it is for
     ("potato", potato, p_potato, "fries, mash, chips"), ("carrot", carrot, p_carrot, "vegetable stew"),
     ("onion", onion, p_onion, "onion soup, fry-up"), ("pumpkin", pumpkin, p_pumpkin, "soup, pie"),
@@ -364,7 +381,7 @@ CROPS = (  # name, ripe painter, produce painter, what it is for
     ("mushroom", mushroom, p_mushroom, "omelette"), ("rhubarb", rhubarb, p_rhubarb, "cordial, compote, crumble"),
     ("orange", orange, p_orange, "juice, marmalade"), ("banana", banana, p_banana, "banana milk, porridge"),
     ("melon", melon, p_melon, "cooler, fruit salad"), ("oats", oats, p_oats, "porridge"),
-    ("rice", rice, p_rice, "rice porridge, fried rice"), ("sunflower", sunflower, p_sunflower, "seeds to snack on"), ("golden plant", golden, p_golden, "rare: a find"),
+    ("rice", rice, p_rice, "rice porridge, fried rice"), ("sunflower", sunflower, p_sunflower, "seeds to snack on"), ("acorn", oak, lily_fish_more.acorn, "roasted, porridge"), ("golden plant", golden, p_golden, "rare: a find"),
 )
 
 
@@ -522,7 +539,7 @@ def h_golden(cv):
 
 HALF = dict(potato=h_potato, carrot=h_carrot, onion=h_onion, pumpkin=h_pumpkin, strawberry=h_strawberry, chili=h_chili,
             mushroom=h_mushroom, rhubarb=h_rhubarb, orange=h_orange, banana=h_banana, melon=h_melon, oats=h_oats,
-            rice=h_rice, sunflower=h_sunflower, golden=h_golden)
+            rice=h_rice, sunflower=h_sunflower, golden=h_golden, acorn=h_oak)
 
 
 def stage_px(name, ripe_draw, stage):

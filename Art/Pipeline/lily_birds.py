@@ -489,6 +489,8 @@ def write(out):
     import lily_golden_gull                                     # (it draws with this script, so not at the top)
     lily_golden_gull.write(out)
     beaks[lily_golden_gull.NAME] = beaks["seagull"]
+    import lily_squirrel                                        # (not a bird, but it comes for her things as they do)
+    beaks[lily_squirrel.NAME] = lily_squirrel.write(out)
     data = {"_about": "Written by Art/Pipeline/lily_birds.py: per bird and pose, the tip of its bill in art pixels from the middle of the picture's bottom row (facing left).", "beak": beaks}
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "data", "critters.json")
     with open(path, "w", encoding="utf-8", newline="\n") as f:

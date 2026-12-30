@@ -27,6 +27,11 @@ MAT.update({
     "copperfin": ("ffb890", "d07848", "944c28", "44200c"),
     "acorn": ("f0b468", "c07c34", "8c5420", "40240c"),
     "acorncap": ("b48c60", "80603c", "583e24", "2c1c0c"),
+    "pitchtar": ("7c7490", "38323f", "241f2a", "0a080e"),
+    "emberglow": ("fff0a0", "ff9c30", "d8541c", "5c1c08"),
+    "slick1": ("90f0e0", "38b0b8", "24748c", "0c2c40"),
+    "slick2": ("f0a8f8", "b058d0", "743498", "2c1040"),
+    "slick3": ("ffe490", "e0a040", "a86828", "402008"),
     "tarmeat": ("b08890", "745058", "4c343c", "1c1014"),
 })
 
@@ -174,6 +179,102 @@ def clockwork_fish(cv):                           # 28 x 18: brass plates and ri
     cv.px[8, 4] = (20, 16, 24, 255)
 
 
+def piranha(cv):                                  # 22 x 18: round and red-bellied, with an underbite full of teeth
+    cv.paint(poly((15, 8), (21, 2), (19, 9), (21, 15)), "sharkskin")
+    cv.paint(poly((7, 3), (11, 0), (15, 5)), "sharkskin")
+    body = ell(0, 2, 17, 16)
+    cv.paint(body, "sharkskin")
+    cv.paint(body & rect(0, 10, 21, 17), "bobred", outline=False, shade=False)
+    cv.paint(poly((0, 10), (6, 9), (6, 12), (1, 13)), "bobred")
+    for x in (1, 3, 5):
+        dots(cv, [(x, 9), (x, 10)], "bobwhite", 0)
+    cv.paint(poly((9, 10), (13, 9), (13, 13)), "sharkskin")
+    cv.px[line([(3, 4), (6, 6)])] = col("sharkskin", 3)             # a cross brow
+    eye(cv, 5, 7)
+
+
+# ---- things of tar ------------------------------------------------------------------------------------------------------------
+
+def tar_tadpole(cv):                              # 24 x 14: a drop of tar that has grown eyes
+    cv.paint(poly((10, 4), (16, 5), (20, 2), (23, 4), (20, 7), (16, 10), (10, 11)), "pitchtar")
+    cv.paint(ell(0, 1, 13, 12), "pitchtar")
+    dots(cv, [(7, 3), (8, 3), (9, 4), (15, 6), (16, 6)], "pitchtar", 0)
+    for x in (2, 7):
+        cv.paint(ell(x, 4, x + 3, 8), "emberglow")
+        cv.px[6, x + 1] = (20, 16, 24, 255)
+    cv.px[line([(4, 10), (5, 11), (7, 10)])] = col("pitchtar", 0)
+
+
+def bonefish(cv):                                 # 30 x 15: a fish with everything gone but the bones, swimming all the same
+    cv.paint(line([(9, 7), (24, 7)], 2), "bobwhite")
+    for x, r in ((12, 5), (15, 5), (18, 4), (21, 3)):
+        cv.paint(line([(x + 2, 7 - r), (x, 7)]), "bobwhite", shade=False, outline=False)
+        cv.paint(line([(x, 7), (x + 2, 7 + r)]), "bobwhite", shade=False, outline=False)
+    cv.paint(poly((23, 7), (29, 2), (27, 7), (29, 13)), "bobwhite")
+    cv.paint(poly((0, 7), (4, 2), (9, 2), (11, 7), (9, 12), (3, 11), (5, 9)), "bobwhite")
+    cv.paint(ell(4, 4, 7, 7), "pitchtar", outline=False, shade=False)
+    dots(cv, [(5, 5), (6, 5)], "emberglow", 1)
+    for x in (4, 6, 8):
+        cv.px[9, x] = col("bobwhite", 3)
+
+
+def oilfin(cv):                                   # 28 x 17: a black fish with fins like petrol on a puddle
+    cv.paint(poly((18, 8), (27, 1), (24, 8), (27, 15)), "slick1")
+    cv.paint(poly((21, 8), (26, 4), (24, 8), (26, 12)), "slick2", outline=False, shade=False)
+    cv.paint(poly((6, 5), (9, 0), (17, 1), (18, 6)), "slick2")
+    cv.paint(poly((9, 4), (11, 2), (16, 3), (16, 5)), "slick3", outline=False, shade=False)
+    cv.paint(poly((8, 11), (14, 11), (13, 16)), "slick3")
+    cv.paint(ell(0, 3, 20, 13), "pitchtar")
+    for path, mat in (([(6, 5), (10, 4), (14, 5)], "slick1"), ([(8, 7), (12, 6), (17, 7)], "slick2"), ([(9, 9), (13, 8), (17, 9)], "slick3")):
+        cv.px[line(path)] = col(mat, 1)
+    eye(cv, 4, 7)
+
+
+def skull_crab(cv):                               # 28 x 20: a hermit crab that has moved into a skull
+    for side in (1, -1):
+        def m(x): return x if side == 1 else 27 - x
+        for path in ([(8, 14), (3, 14), (2, 18)], [(9, 16), (6, 17), (6, 19)]):
+            cv.paint(line([(m(x), y) for x, y in path], 2), "pitchtar")
+        cv.paint(line([(m(8), 13), (m(3), 10)], 2), "pitchtar")
+        cv.paint(poly((m(4), 11), (m(0), 9), (m(0), 4), (m(3), 7), (m(5), 4), (m(6), 9)), "emberglow")
+    cv.paint(ell(6, 0, 21, 13), "bobwhite")
+    cv.paint(poly((9, 11), (18, 11), (17, 16), (10, 16)), "bobwhite")
+    for x in (8, 15):
+        cv.paint(ell(x, 5, x + 4, 10), "pitchtar", outline=False, shade=False)
+        dots(cv, [(x + 2, 7), (x + 2, 8)], "emberglow", 0)          # it looks out through the holes
+    dots(cv, [(13, 11), (14, 11), (13, 10)], "pitchtar", 3)
+    for x in (11, 13, 15):
+        cv.px[14:16, x] = col("bobwhite", 3)
+    cv.px[line([(16, 1), (15, 3), (17, 4)])] = col("bobwhite", 3)
+
+
+def pitch_drake(cv):                              # 36 x 25: a small dragon that is all tar, dripping, with embers inside
+    cv.paint(poly((16, 11), (17, 1), (22, 5), (27, 2), (27, 7), (32, 7), (25, 13)), "pitchtar")            # its wing
+    for tip in ((17, 2), (26, 3), (31, 7)):
+        cv.px[line([(20, 11), tip])] = col("pitchtar", 0)
+    cv.paint(line([(24, 16), (30, 18), (34, 14), (33, 10)], 3), "pitchtar")
+    cv.paint(poly((31, 10), (33, 6), (35, 10)), "emberglow")
+    cv.paint(ell(9, 11, 27, 21), "pitchtar")
+    cv.paint(line([(12, 15), (8, 11), (8, 8)], 5), "pitchtar")
+    cv.paint(poly((9, 4), (12, 0), (13, 5)), "pitchtar")
+    cv.paint(poly((0, 8), (3, 5), (8, 3), (13, 5), (12, 10), (7, 11), (1, 10)), "pitchtar")
+    cv.px[11:14, 8:11] = col("pitchtar", 1)
+    for x, y in ((12, 17), (15, 18), (18, 18), (21, 17), (14, 16), (17, 16), (20, 15)):                  # it glows between the drips
+        dots(cv, [(x, y), (x + 1, y)], "emberglow", 1)
+    for x, y in ((12, 20), (18, 21), (24, 19)):
+        cv.paint(line([(x, y), (x, y + 3)], 2), "pitchtar")
+    dots(cv, [(5, 6), (6, 6), (5, 7)], "emberglow", 0)
+    cv.px[line([(1, 9), (5, 9)])] = col("emberglow", 2)
+
+
+def jungle_fillet(cv):                            # a steak on a big leaf
+    cv.paint(poly((0, 12), (4, 6), (10, 4), (15, 8), (12, 14), (5, 15)), "mossgreen")
+    cv.px[line([(1, 12), (14, 8)])] = col("mossgreen", 0)
+    cv.paint(poly((3, 9), (6, 4), (11, 3), (13, 6), (11, 10), (6, 12)), "raw")
+    for x in (6, 9):
+        cv.px[line([(x + 1, 5), (x, 7), (x + 1, 9)])] = col("raw", 0)
+
+
 def acorn(cv):                                    # 16 x 16: a fat nut under a scaly cap
     cv.paint(poly((3, 6), (12, 6), (12, 10), (9, 14), (8, 15), (7, 14), (3, 10)), "acorn")
     cv.px[line([(5, 8), (5, 10)])] = col("acorn", 0)
@@ -195,4 +296,6 @@ def tar_fillet(cv):                               # a dark slab with a bone in i
 
 FISH = {"shy shark": (shy_shark, (32, 17)), "lungfish": (lungfish, (28, 11)), "nautiloid": (nautiloid, (32, 14)), "dunkleosteus": (dunkle, (36, 19)),
         "plesiosaur": (plesiosaur, (34, 22)), "coelacanth": (coelacanth, (30, 16)), "spirit koi": (spirit_koi, (26, 24)),
+        "piranha": (piranha, (22, 18)), "tar tadpole": (tar_tadpole, (24, 14)), "bonefish": (bonefish, (30, 15)), "oilfin": (oilfin, (28, 17)),
+        "skull crab": (skull_crab, (28, 20)), "pitch drake": (pitch_drake, (36, 25)),
         "lantern ray": (lantern_ray, (32, 20)), "mossback": (mossback, (28, 22)), "clockwork fish": (clockwork_fish, (28, 18))}

@@ -828,6 +828,11 @@
       "tiny wings, shut happy eyes, one bouncy bobble. kupo? where did that come from?",
       "he looks like he delivers letters and keeps diaries. I hope I am in one."
     ] },
+    { "id": "plush_diver", "category": "plush", "rarity": "epic", "name": "big diver plushie", "say": [
+      "a big round diver, all little windows! would I kindly hug him? I would. I did not even think about it.",
+      "he hums like a sad whale. I hum back. now we are both all right.",
+      "somewhere there is a very small girl who has lost her very big friend. he can wait with me."
+    ] },
     { "id": "plush_bigbird", "category": "plush", "rarity": "legendary", "name": "yellow chick plushie", "say": [
       "THE chick! round, yellow and chirping. kweh! ...that was me. I said that.",
       "one day he will be big enough to ride. I will wait. I will feed him greens.",

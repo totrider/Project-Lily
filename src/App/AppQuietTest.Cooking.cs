@@ -59,6 +59,9 @@ public partial class AppQuietTest
         Check(brain.Cookable() == null, "without a frying pan she cannot cook");
         have.Add(recipe.Tool);
         Check(brain.Cookable() == recipe, "with the pan and the ingredients she can");
+        var acorns = pantry.Stock("acorn");
+        Check(brain.BuriedAcorn(true) && brain.TripAcorns(true) is >= 1 and <= 3 && pantry.Stock("acorn") >= acorns + 2, $"acorns also turn up where she digs and in her sack ({pantry.Stock("acorn")})");
+        while (pantry.TakeStock("acorn")) { }
         var waffles = data.Recipes.Single(r => r.Id == "waffles");
 
         var inventory = new CharacterWindow(brain.Finds, have) { Cooking = data, Food = brain.FoodData, Pantry = pantry };

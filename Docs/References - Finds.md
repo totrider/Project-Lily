@@ -115,4 +115,5 @@ Original drawings in `lily_finds.py` (`PLUSH`). The user's rules from review: no
 | plush_fluffball | Yu-Gi-Oh (Kuriboh) | uncommon |
 | plush_gull | the seagull running gag | rare |
 | plush_moogle | Final Fantasy (moogle) | epic |
+| plush_diver | BioShock (Big Daddy) | epic |
 | plush_bigbird | Final Fantasy (chocobo chick) | legendary |

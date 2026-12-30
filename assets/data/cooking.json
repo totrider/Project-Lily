@@ -1,6 +1,7 @@
 {
   "_about": "Cooking (Brain.Cooking.cs). She brings ingredients up from a dumpster dive on top of the food ('haul': 'chance' that a finished dive yields any, 'count' how many; the kinds she has fewest of are likelier; one with 'haul': false never comes out of a bin, like the fish she catches, fishing.json). With a recipe's ingredients and its 'tool' (a find she forges, finds.json) she now and then cooks on the ground ('cook': 'chance' per pause, at most every 'cooldown' seconds): 'makes' (food.json) goes into her stash. 'flips' = how often she flips, 'on_head' = the chance that one lands on her head, 'eat_below' = with less energy than this she eats it there and then. Ingredients are used up when the food is done, so a run cut short costs nothing. Art: Art/Pipeline/lily_cooking.py. Another dish is another recipe with the same pan animation; a drink's 'tool' is the jug, which she shakes and pours from (no fire; 'flip' lines are said while shaking). 'fiery': the chili's flames come out of her mouth. 'pan' = what lies in it (cook_<pan>_00/01.png, else the pancake), 'flips' and 'say' override the general ones. A need may name a group ('groups': any one of 'of', the kind she has most of). {dish} in a line = what she is making. With several she can cook, she picks one.",
   "haul": { "chance": 0.85, "count": [1, 2] },
+  "acorns": { "_about": "Besides the ice pond and the little oak on the taskbar (Brain.Acorns.cs): 'dig' = the chance that one lies buried where she digs, 'trip' = that she brings 'count' of them home from an expedition.", "dig": 0.08, "trip": 0.35, "count": [1, 3] },
   "cook": { "chance": 0.08, "cooldown": 600, "flips": [2, 4], "on_head": 0.25, "eat_below": 0.45 },
   "ingredients": [
     { "id": "flour", "name": "flour", "a": "some flour", "about": "a bag with most of the flour still in it. some of it is on me." },
@@ -25,6 +26,7 @@
     {"id": "oats", "name": "oats", "a": "some oats", "haul": false, "about": "tiny little flakes of breakfast."},
     {"id": "rice", "name": "rice", "a": "some rice", "haul": false, "about": "I counted it. I lost count."},
     { "id": "acorn", "name": "acorn", "a": "an acorn", "haul": false, "about": "fished out of the ice. somebody small is looking for it." },
+    { "id": "fillet_jungle", "name": "jungle fillet", "a": "a jungle fillet", "haul": false, "about": "comes on its own leaf. older than cooking." },
     { "id": "fillet_tar", "name": "tar fillet", "a": "a tar fillet", "haul": false, "about": "dark and sticky. it will not leave the pan. or my hands." },
     { "id": "fillet_oasis", "name": "oasis fillet", "a": "an oasis fillet", "haul": false, "about": "comes with its own date. very generous." },
     { "id": "fillet_quicksand", "name": "quicksand fillet", "a": "a quicksand fillet", "haul": false, "about": "already crumbed. saves me a job." },
@@ -43,7 +45,7 @@
   ],
   "groups": { "any_veg": { "name": "onion or carrot", "of": ["onion", "carrot"] },
               "any_flour": { "name": "flour or wheat", "of": ["flour", "wheat"] },
-              "any_fish": { "name": "any fillet", "of": ["fillet_river", "fillet_lake", "fillet_ocean", "fillet_swamp", "fillet_cave", "fillet_deepwater", "fillet_lava", "fillet_slime", "fillet_ice", "fillet_oasis", "fillet_quicksand", "fillet_crystal", "fillet_void", "fillet_radiant", "fillet_tar"] },
+              "any_fish": { "name": "any fillet", "of": ["fillet_river", "fillet_lake", "fillet_ocean", "fillet_swamp", "fillet_cave", "fillet_deepwater", "fillet_lava", "fillet_slime", "fillet_ice", "fillet_oasis", "fillet_quicksand", "fillet_crystal", "fillet_void", "fillet_radiant", "fillet_tar", "fillet_jungle"] },
               "pond_fish": { "name": "river or lake fillet", "of": ["fillet_river", "fillet_lake"] } },
   "recipes": [
     { "id": "pancakes", "tool": "frying_pan", "makes": "pancakes", "needs": { "any_flour": 1, "egg": 1, "milk": 1, "butter": 1 } },
@@ -89,6 +91,9 @@
     {"id": "rhubarb_cordial", "tool": "jug", "makes": "rhubarb_cordial", "needs": {"rhubarb": 1}, "say": {"pour": ["in the jug.", "lid on. hold on."], "done": ["rhubarb cordial! it bites back.", "cordial! pinky out."], "start": ["{dish}. shaken by a professional."], "flip": ["shake!", "shake shake!", "more shake!"], "eat": ["glug. ahh.", "cold. good. gone."], "stash": ["saving it. with a lid."]}}
   ],
   "say": {
+    "acorn_dig": ["and an acorn! somebody buried it and forgot.", "there was an acorn down there too. finders keepers, squirrel.", "ooh, an acorn. somebody's winter. mine now."],
+    "acorn_trip": ["and {n} acorns, from the bottom of the sack.", "{n} acorns! they fell on my head. I took that as a gift."],
+    "acorn_trip_one": ["and one acorn. it fell on my head. I kept it.", "oh, and an acorn, right at the bottom."],
     "haul": ["and {things}!", "also {things}. for cooking.", "ooh, {things} too."],
     "start": ["{dish} time.", "stand back. I am a chef.", "I have all the things. I am making {dish}."],
     "pour": ["everything goes in.", "a bit of this, all of that."],

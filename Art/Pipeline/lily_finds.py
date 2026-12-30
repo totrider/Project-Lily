@@ -2087,7 +2087,24 @@ def plush_bigbird(a):
         toy_puts(a, [(x0 + 1, 21), (x0 + 3, 21), (x0 + 1, 22), (x0 + 3, 22)], "cream", 0)
 
 
+def plush_diver(a):
+    """A big round deep-sea diver: a brass helmet full of little lit windows, a tank on its back, a drill for a hand."""
+    sewn_on(a, a.mask("rect", [15, 9, 22, 18]), "p_fur", 1)                             # tank
+    both(lambda sx: sewn_on(a, a.mask("ellipse", [min(sx(5), sx(11)), 19, max(sx(5), sx(11)), 24]), "p_fur", 1))      # boots
+    sewn_on(a, a.mask("ellipse", [4, 9, 20, 23]), "p_fur")                                   # body
+    stitches(a, [(12, y) for y in range(17, 22)], "p_fur", 3)
+    sewn_on(a, a.mask("poly", [(6, 14), (0, 18), (4, 22), (9, 18)]), "p_grey")               # the drill
+    toy_line(a, [(2, 17), (5, 20)], "p_grey", 3)
+    sewn_on(a, a.mask("ellipse", [17, 14, 23, 20]), "p_fur", 1)                              # the other glove
+    sewn_on(a, a.mask("ellipse", [3, 0, 21, 17]), "gold")                                    # helmet
+    for x, y, r in ((12, 9, 2), (12, 3, 2), (6, 7, 2), (18, 7, 2), (8, 13, 2), (16, 13, 2)):     # its little windows
+        E(a, [x - r, y - r, x + r, y + r], "p_fur", 3)
+        E(a, [x - r + 1, y - r + 1, x + r - 1, y + r - 1], "p_yellow", 1)
+        toy_puts(a, [(x - r // 2, y - r // 2)], "p_white", 0)
+
+
 PLUSH += [    # id, label, drawing
+    ("plush_diver", "Big diver", plush_diver),
     ("plush_imp", "One-eyed imp", plush_imp),
     ("plush_frogfish", "Frog-fish", plush_frogfish),
     ("plush_toothchest", "Biting chest", plush_toothchest),

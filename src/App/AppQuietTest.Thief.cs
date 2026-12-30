@@ -43,7 +43,7 @@ public partial class AppQuietTest
             bubble.Fade();
         }
 
-        foreach (var kind in new[] { "magpie", "seagull" })
+        foreach (var kind in new[] { "magpie", "seagull", "squirrel" })
             Check(new[] { "stand", "peck", "fly1", "fly2", "fly3" }.All(p => BodySprite.CritterPicture(kind, p) is { } picture
                     && CritterWindow.BeakOf(kind, p) is var at && at.X > 12 && at.X < picture.GetWidth() / 2f && at.Y < 0 && at.Y > -picture.GetHeight()),
                 $"the {kind} has every pose, and its bill is inside the picture in each");
@@ -89,6 +89,32 @@ public partial class AppQuietTest
         bird.Run(bird.Feet.X + 5, 500);
         await WaitUntil(() => brain.ThiefLoot == null, 10);
         Check(brain.LastThief == "lost" && have.Count(taken) == before - 1, $"one that gets away takes it for good ({brain.LastThiefLine})");
+        await Calm();
+
+        // an acorn in her larder: a squirrel comes for it, on foot
+        have.Add("ruby");
+        have.Add("ruby");
+        brain.SquirrelChance = 0;
+        brain.DebugThief();
+        Check(!brain.ThiefIsSquirrel, "without an acorn it is the magpie");
+        await WaitUntil(() => bird.Carrying, 20);
+        bird.Click();
+        await Calm();
+        brain.DebugSquirrel();
+        Check(brain.ThiefIsSquirrel && brain.ThiefLoot?.Id == "acorn" && pantry.Stock("acorn") == 1, "with one, a squirrel comes for the acorn");
+        var highest = Screen.End.Y - 0f;
+        while (!bird.Carrying && brain.ThiefLoot != null) { highest = Mathf.Min(highest, bird.Feet.Y); await Delay(0.02); }
+        Check(bird.Carrying && highest > Screen.End.Y - 60 * BodySprite.ArtScale, $"it keeps to the ground and leaps at her side ({Screen.End.Y - highest:0} px up at most)");
+        await WaitUntil(() => bird.Now == CritterWindow.Doing.Running, 20);
+        bird.Click();
+        Check(brain.LastThief == "helped" && pantry.Stock("acorn") == (brain.LastThiefDrop == "acorn" ? 2 : 1), $"a click and she keeps it ({brain.LastThiefLine})");
+        await Calm();
+        while (pantry.Stock("acorn") > 1) pantry.TakeStock("acorn");
+        brain.DebugSquirrel();
+        await WaitUntil(() => bird.Now == CritterWindow.Doing.Running, 20);
+        bird.Run(bird.Feet.X + 5, 500);
+        await WaitUntil(() => brain.ThiefLoot == null, 10);
+        Check(brain.LastThief == "lost" && pantry.Stock("acorn") == 0, $"one that gets away has the acorn for good ({brain.LastThiefLine})");
         await Calm();
 
         // her urge to go for the pointer is up while she chases: the thief comes first

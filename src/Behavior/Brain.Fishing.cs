@@ -126,7 +126,7 @@ public partial class Brain
             Math.Max(2.0 + excitement * 0.6, SpeechBubble.ReadTime(words) + 0.2),      // she holds it up until her words about it are read
             fish.Upright,
             thanks == null ? null : BodySprite.FindPicture(thanks.Id),
-            thanks == null ? null : () => Say(((forced.Length == 0 ? MomentLine("fish_gift") : null) ?? FishLine("gift")).Replace("{a}", thanks.A), "dig_rare"));
+            thanks == null ? null : () => Say(((forced.Length == 0 ? MomentLine("fish_gift") : null) ?? FishLine("gift")).Replace("{a}", $"{thanks.A} {thanks.Name}".Trim()), "dig_rare"));
     }
 
     /// <summary>
@@ -143,6 +143,7 @@ public partial class Brain
         {
             LastCatch = id;
             LastGift = "";
+            LastDropLine = line;
             if (line.Length > 0) _bubble.Say(line);
             Face(face);
             Changed?.Invoke();
@@ -154,7 +155,7 @@ public partial class Brain
             Collection.Add(find.Id);
             var tier = Finds.Rarities[find.Rarity];
             Practise(Skills.Fishing, "fish", rarity: tier.Id);
-            var line = ((forced.Length == 0 ? MomentLine("fish_" + find.Id, FishNodChance) ?? MomentLine("fish_fossil", FishNodChance) : null) ?? FishLine("fossil")).Replace("{a}", find.A);
+            var line = ((forced.Length == 0 ? MomentLine("fish_" + find.Id, FishNodChance) ?? MomentLine("fish_fossil", FishNodChance) : null) ?? FishLine("fossil")).Replace("{a}", $"{find.A} {find.Name}".Trim());
             return Up(find.Id, BodySprite.FindPicture(find.Id), line, tier.Excitement >= 2 ? "dig_rare" : "dig_keep");
         }
         if (Bites(water.Larder))
@@ -167,6 +168,9 @@ public partial class Brain
         }
         return null;
     }
+
+    /// <summary>What she said about the last thing on the hook that was no fish.</summary>
+    public string LastDropLine { get; private set; } = "";
 
     /// <summary>One of these finds by the rarity shares, as for the fish.</summary>
     Finds.Find? RollDrop(string[] of, double luck, string forced)

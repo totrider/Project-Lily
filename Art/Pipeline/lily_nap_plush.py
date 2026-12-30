@@ -71,6 +71,24 @@ MINI["plush_bigbird"] = art([
     "...kkkkkkk...",
 ], {"k": "6a4a10", "Y": "fff6a8", "y": "ffd93a", "d": "e0a820", "o": "f07a1a", "b": "2a4aa8", "w": "ffffff"})
 
+MINI["plush_diver"] = art([
+    "...kkkkkkk...",
+    "..kGGggggdk..",
+    ".kGgkkgkkgdk.",
+    ".kggkwgkygdk.",
+    "kGgkkgkkgkkdk",
+    "kggkwkkwgkydk",
+    "kggkkgkkgkkdk",
+    "kdggkkgkkggdk",
+    ".kdgkwgkygdk.",
+    ".kkdggggddkk.",
+    "kbbkkkkkkkbbk",
+    "kbBBBbbbbbbbk",
+    ".kbBBbbbbbbk.",
+    "..kbbbbbbbk..",
+    "...kkkkkkk...",
+], {"k": "3a2410", "G": "ffe49a", "g": "d8a03c", "d": "96642a", "w": "fff8c0", "y": "ffd24a", "B": "a07a58", "b": "74543c"})
+
 MINI["plush_cube"] = art([
     ".kkkkkkkkkkk.",
     "kGGGkLLLkGGGk",

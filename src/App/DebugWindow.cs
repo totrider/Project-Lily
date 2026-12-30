@@ -435,6 +435,8 @@ public partial class DebugWindow : Window
                 var id = fish.Id;
                 Button(there, fish.Name, () => Run(() => _brain.DebugFish(id)));
             }
+            foreach (var id in (water.Finds?.Of ?? System.Array.Empty<string>()).Concat(water.Larder?.Of ?? System.Array.Empty<string>()))
+                Button(there, id.Replace('_', ' '), () => Run(() => _brain.DebugFish(id)));
         }
         var bites = Group(fishing, "Junk");
         foreach (var rubbish in _brain.FishingData.JunkFinds)

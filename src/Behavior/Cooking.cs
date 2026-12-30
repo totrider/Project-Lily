@@ -25,6 +25,9 @@ public sealed class CookingData
     public readonly Dictionary<string, string[]> Lines = new();
     public double HaulChance = 0.85, Chance = 0.08, Cooldown = 600, OnHead = 0.25, EatBelow = 0.45;
     public (int Min, int Max) HaulCount = (1, 2), Flips = (2, 4);
+    /// <summary>Acorns (Brain.Acorns.cs): the chance that one lies buried where she digs, that a trip brings some home, and how many then.</summary>
+    public double AcornDig = 0.08, AcornTrip = 0.35;
+    public (int Min, int Max) AcornCount = (1, 3);
 
     public Ingredient? ById(string id) => Ingredients.FirstOrDefault(i => i.Id == id);
     public string NameOf(string need) => Groups.TryGetValue(need, out var g) ? g.Name : ById(need)?.Name ?? need;
@@ -67,6 +70,10 @@ public sealed class CookingData
         var haul = Part("haul");
         data.HaulChance = Num(haul, "chance", data.HaulChance);
         data.HaulCount = Range(haul, "count", data.HaulCount);
+        var acorns = Part("acorns");
+        data.AcornDig = Num(acorns, "dig", data.AcornDig);
+        data.AcornTrip = Num(acorns, "trip", data.AcornTrip);
+        data.AcornCount = Range(acorns, "count", data.AcornCount);
         var cook = Part("cook");
         data.Chance = Num(cook, "chance", data.Chance);
         data.Cooldown = Num(cook, "cooldown", data.Cooldown);

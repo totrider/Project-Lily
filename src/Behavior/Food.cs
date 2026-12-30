@@ -125,6 +125,15 @@ public sealed class Pantry
     public int Stocked => _larder.Values.Sum();
     public void AddStock(string id) { _larder[id] = Stock(id) + 1; Save(); }
 
+    /// <summary>One of an ingredient is gone; false if she has none.</summary>
+    public bool TakeStock(string id)
+    {
+        if (Stock(id) <= 0) return false;
+        _larder[id]--;
+        Save();
+        return true;
+    }
+
     /// <summary>How many of a kind of fish she has ever caught (fishing.json).</summary>
     public int Caught(string id) => _caught.GetValueOrDefault(id);
     /// <summary>A bird she has got the better of, counted beside the fish; false if it is the first of its kind.</summary>

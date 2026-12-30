@@ -269,7 +269,11 @@ public partial class Brain
                 Face(find.Junk ? "dig_junk" : find.Quiet ? "dig_quiet" : $"dig_{tier.Id}");
                 Changed?.Invoke();
             },
-            Ended: done => { if (done && !AskWish()) AnnounceLevel(); },
+            Ended: done =>
+            {
+                if (done && own) BuriedAcorn();
+                if (done && !AskWish()) AnnounceLevel();
+            },
             Excitement: Finds.Excitement(find),
             Glow: tier.Colour,
             Dust: find.Junk,

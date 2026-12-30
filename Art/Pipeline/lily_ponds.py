@@ -21,6 +21,7 @@ from lily_pixels import MAT, ell, line, poly, rect, rgb
 W, H = 112, 80
 
 MAT.update({"moss": ("b4d860", "789c34", "506c20", "24340c"), "cap": ("fff0c8", "e0c490", "b0905c", "54381c"),
+            "lagoon": ("b8f4d0", "3ca48c", "24786c", "0c3c3c"), "straw_": ("f4dc98", "ccA458", "94703c", "4a3214"),
             "tarpit": ("6c6478", "2c2834", "1c1822", "0c0a10")})
 
 
@@ -254,6 +255,45 @@ def tar(cv, f):                                     # a tar pit: black and shini
     pebbles(cv, "stone", ((16, 73, 4), (97, 74, 3)))
 
 
+def frond(cv, root, tip, sag, mat, tone=1):
+    """One long arching fern leaf with its leaflets hanging from it."""
+    (ax, ay), (bx, by) = root, tip
+    pts = [(ax + (bx - ax) * t / 8, ay + (by - ay) * t / 8 - sag * math.sin(t / 8 * math.pi)) for t in range(9)]
+    pts = [(int(round(x)), int(round(y))) for x, y in pts]
+    for i, (x, y) in enumerate(pts[1:], 1):
+        n = 5 - abs(i - 4)
+        cv.paint(line([(x, y), (x + (1 if bx > ax else -1), y + n + 1)], 2), mat)
+    cv.paint(line(pts, 2), mat)
+    stroke(cv, pts, mat, 0)
+
+
+def jungle(cv, f):                                  # a warm lagoon from long ago: tree ferns, big leaves, a nest nobody is watching
+    cv.paint(poly((13, 60), (15, 22), (21, 22), (22, 60)), "mud")    # the trunk of a tree fern, ringed
+    for y in range(26, 60, 5):
+        stroke(cv, [(15, y), (20, y + 1)], "mud", 2)
+        dots(cv, [(16, y + 2), (17, y + 2)], "mud", 0)
+    for tip, sag in (((1, 27), 9), ((40, 28), 11), ((4, 14), 7), ((34, 12), 8), ((13, 3), 5), ((26, 2), 5)):
+        frond(cv, (18, 21), tip, sag, "palm")
+    cv.paint(ell(15, 17, 22, 24), "moss")
+    basin(cv, f, "moss", "lagoon")
+    for root, tip, sag in (((33, 58), (22, 47), 4), ((34, 58), (47, 46), 5), ((34, 58), (30, 42), 3), ((34, 58), (40, 41), 3)):      # a fern on the bank
+        frond(cv, root, tip, sag, "reed")
+    cv.paint(ell(78, 53, 98, 60), "straw_")                          # the nest
+    for x, y in ((81, 48), (87, 46), (92, 49)):
+        cv.paint(ell(x - 3, y, x + 3, y + 8), "cap")
+        dots(cv, [(x - 1, y + 3), (x + 1, y + 5), (x, y + 2)], "moss", 2)
+    cv.paint(ell(78, 56, 98, 61), "straw_")
+    for x in range(80, 97, 4):
+        stroke(cv, [(x, 57), (x + 2, 60)], "straw_", 0 if x % 8 else 2)
+    for x, y in ((64, 77), (72, 78)):                                # something large has walked here
+        dots(cv, [(x, y), (x + 1, y), (x - 1, y - 1), (x + 2, y - 1), (x, y - 2)], "moss", 3)
+    if f != 1:                                                       # and something is looking out of the water
+        dots(cv, [(29, 65), (30, 65), (34, 65), (35, 65)], "lagoon", 3)
+        dots(cv, [(29, 64), (34, 64)], "cap", 0)
+        stroke(cv, [(27, 67), (38, 67)], "lagoon", 0)
+    pebbles(cv, "stone", ((14, 73, 4), (22, 75, 2), (98, 72, 3)))
+
+
 def fur(cv, x, y, rx):
     """A ragged patch of moss: a flat crown with tongues hanging from it."""
     cv.paint(poly((x - rx, y), (x - rx + 2, y - 2), (x - 1, y - 3), (x + rx - 2, y - 2), (x + rx, y), (x + rx - 2, y + 1),
@@ -470,7 +510,7 @@ def ice(cv, f):                                     # ice fishing: a hole cut in
             dots(cv, [(x - 1, y2), (x + 1, y2), (x, y2 - 1), (x, y2 + 1)], "snow", 0)
 
 
-PONDS = {p.__name__: p for p in (river, lake, ocean, swamp, oasis, cave, deepwater, quicksand, crystal, lava, slime, void, radiant, ice, tar)}
+PONDS = {p.__name__: p for p in (river, lake, ocean, swamp, oasis, cave, deepwater, quicksand, crystal, lava, slime, void, radiant, ice, tar, jungle)}
 
 
 def draw(water, frame):

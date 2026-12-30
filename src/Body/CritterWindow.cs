@@ -29,6 +29,7 @@ public partial class CritterWindow : OverlayWindow
     Vector2 _lootAt, _lootVel;
     float _lootAge = -1;
     Func<Vector2>? _aim;                        // where a swoop is heading, asked afresh: she may be walking
+    bool _onFoot;                               // it does not fly: it comes, leaps and goes along the ground
     bool _hovers;                                // it stays on the wing where it was sent instead of landing
 
     public Doing Now { get; private set; } = Doing.Away;
@@ -72,9 +73,10 @@ public partial class CritterWindow : OverlayWindow
     }
 
     /// <summary>It flies in from <paramref name="from"/> and lands at (<paramref name="x"/>, <paramref name="ground"/>); the room is <paramref name="room"/>.</summary>
-    public bool Enter(string kind, Rect2I room, Vector2 from, float x, float ground, bool hovers = false)
+    public bool Enter(string kind, Rect2I room, Vector2 from, float x, float ground, bool hovers = false, bool onFoot = false)
     {
         _hovers = hovers;
+        _onFoot = onFoot;
         _pictures.Clear();
         foreach (var pose in Poses)
         {
@@ -106,9 +108,9 @@ public partial class CritterWindow : OverlayWindow
     /// As <see cref="Enter"/>, but it does not come down: it flies at where <paramref name="aim"/> says (desktop px, its feet),
     /// following it, and says <see cref="Swooped"/> there; the caller sends it on.
     /// </summary>
-    public bool Swoop(string kind, Rect2I room, Vector2 from, Func<Vector2> aim, float ground)
+    public bool Swoop(string kind, Rect2I room, Vector2 from, Func<Vector2> aim, float ground, bool onFoot = false)
     {
-        if (!Enter(kind, room, from, aim().X, ground)) return false;
+        if (!Enter(kind, room, from, aim().X, ground, onFoot: onFoot)) return false;
         _aim = aim;
         Go(Doing.Swooping, aim(), 1.7f);
         return true;
@@ -117,7 +119,7 @@ public partial class CritterWindow : OverlayWindow
     /// <summary>A short flight over an arc, to land on the ground at <paramref name="x"/> (<see cref="Landed"/>).</summary>
     public void Hop(float x)
     {
-        if (Now != Doing.Away) Go(Doing.Hopping, new Vector2(x, _ground), 0.9f);
+        if (Now != Doing.Away) Go(Doing.Hopping, new Vector2(x, _ground), _onFoot ? 0.6f : 0.9f);
     }
 
     public void Peck() { if (Now != Doing.Away) Now = Doing.Pecking; }
@@ -144,6 +146,12 @@ public partial class CritterWindow : OverlayWindow
     {
         if (Now is Doing.Away or Doing.Leaving) return;
         var side = _painter.FacingRight ? 1 : -1;
+        if (_onFoot)                                                    // off the edge it is facing, as fast as it can
+        {
+            var edge = side > 0 ? Position.X + Size.X + 40 * Art : Position.X - 40 * Art;
+            Go(Doing.Leaving, new Vector2(edge, _ground), Math.Max(0.3f, Math.Abs(edge - _pos.X) / 1000));
+            return;
+        }
         Go(Doing.Leaving, _pos + new Vector2(side * 320, -120 * Art), 1.1f);
     }
 
@@ -198,7 +206,8 @@ public partial class CritterWindow : OverlayWindow
             case Doing.Arriving or Doing.Leaving:
             {
                 var f = Math.Min(1, _t / _seconds);
-                _pos = _from.Lerp(_to, Now == Doing.Arriving ? Mathf.Sin(f * Mathf.Pi / 2) : f * f);
+                _pos = _from.Lerp(_to, Now == Doing.Arriving ? Mathf.Sin(f * Mathf.Pi / 2) : _onFoot ? f : f * f);
+                if (_onFoot) lift = Bound();
                 pose = flap;
                 if (f >= 1)
                 {
@@ -215,7 +224,8 @@ public partial class CritterWindow : OverlayWindow
                 _to = _aim?.Invoke() ?? _to;
                 _painter.FacingRight = _to.X > _from.X;
                 // it dips to what it is after without braking: it snatches in passing
-                _pos = new Vector2(Mathf.Lerp(_from.X, _to.X, f), Mathf.Lerp(_from.Y, _to.Y, Mathf.Sin(f * Mathf.Pi / 2)));
+                _pos = new Vector2(Mathf.Lerp(_from.X, _to.X, f), Mathf.Lerp(_from.Y, _to.Y, _onFoot ? Mathf.SmoothStep(0.75f, 1f, f) : Mathf.Sin(f * Mathf.Pi / 2)));
+                if (_onFoot && f < 0.75f) lift = Bound();                       // bounding along, then one leap at what it wants
                 pose = flap;
                 if (f >= 1) { Now = Doing.Waiting; Swooped?.Invoke(); }
                 break;
@@ -223,7 +233,7 @@ public partial class CritterWindow : OverlayWindow
             case Doing.Hopping:
             {
                 var f = Math.Min(1, _t / _seconds);
-                _pos = _from.Lerp(_to, f) - new Vector2(0, Mathf.Sin(f * Mathf.Pi) * 45 * Art);
+                _pos = _from.Lerp(_to, f) - new Vector2(0, Mathf.Sin(f * Mathf.Pi) * (_onFoot ? 22 : 45) * Art);
                 pose = flap;
                 if (f >= 1) { _pos = _to; Now = Doing.Waiting; Landed?.Invoke(); }
                 break;
@@ -233,8 +243,8 @@ public partial class CritterWindow : OverlayWindow
                 var dx = _to.X - _pos.X;
                 _painter.FacingRight = dx > 0;
                 _pos.X += Math.Sign(dx) * Math.Min(Math.Abs(dx), _runSpeed * dt);
-                lift = Math.Abs(Mathf.Sin(_t * 11)) * 7 * Art;
-                if (lift > 3 * Art) pose = flap;
+                lift = Bound();
+                if (_onFoot || lift > 3 * Art) pose = flap;
                 if (Math.Abs(_to.X - _pos.X) < 1) { Now = Doing.Waiting; Reached?.Invoke(); }
                 break;
             }
@@ -257,6 +267,9 @@ public partial class CritterWindow : OverlayWindow
         _painter.QueueRedraw();
         Region();
     }
+
+    /// <summary>How high a hop along the ground has it now.</summary>
+    float Bound() => Math.Abs(Mathf.Sin(_t * 11)) * 7 * Art;
 
     /// <summary>Only the animal, what it drops and the room around them that counts as a hit are let through.</summary>
     void Region()

@@ -23,6 +23,7 @@
     {"id": "melon", "weight": 2},
     {"id": "oats", "weight": 3},
     {"id": "rice", "weight": 2.5},
+    {"id": "acorn", "weight": 1.5},
     {"id": "sunflower", "weight": 1.5, "name": "sunflower seeds", "gives": "food"},
     {"id": "golden", "weight": 0.4, "name": "a golden plant", "gives": "find"}
   ],

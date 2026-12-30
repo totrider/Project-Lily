@@ -322,7 +322,7 @@ public partial class Brain
             Shown: () => { if (back.Length > 0) _bubble.Say(back, 2.5, _body.FindLift); },
             Opening: () => { Take(); Face("dig_ponder"); },
             Emptied: () => SayWithFace(tale + " " + ExpeditionLine("done"), "dig_keep"),
-            Ended: _ => Take()));
+            Ended: _ => { Take(); TripAcorns(); }));
         if (started) return;
         Take();
         SayWithFace(back + " " + tale, "dig_keep");

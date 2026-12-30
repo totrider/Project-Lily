@@ -52,7 +52,7 @@ public partial class AppQuietTest
         var cooking = brain.CookingData;
         bool Pictured(PlantData.Crop c) => Enumerable.Range(0, 5).All(i => BodySprite.Part($"plant_{c.Id}_{i:00}.png") != null);
         var grown = data.Crops.Where(c => c.Gives.Length == 0).ToList();
-        Check(brain.Finds.ById(PlantData.Can) is { Made: true, Recipe.Count: > 0 } && data.Crops.Count == 19 && data.Crops.All(Pictured)
+        Check(brain.Finds.ById(PlantData.Can) is { Made: true, Recipe.Count: > 0 } && data.Crops.Count == 20 && data.Crops.All(Pictured)
             && grown.All(c => cooking.ById(c.Id) is { Haul: false } && BodySprite.Part($"ingredient_{c.Id}_00.png") != null && cooking.Recipes.Any(r => cooking.Uses(r, c.Id)))
             && BodySprite.Part("plant_can_00.png") != null && BodySprite.FindPicture(PlantData.Can) != null,
             "the plants hold together: a can she can forge, pictures, and a dish for every crop");
