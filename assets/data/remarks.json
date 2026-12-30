@@ -131,6 +131,8 @@
     "coins": ["yaaawn... oh! there are coins in my blanket. best blanket.", "so THAT is what was poking me in the tail.", "I went to sleep and woke up richer. I should nap for a living.", "I wondered where those coins went. I was lying on them.", "other people find crumbs in bed. I find money.", "clink? my blanket went clink! blankets do not go clink.", "did the tooth fairy come? ...no, all my teeth are still here. I keep the coins.", "I dreamed I had a hoard. then I woke up, and I had a very small one.", "that is my emergency nap money. now it is my regular money.", "{you}, did you put these in my blanket? no? then they are mine."]
   },
   "handled_say": {
+    "busy": ["busy! very busy!", "not now, {you}. I am in the middle of something.", "one moment! ...several moments!", "hold on. no, not on to ME.", "no pulling! this is a delicate part."],
+    "owed": ["oh! this was still mine: {thing}.", "I did not forget. {thing}, for my trouble.", "I left in a hurry, but not without {thing}."],
     "spun": ["wheeee... the room is going round...", "round and round and round... I am getting dizzy!", "I am not a spinning top!", "ooh. ooh. everything is swirly."],
     "spun_hard": ["I... am going to be... sick. stop. STOP.", "the floor... where is the floor...", "that is enough turning for one lifetime!", "I can see three of you. all of you are holding me."],
     "upside_down": ["all the blood is going to my horns!", "I am upside down. this is fine. this is not fine.", "my tail is in my face!", "the world is the wrong way up."],

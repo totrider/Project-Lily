@@ -512,7 +512,7 @@ public partial class BodyController : Node
 
     void OnWanderTimeout()
     {
-        if (_planting || Occupied?.Invoke() == true) { ScheduleWander(); return; }       // (a stroll would leave the crop hanging in the air)
+        if (_planting || InScene || Occupied?.Invoke() == true) { ScheduleWander(); return; }       // (a stroll would leave the crop hanging in the air)
         if (StayingNear) { WanderNear(); return; }
         if (State == BodyState.Ground) { WanderOnGround(); return; }
         if (State != BodyState.Perched || _sit != null || _hiding) return;
@@ -752,10 +752,10 @@ public partial class BodyController : Node
 
     /// <summary>True when she stands on the ground doing nothing: the only time she may go after the pointer.</summary>
     /// <summary>On the ground and free to go: standing, or roaming (a roaming walk is simply cut short). Not while jumping or being carried.</summary>
-    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting;
+    public bool IdleOnGround => !Asleep && !Listening && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting && !InScene;
 
     /// <summary>Free to do something to the pointer: on the ground or standing/sitting on a window (not jumping, falling, carried or hidden).</summary>
-    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting;
+    public bool CanAct => !Asleep && !Listening && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting && !InScene;
 
     /// <summary>The usable width of her screen, and her window's width, for choosing where to walk.</summary>
     public int WindowWidth => _win.Size.X;
@@ -1638,7 +1638,7 @@ public partial class BodyController : Node
     {        switch (e)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } b:
-                if (b.Pressed) BeginCarry(); else EndCarry();
+                if (b.Pressed) Grab(); else LetGo();
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }:
                 OnTalkClick();
@@ -1879,6 +1879,7 @@ public partial class BodyController : Node
         EndFish();
         EndTarget();
         EndPlant();
+        CutScene();
         cutLeap?.Invoke(false, false);      // a leap that was cut short: its caller hears that it is over (see CutLeap)
         cutDrop?.Invoke(false);
     }

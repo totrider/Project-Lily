@@ -141,6 +141,7 @@ public partial class AppQuietTest : Node
         ("fishing", TestFishing),
         ("target", TestTarget),
         ("plants", TestPlants),
+        ("scene", TestScene),
         ("drack", TestDrack),
         ("props", TestProps),
         ("bubbleroom", TestBubbleRoom),

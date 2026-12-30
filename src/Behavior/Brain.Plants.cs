@@ -13,13 +13,14 @@ public sealed class PlantData
     /// <summary>The find she needs (finds.json).</summary>
     public const string Can = "watering_can";
 
-    /// <summary><see cref="Gives"/>: "" = an ingredient, "food" = straight into her stash, "find" = a gem.</summary>
-    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "");
+    /// <summary><see cref="Gives"/>: "" = an ingredient, "food" = straight into her stash, "find" = a gem.
+    /// An <see cref="Event"/> plant comes up by its own <see cref="Chance"/> per patch, not by weight.</summary>
+    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "", bool Event = false, double Chance = 0);
 
     public readonly List<Crop> Crops = new();
     public readonly Dictionary<string, string[]> Lines = new();
     public (double Min, double Max) Every = (900, 1800);
-    public double Retry = 60, Patch = 180, Ripe = 120, Grow = 5;
+    public double Retry = 60, Patch = 180, Ripe = 120, Grow = 5, Fetch = 10, Move = 60;
 
     public static PlantData Load(string path = Path)
     {
@@ -33,11 +34,14 @@ public sealed class PlantData
         data.Patch = Num("patch", data.Patch);
         data.Ripe = Num("ripe", data.Ripe);
         data.Grow = Num("grow", data.Grow);
+        data.Fetch = Num("fetch", data.Fetch);
+        data.Move = Num("move", data.Move);
         foreach (var v in d.ContainsKey("crops") ? d["crops"].AsGodotArray() : new Godot.Collections.Array())
         {
             var c = v.AsGodotDictionary();
             data.Crops.Add(new Crop(c["id"].AsString(), c.ContainsKey("weight") ? c["weight"].AsDouble() : 1,
-                c.ContainsKey("name") ? c["name"].AsString() : "", c.ContainsKey("gives") ? c["gives"].AsString() : ""));
+                c.ContainsKey("name") ? c["name"].AsString() : "", c.ContainsKey("gives") ? c["gives"].AsString() : "",
+                c.ContainsKey("event") && c["event"].AsBool(), c.ContainsKey("chance") ? c["chance"].AsDouble() : 0));
         }
         foreach (var (k, v) in d.ContainsKey("say") ? d["say"].AsGodotDictionary() : new Godot.Collections.Dictionary())
             data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
@@ -85,7 +89,7 @@ public partial class Brain
             _plantsOn = (bool)saved.GetValue("plants", "on", true);
         }
         _body.UsePlot(plot);
-        _body.PlantOnWander = () => PlantWaiting && !_busy && BeginTend();
+        _body.PlantOnWander = () => PlantWaiting && !_busy && (BeginTend() || ReturnToPlant());
         Timer OneShot(Action then)
         {
             var timer = new Timer { OneShot = true };
@@ -144,22 +148,37 @@ public partial class Brain
         if (_plot == null || !_plantsOn || PlantStage >= 0) return false;
         if (Collection.Count(PlantData.Can) == 0 || PlantData.Crops.Count == 0 || _body.Asleep) { NextSprout(); return false; }
         if (_body.PlantSpot(PatchWidth, _rng.Randf) is not { } foot) { NextSprout(PlantData.Retry); return false; }
-        // what she has little of is likelier, so that with many crops a recipe still fills up
-        double Weight(PlantData.Crop c) => c.Gives.Length > 0 ? c.Weight : c.Weight / (1 + Pantry.Stock(c.Id));
-        var roll = _rng.Randf() * PlantData.Crops.Sum(Weight);
-        Crop = forced.Length > 0 ? forced : (PlantData.Crops.FirstOrDefault(c => (roll -= Weight(c)) <= 0) ?? PlantData.Crops[^1]).Id;
+        Crop = forced.Length > 0 ? forced : RollCrop();
         if (PlantPicture(0) is not { } seeds) { Crop = ""; return false; }
         PlantStage = 0;
+        PlacePatch(foot, seeds);
+        _sprout!.Stop();
+        _fade!.Start(PlantData.Patch);
+        return true;
+    }
+
+    string RollCrop()
+    {
+        var chance = _rng.Randf();
+        foreach (var e in PlantData.Crops.Where(c => c.Event))
+            if ((chance -= (float)e.Chance) < 0) return e.Id;
+        // what she has little of is likelier, so that with many crops a recipe still fills up
+        double Weight(PlantData.Crop c) => c.Gives.Length > 0 ? c.Weight : c.Weight / (1 + Pantry.Stock(c.Id));
+        var crops = PlantData.Crops.Where(c => !c.Event).ToList();
+        var roll = _rng.Randf() * crops.Sum(Weight);
+        return (crops.FirstOrDefault(c => (roll -= Weight(c)) <= 0) ?? crops[^1]).Id;
+    }
+
+    void PlacePatch(Vector2 foot, Texture2D picture)
+    {
+        if (_plot == null) return;
         PlantFoot = foot;
         var wide = BodySprite.WindowSize.X * 2 + 200;
         var top = (int)foot.Y - BodySprite.WindowSize.Y - 60;
         var scene = _plot.Show;
-        (scene.Plant, scene.PlantFoot, scene.PlantSquash, scene.Out) = (seeds, PlantFoot, Vector2.One, true);
+        (scene.Plant, scene.PlantFoot, scene.PlantSquash, scene.Out) = (picture, PlantFoot, Vector2.One, true);
         _plot.Begin(new Rect2I((int)foot.X - wide / 2, top, wide, (int)foot.Y - top));
         RaisePlot();
-        _sprout!.Stop();
-        _fade!.Start(PlantData.Patch);
-        return true;
     }
 
     void SetPlantStage(int stage)
@@ -183,6 +202,7 @@ public partial class Brain
     {
         if (PlantStage != 0) return;
         _fade!.Stop();
+        PromisePlant();
         _grow!.Start(PlantData.Grow / 3 / Math.Max(0.1f, _body.PlantSpeed));
     }
 
@@ -193,7 +213,44 @@ public partial class Brain
         if (PlantStage == 1 && _body.Planting) SayPlant("grow");          // she is standing there watching
         if (PlantStage < 3) { _grow!.Start(PlantData.Grow / 3 / Math.Max(0.1f, _body.PlantSpeed)); return; }
         _fade!.Start(PlantData.Ripe);
-        _fetchRipe!.Start(5);
+        _takenFor = 0;
+        _fetchRipe!.Start(PlantData.Fetch / 2);
+    }
+
+    const string PlantScene = "plant";           // what it owes her is kept under this name (Owed)
+    double _takenFor;                            // seconds an event plant's spot has been taken
+
+    bool EventPlant => PlantStage >= 0 && PlantData.Crops.Any(c => c.Id == Crop && c.Event);
+
+    /// <summary>An event plant is watered: what it will give her is settled now, whatever becomes of the plant.</summary>
+    void PromisePlant()
+    {
+        if (!EventPlant) return;
+        var gem = Finds.Toward(Finds.Pick(_rng.Randf, category: "gem", luck: 4), Collection, _rng.Randf, new[] { "gem" });
+        if (gem == null) return;
+        HandOverLate(PlantScene);                      // (left over from before a restart)
+        Owed.Promise(PlantScene, new Owed.Prize(Finds: new[] { gem.Id }));
+    }
+
+    /// <summary>A started event plant is hers to finish: when its place stays taken it finds another.</summary>
+    void KeepEventPlant()
+    {
+        if (_plot == null || _body.Planting || Trip != Expedition.Home || _body.Asleep) return;
+        if (_plot.Show.Out) { _takenFor = 0; return; }
+        if ((_takenFor += PlantData.Fetch) < PlantData.Move || PlantPicture(PlantStage) is not { } picture
+            || _body.PlantSpot(PatchWidth, _rng.Randf) is not { } foot) return;
+        PlacePatch(foot, picture);
+        _takenFor = 0;
+    }
+
+    /// <summary>On a pause: from another monitor she goes back to an event plant she has begun.</summary>
+    bool ReturnToPlant()
+    {
+        if (!EventPlant || PlantStage == 0 || !_body.IdleOnGround) return false;
+        bool Holds(Rect2I r) => PlantFoot.X >= r.Position.X && PlantFoot.X < r.End.X;
+        if (Holds(_body.UsableRect())) return false;
+        foreach (var screen in _body.Screens()) if (Holds(screen)) return _body.CrossToScreen(screen, 1.6f, () => { });
+        return false;
     }
 
     /// <summary>Ripe and she is up on a window: she comes down for it.</summary>
@@ -201,7 +258,8 @@ public partial class Brain
     {
         if (PlantStage != 3) return;
         if (_body.State == BodyController.BodyState.Perched && _body.CanAct && !_busy && _plot?.Show.Out == true) _body.DropDown(_ => { });
-        _fetchRipe!.Start(10);
+        else if (EventPlant) KeepEventPlant();
+        _fetchRipe!.Start(PlantData.Fetch);
     }
 
     Texture2D? PickPlant()
@@ -218,9 +276,8 @@ public partial class Brain
                 if (picture != null) Pantry.Add("sunflower_seeds");
                 break;
             case "find":
-                var gem = Finds.Toward(Finds.Pick(_rng.Randf, category: "gem", luck: 4), Collection, _rng.Randf, new[] { "gem" });
-                picture = gem == null ? null : BodySprite.FindPicture(gem.Id);
-                if (picture != null) { Collection.Add(gem!.Id); name = $"{gem.A} {gem.Name}".Trim(); moment = "golden"; }
+                picture = Owed.For(PlantScene)?.Finds.FirstOrDefault() is { } gem ? BodySprite.FindPicture(gem) : null;
+                if (picture != null) { name = HandOver(PlantScene) ?? name; moment = "golden"; }
                 break;
             default:
                 picture = BodySprite.Part($"ingredient_{Crop}_00.png");
@@ -242,6 +299,8 @@ public partial class Brain
     void FadePlant()
     {
         if (Trip == Expedition.Out) { _fade!.Start(10); return; }                      // it keeps until she is back
+        if (_body.State == BodyController.BodyState.Carried) { _fade!.Start(10); return; }      // or put down
+        if (EventPlant && PlantStage > 0) return;                                      // begun, it waits for as long as it takes
         if (_body.Planting && PlantStage is 0 or 3) { _fade!.Start(10); return; }      // she is on her way: it waits
         ClearPlant("faded");
     }
@@ -253,6 +312,7 @@ public partial class Brain
         _grow!.Stop();
         _fetchRipe!.Stop();
         _clearSoil!.Stop();
+        if (PlantStage is > 0 and < 4 && EventPlant) HandOverLate(PlantScene);
         PlantStage = -1;
         Crop = "";
         if (how.Length > 0) LastPlant = how;
@@ -323,6 +383,13 @@ public partial class Brain
         if (Collection.Count(PlantData.Can) == 0) Collection.Add(PlantData.Can);
         ClearPlant("");
         return Sprout(forced) ? $"a {Crop} patch is on the taskbar" : "no room for a patch (or the taskbar is still being looked at: press again)";
+    }
+
+    /// <summary>Debug: how often event plants come up, without planting anything.</summary>
+    public string DebugPlantDice()
+    {
+        var events = Enumerable.Range(0, 50).Select(_ => RollCrop()).Where(id => PlantData.Crops.First(c => c.Id == id).Event).ToList();
+        return $"{events.Count} of 50 patches would be event plants{(events.Count > 0 ? $" ({string.Join(", ", events)})" : "")}";
     }
 
     /// <summary>Debug: she sees to the patch now.</summary>

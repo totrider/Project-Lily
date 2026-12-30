@@ -11,6 +11,11 @@
     "performance": "Performance mode",
     "performance_note": "For slower computers. Confetti, splashes, sparkles and dust are made of fewer bits; everything she does stays the same. Takes effect at once."
   },
+  "scenes": {
+    "heading": "Picking her up",
+    "grab": "Let me pick her up during scenes",
+    "grab_note": "Now and then she is in the middle of something and cannot be picked up for a moment. Ticked, you always can: the scene ends at once, and she still gets what she would have earned from it."
+  },
   "games": {
     "heading": "The games you play",
     "lookup": "She may look up a game's tags",

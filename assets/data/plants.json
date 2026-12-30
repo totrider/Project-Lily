@@ -1,10 +1,12 @@
 {
-  "_about": "Taskbar plants (Brain.Plants.cs). With the watering can she forged (finds.json), now and then a seed patch appears on an empty stretch of the taskbar ('every': seconds between patches; 'retry' when there was no room). On a pause she walks over and waters it; the plant grows by itself in 'grow' seconds and she picks it. Not watered within 'patch' seconds the patch fades; ripe and not picked within 'ripe' seconds it fades. 'crops': ingredient ids (cooking.json), 'weight' = how often (a crop she has little of is likelier still). 'gives': 'food' = what she picks goes into her food stash (sunflower_seeds), 'find' = the rare golden plant holds a gem (finds.json). Art: Art/Pipeline/lily_plants.py and lily_plants_more.py.",
+  "_about": "Taskbar plants (Brain.Plants.cs). With the watering can she forged (finds.json), now and then a seed patch appears on an empty stretch of the taskbar ('every': seconds between patches; 'retry' when there was no room). On a pause she walks over and waters it; the plant grows by itself in 'grow' seconds and she picks it. Not watered within 'patch' seconds the patch fades; ripe and not picked within 'ripe' seconds it fades. 'crops': ingredient ids (cooking.json), 'weight' = how often (a crop she has little of is likelier still). 'gives': 'food' = what she picks goes into her food stash (sunflower_seeds), 'find' = the rare golden plant holds a gem (finds.json). An event plant has 'event': true and, instead of a weight, 'chance' = its share of all patches; all of them together should come to about 0.1. Once watered it waits for her for as long as it takes, she comes back for it from another monitor ('fetch': seconds between looks), it moves if its spot stays taken ('move' seconds), and what it gives is settled at the watering (user://owed.json), so she always gets it. Art: Art/Pipeline/lily_plants.py and lily_plants_more.py.",
   "every": [900, 1800],
   "retry": 60,
   "patch": 180,
   "ripe": 120,
   "grow": 5,
+  "fetch": 10,
+  "move": 60,
   "crops": [
     {"id": "tomato", "weight": 3},
     {"id": "corn", "weight": 2},
@@ -25,7 +27,7 @@
     {"id": "rice", "weight": 2.5},
     {"id": "acorn", "weight": 1.5},
     {"id": "sunflower", "weight": 1.5, "name": "sunflower seeds", "gives": "food"},
-    {"id": "golden", "weight": 0.4, "name": "a golden plant", "gives": "find"}
+    {"id": "golden", "event": true, "chance": 0.03, "name": "a golden plant", "gives": "find"}
   ],
   "say": {
     "notice": ["ooh. a little patch.", "something wants watering.", "seeds! on the taskbar. naturally."],

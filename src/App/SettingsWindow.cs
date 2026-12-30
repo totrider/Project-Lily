@@ -161,6 +161,7 @@ public partial class SettingsWindow : Window
         var general = NewPage();
         BuildSize(general);
         BuildEffects(general);
+        BuildScenes(general);
         BuildGames(general);
         BuildGarden(general);
         ExpeditionSign = BuildSign(general, "sign", "Her signpost", SignRest.Expedition);
@@ -305,6 +306,34 @@ public partial class SettingsWindow : Window
         names.AddChild(Text(Word(words, "performance", "Performance mode"), 19, true));
         names.AddChild(Text(Word(words, "performance_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
         row.AddChild(names);
+    }
+
+    // ---- picking her up ----
+
+    public Func<bool>? GrabInScenes { get; set; }
+    public Action<bool>? SetGrabInScenes { get; set; }
+    public TickBox? ScenesTick { get; private set; }
+
+    void BuildScenes(Container list)
+    {
+        if (GrabInScenes == null || SetGrabInScenes == null) return;
+        var words = _words.ContainsKey("scenes") ? _words["scenes"].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        Heading(list, Word(words, "heading", "Picking her up"));
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        row.AddThemeConstantOverride("separation", F(10));
+        list.AddChild(row);
+        var tick = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        tick.Toggled += on => SetGrabInScenes?.Invoke(on);
+        ScenesTick = tick;
+        var cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
+        cell.AddChild(tick);
+        row.AddChild(cell);
+        var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+        names.AddThemeConstantOverride("separation", -F(2));
+        names.AddChild(Text(Word(words, "grab", "Let me pick her up during scenes"), 19, true));
+        names.AddChild(Text(Word(words, "grab_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
+        row.AddChild(names);
+        list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
     }
 
     // ---- the signs: the one she leaves when she goes on an expedition, and the travelling shop's ----
@@ -485,6 +514,7 @@ public partial class SettingsWindow : Window
         if (LookupOn != null) LookupTick?.Set(LookupOn());
         if (RemarksOn != null) RemarksTick?.Set(RemarksOn());
         if (GameLookupOn != null) GameLookupTick?.Set(GameLookupOn());
+        if (GrabInScenes != null) ScenesTick?.Set(GrabInScenes());
         if (PlantsOn != null) PlantsTick?.Set(PlantsOn());
     }
 

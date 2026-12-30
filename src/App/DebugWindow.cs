@@ -462,6 +462,7 @@ public partial class DebugWindow : Window
             var id = crop.Id;
             Button(garden, $"A {id} patch", () => Run(() => _brain.DebugSprout(id)));
         }
+        Button(garden, "Fifty rolls of the dice: which event plants?", () => Run(_brain.DebugPlantDice));
         Button(garden, "See to the patch now", () => Run(() => _brain.DebugTend()));
         Button(garden, "What is growing?", () => Run(_brain.PlantSummary));
         var purse = Section("drack", "Drack (her purse and the coin pop)");
@@ -641,6 +642,7 @@ public partial class DebugWindow : Window
             group = Group(box, "Being handled");
             Button(group, "Drop her from a height", () => Run(body.DebugDrop));
             Button(group, "Throw her (tumble)", () => Run(body.DebugTumble));
+            Button(group, "Locked in a scene for 10 seconds (try to pick her up)", () => Run(() => body.DebugScene()));
             Button(group, "Hanging: her own wriggling on / off", () => Run(body.DebugToggleNudges));
             Button(group, "Hanging: wriggle now (while she hangs)", () => Run(body.DebugNudge));
 

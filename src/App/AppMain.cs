@@ -420,6 +420,7 @@ public partial class AppMain : Node
                 var plot = new PlantWindow();
                 AddChild(plot);
                 plot.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartScenes(new Owed(), settingsPath);
                 brain.StartPlants(plot, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncPlants();
                 tray.HiddenChanged += hidden => { if (hidden) gull.PutAway(); };
@@ -478,6 +479,8 @@ public partial class AppMain : Node
                 brain.Games = gameProfiles;
                 settings.PlantsOn = () => brain.PlantsOn;
                 settings.SetPlants = brain.SetPlantsOn;
+                settings.GrabInScenes = () => _body!.GrabInScenes;
+                settings.SetGrabInScenes = brain.SetGrabInScenes;
                 settings.GameLookupOn = () => gameSettings.Lookup;
                 settings.SetGameLookup = on => { gameSettings.Lookup = on; gameSettings.Save(); };
                 tray.SettingsRequested += () => settings.Open(DisplayServer.ScreenGetUsableRect(_homeScreen));

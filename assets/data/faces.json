@@ -13,6 +13,7 @@
   "tumble_end": { "faces": ["dizzy"], "seconds": 3 },
   "spun": { "faces": ["dizzy"], "seconds": 0 },
   "spun_hard": { "faces": ["dizzy", "scream"], "seconds": 0 },
+  "busy": { "faces": ["pout", "flinch"], "seconds": 1.6 },
   "release_dizzy": { "faces": ["dizzy"], "seconds": 4 },
   "nap_woken": { "faces": ["startled", "gasp", "flinch"], "seconds": 1.6 },
   "nap_woken.cheeky": { "faces": ["startled", "pout", "flinch"], "seconds": 1.6 },
