@@ -42,6 +42,20 @@ public partial class AppQuietTest
         inventory.Select(gun.Id);
         Check(inventory.DetailName == gun.Name && inventory.DetailText.Contains("to forge it:") && gun.Recipe!.Keys.All(k => inventory.DetailText.Contains(finds.ById(k)!.Name)),
             $"a weapon still to make shows its recipe ({inventory.DetailText})");
+        bool Marked(string id) => CharacterWindow.MarkedSaving(inventory.Slots.Single(s => s.Id == id).Button);
+        var ribbons = inventory.Slots.Count(s => CharacterWindow.MarkedSaving(s.Button));
+        inventory.SaveButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(ribbons == 0 && Marked(gun.Id) && inventory.Slots.Count(s => CharacterWindow.MarkedSaving(s.Button)) == 1,
+            $"what she is saving up for has a ribbon on its slot, and nothing else has ({gun.Name})");
+        inventory.SaveButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(!Marked(gun.Id), "the ribbon goes when she stops saving up for it");
+        have.SetSaved(gun.Id, true);
+        have.Add(gun.Id);
+        inventory.Refresh();
+        Check(!Marked(gun.Id), "nor does a thing she has carry one");
+        have.SetSaved(gun.Id, false);
+        have.Take(gun.Id, 1);
+        inventory.Refresh();
         inventory.ShowTab("tool");
         Check(new[] { "cube", "frying_pan", "w_portal_gun", "w_gravity_gun" }.All(id => inventory.Slots.Any(s => s.Id == id)), $"the cube, the pan and both guns are tools ({string.Join(", ", inventory.Slots.Select(s => s.Id))})");
         inventory.ShowTab("gem");

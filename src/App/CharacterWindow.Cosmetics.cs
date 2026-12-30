@@ -64,6 +64,23 @@ public partial class CharacterWindow
 
     string SaveWords(string id) => _have.IsSaved(id) ? "Stop saving up" : "Save up for this";
 
+    /// <summary>
+    /// Marks a slot as something she is saving up for: a ribbon with a star over its top edge, on the left (a coin for 'seen
+    /// in the shop' has the right corner). Drawn by lily_saving_mark.py; whole-number scale, so the pixels stay even.
+    /// </summary>
+    void MarkSaving(Button slot)
+    {
+        var ribbon = Picture(GD.Load<Texture2D>("res://assets/ui/saving_mark.png"));
+        ribbon.Name = SavingMark;
+        ribbon.Size = ribbon.Texture.GetSize() * Mathf.Max(1, Mathf.RoundToInt(2 * _u));
+        ribbon.Position = new Vector2(U(5), 0);
+        slot.AddChild(ribbon);
+    }
+
+    const string SavingMark = "SavingMark";
+    /// <summary>True if a slot carries the ribbon (for the self-test).</summary>
+    public static bool MarkedSaving(Button slot) => slot.HasNode(SavingMark);
+
     void ToggleSaved()
     {
         _have.SetSaved(Selected, !_have.IsSaved(Selected));
@@ -195,6 +212,7 @@ public partial class CharacterWindow
             words.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(4));
             button.AddChild(words);
         }
+        if (saving && !owned) MarkSaving(button);
         _pieces.AddChild(button);
         if (id.Length > 0) CosmeticSlots[id] = button;
         return button;

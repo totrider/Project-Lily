@@ -337,6 +337,7 @@ public partial class CharacterWindow : Window
             coin.OffsetBottom = coin.OffsetTop + U(18);
             slot.AddChild(coin);
         }
+        if (count == 0 && _have.IsSaved(id)) MarkSaving(slot);
         if (count > 1)
         {
             var number = Text(count.ToString(), 14, Ink, HorizontalAlignment.Right);

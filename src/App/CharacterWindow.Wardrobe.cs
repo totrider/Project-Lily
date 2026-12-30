@@ -289,6 +289,7 @@ public partial class CharacterWindow
         {
             foreach (var child in button.GetChildren().OfType<Control>()) child.Modulate = Locked;
             if (_trying.Contains(value)) Plain(button, Box(Empty, Ink, 3, 4), Box(Slot.Lightened(0.1f), Ink, 3, 4));
+            if (_have.IsSaved(value)) MarkSaving(button);
         }
         button.Pressed += () => Change(() =>
         {

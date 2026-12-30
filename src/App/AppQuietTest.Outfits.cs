@@ -400,6 +400,11 @@ public partial class AppQuietTest
         window.PickCosmetic("wings_angel");
         Check(window.CosmeticText.Contains("to make it:") && window.MakeButton.Visible && window.MakeButton.Disabled && !brain.Collection.HasPerk("wings_angel"),
             $"wardrobe: locked wings show their cost and cannot be made yet ({window.CosmeticText})");
+        window.CosmeticSave.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(CharacterWindow.MarkedSaving(window.CosmeticSlots["wings_angel"]) && window.CosmeticSlots.Values.Count(CharacterWindow.MarkedSaving) == 1,
+            "wardrobe: what she is saving up for has a ribbon on its slot");
+        window.CosmeticSave.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(!window.CosmeticSlots.Values.Any(CharacterWindow.MarkedSaving), "wardrobe: and loses it again");
         await Delay(0.2);                        // the panel takes its size
         Check(window.GridHeight >= window.GridRows(2), $"wardrobe: with a thing to make picked, two rows of things still show ({window.GridHeight} of {window.GridRows(2)})");
         window.PickCosmetic("wings_drake");
