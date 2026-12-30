@@ -84,6 +84,7 @@ public partial class Brain
         var now = Shop.Now();
         if (Shop.Visiting)
         {
+            ClearPlushies();
             SyncShop();
             var left = Shop.Until - now;
             if (left <= 0)
@@ -167,7 +168,7 @@ public partial class Brain
 
     void ShopSay(string moment, string face, string name = "")
     {
-        if (_body.Asleep || (PrankShopLines(moment) ?? Shop.Data.Say.GetValueOrDefault(moment)) is not { Length: > 0 } lines) return;
+        if (_body.Asleep || (PrankShopLines(moment) ?? PlushShopLines(moment) ?? Shop.Data.Say.GetValueOrDefault(moment)) is not { Length: > 0 } lines) return;
         LastShopLine = lines[_shopDice.RandiRange(0, lines.Length - 1)].Replace("{name}", name);
         SayWithFace(LastShopLine, face);
     }
@@ -232,6 +233,7 @@ public partial class Brain
     public void ShopSheetOpened()
     {
         ShopSheetOpen = true;
+        ClearPlushies();
         Collection.See(Shop.Offers.Select(o => o.Id));
         Shop.StayFor(ShopSheetStay);
         CallToShop("open");

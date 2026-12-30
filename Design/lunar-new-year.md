@@ -22,8 +22,10 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
      first popper; under a signed contract, once a year (user://envelope.cfg). A missed day is made up for until the Lantern Festival;
      cut short before the letter is out, she tries again. Coins drop out, she reads the letter, then the year's plushie comes out.
    - Plushies `plush_year_<animal>` (`Art/Pipeline/lily_zodiac.py`; small ones for the nap in `lily_nap_plush.py`), envelope and letter
-     `lily_envelope.py`. `"gift": true` in finds.json = only ever given to her, never dug up, boxed, cubed, sold or stolen.
-   - Open: only the year's own can be had now, so all twelve take twelve years. Idea: the travelling shop sells the others during the festival.
+     `lily_envelope.py`. `"gift": true` in finds.json = never dug up, boxed, cubed or stolen.
+   - **The other eleven are sold by the travelling shop, only while the festival is on (the user, 2026-12-30):** `Brain.Shop.Lunar.cs`,
+     lunar.json `shop`: two a visit that she has not got yet, 888 copper each (what the envelope holds; first picks), in the places of two
+     fine things. Never this year's own. When the festival ends they leave the shelf, one set aside too. Tested in group `lunar`.
 4. Flying lanterns: one now and then, a flock on the Lantern Festival's night. Click-through, not over a full-screen program,
    thinned by performance mode.
 5. Dumplings (a dish, sometimes with a coin inside).

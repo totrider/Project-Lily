@@ -26,7 +26,7 @@ public sealed partial class Finds
         string[]? Admire = null, string[]? Toss = null, string[]? Fetched = null, bool Gift = false)
     {
         public bool Gem => Category == "gem";
-        // Gift: only ever given to her (the year's plushie in the red envelope), never dug up, though others of its category are; it counts as Made.
+        // Gift: the year's plushie, given to her in the red envelope, the other animals' sold by the shop during the festival (Brain.Shop.Lunar.cs); never dug up, though others of its category are; it counts as Made.
         /// <summary>A joke she can only buy on a joke day: never dug up or made, and the inventory does not show it before she has seen it.</summary>
         public bool Joke => Category == "joke";
         /// <summary>The inventory tab it is listed under: its category, unless the data says otherwise (the dice are tools there, but are dug up as keepsakes).</summary>

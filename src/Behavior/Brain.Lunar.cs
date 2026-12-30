@@ -42,6 +42,7 @@ public partial class Brain
         _animalFortunes.Clear();
         foreach (var (animal, says) in cookies["animal_fortunes"].AsGodotDictionary()) _animalFortunes[animal.AsString()] = Lines(says);
         ReadEnvelope(d["envelope"].AsGodotDictionary());
+        ReadLunarShop(d["shop"].AsGodotDictionary());
     }
 
     /// <summary>True from the eve of Chinese New Year to the Lantern Festival (unless the settings sheet says no).</summary>

@@ -15,7 +15,9 @@ public partial class Brain
     /// <summary>A visit begins, with fresh stock. False if one is going on already.</summary>
     public bool OpenShop()
     {
+        ClearPlushies();
         if (!Shop.Open(Finds, Collection, _shopDice.Randf)) return false;
+        StockPlushies();
         PrankShopStock();
         Changed?.Invoke();
         return true;
@@ -24,12 +26,14 @@ public partial class Brain
     /// <summary>The user buys <paramref name="n"/> of an offer (its place in <see cref="Shop.Offers"/>).</summary>
     public Shop.Sale BuyOffer(int index, int n = 1)
     {
+        ClearPlushies();
         var find = index >= 0 && index < Shop.Offers.Count ? Finds.ById(Shop.Offers[index].Id) : null;
         var sale = Shop.Buy(index, n, Drack, Collection);
         if (sale == Shop.Sale.Sold)
         {
             Changed?.Invoke();
             if (find is { Joke: true }) JokeBought();
+            else if (_shopSign != null && find is { Gift: true, Say.Length: > 0 }) SayWithFace(LastShopLine = find.Say[_shopDice.RandiRange(0, find.Say.Length - 1)], "dig_keep");
             else if (_shopSign != null && find != null) ShopSay(find.Rarity >= 3 ? "bought_fine" : "bought", "dig_keep", find.Name);
         }
         else if (sale == Shop.Sale.TooDear && _shopSign != null) ShopSay("poor", "dig_toss");

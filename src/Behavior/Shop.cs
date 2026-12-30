@@ -195,14 +195,28 @@ public sealed class Shop
         return true;
     }
 
-    /// <summary>One of this at this price in the place of an ordinary thing (a joke day's); never of one kept back or brought for a goal.</summary>
-    public bool Slip(string id, int price)
+    /// <summary>
+    /// One of this at this price in the place of an ordinary thing (a joke day's, a festival's), if it can be of this basket; never of
+    /// the special one, one kept back or brought for a goal, or one that is to <paramref name="stay"/>.
+    /// </summary>
+    public bool Slip(string id, int price, string basket = "", Func<string, bool>? stay = null)
     {
-        var at = _offers.FindIndex(o => o.Basket != ShopData.Special && !o.Aside && o.Goal.Length == 0);
+        bool Free(Offer o) => o.Basket != ShopData.Special && !o.Aside && o.Goal.Length == 0 && stay?.Invoke(o.Id) != true;
+        var at = _offers.FindIndex(o => Free(o) && o.Basket == basket);
+        if (at < 0) at = _offers.FindIndex(Free);
         if (!IsOpen || at < 0 || _offers.Any(o => o.Id == id)) return false;
         _offers[at] = new Offer(id, _offers[at].Basket, price, 0, 1);
         Save();
         return true;
+    }
+
+    /// <summary>These are not for sale any more, nor kept for the next visit: their places stay, empty.</summary>
+    public void Withdraw(Func<string, bool> which)
+    {
+        var any = false;
+        for (var i = 0; i < _offers.Count; i++)
+            if (_offers[i].Left > 0 && which(_offers[i].Id)) { _offers[i] = _offers[i] with { Left = 0, Aside = false }; any = true; }
+        if (any) Save();
     }
 
     // ---- the stock ----

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -82,6 +83,56 @@ public partial class AppQuietTest
         foreach (var t in brain.GetChildren().OfType<Timer>().Where(t => t.WaitTime is 20 or 15 or 60)) t.Stop();
         foreach (var f in new[] { file, havePath, pursePath }) if (FileAccess.FileExists(f)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(f));
         await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle", 15);
+    }
+
+    /// <summary>The travelling shop sells the other animals' plushies, during the festival and at no other time.</summary>
+    void TestPlushShop(Brain brain, DateTime goat, Action<DateTime> setDay)
+    {
+        const string shopPath = "user://plushshop_selftest.json", havePath = "user://plushshop_selftest_have.json", pursePath = "user://plushshop_selftest_purse.json";
+        foreach (var f in new[] { shopPath, havePath, pursePath }) if (FileAccess.FileExists(f)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(f));
+        var have = brain.Collection = new Collection(havePath);
+        brain.Drack = new Drack(pursePath);
+        brain.Drack.Add(1_000_000);
+        brain.Shop = new Shop(shopPath);
+        List<Shop.Offer> Plush() => brain.Shop.Offers.Where(o => brain.Finds.ById(o.Id)!.Gift).ToList();
+        int At(Shop.Offer o) => brain.Shop.Offers.ToList().FindIndex(x => x.Id == o.Id);
+        List<Shop.Offer> Visit() { brain.Shop.Leave(); brain.OpenShop(); return Plush(); }
+
+        setDay(goat.AddDays(-2).AddHours(14));
+        Check(Enumerable.Range(0, 60).All(_ => Visit().Count == 0), "plush shop: none before the festival");
+        setDay(goat.AddDays(3).AddHours(14));
+        var visits = Enumerable.Range(0, 200).Select(_ => { var p = Visit(); return (p, brain.Shop.Offers.Count); }).ToList();
+        Check(visits.All(v => v.p.Count == 2 && v.Count == 10 && v.p[0].Id != v.p[1].Id && v.p.All(o => o is { Left: 1, Cost: 888, Off: 0 })), "plush shop: two of them each visit, in the places of other things");
+        var sold = visits.SelectMany(v => v.p).Select(o => o.Id).ToHashSet();
+        Check(sold.Count == 11 && !sold.Contains("plush_year_goat"), $"plush shop: all the other eleven, never this year's own ({sold.Count})");
+
+        // bought, she has it and it does not come again; until she has them all
+        var first = Visit()[0];
+        Check(brain.BuyOffer(At(first)) == Shop.Sale.Sold && have.Count(first.Id) == 1 && Enumerable.Range(0, 60).All(_ => Visit().All(o => o.Id != first.Id)), "plush shop: one she has is not brought again");
+        for (var i = 0; i < 12 && Visit() is { Count: > 0 } more; i++) foreach (var o in more) brain.BuyOffer(At(o));
+        Check(sold.All(id => have.Count(id) == 1) && Visit().Count == 0 && brain.Shop.Offers.Count == 10, "plush shop: once she has all eleven it brings ordinary things again");
+
+        // kept for the next visit: only as long as the festival lasts
+        have.Clear();
+        var kept = Visit()[0];
+        brain.Shop.SetAside(At(kept));
+        Check(Visit() is { Count: 2 } two && two.Any(o => o.Id == kept.Id), "plush shop: one set aside is there next time, as one of the two");
+        setDay(goat.AddDays(14).AddHours(23));
+        Check(Visit().Count == 2, "plush shop: still on the Lantern Festival");
+        var late = Plush().First(o => !o.Aside);
+        brain.Shop.SetAside(At(late));
+        setDay(goat.AddDays(15).AddHours(1));
+        var purse = brain.Drack.Purse;
+        Check(brain.BuyOffer(At(late)) == Shop.Sale.SoldOut && brain.Drack.Purse == purse && have.Count(late.Id) == 0 && Plush().All(o => o.Left == 0 && !o.Aside), "plush shop: the festival over in the middle of a visit, they are not sold any more");
+        Check(Visit().Count == 0, "plush shop: and one set aside does not come back after it");
+        setDay(goat.AddDays(3));
+        kept = Visit()[0];
+        brain.Shop.SetAside(At(kept));
+        brain.Shop.Leave();
+        setDay(goat.AddDays(40));
+        Check(Visit().Count == 0 && brain.Shop.Offers.Count == 10, "plush shop: nor one kept between two visits");
+        brain.Shop.Leave();
+        foreach (var f in new[] { shopPath, havePath, pursePath }) if (FileAccess.FileExists(f)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(f));
     }
 
     /// <summary>Chinese New Year: the days and the year's animal, her lines, the red and gold popper, and the fortune cookies.</summary>
@@ -174,6 +225,7 @@ public partial class AppQuietTest
             "lunar: the fortunes know the year's animal");
 
         await TestEnvelope(brain, bubble, goat, d => today = d);
+        TestPlushShop(brain, goat, d => today = d);
 
         // pretending (debug)
         today = new DateTime(2027, 3, 1, 14, 0, 0);
