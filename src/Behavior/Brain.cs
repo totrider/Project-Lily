@@ -244,6 +244,7 @@ public partial class Brain : Node
         ExitFood();
         ExitCooking();
         ExitFishing();
+        ExitTarget();
         ExitPlants();
         ExitProps();
         ExitCube();
@@ -316,7 +317,7 @@ public partial class Brain : Node
 
     /// <summary>She is in the middle of something with lines of its own (a dig, a go at fishing ...): remarks about other things wait.</summary>
     bool Performing => _unwrapping || _body.Digging || _body.Wielding || _body.Propping || _body.Holing || _body.Diving || _body.Cooking
-        || _body.Fishing || _body.Planting || _body.Eating;
+        || _body.Fishing || _body.Planting || _body.Eating || _body.AtTarget;
 
     /// <summary>A line that belongs to what she is doing, but must not cut off the one before it: said once that has been read.</summary>
     void SayAfter(string line, double patience = 8, int lift = 0)

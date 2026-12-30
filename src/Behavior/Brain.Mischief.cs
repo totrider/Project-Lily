@@ -442,15 +442,7 @@ public partial class Brain
         {
             LastArrowEvent = "miss";
             if (Pesters) { Say(_remarks.PokeMissSay, on: "poke_miss"); Face("poke_miss"); }
-            Spent();
-        }
-        // it has come down at the edge of the monitors: it goes off there (firework, frost...) or sticks like a plain arrow
-        void Spent()
-        {
-            if (!kind.Pops || kind.Burst == null) { _arrow.FadeOut(0.8); return; }
-            var at = _arrow.Position2;
-            _arrow.Burst(AwayFromEdge(at));
-            for (var i = 0; i < kind.MoreBursts.Length; i++) BangLater(i, at, kind.MoreBursts[i]);
+            ArrowSpent(kind);
         }
         if (kind.Lines.Length > 0) Say(kind.Lines);
         switch (kind.Flight)
@@ -543,11 +535,21 @@ public partial class Brain
             var aim = p + new Vector2(_rng.RandfRange(-30, 30), side * _rng.RandfRange(70, 120));      // she misses above or below it
             Say(_remarks.PokeMissSay, on: "poke_miss");
             Face("poke_miss");
-            _arrow.FireStraight(from, aim - from, speed, ScreensBounds(), _ => { LastArrowEvent = "miss"; Spent(); });
+            _arrow.FireStraight(from, aim - from, speed, ScreensBounds(), _ => { LastArrowEvent = "miss"; ArrowSpent(kind); });
             return;
         }
         _arrow.Fire(from, Pointer, speed, Hit, commitRange: _rng.RandfRange(200f, 340f), hitRadius: _rng.RandfRange(34f, 48f), bounds: ScreensBounds(),
             missed: Missed, turnRate: _rng.RandfRange(0.5f, 1.1f));
+    }
+
+    /// <summary>Her arrow has come down at the edge of the monitors: it goes off there (firework, frost...) or sticks like a plain one.</summary>
+    void ArrowSpent(ArrowKind kind)
+    {
+        if (_arrow is not { } arrow) return;
+        if (!kind.Pops || kind.Burst == null) { arrow.FadeOut(0.8); return; }
+        var at = arrow.Position2;
+        arrow.Burst(AwayFromEdge(at));
+        for (var i = 0; i < kind.MoreBursts.Length; i++) BangLater(i, at, kind.MoreBursts[i]);
     }
 
     /// <summary>The way back in from the edge of the monitors that <paramref name="at"/> is nearest to.</summary>

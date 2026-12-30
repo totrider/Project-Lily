@@ -393,6 +393,11 @@ public partial class AppMain : Node
                 pond.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.StartFishing(pond);
                 inventory.Fishing = brain.FishingData;
+                // her practice target
+                var butt = new TargetWindow();
+                AddChild(butt);
+                butt.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartTarget(butt);
                 // Drack: the coins that pop out when she earns some
                 var coins = new CoinWindow(2 * BodySprite.UiFactor);
                 AddChild(coins);

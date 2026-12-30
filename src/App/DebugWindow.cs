@@ -175,6 +175,11 @@ public partial class DebugWindow : Window
         Button(box, "Poke the pointer (cheeky, plain arrow)", () => Run(() => _brain.DebugPoke()));
         foreach (var kind in _brain.Arrows.All)
             if (kind.Id != "plain") { var id = kind.Id; Button(box, $"Shoot: {kind.Name}", () => Run(() => _brain.DebugArrow(id))); }
+        box = Group(mischief, "Target practice (on the ground, any mischief choice)");
+        Button(box, "Set up the target and shoot at it", () => Run(() => _brain.DebugTarget()));
+        Button(box, "...every arrow in the gold", () => Run(() => _brain.DebugTarget(5)));
+        Button(box, "...every arrow misses", () => Run(() => _brain.DebugTarget(-1)));
+        Button(box, "How good is her aim?", () => Run(_brain.TargetSummary));
         box = Group(mischief, "Stealing the pointer");
         Button(box, "Steal the pointer (gremlin; records her motion to a file)", () => { BeforeSteal?.Invoke(); Run(_brain.DebugSteal); });
         // the weapons she forges, by size: one button per thing she can do with them, each with a random weapon of that size

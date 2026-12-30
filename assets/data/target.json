@@ -1,0 +1,20 @@
+{
+  "_about": "Target practice (Brain.Target.cs; the moves in BodyController.Target.cs, the target in TargetWindow.cs). On the ground, whatever the mischief choice, she now and then ('chance' per pause, at most every 'cooldown' seconds) sets up her target 'distance' pixels away and shoots 'shots' arrows at it. 'spread' = how widely they scatter round the gold at combat level 1 and at 99 (1 = the painted face's edge is a typical shot). 'pays' = copper by where an arrow lands: rope rim, white, black, blue, red, gold; a miss pays nothing; raised by her scavenging level like all she earns. 'all_hit' = on top when every arrow scored. 'coin_arrow' = times as much for the coin arrow. 'arrows' = which arrows (arrows.json) and how likely; the first of a go is always plain. Lines: start, gold, edge (rim or white), miss, then great / good / poor when she is done; {hits} {shots} {drack}.",
+  "chance": 0.04, "cooldown": 600,
+  "shots": [3, 6],
+  "distance": [270, 430],
+  "spread": [0.75, 0.22],
+  "pays": [0, 1, 2, 3, 5, 8],
+  "all_hit": 10,
+  "coin_arrow": 4,
+  "arrows": { "plain": 12, "coin": 1.5, "frost": 1, "firework": 1, "heart": 1, "magic": 0.7 },
+  "say": {
+    "start": ["target practice!", "right. feet apart, tail still...", "let us see if I still have it.", "watch this. or do not. no pressure."],
+    "gold": ["gold!", "right in the middle!", "did you see that?!", "bullseye!"],
+    "edge": ["that counts. barely.", "a bit wide.", "the wind did that."],
+    "miss": ["...I was aiming at the grass.", "oops.", "who moved the target?", "that was a warning shot."],
+    "great": ["{hits} out of {shots}! I am very good at this.", "every single one! {drack}, thank you very much.", "not one wasted. bow goes back in the pouch."],
+    "good": ["{hits} out of {shots}. not bad at all.", "{drack} richer. good practice.", "getting better, I think."],
+    "poor": ["{hits} out of {shots}. we do not talk about this.", "the target won today.", "more practice. lots more practice."]
+  }
+}
