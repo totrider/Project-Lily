@@ -301,17 +301,7 @@ CHOSEN = hanging
 
 # ---- the sign she leaves while she is out: the same post, cap, woods, nails and grass ----
 
-PAW = """
-....#....
-#...#...#
-##.###.##
-.#.###.#.
-.#######.
-..#####..
-...###...
-...###...
-....#....
-"""
+PAW = ld.CLAW                   # her claw print, the one on the coin: there is only this one
 
 
 def cells(grid, x, y):
@@ -462,14 +452,19 @@ def small_two():
     return cropped(s)
 
 
-def small_one():
-    """5: a single torn arrow, the squares let straight into it."""
+TALLY = (15, 49)                 # where the squares go on number 5 (SignWindow.cs lights them: change its Squares with this)
+
+
+def small_one(found=FOUND):
+    """5: a single torn arrow, the squares let straight into it, her claw print burnt into its tip. The one in the game."""
     s = Sign()
     rough_post(s, 28, 42)
-    dy = plank(s, "wood", 11, 47, 46, 60, -0.06, point=8)
-    s.put({(x, 48 + dy(x)) for x in (15, 16, 17, 45, 46, 47)} | {(x, 58 + dy(x)) for x in (16, 17, 18, 19, 43, 44, 45, 46)}, "wood", 2)
-    s.knot("wood", 48, 52 + dy(48))
-    tally(s, 17, 49, FOUND)
+    dy = plank(s, "wood", 9, 48, 45, 60, -0.05, point=9)
+    s.put({(x, 47 + dy(x)) for x in (13, 14, 15, 30, 31, 32, 33)} | {(x, 58 + dy(x)) for x in (14, 15, 16, 17, 36, 37, 38, 39)}, "wood", 2)
+    pts = cells(PAW, 42, 48)
+    s.put({(a + 1, b + 1) for a, b in pts} - pts, "wood", 0)
+    s.put(pts, "dark", 3)
+    tally(s, *TALLY, found)
     s.grass((21, 3), (38, 4), (40, 2))
     return cropped(s)
 
@@ -517,7 +512,7 @@ def window(d, x0, y0, x1, y1, dark):
         d.text((x0 + 10, y), text, font=ld.font(13), fill=tone)
 
 
-def small_sheet(out, today):
+def small_sheet(out):
     K = 6
     s = Image.new("RGBA", (1240, 1010), (58, 60, 70, 255))
     d = ImageDraw.Draw(s)
@@ -527,18 +522,13 @@ def small_sheet(out, today):
         d.text((x, 10), name, font=ld.font(18), fill=(255, 255, 255))
         s.alpha_composite(ld.scaled(img, K), (x + 20, 320 - img.height * K))
         d.line((x, 320, x + 384, 320), fill=(110, 112, 124), width=2)
-    # how big: her, today's sign with its squares, the big arrow, the small ones
+    # how big: her, the shop's sign, the big arrow, the small ones
     ground = 570
     d.text((16, 345), "Size, beside her", font=ld.font(18), fill=(255, 255, 255))
-    her = Image.open(os.path.join(os.path.dirname(today), "idle_00.png")).convert("RGBA")
+    her = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sprites", "lily", "idle_00.png")).convert("RGBA")
     her = ld.scaled(her.crop(her.getbbox()), 2)
     s.alpha_composite(her, (24, ground - her.height))
-    old = Sign()
-    tally(old, 0, 0, FOUND)
-    now = Image.new("RGBA", (25, 36), (0, 0, 0, 0))
-    now.alpha_composite(old.img.crop((0, 0, 25, 9)))
-    now.alpha_composite(Image.open(today).convert("RGBA"), (0, 11))
-    row = [("shop", CHOSEN().img), ("today", now), ("1", trail_arrow().img)] + [(n[0], i) for n, i in signs]
+    row = [("shop", CHOSEN().img), ("1", trail_arrow().img)] + [(n[0], i) for n, i in signs]
     for i, (name, img) in enumerate(row):
         x = 190 + i * 166
         big = ld.scaled(img, 2)
@@ -593,6 +583,5 @@ def sheet(out, designs, name_of_file, first=None):
 if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
     sheet(sys.argv[1], DESIGNS, "shop_signs.png")
-    now = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sprites", "lily", "expedition_sign_00.png")
-    sheet(sys.argv[1], EXPEDITION, "expedition_signs.png", [("shop", CHOSEN().img), ("today", Image.open(now).convert("RGBA"))])
-    small_sheet(sys.argv[1], now)
+    sheet(sys.argv[1], EXPEDITION, "expedition_signs.png", [("shop", CHOSEN().img)])
+    small_sheet(sys.argv[1])

@@ -232,6 +232,7 @@ public partial class AppMain : Node
         GetViewport().TransparentBg = true;
         OS.LowProcessorUsageMode = true;
         Effects.Load();
+        SignRest.Load();
 
         if (!OperatingSystem.IsWindows())
         {

@@ -16,6 +16,13 @@
     "lookup": "She may look up a game's tags",
     "lookup_note": "When a Steam game you play is new to her, she asks SteamSpy once what kind of game it is (mining, dragons, farming...) so she digs up things that fit. Only the game's number leaves your computer, once per game; the answer is kept on your computer. Unticked, or with the games clause unticked, she only guesses from the game's name. Needs Clause 4."
   },
+  "sign": {
+    "heading": "Her signpost",
+    "shrink": "It shrinks after a while",
+    "shrink_note": "While she is out on an expedition, the sign she leaves goes down to half its size after a few seconds. It grows back while the pointer is on it, and for a moment when she finds something new.",
+    "fade": "It fades after a while",
+    "fade_note": "The same, but it turns see-through; the squares that count her finds stay clearer. With both ticked it does both, with neither it stays as it is."
+  },
   "garden": {
     "heading": "The garden",
     "plants": "Plants may sprout on the taskbar",

@@ -162,6 +162,7 @@ public partial class SettingsWindow : Window
         BuildEffects(general);
         BuildGames(general);
         BuildGarden(general);
+        BuildSign(general);
         _tabs.Clear();
         _tabs[GeneralTab] = (general, null!);
         var chat = NewPage();
@@ -304,6 +305,37 @@ public partial class SettingsWindow : Window
         row.AddChild(names);
     }
 
+    // ---- the sign she leaves when she goes on an expedition ----
+
+    public TickBox? SignShrinkTick { get; private set; }
+    public TickBox? SignFadeTick { get; private set; }
+
+    void BuildSign(Container list)
+    {
+        var words = _words.ContainsKey("sign") ? _words["sign"].AsGodotDictionary() : new Godot.Collections.Dictionary();
+        Heading(list, Word(words, "heading", "Her signpost"));
+        TickBox Row(string key, string or, Action<bool> set)
+        {
+            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+            row.AddThemeConstantOverride("separation", F(10));
+            list.AddChild(row);
+            var tick = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+            tick.Toggled += on => set(on);
+            var cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
+            cell.AddChild(tick);
+            row.AddChild(cell);
+            var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+            names.AddThemeConstantOverride("separation", -F(2));
+            names.AddChild(Text(Word(words, key, or), 19, true));
+            names.AddChild(Text(Word(words, key + "_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
+            row.AddChild(names);
+            return tick;
+        }
+        SignShrinkTick = Row("shrink", "It shrinks after a while", on => Lily.Body.SignRest.Set(on, Lily.Body.SignRest.Fade));
+        SignFadeTick = Row("fade", "It fades after a while", on => Lily.Body.SignRest.Set(Lily.Body.SignRest.Shrink, on));
+        list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
+    }
+
     // ---- talking with her ----
 
     void BuildTalking(Container list)
@@ -407,6 +439,8 @@ public partial class SettingsWindow : Window
     void Mark()
     {
         EffectsTick?.Set(Lily.Body.Effects.Light);
+        SignShrinkTick?.Set(Lily.Body.SignRest.Shrink);
+        SignFadeTick?.Set(Lily.Body.SignRest.Fade);
         if (LookupOn != null) LookupTick?.Set(LookupOn());
         if (RemarksOn != null) RemarksTick?.Set(RemarksOn());
         if (GameLookupOn != null) GameLookupTick?.Set(GameLookupOn());

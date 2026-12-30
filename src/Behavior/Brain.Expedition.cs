@@ -115,6 +115,23 @@ public partial class Brain
         _sign?.Stand(new Vector2I(_body.CentreX, room.End.Y), Carried, ExpeditionItems);
     }
 
+    /// <summary>Debug: one more thing in the sack, or the sign put to rest / woken.</summary>
+    public string DebugSign(bool find)
+    {
+        if (Trip != Expedition.Out || _sign == null) return "She is not out, so no sign is standing.";
+        if (find)
+        {
+            if (Carried >= ExpeditionItems) return "Her sack is full already.";
+            _leftAt -= ExpeditionItemSeconds;
+            _sign.Show(Carried, ExpeditionItems);
+            return $"She found something: {Carried} of {ExpeditionItems}.";
+        }
+        if (_sign.Resting) { _sign.Rouse(SignWindow.FirstSeconds); return "The sign is back to full size."; }
+        if (!SignRest.Any) return "Shrinking and fading are both off on the settings sheet.";
+        _sign.Rest();
+        return "The sign goes to rest.";
+    }
+
     /// <summary>She walks back in with the sack.</summary>
     void ComeHome()
     {

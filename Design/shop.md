@@ -5,12 +5,12 @@ Status (2026-12-30): design agreed with the user. Built: steps 1 and 2 (nested s
 ## The sign
 - A small signpost appears now and then on the ground or taskbar, stays 10-15 minutes, then packs up. Never over a
   full-screen program or in the front window's keep-clear middle. Art: design A, the hanging
-  coin (the user's pick of six, 2026-12-30; `Art/Pipeline/lily_shop_sign.py <dir>`, `CHOSEN`). Her expedition sign is to be
-  redrawn to match it but stay easy to tell apart: the user found the first three
-  (`EXPEDITION`) too big and too neat for something that stays up for the whole trip, so there are three smaller, rougher
-  ones (`SMALL`, sheet `expedition_small.png`), waiting for a pick. Proposed (the user's idea, not confirmed yet): after some
-  seconds it shrinks to half size about its foot, grows back under the pointer, and shows itself for a moment when the sack
-  gets something new. Shrinking rather than fading: a faded sign still takes the clicks. All of them have the sack's squares let into the wood, so `SignWindow` has to draw them there instead of above the sign.
+  coin (the user's pick of six, 2026-12-30; `Art/Pipeline/lily_shop_sign.py <dir>`, `CHOSEN`). Her expedition sign was
+  redrawn to match it (the user's pick: number 5, one torn arrow, her claw print from the coin on its tip; `small_one`).
+- The shop sign rests like the expedition sign (the user's wish, 2026-12-30): after a while it shrinks about its foot and
+  turns see-through, and the pointer brings it back; two ticks of its own on the settings sheet, apart from the expedition
+  sign's. Take the behaviour from `SignWindow.cs` / `SignRest.cs` (share it, do not copy it). A left click on it at rest only
+  brings it back; a right click sends it away at any size.
 - Left click opens the shop sheet (parchment, her purse on it). Right click sends the sign and the shop away.
 - Lily walks over, comments, stays a random 8-12 seconds, then gets on with her day. She calls out once more before it
   packs up, and comes back when the shop is opened.
