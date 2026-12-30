@@ -725,8 +725,8 @@
     {"id": "mordor_lava", "franchise": "Lord of the Rings", "subtlety": "overt", "on": "fish_lava", "say": ["one does not simply fish in lava. ...watch me."]},
     {"id": "mc_slime", "franchise": "Minecraft", "subtlety": "subtle", "on": "fish_slime", "say": ["if I hit this pond, do I get two smaller ponds?"]},
     {"id": "ff_oasis", "franchise": "Final Fantasy", "subtlety": "subtle", "on": "fish_oasis", "say": ["a fishing spot in the desert, right before something enormous attacks. I know how this goes."]},
-    {"id": "dkcrystal", "franchise": "Treasure Planet", "subtlety": "subtle", "on": "fish_crystal", "say": ["the loot of a thousand worlds, and I brought a worm on a hook."]},
-    {"id": "tplanet_crystal", "franchise": "Kingdom Hearts", "subtlety": "overt", "on": "fish_void", "say": ["darkness. more darkness. and fish. the fish are also darkness."]},
+    {"id": "tplanet_crystal", "franchise": "Treasure Planet", "subtlety": "subtle", "on": "fish_crystal", "say": ["the loot of a thousand worlds, and I brought a worm on a hook."]},
+    {"id": "kh_void", "franchise": "Kingdom Hearts", "subtlety": "overt", "on": "fish_void", "say": ["darkness. more darkness. and fish. the fish are also darkness."]},
     {"id": "souls_radiant", "franchise": "Dark Souls", "subtlety": "overt", "on": "fish_radiant", "say": ["praise the sun! ...it's IN the pond. praise the pond!"]},
     {"id": "sw_ice", "franchise": "Star Wars", "subtlety": "subtle", "on": "fish_ice", "say": ["so cold. if I get stuck out here, I'm not climbing inside anything to keep warm."]}
   ]
