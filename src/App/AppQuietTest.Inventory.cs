@@ -18,6 +18,8 @@ public partial class AppQuietTest
         have.Add("ruby");
         var inventory = new CharacterWindow(finds, have);
         AddChild(inventory);
+        var dressed = 0;
+        inventory.Dress = _ => dressed++;
         inventory.Open(Screen);
         await Delay(0.2);
         var used = finds.Categories.Where(c => finds.All.Any(f => f.Tab == c.Id)).ToList();
@@ -78,6 +80,9 @@ public partial class AppQuietTest
         _tray.Menu.EmitSignal(PopupMenu.SignalName.IdPressed, AppTray.InventoryItem);
         _tray.InventoryRequested -= Asked;
         Check(asked == 1, "tray: 'Inventory...' asks for it");
+        inventory.Close();
+        inventory.Open(Screen);
+        Check(dressed == 2, $"its taskbar picture is set each time it is shown ({dressed})");
         inventory.Close();
         Check(!inventory.Visible, "and it closes");
         inventory.QueueFree();

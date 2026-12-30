@@ -189,6 +189,17 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
     public void SetOverlayVisible(long nativeHandle, bool visible) =>
         ShowWindow(new IntPtr(nativeHandle), visible ? SW_SHOWNOACTIVATE : SW_HIDE);
 
+    readonly Dictionary<byte[], IntPtr> _icons = new();       // (made once per picture; the windows only borrow them)
+
+    public void SetWindowIcon(long nativeHandle, byte[] png)
+    {
+        if (!_icons.TryGetValue(png, out var icon))
+            _icons[png] = icon = CreateIconFromResourceEx(png, (uint)png.Length, true, 0x00030000, 0, 0, 0);   // (takes a png as it is, in its own size)
+        if (icon == IntPtr.Zero) return;
+        SendMessageW(new IntPtr(nativeHandle), WM_SETICON, IntPtr.Zero, icon);        // small
+        SendMessageW(new IntPtr(nativeHandle), WM_SETICON, new IntPtr(1), icon);      // big (the taskbar's)
+    }
+
     public void RaiseOverlay(long nativeHandle) =>
         SetWindowPos(new IntPtr(nativeHandle), new IntPtr(-1), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);   // HWND_TOPMOST
 
@@ -421,5 +432,7 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
         StopRecorderWatch();
         foreach (var h in _hooks) UnhookWinEvent(h);
         _hooks.Clear();
+        foreach (var icon in _icons.Values) if (icon != IntPtr.Zero) DestroyIcon(icon);
+        _icons.Clear();
     }
 }

@@ -277,6 +277,7 @@ public sealed class LedgeSensor : IDesktopSensor
     public void Start() => _inner.Start();
     public void ConfigureOverlayWindow(long nativeHandle) => _inner.ConfigureOverlayWindow(nativeHandle);
     public void RaiseOverlay(long nativeHandle) => _inner.RaiseOverlay(nativeHandle);
+    public void SetWindowIcon(long nativeHandle, byte[] png) => _inner.SetWindowIcon(nativeHandle, png);
     public void RestoreTopmost(long nativeHandle) => _inner.RestoreTopmost(nativeHandle);
     public void SetOverlayVisible(long nativeHandle, bool visible) => _inner.SetOverlayVisible(nativeHandle, visible);
     public WindowId GetForeground() => _inner.GetForeground();

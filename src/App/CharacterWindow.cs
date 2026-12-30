@@ -49,6 +49,8 @@ public partial class CharacterWindow : Window
     public FoodData? Food { get; set; }
     public Pantry? Pantry { get; set; }
 
+    /// <summary>Gives the window its picture on the taskbar, each time it is shown (set by the app).</summary>
+    public Action<long>? Dress { get; set; }
     /// <summary>Her: rolls a die, has the skills and the wardrobe (null: the inventory alone).</summary>
     public Brain? Her { get; set; }
     /// <summary>The button and what stands beside it, for the self-test.</summary>
@@ -580,6 +582,7 @@ public partial class CharacterWindow : Window
         Position = new Vector2I(screen.Position.X + Math.Max(0, (screen.Size.X - Size.X) / 2), screen.Position.Y + Math.Max(0, (screen.Size.Y - Size.Y) / 2));
         _state = "";
         Visible = true;
+        Dress?.Invoke(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, GetWindowId()));
         Refresh();
         ShowPage(Page);
         GrabFocus();

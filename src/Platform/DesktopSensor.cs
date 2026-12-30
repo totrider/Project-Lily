@@ -105,6 +105,12 @@ public interface IDesktopSensor : IDisposable
     /// <summary>Hides or shows Lily's own window without giving it focus (the engine cannot hide its main window).</summary>
     void SetOverlayVisible(long nativeHandle, bool visible);
 
+    /// <summary>
+    /// The picture one of Lily's own windows has on the taskbar and in the window switcher (<paramref name="png"/> = a png file's
+    /// bytes). The engine only gives its main window one; the others show the engine's own. Lost when the window is hidden.
+    /// </summary>
+    void SetWindowIcon(long nativeHandle, byte[] png);
+
     WindowId GetForeground();
 
     /// <summary>Title and program of a window. Only asked for when the user ticked a clause that allows it.</summary>

@@ -73,6 +73,7 @@ public sealed class DesktopSensorFake : IDesktopSensor
     }
     public void ConfigureOverlayWindow(long nativeHandle) { }
     public void RaiseOverlay(long nativeHandle) { }
+    public void SetWindowIcon(long nativeHandle, byte[] png) { }
 
     /// <summary>The window Lily's own window was last placed behind, or None while it is in the always-on-top layer.</summary>
     public WindowId BehindWindow { get; private set; }
