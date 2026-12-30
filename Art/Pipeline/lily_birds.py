@@ -1,7 +1,8 @@
 """The two thieving birds, redrawn: the magpie and the seagull, facing left (the game mirrors them), feet on the bottom row.
-Two styles for each: "natural" (sleek, a bead of an eye) and "chibi" (rounder, a big cheeky eye, nearer to Lily's own look).
+Styles: "natural" (sleek, a bead of an eye), and two chibi builds, "ball" and "bighead", with one solid dark eye (the user: the
+first chibi's yellow eye on white could not be read at game size; that one, "chibi", is off the sheet).
 Poses: stand, peck, fly1 (wings up), fly2 (level), fly3 (down); in flight the legs are tucked in.
-Usage: python -I lily_birds.py <out_dir> --sheet   -> birds_sheet.png, for review
+Usage: python -I lily_birds.py <out_dir> --sheet   -> birds_sheet2.png, for review
 """
 import os
 import sys
@@ -309,31 +310,126 @@ def seagull(pose, style):
     return b
 
 
+def ring(cx, cy, rx, ry, squash=0.0):
+    """An egg: wider below by squash."""
+    return [(cx + rx * np.cos(t) * (1 + squash * np.sin(t)), cy + ry * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 14, endpoint=False)]
+
+
+# the two builds of the second chibi round: one ball with everything on it, or a big head on a small body
+BUILDS = {
+    "ball": dict(body=(20, 26, 11.5, 10.2, .06), head=None, face=(13.4, 19.4), bill=(9.8, 24), wing=(20, 24.5), tail=(29, 24), hip=(17, 22), length=.72),
+    "bighead": dict(body=(21, 29.5, 8.6, 6.8, 0), head=(14.5, 19.5, 8.8, 8), face=(11.4, 17.4), bill=(6.8, 21.4), wing=(18, 27), tail=(27, 28), hip=(18, 22), length=.8),
+}
+
+
+def chibi_eye(b, x, y, dark):
+    """One solid dark eye, cut off slantwise by the lid: a shape that still reads at game size. On black feathers it has a pale rim."""
+    whole = [(x + i, y + j) for i in range(3) for j in range(4)]
+    if dark:
+        b.dots([(x + i, y + j) for i in range(-1, 4) for j in range(-1, 5) if (i, j) not in ((-1, -1), (3, -1), (-1, 4), (3, 4), (0, -1), (-1, 0))], "white", 1)
+        whole.remove((x, y))
+        b.dots([(x, y)], "black", 1)
+    else:
+        whole.remove((x, y))
+    b.dots(whole, "black", 3)
+    b.dots([(x + 1, y + 1)], "white", 0)
+
+
+def chibi(kind, pose, style):
+    b, k, pie = Bird(), BUILDS[style], kind == "magpie"
+    fly, low = pose.startswith("fly"), pose == "peck"
+    dy = -4 if fly else 0
+    about = (20, 28)
+    tilt = -30 if low else (6 if fly else 0)
+    put = lambda pts: at(turned(pts, about, tilt), 0, dy)
+    spot = lambda p: tuple(round(v) for v in put([p])[0])
+    # tail
+    tx, ty = k["tail"]
+    if pie:
+        t = b.shape(put([(tx - 3, ty - 2, 1), (tx + 6, ty - 6), (tx + 13, ty - 11, 1), (tx + 14.5, ty - 8, 1), (tx + 7, ty - 1.5), (tx - 2, ty + 3, 1)]), "blue", 1)
+        b.fill(t & ~shift(t, 0, -2), "black", 1)
+        b.px[t & ~shift(t, 0, 1)] = rgba("teal", 0)
+    else:
+        t = b.shape(put([(tx - 3, ty - 2, 1), (tx + 7, ty - 3, 1), (tx + 7.5, ty + .6, 1), (tx - 2, ty + 4, 1)]), "white", 1)
+        b.px[t & ~shift(t, 0, -2)] = rgba("white", 2)
+    wx, wy = put([k["wing"]])[0]
+    if style == "ball":
+        wx, wy = wx + 1.5, wy + (0 if pose == "fly1" else 1)              # clear of the face
+    if fly:
+        far_wing(b, pose, (wx, wy - 1), "black" if pie else "grey", "white" if pie else "tip", k["length"])
+    legs(b, "shank" if pie else "orange", k["hip"], 35 + dy if not fly else 34 + dy, pose)
+    # body and head: white below, and for the magpie black above
+    body = b.mask(put(ring(*k["body"])))
+    b.fill(body, "white", 1)
+    b.px[body & ~shift(body, -1, -3)] = rgba("white", 2)
+    if pie:
+        cx, cy, rx, ry = k["body"][:4]
+        cap = b.mask(put([(cx - rx - 3, cy + ry * .25), (cx - rx - 3, cy - ry - 3), (cx + rx + 4, cy - ry - 3), (cx + rx + 4, cy + ry * .45), (cx + rx * .3, cy + ry * .1), (cx - rx * .45, cy + ry * .42)])) & body
+        b.fill(cap, "black", 1)
+    head = body
+    if k["head"]:
+        head = b.mask(put(ring(*k["head"], .05)))
+        b.edge(head, "black" if pie else "white", tone=3 if pie else 2)
+        b.fill(head, "black" if pie else "white", 1)
+        if not pie:
+            b.px[head & ~shift(head, -1, -2)] = rgba("white", 2)
+    b.px[head & ~shift(head, 1, 2)] = rgba("black" if pie else "white", 0)
+    # the bill: short and thick
+    x, y = k["bill"]
+    pts = [(x + 1.5, y - 2, 1), (x - 2.4, y - 1.4), (x - 4.6, y + 1.2, 1), (x - 2.6, y + 2.2), (x + 1.5, y + 2.2, 1)]
+    if not pie:
+        pts = [(x + 1.5, y - 2.2, 1), (x - 2.6, y - 2), (x - 5.4, y - .2, 1), (x - 5, y + 2.4, 1), (x - 2.4, y + 2), (x + 1.5, y + 2.4, 1)]
+    m = b.mask(put(pts))
+    mat = "bill" if pie else "yellow"
+    b.edge(m, mat, below=head)
+    b.fill(m, mat, 1)
+    b.px[m & ~shift(m, 0, 1)] = rgba(mat, 0)
+    b.px[m & ~shift(m, 0, -1)] = rgba(mat, 2)
+    if not pie:
+        sx, sy = spot((x - 3.2, y + 1.2))
+        b.dots([(sx, sy), (sx + 1, sy)], "red", 1)
+    chibi_eye(b, *spot(k["face"]), pie)
+    # the wing: a stub on her side, or spread
+    if fly:
+        wing(b, pose, (wx, wy), "blue" if pie else "grey", "white" if pie else "tip", "black" if pie else "tip", k["length"])
+        if pie:
+            b.shape([(wx - 2, wy), (wx + 1, wy - 2), (wx + 5, wy - 1), (wx + 2, wy + 2)], "white", 0)
+    else:
+        w = b.mask(put([(wx0 := k["wing"][0], (wy0 := k["wing"][1]) + 1), (wx0 + 5, wy0 - 1), (wx0 + 11, wy0 + 2), (wx0 + 16, wy0 + 5, 1), (wx0 + 9, wy0 + 7.4), (wx0 + 2, wy0 + 6)]))
+        mat = "blue" if pie else "grey"
+        b.edge(w, "black" if pie else "grey", tone=3 if pie else 2)
+        b.fill(w, mat, 1)
+        b.px[w & ~shift(w, 1, 1)] = rgba(mat, 0)
+        b.px[w & ~shift(w, 0, -2)] = rgba(mat, 2)
+        if pie:
+            b.shape(put([(wx0 - 1, wy0), (wx0 + 5, wy0 - 2), (wx0 + 9, wy0 + 1), (wx0 + 5, wy0 + 3.2), (wx0, wy0 + 4)]), "white", 0, w)
+        else:
+            tip = b.shape(put([(wx0 + 9.5, wy0 - 2), (wx0 + 18, wy0 + 2), (wx0 + 18, wy0 + 8), (wx0 + 10, wy0 + 9)]), "tip", 1, w)
+            b.px[tip & ~shift(tip, 0, 1)] = rgba("tip", 0)
+            b.dots([spot((wx0 + 12, wy0 + 5))], "white", 0)
+    b.outline()
+    return b
+
+
 BIRDS = {"magpie": magpie, "seagull": seagull}
 
 
 def picture(bird, pose, style):
-    return Image.fromarray(BIRDS[bird](pose, style).px, "RGBA")
+    return Image.fromarray((chibi(bird, pose, style) if style in BUILDS else BIRDS[bird](pose, style)).px, "RGBA")
 
 
 def sheet(out):
-    """Per bird: today's, then each style; every pose 5x, and all of them once at the size they have in the game (2x)."""
+    """Per bird each style still in the running; every pose 5x, and all of them once at the size they have in the game (2x)."""
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sprites", "lily")
     z, cw, ch = 5, W * 5 + 10, H * 5 + 10
     im = Image.new("RGBA", (cw * 5 + 580, ch * 6 + 20), (104, 126, 140, 255))
     pen = ImageDraw.Draw(im)
     row = 0
     for bird in BIRDS:
-        for style in ("today", "natural", "chibi"):
+        for style in ("natural", "ball", "bighead"):
             y = row * ch + 10
             for k, pose in enumerate(POSES):
-                if style == "today":
-                    path = os.path.join(here, f"critter_{bird}_{pose}_00.png")
-                    if pose == "fly3" or not os.path.exists(path):
-                        continue
-                    p = Image.open(path).convert("RGBA")
-                else:
-                    p = picture(bird, pose, style)
+                p = picture(bird, pose, style)
                 big = p.resize((p.width * z, p.height * z), 0)
                 im.alpha_composite(big, (k * cw + (cw - big.width) // 2, y + H * z - big.height))
                 small = p.resize((p.width * 2, p.height * 2), 0)
@@ -342,7 +438,7 @@ def sheet(out):
             row += 1
     lily = Image.open(os.path.join(here, "idle_00.png")).convert("RGBA")
     im.alpha_composite(lily.resize((lily.width * 2, lily.height * 2), 0), (cw * 5 + 340, ch))
-    im.save(os.path.join(out, "birds_sheet.png"))
+    im.save(os.path.join(out, "birds_sheet2.png"))
 
 
 if __name__ == "__main__":
