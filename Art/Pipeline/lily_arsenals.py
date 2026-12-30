@@ -218,40 +218,34 @@ def n_long_axe(a):
 
 
 def n_great_axe(a):
-    """The giant double axe: two fans of steel, a woven snake sunk into each, a boss, straps crossed over the socket, studded leather."""
+    """The double axe: two fans of steel with a woven snake sunk into each, straps crossed over the socket, a slim studded haft.
+    The head is about half as tall as she is and the haft no thicker than her wrist (the user: the first one dwarfed her)."""
     c = a.h // 2
-    shaft(a, 3, 118, c, 2, "ar_steel")
+    shaft(a, 3, 112, c, 1, "ar_steel")
     for s in (-1, 1):
-        m = head(a, (17, 32), ((2, 33), (48, 33)), 43, ((16, 15), (33, 15)), s, 4)
-        sunk = shape(a, [(20, c + 14 * s), (29, c + 14 * s), (32, c + 20 * s), (39, c + 28 * s), (32, c + 34 * s), (25, c + 35 * s), (17, c + 34 * s), (10, c + 28 * s), (17, c + 20 * s)])
+        m = head(a, (15, 26), ((3, 21), (38, 21)), 28, ((14, 10), (27, 10)), s, 3)
+        sunk = shape(a, [(16, c + 11 * s), (25, c + 11 * s), (31, c + 18 * s), (27, c + 23 * s), (20, c + 24 * s), (14, c + 23 * s), (10, c + 18 * s)])
         a.fill(sunk & m, "ar_dark", 2)
         keep = a.mat.copy(), a.tone.copy()
-        plait(a, 11, 38, c + 28 * s, 4, "x", 14, ("ar_steel", 0), ("ar_steel", 1))
-        lo, hi = sorted((c + 14 * s, c + 25 * s))
-        plait(a, lo, hi, 24, 3, "y", 12, ("ar_steel", 0), ("ar_steel", 1))
+        plait(a, 9, 32, c + 17 * s, 4, "x", 15, ("ar_steel", 0), ("ar_steel", 1))
         out = ~shrunk(sunk)
         a.mat[out], a.tone[out] = keep[0][out], keep[1][out]
-        a.put(24, c + 19 * s, "ar_rune", 0), a.put(25, c + 19 * s, "ar_rune", 1)
-        disc(a, 24.5, c + 9 * s, 2, "ar_steel", 2), a.put(24, c + 9 * s - 1, "ar_edge", 0), a.put(23, c + 9 * s, "ar_steel", 0)
-    rect(a, [15, c - 4, 34, c + 4], "ar_steel", 1), line(a, [(15, c - 4), (34, c - 4)], "ar_steel", 0), line(a, [(15, c + 4), (34, c + 4)], "ar_steel", 2)
-    for x in (13, 34):
-        bound(a, x, x + 3, c, 5, step=2)
-    line(a, [(16, c - 4), (34, c + 4)], "ar_strap", 1, 2), line(a, [(16, c + 4), (34, c - 4)], "ar_strap", 0, 2)
-    poly(a, [(1, c), (6, c - 3), (12, c - 3), (12, c + 3), (6, c + 3)], "ar_steel", 1), line(a, [(1, c), (6, c - 3), (12, c - 3)], "ar_steel", 0)
-    shaft(a, 56, 108, c, 3, "ar_strap")
-    for x in range(58, 106, 6):
-        line(a, [(x, c - 3), (x + 3, c + 3)], "ar_strap", 3)
-        line(a, [(x + 3, c - 1), (x + 4, c - 1)], "ar_brass", 0)
-    for x in (54, 107):
-        bound(a, x, x + 3, c, 4, step=2)
-    disc(a, 117, c, 5, "ar_steel", 1)
-    for d in (-3, 0, 3):
-        line(a, [(113, c + d), (121, c + d)], "ar_steel", 3 if d else 2)
-    line(a, [(114, c - 4), (119, c - 4)], "ar_steel", 0)
+        a.put(20, c + 7 * s, "ar_steel", 0), a.put(21, c + 7 * s, "ar_steel", 2), a.put(20, c + 7 * s + 1, "ar_steel", 2)
+    rect(a, [14, c - 3, 27, c + 3], "ar_steel", 1), line(a, [(14, c - 3), (27, c - 3)], "ar_steel", 0), line(a, [(14, c + 3), (27, c + 3)], "ar_steel", 2)
+    for x in (12, 27):
+        bound(a, x, x + 2, c, 4, step=2)
+    line(a, [(15, c - 3), (27, c + 3)], "ar_strap", 1), line(a, [(15, c + 3), (27, c - 3)], "ar_strap", 0)
+    poly(a, [(1, c), (5, c - 2), (11, c - 2), (11, c + 2), (5, c + 2)], "ar_steel", 1), line(a, [(1, c), (5, c - 2), (11, c - 2)], "ar_steel", 0)
+    shaft(a, 54, 103, c, 2, "ar_strap")
+    for x in range(56, 102, 6):
+        line(a, [(x, c - 2), (x + 2, c + 2)], "ar_strap", 3), a.put(x + 3, c, "ar_brass", 0)
+    for x in (52, 103):
+        bound(a, x, x + 2, c, 3, step=2)
+    disc(a, 110, c, 3, "ar_steel", 1), line(a, [(108, c), (113, c)], "ar_steel", 3), line(a, [(109, c - 3), (111, c - 3)], "ar_steel", 0)
 
 
 def n_spear(a):
-    """The allfather's sort of spear: a long leaf with a glowing line of runes, two wings on the socket, a pair of raven feathers tied on."""
+    """The allfather's sort of spear: a long leaf with a glowing line of runes, two wings on the socket, a pair of raven feathers on a cord (they hang: FEATHERS)."""
     c = a.h // 2
     shaft(a, 32, 114, c, 1, "ar_wood")
     blade(a, [(1, 0), (9, 3), (16, 5), (20, 5), (29, 2)])
@@ -265,9 +259,6 @@ def n_spear(a):
         poly(a, [(36, c + 2 * s), (33, c + 7 * s), (30, c + 8 * s), (31, c + 4 * s), (32, c + 2 * s)], "ar_brass", 1 if s < 0 else 2)
         line(a, [(36, c + 2 * s), (33, c + 7 * s)], "ar_brass", 0 if s < 0 else 1)
     bound(a, 40, 45, c, 1, "ar_red", 2)
-    for dx, dy in ((0, 0), (5, -2)):                                             # the feathers
-        a.fill(shape(a, [(43 + dx, c + 2), (47 + dx, c + 5 + dy), (54 + dx, c + 10 + dy), (50 + dx, c + 10 + dy), (45 + dx, c + 6 + dy)]), "ar_dark", 1 if dx else 2)
-        line(a, [(44 + dx, c + 3), (52 + dx, c + 9 + dy)], "ar_dark", 0)
     bound(a, 62, 82, c, 1)
     rect(a, [112, c - 2, 115, c + 2], "ar_brass", 1), a.put(112, c - 2, "ar_brass", 0)
 
@@ -384,7 +375,7 @@ def r_gladius(a):
 
 
 def r_spatha(a):
-    """The rider's long sword: slim, two grooves, an iron ring for a pommel with a red ribbon through it."""
+    """The rider's long sword: slim, two grooves, an iron ring for a pommel with a red ribbon through it (it hangs: RIBBON)."""
     c = a.h // 2
     blade(a, [(1, 0), (8, 3), (14, 4), (72, 5)])
     for d in (-1, 1):
@@ -395,9 +386,6 @@ def r_spatha(a):
     rect(a, [93, c - 2, 94, c + 2], "ar_gold", 1)
     ring = a.mask("ellipse", [95, c - 5, 105, c + 5]) & ~a.mask("ellipse", [97, c - 3, 103, c + 3])
     a.fill(ring, "ar_steel")
-    a.fill(shape(a, [(104, c), (109, c + 2), (114, c + 1), (119, c + 4), (117, c + 6), (112, c + 4), (107, c + 5), (103, c + 2)]), "ar_red", 1)
-    path(a, [(104, c), (109, c + 2), (114, c + 1), (119, c + 4)], "ar_red", 0)
-    path(a, [(104, c + 3), (107, c + 7), (111, c + 8), (114, c + 11)], "ar_red", 2, 2)
 
 
 def r_pugio(a):
@@ -559,6 +547,27 @@ def tall_shield(a):
     disc(a, cx, cy, 3.4, "ar_steel", 2), disc(a, cx, cy, 2.2, "ar_steel", 1), a.put(cx - 1, cy - 1, "ar_edge", 0), a.put(cx, cy - 1, "ar_steel", 0), a.put(cx - 1, cy, "ar_steel", 0)
 
 
+# ---- what hangs from a weapon: a part of its own, for the swinging the key swords' charms already do (lily_finds.HANGING) ------------
+def ribbon(a):
+    """Two tails of red cloth with gold hems, knotted at the top middle."""
+    a.fill(shape(a, [(5, 1), (8, 1), (12, 13), (12, 17), (8, 17), (7, 10)]), "ar_red", 2)
+    a.fill(shape(a, [(3, 1), (7, 1), (6, 12), (5, 21), (1, 21), (2, 11)]), "ar_red", 1)
+    path(a, [(4, 2), (3, 12), (2, 19)], "ar_red", 0)
+    line(a, [(1, 20), (5, 20)], "ar_gold", 1), line(a, [(8, 16), (12, 16)], "ar_gold", 2)
+    rect(a, [3, 1, 8, 3], "ar_red", 1), line(a, [(3, 1), (8, 1)], "ar_red", 0)
+
+
+def feathers(a):
+    """Two raven feathers side by side on a red knot."""
+    for x, y, tone in ((8, 13, 2), (3, 16, 1)):
+        a.fill(shape(a, [(6, 2), (x + 2, 6), (x + 2, y - 2), (x, y), (x - 2, y - 3), (x - 2, 7)]), "ar_dark", tone)
+        path(a, [(6, 3), (x, y - 2)], "ar_dark", 0)
+    rect(a, [5, 1, 7, 2], "ar_red", 1)
+
+
+HANGS = {"n_spear": ((44, 14), feathers, (13, 18), (6, 1)), "r_spatha": ((100, 18), ribbon, (15, 23), (5, 1))}
+
+
 # letter + name, drawing, canvas, where her fist closes, tip up on the sheet, how she would hold it
 NORSE = [
     ("N1  rune sword", n_sword, (83, 25), (66, 12), 35, "one hand, sword"),
@@ -567,7 +576,7 @@ NORSE = [
     ("N4  short-handled hammer", n_hammer, (58, 41), (34, 20), 35, "one hand, mace"),
     ("N5  raven spear", n_spear, (118, 25), (72, 12), 25, "two hands, spear"),
     ("N6  long axe", n_long_axe, (117, 67), (76, 33), 40, "two hands"),
-    ("N7  knotwork great axe", n_great_axe, (125, 91), (84, 45), 40, "great"),
+    ("N7  knotwork great axe", n_great_axe, (117, 61), (80, 30), 40, "great"),
     ("N8  dragon ship sword (invented)", n_wyrm_sword, (144, 47), (110, 23), 35, "great"),
     ("N9  round shield", round_shield, (55, 55), (27, 27), 0, "NEW KIND: shield"),
 ]
@@ -575,7 +584,7 @@ ROMAN = [
     ("R1  legion sword", r_gladius, (76, 21), (56, 10), 35, "one hand, sword"),
     ("R2  soldier's dagger", r_pugio, (58, 19), (45, 9), 35, "one hand, dagger"),
     ("R3  lion cleaver", r_cleaver, (65, 37), (44, 18), 35, "one hand, axe"),
-    ("R4  ring sword", r_spatha, (122, 27), (85, 13), 35, "two hands, long sword"),
+    ("R4  ring sword", r_spatha, (108, 27), (85, 13), 35, "two hands, long sword"),
     ("R5  legion javelin", r_pilum, (122, 13), (76, 6), 25, "two hands, spear (could be thrown)"),
     ("R6  legion pick-axe", r_dolabra, (101, 49), (64, 24), 40, "two hands"),
     ("R7  dragon standard (invented)", r_standard, (153, 53), (113, 26), 60, "great, or a pole to plant"),
@@ -583,17 +592,61 @@ ROMAN = [
 ]
 
 
+def slanted(fn, w, h, k=0.62):
+    """A shield as she carries it: turned mostly away from us. Only a stand-in for a drawing of its own."""
+    a = lh.Art(w, h)
+    fn(a)
+    cols = [int((x + 0.5) / k) for x in range(int(w * k))]
+    b = lh.Art(len(cols) + 5, h)
+    b.mat[:, 1:1 + len(cols)], b.tone[:, 1:1 + len(cols)] = a.mat[:, cols], a.tone[:, cols]
+    for y in range(h):                                                           # its thickness, on the side toward her
+        xs = np.nonzero(b.mat[y])[0]
+        if len(xs):
+            for d in (1, 2):
+                b.put(xs.max() + d if d == 1 else xs.max() + 1, y, b.mat[y, xs.max()], 2)
+    return b.render()
+
+
+def with_shield(shield, sword=None):
+    """Shield on the far arm, held ahead of her, a one-handed weapon in the near hand."""
+    import lily_finds as lf
+    if sword is None:
+        a = lh.Art(58, 27)
+        import lily_basic as lba
+        lba.sword_steel(a)
+        sword = a.render(), (46, 13)
+    import lily_bow as lb
+    body = lb.body_frame(False)
+    keep = lb.body_frame
+    wide = np.zeros((body.shape[0], body.shape[1], 4), dtype=np.uint8)
+    over(wide, body, 0, 0)
+    sh = lb.shoulder()
+    over(wide, shield, int(sh[0]) - 24 - shield.shape[1] // 2, int(sh[1]) + 13 - shield.shape[0] // 2)
+    lb.body_frame = lambda *_a, **_k: wide
+    try:
+        return lf.in_hand(sword[0], sword[1], 62)
+    finally:
+        lb.body_frame = keep
+
+
 def panel(title, items, wide=1500):
     import lily_finds as lf
     K, KH, gap = 4, 3, 28
     cells = []
     for name, fn, (w, h), at, deg, note in items:
-        px = drawn(fn, w, h)()
-        held = lf.in_hand(px, at, deg)
-        if "shield" in note:                                                     # worn on the near arm: it hides the arm
-            ys, xs = np.nonzero(held[..., 3])
-            solid = np.nonzero(px[..., 3])
-            over(held, px, xs.min(), min(y for y, x in zip(ys, xs) if x < xs.min() + 3) - min(y for y, x in zip(*solid) if x < 3))
+        px, chain = drawn(fn, w, h)(), None
+        if fn.__name__ in HANGS:
+            where, hang, size, top = HANGS[fn.__name__]
+            chain = where, drawn(hang, *size)(), top
+        if "shield" in note:
+            held = with_shield(slanted(fn, w, h))
+        else:
+            held = lf.in_hand(px, at, deg, chain)
+        if chain:
+            tall = np.zeros((h + 24, w + 12, 4), dtype=np.uint8)
+            over(tall, chain[1], chain[0][0] - chain[2][0], chain[0][1] - chain[2][1])
+            over(tall, px, 0, 0)
+            px = tall
         cells.append((name, note, big(px, K), big(held, KH)))
     rows, row, x = [], [], gap
     for cell in cells:

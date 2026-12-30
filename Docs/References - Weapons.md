@@ -178,3 +178,5 @@ Draft sheet: `python -I Art\Pipeline\lily_arsenals.py Art\Work\arsenals`. Awaiti
   double axe with knotwork and crossed lashings, seax, painted round shield; also a horn (she has a war horn), a bow and a quiver.
 - From the Roman pictures: gladius, ring-pommel long sword, waisted dagger, pilum, standard with a banner, tall curved
   shields, legion pick-axe, beast-headed cleaver; also a long straight horn, helmets and armour (clothes, not weapons).
+- More sets the same day (Weapon ideas 33 Japanese, 34-35 Egyptian, 36 sci-fi, 37 elven, 38-39 dwarven), complete sets with wands,
+  staffs and shields: plan in `Design/weapon-sets.md`.
