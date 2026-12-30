@@ -95,5 +95,7 @@ A cover for rain was left out: she has the rain cloak.
 1. Done: basic wands, staffs and shields in the game, with block and bash. This built everything the sets need.
 2. Done: Norse and Roman in the game.
 3. Done: Japanese in the game (14; the dagger is a pair, `pair` in `lily_wield.BY_WEAPON`; own types `sickle`, `fan`, `fork`; quiet-tested, NOT seen on screen).
-   Next, one set at a time: Egyptian, dwarven, elven, sci-fi. Sheet first, then in.
+   Egyptian: sheet drawn (`Art/Pipeline/lily_arsenals4.py`, 11 types + toothed moon, royal flail), waiting for the user's review.
+   To put it in it still needs a hold for the flail (its beads do the hitting) and a drawing of the scarab shield on her arm.
+   Next, one set at a time: dwarven, elven, sci-fi. Sheet first, then in.
 4. Special wands. Shield extras 3 to 5 whenever they fit in between.
