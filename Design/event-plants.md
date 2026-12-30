@@ -20,9 +20,9 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 ## The plants
 | Plant | What happens | Always gives | Status |
 |---|---|---|---|
-| Tiberium | spreads along the free taskbar; she chops from the outside in, clicks shatter crystals, unattended it burns out | Drack per crystal + the crystal | art sheet for review |
-| Cow plant | cake on its tongue, gulp, spits her into a tumble; a click makes it spit sooner (scene) | something it swallowed earlier | art sheet for review |
-| Mandrake | screams when pulled, she is dizzy; with earmuffs on, smug | the root, a new find | art sheet for review |
+| Tiberium | spreads along the free taskbar; she chops from the outside in, clicks shatter crystals, unattended it burns out | Drack per crystal + the crystal | art redrawn after the user's references, for review |
+| Cow plant | cake on its tongue, gulp, spits her into a tumble; a click makes it spit sooner (scene) | something it swallowed earlier | art redrawn after the user's references, for review |
+| Mandrake | screams when pulled, she is dizzy; with earmuffs on, smug | the root, a new find | art redrawn after the user's references, for review |
 | Sunflower / pea shooter | drops little suns / shoots at the pointer | Drack / peas | idea |
 | Beanstalk | she climbs off the top and comes back (scene) | treasure, seldom something golden | idea, needs climbing art |
 | Piranha plant in a pipe | snaps at her, she bonks it with a forged weapon | coins from the pipe | idea |
@@ -30,8 +30,11 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 | Sleepy poppies | she naps on the spot | coins in the blanket | idea |
 | Dandelion | seeds cling to the pointer | next patch is an event plant | idea |
 | Bomb flower | she notices the fuse and throws it | gems from the ground | idea |
+| Little carrot people (Pikmin nod) | she pulls up a row of sprouts, they follow her and carry things home | what they carry | idea (the user's, for later) |
 
 Art: `Art/Pipeline/lily_event_plants.py Art/Work/plants` draws `event_plants_sheet.png`. Own designs that nod to the originals.
+Drawn with `Art/Pipeline/lily_relief.py` (six tones, one light, texture: rings, wrinkles, veined torn leaves, crystal faces). The first round, flat shapes in three tones, was rejected as rough and blocky: use this for organic things.
+What the references ask for: tiberium = several faceted crystals per round pod of ringed wood, pods of different sizes, glowing dust on the ground; cow plant = no eyes, leaves flopping over its brow, bell on a strap, thorny S stem on claw roots, udder under the chin; mandrake = wrinkled body, root fingers and toes, long torn leaves, berries, small cheeks.
 
 ## After this
 - Go through everything else she does and pick the moments that should be scenes (the user's wish).
