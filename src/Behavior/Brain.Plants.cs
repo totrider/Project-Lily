@@ -190,6 +190,7 @@ public partial class Brain
     {
         if (PlantStage is < 0 or > 2) return;
         SetPlantStage(PlantStage + 1);
+        if (PlantStage == 1 && _body.Planting) SayPlant("grow");          // she is standing there watching
         if (PlantStage < 3) { _grow!.Start(PlantData.Grow / 3 / Math.Max(0.1f, _body.PlantSpeed)); return; }
         _fade!.Start(PlantData.Ripe);
         _fetchRipe!.Start(5);
@@ -283,7 +284,9 @@ public partial class Brain
     void SayPlant(string moment, string crop = "", string face = "")
     {
         if (PlantData.Lines.GetValueOrDefault(moment) is not { Length: > 0 } lines) return;
-        SayAfter(lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{crop}", crop), 5);
+        // picked: a crop with nods of its own (plant_potato) uses those, any other the general ones (plant_pick)
+        var on = moment is "pick" or "golden" && Refs.Has("plant_" + Crop) ? "plant_" + Crop : "plant_" + moment;
+        SayAfter((MomentLine(on) ?? lines[_rng.RandiRange(0, lines.Length - 1)]).Replace("{crop}", crop), 5);
         if (face.Length > 0) Face(face);
     }
 

@@ -88,7 +88,8 @@ public partial class Brain
 
         void Say(string moment, double seconds, string face = "", bool after = false)      // after: once the line before it has been read
         {
-            if (CookLine(moment, recipe).Replace("{dish}", dish.Name) is { Length: > 0 } line)
+            var on = Refs.Has($"cook_{moment}_{recipe.Id}") ? $"cook_{moment}_{recipe.Id}" : $"cook_{moment}";      // now and then a nod: this dish's own, else a general one
+            if ((MomentLine(on) ?? CookLine(moment, recipe)).Replace("{dish}", dish.Name) is { Length: > 0 } line)
             {
                 if (after) SayAfter(line, 5, _body.FindLift); else _bubble.Say(line, seconds, _body.FindLift);
             }

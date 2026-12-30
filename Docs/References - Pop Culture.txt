@@ -139,6 +139,10 @@ Fishing in other games (approved 2026-12-30; lines in game)
 - BioShock (added 2026-12-30): the big diver as a plushie, with 'would you kindly' in his lines
 - Stardew Valley: the green bar
 
+Plants and cooking (approved 2026-12-30; lines in game)
+- Games: Stardew Valley (the inherited farm, one square), Plants vs. Zombies (the lawn), Pikmin (plucked), The Legend of Zelda (no money in the grass), Portal (the potato that insults), Minecraft (do not jump on the soil), Super Mario (the mushroom, the chili for a fire flower), The Last of Us (the clicking mushroom), Donkey Kong (bananas)
+- Films and others: The Martian (potatoes where nothing grows), Shrek (onion layers), Looney Tunes (the carrot), Cinderella (the pumpkin at midnight), Signs (corn circles), Willy Wonka (the golden plant), Little Shop of Horrors (the plant that asks for more), Guardians of the Galaxy (the plant with one line), Harry Potter (the screaming root)
+
 The Oregon Trail, Uncharted, Baldur's Gate (approved 2026-12-30; lines in game)
 - Dysentery (running gag), every ledge that breaks off, rolling a one on an open door
 
@@ -155,6 +159,7 @@ The Oregon Trail, Uncharted, Baldur's Gate (approved 2026-12-30; lines in game)
   - "my precious" (in game: stealing the pointer, talking to a gem, losing the pointer again)
   - The Hobbit: Smaug woken on his hoard (in game: disturbed during her nap)
   - "They're taking the hobbits to Isengard" and the meme song made of it (added 2026-12-30; running gag in game: she takes the pointer to Isengard)
+  - "Boil 'em, mash 'em, stick 'em in a stew" (added 2026-12-30; running gag in game: picking potatoes; also mash, vegetable stew and fries)
   - Going on an adventure, there and back again (expeditions); raw and wriggling (an ordinary fish)
 - Harry Potter
 - Star Wars
@@ -201,7 +206,8 @@ The Oregon Trail, Uncharted, Baldur's Gate (approved 2026-12-30; lines in game)
 ## Series and cartoons
 Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
 - The blue crystal, "yeah, science", "say my name", the one who knocks, the roof pizza, the fly, the magnets, the money pile, calling a lawyer; drugs stay out of her lines
-- Not yet: "we need to cook" (waits for the cooking code), a black pork pie hat (needs art; wardrobe piece or dig find)
+- "We need to cook" (in game 2026-12-30, as she starts to cook)
+- Not yet: a black pork pie hat (needs art; wardrobe piece or dig find)
 
 - Metalocalypse (added 2026-12-05; lines in game)
   - "brutal" (also on a hard landing), "your favourite thing, disappointment" (also when ignored), the rock and roll clown
@@ -256,11 +262,12 @@ Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
 
 ## Running gags (the author's wish, 2026-12-30)
 - Some references progress: each telling builds on the last, so they get funnier instead of repetitive. The count is kept between runs.
-- In game: settlement, dysentery, big_rock, knee, princess, isengard, jar_of_dirt, sandworm, sea_bass, found_him (clownfish), never_met (blue tang), sharkslayer, white_fish, got_away (the fish grows with every telling), morning (Baelin), shy_shark (the little shark and the Sharkslayer), acorn (the crack and the squirrel), park (her fossils), cabbages (expedition tales)
+- In game: settlement, dysentery, big_rock, knee, princess, isengard, jar_of_dirt, sandworm, sea_bass, found_him (clownfish), never_met (blue tang), sharkslayer, white_fish, got_away (the fish grows with every telling), morning (Baelin), shy_shark (the little shark and the Sharkslayer), acorn (the crack and the squirrel), park (her fossils), cabbages (expedition tales), potatoes (picking them)
 
 ## Moments references can hook into (code)
 - Added 2026-12-30: expeditions (trip_leave, trip_resume, trip_back, trip_tale) and fishing (fish_start, fish_slip, fish_catch, fish_big, fish_gift; also one per pond, such as fish_quicksand, and per fish, such as fish_sandworm)
 - Added 2026-12-05: starting to dig, what came up (ordinary / rare and better / junk), going into hiding, peeking out, spun or upside down while carried
+- Added 2026-12-30: taskbar plants (plant_notice, plant_water, plant_grow, plant_pick, or plant_<crop>) and cooking (cook_start, cook_pour, cook_done, cook_eat, or with the dish behind it, such as cook_done_mash)
 - Added 2026-12-10: disturbed in her sleep (nap_woken), waking up by herself (nap_wake)
 - Added 2026-12-30: coins in her blanket when she wakes by herself (nap_coins)
 - Added 2026-12-28: eating a snack (eat), diving for food (food_dive), forging (forge), rain (weather_rain)

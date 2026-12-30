@@ -68,6 +68,8 @@ public sealed class References
     public IEnumerable<string> Franchises => _entries.Select(e => e.Franchise).Distinct().OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
     public IEnumerable<string> Moments => _entries.SelectMany(e => e.On).Distinct().OrderBy(m => m, StringComparer.Ordinal);
     public IReadOnlyDictionary<string, ThemeRule> Themes => _themes;
+    /// <summary>Is there any reference for this moment (whatever the season, theme or mischief level)?</summary>
+    public bool Has(string moment) => _entries.Any(e => e.On.Contains(moment));
 
     public static References Load(string path = Path)
     {

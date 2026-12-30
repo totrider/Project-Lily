@@ -166,6 +166,25 @@ public partial class AppQuietTest
         await WaitUntil(() => !_body.Planting, 40);
         Check(brain.Finds.All.Where(f => f.Category == "gem").Sum(f => have.Count(f.Id)) == gems + 1, "the golden plant holds a gem");
 
+        // nods: a crop with its own, a crop without, and a dish
+        await WaitUntil(() => brain.PlantStage < 0 && _body.IdleOnGround, 20);
+        brain.Refs = References.Load();
+        brain.Refs.Chance = 1;
+        var heard = new HashSet<string>();
+        foreach (var crop in new[] { "potato", "lettuce" })
+        {
+            brain.DebugSprout(crop);
+            brain.DebugTend();
+            await WaitUntil(() => { heard.Add(brain.LastMoment); return !_body.Planting; }, 40);
+            await WaitUntil(() => brain.PlantStage < 0, 15);
+        }
+        brain.DebugCook("mash");
+        await WaitUntil(() => { heard.Add(brain.LastMoment); return !_body.Cooking; }, 60);
+        Check(new[] { "plant_notice", "plant_water", "plant_grow", "plant_potato", "plant_pick", "cook_start", "cook_done_mash" }.All(heard.Contains) && !bubble.Text.Contains('{'),
+            $"her garden and her kitchen get their nods ({string.Join(", ", heard)})");
+        brain.Refs = new References();
+        await WaitUntil(() => _body.IdleOnGround, 10);
+
         // she goes on an expedition: the patch is out of sight till she is back, and keeps
         await WaitUntil(() => brain.PlantStage < 0 && _body.IdleOnGround, 20);
         var sign = new SignWindow();
