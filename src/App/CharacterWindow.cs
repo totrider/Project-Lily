@@ -390,7 +390,7 @@ public partial class CharacterWindow : Window
             var slot = new Button { CustomMinimumSize = new Vector2(U(72), U(72)) };
             Plain(slot, Box(count > 0 ? Slot : Empty, picked ? Ink : count > 0 ? Gold : Empty.Lightened(0.15f), picked ? 3 : 2, 4),
                 Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
-            var icon = Picture(BodySprite.FoodPicture(id));
+            var icon = Picture(Brain.StashPicture(id, _have));
             icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(8));
             if (count == 0) icon.Modulate = Pantry.Eaten(id) > 0 ? Spent : new Color(0, 0, 0, 0.55f);
             slot.AddChild(icon);
@@ -505,7 +505,7 @@ public partial class CharacterWindow : Window
         if (Food!.ById(Selected) is not { } food) return;
         var count = Pantry!.Count(food.Id);
         var known = count > 0 || Pantry.Eaten(food.Id) > 0;
-        _big.Texture = BodySprite.FoodPicture(food.Id);
+        _big.Texture = Brain.StashPicture(food.Id, _have);
         _big.Modulate = known ? Colors.White : new Color(0, 0, 0, 0.55f);
         _name.Text = known ? food.Name : "???";
         _name.AddThemeColorOverride("font_color", Gold);

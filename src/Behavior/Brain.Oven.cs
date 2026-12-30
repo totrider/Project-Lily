@@ -32,4 +32,8 @@ public partial class Brain
 
     /// <summary>A waffle out of the heart iron; null for anything that has no such picture.</summary>
     static Texture2D? HeartPicture(string food) => BodySprite.Part($"heart_{food}_00.png");
+
+    /// <summary>What a stashed food looks like: waffles are hearts once she has the iron (nothing records how one was made).</summary>
+    public static Texture2D? StashPicture(string food, Collection have) =>
+        (have.Count(CookingData.Iron) > 0 ? HeartPicture(food) : null) ?? BodySprite.FoodPicture(food);
 }

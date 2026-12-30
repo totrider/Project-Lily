@@ -102,6 +102,17 @@ public partial class AppQuietTest
         await WaitUntil(() => !_body.Cooking, 60);
         Check(pantry.Count("waffles") == 1 && have.Count(CookingData.Iron) == 1 && !_sprite.FireShowing, "waffles out of the iron");
 
+        var inventory = new CharacterWindow(brain.Finds, have) { Cooking = data, Food = brain.FoodData, Pantry = pantry };
+        AddChild(inventory);
+        inventory.Open(Screen);
+        inventory.ShowTab("food");
+        Texture2D? Icon() => inventory.Slots.Single(s => s.Id == "waffles").Button.GetChildren().OfType<TextureRect>().First().Texture;
+        Check(Icon() == BodySprite.Part("heart_waffles_00.png"), "her inventory shows them as hearts");
+        have.Take(CookingData.Iron, 1);
+        inventory.Refresh();
+        Check(Icon() == BodySprite.FoodPicture("waffles"), "and as squares without the iron");
+        inventory.QueueFree();
+
         pantry.Clear();
         have.Clear();
         gull.QueueFree();

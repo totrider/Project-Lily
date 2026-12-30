@@ -173,7 +173,7 @@ public partial class CharacterWindow
         foreach (var child in _meals.GetChildren()) { _meals.RemoveChild(child); child.QueueFree(); }
         foreach (var id in lately)
         {
-            var picture = Picture(BodySprite.FoodPicture(id));
+            var picture = Picture(Brain.StashPicture(id, _have));
             picture.CustomMinimumSize = new Vector2(U(48), U(48));
             picture.MouseFilter = Control.MouseFilterEnum.Pass;
             picture.TooltipText = Her.FoodData.ById(id)?.Name ?? "";

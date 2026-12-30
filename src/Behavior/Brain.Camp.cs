@@ -44,7 +44,7 @@ public partial class Brain
             LastBorrowed = bowl.Id;
             return served;
         }
-        return (Collection.Count(CookingData.Iron) > 0 ? HeartPicture(food) : null) ?? BodySprite.FoodPicture(food);
+        return StashPicture(food, Collection);
     }
 
     /// <summary>What she makes this go at a dish with, and what it becomes; null if she lacks it or a picture is missing.</summary>

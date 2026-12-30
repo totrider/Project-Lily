@@ -27,7 +27,7 @@ buffs) and step 4 (the dragon oven, the heart waffle iron). Not seen on screen y
 - `src/Behavior/Brain.Oven.cs` (pictures), `src/Body/BodyController.Oven.cs` (peel in, sniff twice while it browns, out and steaming; the iron
   clamped shut, one or two looks that are too pale, then golden). The oven is drawn with the pot's layers (`ShowPot`, mirrored when she faces
   right so its mouth is toward her). `CookSteps` there is the common toolbox for a new way of cooking.
-- Waffles are hearts out of the iron; those in her stash show as hearts too once she owns it (nothing records how one was made).
+- Waffles are hearts out of the iron; those in her stash, inventory and Status page show as hearts too once she owns it (`Brain.StashPicture`; nothing records how one was made).
 - Art: `Art/Pipeline/lily_dragon_oven.py` (called by make_sprites; `--sheet` = review sheet), peel, bakes and iron in `lily_oven.py`. The user's picks:
   D2 (round yawn, half turned to us) and the heart iron. An opening cut into a finished dome looked "plastered on": the head is one lump of
   clay with the lips raised out of it.
