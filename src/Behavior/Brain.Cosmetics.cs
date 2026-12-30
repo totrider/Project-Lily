@@ -23,7 +23,7 @@ public partial class Brain
         if (_body.Asleep) return "she is hidden";
         if (_body.State != BodyController.BodyState.Ground) return "she needs to be on the ground";
         if (_busy) return busy;
-        if ((CosmeticArt(id) ?? _body.ItemPicture(id)) is not { } made) return "she has no picture for it";
+        if ((GearArt.IsSlot(item.Slot) ? GearArt.Held(id) : CosmeticArt(id) ?? _body.ItemPicture(id)) is not { } made) return "she has no picture for it";
         var tier = Finds.Rarities[Math.Min(item.Rarity, Finds.Rarities.Count - 1)];
         LastMade = null;
         var started = CubeUp(recipe, made, tier, tier.Excitement, Finds.CraftStartLine(item, _rng.Randf), item.Say, () =>
@@ -46,9 +46,10 @@ public partial class Brain
             Collection.SetPerk(extra.Id, false);
     }
 
-    /// <summary>The picture of a cosmetic (assets/ui), for the cube and for the window.</summary>
+    /// <summary>The picture of a cosmetic (assets/ui, or her bow and string), for the cube and for the window.</summary>
     public static Godot.Texture2D? CosmeticArt(string id)
     {
+        if (GearArt.Icon(id) is { } gear) return gear;
         var path = $"res://assets/ui/{(id == "halo" ? "halo" : $"wing_{id}_wide_00")}.png";
         return Godot.ResourceLoader.Exists(path) ? Godot.GD.Load<Godot.Texture2D>(path) : null;
     }
@@ -73,7 +74,9 @@ public partial class Brain
         {
             Collection.SetPerk(id, false);                      // (hers from now on)
             GrantCompanions();
-            var sets = new[] { MainId(MainOutfit), _wornSet }.Where(o => o.Length > 0).Distinct().ToList();
+            // (a bow or string of the main outfit goes with every outfit that has none of its own)
+            var sets = new[] { MainId(MainOutfit), _wornSet }.Where(o => o.Length > 0).Distinct()
+                .Where(o => !GearArt.IsSlot(slot) || o == MainId(MainOutfit) || OutfitCosmetic(o, slot) != null).ToList();
             foreach (var set in sets) SetOutfitPiece(set, slot, on ? id : Outfits.Nothing);
             // what comes with it (a set of trousers its belt) goes on and off with it
             foreach (var extra in Finds.Cosmetics.Where(c => c.With == id))
@@ -93,6 +96,16 @@ public partial class Brain
         foreach (var (thing, more) in Finds.CraftMissing(item, Collection))
             for (var i = 0; i < more; i++) Collection.Add(thing.Id);
         return AskMake(id) ?? $"she is making the {item.Name}";
+    }
+
+    /// <summary>Debug: the next look of her bow or string, for the main outfit and the one she has on (hers from now on).</summary>
+    public string DebugNextGear(string slot)
+    {
+        var all = Finds.Cosmetics.Where(c => c.Slot == slot).ToList();
+        if (all.Count == 0) return $"no looks for the {slot}";
+        var next = all[(all.FindIndex(c => c.Id == WornGear(slot)) + 1) % all.Count];
+        SetCosmetic(next.Id, true);
+        return $"her {slot}: {next.Name} (if she has the bow out, the next time she takes it)";
     }
 
     /// <summary>Debug: the next craft she could use (the wings one after another, then none).</summary>

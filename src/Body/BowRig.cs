@@ -10,7 +10,7 @@ namespace Lily.Body;
 /// animation frame; this rig lays separate parts over it (art by Art/Pipeline/lily_bow.py, numbers in animations.json "bow_rig"):
 ///   the bow arm: upper arm and forearm, straight, turned about her shoulder to point along the aim, the bow held in its hand;
 ///   the draw arm: upper arm and forearm found by two-bone inverse kinematics so the hand sits on the string, bending at the elbow;
-///   the string: drawn lines; the nocked arrow: the same picture that flies (plain, or the magic one), sitting on the string.
+///   the bow and its string: any of the looks in GearArt (BowRig.Gear.cs); the nocked arrow: the same picture that flies (plain, or the magic one), sitting on the string.
 /// All positions are in the animation frame's own pixels, as drawn facing left; the body sprite mirrors the two layers for facing right.
 /// <see cref="Back"/> goes behind the body (the far arm), <see cref="Front"/> in front of it.
 /// </summary>
@@ -27,9 +27,8 @@ public sealed partial class BowRig
         (_farUpper, "bowpart_upperfar_00.png"), (_farFore, "bowpart_forefar_00.png"),
         (_nearUpper, "bowpart_uppernear_00.png"), (_nearFore, "bowpart_forenear_00.png"),
     };
-    readonly Lines _lines = new();
     Vector2 _nearShoulder, _farShoulder;
-    float _upper, _fore, _hand, _half, _bulge, _drawLen;
+    float _upper, _fore, _hand, _drawLen;
 
     /// <summary>Aim elevation in radians (up is positive); how far behind the grip the string is and how far behind it the draw hand is (px).
     /// The hand follows the string while she draws; after the release the string is forward again while the hand is still back.</summary>
@@ -123,7 +122,13 @@ public sealed partial class BowRig
     public bool Visible
     {
         get => Back.Visible;
-        set { Back.Visible = value; Front.Visible = value; }
+        set
+        {
+            var changed = Front.Visible != value;
+            Back.Visible = value; Front.Visible = value;
+            GearSeen();
+            if (changed) Posed?.Invoke();
+        }
     }
 
     public bool Loaded { get; }
@@ -147,13 +152,12 @@ public sealed partial class BowRig
         float N(string k) => (float)cfg[k].AsDouble();
         var piv = cfg["pivots"].AsGodotDictionary();
         _nearShoulder = V("near_shoulder"); _farShoulder = V("far_shoulder");
-        _upper = N("upper"); _fore = N("fore"); _hand = N("hand"); _half = N("bow_half"); _bulge = N("bulge"); _drawLen = N("draw_len");
+        _upper = N("upper"); _fore = N("fore"); _hand = N("hand"); _drawLen = N("draw_len");
         _farUpper = Part("bowpart_upperfar_00.png", piv, "upperfar", Back);
         _farFore = Part("bowpart_forefar_00.png", piv, "forefar", Back);
         _bow = Part("bowpart_bow_00.png", piv, "bow", Front);
         _nearUpper = Part("bowpart_uppernear_00.png", piv, "uppernear", Front);
         _nearFore = Part("bowpart_forenear_00.png", piv, "forenear", Front);
-        Front.AddChild(_lines);
         if (cfg.ContainsKey("arrows"))
             foreach (var (id, v) in cfg["arrows"].AsGodotDictionary())
             {
@@ -168,6 +172,7 @@ public sealed partial class BowRig
             }
         if (ResourceLoader.Exists($"{dir}/bowpart_gemstrap_00.png")) _strap = GD.Load<Texture2D>($"{dir}/bowpart_gemstrap_00.png");
         Front.AddChild(_arrow);                                              // over her hand and the bow
+        LoadGear();
         Visible = false;
         Loaded = _bow.Texture != null && _nearUpper.Texture != null;
     }
@@ -234,15 +239,13 @@ public sealed partial class BowRig
 
     void ShowHook()
     {
-        _bow.Visible = !_hookMode;
-        _lines.Visible = !_hookMode;
+        BowShown = !_hookMode && !_pouchMode;
         if (_hookMode) _arrow.Visible = false;
         if (_hookReady != null) _hookReady.Visible = _hookMode && _hookHeadOn;
         if (_hookBody != null) _hookBody.Visible = _hookMode && !_hookHeadOn;
+        GearSeen();
     }
 
-    /// <summary>Radius around the near shoulder that the arm, bow and string can reach (frame pixels): the window must show all of it.</summary>
-    public float Reach => _upper + _fore + _hand + Math.Max(_half + 5f, (_arrows.Count > 0 ? _arrows.Values.Max(a => a.Length) : 0f) + 2f);
     public Vector2 NearShoulder => _nearShoulder;
     /// <summary>The palm of her near hand, likewise (as the pouch poses place it).</summary>
     public Vector2 NearHand => _nearFore.Position + new Vector2(-Mathf.Sin(_nearFore.Rotation), Mathf.Cos(_nearFore.Rotation)) * (_fore + _hand);
@@ -271,17 +274,13 @@ public sealed partial class BowRig
             HookTip = grip + u * (_hookGrip.X - _hookTip.X);
         }
 
-        var nock = grip - u * Pull;
-        var (fe, up, fo) = TwoBone(_farShoulder, grip - u * HandBack);
+        var nock = grip - u * StringAt(Pull);
+        var (fe, up, fo) = TwoBone(_farShoulder, grip - u * Math.Max(HandBack, _bowArt.Rest));      // (a string that rests behind the grip: her hand is there)
         Put(_farUpper, _farShoulder, up);
         Put(_farFore, fe, fo);
 
-        var upv = new Vector2(u.Y, -u.X);
-        if (upv.Y > 0) upv = -upv;
-        var top = grip + upv * _half;
-        var bot = grip - upv * _half;
         var art = ArrowNow;
-        ArrowTip = art == null ? grip + u * (_bulge + 6f) : nock + u * art.Length;
+        ArrowTip = art == null ? grip + u * 13f : nock + u * art.Length;
         _arrow.Visible = ArrowOn && !_hookMode && art != null;
         if (art != null && _arrow.Visible)
         {
@@ -290,7 +289,11 @@ public sealed partial class BowRig
             _arrow.Position = nock;
             _arrow.Rotation = u.Angle();                                     // the picture points right
         }
-        _lines.Set(top, nock, bot);
+        var (top, low) = Ties(_bowArt, grip, u);
+        _stringUp.Set(top, nock, 0f);
+        _stringLow.Set(nock, low, (nock - top).Length());
+        _bow.RegionRect = _bowArt.Region(_gearFrame, Pull / _drawLen);
+        Posed?.Invoke();
     }
 
     static void Put(Sprite2D s, Vector2 at, float rotation)
@@ -317,22 +320,4 @@ public sealed partial class BowRig
         return (elbow, upper, fore);
     }
 
-    /// <summary>The string, drawn as one-pixel lines in frame pixels.</summary>
-    sealed partial class Lines : Node2D
-    {
-        Vector2 _top, _nock, _bot;
-        static readonly Color StringColor = new("ece2cf");
-
-        public void Set(Vector2 top, Vector2 nock, Vector2 bot)
-        {
-            _top = top; _nock = nock; _bot = bot;
-            QueueRedraw();
-        }
-
-        public override void _Draw()
-        {
-            DrawLine(_top, _nock, StringColor, 1f);
-            DrawLine(_nock, _bot, StringColor, 1f);
-        }
-    }
 }

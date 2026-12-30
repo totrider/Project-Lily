@@ -56,14 +56,22 @@ public partial class Brain
 
     const string OutfitSection = "outfit";
 
-    // wings and halo are pieces of an outfit too (ids of cosmetics in its list), apart from the clothes and their slots
+    // wings, halo and the looks of her bow are pieces of an outfit too (ids of cosmetics in its list), apart from the clothes and their slots
     string _wantedSet = "", _wornSet = "";          // the outfit the last WantedOutfit meant, and the one she has on
 
     /// <summary>The wings or halo an outfit has (null: none, or she does not own them).</summary>
     public string? OutfitCosmetic(string id, string slot) =>
         OutfitItems(id).FirstOrDefault(i => Finds.CosmeticById(i)?.Slot == slot && Collection.HasPerk(i));
 
-    bool CosmeticsDiffer() => OutfitCosmetic(_wantedSet, "wings") != WornCosmetic("wings") || OutfitCosmetic(_wantedSet, "halo") != WornCosmetic("halo");
+    bool CosmeticsDiffer() => OutfitCosmetic(_wantedSet, "wings") != WornCosmetic("wings") || OutfitCosmetic(_wantedSet, "halo") != WornCosmetic("halo")
+        || GearArt.Slots.Any(s => OutfitGear(_wantedSet, s) != WornGear(s));
+
+    /// <summary>The bow or string that goes with an outfit: its own, else the main outfit's, else what she has had from the start.</summary>
+    public string OutfitGear(string id, string slot) =>
+        OutfitCosmetic(id, slot) ?? OutfitCosmetic(MainId(MainOutfit), slot) ?? GearArt.Own(slot);
+
+    /// <summary>The bow or string she uses now.</summary>
+    public string WornGear(string slot) => Wardrobe != null ? OutfitGear(_wornSet, slot) : WornCosmetic(slot) ?? GearArt.Own(slot);
 
     /// <summary>The wings or halo she has on (null: none).</summary>
     public string? WornCosmetic(string slot) => Wardrobe != null ? OutfitCosmetic(_wornSet, slot)
@@ -96,6 +104,8 @@ public partial class Brain
         _outfitSayLater = new Timer { OneShot = true };
         AddChild(_outfitSayLater);
         _outfitSayLater.Timeout += () => SayOutfit();
+        foreach (var own in GearArt.Slots.Select(GearArt.Own))              // (they can be picked for one outfit over the main one's)
+            if (!Collection.HasPerk(own)) Collection.SetPerk(own, false);
         // wings and a halo worn before they belonged to outfits go into the main one
         foreach (var item in Finds.Cosmetics.Where(c => c.Slot != Finds.ClothesSlot && Collection.PerkOn(c.Id)).ToList())
         {

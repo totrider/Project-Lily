@@ -48,7 +48,7 @@ public sealed partial class BowRig
         set
         {
             _pouchMode = value;
-            if (value) { _bow.Visible = false; _lines.Visible = false; _arrow.Visible = false; if (_hookReady != null) _hookReady.Visible = false; if (_hookBody != null) _hookBody.Visible = false; }
+            if (value) { BowShown = false; GearSeen(); _arrow.Visible = false; if (_hookReady != null) _hookReady.Visible = false; if (_hookBody != null) _hookBody.Visible = false; }
             else
             {
                 _nocking = false;
@@ -119,8 +119,8 @@ public sealed partial class BowRig
         {
             return ArrowNow is { } art ? (art.Frames[0], -art.Nock) : null;
         }
-        var s = item switch { "bow" => _bow, "hook" => _hookReady, _ => null };
-        return s == null ? null : (s.Texture, s.Offset);
+        if (item == "bow") return (_strung, -GearArt.StrungGrip(_bowArt));     // with its string on, at rest
+        return item == "hook" && _hookReady is { } s ? (s.Texture, s.Offset) : null;
     }
 
     /// <summary>The pose a fetch of <paramref name="item"/> ends in, as drawn: the aim (radians, up is positive) it is held out along.</summary>
@@ -218,8 +218,8 @@ public sealed partial class BowRig
         var keys = (PouchKey[])(right ? it.Right : it.Left).Clone();
         var u = new Vector2(-Mathf.Cos(Aim), -Mathf.Sin(Aim));
         var grip = _nearShoulder + u * (_upper + _fore + _hand);
-        keys[0] = keys[0] with { Far = grip - u * _nockBack };
-        keys[^1] = keys[^1] with { Far = grip, Angle = Mathf.RadToDeg(Aim) + 180f };      // (the arrow's picture points right)
+        keys[0] = keys[0] with { Far = grip - u * Math.Max(_nockBack, _bowArt.Rest) };
+        keys[^1] = keys[^1] with { Far = grip - u * _bowArt.Rest, Angle = Mathf.RadToDeg(Aim) + 180f };      // (the arrow's picture points right)
         ApplyFetch(keys, time);
     }
 
@@ -320,6 +320,7 @@ public sealed partial class BowRig
             if (b.Pull) _pullString.Points = new[] { near + (far - near).Normalized() * PopperTail, far };
         }
         _sparkles?.Step(dt, held && b.Sparkle, at);
+        if (!_nocking) Posed?.Invoke();
     }
 
     /// <summary>Two-bone inverse kinematics with the middle of the hand on the target; the elbow always bends the same way (back when the

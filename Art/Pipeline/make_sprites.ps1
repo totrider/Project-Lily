@@ -37,6 +37,10 @@ if ($LASTEXITCODE -ne 0) { Write-Error "Installing the frames failed."; exit 1 }
 #     each item changes (assets/sprites/items/<id>), one sheet each. Run it after her own frames are installed: it measures against them.
 python "$root\Art\Pipeline\lily_items_build.py" $(if ($Force) { "--force" })
 if ($LASTEXITCODE -ne 0) { Write-Error "Building the clothes layers failed."; exit 1 }
+
+# 2c. The looks of her bow and its string (only pictures that changed are written).
+python -I "$root\Art\Pipeline\lily_gear_export.py" "$root\assets\sprites\gear"
+if ($LASTEXITCODE -ne 0) { Write-Error "Drawing the bows and strings failed."; exit 1 }
 }
 
 # 3. Import what is new: a picture with no imported texture at least as new as itself. Its old texture is deleted first, so it
@@ -47,7 +51,7 @@ function Get-Stale {
         $key = $_.Name -replace '-[0-9a-f]+(\.\w+)?\.ctex$', ''
         if (-not $done[$key] -or $done[$key] -lt $_.LastWriteTime) { $done[$key] = $_.LastWriteTime }
     }
-    Get-ChildItem "$out\*.png", "$root\assets\sprites\items\*.png", "$root\assets\sprites\lily_base.png" |
+    Get-ChildItem "$out\*.png", "$root\assets\sprites\items\*.png", "$root\assets\sprites\gear\*.png", "$root\assets\sprites\lily_base.png" |
         Where-Object { -not (Test-Path "$($_.FullName).import") -or -not $done[$_.Name] -or $done[$_.Name] -lt $_.LastWriteTime }
 }
 $stale = @(Get-Stale)

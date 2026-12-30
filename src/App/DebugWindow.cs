@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using Godot;
 using Lily.Behavior;
+using Lily.Body;
 using Lily.Platform;
 
 namespace Lily.App;
@@ -176,6 +177,8 @@ public partial class DebugWindow : Window
         Button(box, "Poke the pointer (cheeky, plain arrow)", () => Run(() => _brain.DebugPoke()));
         foreach (var kind in _brain.Arrows.All)
             if (kind.Id != "plain") { var id = kind.Id; Button(box, $"Shoot: {kind.Name}", () => Run(() => _brain.DebugArrow(id))); }
+        Button(box, "Her bow: the next look", () => Run(() => _brain.DebugNextGear(GearArt.BowSlot)));
+        Button(box, "Her bowstring: the next look", () => Run(() => _brain.DebugNextGear(GearArt.StringSlot)));
         box = Group(mischief, "Target practice (on the ground, any mischief choice)");
         Button(box, "Set up the target and shoot at it", () => Run(() => _brain.DebugTarget()));
         Button(box, "...every arrow in the gold", () => Run(() => _brain.DebugTarget(5)));

@@ -114,7 +114,7 @@ public partial class CharacterWindow
 
     /// <summary>What a slot's cosmetic is shown as in the preview: the one picked (hers or not), else the outfit's.</summary>
     string? Shown(string slot) => _trying.FirstOrDefault(t => _finds.CosmeticById(t)?.Slot == slot)
-        ?? (Part == slot && Cosmetic.Length > 0 ? Cosmetic : Her!.OutfitCosmetic(Editing, slot));
+        ?? (Part == slot && Cosmetic.Length > 0 ? Cosmetic : GearArt.IsSlot(slot) ? Her!.OutfitGear(Editing, slot) : Her!.OutfitCosmetic(Editing, slot));
 
     string CosmeticState() => string.Join(",", _finds.Cosmetics.Select(c =>
         $"{_have.HasPerk(c.Id)}{_have.PerkOn(c.Id)}{_have.IsSaved(c.Id)}{string.Join("/", c.Recipe?.Keys.Select(_have.Count) ?? Enumerable.Empty<int>())}"));
@@ -128,9 +128,11 @@ public partial class CharacterWindow
     /// <summary>The grid and the panel of a cosmetic tab.</summary>
     void FillCosmetics()
     {
-        var worn = Her!.OutfitCosmetic(Editing, Part) is { } on ? _finds.CosmeticById(on) : null;
-        var nothing = CosmeticSlot("", "Nothing", null, Cosmetic.Length == 0 && worn == null && !_trying.Any(InPart), worn == null, true, false);
-        nothing.Pressed += () =>
+        // she always has a bow and a string: the main outfit has at least her first ones, and the others go along with it
+        var ofMain = GearPart && Editing == Brain.MainId(Her!.MainOutfit);
+        var worn = (ofMain ? Her!.OutfitGear(Editing, Part) : Her!.OutfitCosmetic(Editing, Part)) is { } on ? _finds.CosmeticById(on) : null;
+        var none = GearPart ? "Same as main outfit" : "Nothing";
+        if (!ofMain) CosmeticSlot("", none, null, Cosmetic.Length == 0 && worn == null && !_trying.Any(InPart), worn == null, true, false).Pressed += () =>
         {
             Her!.SetOutfitPiece(Editing, Part, Outfits.Nothing);
             _trying.RemoveAll(InPart);
@@ -145,7 +147,7 @@ public partial class CharacterWindow
             button.Pressed += () => PickCosmetic(id);
         }
         var picked = _finds.CosmeticById(Cosmetic) ?? worn;
-        _pieceName.Text = picked == null ? "Nothing" : $"{picked.Name}   " + (_have.HasPerk(picked.Id) ? (picked == worn ? "(in this outfit)" : "(hers)")
+        _pieceName.Text = picked == null ? none : $"{picked.Name}   " + (_have.HasPerk(picked.Id) ? (picked == worn ? "(in this outfit)" : "(hers)")
             : picked.Recipe == null ? $"({picked.How})" : _have.IsSaved(picked.Id) ? "(saving up)" : "(to be made)");
         FillCraft(picked, picked != null && _have.HasPerk(picked.Id), null);
     }
@@ -181,12 +183,14 @@ public partial class CharacterWindow
         {
             var icon = Picture(picture);
             icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(6));
+            if (picture.GetWidth() > U(66)) icon.TextureFilter = CanvasItem.TextureFilterEnum.Linear;      // (a long bow is made smaller: no lost pixels)
             if (!owned) icon.Modulate = Locked;
             button.AddChild(icon);
         }
         else
         {
             var words = Text(name, 11, Faint, HorizontalAlignment.Center);
+            words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             words.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, U(4));
             button.AddChild(words);
         }

@@ -1,0 +1,307 @@
+{
+ "frame_seconds": 0.11,
+ "bows": {
+  "horn": {
+   "size": [
+    12,
+    63
+   ],
+   "grip": [
+    9.5,
+    31.5
+   ],
+   "up": [
+    0,
+    26
+   ],
+   "low": [
+    0,
+    -26
+   ],
+   "frames": 1,
+   "steps": 1
+  },
+  "crystal": {
+   "size": [
+    16,
+    69
+   ],
+   "grip": [
+    12.5,
+    34.5
+   ],
+   "up": [
+    0,
+    24
+   ],
+   "low": [
+    0,
+    -24
+   ],
+   "frames": 24,
+   "steps": 1
+  },
+  "short": {
+   "size": [
+    14,
+    43
+   ],
+   "grip": [
+    10.5,
+    21.5
+   ],
+   "up": [
+    0,
+    17
+   ],
+   "low": [
+    0,
+    -17
+   ],
+   "frames": 1,
+   "steps": 1
+  },
+  "heart": {
+   "size": [
+    20,
+    35
+   ],
+   "grip": [
+    14.5,
+    17.5
+   ],
+   "up": [
+    0,
+    14
+   ],
+   "low": [
+    0,
+    -14
+   ],
+   "frames": 1,
+   "steps": 1
+  },
+  "clock": {
+   "size": [
+    20,
+    57
+   ],
+   "grip": [
+    13.5,
+    28.5
+   ],
+   "up": [
+    3,
+    20
+   ],
+   "low": [
+    3,
+    -20
+   ],
+   "frames": 24,
+   "steps": 7
+  },
+  "candy": {
+   "size": [
+    17,
+    57
+   ],
+   "grip": [
+    12.5,
+    28.5
+   ],
+   "up": [
+    0,
+    22
+   ],
+   "low": [
+    0,
+    -22
+   ],
+   "frames": 1,
+   "steps": 1
+  },
+  "moon": {
+   "size": [
+    44,
+    79
+   ],
+   "grip": [
+    27.5,
+    39.5
+   ],
+   "up": [
+    7,
+    30
+   ],
+   "low": [
+    7,
+    -30
+   ],
+   "frames": 24,
+   "steps": 1
+  },
+  "feather": {
+   "size": [
+    23,
+    75
+   ],
+   "grip": [
+    19.5,
+    37.5
+   ],
+   "up": [
+    0,
+    25
+   ],
+   "low": [
+    0,
+    -25
+   ],
+   "frames": 1,
+   "steps": 1
+  },
+  "branch": {
+   "size": [
+    22,
+    64
+   ],
+   "grip": [
+    18.5,
+    32.5
+   ],
+   "up": [
+    0,
+    27
+   ],
+   "low": [
+    0,
+    -25
+   ],
+   "frames": 24,
+   "steps": 1
+  },
+  "wing": {
+   "size": [
+    33,
+    97
+   ],
+   "grip": [
+    29.5,
+    48.5
+   ],
+   "up": [
+    0,
+    31
+   ],
+   "low": [
+    0,
+    -31
+   ],
+   "frames": 24,
+   "steps": 7
+  },
+  "bone": {
+   "size": [
+    17,
+    63
+   ],
+   "grip": [
+    13.5,
+    32.5
+   ],
+   "up": [
+    0,
+    30
+   ],
+   "low": [
+    0,
+    -26
+   ],
+   "frames": 24,
+   "steps": 1
+  },
+  "tall": {
+   "size": [
+    18,
+    126
+   ],
+   "grip": [
+    14.5,
+    81.5
+   ],
+   "up": [
+    0,
+    74
+   ],
+   "low": [
+    0,
+    -37
+   ],
+   "frames": 1,
+   "steps": 1
+  }
+ },
+ "strings": {
+  "linen": {
+   "period": 4,
+   "half": 0,
+   "frames": 1
+  },
+  "braid": {
+   "period": 3,
+   "half": 1,
+   "frames": 1
+  },
+  "silk": {
+   "period": 14,
+   "half": 1,
+   "frames": 6
+  },
+  "helix": {
+   "period": 16,
+   "half": 2,
+   "frames": 6
+  },
+  "candy": {
+   "period": 6,
+   "half": 1,
+   "frames": 1
+  },
+  "rainbow": {
+   "period": 21,
+   "half": 1,
+   "frames": 6
+  },
+  "water": {
+   "period": 12,
+   "half": 3,
+   "frames": 6
+  },
+  "vine": {
+   "period": 28,
+   "half": 5,
+   "frames": 6
+  },
+  "frost": {
+   "period": 22,
+   "half": 5,
+   "frames": 6
+  },
+  "fire": {
+   "period": 18,
+   "half": 5,
+   "frames": 6
+  },
+  "bolt": {
+   "period": 24,
+   "half": 5,
+   "frames": 6
+  },
+  "star": {
+   "period": 24,
+   "half": 4,
+   "frames": 6
+  }
+ }
+}

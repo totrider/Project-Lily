@@ -138,10 +138,12 @@ public partial class CharacterWindow
             tabs.AddChild(tab);
             PartTabs[slot] = tab;
         }
+        AddGearTab(tabs);
         // the name and the crafting buttons share a row, so the panel below leaves the things their room
         var named = new HBoxContainer { CustomMinimumSize = new Vector2(0, U(30)) };
         named.AddThemeConstantOverride("separation", U(8));
         page.AddChild(named);
+        BuildGearRow(named);
         _pieceName = Text("", 15, Ink);
         _pieceName.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _pieceName.ClipText = true;
@@ -174,7 +176,9 @@ public partial class CharacterWindow
 
     public void ShowPart(string id)
     {
-        if (!_built || !PartTabs.ContainsKey(id)) return;
+        if (id == GearTab) id = _gearPart;
+        if (!_built || !PartTabs.ContainsKey(id) && !GearTabs.ContainsKey(id)) return;
+        if (GearTabs.ContainsKey(id)) _gearPart = id;
         Part = id;
         Cosmetic = _trying.FirstOrDefault(InPart) ?? "";
         _cosRefusal = "";
@@ -215,7 +219,12 @@ public partial class CharacterWindow
         var wings = Shown("wings");
         var halo = Shown("halo") != null;
         _preview.Texture = Wearer.Preview(seen, wings, halo);
-        _sidePreview.Texture = Wearer.SidePreview(seen, wings, halo);
+        if (GearPart) ShowAim(seen, wings, halo);
+        else
+        {
+            StopAim();
+            _sidePreview.Texture = Wearer.SidePreview(seen, wings, halo);
+        }
         ClearTryButton.Visible = _trying.Count > 0;
         ClearTryButton.Text = $"Stop trying on ({_trying.Count})";
         var trying = TryingOn;
@@ -227,7 +236,8 @@ public partial class CharacterWindow
         ResetButton.Text = mine ? "Empty it" : "Reset";
         ResetButton.Disabled = mine ? items.Count == 0 : !her.OutfitEdited(Editing);
 
-        foreach (var (id, tab) in PartTabs) Plain(tab, Box(id == Part ? Slot : Panel, id == Part ? Gold : Panel, 2, 4), Box(Slot, Gold, 2, 4));
+        foreach (var (id, tab) in PartTabs) MarkTab(tab, id == Part || id == GearTab && GearPart);
+        foreach (var (id, tab) in GearTabs) { MarkTab(tab, id == Part); tab.Visible = GearPart; }
         foreach (var child in _pieces.GetChildren()) { _pieces.RemoveChild(child); child.QueueFree(); }
         Pieces.Clear();
         CosmeticSlots.Clear();

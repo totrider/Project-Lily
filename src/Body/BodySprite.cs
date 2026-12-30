@@ -1180,6 +1180,7 @@ void fragment() {
             all.AddRange(_zzzRegion);
             hull = Geometry2D.ConvexHull(all.ToArray());
         }
+        if (_wholeWindow) hull = new[] { Vector2.Zero, new Vector2(WindowSize.X, 0), WindowSize, new Vector2(0, WindowSize.Y) };
         _lastRegion = hull;
         SetRegion(hull);
     }

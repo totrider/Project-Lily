@@ -1,14 +1,15 @@
 # Gear slots: looks for the bow and the claw line
 
-Status (2026-12-30): review sheet drawn (`Art/Pipeline/lily_gear.py`), waiting for the user's picks. Moon, dragon wing
-and yumi redrawn after the first review (the first two looked weak, the yumi was far too short; `redo` sheet). Nothing in the game yet.
+Status (2026-12-30): the art is approved by the user (`Art/Pipeline/lily_gear.py`). **Bows and strings are in the game** (12 of
+each). Next: the claw line's four parts, then the pickaxe's four, then seasonal sets and skill rewards.
 
 ## Slots (the user's wish)
 
 One wardrobe tab, **Gear**, with a small second row for the parts:
 
 - Bow: **bow**, **string**
-- Claw line: **handle**, **barrel**, **hook**, **cord**
+- Claw line: **handle**, **barrel**, **hook**, **cord** (not in the game yet)
+- Pickaxe (the user's idea, 2026-12-30; nothing drawn yet): **shaft**, **core**, **left pick**, **right pick**
 
 While the tab is open the side preview shows her aiming the bow or the claw line with the picked parts.
 
@@ -29,21 +30,33 @@ While the tab is open the side preview shows her aiming the bow or the claw line
 - Performance mode (the user's idea): frame 0 of bows, strings and cords, nothing moves by itself. What follows the draw
   (wings, wheels) may stay, it costs no timer.
 
-## Proposed, not confirmed by the user
+## Rules
 
 - Gear is per outfit, like wings and halo; an outfit without its own uses the main outfit's.
 - Unlocks: cube recipes, trying on and "Save up for this" as for other cosmetics, skill levels for a few. Strings cheap.
 
-## What the game needs (step 2)
+## How it is built (bows and strings)
 
-- `BowRig`: `bow_half`, `bulge` and the hook's grip / muzzle / tip per part instead of one number; the string as two textured
-  lines (upper behind the body, lower in front); a frame timer only while an animated string shows.
-- `HookWindow`: cord as a strip, device as handle + barrel, room for the widest hook. The pouch rig fetches the put-together device.
-- The yumi is taller than she is (the user's correction, as a real one): 79 art px above her hand, 42 below. That is just past
-  the edge of her window, more when she aims steeply, so long bows need a window of their own like the great weapons, or more room.
-- A bow may tie its string behind the grip point (the moon: 7 px). At rest the string must run straight between its ties, so the
-  resting place of the nock is per bow, not 0.
-- The moon's shine is real transparency in the bow's picture.
-- finds.json cosmetics with the new slots, `CharacterWindow` tab with a second row, self-tests.
+- `lily_gear_export.py assets/sprites/gear` (part of `make_sprites.ps1`): a sheet per bow (frames across, steps of the draw down),
+  a strip per string, `gear.json`. `src/Body/GearArt.cs` reads them and puts pictures together (slots, pouch, preview).
+- `BowRig.Gear.cs`: the bow and the two halves of the string; the upper half passes behind her. A change waits while she
+  holds the bow. The clock runs only for things that move, and not in performance mode.
+- The yumi reaches out of her window: `BowWindow` draws only what sticks out of hers, so the two never overlap.
+- Saved as pieces of an outfit (slots `bow`, `string`); the horn bow and linen string are hers from the start.
+- `CharacterWindow.Gear.cs`: the tab, its Bow / String buttons, the preview of her aiming. Test group `gear`.
+- A new bow or string = a drawing in `lily_gear.py`, the export, and a row in finds.json `cosmetics`.
+
+## What the claw line needs
+
+- The hook's grip / muzzle / tip per part instead of one number. `HookWindow`: cord as a strip, device as handle + barrel, room
+  for the widest hook. The pouch rig fetches the put-together device.
+
+## What the pickaxe needs
+
+- The swing solves the strike so that one point of the tool lands on the ground row (`lily_swing.py`): the front pick's tip must
+  stay at that point, or each front pick brings its own and the strike is solved in the game. The back pick is free in shape.
+- The core sits where shaft and picks meet and brings the joints for both; the shaft keeps the places of both her hands.
+- `SwingRig`'s sweep must still fit her window with the longest picks. The pouch fetches the put-together pickaxe.
+- Preview: her with the pickaxe raised or at the strike.
 
 Step 3: seasonal sets for the outfits and skill rewards, in batches.

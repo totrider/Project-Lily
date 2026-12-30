@@ -1,0 +1,53 @@
+using Godot;
+
+namespace Lily.Body;
+
+// How her bow looks. A bow too long for her window has a second window for what sticks out of hers; it is there from the
+// moment the bow leaves the pouch until it is back in.
+public partial class BodyController
+{
+    BowWindow? _bowWin;
+    Vector2I _bowWinFor;
+
+    /// <summary>The window of a very long bow (null until she has used one; for the self-test).</summary>
+    public BowWindow? LongBowWindow => _bowWin;
+
+    /// <summary>The bow and string she uses from now on (GearArt ids; the change waits while she holds the bow).</summary>
+    public void WearGear(string bow, string strip)
+    {
+        if (_sprite.Rig is not { } rig) return;
+        rig.Posed -= ShowLongBow;
+        rig.Posed += ShowLongBow;
+        rig.SetGear(bow, strip);
+    }
+
+    void ShowLongBow()
+    {
+        if (_sprite.Rig is not { } rig) return;
+        if (!rig.LongBow || !rig.BowInView || Asleep)
+        {
+            if (_bowWin is not { Active: true }) return;
+            _bowWin.End();
+            _sprite.WholeWindow = false;
+            return;
+        }
+        if (_bowWin == null)
+        {
+            _bowWin = new BowWindow();
+            AddChild(_bowWin);
+            _bowWin.Open(_win.Position);
+        }
+        if (!_bowWin.Active || _bowWinFor != _win.Position)
+        {
+            _bowWinFor = _win.Position;
+            // round her shoulder, whichever way she faces
+            var reach = rig.BowReach * BodySprite.ArtScale + 30f;
+            var one = _sprite.RigPointInWindow(rig.NearShoulder);
+            var other = new Vector2(BodySprite.WindowSize.X - one.X, one.Y);
+            var box = new Rect2(one, Vector2.Zero).Expand(other).Grow(reach);
+            _bowWin.Begin(new Rect2I(_win.Position + (Vector2I)box.Position.Floor(), (Vector2I)box.Size.Ceil()));
+            _sprite.WholeWindow = true;
+        }
+        _bowWin.Set(rig, new Rect2I(_win.Position, BodySprite.WindowSize), new Transform2D(0f, rig.Front.Scale, 0f, rig.Front.Position));
+    }
+}
