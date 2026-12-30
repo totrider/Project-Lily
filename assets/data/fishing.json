@@ -26,6 +26,7 @@
     {"id": "pike", "name": "pike", "rarity": "rare", "water": "lake", "meat": 2, "say": ["a pike! mind the teeth. mind the TEETH.", "long one! it was stalking my float."]},
     {"id": "koi", "name": "koi", "rarity": "epic", "water": "lake", "meat": 0, "gift": {"from": ["gem", "ore", "treasure"], "at_least": "uncommon", "luck": 2}, "say": ["a koi! look at those fins. like silk. too pretty to cook. off you go.", "a fancy fish! somebody is missing a very fancy fish. back you go.", "orange and white and so pretty. no pan for you."]},
     {"id": "sardine", "name": "sardine", "rarity": "common", "water": "ocean", "meat": 1, "say": ["a sardine! shiny little thing.", "one sardine. where are your friends?"]},
+    {"id": "sea_bass", "name": "sea bass", "rarity": "common", "water": "ocean", "meat": 1, "say": ["a sea bass. it looks as if it expected this.", "sea bass! a very serious fish."]},
     {"id": "crab", "name": "crab", "rarity": "uncommon", "water": "ocean", "meat": 1, "upright": true, "say": ["a crab! it is pinching the line. rude.", "crab! walk sideways all you like, you are mine."]},
     {"id": "pufferfish", "name": "pufferfish", "rarity": "rare", "water": "ocean", "meat": 1, "say": ["it puffed up! it is all prickles!", "a pufferfish. in THIS pond? amazing.", "round. spiky. offended."]},
     {"id": "mudskipper", "name": "mudskipper", "rarity": "common", "water": "swamp", "meat": 1, "say": ["a mudskipper! it is looking at me with both of them.", "this fish has LEGS. almost."]},

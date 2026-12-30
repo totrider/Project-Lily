@@ -134,6 +134,10 @@ Grand Theft Auto: San Andreas (added 2026-12-28; lines in game)
 Fallout (added 2026-12-30; lines in game)
 - Preston and yet another settlement that needs our help: a running gag that counts the settlements
 
+Fishing in other games (approved 2026-12-30; lines in game)
+- Animal Crossing: the sea bass pun (running gag; the sea bass is a fish at the ocean pond)
+- Stardew Valley: the green bar
+
 The Oregon Trail, Uncharted, Baldur's Gate (approved 2026-12-30; lines in game)
 - Dysentery (running gag), every ledge that breaks off, rolling a one on an open door
 
@@ -179,6 +183,7 @@ The Oregon Trail, Uncharted, Baldur's Gate (approved 2026-12-30; lines in game)
 - The Wizard of Oz (added 2026-12-30; lines in game): the yellow brick road, no place like home, the man behind the curtain
 - Alice in Wonderland (added 2026-12-30; lines in game): down the rabbit hole, being late, tea with a hat, changing size
 - Dune (added 2026-12-30; lines in game): the quicksand pond (walking without rhythm, the fish must flow, fear); the little sandworm is a running gag
+- Finding Nemo, Moby Dick (approved 2026-12-30; lines in game): friends, not food; the white fish that keeps getting away (running gag)
 - Jaws (approved 2026-12-30; line in game): a bigger bucket, when she lands a big fish
 - Star Trek, Indiana Jones (approved 2026-12-30; lines in game): boldly going, red shirts; the idol and the big rock (running gag)
 
@@ -206,6 +211,7 @@ Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
 - Oiiai spinning cat (in game 2026-12-05: when she is spun round while carried), firing lazors (in game: her arrow), "I am in your desktop", "I can has gem?", "this is fine" (in game)
 - Approved 2026-12-05, lines in game: "all your base", "over 9000", "do a barrel roll" (spun), Leeroy Jenkins (stealing), nyan cat, doge
 
+- SpongeBob (deep water), The Hitchhiker's Guide to the Galaxy (thanks for all the fish), the fishing proverb (approved 2026-12-30; lines in game)
 - Viva La Dirt League, Epic NPC Man (added 2026-12-30; running gag in game): Baelin the fisherman, "Morning! Nice day for fishing, ain't it? Hua hah!"
   - He can only say that one thing, so the gag mostly repeats it word for word
 - Flex Tape / Flex Seal (added 2026-12-28; lines in game): "that is a lot of damage", sawing things in half (a hard landing, a missed arrow)
@@ -236,10 +242,10 @@ Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
 
 ## Running gags (the author's wish, 2026-12-30)
 - Some references progress: each telling builds on the last, so they get funnier instead of repetitive. The count is kept between runs.
-- In game: settlement, dysentery, big_rock, knee, princess, isengard, jar_of_dirt, sandworm, morning (Baelin)
+- In game: settlement, dysentery, big_rock, knee, princess, isengard, jar_of_dirt, sandworm, sea_bass, white_fish, got_away (the fish grows with every telling), morning (Baelin)
 
 ## Moments references can hook into (code)
-- Added 2026-12-30: expeditions (trip_leave, trip_resume, trip_back, trip_tale) and fishing (fish_start, fish_slip, fish_catch, fish_big; also one per pond, such as fish_quicksand, and per fish, such as fish_sandworm)
+- Added 2026-12-30: expeditions (trip_leave, trip_resume, trip_back, trip_tale) and fishing (fish_start, fish_slip, fish_catch, fish_big, fish_gift; also one per pond, such as fish_quicksand, and per fish, such as fish_sandworm)
 - Added 2026-12-05: starting to dig, what came up (ordinary / rare and better / junk), going into hiding, peeking out, spun or upside down while carried
 - Added 2026-12-10: disturbed in her sleep (nap_woken), waking up by herself (nap_wake)
 - Added 2026-12-30: coins in her blanket when she wakes by herself (nap_coins)

@@ -14,6 +14,8 @@ public partial class Brain
 {
     /// <summary>The chance of a reference about the very fish she landed (few fish have one, and those are rare enough).</summary>
     const double FishNodChance = 0.6;
+    /// <summary>The chance of a reference when one gets away (two running gags live there).</summary>
+    const double SlipNodChance = 0.5;
     bool _fishWired;
 
     public FishingData FishingData { get; set; } = FishingData.Load();
@@ -89,7 +91,7 @@ public partial class Brain
         if (forced.Length == 0 && !helped && _rng.Randf() < FishingData.Slip)
         {
             LastCatch = "slipped";
-            Say(MomentLine("fish_slip") ?? FishLine("slipped"), "dig_toss");
+            Say(MomentLine("fish_slip", SlipNodChance) ?? FishLine("slipped"), "dig_toss");
             return new BodyController.FishCatch(null, false, 0);
         }
         if (forced.Length == 0 && junk.Length == 0 && FishingData.JunkFinds.Length > 0 && _rng.Randf() < FishingData.Junk)
@@ -123,7 +125,7 @@ public partial class Brain
             Math.Max(2.0 + excitement * 0.6, SpeechBubble.ReadTime(words) + 0.2),      // she holds it up until her words about it are read
             fish.Upright,
             thanks == null ? null : BodySprite.FindPicture(thanks.Id),
-            thanks == null ? null : () => Say(FishLine("gift").Replace("{a}", thanks.A), "dig_rare"));
+            thanks == null ? null : () => Say(((forced.Length == 0 ? MomentLine("fish_gift") : null) ?? FishLine("gift")).Replace("{a}", thanks.A), "dig_rare"));
     }
 
     bool BeginFish(Func<BodyController.FishPlan, bool> start, string forced = "", int casts = 0)

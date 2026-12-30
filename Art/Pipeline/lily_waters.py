@@ -26,6 +26,7 @@ MAT.update({
     "trouthue": ("ffb8c0", "ec7c90", "b8485c", "601c2a"),
     "pike": ("8cb470", "54804c", "345832", "142a14"),
     "sardine": ("f4f8ff", "c4d0e4", "8694b0", "36425c"),
+    "bass": ("d4dcd8", "8c9ca0", "5c6c78", "242e3c"),
     "crab": ("ffa070", "e85430", "ac2c18", "560c04"),
     "skipper": ("d0b488", "a08058", "705438", "36240f"),
     "eel": ("8c9458", "5a6434", "3a421c", "181c06"),
@@ -74,6 +75,21 @@ def sardine(cv):                                  # 18 x 7: slim and bright, a b
     for x in (7, 9, 11):
         dots(cv, [(x, 3)], "deep", 2)
     eye(cv, 3, 3)
+
+
+def sea_bass(cv):                                 # 26 x 13: a sturdy grey fish, a big jaw, two back fins, a pale belly, an unimpressed look
+    cv.paint(poly((19, 6), (25, 1), (23, 6), (25, 11)), "bass")
+    cv.paint(poly((7, 4), (9, 0), (11, 1), (13, 4)), "bass")        # the spiny fin
+    cv.paint(poly((14, 4), (16, 1), (19, 5)), "bass")               # and the soft one
+    cv.paint(poly((14, 8), (16, 12), (18, 8)), "bass")
+    body = poly((0, 7), (3, 4), (8, 3), (14, 3), (20, 5), (20, 7), (14, 9), (7, 10), (3, 9))
+    cv.paint(body, "bass")
+    cv.px[8, 5:15][body[8, 5:15]] = col("sardine", 0)               # the pale belly
+    cv.px[line([(9, 5), (19, 6)])] = col("bass", 2)                 # the line along its side
+    cv.px[line([(1, 7), (4, 8)])] = col("bass", 3)                  # the mouth, turned down
+    cv.px[line([(8, 7), (11, 7)])] = col("bass", 2)                 # the near fin
+    cv.px[8, 10:12] = col("bass", 2)
+    eye(cv, 4, 5)
 
 
 def crab(cv):                                     # 22 x 15: wide shell, two raised claws, eyes on stalks
@@ -594,7 +610,7 @@ def write_parts(out):
 # ---- the sheet -------------------------------------------------------------------------------------------------------------------
 
 OLD = {name: (draw, size) for name, _, draw, size in fish.FISH}
-NEW = {"trout": (trout, (22, 11)), "pike": (pike, (30, 10)), "sardine": (sardine, (18, 7)),
+NEW = {"trout": (trout, (22, 11)), "pike": (pike, (30, 10)), "sardine": (sardine, (18, 7)), "sea_bass": (sea_bass, (26, 13)),
        "crab": (crab, (22, 16)), "mudskipper": (mudskipper, (23, 13)), "eel": (eel, (31, 14)),
        "blind cavefish": (cavefish, (20, 10)), "glow shrimp": (shrimp, (24, 14)), "anglerfish": (angler, (22, 19)), "squid": (squid, (18, 22)),
        "lava eel": (lava_eel, (28, 22)), "ember crab": (ember_crab, (26, 18)), "jellyfin": (jellyfin, (18, 20)), "gloop fish": (gloopfish, (20, 15))}
@@ -676,7 +692,7 @@ ICE = (("ice", "uncommon", ice_fillet, (("arctic char", "uncommon"), ("icefish",
 WATERS = (  # name, how often, pond, fillet, fish as (name, rarity)
     ("river", "common", river_fillet, (("minnow", "common"), ("trout", "uncommon"), ("golden dragon carp", "legendary"))),
     ("lake", "common", lake_fillet, (("perch", "common"), ("pike", "rare"), ("koi", "epic"))),
-    ("ocean", "uncommon", ocean_fillet, (("sardine", "common"), ("crab", "uncommon"), ("pufferfish", "rare"))),
+    ("ocean", "uncommon", ocean_fillet, (("sardine", "common"), ("sea_bass", "common"), ("crab", "uncommon"), ("pufferfish", "rare"))),
     ("swamp", "uncommon", swamp_fillet, (("mudskipper", "common"), ("catfish", "uncommon"), ("eel", "rare"))),
 )
 
