@@ -225,6 +225,19 @@ def sleeve_mask(cv, info):
     return m | stumps(cv, info), m & (_YY > hem - 1)
 
 
+def drape(cv, info, mask):
+    """Front view: red cloth with its light and shade. Sitting, it is one soft cloth that runs on under her hands: no bright
+    edge round them, only a little shadow where they rest on it."""
+    sits = getattr(info, "sit", False)
+    cv.paint(mask, R, shade=not sits)
+    if sits:
+        over = (info.arms | info.hands) & (_YY >= 80) & (outward() <= 14)
+        t = Canvas()
+        t.paint(mask | over, R, outline=False)
+        cv.px[mask] = t.px[mask]
+        cv.px[lo.moved(over, (0, 1)) & mask & (_YY >= 90)] = col(R, 2)
+
+
 def dress_body(cv, info, sleeves=None):
     m = on_body(poly(*DRESS), info)
     whole = m if sleeves is None else m | sleeves[0]
@@ -239,7 +252,7 @@ def dress_body(cv, info, sleeves=None):
         cv.px[box(25, 109, 46, 109) & m] = col(G, 0)
         cv.px[box(26, 107, 45, 107) & m] = col(G, 2)
         return
-    cv.paint(whole, R)
+    drape(cv, info, whole)
     cv.px[sleeves[1] & ~m] = col(G, 0)
     for fold in ([(27, 63), (26, 66), (26, 69)], [(44, 63), (45, 66), (45, 69)]):
         cv.px[line(fold) & whole] = col(R, 2)
@@ -420,9 +433,10 @@ def _scales(cv, m, x0, x1, y0, y1):
 
 def scale_skirt_cloth(cv, info):
     m = on_body(poly((24.5, 86), (46.5, 86), (51, 93), (52.5, 103), (45, 105), (35.5, 103), (26, 105), (18.5, 103), (20, 93)), info)
-    cv.paint(m, R, shade=is_front(info))
     if not is_front(info):
+        cv.paint(m, R, shade=False)
         return
+    drape(cv, info, m)
     _scales(cv, m, 19, 53, 90, 103)
     cv.px[line([(19, 102), (26, 104), (35.5, 102), (45, 104), (52, 102)]) & m] = col(G, 0)
 
