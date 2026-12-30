@@ -60,6 +60,8 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   designs. Built and tested: `SwingRig.AddTool(name, picture, grip, tip)` and `SwingRig.Fitted`: her hand goes up or down
   until the tip is on the ground row, and the tool is tilted only if her arm cannot reach. So each front pick brings its own tip.
 - The back pick is free in shape.
+- Review sheets drawn (2026-12-30), awaiting the user's pick: `Art/Pipeline/lily_pick_gear.py <dir>` (10 shafts, 10 cores, 16 picks;
+  each pick is one design used on either side, with its own tip); `check` tries every pick on every shaft. Not in the game.
 - The core sits where shaft and picks meet and brings the joints for both; the shaft keeps the places of both her hands.
 - `SwingRig`'s sweep must still fit her window with the longest picks. The pouch fetches the put-together pickaxe.
 - Preview: her with the pickaxe raised or at the strike.

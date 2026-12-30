@@ -1,0 +1,646 @@
+"""Looks for Lily's pickaxe, as four parts that mix: shaft + core + left pick + right pick. Review sheets; nothing in the game yet.
+  a shaft   the core at its left end, her two hands at the right one; its length is free
+  a core    sits where the shaft and the two picks meet and covers all three joints
+  a pick    drawn once, growing out of the core: the same design can be the left pick (the one that strikes: below the shaft here, she
+            faces left) or the right pick (the back of the head: above it), mirrored but lit from above both times
+Every pick has a marked TIP, the one point that strikes (the user's rule): it is not the picture's edge, so a design may be drawn
+beyond it. The sheet solves the strike from it the way the game does (SwingRig.Fitted) and says so if a mix does not work.
+Usage: python -I lily_pick_gear.py <out_dir> [parts] [mixes]
+       python -I lily_pick_gear.py check       -> tries every pick on every shaft
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+
+import lily_gear as lg
+import lily_hook as lh
+from lily_hook import Art
+from lily_pixels import rgb
+
+lh.MAT.update({
+    "p_flame": ("fff3a8", "ffb02e", "f0601c", "8c2410"), "p_night": ("8f93c8", "3c3f78", "24264e", "0e0f26"),
+    "p_emerald": ("b8ffd8", "3fd08c", "1d8a60", "0c3d2c"), "p_amethyst": ("ecd0ff", "b06cf0", "7038b4", "2e1458"),
+    "p_bamboo": ("e2e08a", "b4b04c", "7f7c30", "3c3a14"), "p_bolt": ("ffffff", "a8e4ff", "4c9cf0", "1c3a90"), "p_green": ("9af08a", "3fb84a", "237a34", "0e3a1a"),
+})
+
+W, H, CX, CY = 118, 96, 36, 48           # the canvas, and the middle of the core in it
+
+
+# ---- picks: (b, r) = b px back toward the handle, r px out from the shaft's middle line ----------------------------------------------
+
+class Side:
+    """One side of the head: s = 1 the left pick (below, strikes), -1 the right pick (above)."""
+
+    def __init__(self, a, s):
+        self.a, self.s = a, s
+
+    def put(self, b, r, mat, tone):
+        self.a.put(int(round(CX + b)), int(round(CY + self.s * r)), mat, tone)
+
+    def poly(self, pts, mat, tone=None):
+        self.a.fill(self.a.mask("poly", [(CX + b, CY + self.s * r) for b, r in pts]), mat, tone)
+
+    def blade(self, path, width, mat, ridge=0, to=1.0):
+        """A tapering body along a path. path: (b, r) points; width: (t, px); mat: a name or f(t). Its edges are lit and shaded by where
+        they face; ridge = every so many px along it a dark ring."""
+        t = np.linspace(0, len(path) - 1, 160)
+        n = len(path)
+        # a smooth curve through the points
+        def smooth(v):
+            i = np.clip(t.astype(int), 0, n - 2)
+            u = t - i
+            p = lambda k: v[np.clip(k, 0, n - 1)]
+            a, b, c, d = p(i - 1), p(i), p(i + 1), p(i + 2)
+            return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u ** 2 + (3 * b - a - 3 * c + d) * u ** 3)
+        xs = CX + smooth(np.array([p[0] for p in path], float))
+        ys = CY + self.s * smooth(np.array([p[1] for p in path], float))
+        seg = np.r_[0, np.cumsum(np.hypot(np.diff(xs), np.diff(ys)))]
+        T = seg / seg[-1]
+        wd = np.interp(T, [w[0] for w in width], [w[1] for w in width])
+        for y in range(H):
+            for x in range(W):
+                d2 = (xs - x) ** 2 + (ys - y) ** 2
+                k = int(d2.argmin())
+                d = math.sqrt(d2[k])
+                if d > wd[k] / 2 or T[k] > to:
+                    continue
+                tone = 1
+                if d > max(0.35, wd[k] / 2 - 1.15):
+                    lit = ((xs[k] - x) * 0.6 + (ys[k] - y) * 0.8) / max(d, 0.01)
+                    tone = 0 if lit > 0.35 else (2 if lit < -0.35 else 1)
+                if ridge and int(seg[k]) % ridge == ridge - 1:
+                    tone = min(2, tone + 1)
+                self.a.put(x, y, mat(T[k]) if callable(mat) else mat, tone)
+
+
+def k_crystal(p):
+    p.blade([(-2, 0), (-1, 6), (3, 11), (7, 15)], [(0, 6), (0.5, 5), (0.8, 3.4), (1, 1.4)], lambda t: "gem" if t > 0.6 else "bronze")
+    p.put(5, 13, "white", 0)
+    return 7, 15
+
+
+def k_iron(p):
+    p.blade([(0, 0), (0, 6), (2, 12), (6, 17)], [(0, 6), (0.6, 4.4), (1, 1.4)], "g_steel")
+    return 6, 17
+
+
+def k_horn(p):
+    p.blade([(0, 0), (-3, 6), (-2, 12), (4, 17)], [(0, 7), (0.5, 5.4), (1, 1.2)], lambda t: "bone" if t > 0.72 else "red", ridge=3)
+    return 4, 17
+
+
+def k_talon(p):
+    p.blade([(1, 0), (-4, 5), (-5, 12), (1, 19)], [(0, 8), (0.45, 6.6), (0.75, 4), (1, 1.2)], lambda t: "g_hide" if t > 0.42 else "red")
+    for b, r in ((-5, 4), (-7, 7)):
+        p.put(b, r, "red", 0), p.put(b - 1, r, "red", 1)
+    return 1, 19
+
+
+def k_saw(p):
+    p.blade([(0, 0), (-1, 7), (1, 13), (5, 18)], [(0, 6), (0.6, 5), (1, 1.4)], "bone")
+    for i, (b, r) in enumerate(((-5, 4), (-5, 8), (-4, 12))):
+        p.poly([(b + 1, r - 1), (b - 2, r + 2), (b + 2, r + 2)], "g_white", 0 if p.s < 0 else 1)
+    return 5, 18
+
+
+def k_ice(p):
+    p.poly([(-4, 1), (4, 1), (5, 9), (3, 21), (-2, 12)], "g_ice", 1)
+    p.poly([(-4, 1), (-1, 1), (1, 10), (3, 21), (-2, 12)], "g_ice", 0 if p.s < 0 else 1)
+    p.poly([(2, 1), (4, 1), (5, 9), (3, 20)], "g_ice", 2)
+    p.poly([(-4, 2), (-8, 9), (-3, 7)], "g_ice", 0)
+    p.poly([(4, 2), (9, 8), (4, 8)], "g_ice", 2)
+    for r in (5, 6, 7, 12):
+        p.put(0, r, "white", 0)
+    return 3, 21
+
+
+def k_branch(p):
+    p.blade([(-1, 5), (-7, 8), (-9, 13)], [(0, 3.4), (1, 2)], "g_wood")
+    p.blade([(0, 0), (-2, 7), (1, 13), (7, 18)], [(0, 7.5), (0.6, 5.4), (1, 1.6)], "g_wood")
+    for b, r in ((0, 5), (-1, 9), (2, 13)):
+        p.put(b, r, "g_wood", 2), p.put(b, r + 1, "g_wood", 2)
+    for b, r in ((-10, 15), (5, 9)):
+        d = -1 if b < 0 else 1                                                # a leaf hanging outward from its stem, lit along the vein
+        for x, y, tone in ((0, 0, 1), (1, 0, 0), (0, 1, 1), (1, 1, 0), (2, 1, 1), (3, 1, 1), (1, 2, 2), (2, 2, 0), (3, 2, 1), (3, 3, 2), (4, 3, 1)):
+            p.put(b + d * x, r - 1 + y, "g_leaf", tone)
+    return 7, 18
+
+
+def k_candy(p):
+    stripe = lambda t: "g_white" if int(t * 11) % 2 else "g_candy"
+    p.blade([(0, 0), (-1, 8), (1, 14), (7, 18), (13, 15), (13, 10)], [(0, 5), (0.9, 4.6), (1, 3.6)], stripe)
+    return 6, 20
+
+
+def k_moon(p):
+    p.blade([(6, -1), (-4, 4), (-7, 12), (-2, 20), (8, 23)], [(0, 3), (0.45, 7), (0.8, 4), (1, 1)], "g_moon")
+    for b, r in ((-5, 9), (-6, 13)):
+        p.put(b, r, "g_moon", 2)
+    p.put(3, 13, "g_gold", 0)
+    for b, r in ((2, 13), (4, 13), (3, 12), (3, 14)):
+        p.put(b, r, "g_gold", 1)
+    return 8, 23
+
+
+def k_wing(p):
+    # three fingers and the skin between them; only the front finger's claw strikes
+    p.poly([(-3, 2), (-8, 12), (-7, 21), (0, 16), (6, 22), (9, 13), (18, 16), (12, 6), (4, 1)], "g_wing", 1)
+    p.poly([(-3, 2), (-6, 14), (0, 16), (2, 8)], "g_wing", 0 if p.s < 0 else 1)
+    p.poly([(4, 1), (12, 6), (18, 16), (9, 13)], "g_wing", 2)
+    for path in ([(0, 0), (-7, 9), (-8, 22)], [(1, 1), (4, 11), (7, 24)], [(2, 1), (11, 7), (20, 18)]):
+        p.blade(path, [(0, 3), (1, 1.6)], "g_hide")
+    for b, r in ((-8, 23), (-7, 24), (7, 25), (20, 19)):
+        p.put(b, r, "bone", 0)
+    return -7, 24
+
+
+def k_drill(p):
+    p.poly([(-6, 1), (6, 1), (6, 4), (-6, 4)], "g_brass")
+    for r in range(5, 23):
+        w = 6.2 * (1 - (r - 5) / 19.5)
+        c = 0.12 * (r - 5)
+        for b in range(int(round(c - w)), int(round(c + w)) + 1):
+            groove = (b * 0.55 + r) % 5 < 1.6
+            f = (b - c) / max(w, 1)
+            p.put(b, r, "g_steel", 3 if groove and w > 1.4 else (0 if f < -0.35 else (2 if f > 0.45 else 1)))
+    return 2, 22
+
+
+def k_hammer(p):
+    p.poly([(-4, 0), (4, 0), (4, 9), (-4, 9)], "g_iron")
+    p.poly([(-7, 9), (7, 9), (7, 15), (-7, 15)], "g_steel")
+    p.poly([(-6, 16), (6, 16)], "g_steel", 2 if p.s > 0 else 0)
+    for b in (-6, 6):
+        p.put(b, 12, "g_brass", 1)
+    return 0, 16
+
+
+def k_axe(p):
+    p.poly([(-3, 0), (3, 0), (4, 6), (13, 15), (4, 19), (-6, 18), (-12, 12), (-4, 7)], "g_steel", 1)
+    edge = [(14, 15), (9, 18), (4, 20), (-1, 20), (-7, 18), (-12, 13)]
+    p.a.fill(p.a.mask("line", [(CX + b, CY + p.s * r) for b, r in edge], 2), "white", 0)
+    p.poly([(-1, 5), (2, 5), (4, 11), (-3, 11)], "g_steel", 2)
+    p.put(0, 8, "g_gold", 1), p.put(1, 8, "g_gold", 2)
+    return 1, 20
+
+
+def k_flame(p):
+    p.poly([(-5, 1), (-9, 9), (-6, 8), (-7, 15), (-3, 13), (2, 24), (5, 14), (9, 17), (8, 9), (11, 9), (5, 1)], "p_flame", 2)
+    p.poly([(-4, 1), (-5, 9), (-2, 9), (1, 19), (4, 11), (6, 11), (4, 1)], "p_flame", 1)
+    p.poly([(-2, 1), (-1, 7), (1, 12), (3, 7), (2, 1)], "p_flame", 0)
+    p.put(-9, 13, "p_flame", 1), p.put(10, 13, "p_flame", 1), p.put(6, 21, "p_flame", 0)
+    return 2, 23
+
+
+def k_bolt(p):
+    p.poly([(-3, 0), (6, 0), (2, 9), (9, 9), (-4, 25), (0, 14), (-6, 14)], "p_bolt", 1)
+    p.a.fill(p.a.mask("line", [(CX + b, CY + p.s * r) for b, r in ((6, 1), (2, 9), (9, 9), (-3, 24))]), "p_bolt", 2)
+    p.a.fill(p.a.mask("line", [(CX + b, CY + p.s * r) for b, r in ((-2, 1), (-5, 13), (1, 13), (-2, 21))]), "p_bolt", 0)
+    p.a.fill(p.a.mask("line", [(CX + b, CY + p.s * r) for b, r in ((1, 2), (-2, 11), (4, 11), (0, 17))]), "p_bolt", 0)
+    return -4, 25
+
+
+def k_cluster(p):
+    for base, tip, w, m in (((-3, 1), (-11, 11), 5, "p_amethyst"), ((3, 1), (12, 10), 5, "p_amethyst"), ((-2, 1), (-4, 17), 6, "p_amethyst"), ((2, 1), (4, 21), 7, "p_amethyst")):
+        (b0, r0), (b1, r1) = base, tip
+        L = math.hypot(b1 - b0, r1 - r0)
+        ux, uy = (b1 - b0) / L, (r1 - r0) / L
+        nx, ny = -uy, ux
+        q = lambda f, d: (b0 + ux * L * f + nx * d, r0 + uy * L * f + ny * d)
+        p.poly([q(0, -w / 2), q(0.72, -w / 2), q(1, 0), q(0.72, w / 2), q(0, w / 2)], m, 2)
+        p.poly([q(0, 0), q(0.78, 0), q(1, 0), q(0.72, w / 2), q(0, w / 2)], m, 1)
+        p.a.fill(p.a.mask("line", [(CX + b, CY + p.s * r) for b, r in (q(0.1, w / 2 - 1), q(0.7, w / 2 - 1))]), m, 0)
+    return 4, 21
+
+
+PICKS = [("crystal", "Crystal (hers now)", k_crystal), ("iron", "Iron point", k_iron), ("horn", "Horn tine", k_horn), ("talon", "Dragon talon", k_talon),
+         ("saw", "Toothed bone", k_saw), ("ice", "Icicle", k_ice), ("branch", "Living branch", k_branch), ("candy", "Candy cane", k_candy),
+         ("moon", "Crescent moon", k_moon), ("wing", "Dragon wing", k_wing), ("drill", "Drill", k_drill), ("hammer", "Hammer", k_hammer),
+         ("axe", "Axe blade", k_axe), ("flame", "Flame", k_flame), ("bolt", "Lightning", k_bolt), ("cluster", "Amethyst cluster", k_cluster)]
+
+
+# ---- shafts: from the core (b = 0) to the end; each returns its last column; her near hand holds it 5 px before that ----------------------
+
+def rod(a, b0, b1, mat, h=1):
+    f = mat if callable(mat) else (lambda b: mat)
+    for b in range(b0, b1 + 1):
+        for y in range(-h, h + 1):
+            a.put(CX + b, CY + y, f(b), 0 if y == -h else (2 if y == h else 1))
+
+
+def block(a, b0, b1, h, mat, tone=None):
+    a.fill(a.mask("rect", [CX + b0, CY - h, CX + b1, CY + h]), mat, tone)
+
+
+def wrap(a, b0, b1, mat, step=3):
+    for b in range(b0, b1 + 1):
+        for y, t in ((-1, 0), (0, 1), (1, 2)):
+            a.put(CX + b, CY + y, mat, 3 if (b - b0) % step == step - 1 and y != -1 else t)
+
+
+def t_teal(a):
+    rod(a, -5, 46, "leather"), wrap(a, 28, 43, "teal"), block(a, 46, 47, 2, "bronze")
+    a.put(CX + 48, CY, "gem", 1)
+    return 46
+
+
+def t_wood(a):
+    rod(a, -5, 46, "g_wood")
+    for b in (9, 15, 16, 23):
+        a.put(CX + b, CY, "g_wood", 2)
+    wrap(a, 28, 43, "cord"), block(a, 45, 46, 2, "g_wood", 2)
+    return 46
+
+
+def t_horn(a):
+    rod(a, -4, 47, lambda b: "red")
+    for b in range(6, 27, 4):
+        for y in (-1, 0, 1):
+            a.put(CX + b, CY + y, "red", 3 if y == 1 else 2)
+        a.put(CX + b + 1, CY - 2, "red", 0)
+    wrap(a, 28, 42, "cord")
+    for b in (27, 43):
+        block(a, b, b, 2, "bronze")
+    a.put(CX + 46, CY - 1, "bone", 0), a.put(CX + 47, CY - 1, "bone", 0), a.put(CX + 46, CY, "bone", 1), a.put(CX + 47, CY, "bone", 1), a.put(CX + 48, CY, "bone", 1), a.put(CX + 46, CY + 1, "bone", 2)
+    return 47
+
+
+def t_branch(a):
+    for b in range(-5, 47):
+        o = round(math.sin(b * 0.22) * 1.2) if b < 27 else 0
+        for y, t in ((-1, 0), (0, 1), (1, 2)):
+            a.put(CX + b, CY + y + o, "g_wood", t)
+        if b % 7 == 3:
+            a.put(CX + b, CY + o, "g_wood", 2)
+    for b, d in ((10, -1), (17, 1), (24, -1)):
+        y = CY + d * 3
+        a.put(CX + b, CY + d * 2, "g_wood", 1)
+        for x, yy, t in ((1, 0, 1), (2, 0, 0), (3, 0, 1), (2, d, 1), (3, d, 2), (4, d, 2)):
+            a.put(CX + b + x, y + yy, "g_leaf", t)
+    for b in range(28, 44):                                                   # a vine wound round it to hold
+        y = round(math.sin(b * 1.05) * 1.6)
+        a.put(CX + b, CY + y, "g_leaf", 1 if y >= 0 else 0)
+    block(a, 45, 46, 2, "g_wood", 1)
+    return 46
+
+
+def t_bone(a):
+    rod(a, -4, 46, "bone")
+    for b in range(5, 27, 4):
+        block(a, b, b + 1, 2, "bone")
+        a.put(CX + b, CY - 3, "bone", 0), a.put(CX + b + 2, CY, "bone", 3)
+    wrap(a, 28, 43, "leather")
+    for b, y in ((45, -2), (46, -2), (45, 2), (46, 2), (46, -1), (46, 1), (47, -1), (47, 1), (45, 0)):
+        a.put(CX + b, CY + y, "bone", 0 if y < 0 else (1 if y < 2 else 2))
+    return 46
+
+
+def t_candy(a):
+    rod(a, -5, 47, lambda b: "g_candy")
+    for b in range(-5, 48):
+        for y in (-1, 0, 1):
+            if (b + y) % 6 < 3:
+                a.put(CX + b, CY + y, "g_white", 0 if y == -1 else (1 if y == 0 else 2))
+    block(a, 26, 27, 2, "g_leaf")
+    for b, y, t in ((25, -4, 0), (26, -3, 1), (28, -4, 0), (27, -3, 1), (24, -3, 1), (29, -3, 2)):
+        a.put(CX + b, CY + y, "g_leaf", t)
+    return 47
+
+
+def t_pipe(a):
+    rod(a, -5, 46, "g_brass")
+    for b in (8, 26, 44):
+        block(a, b, b + 2, 2, "g_brass")
+    a.fill(a.mask("line", [(CX + 9, CY + 4), (CX + 24, CY + 4)]), "copper_p", 1)      # a thin pipe alongside
+    for b in (9, 24):
+        a.put(CX + b, CY + 3, "copper_p", 2)
+    a.fill(a.mask("ellipse", [CX + 14, CY - 7, CX + 20, CY - 1]), "g_brass", 1)        # the gauge
+    a.fill(a.mask("ellipse", [CX + 15, CY - 6, CX + 19, CY - 2]), "g_white", 1)
+    a.put(CX + 17, CY - 4, "g_candy", 2), a.put(CX + 18, CY - 5, "g_candy", 1)
+    wrap(a, 29, 43, "leather")
+    return 46
+
+
+def t_gold(a):
+    rod(a, -5, 46, "g_gold")
+    for b in range(4, 27):
+        y = (b // 2) % 4
+        a.put(CX + b, CY + (-1, 0, 1, 0)[y], "g_white", 1 if y < 3 else 2)
+    wrap(a, 28, 43, "p_night"), block(a, 45, 46, 2, "g_gold")
+    a.put(CX + 47, CY, "p_amethyst", 1), a.put(CX + 48, CY, "p_amethyst", 0)
+    return 46
+
+
+def t_bamboo(a):
+    rod(a, -5, 46, "p_bamboo")
+    for b in (6, 15, 24, 45):
+        for y in (-2, -1, 0, 1, 2):
+            a.put(CX + b, CY + y, "p_bamboo", 0 if y == -2 else (3 if y == 0 else 2))
+    for x, y, t in ((16, -3, 1), (17, -4, 0), (18, -4, 0), (19, -5, 1), (17, -3, 2)):
+        a.put(CX + x, CY + y, "g_leaf", t)
+    wrap(a, 28, 43, "red")
+    return 46
+
+
+def t_ice(a):
+    rod(a, -5, 46, "g_ice")
+    for b in range(3, 27, 6):
+        a.put(CX + b, CY - 1, "white", 0), a.put(CX + b + 1, CY, "white", 0), a.put(CX + b + 3, CY, "g_ice", 2)
+    for b, n in ((8, 3), (13, 2), (19, 4), (24, 2)):                          # icicles hang from it
+        for k in range(n):
+            a.put(CX + b, CY + 2 + k, "g_ice", 1 if k < n - 1 else 0)
+    wrap(a, 28, 43, "g_white")
+    a.fill(a.mask("poly", [(CX + 45, CY - 2), (CX + 49, CY), (CX + 45, CY + 2)]), "g_ice")
+    return 46
+
+
+lh.MAT["copper_p"] = ("ffb48c", "d0764a", "8f4526", "42190c")
+SHAFTS = [("teal", "Teal wrap (hers now)", t_teal), ("wood", "Plain wood", t_wood), ("horn", "Ridged horn", t_horn), ("branch", "Living branch", t_branch),
+          ("bone", "Backbone", t_bone), ("candy", "Candy cane", t_candy), ("pipe", "Steam pipe", t_pipe), ("gold", "Gold and night", t_gold),
+          ("bamboo", "Bamboo", t_bamboo), ("ice", "Ice", t_ice)]
+
+
+# ---- cores ------------------------------------------------------------------------------------------------------------------------------
+
+def disc(a, r, mat, tone=None, b=0, y=0):
+    yy, xx = np.mgrid[0:H, 0:W]
+    a.fill((xx - CX - b) ** 2 + (yy - CY - y) ** 2 <= (r + 0.45) ** 2, mat, tone)
+
+
+def dots(a, pts, mat):
+    for b, y, t in pts:
+        a.put(CX + b, CY + y, mat, t)
+
+
+def c_bronze(a):
+    block(a, -3, 3, 3, "bronze"), dots(a, ((-1, 0, 0), (0, 0, 1), (0, 1, 2), (-1, 1, 1)), "gem")
+
+
+def c_iron(a):
+    block(a, -4, 4, 3, "g_iron"), dots(a, ((-3, -2, 0), (3, -2, 0), (-3, 2, 1), (3, 2, 1)), "g_steel")
+
+
+def c_gear(a):
+    for k in range(8):
+        t = k * math.pi / 4 + 0.2
+        x, y = 6.6 * math.cos(t), 6.6 * math.sin(t)
+        for i in (0, 1):
+            for j in (0, 1):
+                a.put(int(CX + x + i), int(CY + y + j), "g_brass", 0 if y < -2 else (2 if y > 2 else 1))
+    disc(a, 5, "g_brass"), disc(a, 3, "g_dark", 0)
+    dots(a, [(b, 0, 1) for b in range(-3, 4)] + [(0, y, 1) for y in range(-3, 4)], "g_brass")
+    disc(a, 1, "copper_p", 1), dots(a, ((-1, 0, 0), (0, -1, 0)), "copper_p")
+
+
+def c_eye(a):
+    disc(a, 6, "g_hide"), disc(a, 4, "g_gold", 1)
+    dots(a, ((-2, -2, 0), (-1, -3, 0), (-2, -1, 0), (2, 2, 2), (1, 3, 2), (2, 1, 2), (3, 1, 2)), "g_gold")
+    dots(a, [(0, y, 0) for y in range(-3, 4)] + [(1, y, 0) for y in (-1, 0, 1)], "g_dark")
+    dots(a, ((-1, -2, 0),), "white")
+
+
+def c_skull(a):
+    # a little dragon skull that looks ahead (left), horns swept back
+    disc(a, 5, "bone", None, 1, -1)
+    a.fill(a.mask("poly", [(CX - 8, CY), (CX - 3, CY - 3), (CX + 1, CY + 4), (CX - 7, CY + 3)]), "bone")
+    dots(a, ((-1, -2, 0), (0, -2, 0), (-1, -1, 0), (0, -1, 0), (-7, 0, 0)), "g_dark")
+    dots(a, ((-6, 4, 0), (-4, 4, 0), (-2, 5, 1)), "g_white")
+    dots(a, ((3, -6, 0), (4, -7, 0), (5, -7, 1), (6, -8, 1), (7, -8, 2), (4, -6, 2)), "red")
+    dots(a, ((-1, -1, 0),), "p_flame")
+
+
+def c_flower(a):
+    for k in range(6):
+        t = k * math.pi / 3 + 0.5
+        disc(a, 2.0, "g_petal", 0 if math.sin(t) < -0.4 else (2 if math.sin(t) > 0.6 else 1), round(4.3 * math.cos(t)), round(4.3 * math.sin(t)))
+    for k in range(6):                                                        # the petals' edges
+        t = (k + 0.5) * math.pi / 3 + 0.5
+        a.put(int(round(CX + 4 * math.cos(t))), int(round(CY + 4 * math.sin(t))), "g_petal", 2)
+    disc(a, 1.8, "g_gold")
+
+
+def c_geode(a):
+    a.fill(a.mask("poly", [(CX - 7, CY - 1), (CX - 4, CY - 6), (CX + 3, CY - 6), (CX + 7, CY - 2), (CX + 6, CY + 4), (CX + 1, CY + 7), (CX - 5, CY + 5)]), "g_iron")
+    a.fill(a.mask("poly", [(CX - 4, CY), (CX - 2, CY - 4), (CX + 3, CY - 3), (CX + 4, CY + 2), (CX, CY + 4), (CX - 3, CY + 3)]), "p_amethyst", 2)
+    dots(a, ((-2, -2, 0), (-1, -3, 0), (-1, -2, 1), (0, -1, 0), (0, 0, 1), (2, -2, 1), (3, -1, 0), (2, 1, 0), (1, 2, 1), (-2, 1, 1), (-2, 2, 0)), "p_amethyst")
+    dots(a, ((0, -2, 0),), "white")
+
+
+def c_lantern(a):
+    block(a, -5, 5, 5, "g_iron"), block(a, -3, 3, 3, "p_flame", 1)
+    disc(a, 2, "p_flame", 0), dots(a, ((0, 0, 0), (0, 1, 0), (0, -1, 0)), "white")
+    dots(a, [(0, y, 1) for y in (-3, 3)] + [(-3, y, 2) for y in (-3, 3)] + [(3, y, 2) for y in (-3, 3)], "g_iron")
+    dots(a, ((-5, -5, 0), (5, -5, 0), (-5, 5, 1), (5, 5, 1)), "g_brass")
+
+
+def c_heart(a):
+    disc(a, 3, "g_pink", None, -3, -2), disc(a, 3, "g_pink", None, 3, -2)
+    a.fill(a.mask("poly", [(CX - 6, CY - 1), (CX + 6, CY - 1), (CX, CY + 6)]), "g_pink", 1)
+    dots(a, ((-4, -3, 0), (-5, -2, 0), (-3, -4, 0), (-4, -2, 0)), "g_pink")
+    dots(a, ((5, 0, 2), (4, 1, 2), (3, 2, 2), (2, 3, 2), (1, 4, 2), (5, -1, 2), (0, 5, 2)), "g_pink")
+    dots(a, ((-4, -3, 0),), "white")
+
+
+def c_moon(a):
+    disc(a, 6, "p_night"), disc(a, 4.3, "g_moon", 1)
+    disc(a, 3.4, "p_night", 1, 2, -1)
+    dots(a, ((-3, -1, 0), (-3, 0, 0), (-2, 2, 0), (-3, 1, 0)), "g_moon")
+    dots(a, ((2, -1, 0), (1, -1, 1), (3, -1, 1), (2, -2, 1), (2, 0, 1)), "g_gold")
+
+
+CORES = [("bronze", "Bronze and gem (hers now)", c_bronze), ("iron", "Riveted iron", c_iron), ("gear", "Clock wheel", c_gear), ("eye", "Dragon eye", c_eye),
+         ("skull", "Dragon skull", c_skull), ("flower", "Blossom", c_flower), ("geode", "Geode", c_geode), ("lantern", "Lantern", c_lantern),
+         ("heart", "Heart", c_heart), ("moon", "Night sky", c_moon)]
+
+
+# ---- the pickaxe put together --------------------------------------------------------------------------------------------------------------
+
+def build(shaft=None, core=None, left=None, right=None):
+    """(picture, grip, tip): the parts laid over each other, picks under the core; grip = her near hand at the shaft's end."""
+    px = np.zeros((H, W, 4), dtype=np.uint8)
+    end, tip = 46, (0, 0)
+
+    def layer(f):
+        a = Art(W, H)
+        r = f(a)
+        top = a.render()
+        m = top[..., 3] > 0
+        px[m] = top[m]
+        return r
+    if shaft:
+        end = layer(lg.get(SHAFTS, shaft))
+    if right:
+        layer(lambda a: lg.get(PICKS, right)(Side(a, -1)))
+    if left:
+        b, r = layer(lambda a: lg.get(PICKS, left)(Side(a, 1)))
+        tip = (b, r)
+    if core:
+        layer(lg.get(CORES, core))
+    return px, (CX + end - 5 + 0.5, CY + 0.5), (CX + tip[0] + 0.5, CY + tip[1] + 0.5)
+
+
+# ---- her swinging it: the game's own fitting (SwingRig.Fitted), and the room of her window ----------------------------------------------------
+
+def fitted(grip, tip):
+    """The dig swing's poses for a pickaxe with this grip and tip: [(name, pose)], and what is wrong ('' = nothing)."""
+    import lily_swing as sw
+    s = sw.swings()["dig"]
+    v = (tip[0] - grip[0], tip[1] - grip[1])
+    out, wrong = [("carried", s["ready"])], ""
+    moved, tilt = (0.0, 0.0), 0.0
+    reach = sw.ARM_U + sw.ARM_F + sw.HAND - 0.8
+    was_hit = False
+    for name, k in zip(("lift", "top", "top", "down", "strike", "rebound"), s["keys"]):
+        k = dict(k)
+        if k["hit"]:
+            sh = sw.shoulder(k["frame"])
+            best = None
+            for n in range(101):
+                ang = k["angle"] + (n + 1) // 2 * (-1 if n % 2 else 1)
+                t = sw.rot(v, math.radians(ang))
+                if t[0] >= 0:
+                    continue
+                g = (k["grip"][0], sw.GROUND + 0.5 - t[1])
+                short = max(0.0, math.hypot(g[0] - sh[0], g[1] - sh[1]) - reach)
+                if best is None or short < best[0]:
+                    best = (short, g, ang)
+                if short == 0:
+                    break
+            if best[0] > 0:
+                wrong = f"her arm is {best[0]:.1f} px too short"
+            moved, tilt = (best[1][0] - k["grip"][0], best[1][1] - k["grip"][1]), best[2] - k["angle"]
+            k["grip"], k["angle"] = best[1], best[2]
+        else:
+            if was_hit:
+                k["grip"], k["angle"] = (k["grip"][0] + moved[0], k["grip"][1] + moved[1]), k["angle"] + tilt
+            under = k["grip"][1] + sw.rot(v, math.radians(k["angle"]))[1] - (sw.GROUND - 1.5)
+            if under > 0:
+                k["grip"] = (k["grip"][0], k["grip"][1] - under)
+        was_hit = k["hit"]
+        out.append((name, k))
+    return out, wrong
+
+
+FRAME_OFF = None
+
+
+def outside(px, grip, poses):
+    """How many art pixels of the pickaxe leave her window over the swing (the game's frame: 114 x 143, 18 px of margin around it)."""
+    import lily_swing as sw
+    with open(os.path.join(lg.SPRITES, "animations.json")) as f:
+        near = lg.json.load(f)["swing_rig"]["shoulders"][0]
+    s = sw.shoulder(0)
+    off = (near[0] - s[0], near[1] - s[1])
+    ys, xs = np.nonzero(px[..., 3])
+    worst = 0.0
+    for _, k in poses:
+        a = math.radians(k["angle"])
+        dx, dy = xs + 0.5 - grip[0], ys + 0.5 - grip[1]
+        x = k["grip"][0] + off[0] + dx * math.cos(a) - dy * math.sin(a)
+        y = k["grip"][1] + off[1] + dx * math.sin(a) + dy * math.cos(a)
+        worst = max(worst, (-18 - x).max(), (x - 132).max(), (-18 - y).max(), (y - 161).max())
+    return worst
+
+
+def swung(pose, px, grip, size=(170, 190), at=(50, 44)):
+    import lily_bow as lbow
+    import lily_finds as lf
+    import lily_swing as sw
+    out = np.zeros((size[1], size[0], 4), dtype=np.uint8)
+    s = sw.shoulder(pose["frame"])
+    sn, sf = (s[0] + at[0], s[1] + at[1]), (s[0] + 0.5 + at[0], s[1] + 0.5 + at[1])
+    g = (pose["grip"][0] + at[0], pose["grip"][1] + at[1])
+    d = sw.rot((-1.0, 0.0), math.radians(pose["angle"]))
+    far = (g[0] + d[0] * pose["slide"], g[1] + d[1] * pose["slide"])
+    (nu, nup), (nf, nfp) = lbow.arm_parts("red")
+    (fu, fup), (ff, ffp) = lbow.arm_parts("red_far")
+    el, au, af = sw.two_bone(sf, far)
+    sw.place(out, fu, fup, sf, au), sw.place(out, ff, ffp, el, af)
+    lf.over(out, body(pose["frame"]), *at)
+    sw.place(out, px, grip, g, math.radians(pose["angle"]))
+    el, au, af = sw.two_bone(sn, g)
+    sw.place(out, nu, nup, sn, au), sw.place(out, nf, nfp, el, af)
+    row = sw.GROUND + 1 + at[1]
+    line = out[row:row + 1]
+    line[line[..., 3] == 0] = (*rgb("7d869a"), 255)                              # the ground
+    return out
+
+
+BODY = {}
+
+
+def body(i):
+    import lily_swing as sw
+    if i not in BODY:
+        BODY[i] = sw.body_frame(i, False)
+    return BODY[i]
+
+
+# ---- the sheets --------------------------------------------------------------------------------------------------------------------------
+
+def marked(px, tip):
+    """The tip shown by a small cross beside the drawing's own pixels."""
+    px = px.copy()
+    x, y = int(tip[0]), int(tip[1])
+    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+        px[y + dy, x + dx] = (90, 255, 120, 255)
+    return px
+
+
+def sheet_parts(out):
+    rows = lg.rows_of([(f"shaft {i + 1}  {n}", lg.tile(build(id)[0][CY - 9:CY + 9, CX - 8:CX + 52], 5)) for i, (id, n, _) in enumerate(SHAFTS)], 5)
+    rows += lg.rows_of([(f"core {i + 1}  {n}", lg.tile(build(None, id)[0][CY - 11:CY + 11, CX - 17:CX + 17], 5)) for i, (id, n, _) in enumerate(CORES)], 10)
+    cells = []
+    for i, (id, n, _) in enumerate(PICKS):
+        both, _, tip = build(None, None, id, id)
+        cells.append((f"pick {i + 1}  {n}", np.concatenate([lg.tile(both[CY - 29:CY + 30, CX - 16:CX + 24], 4),
+                                                            lg.tile(marked(both, tip)[CY:CY + 30, CX - 16:CX + 24], 2, size=(40, 118))], axis=1)))
+    rows += lg.rows_of(cells, 8)
+    lg.page(rows, os.path.join(out, "pick_parts.png"))
+
+
+MIXES = [("hers now", "teal", "bronze", "crystal", "crystal"), ("clockwork", "pipe", "gear", "drill", "hammer"), ("living branch", "branch", "flower", "branch", "branch"),
+         ("bones", "bone", "skull", "saw", "talon"), ("candy", "candy", "heart", "candy", "hammer"), ("night sky", "gold", "moon", "moon", "moon"),
+         ("dragon", "horn", "eye", "talon", "wing"), ("frost", "ice", "geode", "ice", "cluster"), ("embers", "wood", "lantern", "flame", "axe"),
+         ("storm", "bamboo", "iron", "bolt", "bolt"), ("dragon wing in front", "horn", "eye", "wing", "wing"), ("miner", "wood", "iron", "iron", "hammer")]
+
+
+def sheet_mixes(out):
+    cells, held = [], []
+    for name, *parts in MIXES:
+        px, grip, tip = build(*parts)
+        poses, wrong = fitted(grip, tip)
+        o = outside(px, grip, poses)
+        print(f"{name:22} strike at {poses[5][1]['angle']:.0f} degrees; {wrong or 'reaches the ground'}; {'inside her window' if o <= 0 else f'{o:.0f} px outside her window'}")
+        cells.append((name, lg.tile(px[CY - 28:CY + 29, CX - 20:CX + 52], 4)))
+        held.append((name, np.concatenate([lg.tile(swung(poses[2][1], px, grip), 2), lg.tile(swung(poses[5][1], px, grip), 2)], axis=1)))
+    lg.page(lg.rows_of(cells, 6) , os.path.join(out, "pick_mixes.png"))
+    lg.page(lg.rows_of(held, 3), os.path.join(out, "pick_swung.png"))
+
+
+def check():
+    """Every pick on every shaft: the tip reaches the ground and nothing leaves her window."""
+    bad = 0
+    for shaft, _, _ in SHAFTS:
+        for left, _, _ in PICKS:
+            px, grip, tip = build(shaft, "gear", left, "wing")                 # the widest core and back pick
+            poses, wrong = fitted(grip, tip)
+            o = outside(px, grip, poses)
+            if wrong or o > 0:
+                bad += 1
+                print(shaft, left, wrong, f"{o:.1f} px outside her window")
+    print(f"{len(SHAFTS) * len(PICKS)} mixes tried, {bad} do not work")
+
+
+SHEETS = {"parts": sheet_parts, "mixes": sheet_mixes}
+
+if __name__ == "__main__":
+    if sys.argv[1] == "check":
+        sys.exit(check())
+    os.makedirs(sys.argv[1], exist_ok=True)
+    for name in sys.argv[2:] or SHEETS:
+        SHEETS[name](sys.argv[1])
+        print("wrote the", name, "sheet to", sys.argv[1])
