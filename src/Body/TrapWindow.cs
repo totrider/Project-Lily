@@ -6,8 +6,8 @@ using Lily.Platform;
 namespace Lily.Body;
 
 /// <summary>
-/// Her trap on a window's top edge, and what happens when it springs: the pail tips off and throws its water, the popper throws
-/// confetti, the jester bounces out of its box, the pie or the water balloon is flung and bursts. A click-through effect window under the rules of <see cref="OverlayWindow"/>. It only runs a frame callback
+/// Her trap on a window's top edge, and what happens when it springs: the pail tips off and throws its water, the popper turns on its
+/// twig to whoever sprang it and fires confetti and streamers at them (<see cref="Shot"/>), the jester bounces out of its box, the pie or the water balloon is flung and bursts. A click-through effect window under the rules of <see cref="OverlayWindow"/>. It only runs a frame callback
 /// while something is flying.
 /// </summary>
 public partial class TrapWindow : OverlayWindow
@@ -29,10 +29,21 @@ public partial class TrapWindow : OverlayWindow
     public bool Springing { get; private set; }
     public Vector2I Foot => _foot;
     public string Kind { get; private set; } = "";
+    /// <summary>Where the party popper's shot is drawn (without it the popper only turns and shows its empty mouth).</summary>
+    public PopperWindow? Shot { get; set; }
     /// <summary>How fast the springing plays (the self-test speeds it up).</summary>
     public float Speed { get; set; } = 1f;
 
     static float Art => BodySprite.ArtScale;
+
+    // the party popper: its cone turns about the fork of the twig; as drawn it points up and to the right (picture spots, art px)
+    static readonly Vector2 Fork = new(15f, 18.5f), Mouth = new(23f, 10.5f);
+    static readonly float ConeWay = (Mouth - Fork).Angle();
+    const float SwivelSeconds = 0.3f, PopperSeconds = 2.4f;
+    Thing? _cone;
+    Vector2 _pivot;
+    float _coneTurn;
+    bool _shot;
 
     public TrapWindow()
     {
@@ -50,10 +61,76 @@ public partial class TrapWindow : OverlayWindow
         Active = true;
         Springing = false;
         SetProcess(false);
-        var size = (Vector2I)(new Vector2(36, 34) * Art).Ceil();
-        Move(new Rect2I(foot - new Vector2I(size.X / 2, size.Y), size));
+        Move(kind == "popper" ? PopperBox(foot) : Box(foot, 36, 34, 0));
         _painter.Things.Add(new Thing { Picture = _picture, At = (Vector2)(_foot - Position), Zoom = Art, FromFoot = true });
         Reveal(generation);
+    }
+
+    static Rect2I Box(Vector2I foot, float width, float height, float below)
+    {
+        var size = (Vector2I)(new Vector2(width, height + below) * Art).Ceil();
+        return new Rect2I(foot - new Vector2I(size.X / 2, (int)(height * Art)), size);
+    }
+
+    /// <summary>Room for the cone to point any way.</summary>
+    static Rect2I PopperBox(Vector2I foot) => Box(foot, 48, 40, 12);
+
+    /// <summary>The popper goes off: the cone swings round to <paramref name="target"/> and then fires at it.</summary>
+    void SpringPopper(Vector2I foot, Vector2 target, float groundY)
+    {
+        var box = Fit(PopperBox(foot));
+        var stays = box.Position == Position && box.Size == Size;            // (it is in view already: no need to blank it)
+        if (!stays) { var generation = Restart(); Move(box); Reveal(generation); }
+        _painter.Things.Clear();
+        var stand = (Vector2)(foot - Position);
+        _pivot = stand + (Fork - new Vector2(PictureSize / 2, PictureSize)) * Art;
+        var from = _pivot + Position;
+        var way = target - from;
+        // touched: whoever it is, is right on top of it, so it goes up past them and never down into the window
+        if (way.Length() < PictureSize * 0.75f * Art) way = target - (foot + new Vector2(0, 4 * Art));
+        if (way.Length() < 1) way = Vector2.Up;
+        var at = PopperWindow.Reach(from, from + way);
+        _coneTurn = Mathf.AngleDifference(ConeWay, way.Angle());
+        _painter.Things.Add(new Thing { Picture = BodySprite.TrapPicture(Kind, 1), At = stand, Zoom = Art, FromFoot = true });
+        _cone = new Thing { Picture = BodySprite.TrapPicture(Kind, 2), Zoom = Art };
+        _painter.Things.Add(_cone);
+        PlaceCone(0f, 0f);
+        _shot = false;
+        (_age, _life) = (0f, SwivelSeconds + PopperSeconds);
+
+        // where the bits may fly: her screen, and round the target if that is on another one
+        var room = (int)(200 * BodySprite.UiFactor);
+        var area = new Rect2I(foot.X - room, foot.Y - room, room * 2, Math.Max(room, (int)groundY - foot.Y + room));
+        area = area.Merge(new Rect2I((Vector2I)at - new Vector2I(room, room), new Vector2I(room * 2, room * 2)));
+        if (area.End.Y > groundY && at.Y < groundY) area.Size = new Vector2I(area.Size.X, Math.Max(room, (int)groundY - area.Position.Y));
+        Shot?.Load(from + way.Normalized() * (Mouth - Fork).Length() * Art, at, area, 150 * BodySprite.UiFactor);
+        SetProcess(true);
+        Draw();
+    }
+
+    /// <summary>The cone this far (0 to 1) round to its target, and kicked back by so much (art px).</summary>
+    void PlaceCone(float share, float kick)
+    {
+        if (_cone == null) return;
+        _cone.Turn = _coneTurn * share;
+        _cone.At = _pivot + (new Vector2(PictureSize, PictureSize) / 2 - Fork).Rotated(_cone.Turn) * Art
+            - Vector2.Right.Rotated(ConeWay + _cone.Turn) * kick * Art;
+    }
+
+    void StepPopper()
+    {
+        var turned = Math.Clamp(_age / SwivelSeconds, 0f, 1f);
+        if (turned >= 1f && !_shot)
+        {
+            _shot = true;
+            _cone!.Picture = BodySprite.TrapPicture(Kind, 3);
+            if (Shot != null)
+            {
+                Shot.Speed = Speed;
+                Shot.Fire(_pivot + Position + Vector2.Right.Rotated(ConeWay + _coneTurn) * (Mouth - Fork).Length() * Art);
+            }
+        }
+        PlaceCone(1f - (1f - turned) * (1f - turned), _shot ? 5f * Mathf.Exp(-(_age - SwivelSeconds) * 9f) : 0f);
     }
 
     /// <summary>
@@ -63,9 +140,10 @@ public partial class TrapWindow : OverlayWindow
     public void Spring(Vector2I foot, Vector2 target, float groundY)
     {
         if (!Active || Springing || _picture == null) return;
-        var generation = Restart();
         _foot = foot;
         Springing = true;
+        if (Kind == "popper") { SpringPopper(foot, target, groundY); return; }
+        var generation = Restart();
         var reach = (int)(110 * Art);
         _flight = Math.Clamp(((Vector2)foot - target).Length() / FlightPace, Flight, FlightMax);
         var arc = (int)(Fall * _flight * _flight / 8);             // how far a throw rises above the straight line
@@ -133,10 +211,6 @@ public partial class TrapWindow : OverlayWindow
                 _life = SpringSeconds + 0.8f;
                 break;
             }
-            default:
-                Behind();
-                Confetti(rng, Spot(22, 11), 70);
-                break;
         }
         _age = 0;
         SetProcess(true);                       // the flight runs from now; it is seen once the window has settled
@@ -190,6 +264,7 @@ public partial class TrapWindow : OverlayWindow
             _painter.Things.Remove(t);
             BurstAt(t);
         }
+        if (_cone != null) StepPopper();
         _painter.Alpha = Math.Clamp((_life - _age) / 0.5f, 0f, 1f);
         if (_age >= _life) { PutAway(); return; }
         Draw();
@@ -201,6 +276,7 @@ public partial class TrapWindow : OverlayWindow
         Cancel();
         Active = false;
         Springing = false;
+        _cone = null;
         SetProcess(false);
         Hold();
         _painter.Things.Clear();

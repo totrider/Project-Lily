@@ -10,12 +10,12 @@ namespace Lily.Behavior;
 /// <summary>
 /// Window traps (assets/data/traps.json): while she stands on a window she now and then rigs a bucket or a party popper on its
 /// top edge, then hops off and keeps off that window. Moving, resizing, minimising or closing it, or pointing at the trap, springs
-/// it. A trap that throws something ("ranged") is also sprung by a click anywhere in that window, and throws at the click. Still standing on the window she is caught and thrown off; otherwise she is delighted. Mischief, so it
+/// it. A trap that throws something ("ranged") is also sprung by a click anywhere in that window, and throws at the click. One that "aims" goes off at whoever sprang it: the pointer. Still standing on the window she is caught and thrown off; otherwise she is delighted. Mischief, so it
 /// needs the contract at Cheeky or Gremlin. It looks only at the window's rectangle, where the pointer is and where a click lands.
 /// </summary>
 public partial class Brain
 {
-    sealed record TrapKind(string Id, bool Ranged, string[] Rig, string[] Delighted, string[] Poked, string[] Caught);
+    sealed record TrapKind(string Id, bool Ranged, bool Aims, string[] Rig, string[] Delighted, string[] Poked, string[] Caught);
 
     readonly List<TrapKind> _trapKinds = new();
     string[] _trapPacked = Array.Empty<string>();
@@ -59,7 +59,7 @@ public partial class Brain
             foreach (var v in d["kinds"].AsGodotArray())
             {
                 var k = v.AsGodotDictionary();
-                _trapKinds.Add(new TrapKind(k["id"].AsString(), k.ContainsKey("ranged") && k["ranged"].AsBool(), Lines(k, "rig"), Lines(k, "delighted"), Lines(k, "poked"), Lines(k, "caught")));
+                _trapKinds.Add(new TrapKind(k["id"].AsString(), k.ContainsKey("ranged") && k["ranged"].AsBool(), k.ContainsKey("aims") && k["aims"].AsBool(), Lines(k, "rig"), Lines(k, "delighted"), Lines(k, "poked"), Lines(k, "caught")));
             }
         _trapTimer = new Timer { WaitTime = _trapCheck, Autostart = true };
         _trapTimer.Timeout += OnTrapCheck;
@@ -216,9 +216,9 @@ public partial class Brain
         var ground = _body.UsableRect().End.Y;
         var head = _body.HeadPoint;
         var side = _rng.Randf() < 0.5f ? -1 : 1;
-        // thrown with nothing to aim at, a ranged one goes for the pointer
+        // thrown with nothing to aim at, a ranged one goes for the pointer (whoever moved or closed the window has it)
         var target = caught ? (Vector2)head : poked is { } at ? (Vector2)at
-            : kind.Ranged ? (Vector2)_body.Pointer() : new Vector2(foot.X + side * 70, foot.Y + 160);
+            : kind.Ranged || kind.Aims ? (Vector2)_body.Pointer() : new Vector2(foot.X + side * 70, foot.Y + 160);
         if (!_trap.Active) _trap.Arm(kind.Id, foot);
         _trap.Spring(foot, target, ground);
         LastTrapCaughtHer = caught;

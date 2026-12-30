@@ -1,5 +1,5 @@
 {
-  "_about": "Window traps (Brain.Traps.cs): while she stands on a window she now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) rigs one on its top edge, then hops off and keeps off that window. It springs when that window is moved, resized, minimised or closed ('delighted'), or when the pointer goes over the trap ('poked'). A 'ranged' trap (one that throws something) is also set off by a click anywhere in its window ('poked'), thrown at the click. 'caught' = she was still on the window. Left alone for 'patience' seconds she takes it down. Needs mischief at Cheeky or Gremlin. Art: trap_<id>_00.png (Art/Pipeline/lily_traps.py).",
+  "_about": "Window traps (Brain.Traps.cs): while she stands on a window she now and then ('chance' every 'check_seconds', then 'cooldown' seconds of peace) rigs one on its top edge, then hops off and keeps off that window. It springs when that window is moved, resized, minimised or closed ('delighted'), or when the pointer goes over the trap ('poked'). A 'ranged' trap (one that throws something) is also set off by a click anywhere in its window ('poked'), thrown at the click. One that 'aims' (the popper) is not, but fires at whoever sprang it: the pointer. 'caught' = she was still on the window. Left alone for 'patience' seconds she takes it down. Needs mischief at Cheeky or Gremlin. Art: trap_<id>_00.png (Art/Pipeline/lily_traps.py).",
   "check_seconds": 20,
   "chance": 0.1,
   "cooldown": 900,
@@ -15,6 +15,7 @@
     },
     {
       "id": "popper",
+      "aims": true,
       "rig": ["just a little string. nothing to worry about.", "tripwire, set. you move it, you get it.", "one party, loaded. waiting for you."],
       "delighted": ["SURPRISE!", "pop! did you jump? you jumped.", "happy moving-your-window day!"],
       "poked": ["you touched it! SURPRISE!", "never touch the string. you touched the string.", "pop! curiosity gets confetti."],

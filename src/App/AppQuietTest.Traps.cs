@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Lily.Behavior;
@@ -31,6 +32,22 @@ public partial class AppQuietTest
         var trap = new TrapWindow { Speed = 3 };
         AddChild(trap);
         trap.Open(Screen.Position);
+        var shot = new PopperWindow();
+        AddChild(shot);
+        shot.Open(Screen.Position);
+        trap.Shot = shot;
+        // the popper fires one way: from the trap toward (or on past) whoever sprang it, and that is where the confetti goes
+        async Task FiresAt(Vector2 victim, string who, float height = 13.5f)
+        {
+            var from = (Vector2)trap.Foot - new Vector2(0, height) * BodySprite.ArtScale;
+            await WaitUntil(() => shot.Fired, 10);
+            var off = Mathf.Abs(Mathf.AngleDifference((shot.Target - from).Angle(), (victim - from).Angle()));
+            Check(shot.Fired && shot.Streamers > 0 && off < 0.25f, $"the popper is fired at {who} ({Mathf.RadToDeg(off):0} degrees off)");
+            await WaitUntil(() => shot.Age > 0.9f, 10);
+            var bits = shot.Confetti.ToArray();
+            var there = bits.Count(b => (b - shot.Target).Length() < shot.Radius * 1.4f);
+            Check(bits.Length > 50 && there > bits.Length * 0.8, $"and the confetti goes there, not all round ({there} of {bits.Length}, radius {shot.Radius:0}, age {shot.Age:0.0})");
+        }
         brain.StartTraps(trap);
 
         var rect = new DesktopRect(Screen.Position.X + 300, Screen.End.Y - 400, 700, 300);
@@ -65,8 +82,10 @@ public partial class AppQuietTest
         await WaitUntil(() => brain.TrapArmed, 10);
         _body.Fall();
         await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 15);
+        _pointer = Screen.End - new Vector2I(60, 500);
         _desk.Close(window);
         Check(!brain.TrapArmed && brain.LastTrapCaughtHer == false, $"closed after she left: she is delighted ({brain.LastTrapLine})");
+        await FiresAt(_pointer, "the pointer that closed the window");
         await WaitUntil(() => !trap.Active, 15);
 
         window = _desk.Open(rect);
@@ -81,6 +100,8 @@ public partial class AppQuietTest
         _pointer = trap.Foot - new Vector2I(0, 20);
         await WaitUntil(() => !brain.TrapArmed, 5);
         Check(!brain.TrapArmed && brain.LastTrapCaughtHer == false, $"pointing at it springs it ({brain.LastTrapLine})");
+        await FiresAt(_pointer, "the pointer on it", 0f);
+        Check(shot.Target.Y < trap.Foot.Y - 200, "up past it, not down into the window");
         _pointer = Screen.Position;
         await WaitUntil(() => !trap.Active, 15);
         _desk.Close(window);
@@ -134,15 +155,17 @@ public partial class AppQuietTest
 
         foreach (var kind in new[] { "bucket", "popper", "jack", "pie", "balloon" })
         {
-            Check(BodySprite.TrapPicture(kind) != null && (kind == "popper" || BodySprite.TrapPicture(kind, 2) != null), $"the {kind} has its art");
+            Check(BodySprite.TrapPicture(kind) != null && BodySprite.TrapPicture(kind, 2) != null && (kind != "popper" || BodySprite.TrapPicture(kind, 3) != null), $"the {kind} has its art");
             Check(await GetUp(), "up once more");
             brain.DebugTrap(kind);
             await WaitUntil(() => brain.TrapArmed, 10);
             Check(brain.TrapKindArmed == kind, $"she rigs the {kind}");
+            var head = _body.HeadPoint;
             _desk.Move(window, rect with { X = rect.X + 120 });
             Check(!brain.TrapArmed && trap.Springing && brain.LastTrapLine.Length > 0, $"and it springs ({brain.LastTrapLine})");
             await WaitUntil(() => !trap.Active, 15);
             Check(!trap.Active, "and is gone afterwards");
+            if (kind == "popper") Check(brain.LastTrapCaughtHer == true && (shot.Target.X < trap.Foot.X) == (head.X < trap.Foot.X), "caught herself, she gets it");
             _desk.Move(window, rect);
         }
 
@@ -150,6 +173,7 @@ public partial class AppQuietTest
         await WaitUntil(() => _body.State == BodyController.BodyState.Ground && _sprite.Current == "idle", 15);
         bubble.Fade();
         trap.QueueFree();
+        shot.QueueFree();
         brain.QueueFree();
         bubble.QueueFree();
     }

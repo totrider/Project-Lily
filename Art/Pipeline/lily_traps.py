@@ -1,6 +1,7 @@
 """Her window traps, as they sit on a window's top edge (32 x 32, the bottom row stands on the edge): a pail tipped on a
 stick, a party popper on a pull string, a jack-in-the-box, a pie catapult and a water balloon on a tripwire. Each has up to
-three pictures: _00 as set, _01 what stays behind when it goes off, _02 what flies (or pops up). Uses lily_hook's Art canvas,
+four pictures: _00 as set, _01 what stays behind when it goes off, _02 what flies (or pops up). The popper's cone is a
+picture of its own, loaded (_02) and empty (_03): the game turns it on its twig to point at whoever sprang it. Uses lily_hook's Art canvas,
 so outline and shading match the finds.
 Usage: python -I lily_traps.py <out_dir>   -> trap_<id>_0<part>.png
 """
@@ -95,10 +96,18 @@ def twig(a):
 
 
 def popper_set(a):
-    twig(a)
-    cone(a)
+    popper_stand(a)
     line(a, [(6, 27), (4, 29), (2, 29)], "t_string", 1)
+    popper_loaded(a)
+
+
+def popper_stand(a):
+    twig(a)
     box(a, [1, 28, 2, 31], "t_wood", 1)
+
+
+def popper_loaded(a):
+    cone(a)
     # streamers curling out of the mouth
     line(a, [(22, 9), (23, 5), (26, 4), (27, 1)], "t_green", 1)
     line(a, [(25, 12), (28, 9), (30, 10)], "t_water", 1)
@@ -107,10 +116,8 @@ def popper_set(a):
 
 
 def popper_spent(a):
-    twig(a)
     cone(a)
     line(a, [(21, 8), (25, 12)], "t_iron", 2, 2)        # the empty mouth
-    box(a, [1, 28, 2, 31], "t_wood", 1)
 
 
 # ---- the jack-in-the-box ------------------------------------------------------------------------------------------------------
@@ -245,7 +252,7 @@ def hand_spent(a):
 TRAPS = {
     "handpopper": (hand_full, hand_spent, None),
     "bucket": (bucket_set, stick, pail),
-    "popper": (popper_set, popper_spent, None),
+    "popper": (popper_set, popper_stand, popper_loaded, popper_spent),
     "jack": (jack_set, jack_open, jester),
     "pie": (pie_set, pie_thrown, pie_flying),
     "balloon": (balloon_set, pegs, balloon),

@@ -360,8 +360,12 @@ public partial class AppMain : Node
                 var trap = new TrapWindow();
                 AddChild(trap);
                 trap.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                var trapShot = new PopperWindow();
+                AddChild(trapShot);
+                trapShot.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                trap.Shot = trapShot;
                 brain.StartTraps(trap);
-                tray.HiddenChanged += hidden => { if (hidden) trap.PutAway(); };
+                tray.HiddenChanged += hidden => { if (hidden) { trap.PutAway(); trapShot.PutAway(); } };
                 // party days: the confetti of the popper in her hand
                 var popper = new PopperWindow();
                 AddChild(popper);

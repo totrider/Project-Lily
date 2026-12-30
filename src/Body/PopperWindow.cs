@@ -7,7 +7,7 @@ using Lily.Platform;
 namespace Lily.Body;
 
 /// <summary>
-/// What comes out of the party popper in her hand: confetti and curly paper streamers, fired one way, at a round patch of the
+/// What comes out of a party popper, the one in her hand or the one she rigs on a window (<see cref="TrapWindow"/>): confetti and curly paper streamers, fired one way, at a round patch of the
 /// screen. Every bit has a spot of its own inside that circle; it leaves the mouth fast, the air stops it about there, and it
 /// flutters down. The window is made ready while she aims (<see cref="Load"/>), so the shot is seen from its first moment
 /// (<see cref="Fire"/>). It only runs a frame callback while something is in the air.
@@ -57,13 +57,19 @@ public partial class PopperWindow : OverlayWindow
         var size = (Vector2)screen.Size;
         var middle = (Vector2)screen.Position + size / 2
             + new Vector2(rng.RandfRange(-Wander, Wander) * size.X, rng.RandfRange(-Wander, Wander) * size.Y);
-        var way = middle - from;
-        if (way.Length() >= NearestShot * K) return middle;
-        return from + (way.Length() < 1 ? Vector2.Up : way.Normalized()) * NearestShot * K;
+        return Reach(from, middle);
     }
 
-    /// <summary>She aims from <paramref name="mouth"/> at <paramref name="target"/>: the window takes its place, with nothing to see yet.</summary>
-    public void Load(Vector2 mouth, Vector2 target, Rect2I screen)
+    /// <summary><paramref name="at"/>, or as far on past it as a shot from <paramref name="from"/> needs to open up.</summary>
+    public static Vector2 Reach(Vector2 from, Vector2 at)
+    {
+        var way = at - from;
+        return way.Length() >= NearestShot * K ? at : from + (way.Length() < 1 ? Vector2.Up : way.Normalized()) * NearestShot * K;
+    }
+
+    /// <summary>It is aimed from <paramref name="mouth"/> at <paramref name="target"/>: the window takes its place, with nothing to see yet.
+    /// <paramref name="screen"/> is where the bits may fly, its bottom the ground; <paramref name="radius"/> is the circle's (px; 0 = a share of that screen's height).</summary>
+    public void Load(Vector2 mouth, Vector2 target, Rect2I screen, float radius = 0f)
     {
         var generation = Restart();
         SetProcess(false);
@@ -72,7 +78,7 @@ public partial class PopperWindow : OverlayWindow
         _painter.Visible = false;
         (Active, Fired, _age) = (true, false, 0f);
         Target = target;
-        Radius = Math.Min(screen.Size.Y * RadiusShare, (target - mouth).Length() * ConeShare);
+        Radius = Math.Min(radius > 0 ? radius : screen.Size.Y * RadiusShare, (target - mouth).Length() * ConeShare);
         _ground = screen.End.Y;
         // everything between the mouth and the circle, with room for the drift, and all the way down: never onto another monitor
         var room = new Vector2(60, 60) * K;
@@ -130,6 +136,15 @@ public partial class PopperWindow : OverlayWindow
         SetProcess(true);
     }
 
+    /// <summary>The way covered in this step while the air slows it: exact, so a slow frame rate does not make a shot fall short.</summary>
+    static Vector2 Slow(ref Vector2 velocity, float drag, float dt)
+    {
+        var kept = Mathf.Exp(-drag * dt);
+        var way = velocity * (1 - kept) / drag;
+        velocity *= kept;
+        return way;
+    }
+
     public override void _Process(double delta)
     {
         if (!Fired) { SetProcess(false); return; }
@@ -141,16 +156,15 @@ public partial class PopperWindow : OverlayWindow
         {
             if (b.At.Y >= ground && b.Velocity.Y >= 0) { b.At.Y = ground; b.Lies = true; continue; }
             if (b.Life <= 0) b.Velocity.Y += 300f * K * dt;
-            b.Velocity *= Mathf.Exp(-b.Drag * dt);
-            b.At += b.Velocity * dt + new Vector2(Mathf.Sin(_age * b.Pace * 0.5f + b.Phase) * 28f * K * air * dt, 0);
+            b.At += Slow(ref b.Velocity, b.Drag, dt) + new Vector2(Mathf.Sin(_age * b.Pace * 0.5f + b.Phase) * 28f * K * air * dt, 0);
         }
         _painter.Bits.RemoveAll(b => b.Life > 0 && _age >= b.Life);
         foreach (var r in _painter.Ribbons)
         {
             r.Velocity.Y += 260f * K * dt;
-            r.Velocity *= Mathf.Exp(-r.Drag * dt);
+            var step = Slow(ref r.Velocity, r.Drag, dt);
             var p = r.Points;
-            p[0] += r.Velocity * dt;
+            p[0] += step;
             // the rest is pulled out of the mouth after the head, and sinks with it, swaying along its length
             for (var i = 1; i < p.Length; i++)
             {
