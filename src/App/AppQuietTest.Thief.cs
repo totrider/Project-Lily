@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Lily.Behavior;
@@ -42,6 +43,10 @@ public partial class AppQuietTest
             bubble.Fade();
         }
 
+        foreach (var kind in new[] { "magpie", "seagull" })
+            Check(new[] { "stand", "peck", "fly1", "fly2", "fly3" }.All(p => BodySprite.CritterPicture(kind, p) is { } picture
+                    && CritterWindow.BeakOf(kind, p) is var at && at.X > 12 && at.X < picture.GetWidth() / 2f && at.Y < 0 && at.Y > -picture.GetHeight()),
+                $"the {kind} has every pose, and its bill is inside the picture in each");
         Check(brain.DebugThief().Contains("nothing") && brain.ThiefLoot == null, "nothing to take: no magpie comes");
         have.Add("ruby");
         have.Add("ruby");

@@ -1,0 +1,49 @@
+{
+  "_about": "Written by Art/Pipeline/lily_birds.py: per bird and pose, the tip of its bill in art pixels from the middle of the picture's bottom row (facing left).",
+  "beak": {
+    "magpie": {
+      "stand": [
+        -19,
+        -17
+      ],
+      "peck": [
+        -22,
+        -5
+      ],
+      "fly1": [
+        -19,
+        -21
+      ],
+      "fly2": [
+        -19,
+        -21
+      ],
+      "fly3": [
+        -19,
+        -21
+      ]
+    },
+    "seagull": {
+      "stand": [
+        -19,
+        -17
+      ],
+      "peck": [
+        -22,
+        -5
+      ],
+      "fly1": [
+        -19,
+        -21
+      ],
+      "fly2": [
+        -19,
+        -21
+      ],
+      "fly3": [
+        -19,
+        -21
+      ]
+    }
+  }
+}

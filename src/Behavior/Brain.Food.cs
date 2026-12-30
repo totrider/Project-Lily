@@ -140,7 +140,9 @@ public partial class Brain
         if (_gull == null || _gull.Now != CritterWindow.Doing.Away) return;
         var room = _body.UsableRect();
         var side = _rng.Randf() < 0.5f ? -1 : 1;
-        var target = (Vector2)_body.WindowPosition + at + new Vector2(side * 17 * BodySprite.ArtScale, 6 * BodySprite.ArtScale);
+        // its bill just short of the food, whose bottom edge is at 'at'
+        var beak = CritterWindow.BeakOf("seagull", "fly2");
+        var target = (Vector2)_body.WindowPosition + at + new Vector2(side * (beak.X + 5), -beak.Y - 6) * BodySprite.ArtScale;
         var from = new Vector2(side < 0 ? room.Position.X : room.End.X, target.Y - 60 * BodySprite.ArtScale);
         if (!_gull.Enter("seagull", room, from, target.X, target.Y, hovers: true)) return;
         GullAbout = true;

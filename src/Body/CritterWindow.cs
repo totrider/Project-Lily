@@ -8,7 +8,7 @@ namespace Lily.Body;
 /// <summary>
 /// A small animal about on her screen: it flies in, lands, pecks, runs along the ground with something in its beak and flies off.
 /// Only how it moves and looks; why is the caller's (the hoard thief, Brain.Thief.cs; a seagull later: other pictures,
-/// critter_&lt;kind&gt;_&lt;stand|peck|fly1|fly2&gt;_00.png, facing left). One wide window along the ground under the rules of
+/// critter_&lt;kind&gt;_&lt;stand|peck|fly1|fly2|fly3&gt;_00.png, facing left). One wide window along the ground under the rules of
 /// <see cref="OverlayWindow"/>, of which only a box around the animal is let through, so only that catches clicks. The box is a good
 /// deal bigger than the animal (<see cref="CatchBox"/>): it is quick and small, and a near miss must not land on what is behind it. It moves from
 /// the moment it is called; it is seen once the window has settled.
@@ -18,7 +18,12 @@ public partial class CritterWindow : OverlayWindow
     public enum Doing { Away, Arriving, Pecking, Waiting, Running, Leaving, Swooping, Hopping }
 
     readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
-    Texture2D? _stand, _peck, _fly1, _fly2;
+    static readonly string[] Poses = { "stand", "peck", "fly1", "fly2", "fly3" };
+    static readonly string[] Flap = { "fly1", "fly2", "fly3", "fly2" };      // up, level, down, level
+    const float FlapSteps = 16;                 // a second
+    static Godot.Collections.Dictionary? _beaks;
+    readonly Dictionary<string, Texture2D> _pictures = new();
+    string _kind = "", _pose = "stand";
     Vector2 _pos, _from, _to;                   // the feet, desktop px
     float _t, _seconds, _ground, _runSpeed;
     Vector2 _lootAt, _lootVel;
@@ -55,14 +60,27 @@ public partial class CritterWindow : OverlayWindow
         SetProcess(false);
     }
 
-    static Texture2D? Picture(string kind, string pose) => BodySprite.CritterPicture(kind, pose);
+    /// <summary>The tip of its bill in a pose: art px from its feet, x forward (assets/data/critters.json, written with the pictures).</summary>
+    public static Vector2 BeakOf(string kind, string pose)
+    {
+        _beaks ??= Json.ParseString(FileAccess.GetFileAsString("res://assets/data/critters.json")) is { VariantType: Variant.Type.Dictionary } all
+            ? all.AsGodotDictionary()["beak"].AsGodotDictionary() : new();
+        if (!_beaks.TryGetValue(kind, out var poses) || !poses.AsGodotDictionary().TryGetValue(pose, out var at)) return new Vector2(12, -12);
+        var p = at.AsGodotArray();
+        return new Vector2(-(float)p[0].AsDouble(), (float)p[1].AsDouble());
+    }
 
     /// <summary>It flies in from <paramref name="from"/> and lands at (<paramref name="x"/>, <paramref name="ground"/>); the room is <paramref name="room"/>.</summary>
     public bool Enter(string kind, Rect2I room, Vector2 from, float x, float ground, bool hovers = false)
     {
         _hovers = hovers;
-        (_stand, _peck, _fly1, _fly2) = (Picture(kind, "stand"), Picture(kind, "peck"), Picture(kind, "fly1"), Picture(kind, "fly2"));
-        if (_stand == null || _peck == null || _fly1 == null || _fly2 == null) return false;
+        _pictures.Clear();
+        foreach (var pose in Poses)
+        {
+            if (BodySprite.CritterPicture(kind, pose) is not { } picture) return false;
+            _pictures[pose] = picture;
+        }
+        (_kind, _pose) = (kind, Flap[0]);
         var generation = Restart();
         Hold();
         _painter.Visible = false;
@@ -144,7 +162,13 @@ public partial class CritterWindow : OverlayWindow
         _painter.FacingRight = to.X > _pos.X;
     }
 
-    Vector2 Beak() => _pos + new Vector2((_painter.FacingRight ? 1 : -1) * 12 * Art, -10 * Art);
+    /// <summary>Where the middle of what it carries is: held at the tip of its bill, hanging a little.</summary>
+    Vector2 Beak()
+    {
+        var tip = BeakOf(_kind, _pose) + new Vector2(5, 4);
+        tip.Y = Math.Min(tip.Y, -8);                       // head down, it rests on the ground
+        return _pos + new Vector2((_painter.FacingRight ? 1 : -1) * tip.X, tip.Y) * Art;
+    }
 
     async void Reveal(int generation)
     {
@@ -159,12 +183,12 @@ public partial class CritterWindow : OverlayWindow
         var dt = (float)Math.Clamp(delta, 0.001, 0.1);
         _t += dt;
         _clock += dt;
-        var flap = (int)(_t * 9) % 2 == 0 ? _fly1 : _fly2;
-        var picture = Now == Doing.Pecking ? ((int)(_t * 4) % 2 == 0 ? _peck : _stand) : _stand;
+        var flap = Flap[(int)(_t * FlapSteps) % Flap.Length];
+        var pose = Now == Doing.Pecking && (int)(_t * 4) % 2 == 0 ? "peck" : "stand";
         var lift = 0f;
         if (_hovers && Now == Doing.Waiting)
         {
-            picture = flap;
+            pose = flap;
             lift = Mathf.Sin(_t * 6) * 3 * Art;
         }
         switch (Now)
@@ -173,7 +197,7 @@ public partial class CritterWindow : OverlayWindow
             {
                 var f = Math.Min(1, _t / _seconds);
                 _pos = _from.Lerp(_to, Now == Doing.Arriving ? Mathf.Sin(f * Mathf.Pi / 2) : f * f);
-                picture = flap;
+                pose = flap;
                 if (f >= 1)
                 {
                     if (Now == Doing.Leaving) { PutAway(); Gone?.Invoke(); return; }
@@ -190,7 +214,7 @@ public partial class CritterWindow : OverlayWindow
                 _painter.FacingRight = _to.X > _from.X;
                 // it dips to what it is after without braking: it snatches in passing
                 _pos = new Vector2(Mathf.Lerp(_from.X, _to.X, f), Mathf.Lerp(_from.Y, _to.Y, Mathf.Sin(f * Mathf.Pi / 2)));
-                picture = flap;
+                pose = flap;
                 if (f >= 1) { Now = Doing.Waiting; Swooped?.Invoke(); }
                 break;
             }
@@ -198,7 +222,7 @@ public partial class CritterWindow : OverlayWindow
             {
                 var f = Math.Min(1, _t / _seconds);
                 _pos = _from.Lerp(_to, f) - new Vector2(0, Mathf.Sin(f * Mathf.Pi) * 45 * Art);
-                picture = flap;
+                pose = flap;
                 if (f >= 1) { _pos = _to; Now = Doing.Waiting; Landed?.Invoke(); }
                 break;
             }
@@ -208,7 +232,7 @@ public partial class CritterWindow : OverlayWindow
                 _painter.FacingRight = dx > 0;
                 _pos.X += Math.Sign(dx) * Math.Min(Math.Abs(dx), _runSpeed * dt);
                 lift = Math.Abs(Mathf.Sin(_t * 11)) * 7 * Art;
-                if (lift > 3 * Art) picture = flap;
+                if (lift > 3 * Art) pose = flap;
                 if (Math.Abs(_to.X - _pos.X) < 1) { Now = Doing.Waiting; Reached?.Invoke(); }
                 break;
             }
@@ -223,7 +247,8 @@ public partial class CritterWindow : OverlayWindow
             if (_lootAge > 0.9f) { _painter.Loot = null; _lootAge = -1; }
         }
         var origin = (Vector2)Position;
-        _painter.Critter = picture;
+        _pose = pose;
+        _painter.Critter = _pictures[pose];
         _painter.At = _pos - new Vector2(0, lift) - origin;
         _painter.LootAt = (_lootAge >= 0 ? _lootAt : Beak() - new Vector2(0, lift)) - origin;
         _painter.QueueRedraw();

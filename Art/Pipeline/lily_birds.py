@@ -2,8 +2,11 @@
 Styles: "natural" (sleek, a bead of an eye), and "bighead", a chibi build with one solid dark eye (the user: the
 first chibi's yellow eye on white could not be read at game size; that one is off the sheet, and so is a third, all one ball, which the user turned down).
 Poses: stand, peck, fly1 (wings up), fly2 (level), fly3 (down); in flight the legs are tucked in.
-Usage: python -I lily_birds.py <out_dir> --sheet   -> birds_sheet3.png, for review
+The user picked bighead for both (2026-12-30): that one is in the game.
+Usage: python -I lily_birds.py <out_dir>           -> critter_<bird>_<pose>_00.png and assets/data/critters.json
+       python -I lily_birds.py <out_dir> --sheet   -> birds_sheet3.png, for review
 """
+import json
 import os
 import sys
 
@@ -413,6 +416,7 @@ def chibi(kind, pose):
     if not pie:
         sx, sy = spot((x - 3.2, y + 1.2))
         b.dots([(sx, sy), (sx + 1, sy)], "red", 1)
+    b.beak = spot((x - 4.4, y + 1.4))
     ex, ey = spot((13, 19.2))
     chibi_eye(b, ex - 1, ey - 2, pie)
     if fly:
@@ -472,6 +476,21 @@ def sheet(out):
     im.save(os.path.join(out, "birds_sheet3.png"))
 
 
+def write(out):
+    """The game's pictures (critter_<bird>_<pose>_00.png), and where the tip of the bill is in each (assets/data/critters.json: art
+    pixels from the middle of the bottom row, facing left), so that what a bird carries hangs from it."""
+    beaks = {}
+    for bird in BIRDS:
+        for pose in POSES:
+            b = chibi(bird, pose)
+            Image.fromarray(b.px, "RGBA").save(os.path.join(out, f"critter_{bird}_{pose}_00.png"))
+            beaks.setdefault(bird, {})[pose] = [b.beak[0] + OX - W // 2, b.beak[1] + OY - H]
+    data = {"_about": "Written by Art/Pipeline/lily_birds.py: per bird and pose, the tip of its bill in art pixels from the middle of the picture's bottom row (facing left).", "beak": beaks}
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "data", "critters.json")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(data, indent=2) + "\n")
+
+
 if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
-    sheet(sys.argv[1])
+    (sheet if "--sheet" in sys.argv else write)(sys.argv[1])

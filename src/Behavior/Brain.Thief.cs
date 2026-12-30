@@ -105,8 +105,9 @@ public partial class Brain
         _thiefWay = _body.CentreX < room.Position.X + room.Size.X / 2 ? 1 : -1;
         var art = BodySprite.ArtScale;
         var from = new Vector2(Math.Clamp(_body.CentreX - _thiefWay * 520, room.Position.X, room.End.X), room.End.Y - 110 * art);
-        // the snatch is at her side, about where she keeps her things, wherever she has got to by then
-        if (!_critter.Swoop(_thiefKind, room, from, () => new Vector2(_body.CentreX - _thiefWay * 10 * art, room.End.Y - 14 * art), room.End.Y)) return false;
+        // the snatch is at her side, about where she keeps her things, wherever she has got to by then: its bill goes there
+        var beak = CritterWindow.BeakOf(_thiefKind, "fly2");
+        if (!_critter.Swoop(_thiefKind, room, from, () => new Vector2(_body.CentreX - _thiefWay * (beak.X - 2) * art, room.End.Y - (26 + beak.Y) * art), room.End.Y)) return false;
         // in front of her: a click meant for the bird at her side must not pick her up
         _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, _critter.GetWindowId()));
         ThiefLoot = loot;

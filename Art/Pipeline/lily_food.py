@@ -1,6 +1,5 @@
-"""The food she finds in the dumpster (16 x 16 or smaller) and the seagull that goes for it (25 x 25, facing left, feet on the
-bottom row; the poses of the magpie, see lily_thief.py). Usage: python -I lily_food.py <out_dir>
--> food_<id>_00.png, critter_seagull_<pose>_00.png
+"""The food she finds in the dumpster (16 x 16 or smaller). The seagull that goes for it is in lily_birds.py.
+Usage: python -I lily_food.py <out_dir>  -> food_<id>_00.png
 """
 import os
 import sys
@@ -22,9 +21,6 @@ MAT.update({
     "fry": ("fff0a0", "f8cc48", "c8921c", "70500a"),
     "icing": ("ffc4d6", "f68aae", "c4587e", "6e2440"),
     "gull": ("ffffff", "f0f2f6", "c4cad6", "5a6172"),
-    "gullwing": ("c2cad8", "929cb0", "656f86", "333a4c"),
-    "gullbeak": ("ffdc5a", "f0b018", "b87c08", "5c3c00"),
-    "gulltip": ("555a68", "33374a", "22242f", "0a0a10"),
 })
 
 
@@ -100,34 +96,6 @@ FOODS = {"fortune_cookie": fortune_cookie, "grapes": grapes, "crust": crust, "ap
          "fries": fries, "pizza": pizza, "cake": cake}
 
 
-def gull(cv, pose):
-    low = pose == "peck"
-    cv.paint(poly((16, 14), (24, 13), (23, 17), (16, 18)), "gull")          # tail
-    cv.paint(poly((20, 14), (24, 13), (23, 16)), "gulltip", shade=False)
-    cv.paint(ell(6, 12, 19, 21), "gull")
-    hx, hy = (6, 16) if low else (8, 9)
-    if not low:
-        cv.paint(poly((6, 10), (11, 10), (13, 16), (7, 17)), "gull", outline=False)
-    cv.paint(ell(hx - 4, hy - 4, hx + 3, hy + 3), "gull")
-    bx, by = (hx - 4, hy + 2) if low else (hx - 4, hy)
-    cv.paint(poly((bx, by - 1), (bx - 3, by + 1), (bx, by + 2)), "gullbeak", shade=False)
-    dots(cv, [(bx - 1, by + 1)], "carton", 1)
-    dots(cv, [(hx - 2, hy - 1)], "gulltip", 3)
-    if pose == "fly1":
-        cv.paint(poly((9, 13), (15, 13), (20, 3), (17, 1)), "gullwing")
-        cv.paint(poly((17, 1), (20, 3), (19, 5), (17, 4)), "gulltip", shade=False)
-    elif pose == "fly2":
-        cv.paint(poly((9, 17), (16, 16), (20, 23), (17, 24)), "gullwing")
-        cv.paint(poly((19, 21), (20, 23), (17, 24), (17, 22)), "gulltip", shade=False)
-    else:
-        cv.paint(poly((10, 14), (16, 13), (22, 17), (12, 19)), "gullwing")
-        cv.paint(poly((18, 15), (22, 17), (18, 18)), "gulltip", shade=False)
-    if not pose.startswith("fly"):
-        for x in (10, 14):
-            cv.px[21:24, x] = col("gullbeak", 2)
-            cv.px[23, x - 2:x + 1] = col("gullbeak", 1)
-
-
 def picture(draw, size, *args):
     cv = Canvas()
     draw(cv, *args)
@@ -139,5 +107,3 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     for name, draw in FOODS.items():
         picture(draw, 16).save(os.path.join(out, f"food_{name}_00.png"))
-    for pose in ("stand", "peck", "fly1", "fly2"):
-        picture(gull, 25, pose).save(os.path.join(out, f"critter_seagull_{pose}_00.png"))
