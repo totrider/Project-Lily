@@ -44,7 +44,8 @@ public sealed partial class Finds
         var open = new List<(string Id, string Name, IReadOnlyDictionary<string, int> Recipe)>();
         foreach (var id in has.Saved.OrderBy(x => x, StringComparer.Ordinal))
             if (ById(id) is { Recipe: { } forged } find) { if (has.Count(id) == 0) open.Add((id, find.Name, forged)); }
-            else if (CosmeticById(id) is { Recipe: { } crafted } item && !has.HasPerk(id)) open.Add((id, item.Name, crafted));
+            else if (CosmeticById(id) is { Recipe: { } crafted } item && !has.HasPerk(id)
+                && !(item.Twin.Length > 0 && has.IsSaved(item.Twin) && string.CompareOrdinal(item.Twin, id) < 0)) open.Add((id, item.Name, crafted));
         // a weapon can go into one thing only: one she has, or one that is a goal itself, is handed out once
         var spare = new Dictionary<string, int>();
         var coming = open.Select(g => g.Id).ToHashSet();

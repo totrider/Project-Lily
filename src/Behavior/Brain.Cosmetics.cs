@@ -30,6 +30,7 @@ public partial class Brain
         {
             Practise(Skills.Crafting, "forge");
             Collection.SetSaved(id, false);
+            if (item.Twin.Length > 0) Collection.SetSaved(item.Twin, false);
             SetCosmetic(id, true);
             LastMade = item;
         }, _body.AskedCube);
@@ -39,9 +40,11 @@ public partial class Brain
     /// <summary>A piece of clothing she has still to craft: it cannot be worn.</summary>
     public bool Locked(string item) => Finds.CosmeticById(item)?.Slot == Finds.ClothesSlot && !Collection.HasPerk(item);
 
-    /// <summary>What is split off a thing she has (the ranger trousers' belt) is hers as well.</summary>
+    /// <summary>What is split off a thing she has (the ranger trousers' belt) is hers as well, and so is a pick for the other side.</summary>
     public void GrantCompanions()
     {
+        foreach (var other in Finds.Cosmetics.Where(c => c.Twin.Length > 0 && Collection.HasPerk(c.Twin) && !Collection.HasPerk(c.Id)).ToList())
+            Collection.SetPerk(other.Id, false);
         foreach (var extra in Finds.Cosmetics.Where(c => c.With.Length > 0 && Collection.HasPerk(c.With) && !Collection.HasPerk(c.Id)).ToList())
             Collection.SetPerk(extra.Id, false);
     }
@@ -92,20 +95,32 @@ public partial class Brain
     {
         if (Finds.CosmeticById(id) is not { Recipe: not null } item) return $"no craft called {id}";
         if (Collection.HasPerk(id)) Collection.DropPerk(id);
+        if (item.Twin.Length > 0) Collection.DropPerk(item.Twin);
         WearPerks();
         foreach (var (thing, more) in Finds.CraftMissing(item, Collection))
             for (var i = 0; i < more; i++) Collection.Add(thing.Id);
         return AskMake(id) ?? $"she is making the {item.Name}";
     }
 
-    /// <summary>Debug: the next look of her bow or string, for the main outfit and the one she has on (hers from now on).</summary>
+    /// <summary>Debug: a pickaxe of four parts picked at random (hers from now on).</summary>
+    public string DebugRandomPick()
+    {
+        foreach (var slot in GearArt.PickSlots)
+        {
+            var all = Finds.Cosmetics.Where(c => c.Slot == slot).ToList();
+            if (all.Count > 0) SetCosmetic(all[_rng.RandiRange(0, all.Count - 1)].Id, true);
+        }
+        return "her pickaxe: " + string.Join(", ", GearArt.PickSlots.Select(s => Finds.CosmeticById(WornGear(s))?.Name)) + " (from the next dig on)";
+    }
+
+    /// <summary>Debug: the next look of her bow, string or a part of her pickaxe, for the main outfit and the one she has on (hers from now on).</summary>
     public string DebugNextGear(string slot)
     {
         var all = Finds.Cosmetics.Where(c => c.Slot == slot).ToList();
         if (all.Count == 0) return $"no looks for the {slot}";
         var next = all[(all.FindIndex(c => c.Id == WornGear(slot)) + 1) % all.Count];
         SetCosmetic(next.Id, true);
-        return $"her {slot}: {next.Name} (if she has the bow out, the next time she takes it)";
+        return $"her {slot}: {next.Name} (if she has it out, the next time she takes it)";
     }
 
     /// <summary>Debug: the next craft she could use (the wings one after another, then none).</summary>

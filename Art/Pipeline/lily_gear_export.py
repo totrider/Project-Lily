@@ -1,6 +1,8 @@
-"""Writes the bows and strings drawn by lily_gear.py for the game (read by src/Body/GearArt.cs).
+"""Writes the bows and strings drawn by lily_gear.py and the pickaxe parts of lily_pick_gear.py for the game (read by src/Body/GearArt.cs).
   bow_<id>.png     one sheet: a column per frame, a row per step of the draw (only for bows that move or follow the draw)
   string_<id>.png  one period of the strip, its frames under each other; it repeats sideways
+  shaft_ / core_ / pickl_ / pickr_<id>.png  a part of the pickaxe: a column per frame of the loop, a row per step of what it does with the
+                   swing (lily_pick_gear.Moment); <id>_under.png = light that lies behind the whole pickaxe
   gear.json        sizes, where her hand holds each bow, and where its string is tied (behind the grip, up from it)
 Usage: python -I lily_gear_export.py <assets/sprites/gear>"""
 import json
@@ -12,6 +14,7 @@ import numpy as np
 from PIL import Image
 
 import lily_gear as lg
+import lily_pick_gear as lp
 
 STEPS = 6                       # the draw, in steps (0 = at rest)
 FOLLOWS = ("wing", "clock")     # bows whose picture changes as the string is drawn
@@ -60,10 +63,67 @@ def strings(out):
     return info
 
 
+# what a part does with the swing: (which value of the Moment, its steps). The game picks the row (PickLook.StepOf).
+SWINGS = {"pickl_wing": ("fold", [k / 4 for k in range(5)]), "pickl_drill": ("spin", [0, 1.25, 2.5, 3.75]), "core_skull": ("jaw", [k / 4 for k in range(5)]),
+          "core_heart": ("beat", [12, 6]), "shaft_pipe": ("hit", [k / 8 for k in range(9)])}
+SWINGS |= {"pickr" + k[5:]: v for k, v in SWINGS.items() if k.startswith("pickl")}
+LOOPS = {"pickl_" + k for k in ("flame", "bolt", "moon", "crystal", "ice", "cluster")} | {"core_" + k for k in ("lantern", "gear", "eye", "moon", "heart", "geode")} | {"shaft_ice"}
+LOOPS |= {"pickr" + k[5:] for k in LOOPS if k.startswith("pickl")}
+PARTS = [("shaft", "shaft", lp.SHAFTS), ("core", "core", lp.CORES), ("pickl", "left", lp.PICKS), ("pickr", "right", lp.PICKS)]
+
+
+def pick_part(job):
+    """One part of the pickaxe: writes its sheet (and the light behind it) and gives its numbers. Points are from the core's middle."""
+    out, slot, side, id = job
+    name = f"{slot}_{id}"
+    goes, steps = SWINGS.get(name, (None, [None]))
+    rows, light = [], []
+    for step in steps:
+        rows.append([]), light.append([])
+        for f in range(lp.LOOP) if name in LOOPS else (0,):
+            px, grip, tip = lp.build(**{side: id}, at=lp.Moment(f=f, **({goes: step} if goes else {})))
+            under = np.zeros_like(px)
+            if any(s[4] for s in lp.soft):
+                px[px[..., 3] < 255] = 0
+                for x, y, colour, k, _ in lp.soft:
+                    under[y, x] = (*lp.rgb(colour), round(255 * k))
+            rows[-1].append(px), light[-1].append(under)
+    if name not in LOOPS:
+        moved = lp.build(**{side: id}, at=lp.Moment(f=7, **({goes: steps[0]} if goes else {})))[0]
+        assert np.array_equal(moved, rows[0][0]), f"{name} moves by itself: add it to LOOPS"
+
+    def sheet(shots, path):
+        ys, xs = np.nonzero(np.max([p[..., 3] for r in shots for p in r], axis=0))
+        y0, y1, x0, x1 = ys.min() - 1, ys.max() + 2, xs.min() - 1, xs.max() + 2       # an empty edge, so a turned picture has no cut sides
+        assert y0 >= 0 and x0 >= 0 and y1 <= lp.H and x1 <= lp.W, name
+        save(np.concatenate([np.concatenate([p[y0:y1, x0:x1] for p in r], axis=1) for r in shots], axis=0), os.path.join(out, path))
+        return {"size": [int(x1 - x0), int(y1 - y0)], "at": [int(lp.CX - x0), int(lp.CY - y0)]}
+    info = sheet(rows, f"{name}.png") | {"frames": len(rows[0]), "steps": len(rows)}
+    if goes:
+        info["goes"] = goes
+    if any(p.any() for r in light for p in r):
+        info["under"] = sheet(light, f"{name}_under.png")
+    if slot == "shaft":
+        info["grip"] = [grip[0] - lp.CX, grip[1] - lp.CY]
+    if slot == "pickl":
+        info["tip"] = [tip[0] - lp.CX, tip[1] - lp.CY]
+    return slot, id, info
+
+
+def picks(out):
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = [(out, slot, side, id) for slot, side, parts in PARTS for id, _, _ in parts]
+    info = {slot: {} for slot, _, _ in PARTS}
+    with ProcessPoolExecutor(4) as pool:
+        for slot, id, one in pool.map(pick_part, jobs):
+            info[slot][id] = one
+    return {"parts": info, "shapes": lp.SHAPES, "hits": lp.HITS}
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    data = {"frame_seconds": 0.11, "bows": bows(out), "strings": strings(out)}
+    data = {"frame_seconds": 0.11, "bows": bows(out), "strings": strings(out), "pickaxe": picks(out)}
     with open(os.path.join(out, "gear.json"), "w", newline="\n") as f:
         json.dump(data, f, indent=1)
-    print(f"wrote {len(data['bows'])} bows and {len(data['strings'])} strings")
+    print(f"wrote {len(data['bows'])} bows and {len(data['strings'])} strings, {sum(len(p) for p in data['pickaxe']['parts'].values())} parts of the pickaxe")

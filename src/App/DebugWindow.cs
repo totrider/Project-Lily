@@ -474,6 +474,9 @@ public partial class DebugWindow : Window
         var digging = Section("digging", "Digging (on the ground)");
         box = Group(digging, "Dig now");
         Button(box, "Dig (her own dice: rarity first, then what kind of thing)", () => Run(() => _brain.DebugDig()));
+        Button(box, "Her pickaxe: any four parts", () => Run(_brain.DebugRandomPick));
+        foreach (var (slot, part) in new[] { (GearArt.ShaftSlot, "shaft"), (GearArt.CoreSlot, "core"), (GearArt.LeftSlot, "left pick (it strikes)"), (GearArt.RightSlot, "right pick") })
+            Button(box, $"Her pickaxe: the next {part}", () => Run(() => _brain.DebugNextGear(slot)));
         Button(box, "Dig, look it over and keep it (whatever it is)", () => Run(() => _brain.DebugDig("", true)));
         Button(box, "Dig, look it over and toss it (whatever it is)", () => Run(() => _brain.DebugDig("", false)));
         Sub(box, "Dig up something of one rarity");

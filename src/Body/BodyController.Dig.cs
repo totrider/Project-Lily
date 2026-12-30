@@ -79,6 +79,7 @@ public partial class BodyController
         if (!IdleOnGround || _digging || _chaseActive || _leapActive || _tumbleActive
             || _sprite.Swinger is not { Loaded: true } swinger || !swinger.Swings.TryGetValue("dig", out var swing)
             || !_sprite.HasAnimation("swingbody_side")) return false;
+        TakePick();                                                          // (another one, if she was given it during the last dig)
         swing = swinger.Fitted(swing, swing.Tool);
         StopTween();
         _wander.Stop();
@@ -116,16 +117,22 @@ public partial class BodyController
             {
                 var number = n;
                 var first = true;
-                foreach (var key in swing.Keys)
+                for (var i = 0; i < swing.Keys.Length; i++)
                 {
                     var a = from;
-                    var k = key;
+                    var k = swing.Keys[i];
+                    var (phase, lifts) = (SwingRig.PhaseOf(swing.Keys, i), i == 0);
                     var seconds = (first && n == 1 ? Math.Max(k.Seconds, 0.24f) : k.Seconds) / speed;     // the first lift comes from further away
-                    _tween.TweenMethod(Callable.From<float>(f => _sprite.ShowSwing(SwingRig.Blend(a, k.Pose, f, k.Ease))), 0f, 1f, seconds);
+                    _tween.TweenMethod(Callable.From<float>(f =>
+                    {
+                        _sprite.ShowSwing(SwingRig.Blend(a, k.Pose, f, k.Ease));
+                        swinger.Look?.Go(phase, f, lifts);
+                    }), 0f, 1f, seconds);
                     if (k.Hit) _tween.TweenCallback(Callable.From(() => Strike(plan, number, number == swings)));
                     from = k.Pose;
                     first = false;
                 }
+                _tween.TweenCallback(Callable.From(() => swinger.Look?.Go("", 1f)));
                 if (n == swings - 1 && plan.Excitement >= 2)
                 {
                     // something glints down there: she stops, looks, and then gives it one more
@@ -164,6 +171,11 @@ public partial class BodyController
         DigStrikes = number;
         var at = _sprite.SwingStrikeInWindow();
         _sprite.Chips(at, last ? 9 : 5);
+        if (_sprite.Swinger?.Look is { } look)
+        {
+            look.Struck();
+            _sprite.SprayFrom(look.Pick.Left.Id, at);
+        }
         _struckAt = at;
         DigStruck?.Invoke(number);
         if (!last || plan.Find == null) return;
@@ -537,6 +549,8 @@ public partial class BodyController
         _findTween?.Kill();
         _findTween = null;
         _sprite.HideFind();
+        _sprite.Swinger?.Look?.Rest();
+        _sprite.Spray?.Clear();
         if (AloftWide) { _weaponWin?.End(); AloftWide = false; }
         plan?.Ended?.Invoke(false);
     }

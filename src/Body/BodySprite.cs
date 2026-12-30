@@ -768,36 +768,18 @@ void fragment() {
                     var hookLength = (float)(hc["grip"].AsGodotArray()[0].AsDouble() - hc["tip"].AsGodotArray()[0].AsDouble());
                     reach = Math.Max(reach, (float)(rc["upper"].AsDouble() + rc["fore"].AsDouble() + rc["hand"].AsDouble()) + hookLength + 3f);
                 }
-                if (Swinger != null && config.ContainsKey("pouch_rig"))
-                {
-                    // a swing tool comes out of the pouch too and is longer than the bow: the pose its fetch ends in, held out
-                    var items = config["pouch_rig"].AsGodotDictionary()["items"].AsGodotDictionary();
-                    foreach (var (tool, picture, grip) in Swinger.Tools)
-                    {
-                        if (!items.ContainsKey(tool)) continue;
-                        var keys = items[tool].AsGodotDictionary()["left"].AsGodotArray();
-                        var last = keys[keys.Count - 1].AsGodotDictionary();
-                        var at = last["near"].AsGodotArray();
-                        var hand = new Vector2((float)at[0].AsDouble(), (float)at[1].AsDouble());
-                        var turn = Mathf.DegToRad((float)last["angle"].AsDouble());
-                        var sz = picture.GetSize();
-                        foreach (var c in new[] { Vector2.Zero, new Vector2(sz.X, 0), sz, new Vector2(0, sz.Y) })
-                        {
-                            var q = hand + (c - grip).Rotated(turn);
-                            animPoints.Add(new Vector2(q.X * PixelScale + Margin, q.Y * PixelScale + Margin));
-                        }
-                    }
-                }
                 for (var k = 0; k < 32; k++)
                 {
                     var ang = k * Mathf.Tau / 32f;
                     animPoints.Add(new Vector2(((float)s[0].AsDouble() + reach * Mathf.Cos(ang)) * PixelScale + Margin, ((float)s[1].AsDouble() + reach * Mathf.Sin(ang)) * PixelScale + Margin));
                 }
             }
-            if (anim.StartsWith("swingbody") && Swinger != null)
-                foreach (var q in Swinger.SweepPoints())                                   // the tool swings far outside the body
-                    animPoints.Add(new Vector2(q.X * PixelScale + Margin, q.Y * PixelScale + Margin));
             _hulls[anim] = Geometry2D.ConvexHull(animPoints.ToArray());
+            if (HoldsTools(anim))
+            {
+                _bareHulls[anim] = _hulls[anim];
+                _hulls[anim] = WithTools(anim);
+            }
             if (HitboxAnimations.Contains(anim)) points.AddRange(animPoints);
         }
 

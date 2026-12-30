@@ -139,7 +139,8 @@ public partial class CharacterWindow
             tabs.AddChild(tab);
             PartTabs[id] = tab;
         }
-        foreach (var (slot, name) in new[] { ("halo", "Halo"), (GearArt.BowSlot, "Bow"), (GearArt.StringSlot, "String"), ("wings", "Wings") })
+        foreach (var (slot, name) in new[] { ("halo", "Halo"), (GearArt.BowSlot, "Bow"), (GearArt.StringSlot, "String"),
+            (GearArt.ShaftSlot, "Shaft"), (GearArt.CoreSlot, "Core"), (GearArt.LeftSlot, "Left pick"), (GearArt.RightSlot, "Right pick"), ("wings", "Wings") })
         {
             if (!_finds.Cosmetics.Any(c => c.Slot == slot)) continue;
             var tab = SmallButton(name, () => ShowPart(slot), 14);

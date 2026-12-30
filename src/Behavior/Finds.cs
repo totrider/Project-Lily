@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Lily.Body;
 
 namespace Lily.Behavior;
 
@@ -150,8 +151,9 @@ public sealed partial class Finds
     // ---- cosmetics she earns (finds.json 'cosmetics'): crafted from a recipe on the user's say, or given by a wish ----
 
     /// <summary>A thing to wear that has to be earned. Id = its perk; Slot: only one of a slot is worn; Recipe null = not crafted
-    /// (<see cref="How"/> says how it is got); Say = her line when it is made.</summary>
-    public sealed record Cosmetic(string Id, string Name, string About, string Slot, int Rarity, IReadOnlyDictionary<string, int>? Recipe, string How, string Say, string Skill = "", int Level = 0, string With = "");
+    /// (<see cref="How"/> says how it is got); Say = her line when it is made. Twin = the same thing for another slot (a pick for the other side of
+    /// the pickaxe): made once, she has both.</summary>
+    public sealed record Cosmetic(string Id, string Name, string About, string Slot, int Rarity, IReadOnlyDictionary<string, int>? Recipe, string How, string Say, string Skill = "", int Level = 0, string With = "", string Twin = "");
 
     public IReadOnlyList<Cosmetic> Cosmetics { get; private set; } = Array.Empty<Cosmetic>();
     public Cosmetic? CosmeticById(string id) => Cosmetics.FirstOrDefault(c => c.Id == id);
@@ -489,7 +491,14 @@ public sealed partial class Finds
                 e.ContainsKey("recipe") ? e["recipe"].AsGodotDictionary().ToDictionary(p => p.Key.AsString(), p => (int)p.Value.AsDouble()) : null,
                 e.ContainsKey("how") ? e["how"].AsString() : "", e.ContainsKey("say") ? e["say"].AsString() : "",
                 e.ContainsKey("skill") ? e["skill"].AsString() : "", e.ContainsKey("level") ? (int)e["level"].AsDouble() : 0,
-                e.ContainsKey("with") ? e["with"].AsString() : "")).ToArray();
+                e.ContainsKey("with") ? e["with"].AsString() : ""))
+                .SelectMany(c =>
+                {
+                    // a pick is written down once, for the left side: the right one is made with it
+                    if (c.Slot != GearArt.LeftSlot) return new[] { c };
+                    var other = GearArt.RightSlot + c.Id[GearArt.LeftSlot.Length..];
+                    return new[] { c with { Twin = other }, c with { Id = other, Slot = GearArt.RightSlot, Twin = c.Id } };
+                }).ToArray();
         if (d.ContainsKey("saving"))
         {
             var g = d["saving"].AsGodotDictionary();

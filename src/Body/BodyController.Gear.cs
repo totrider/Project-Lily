@@ -2,7 +2,7 @@ using Godot;
 
 namespace Lily.Body;
 
-// How her bow looks. A bow too long for her window has a second window for what sticks out of hers; it is there from the
+// How her bow and her pickaxe look. A bow too long for her window has a second window for what sticks out of hers; it is there from the
 // moment the bow leaves the pouch until it is back in.
 public partial class BodyController
 {
@@ -19,6 +19,22 @@ public partial class BodyController
         rig.Posed -= ShowLongBow;
         rig.Posed += ShowLongBow;
         rig.SetGear(bow, strip);
+    }
+
+    GearArt.Pickaxe? _nextPick;
+
+    /// <summary>The pickaxe she digs with from now on (GearArt ids); while she digs the change waits for the next dig.</summary>
+    public void WearPick(string shaft, string core, string left, string right)
+    {
+        _nextPick = GearArt.PutTogether(shaft, core, left, right);
+        if (!_digging) TakePick();
+    }
+
+    void TakePick()
+    {
+        if (_nextPick is not { } pick) return;
+        _nextPick = null;
+        if (_sprite.Swinger?.Look?.Pick != pick) _sprite.SetPick(pick);
     }
 
     void ShowLongBow()

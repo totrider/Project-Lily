@@ -1,7 +1,7 @@
 # Gear slots: looks for the bow and the claw line
 
-Status (2026-12-30): the art is approved by the user (`Art/Pipeline/lily_gear.py`). **Bows and strings are in the game** (12 of
-each). Next: the claw line's four parts, then the pickaxe's four, then seasonal sets and skill rewards.
+Status (2026-12-30): the art is approved by the user (`Art/Pipeline/lily_gear.py`). **Bows and strings (12 of
+each) and the pickaxe's parts are in the game.** Next: the claw line's four parts, then seasonal sets and skill rewards.
 
 ## Slots (the user's wish)
 
@@ -11,7 +11,7 @@ The Wardrobe has two tabs at the top (the user's decision, 2026-12-30): **Outfit
 - Bow: **bow**, **string**
 - **Wings** (moved here from the clothes by the user, who may make them do something one day)
 - Claw line: **handle**, **barrel**, **hook**, **cord** (not in the game yet)
-- Pickaxe (the user's idea, 2026-12-30; nothing drawn yet): **shaft**, **core**, **left pick**, **right pick**
+- Pickaxe (the user's idea, 2026-12-30): **shaft**, **core**, **left pick**, **right pick**
 
 While the tab is open the side preview shows her aiming the bow or the claw line with the picked parts.
 
@@ -54,24 +54,22 @@ While the tab is open the side preview shows her aiming the bow or the claw line
 - The hook's grip / muzzle / tip per part instead of one number. `HookWindow`: cord as a strip, device as handle + barrel, room
   for the widest hook. The pouch rig fetches the put-together device.
 
-## What the pickaxe needs
+## How the pickaxe is built (in the game since 2026-12-30)
 
-- **What strikes is a marked tip point, never the picture's box (the user's rule):** pixels may be drawn beyond the tip, for funky
-  designs. Built and tested: `SwingRig.AddTool(name, picture, grip, tip)` and `SwingRig.Fitted`: her hand goes up or down
-  until the tip is on the ground row, and the tool is tilted only if her arm cannot reach. So each front pick brings its own tip.
-- The back pick is free in shape.
-- Review sheets drawn (2026-12-30), awaiting the user's pick: `Art/Pipeline/lily_pick_gear.py <dir>` (10 shafts, 10 cores, 16 picks;
-  each pick is one design used on either side, with its own tip); `check` tries every pick on every shaft. Not in the game.
-- The user likes all 36 (2026-12-30). Moving versions drawn for review (`moving`, `digging`): by themselves flame, lightning, moon,
-  lantern, clock wheel, eye, night sky; with the swing drill, wing, skull, heart, steam pipe (`Moment`: hit, fold, jaw, spin, beat);
-  glints on crystal, ice, amethyst, geode. The tip never moves. Frame 0 at rest = the still picture, for performance mode.
-  Left for later: swaying leaves, falling petals.
-- Hit particles drawn for review (`hits`; the user asked): the game's earth chips from the tip stay, and each front pick adds its own
-  (`HITS`: shards, sparks, splinters, leaves, crumbs, stars, dust, embers, bolts along the ground). In the game: thinned by `Effects.Few`,
-  and `BodySprite.Chips` is where they start.
-- The heart core stands upright when the pickaxe does (the user's correction): a core with an up and a down is drawn that way.
-- The core sits where shaft and picks meet and brings the joints for both; the shaft keeps the places of both her hands.
-- `SwingRig`'s sweep must still fit her window with the longest picks. The pouch fetches the put-together pickaxe.
-- Preview: her with the pickaxe raised or at the strike.
+- 10 shafts, 10 cores, 16 picks (`Art/Pipeline/lily_pick_gear.py`); slots `shaft`, `core`, `pickl`, `pickr`. Hers from the start: teal,
+  bronze, crystal, crystal. A pick is written down once in finds.json (`pickl_*`); `Finds` makes the right one (`Twin`): made once, she has both.
+- **What strikes is a marked tip point, never the picture's box (the user's rule).** `SwingRig.Fitted` puts the left pick's tip on the ground row.
+  The left pick always strikes, whichever way she faces (she is mirrored).
+- `lily_gear_export.py` writes a sheet per part: frames of the loop across, steps of what it does with the swing down (`SWINGS`: fold,
+  jaw, spin, beat, hit), `_under` = light behind the pickaxe (lantern). A part that moves by itself must be in `LOOPS` (the export checks).
+- `GearArt.Pick.cs` = parts, put together, still picture; `PickLook` = in her hands (runs only while she holds one that moves);
+  `SwingRig.Pick.cs`; `BodySprite.Pick.cs` = her window's room for it; `PickSpray` = what flies from each strike by the left pick (`HITS`),
+  besides the earth chips. Another pickaxe waits until the dig is over.
+- Performance mode: the still picture, fewer bits.
+- A core with an up and a down is drawn upright on a standing pickaxe (the heart; the user's correction). Slot pictures too.
+- The wardrobe shows her holding it out, with a made-up swing so the parts that go with it can be seen (`Moment.Pretend`).
+- Checks: `lily_pick_gear.py check` (all mixes fit her window); test group `gear` (every left pick on every shaft; with
+  `LILY_GEAR_SHOTS=<dir>` it saves the previews, slots and flying bits as pictures).
+- Not seen on screen. Recipes, rarities and lines are first picks. Left for later: swaying leaves, falling petals.
 
 Step 3: seasonal sets for the outfits and skill rewards, in batches.

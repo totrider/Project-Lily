@@ -664,9 +664,10 @@ public partial class AppQuietTest : Node
         Check(hits == 1 && onGround, $"the point meets the ground on the strike and nowhere else (strike at {strike}, feet row {_sprite.FeetRow})");
         Check(Mathf.IsEqualApprox(rig.GroundRow, _sprite.FeetRow), $"the rig's ground row is the feet row ({rig.GroundRow} / {_sprite.FeetRow})");
         // other pickaxes: the swing is fitted to the marked tip, whatever the picture's size
-        var own = rig.Fitted(dig, dig.Tool);
+        rig.AddTool("drawn", GD.Load<Texture2D>($"{BodySprite.ArtDir}/swingtool_pickaxe_00.png"), new Vector2(49.5f, 15.5f), new Vector2(14.5f, 28.5f));
+        var own = rig.Fitted(dig, "drawn");
         Check(own.Keys.Zip(dig.Keys).All(k => k.First.Pose.Grip.DistanceTo(k.Second.Pose.Grip) < 0.3f && Mathf.IsEqualApprox(k.First.Pose.Angle, k.Second.Pose.Angle)),
-            "her own pickaxe swings as it was drawn");
+            "the pickaxe the swing was drawn for swings as it was drawn");
         foreach (var (what, size, tip) in new[]
         {
             ("a stubby pick", new Vector2I(62, 24), new Vector2(18.5f, 20.5f)), ("a long drooping pick", new Vector2I(70, 60), new Vector2(8.5f, 38.5f)),

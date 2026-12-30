@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Lily.Body;
@@ -12,7 +13,7 @@ namespace Lily.Body;
 /// right for any other. What strikes is one marked point of the tool, its tip, never the picture's box: whatever is drawn beyond the
 /// tip just goes into the ground. Another tool is another picture with a grip and a tip: nothing here is about pickaxes. All positions are frame pixels as drawn facing left; the body sprite mirrors the two layers for facing right.
 /// </summary>
-public sealed class SwingRig
+public sealed partial class SwingRig
 {
     public Node2D Back { get; } = new();
     public Node2D Front { get; } = new();
@@ -26,7 +27,7 @@ public sealed class SwingRig
     /// <summary>A swing: the tool it is for, the pose she carries it in, and the keys of one swing (which may repeat).</summary>
     public sealed record Swing(string Tool, Pose Ready, Key[] Keys);
 
-    sealed record Tool(Texture2D Picture, Vector2 Grip, Vector2 Strike);
+    sealed record Tool(Texture2D Picture, Vector2 Grip, Vector2 Strike, PickLook? Look = null);
 
     readonly Sprite2D _farUpper, _farFore, _nearUpper, _nearFore, _tool;
     readonly Vector2[] _shoulders;
@@ -138,6 +139,7 @@ public sealed class SwingRig
     /// <summary>Her hands hold nothing this rig draws (a weapon: it is drawn in its own window); the arms still follow the poses.</summary>
     public void HoldNothing()
     {
+        _held?.Look?.Rest();
         _held = null;
         _tool.Texture = null;
     }
@@ -195,8 +197,10 @@ public sealed class SwingRig
     public bool Hold(string tool)
     {
         if (!_tools.TryGetValue(tool, out var t)) return false;
+        if (_held != t) _held?.Look?.Rest();
         _held = t;
-        _tool.Texture = t.Picture;
+        _tool.Texture = t.Look == null ? t.Picture : null;                   // (a pickaxe of parts draws itself)
+        t.Look?.Take();
         _tool.Offset = -t.Grip;
         return true;
     }
@@ -265,10 +269,10 @@ public sealed class SwingRig
             var s = Fitted(drawn, drawn.Tool);
             var t = _tools[s.Tool];
             var size = t.Picture.GetSize();
+            var corners = t.Look?.Pick.Corners().ToArray() ?? new[] { -t.Grip, new Vector2(size.X, 0) - t.Grip, size - t.Grip, new Vector2(0, size.Y) - t.Grip };
             void Add(Pose p)
             {
-                foreach (var c in new[] { Vector2.Zero, new Vector2(size.X, 0), size, new Vector2(0, size.Y) })
-                    pts.Add(p.Grip + (c - t.Grip).Rotated(p.Angle));
+                foreach (var c in corners) pts.Add(p.Grip + c.Rotated(p.Angle));
                 for (var k = 0; k < 8; k++) pts.Add(p.Grip + Vector2.Right.Rotated(k * Mathf.Tau / 8f) * 10f);      // her hand
             }
             var from = s.Ready;
@@ -277,6 +281,10 @@ public sealed class SwingRig
                 {
                     for (var i = 0; i <= 6; i++) Add(Blend(from, key.Pose, i / 6f, key.Ease));
                     from = key.Pose;
+                    if (!key.Hit || t.Look == null || round > 0) continue;
+                    var at = key.Pose.Grip + (t.Strike - t.Grip).Rotated(key.Pose.Angle);                // what flies up where it bites
+                    pts.Add(at + new Vector2(-SprayReach.X, 0)); pts.Add(at + new Vector2(SprayReach.X, 0));
+                    pts.Add(at + new Vector2(-SprayReach.X, -SprayReach.Y)); pts.Add(at + new Vector2(SprayReach.X, -SprayReach.Y));
                 }
         }
         return pts;

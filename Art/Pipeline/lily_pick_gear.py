@@ -1,4 +1,4 @@
-"""Looks for Lily's pickaxe, as four parts that mix: shaft + core + left pick + right pick. Review sheets; nothing in the game yet.
+"""Looks for Lily's pickaxe, as four parts that mix: shaft + core + left pick + right pick. Review sheets; lily_gear_export.py writes them for the game.
 Some parts move: by themselves (a loop of LOOP frames) or with the swing (see Moment). At rest on frame 0 every part is its still picture.
   a shaft   the core at its left end, her two hands at the right one; its length is free
   a core    sits where the shaft and the two picks meet and covers all three joints

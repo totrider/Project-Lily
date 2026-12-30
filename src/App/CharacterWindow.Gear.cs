@@ -7,8 +7,8 @@ using Lily.Body;
 
 namespace Lily.App;
 
-// The two halves of the Wardrobe, and its Gear half: her bow, its string and her wings. On the bow and the string the side view
-// is her aiming with the picked parts; it moves if they do.
+// The two halves of the Wardrobe, and its Gear half: her bow, its string, the four parts of her pickaxe and her wings. On the bow
+// and the pickaxe the side view is her holding it with the picked parts; it moves if they do.
 public partial class CharacterWindow
 {
     public const string OutfitSection = "outfit", GearSection = "gear";
@@ -61,11 +61,24 @@ public partial class CharacterWindow
 
     void ShowAim(IEnumerable<string> items, string? wings, bool halo)
     {
+        _aimShots.Clear();
+        if (GearArt.IsPick(Part))
+        {
+            string Of(string slot) => Shown(slot) ?? GearArt.Own(slot);
+            var pick = GearArt.PutTogether(Of(GearArt.ShaftSlot), Of(GearArt.CoreSlot), Of(GearArt.LeftSlot), Of(GearArt.RightSlot));
+            _aim = Wearer!.PickPreview(items, wings, halo, pick);
+            Start(pick.Moves ? 24 : 1);
+            return;
+        }
         string bow = Shown(GearArt.BowSlot) ?? GearArt.OwnBow, strip = Shown(GearArt.StringSlot) ?? GearArt.OwnString;
         _aim = Wearer!.AimPreview(items, wings, halo, bow, strip);
-        _aimShots.Clear();
         // (a string's six frames fit into a bow's twenty-four)
-        _aimFrames = Math.Max(GearArt.Bows.GetValueOrDefault(bow)?.Frames ?? 1, GearArt.Strings.GetValueOrDefault(strip)?.Frames ?? 1);
+        Start(Math.Max(GearArt.Bows.GetValueOrDefault(bow)?.Frames ?? 1, GearArt.Strings.GetValueOrDefault(strip)?.Frames ?? 1));
+    }
+
+    void Start(int frames)
+    {
+        _aimFrames = frames;
         _aimFrame = Effects.Light ? 0 : _aimFrame % _aimFrames;
         ShowAimFrame();
         RunAim(_aimFrames > 1 && !Effects.Light && Visible);

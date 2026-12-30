@@ -97,6 +97,7 @@ public partial class Brain
         _body.WearHalo(WornCosmetic("halo") != null);
         _body.WearWings(WornCosmetic("wings"));
         _body.WearGear(WornGear(GearArt.BowSlot), WornGear(GearArt.StringSlot));
+        _body.WearPick(WornGear(GearArt.ShaftSlot), WornGear(GearArt.CoreSlot), WornGear(GearArt.LeftSlot), WornGear(GearArt.RightSlot));
     }
 
 

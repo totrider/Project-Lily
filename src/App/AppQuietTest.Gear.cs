@@ -9,7 +9,7 @@ using Lily.Contract;
 
 namespace Lily.App;
 
-// The looks of her bow and string: the pictures, the rig that draws them, the window for a very long bow, an outfit's own gear
+// The looks of her bow, its string and her pickaxe: the pictures, the rig that draws them, the window for a very long bow, an outfit's own gear
 // and the Gear tab of the wardrobe.
 public partial class AppQuietTest
 {
@@ -34,11 +34,12 @@ public partial class AppQuietTest
 
         // ---- the data and its pictures ----
         var looks = brain.Finds.Cosmetics.Where(c => GearArt.IsSlot(c.Slot)).ToList();
-        Check(GearArt.Bows.Count == 12 && GearArt.Strings.Count == 12 && looks.Count == 24
-            && looks.All(c => (c.Slot == GearArt.BowSlot ? GearArt.Bows.ContainsKey(c.Id) : GearArt.Strings.ContainsKey(c.Id)) && GearArt.Held(c.Id) != null),
-            $"gear: twelve bows and twelve strings, each with its picture ({looks.Count})");
+        Check(GearArt.Bows.Count == 12 && GearArt.Strings.Count == 12 && looks.Count == 24 + GearArt.Parts.Count && GearArt.Parts.Count == 52
+            && looks.All(c => (c.Slot == GearArt.BowSlot ? GearArt.Bows.ContainsKey(c.Id) : c.Slot == GearArt.StringSlot ? GearArt.Strings.ContainsKey(c.Id) : GearArt.Parts.ContainsKey(c.Id))
+                && GearArt.Held(c.Id) != null && GearArt.Icon(c.Id) != null),
+            $"gear: twelve bows, twelve strings and the parts of the pickaxe, each with its picture ({looks.Count}, {GearArt.Parts.Count} parts)");
         Check(looks.All(c => c.Id == GearArt.Own(c.Slot) ? c.Recipe == null && brain.Collection.HasPerk(c.Id) : c.Recipe is { Count: > 0 } && !brain.Collection.HasPerk(c.Id)),
-            "gear: the first bow and string are hers, the others have a recipe");
+            "gear: the first of each slot is hers, the others have a recipe");
         Check(GearArt.Bows.Values.All(b => b.Sheet.GetWidth() == b.Size.X * b.Frames && b.Sheet.GetHeight() == b.Size.Y * b.Steps)
             && GearArt.Strings.Values.All(s => s.Sheet.GetWidth() == s.Period && s.Sheet.GetHeight() == s.Rows * s.Frames), "gear: every sheet has the size its data says");
         Check(rig.BowLook == GearArt.OwnBow && rig.StringLook == GearArt.OwnString, $"gear: she starts with the horn bow and a linen string ({rig.BowLook}, {rig.StringLook})");
@@ -114,13 +115,109 @@ public partial class AppQuietTest
         });
         Effects.Light = light;
 
+        await TestPickaxe(brain, main);
         await TestGearTab(brain, main);
 
         brain.QueueFree();
         bubble.QueueFree();
         _body.Wear("", false);
         _body.WearGear(GearArt.OwnBow, GearArt.OwnString);
+        _body.WearPick("", "", "", "");
         await Delay(0.2);
+    }
+
+    async Task TestPickaxe(Brain brain, string main)
+    {
+        var rig = _sprite.Swinger!;
+        await WaitUntil(() => _body.IdleOnGround, 20);
+        Check(GearArt.Parts.Values.All(p => new[] { p.Face, p.Under }.All(l => l == null || l.Sheet.GetWidth() == l.Size.X * p.Frames && l.Sheet.GetHeight() == l.Size.Y * p.Steps)),
+            "pickaxe: every sheet has the size its data says");
+        Check(GearArt.Parts.Keys.Where(k => k.StartsWith("pickl_")).All(GearArt.Sprays.ContainsKey)
+            && GearArt.Sprays.Values.All(s => s.All(k => k.Arc || k.Shape is "puff" or "streak" || GearArt.BitShapes.ContainsKey(k.Shape))), "pickaxe: every left pick throws something up");
+
+        // every pick on every shaft: the tip is on the ground when it strikes, and nowhere else
+        var dig = rig.Swings["dig"];
+        var bad = new List<string>();
+        foreach (var shaft in GearArt.Parts.Keys.Where(k => k.StartsWith("shaft_")))
+            foreach (var left in GearArt.Parts.Keys.Where(k => k.StartsWith("pickl_")))
+            {
+                rig.SetPick(GearArt.PutTogether(shaft, "core_gear", left, "pickr_wing"));
+                rig.Hold(SwingRig.PickTool);
+                foreach (var key in rig.Fitted(dig, SwingRig.PickTool).Keys)
+                {
+                    rig.Apply(key.Pose);
+                    if (key.Hit ? Mathf.Abs(rig.StrikePoint.Y - (_sprite.FeetRow + 0.5f)) > 0.8f : rig.StrikePoint.Y > _sprite.FeetRow) bad.Add($"{shaft}+{left} at {rig.StrikePoint.Y:0.0}");
+                }
+            }
+        rig.HoldNothing();
+        Check(bad.Count == 0, $"pickaxe: every left pick on every shaft bites the ground with its tip ({string.Join("; ", bad.Take(4))})");
+        Check(SwingRig.PhaseOf(dig.Keys, 0) == "lift" && dig.Keys.Select((k, i) => (k, i)).All(k => k.k.Hit == (SwingRig.PhaseOf(dig.Keys, k.i) == "strike")), "pickaxe: the strike is known by its place in the swing");
+
+        // the picks go together: made for one side, hers for both
+        foreach (var c in brain.Finds.Cosmetics.Where(c => GearArt.IsPick(c.Slot) && c.Id != GearArt.Own(c.Slot))) brain.Collection.DropPerk(c.Id);
+        brain.SetCosmetic("pickr_wing", true);
+        Check(brain.Collection.HasPerk("pickl_wing") && brain.WornGear(GearArt.RightSlot) == "pickr_wing" && brain.WornGear(GearArt.LeftSlot) == "pickl_crystal"
+            && brain.Finds.CosmeticById("pickr_wing")!.Recipe!.SequenceEqual(brain.Finds.CosmeticById("pickl_wing")!.Recipe!), "pickaxe: a pick made for the right side is hers for the left one too, but not put there");
+        brain.Collection.SetSaved("pickl_moon", true);
+        brain.Collection.SetSaved("pickr_moon", true);
+        Check(brain.Finds.Goals(brain.Collection).Count(g => g.Id.EndsWith("_moon")) == 1, "pickaxe: saving up for a pick on both sides asks for its things once");
+        brain.Collection.SetSaved("pickl_moon", false);
+        brain.Collection.SetSaved("pickr_moon", false);
+
+        // a dig with moving parts
+        void Give(string shaft, string core, string left, string right)
+        {
+            foreach (var id in new[] { shaft, core, left, right })
+            {
+                brain.Collection.SetPerk(id, false);
+                brain.SetOutfitPiece(main, id[..id.IndexOf('_')], id);
+            }
+        }
+        async Task<(HashSet<int> Frames, float Fold, float Jaw, float Hit, bool Quick, bool Ran)> Watch(Action? once = null)
+        {
+            await WaitUntil(() => _body.IdleOnGround, 20);
+            _body.StartOnGround();
+            _body.SetWandering(false);
+            brain.DebugDig("common", true);
+            await WaitUntil(() => rig.Look!.Visible && _sprite.Current.StartsWith("swingbody"), 15);
+            var look = rig.Look!;
+            var seen = (Frames: new HashSet<int>(), Fold: 0f, Jaw: 0f, Hit: 0f, Quick: false, Ran: false);
+            while (_body.Digging && look.Visible && _sprite.Current.StartsWith("swingbody"))
+            {
+                var m = look.Now;
+                seen.Frames.Add(m.Frame);
+                seen = (seen.Frames, Math.Max(seen.Fold, m.Fold), Math.Max(seen.Jaw, m.Jaw), Math.Max(seen.Hit, m.Hit), seen.Quick | m.Quick, seen.Ran | look.Running);
+                if (_body.DigStrikes > 0) { once?.Invoke(); once = null; }
+                await Delay(0.01);
+            }
+            await WaitUntil(() => !_body.Digging, 30);
+            return seen;
+        }
+        Give("shaft_pipe", "core_skull", "pickl_bolt", "pickr_wing");
+        var flown = _sprite.Spray?.Flown ?? 0;
+        var waits = "";
+        var watched = await Watch(() =>
+        {
+            brain.SetOutfitPiece(main, GearArt.CoreSlot, GearArt.Own(GearArt.CoreSlot));
+            waits = rig.Look!.Pick.Core.Id;
+        });
+        Check(watched.Ran && watched.Frames.Count > 3 && watched.Fold > 0.9f && watched.Jaw > 0.9f && watched.Hit > 0.5f && watched.Quick,
+            $"pickaxe: its parts move with the swing ({watched.Frames.Count} frames, fold {watched.Fold:0.0}, jaw {watched.Jaw:0.0}, hit {watched.Hit:0.0})");
+        var bits = (_sprite.Spray?.Flown ?? 0) - flown;
+        Check(bits >= 10 * _body.DigStrikes, $"pickaxe: lightning and sparks fly from every strike ({bits} from {_body.DigStrikes})");
+        Check(!rig.Look!.Running && !rig.Look.Visible, "pickaxe: once it is away nothing runs");
+        await WaitUntil(() => _sprite.Spray!.Flying == 0, 5);
+        Check(_sprite.Spray!.Flying == 0 && !_sprite.Spray.IsProcessing(), "pickaxe: what flew has landed");
+        Check(waits == "core_skull", $"pickaxe: another core given while she digs waits ({waits})");
+
+        var light = Effects.Light;
+        Effects.Light = true;
+        flown = _sprite.Spray.Flown;
+        var still = await Watch();
+        var fewer = _sprite.Spray.Flown - flown;
+        Check(!still.Ran && still.Frames.Count == 1 && still.Hit == 0f && fewer > 0 && fewer / Math.Max(1f, _body.DigStrikes) < bits / 5f, $"pickaxe: performance mode shows the still picture and fewer bits ({fewer} from {_body.DigStrikes})");
+        Check(rig.Look!.Pick.Core.Id == GearArt.Own(GearArt.CoreSlot), $"pickaxe: the core given during the last dig is on it now ({rig.Look.Pick.Core.Id})");
+        Effects.Light = light;
     }
 
     async Task TestGearTab(Brain brain, string main)
@@ -138,10 +235,10 @@ public partial class AppQuietTest
         window.ShowPart("head");
         var walking = Side();
         Check(window.SectionTabs.Count == 2 && window.Section == CharacterWindow.OutfitSection && window.PartTabs["halo"].Visible
-            && new[] { "bow", "string", "wings" }.All(p => !window.PartTabs[p].Visible), "gear tab: Outfit and Gear at the top; among the clothes no bow, string or wings");
+            && new[] { "bow", "string", "shaft", "core", "pickl", "pickr", "wings" }.All(p => !window.PartTabs[p].Visible), "gear tab: Outfit and Gear at the top; among the clothes no bow, string or wings");
         window.SectionTabs[CharacterWindow.GearSection].EmitSignal(BaseButton.SignalName.Pressed);
         var aiming = Side();
-        Check(window.Part == GearArt.BowSlot && window.PartTabs.Where(t => t.Value.Visible).Select(t => t.Key).SequenceEqual(new[] { "bow", "string", "wings" }) && window.CosmeticSlots.Count == 12 && !aiming.SequenceEqual(walking) && !window.AimMoves,
+        Check(window.Part == GearArt.BowSlot && window.PartTabs.Where(t => t.Value.Visible).Select(t => t.Key).SequenceEqual(new[] { "bow", "string", "shaft", "core", "pickl", "pickr", "wings" }) && window.CosmeticSlots.Count == 12 && !aiming.SequenceEqual(walking) && !window.AimMoves,
             $"gear tab: it opens on the bows and shows her aiming ({window.CosmeticSlots.Count} bows)");
         window.PickCosmetic("bow_moon");
         await Delay(0.2);
@@ -159,6 +256,13 @@ public partial class AppQuietTest
         var room = window.UndoButton.GetParent<Control>().Size.X;
         var top = window.AutoTick.GetParent<Control>();
         Check(wide <= room && top.GetGlobalRect().End.X <= window.Size.X && window.UndoButton.GetGlobalRect().End.X <= window.Size.X, $"gear tab: all the buttons fit (the row is {wide} of {room}, the top ends at {top.GetGlobalRect().End.X} of {window.Size.X})");
+        window.ShowPart(GearArt.LeftSlot);
+        var digs = Side();
+        window.PickCosmetic("pickl_flame");
+        await Delay(0.2);
+        Check(window.CosmeticSlots.Count == 16 && window.Trying.Contains("pickl_flame") && window.AimMoves && !digs.SequenceEqual(aiming) && !Side().SequenceEqual(digs) && window.CosmeticText.Contains("to make it:"),
+            $"gear tab: on a part of the pickaxe she holds that, moving ({window.CosmeticSlots.Count} left picks; {window.CosmeticText.Replace("\n", " ")})");
+        window.ShowPart(GearArt.StringSlot);
         window.ClearTryButton.EmitSignal(BaseButton.SignalName.Pressed);
         window.ShowPart("head");
         Check(!window.AimMoves && Side().SequenceEqual(walking), "gear tab: on another tab she is seen from the side again, and nothing runs");
@@ -207,6 +311,31 @@ public partial class AppQuietTest
                 GearArt.Icon(bow)!.GetImage().SavePng($"{dir}/icon_{bow}.png");
                 GearArt.Icon(strip)!.GetImage().SavePng($"{dir}/icon_{strip}.png");
                 GearArt.Held(bow)!.GetImage().SavePng($"{dir}/held_{bow}.png");
+            }
+            var spray = new PickSpray();
+            foreach (var pick in GearArt.Sprays.Keys)
+            {
+                var sheet = Image.CreateEmpty(4 * 64, 40, false, Image.Format.Rgba8);
+                sheet.Fill(new Color("3d4154"));
+                spray.Strike(pick, new Vector2(32, 34) * BodySprite.ArtScale);
+                for (var i = 0; i < 4; i++)
+                {
+                    spray._Process(i == 0 ? 0.04 : 0.1);
+                    spray.Paint((x, y, c) =>
+                    {
+                        if (x >= 0 && y >= 0 && x < 64 && y < 40) sheet.SetPixel(i * 64 + x, y, sheet.GetPixel(i * 64 + x, y).Blend(c));
+                    });
+                }
+                spray.Clear();
+                sheet.SavePng($"{dir}/spray_{pick}.png");
+            }
+            spray.Free();
+            foreach (var part in GearArt.Parts.Keys) GearArt.Icon(part)!.GetImage().SavePng($"{dir}/icon_{part}.png");
+            foreach (var (name, frame, parts) in new[] { ("own", 0, ",,,"), ("wing", 8, "shaft_horn,core_eye,pickl_talon,pickr_wing"), ("embers", 5, "shaft_wood,core_lantern,pickl_flame,pickr_axe"),
+                ("clockwork", 13, "shaft_pipe,core_gear,pickl_drill,pickr_hammer"), ("moon", 9, "shaft_gold,core_moon,pickl_moon,pickr_moon"), ("bolt", 6, "shaft_bamboo,core_skull,pickl_bolt,pickr_bolt") })
+            {
+                var p = parts.Split(',');
+                _sprite.PickPreview(Array.Empty<string>(), null, false, GearArt.PutTogether(p[0], p[1], p[2], p[3]))!(frame).GetImage().SavePng($"{dir}/pick_{name}.png");
             }
         }
         window.Close();
