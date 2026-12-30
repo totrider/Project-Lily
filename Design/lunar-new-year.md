@@ -38,6 +38,9 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
 6. **Built 2026-12-30: the three outfits.** NOT seen on screen; names and lines are first picks.
    - 14 pieces in every view, `Art/Pipeline/lily_lunar_items.py` (`SETS` = what each outfit is made of; the lucky knot on her tail is in all three).
      Nothing to craft: they are simply hers, and can be mixed in the wardrobe like any other.
+   - **Turn and side views: details keep their shape (the user, 2026-12-30: V's had become flat lines, things went missing).** `wrap()` lays on
+     plain cloth only; collar, clasps, opening, branch, belt and pendant are placed point by point round her (`Round`), mirrored when she faces
+     right. On a review sheet, flip the `walkp_` / `swingbodyp_` frames: they are stored facing left, so her pouch looks to be on the wrong hip.
    - outfits.json `lunar_eve` (A), `lunar_days` (B), `lunar_lanterns` (D); the date rule `lunar: [first, last]` is read by `Outfits.cs`
      and reckoned by `LunarYear.cs`. The festival's switch on the settings sheet covers them. Tested in group `outfits`.
 

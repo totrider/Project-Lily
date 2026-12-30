@@ -54,21 +54,114 @@ def stumps(cv, info):
     return m & ~info.tailm
 
 
+def _turn():
+    import lily_tq as tq
+    return tq.TURN
+
+
+def turned(info):
+    """How far she is turned away from the viewer in this frame (radians)."""
+    return math.radians(md.SIDE_ANGLE if info.joints is not None else min(md.SIDE_ANGLE, _turn()))
+
+
+class Round:
+    """The details of a front design carried round her: every point keeps its own place on her as she turns, so a V stays a V
+    and what is on her right side is out of sight when she shows her left. (The cloth itself is plain, laid on by wrap().)
+    on = what they are drawn on; shape = the front design's outline, for its width in every row; over = the rows' own extent."""
+    def __init__(self, cv, info, on, shape, over=None):
+        self.cv, self.on, self.dy, self.turn = cv, on & ~arms_of(info), info.sd[1], turned(info)
+        self.side = -1 if info.pouch else 1                     # facing right is drawn facing left and mirrored afterwards
+        body = on if over is None else over
+        left, right, half = np.full(H, np.nan), np.full(H, np.nan), np.full(H, np.nan)
+        for y in range(H):
+            xs = np.nonzero(body[y])[0]
+            if len(xs):
+                left[y], right[y] = xs[0], xs[-1]
+            xs = np.nonzero(shape[y])[0]
+            if len(xs):
+                half[y] = (xs[-1] - xs[0] + 1) / 2.0
+        smooth = lambda v: np.array([np.nanmean(v[max(0, y - 2):y + 3]) if np.isfinite(v[max(0, y - 2):y + 3]).any() else np.nan for y in range(H)])
+        self.left, self.right, self.half = smooth(left), smooth(right), half
+
+    def place(self, x, y):
+        """Column on her and angle from the viewer of a point of the front design; None where it is round the back."""
+        row, src = int(round(y)) + self.dy, int(round(y))
+        if not (0 <= row < H and 0 <= src < H) or not np.isfinite(self.left[row] + self.half[src]):
+            return None
+        phi = math.asin(max(-1.0, min(1.0, self.side * (x - 35.5) / self.half[src]))) - self.turn
+        if abs(phi) > 1.45:
+            return None
+        return (self.left[row] + (math.sin(phi) + 1) / 2 * (self.right[row] - self.left[row]), phi)
+
+    def line(self, pts, mat, tone, straight=False):
+        last = None
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            n = 1 if straight else max(1, int(2 * max(abs(x1 - x0), abs(y1 - y0))))
+            for i in range(n + 1):
+                y = y0 + (y1 - y0) * i / n
+                at = self.place(x0 + (x1 - x0) * i / n, y)
+                here = None if at is None else (int(round(at[0])), int(round(y)) + self.dy)
+                if here and last:
+                    self.cv.px[line([last, here]) & self.on] = col(mat, tone)
+                last = here
+
+    def dab(self, x, y, draw):
+        """A small thing in one piece: drawn whole, or not at all where it would be cut."""
+        at = self.place(x, y)
+        if at is None or abs(at[1]) > 1.2:
+            return
+        cx, cy = int(round(at[0])), int(round(y)) + self.dy
+        if self.on[cy - 1:cy + 2, cx].all() and self.on[cy, cx - 1:cx + 2].all():
+            draw(self.cv, cx, cy)
+
+    def area(self, pts):
+        """A shape of the front design as it is seen from here."""
+        at = [self.place(x, y) for x, y in pts]
+        return poly(*[(a[0], y + self.dy) for a, (_, y) in zip(at, pts)]) & self.on if all(at) else np.zeros((H, W), bool)
+
+    def across(self, row):
+        """For every column of a row of hers: how far from the middle of the front design it is (-1 to 1, 1 = the side seam)."""
+        out = {}
+        if np.isfinite(self.left[row]):
+            a, b = int(round(self.left[row])), int(round(self.right[row]))
+            for x in range(a, b + 1):
+                phi = math.asin(max(-1.0, min(1.0, 2 * (x + 0.5 - a) / (b - a + 1) - 1))) + self.turn
+                out[x] = math.sin(phi) if phi < math.pi / 2 else 1.0
+        return out
+
+
+def lit_edges(cv, on, mat):
+    """The light and the shade down a plain cloth's sides, as the front view has them."""
+    for y in np.nonzero(on.any(1))[0]:
+        xs = np.nonzero(on[y])[0]
+        if len(xs) > 9:
+            for x, tone in ((xs[0] + 1, 0), (xs[-1] - 1, 2), (xs[-1] - 2, 2)):
+                if on[y, x]:
+                    cv.px[y, x] = col(mat, tone)
+
+
 def neck_masks(cv, info):
-    """The standing collar in profile and turning: all the way round her neck, a gold line above and below."""
+    """The standing collar in profile and turning: the front's V, above and below, lying round her neck."""
     dy = info.hd[1]
-    first, across = (59, 61) if info.joints is not None else (57, 57)       # in profile her jaw hangs lower
-    wide = (cv.px[across + dy, :, 3] > 0) & ~arms_of(info)[across + dy]
-    neck = band(first, 63, dy) & wide[None, :] & (cv.px[..., 3] > 0) & ~arms_of(info)
+    first, row = (59, 61) if info.joints is not None else (57, 58)          # in profile her jaw hangs lower
     dye(cv, band(first, 67, dy) & part(info, "torso", "bust") & ~arms_of(info), R)      # no strip of throat beside it
-    cv.px[neck] = col(R, 1)
-    cv.px[neck & band(first, first, dy)] = col(G, 0)
-    cv.px[neck & band(63, 63, dy)] = col(G, 1)
-    for y in range(first + dy, 64 + dy):                        # its outline at the nape and the throat
-        xs = np.nonzero(neck[y])[0]
-        for x, out in ((xs[0], -1), (xs[-1], 1)) if len(xs) else ():
-            if 0 < x < W - 1 and not cv.px[y, x + out, 3]:
-                cv.px[y, x] = col(R, 3)
+    neck = band(row, row, dy) & (cv.px[..., 3] > 0) & ~arms_of(info)
+    round_ = Round(cv, info, neck, neck, over=neck)
+    xs = np.nonzero(neck.any(0))[0]
+    if len(xs):                                                 # her throat below the jaw, in front of the collar
+        throat = band(first + 3, 67, dy) & (np.abs(_XX - xs.mean()) <= len(xs) / 2 + 4) & ~arms_of(info)
+        dye(cv, throat, R)
+    ends = {}
+    for x, u in round_.across(row + dy).items():
+        ends[x] = (first + dy + (1 if abs(u) < 0.3 else 0), 64 + dy - int(round(2.4 * min(1.0, abs(u)))))
+    for x, (top, low) in ends.items():
+        rows_ = np.arange(top, low + 1)
+        rows_ = rows_[(cv.px[rows_, x, 3] > 0) & ~arms_of(info)[rows_, x]]
+        cv.px[rows_, x] = col(R, 1)
+        cv.px[rows_[rows_ == top], x] = col(G, 0)
+        cv.px[rows_[rows_ == low], x] = col(G, 1)
+        if x in (min(ends), max(ends)):                         # its outline at the nape and the throat
+            cv.px[rows_[(rows_ > top) & (rows_ < low)], x] = col(R, 3)
 
 
 # ------------------------------------------------------------------------------- the knot on her tail (all three)
@@ -119,6 +212,8 @@ DRESS = ((28, 58.5), (35.5, 61), (43, 58.5), (46.5, 63), (47, 70), (43.5, 79), (
          (25, 110), (23, 100), (21, 92), (26, 85), (27.5, 79), (24, 70), (24.5, 63))
 BRANCH = ([(43, 105), (41, 99), (43, 94), (39, 89), (36, 83), (32, 78)], [(41, 99), (35, 97), (32, 94)], [(36, 83), (33, 85)],
           [(32, 78), (31, 73)])
+SLITS = ([(21, 92), (23, 100), (25, 109)], [(50, 92), (48, 100), (46, 109)])       # edged with gold
+OPENING = [(36, 62), (37, 65), (41, 68), (46, 69)]              # lily_lunar.dress_line
 BLOSSOMS = ((31, 72), (35, 78), (32, 85), (40, 87), (32, 93), (45, 95), (36, 100), (42, 103), (30, 104))
 
 
@@ -133,28 +228,42 @@ def sleeve_mask(cv, info):
 def dress_body(cv, info, sleeves=None):
     m = on_body(poly(*DRESS), info)
     whole = m if sleeves is None else m | sleeves[0]
-    sits = getattr(info, "sit", False)                          # her lap spreads the cloth: no slits, less of the branch
-    cv.paint(whole, R, shade=sleeves is not None and not sits)
-    if sleeves is not None:
-        cv.px[sleeves[1] & ~m] = col(G, 0)
-        for fold in ([(27, 63), (26, 66), (26, 69)], [(44, 63), (45, 66), (45, 69)]):
-            cv.px[line(fold) & whole] = col(R, 2)
-    for i, flap in enumerate(([(21, 92), (23, 100), (25, 109)], [(50, 92), (48, 100), (46, 109)])):       # gold down both slits
-        if sleeves is None:
-            continue
-        if not sits:
+    sits = getattr(info, "sit", False)
+    if sits:                                                    # her lap spreads the cloth
+        lap = (cv.px[..., 3] > 0) & band(86, 110) & ~info.arms & ~info.hands & ~info.tailm & (outward() <= 20)
+        lap |= mirror(lap & (_XX < 36)) & info.tailm & ~info.arms & ~info.hands      # it lies over her tail
+        m = m | lap
+        whole = whole | lap
+    if sleeves is None:                                         # to be laid round her: plain, but for the hem
+        cv.paint(m, R, shade=False)
+        cv.px[box(25, 109, 46, 109) & m] = col(G, 0)
+        cv.px[box(26, 107, 45, 107) & m] = col(G, 2)
+        return
+    cv.paint(whole, R)
+    cv.px[sleeves[1] & ~m] = col(G, 0)
+    for fold in ([(27, 63), (26, 66), (26, 69)], [(44, 63), (45, 66), (45, 69)]):
+        cv.px[line(fold) & whole] = col(R, 2)
+    cv.px[line([(25, 72), (28, 79)]) & m] = col(R, 0)
+    cv.px[line([(46, 72), (43, 79)]) & m] = col(R, 2)
+    if sits:
+        for y in range(92, 109):                                # down both sides of her lap, wherever it ends
+            xs = np.nonzero(m[y])[0]
+            cv.px[y, [xs[0] + 1, xs[-1] - 1]] = col(G, 0)
+        for fold in ([(30, 101), (31, 105)], [(41, 101), (40, 105)]):       # the cloth hangs between her knees
+            cv.px[line(fold) & m] = col(R, 2)
+        xs = np.nonzero(m[109])[0]
+        hem = (xs[0] + 1, xs[-1] - 1)
+    else:
+        for flap in SLITS:
             cv.px[line(flap) & m] = col(G, 0)
-        cv.px[line([(25, 72), (28, 79)] if i == 0 else [(46, 72), (43, 79)]) & m] = col(R, 0 if i == 0 else 2)
-    cv.px[box(25, 109, 46, 109) & m] = col(G, 0)
-    cv.px[box(26, 107, 45, 107) & m] = col(G, 2)
-    if sleeves is not None:
-        ll.collar(cv)
+        hem = (25, 46)
+    cv.px[box(hem[0], 109, hem[1], 109) & m] = col(G, 0)
+    cv.px[box(hem[0] + 1, 107, hem[1] - 1, 107) & m] = col(G, 2)
+    ll.collar(cv)
     ll.dress_line(cv)
     for twig in BRANCH:
-        cv.px[line(twig) & m & ~(box(37, 84, W, H) if sits else box(0, 0, 0, 0))] = col(G, 2)
-    for x, y in BLOSSOMS if sleeves is not None else ():
-        if sits and x > 38 and y > 84:
-            continue
+        cv.px[line(twig) & m] = col(G, 2)
+    for x, y in BLOSSOMS:
         if m[y - 1:y + 2, x].all() and m[y, x - 1:x + 2].all():
             ll.blossom(cv, x, y)
 
@@ -176,38 +285,31 @@ def dress_lower(cv, info):
 def dress_masks(cv, info):
     close = copy.copy(info)                                     # in a deep step her leg comes out through the slit:
     xs = np.nonzero(part(info, "torso") & band(80, 92, info.sd[1]))[1]      # the hem does not stretch out to her foot
-    near = np.abs(_XX - (np.median(xs) if len(xs) else 40)) <= 14
+    near = np.abs(_XX - (np.median(xs) if len(xs) else 40)) <= (14 if info.joints is not None else W)
     close.masks = {k: m & near if k in ("near_leg", "far_leg") else m for k, m in info.masks.items()}
     painted = ry.skirt_masks(cv, close, dress_lower)
     painted |= wrap(cv, info, dress_upper)
+    lit_edges(cv, painted & band(66, 105, info.sd[1]), R)
+    shape = poly(*DRESS)
+    body = painted | part(info, "torso", "bust") & band(57, 90, info.sd[1])
+    at = Round(cv, info, painted, shape, over=body)
+    for slit in SLITS:
+        at.line([slit[0], slit[-1]], G, 0, straight=True)
+    for twig in BRANCH:
+        at.line(twig, G, 2)
+    for x, y in BLOSSOMS:
+        at.dab(x, y, ll.blossom)
+    neck_masks(cv, info)
+    at.line(OPENING, G, 1)
+    for x, y in ((37, 66), (42, 69)):
+        at.dab(x, y, clasp)
     dye(cv, ad.along_arm(info, 0.0, 0.3), R)
     cv.px[ad.along_arm(info, 0.24, 0.3) & lo.is_mat(cv.px, R)] = col(G, 0)
-    neck_masks(cv, info)
-    turn = math.radians(md.SIDE_ANGLE if info.joints is not None else _turn())
-    dy = info.sd[1]
-
-    def place(x, y):
-        """Where a point of the front design comes to lie on her, None where it is out of sight."""
-        xs = np.nonzero(painted[y + dy])[0]
-        wide = np.nonzero(poly(*DRESS)[y])[0]
-        phi = (x + 0.5 - 35.5 - 0.5) / max(1.0, (wide[-1] - wide[0]) / 2.0) * math.pi / 2 - turn
-        if not len(xs) or abs(phi) > 1.25:
-            return None
-        return int(round(xs[0] + (math.sin(phi) + 1) / 2 * (xs[-1] - xs[0])))
-    straight = place(48, 100) if turn > 0.85 else None          # (turned far enough it is one straight line)
-    for y in range(93, 107):                                    # the slit at her side, edged with gold
-        x = straight if straight is not None else place(48, y)
-        if x is not None and painted[y + dy, x]:
-            cv.px[y + dy, x] = col(G, 0)
-    for x, y in BLOSSOMS:
-        at = place(x, y)
-        if at is not None and painted[y + dy - 2:y + dy + 3, at - 2:at + 3].all():
-            ll.blossom(cv, at, y + dy)
 
 
-def _turn():
-    import lily_tq as tq
-    return tq.TURN
+def clasp(cv, x, y):
+    put(cv, [(x, y - 1), (x + 1, y), (x - 1, y), (x, y + 1)], G, 0)
+    put(cv, [(x, y)], G, 2)
 
 
 def back_dress(cv, info):
@@ -263,30 +365,51 @@ def back_peony(cv, ctx):
 
 
 # ------------------------------------------------------------------------------- two pieces: dragon scales and gold
+TOP = ((27.5, 59), (35.5, 61), (43.5, 59), (46.5, 64), (47, 71), (45, 77), (35.5, 79), (26, 77), (24, 71), (24.5, 64))
+HOLE = ((35.5, 63), (38.5, 67), (35.5, 71), (32.5, 67))         # the opening under the collar
+
+
 def scale_top_front(cv, info):
-    front = is_front(info)
-    low = 2 if front else 0                                     # its hem dips in front; wrapped round her it runs level
-    m = on_body(poly((27.5, 59), (35.5, 61), (43.5, 59), (46.5, 64), (47, 71), (45, 77), (35.5, 77 + low), (26, 77), (24, 71),
-                     (24.5, 64)), info)
+    m = on_body(poly(*TOP), info)
     skin_ = cv.px.copy()
-    cv.paint(m, R, shade=front)
-    if front:                                        # an opening under the collar
-        hole = poly((35.5, 63), (38.5, 67), (35.5, 71), (32.5, 67))
-        cv.px[grow(hole) & m] = col(G, 1)
-        cv.px[hole] = np.where((skin_[hole][:, 3:] > 0), skin_[hole], col("cream", 1))
-        ll.collar(cv)
-    else:
-        cv.px[78:] = 0
-    for pts, tone in (([(26, 76), (35.5, 76 + low), (45, 76)], 0), ([(26, 74), (35.5, 74 + low), (45, 74)], 2), ([(25, 63), (24, 70)], 1),
+    cv.paint(m, R)
+    hole = poly(*HOLE)
+    cv.px[grow(hole) & m] = col(G, 1)
+    cv.px[hole] = np.where((skin_[hole][:, 3:] > 0), skin_[hole], col("cream", 1))
+    ll.collar(cv)
+    for pts, tone in (([(26, 76), (35.5, 78), (45, 76)], 0), ([(26, 74), (35.5, 76), (45, 74)], 2), ([(25, 63), (24, 70)], 1),
                       ([(46, 63), (47, 70)], 1)):
         cv.px[line(pts) & m] = col(G, tone)
-    for x, y in ((28, 68), (43, 68)) if front else ():
+    for x, y in ((28, 68), (43, 68)):
         ll.blossom(cv, x, y)
 
 
+def scale_top_plain(cv, info):
+    cv.paint(box(24, 59, 47, 79), R, shade=False)
+
+
 def scale_top_masks(cv, info):
-    wrap(cv, info, scale_top_front)
+    before, dy = cv.px.copy(), info.sd[1]
+    painted = wrap(cv, info, scale_top_plain)
+    lit_edges(cv, painted & band(66, 74, dy), R)
+    body = painted | part(info, "torso", "bust") & band(57, 90, dy)
+    at = Round(cv, info, painted, poly(*TOP), over=body)
+    for x, u in at.across(76 + dy).items():                     # its hem dips toward her front
+        hem = 76 + dy + int(round(2 * (1 - abs(u))))
+        for y in range(hem + 1, 82 + dy):
+            if painted[y, x]:
+                cv.px[y, x] = col(R, 3) if y == hem + 1 else before[y, x]
+        for y, tone in ((hem, 0), (hem - 2, 2)):
+            if at.on[y, x]:
+                cv.px[y, x] = col(G, tone)
+    for x in (24.2, 46.8):                                      # piped round the armholes
+        at.line([(x, 63), (x, 70)], G, 1, straight=True)
     neck_masks(cv, info)
+    wide = at.area([(35.5, 62), (39.5, 67), (35.5, 72), (31.5, 67)])
+    cv.px[wide] = col(G, 1)
+    cv.px[at.area(HOLE)] = col("cream", 1)
+    for x in (28, 43):
+        at.dab(x, 68, ll.blossom)
 
 
 def _scales(cv, m, x0, x1, y0, y1):
@@ -298,6 +421,8 @@ def _scales(cv, m, x0, x1, y0, y1):
 def scale_skirt_cloth(cv, info):
     m = on_body(poly((24.5, 86), (46.5, 86), (51, 93), (52.5, 103), (45, 105), (35.5, 103), (26, 105), (18.5, 103), (20, 93)), info)
     cv.paint(m, R, shade=is_front(info))
+    if not is_front(info):
+        return
     _scales(cv, m, 19, 53, 90, 103)
     cv.px[line([(19, 102), (26, 104), (35.5, 102), (45, 104), (52, 102)]) & m] = col(G, 0)
 
@@ -324,12 +449,27 @@ def front_edge(info, y0, y1):
     return (int(np.median([xs[ys == y].min() for y in np.unique(ys)])), int(np.median([xs[ys == y].max() for y in np.unique(ys)]))) if len(xs) else None
 
 
+def middle(info, y0, y1):
+    """The column the middle of her front has come round to, about some rows of her hips; and her width there."""
+    span = front_edge(info, y0, y1)
+    return (span[0] + max(0.07, (1 - math.sin(turned(info))) / 2) * (span[1] - span[0]), span) if span else (None, None)
+
+
 def scale_skirt_masks(cv, info):
-    ry.skirt_masks(cv, info, scale_skirt_cloth)
-    span = front_edge(info, 86, 92)
-    if span:                                                    # the sash hangs down her front: narrow, seen from the side
-        x = span[0] + (1 if info.joints is not None else 0.32 * (span[1] - span[0]))
-        sash(cv, ~arms_of(info), dx=x - 35.5, dy=info.sd[1], squeeze=0.6 if info.joints is not None else 0.8)
+    painted = ry.skirt_masks(cv, info, scale_skirt_cloth) & ~arms_of(info)
+    dy = info.sd[1]
+    x, span = middle(info, 86, 92)
+    t = Canvas()
+    if span:                                                    # the scales are all one size; the pattern turns with her
+        _scales(t, np.ones((H, W), bool), int(round(x)) - 33, W, 90 + dy, 104 + dy)
+        inside = painted & ~lo.is_mat(cv.px, R, (3,)) & (t.px[..., 3] > 0)
+        cv.px[inside] = t.px[inside]
+    for c in np.nonzero(painted.any(0))[0]:                     # gold along the hem, wherever it hangs
+        low = np.nonzero(painted[:, c])[0].max()
+        if low >= 99 + dy and painted[low - 1, c]:
+            cv.px[low - 1, c] = col(G, 0)
+    if span:
+        sash(cv, ~arms_of(info), dx=x - 35.5, dy=dy, squeeze=max(0.6, math.cos(turned(info))))
 
 
 def coin_belt_front(cv, info):
@@ -360,12 +500,27 @@ def _belt_masks(cv, info, coin):
 
 
 def coin_belt_masks(cv, info):
-    def coin(cv, x, y, r):
-        cv.paint(ell(x - r, y - 3, x + r, y + 3), G, rim=1)
-        put(cv, [(int(round(x)), int(y)), (int(round(x)), int(y) + 1)], INK, 3)
-    span = _belt_masks(cv, info, coin)
-    if span:
-        charm(cv, int(span[0] + 0.55 * (span[1] - span[0])), 90 + info.sd[1], ~arms_of(info))
+    """The belt dips to the coin at her front; the charm hangs on her right."""
+    dy = info.sd[1]
+    x, span = middle(info, 84, 88)
+    if not span:
+        return
+    hips = ad.hips_of(info) & ~md.kicked(info) & ~arms_of(info)
+    solid = hips | part(info, "torso", "bust") & ~arms_of(info)
+    at = Round(cv, info, solid, poly((24.5, 80), (46.5, 80), (46.5, 110), (24.5, 110)), over=hips & band(80, 100, dy))
+    ends = at.across(86 + dy)
+    for c, u in ends.items():
+        top = 84 + dy + int(round(3 * (1 - abs(u))))
+        for y in range(top, top + 5):
+            if solid[y, c]:
+                edge = y == top + 4 or c in (min(ends), max(ends))
+                cv.px[y, c] = col(G, 1) if y == top + 2 else col(INK, 3 if edge else 0 if y == top else 1)
+    charm_at = at.place(27, 90)
+    if charm_at and abs(charm_at[1]) < 1.2:
+        charm(cv, int(round(charm_at[0])), 90 + dy, ~arms_of(info))
+    r = 2.0 if info.joints is not None else 2.6
+    cv.paint(ell(x - r, 85 + dy, x + r, 91 + dy) & ~arms_of(info), G, rim=1)
+    cv.px[88 + dy - 1:88 + dy + 1, int(round(x - 0.3))] = col(INK, 3)
 
 
 def wraps_front(cv, info):

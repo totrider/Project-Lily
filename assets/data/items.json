@@ -142,7 +142,7 @@
     {"id": "lion_belt", "name": "Lion dancer's belt", "slots": ["waist"]},
     {"id": "lion_cuffs", "name": "Lion dancer's cuffs", "slots": ["arms"]},
     {"id": "lion_cap", "name": "Lion cap", "slots": ["head"]},
-    {"id": "lucky_knot", "name": "Lucky knot", "slots": ["tail"]},
+    {"id": "lucky_knot", "name": "Lucky knot", "slots": ["tail"], "over": "feet"},
     {"id": "night_bodice", "name": "Night bodice", "slots": ["top"]},
     {"id": "night_gown", "name": "Night gown", "slots": ["bottom"]},
     {"id": "night_cape", "name": "Night cape", "slots": ["back"]},

@@ -250,6 +250,7 @@ SETS = {
 # worn on the skin: a top's sleeve covers these (bracers, gloves and bangles lie over it)
 for skin_wear in ("fishnet_sleeves", "hand_wraps", "sweatbands", "bandaged_arm"):
     ITEMS[skin_wear]["over"] = "bottom"
+ITEMS["lucky_knot"]["over"] = "feet"       # her tail is behind her: a dress or skirt hangs over what is tied to it
 
 # drawn back to front; an item with several slots goes at the first of these it fills
 ORDER = ["back", "legs", "feet", "bottom", "top", "waist", "pouch", "arms", "tail", "neck", "face", "head"]
