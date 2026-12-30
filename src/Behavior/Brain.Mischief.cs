@@ -174,6 +174,7 @@ public partial class Brain
         if (why.Length > 0) return "she does not: " + why;
         _busy = true;
         _holding = false;
+        _holdCoinsSure = false;
         _attempt++;
         return Approach(steal, 0) ? (steal ? "she goes after your pointer to steal it" : "she goes to a firing spot to shoot at your pointer") : "she cannot move now";
     }
@@ -741,6 +742,7 @@ public partial class Brain
         _handLeft *= Mathf.Exp(-dt * 30f);
         var at = (_body.WindowAt + hand + _handLeft).Round();
         _sensor.MoveCursor((int)at.X, (int)at.Y);
+        ShakeCoins(dt, at);
     }
 
     /// <summary>She got hold of the pointer without leaping for it (on a swing, or off the cord she reeled it in on): it is in her hand from now on.</summary>
@@ -893,6 +895,8 @@ public partial class Brain
     {
         if (!_holding) return;
         _holding = false;
+        _holdDropIn = 0;
+        _holdCoinsSure = false;
         _lettingGo = false;
         _busy = false;
         _stealCap.Stop();

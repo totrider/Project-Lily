@@ -18,6 +18,10 @@ public sealed class Drack
     /// <summary>Coins in her blanket when she wakes by herself.</summary>
     public float NapChance { get; set; }
     public (int Least, int Most) NapAmount { get; private set; }
+    /// <summary>Coins that shake loose from a pointer she has stolen: tried every so many seconds while she holds it.</summary>
+    public float HoldChance { get; set; }
+    public (float Least, float Most) HoldEvery { get; private set; }
+    public (int Least, int Most) HoldAmount { get; private set; }
     public IReadOnlyDictionary<string, (int Least, int Most)> Finds => _finds;
     public IReadOnlyDictionary<string, (int Least, int Most)> Catch => _catch;
     public IReadOnlyDictionary<string, (int Least, int Most)> Acts => _acts;
@@ -50,6 +54,11 @@ public sealed class Drack
         var nap = root["nap"].AsGodotDictionary();
         NapChance = (float)nap["chance"].AsDouble();
         NapAmount = Range(nap["amount"]);
+        var hold = root["hold"].AsGodotDictionary();
+        HoldChance = (float)hold["chance"].AsDouble();
+        var every = hold["every"].AsGodotArray();
+        HoldEvery = ((float)every[0].AsDouble(), (float)every[1].AsDouble());
+        HoldAmount = Range(hold["amount"]);
         foreach (var (table, into) in new[] { ("finds", _finds), ("catch", _catch), ("acts", _acts) })
             foreach (var (k, v) in root[table].AsGodotDictionary()) into[k.AsString()] = Range(v);
     }

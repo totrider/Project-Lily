@@ -71,6 +71,29 @@ public partial class Brain
         Pay(Roll(sure ?? Drack.HitAmount), sure == null ? "hit" : what, new Vector2(p.X, p.Y));
     }
 
+    float _holdDropIn;          // seconds of holding the pointer until the next try; 0 = not begun
+    bool _holdCoinsSure;        // debug: every try in this theft drops something
+
+    /// <summary>A frame with the stolen pointer in her hand: now and then a coin or a few shake loose from it.</summary>
+    void ShakeCoins(float dt, Vector2 at)
+    {
+        if (_lettingGo || _body.Hooking) return;             // (on the claw line she is too fast for the coins to catch up with her)
+        if (_holdDropIn <= 0) _holdDropIn = NextShake();
+        if ((_holdDropIn -= dt) > 0) return;
+        _holdDropIn = NextShake();
+        if (_holdCoinsSure || _coinDice.Randf() < Drack.HoldChance) Pay(Roll(Drack.HoldAmount), "stolen pointer", at);
+    }
+
+    float NextShake() => _coinDice.RandfRange(Drack.HoldEvery.Least, Drack.HoldEvery.Most);
+
+    /// <summary>Debug: steal the pointer, and coins drop at every try while she has it.</summary>
+    public string DebugCoinSteal()
+    {
+        var said = DebugSteal();
+        _holdCoinsSure = said.StartsWith("she goes");
+        return _holdCoinsSure ? said + ", and coins keep falling out of it" : said;
+    }
+
     /// <summary>Debug: pays her outright.</summary>
     public string DebugPay(int copper)
     {

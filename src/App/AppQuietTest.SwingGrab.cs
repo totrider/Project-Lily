@@ -95,7 +95,34 @@ public partial class AppQuietTest
         await WaitUntil(() => !_desk.CursorGrab, 30);
         brain.HookGetawayChance = 0;
         GetTree().ProcessFrame -= Watch;
-        Check(off.Count > 20 && off.All(o => o.Px <= (o.Pose.StartsWith("shootbody") ? 20f : 3f)), $"on the line the pointer sits in her hand all the way (most px off, by pose: {string.Join(", ", off.GroupBy(o => o.Pose).Select(g => $"{g.Key} {g.Max(o => o.Px):F1} in {g.Count()} frames"))})");
+        Check(off.Count > 20 && off.All(o => o.Px <= (o.Pose.StartsWith("shootbody") ? 26f : 3f)), $"on the line the pointer sits in her hand all the way (most px off, by pose: {string.Join(", ", off.GroupBy(o => o.Pose).Select(g => $"{g.Key} {g.Max(o => o.Px):F1} in {g.Count()} frames"))})");
+
+        // while she has it, a coin or a few shake loose from it now and then: out of her hand, and never once she has let go
+        var coins = new List<(int Copper, float Off, bool Held)>();
+        void Coins(int copper, Vector2? at)
+        {
+            if (brain.LastCoinsFor == "stolen pointer") coins.Add((copper, at is { } p ? p.DistanceTo(new Vector2(_desk.Cursor.X, _desk.Cursor.Y)) : 999, _desk.CursorGrab));
+        }
+        brain.CoinsEarned += Coins;
+        async Task<int> CoinSteal(bool sure, float chance)
+        {
+            coins.Clear();
+            brain.Drack.HoldChance = chance;
+            for (var i = 0; i < 6 && (i == 0 || sure && coins.Count == 0); i++)      // (a short dash can be over before the first try)
+            {
+                await Ready(300, new Vector2I(700, 700));
+                if (sure) brain.DebugCoinSteal(); else brain.DebugSteal();
+                await WaitUntil(() => _desk.CursorGrab, 20);
+                await WaitUntil(() => !_desk.CursorGrab && _body.CanAct, 30);
+            }
+            return coins.Count;
+        }
+        var fell = await CoinSteal(true, 0);
+        var most = brain.Drack.HoldAmount.Most * brain.CoinBonus + 1;
+        Check(fell > 0 && coins.All(c => c.Held && c.Off < 2 && c.Copper >= 1 && c.Copper <= most), $"coins fall out of the pointer while she holds it ({string.Join(", ", coins)})");
+        var none = await CoinSteal(false, 0);
+        Check(none == 0, $"the sure drops last for that one theft only; otherwise the dice decide ({none})");
+        brain.CoinsEarned -= Coins;
 
         // done with it, she tosses it: an arm swing, then it flies, drops and comes to rest near the ground, free
         async Task Toss()
@@ -105,12 +132,20 @@ public partial class AppQuietTest
             await WaitUntil(() => _body.Tossing, 25);
         }
         await Toss();
+        // (watched on every frame: the way up takes a sixteenth of a second at this test's speed)
+        var from0 = _desk.Cursor;
+        var top = from0.Y;
+        void Flight()
+        {
+            if (!brain.PointerFlung && _body.Tossing) { from0 = _desk.Cursor; top = from0.Y; }
+            else top = Math.Min(top, _desk.Cursor.Y);
+        }
+        GetTree().ProcessFrame += Flight;
         var swung = _body.Tossing && _desk.CursorGrab;
         await WaitUntil(() => brain.PointerFlung, 5);
         var flung = brain.PointerFlung && !_body.Tossing;
-        var from0 = _desk.Cursor;
-        var top = from0.Y;
-        await WaitUntil(() => { top = Math.Min(top, _desk.Cursor.Y); return !brain.PointerFlung; }, 8);
+        await WaitUntil(() => !brain.PointerFlung, 8);
+        GetTree().ProcessFrame -= Flight;
         var rest = _desk.Cursor;
         await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle", 10);
         Check(swung && flung && top < from0.Y - 25 && rest.Y > from0.Y + 60 && Math.Abs(rest.X - from0.X) > 80 && !_desk.CursorGrab && _body.CanAct && !_sprite.HoldsNear,

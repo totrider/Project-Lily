@@ -85,7 +85,7 @@ public partial class CoinWindow : OverlayWindow
     {
         var k = BodySprite.UiFactor;
         var box = new Rect2(from - new Vector2(220, 260) * k, new Vector2(440, 260) * k + new Vector2(0, Math.Max(floor, from.Y) - from.Y + 40 * k));
-        box = box.Merge(new Rect2(pouch - new Vector2(250, 250) * k, new Vector2(500, 330) * k));
+        box = box.Merge(new Rect2(pouch - new Vector2(420, 250) * k, new Vector2(840, 330) * k));      // (wide: she may be running off with the pointer)
         var want = Fit(new Rect2I((Vector2I)box.Position, (Vector2I)box.Size));
         var have = new Rect2I(Position, Size);
         if (_active && have.Encloses(want)) return;
