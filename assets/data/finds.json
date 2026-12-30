@@ -929,6 +929,54 @@
       "one big window with two bars across. so he can look out, and nothing nosy can look in.",
       "green gloves, big boots, belt pulled tight. somebody is ready for work."
     ] },
+    { "id": "plush_year_rat", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year rat plushie", "say": [
+      "the first of all twelve! he got there by riding on the ox. I admire that so much.",
+      "a little grey rat with a bell on. now I'll hear who's been at the cheese.",
+      "small, clever and good at getting in. we're practically cousins."] },
+    { "id": "plush_year_ox", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year ox plushie", "say": [
+      "a soft ox! the rat rode on his back the whole way and he only said 'mm'.",
+      "he's so sturdy. I leaned on him and he didn't even tip over.",
+      "big, kind and slow. he can carry the heavy dreams."] },
+    { "id": "plush_year_tiger", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year tiger plushie", "say": [
+      "a tiger! RAWR. ...that was me. he's asleep.",
+      "he has 'king' written on his forehead. he let me read it. brave of me.",
+      "stripes! he'll guard the blanket. nobody gets past a tiger. or me."] },
+    { "id": "plush_year_rabbit", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year rabbit plushie", "say": [
+      "one ear up, one ear down. half listening. just like me.",
+      "she's got the softest ears in the whole calendar. I checked eleven others.",
+      "a rabbit! fellow digger. we'll talk about tunnels all night."] },
+    { "id": "plush_year_dragon", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year dragon plushie", "say": [
+      "MY year. MINE. look at him! antlers and everything. I'm going to grow some.",
+      "a dragon! the only one of the twelve that everybody says isn't real. rude. I'm RIGHT here.",
+      "he's got whiskers and a mane and he's still the second most handsome dragon here."] },
+    { "id": "plush_year_snake", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year snake plushie", "say": [
+      "a snake in a neat little pile! all neck. where does the ribbon even go?",
+      "no arms, no legs, no worries. he's the best at lying down.",
+      "sssoft. ...sorry. it just comes out when I look at him."] },
+    { "id": "plush_year_horse", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year horse plushie", "say": [
+      "a horse! his fringe falls in his eyes. he looks like he plays the guitar.",
+      "he can't gallop, he's full of fluff. I'll do the running. I'll say clip-clop.",
+      "good boy. I've put the blanket on you. it's a saddle now."] },
+    { "id": "plush_year_goat", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year goat plushie", "say": [
+      "a goat! he's got a beard and he's only one day old. so wise.",
+      "I gave him the wrapping paper. he looks happy with it.",
+      "look at those horns! swept back, very stylish. I know good horns."] },
+    { "id": "plush_year_monkey", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year monkey plushie", "say": [
+      "a monkey! he's grinning. what did you do. WHAT did you do.",
+      "his tail curls up at the end. mine won't. I've been trying all morning.",
+      "he'd steal a peach off anybody. he's sleeping where I can see him."] },
+    { "id": "plush_year_rooster", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year rooster plushie", "say": [
+      "a rooster! please, please, please don't do it at five in the morning.",
+      "look at that tail! green AND red. he knows. he knows we're looking.",
+      "a big loud bird who's never going to take my lunch. that makes one."] },
+    { "id": "plush_year_dog", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year dog plushie", "say": [
+      "a dog! who's a good boy? it's him. we voted.",
+      "his tongue sticks out a little. I'm never going to get over it.",
+      "he'll wait up for me when I'm away. I just know it."] },
+    { "id": "plush_year_pig", "category": "plush", "rarity": "epic", "gift": true, "name": "New Year pig plushie", "say": [
+      "a pig! last of the twelve. he stopped for lunch. AND a nap. my hero.",
+      "pink, round and pleased with everything. I want to be him by summer.",
+      "I booped the snout. it's the law."] },
     { "id": "plush_bigbird", "category": "plush", "rarity": "legendary", "name": "yellow chick plushie", "say": [
       "THE chick! round, yellow and chirping. kweh! ...that was me. I said that.",
       "one day he will be big enough to ride. I will wait. I will feed him greens.",

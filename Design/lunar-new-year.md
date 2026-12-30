@@ -17,8 +17,13 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
    every view. Cloth deeper than her skin, edged with gold; no white fur on red without gold (it says Santa).
    Days, a first pick: A on the eve and New Year's Day, B on days 2 and 3, D at the Lantern Festival. It needs a `lunar` rule in
    outfits.json, beside `easter`. 14 February stays Valentine's.
-3. Red envelope and the 12 plushies. Each plushie also needs its small drawing for the nap (`lily_nap_plush.py`). She gets the
-   year's own on the day; idea: the travelling shop sells the others during the festival.
+3. **Built 2026-12-30: the red envelope and the 12 plushies.** NOT seen on screen; the plushies, letters and the 888 copper are first picks.
+   - `Brain.Envelope.cs`, words and numbers in lunar.json `envelope`: on New Year's Day, once somebody is at the computer, before the
+     first popper; under a signed contract, once a year (user://envelope.cfg). A missed day is made up for until the Lantern Festival;
+     cut short before the letter is out, she tries again. Coins drop out, she reads the letter, then the year's plushie comes out.
+   - Plushies `plush_year_<animal>` (`Art/Pipeline/lily_zodiac.py`; small ones for the nap in `lily_nap_plush.py`), envelope and letter
+     `lily_envelope.py`. `"gift": true` in finds.json = only ever given to her, never dug up, boxed, cubed, sold or stolen.
+   - Open: only the year's own can be had now, so all twelve take twelve years. Idea: the travelling shop sells the others during the festival.
 4. Flying lanterns: one now and then, a flock on the Lantern Festival's night. Click-through, not over a full-screen program,
    thinned by performance mode.
 5. Dumplings (a dish, sometimes with a coin inside).
@@ -32,4 +37,4 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
 - party.json: an occasion may go by `seasons` and have its own confetti `colours`. The first turn of the party timer is a popper;
   after that also cookies she opens for the user, and only cookies on the days between the party days.
 - Debug section "Chinese New Year": pretend a day or an animal's year (`Brain.DebugDate` moves her whole calendar, nothing is saved).
-- Test group `lunar`.
+- Test group `lunar` (the envelope too).

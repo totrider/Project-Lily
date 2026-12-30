@@ -14,6 +14,8 @@ public partial class DebugWindow
         Button(box, "Pretend it is the Lantern Festival (day 15)", () => Run(() => _brain.DebugLunarDay(14)));
         Button(box, "Today again", () => Run(() => _brain.DebugDate(null)));
         var acts = Group(box, "What she does on it");
+        Button(acts, "Give you the red envelope", () => Run(_brain.DebugEnvelope));
+        Button(acts, "Has this year's envelope been given?", () => Run(_brain.EnvelopeSummary));
         Button(acts, "Say a line of the festival", () => Run(() => _brain.DebugLunarLine(false)));
         Button(acts, "Say a line about the year's animal", () => Run(() => _brain.DebugLunarLine(true)));
         Button(acts, "Pull a party popper (red and gold on a party day)", () => Run(_brain.DebugPopper));

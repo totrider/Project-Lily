@@ -41,6 +41,7 @@ public partial class Brain
         _lunarFortunes = Lines(cookies["fortunes"]);
         _animalFortunes.Clear();
         foreach (var (animal, says) in cookies["animal_fortunes"].AsGodotDictionary()) _animalFortunes[animal.AsString()] = Lines(says);
+        ReadEnvelope(d["envelope"].AsGodotDictionary());
     }
 
     /// <summary>True from the eve of Chinese New Year to the Lantern Festival (unless the settings sheet says no).</summary>
@@ -112,6 +113,8 @@ public partial class Brain
     public string DebugDate(DateTime? date)
     {
         _trueNow ??= Now;
+        _pretendEnvelope = 0;
+        if (date != null) _envelopeTimer?.Start(15);
         var real = _trueNow;
         if (date is { } day)
         {

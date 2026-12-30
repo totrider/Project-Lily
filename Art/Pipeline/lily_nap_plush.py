@@ -528,6 +528,56 @@ def pose(picture=None, **kw):
         n.lay_tail = lay
 
 
+# ---- the twelve animals of the Chinese calendar (lily_zodiac.py): what tells them apart is above the ribbon (r) -------------------
+YEAR_K = {"r": "dc3434", "g": "fac83c", "w": "ffffff", "e": "2a2430"}
+
+
+def year(name, rows, pal, whole=False):
+    MINI["plush_year_" + name] = (art if whole else sym)(rows, {**YEAR_K, **pal})
+
+
+year("rat", [
+    ".kkkk..", "kLLbbk.", "kLpppkk", "kLpppLL", "kbpLLLb", ".kkLbbb", ".kbwebb", ".kbeebb", ".kbbbww", "..kbwwp", "...kwwk", ".kkrrrr", "kbbkbwg", "kbbkwww", ".kkkkkk",
+], {"k": "343a50", "L": "d3d8e6", "b": "a2a9bf", "p": "f0a0ac"})
+year("ox", [
+    "kk.....", "khk....", "khhkkmm", ".khhhmm", ".kkkbmm", "kbbbbbb", "kkbwebb", ".kbeebb", ".kccccc", ".kckccc", ".kccccg", ".kkrrrr", "kbbkbcg", "kbbkccc", ".kkkkkk",
+], {"k": "261610", "b": "76503a", "m": "3c2c2a", "h": "f0dcae", "c": "f0dcae"})
+year("tiger", [
+    ".kkk...", "kowok..", "kowoook", "koooeee", ".koeooe", "kooooee", "keoweoe", ".koeeoo", "keowwwp", "koowwwp", ".kkwwek", "..krrrr", "kookowg", "koekwww", ".kkkkkk",
+], {"k": "5a2a0a", "o": "f5962e", "p": "c4707e"})
+year("rabbit", [
+    "..kk..kkkk...", ".kbpk.kbbbbk.", ".kbpkkbppkbbk", ".kbpkkbpkkpbk", "..kbbbbbk.kpk", ".kbbbbbbbkkbk", ".kbwebbwebkk.", ".kbeebbeebk..",
+    ".kbbwppwbbk..", ".kpwwkwwwpk..", "..kkwwwwkk...", "..krrrrrrk...", ".kbbkwgwkbbk.", ".kbbkwwwkbbk.", "..kkkkkkkkk..",
+], {"k": "6a5038", "b": "ecd6bc", "p": "f0a0ac"}, True)
+year("dragon", [
+    "ky.ky..", ".kyyk.r", "..kykrr", "krkgGGG", "rrkGGGG", "krkweGG", "rrkeeGG", "kryGGGG", ".kyGGkG", "kyyGGGG", ".kkGkkk", "..krrrr", ".kGkyyg", ".kGkyyy", "..kkkkk",
+], {"k": "0c3a30", "G": "3cb07c", "g": "fac83c", "y": "fac83c"})
+year("snake", [
+    "...kkkk", "..kLLLL", ".kLLLLy", ".kLgggg", "kggwegg", "kggeegg", "kgggggg", ".kgyyyy", "..kkkkr", "...kggr", "..krrrr", ".kkgggg", "kggyggy", "kgykygg", ".kkkkkk",
+], {"k": "26440e", "L": "d8f08c", "g": "94c848", "y": "f8e6a0"})
+year("horse", [
+    "..kk.kk.kk...", ".kbbkmmmbbk..", ".kbbmmmmbbkk.", ".kbbbmmbbbmmk", ".kbbbwwbbbmmk", ".kbwebwbwemmk", ".kbeebwbeemmk", "..kbbbwbbkmmk",
+    "..kccccckkmmk", "..kckckck.mmk", "..kccccck.kk.", "..krrrrrk....", ".kbbkbgbkbbk.", ".kbbkbbbkbbk.", "..kkkkkkkkk..",
+], {"k": "36180e", "b": "ac5c34", "m": "3c2c2a", "c": "f6c89c"}, True)
+year("goat", [
+    ".kkkk..", "khhhhkk", "khkkhbb", "khk.kbb", "khkkkbb", ".kkbbbb", "kbbwebb", ".kkeebb", "..kbbbb", "..kbbbp", "...kbhh", "..krrhh", ".kbkbbh", ".kbkbbb", "..kkkkk",
+], {"k": "6c6054", "b": "fbf6ec", "h": "e4c888", "p": "f0a0ac"})
+year("monkey", [
+    ".....kk", "...kkbb", "..kbbbb", "..kbbbb", "kkbffbb", "kfbffff", "kfkweff", "kkbeeff", ".kbffff", "..kffkk", "...kfff", "..krrrr", ".kbkbfg", ".kbkfff", "..kkkkk",
+], {"k": "2c180a", "b": "8a5a34", "f": "f6c89c"})
+year("rooster", [
+    "....kk..kkk..", "..kkrrkktttk.", "..krrrrkkkttk", "..kkrrkkrrkkk", ".kyyyyyykkrrk", ".kyweyweyktkk", ".kyeeyeeykktk", ".kyyoooyyktkk",
+    ".kyooooyyktk.", "..kyrryykkk..", "..kyrryyk....", ".krrrrrrrk...", "kyyyygyyyyk..", "kyyyyyyyyyk..", ".kkkkkkkkk...",
+], {"k": "5e3a0e", "y": "f2bc4c", "o": "f5962e", "t": "1f7c78"}, True)
+year("dog", [
+    "...kkkkkkk...", "..kpwwwwwpk..", ".kpwwwwbbbpk.", "kppwwwwbbbppk", "kppwwwwbbbppk", "kppwewwbweppk", "kppeewwbeeppk", "kppwwwwwbbppk",
+    "kppwweeewwppk", ".kkwwweewwkk.", "..kkwwpwwkk..", "..krrrrrrrk..", ".kwwkwgwkwwk.", ".kwwkwwwkwwk.", "..kkkkkkkkk..",
+], {"k": "34190a", "w": "f8eed8", "p": "9c6234", "b": "b4783c"}, True)
+year("pig", [
+    ".kkk...", "kpPPkkk", "kpPPPPP", ".kPPPPP", ".kpPPPP", "kpweppp", "kpeeppp", "kqpqqqq", "kqqPPkP", ".kpqPkP", "..kqqqq", "..krrrr", ".kpkpwg", ".kpkwww", "..kkkkk",
+], {"k": "743444", "P": "ffd8dc", "p": "f8a8b4", "q": "f0889c"})
+
+
 def visible(picture):
     """The pixels of `picture` that show on the sleeping pose (her head, hands and tail lie over some of it): the pose with
     them in, and everything else clear. Found by drawing it twice in two flat colours: where the two differ, it shows."""

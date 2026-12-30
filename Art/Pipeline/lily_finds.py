@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 import lily_basic
 import lily_basic_magic
 import lily_evil
+import lily_zodiac
 import lily_weapons2
 import lily_hook as lh
 from lily_hook import Art, big, over
@@ -5446,6 +5447,7 @@ WEAPONS = [
 
 WEAPONS += lily_basic.WEAPONS                                      # the basic weapons: each type in each material
 WEAPONS += [lily_evil.WEAPON]
+PLUSH += lily_zodiac.PLUSH                 # the twelve animals of the Chinese calendar
 WEAPONS += lily_weapons2.WEAPONS
 GREAT |= lily_weapons2.GREAT
 WEAPONS += lily_basic_magic.WEAPONS                                # the basic wands, staffs and shields

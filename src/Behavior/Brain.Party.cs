@@ -83,6 +83,7 @@ public partial class Brain
     public void PartyTime()
     {
         if (!Partying && !LunarFestival) { ScheduleParty(_firstMinutes); return; }
+        if (EnvelopeDue) { _partyTimer?.Start(60); return; }                      // the red envelope comes first
         // not a good moment: try again shortly rather than skip a whole turn
         if (Active == null || _busy || _bubble.Showing || _sensor.IsFullscreen(_sensor.GetForeground()) || !(CookieTurn ? OfferCookie() : PullPopper())) { _partyTimer?.Start(60); return; }
         ScheduleParty(_partyMinutes);

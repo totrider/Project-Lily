@@ -476,6 +476,8 @@ public partial class AppMain : Node
                 brain.StartJokes("user://jokes_told.json");
                 brain.StartPranks("user://pranks.cfg");
                 brain.StartSeasons("user://settings.cfg");
+                brain.StartLunar();
+                brain.StartEnvelope("user://envelope.cfg");
                 brain.StartCarols();
                 // what she wears: by the calendar and the sky, or the user's pick on the settings sheet; she is dressed before she appears
                 var wardrobe = Outfits.Load();
@@ -483,7 +485,6 @@ public partial class AppMain : Node
                 // the settings sheet (tray 'Settings...'): the extra choices that would make the contract too long
                 var settings = new SettingsWindow(screenHeight);
                 AddChild(settings);
-                brain.StartLunar();
                 settings.Raise = h => _sensor!.RaiseOverlay(h);
                 // what a game in front is like, from its tags (assets/data/game_tags.json); a Steam game's tags are looked up once, only with the user's tick
                 var gameSettings = GameSettings.Load();

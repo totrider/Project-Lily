@@ -10,6 +10,80 @@ namespace Lily.App;
 
 public partial class AppQuietTest
 {
+    /// <summary>The red envelope: first thing on the day, once a year, with a letter, coins and the year's plushie.</summary>
+    async Task TestEnvelope(Brain brain, SpeechBubble bubble, DateTime goat, Action<DateTime> setDay)
+    {
+        const string file = "user://envelope_selftest.cfg", havePath = "user://envelope_selftest_have.json", pursePath = "user://envelope_selftest_purse.json";
+        foreach (var f in new[] { file, havePath, pursePath }) if (FileAccess.FileExists(f)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(f));
+        var idle = 0.0;
+        var have = new Collection(havePath);
+        brain.Collection = have;
+        brain.Drack = new Drack(pursePath);
+        brain.IdleFor = () => idle;
+        var finds = brain.Finds;
+        var plushies = LunarYear.Animals.Select(a => finds.ById(Brain.YearPlush(a))).ToList();
+        Check(plushies.All(f => f is { Category: "plush", Gift: true, Say.Length: > 1 } && BodySprite.FindPicture(f.Id) != null && _sprite.NapPlushies.Contains(f.Id)), "envelope: every animal has a plushie, a small one for her naps too");
+        var dice = new RandomNumberGenerator { Seed = 5 };
+        Check(Enumerable.Range(0, 1500).All(_ => !finds.Pick(dice.Randf)!.Gift && finds.Pick(dice.Randf, category: "plush") is { Gift: false }), "envelope: they are never dug up, not even when a plushie is asked for");
+
+        _body.DigSpeed = 3;
+        setDay(goat.AddDays(-1).AddHours(14));
+        brain.StartEnvelope(file);
+        Check(!brain.EnvelopeDue, "envelope: not on the eve");
+        setDay(goat.AddHours(14));
+        await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle" && !bubble.Showing, 20);
+        var poppers = brain.PoppersPulled;
+        brain.PartyTime();
+        await Delay(0.3);
+        Check(brain.EnvelopeDue && brain.PoppersPulled == poppers && !_body.Propping, "envelope: on New Year's Day it goes before the popper");
+        idle = 600;
+        brain.EnvelopeTime();
+        Check(!_body.Digging, "envelope: she waits until somebody is there");
+        idle = 0;
+        await WaitUntil(() => _body.IdleOnGround && !bubble.Showing, 20);
+        brain.EnvelopeTime();
+        Check(_body.Digging && have.Total == 0, "envelope: then she holds it up");
+        _body.BeginCarry();
+        _body.EndCarry();
+        await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle", 15);
+        Check(brain.EnvelopeDue && have.Total == 0 && brain.Drack.Purse == 0, "envelope: picked up before it is open, it is still to come");
+        bubble.Fade();
+        await WaitUntil(() => _body.IdleOnGround && !bubble.Showing, 10);
+        _body.DigSpeed = 1;                                                // (at her own pace: the letter has to be read)
+        brain.EnvelopeTime();
+        await WaitUntil(() => brain.EnvelopesGiven == 1, 30);
+        var letter = brain.LastLetter;
+        Check(letter.Count is 1 or 2 && bubble.Text == brain.FillYear(letter[0]) && !brain.EnvelopeDue && have.Count("plush_year_goat") == 1 && brain.Drack.Purse == 888,
+            $"envelope: a letter, the goat and 888 copper ({bubble.Text}; {brain.Drack.Purse})");
+        await WaitUntil(() => letter.Count == 1 || bubble.Text == brain.FillYear(letter[^1]), 25);
+        Check(bubble.Text == brain.FillYear(letter[^1]), $"envelope: she reads it to the end ({bubble.Text})");
+        await WaitUntil(() => !_body.Digging, 60);
+        Check(_body.DigLooted == 2 && brain.LastFind?.Id == "plush_year_goat", "envelope: then the plushie comes out");
+        brain.EnvelopeTime();
+        Check(!_body.Digging, "envelope: only once a year");
+
+        // a restart, and the next years
+        setDay(goat.AddDays(4).AddHours(14));
+        brain.StartEnvelope(file);
+        Check(!brain.EnvelopeDue, "envelope: she remembers it after a restart");
+        var next = LunarYear.NewYear(2028)!.Value;
+        setDay(next.AddDays(14).AddHours(14));
+        Check(brain.EnvelopeDue && brain.YearAnimal == "monkey", "envelope: a missed day is made up for until the Lantern Festival");
+        setDay(next.AddDays(15).AddHours(14));
+        Check(!brain.EnvelopeDue, "envelope: and not after it");
+        setDay(goat.AddDays(40));
+        brain.DebugLunarDay(0);
+        Check(brain.EnvelopeDue && brain.YearAnimal == "monkey", "envelope: a pretend day has one of its own");
+        brain.DebugDate(null);
+        Check(!brain.EnvelopeDue, "envelope: and it is gone with the pretending");
+
+        bubble.Fade();
+        _body.DigSpeed = 1;
+        foreach (var t in brain.GetChildren().OfType<Timer>().Where(t => t.WaitTime is 20 or 15 or 60)) t.Stop();
+        foreach (var f in new[] { file, havePath, pursePath }) if (FileAccess.FileExists(f)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(f));
+        await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle", 15);
+    }
+
     /// <summary>Chinese New Year: the days and the year's animal, her lines, the red and gold popper, and the fortune cookies.</summary>
     async Task TestLunar()
     {
@@ -84,6 +158,7 @@ public partial class AppQuietTest
         await WaitUntil(() => brain.PoppersPulled == 1, 20);
         Check(brain.PoppersPulled == 1 && brain.CookiesOffered == 0 && popper.Colours.Count == 3, $"lunar: the first thing is a popper, in the festival's colours ({brain.LastPartyLine})");
         await WaitUntil(() => !_body.Propping && !popper.Active && !bubble.Showing, 30);
+        _body.PropSpeed = 1;                                              // (at her own pace: the fortune has to be read)
         Party(5);
         await WaitUntil(() => _body.CanAct && _sprite.Current == "idle", 15);
         brain.PartyTime();
@@ -97,6 +172,8 @@ public partial class AppQuietTest
         today = LunarYear.NewYear(2028)!.Value;
         Check(goats.Length >= 12 && !goats.SequenceEqual(brain.FortunesNow) && LunarYear.Animals.All(a => { today = LunarYear.NextOf(a, goat)!.Value; return brain.FortunesNow.Any(f => f.Contains($"year of the {a}")); }),
             "lunar: the fortunes know the year's animal");
+
+        await TestEnvelope(brain, bubble, goat, d => today = d);
 
         // pretending (debug)
         today = new DateTime(2027, 3, 1, 14, 0, 0);
