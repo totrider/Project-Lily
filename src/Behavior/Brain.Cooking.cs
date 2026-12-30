@@ -84,7 +84,7 @@ public partial class Brain
         var batter = inBowl ?? BodySprite.Part(jug ? "cook_jug_01.png" : $"cook_{recipe.Pan}_00.png");
         var golden = inBowl ?? BodySprite.Part(jug ? $"food_{dish.Id}_00.png" : $"cook_{recipe.Pan}_01.png");
         var served = inBowl ?? BodySprite.FoodPicture(dish.Id);
-        var fire = Enumerable.Range(0, 4).Select(i => BodySprite.Part($"cook_fire_{i:00}.png")).ToList();
+        var fire = Enumerable.Range(0, 8).Select(i => BodySprite.Part($"cook_fire_{i:00}.png")).ToList();
         if (CookingData.Resolve(recipe, Pantry.Stock) is not { } used) return false;
         var feed = used.SelectMany(n => Enumerable.Repeat(BodySprite.Part($"ingredient_{n.Key}_00.png"), n.Value)).ToList();
         var flips = recipe.Flips ?? CookingData.Flips;
@@ -132,7 +132,7 @@ public partial class Brain
                 else Say("stash", 2.0, after: true);
                 Changed?.Invoke();
             },
-            Jug: jug, Fiery: recipe.Fiery, Kit: kit));
+            Jug: jug, Breath: recipe.Fiery ? Enumerable.Range(0, 4).Select(i => BodySprite.Part($"cook_flame_{i:00}.png")).OfType<Godot.Texture2D>().ToList() : null, Kit: kit));
     }
 
     /// <summary>What she has to cook with; for the debug window.</summary>

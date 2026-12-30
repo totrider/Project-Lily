@@ -1,7 +1,7 @@
 """Cooking: what she finds to cook with (16 x 16), the frying pan (as a find and side view in her hand), the pancake in the
-pan, the little campfire and the finished dishes. Usage: python -I lily_cooking.py <out_dir>
+pan and the finished dishes (the campfire: lily_camp.py). Usage: python -I lily_cooking.py <out_dir>
 -> ingredient_<id>_00.png, food_pancakes_00.png, food_waffles_00.png, find_frying_pan_00.png, cook_pan_00.png, cook_cake_00.png (batter),
-   cook_cake_01.png (golden), cook_fire_00..03.png
+   cook_cake_01.png (golden)
 """
 import os
 import sys
@@ -109,18 +109,6 @@ def cake(cv, mat):
     cv.paint(ell(1, 0, 14, 4), mat)
 
 
-def fire(cv, frame):
-    tips = [((5, 4), (9, 1), (13, 5)), ((6, 2), (10, 4), (13, 3)), ((4, 5), (8, 2), (12, 1)), ((5, 3), (10, 0), (14, 6))][frame]
-    for (tx, ty), cx in zip(tips, (6, 9, 12)):
-        cv.paint(poly((cx - 3, 12), (tx, ty + 1), (cx + 3, 12)), "flame", outline=False, shade=False)
-    cv.px[cv.px[..., 3] > 0] = col("flame", 2)
-    for (tx, ty), cx in zip(tips, (6, 9, 12)):
-        cv.paint(poly((cx - 2, 12), ((tx + cx) // 2, ty + 4), (cx + 2, 12)), "flame", outline=False, shade=False)
-    cv.paint(ell(6, 8, 12, 13), "batter", outline=False, shade=False)
-    cv.paint(poly((1, 11), (4, 10), (17, 14), (15, 16)), "log")
-    cv.paint(poly((1, 14), (3, 16), (17, 11), (15, 10)), "log")
-
-
 def stack(cv):
     cv.paint(ell(1, 12, 15, 15), "wrap")
     for y in (10, 8, 6):
@@ -166,5 +154,3 @@ if __name__ == "__main__":
     save("cook_pan_00", picture(pan_side, 27, 8))
     save("cook_cake_00", picture(cake, 16, 6, "batter"))
     save("cook_cake_01", picture(cake, 16, 6, "cake"))
-    for f in range(4):
-        save(f"cook_fire_{f:02d}", picture(fire, 19, 18, f))

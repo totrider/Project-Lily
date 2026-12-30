@@ -14,7 +14,7 @@ public partial class BodyController
     /// is over (true) or was cut short (false). With <see cref="Eat"/> she eats it there and then.</summary>
     public sealed record CookPlan(Texture2D Pan, IReadOnlyList<Texture2D> Fire, IReadOnlyList<Texture2D> Feed, Texture2D Batter, Texture2D Golden,
         Texture2D Picture, int Flips, bool Head, bool Eat, Action? Started = null, Action? Poured = null, Action? Flipped = null, Action? OnHead = null,
-        Action? Served = null, Action<bool>? Ended = null, bool Jug = false, bool Fiery = false, CampKit? Kit = null);
+        Action? Served = null, Action<bool>? Ended = null, bool Jug = false, IReadOnlyList<Texture2D>? Breath = null, CampKit? Kit = null);
 
     bool _cooking;
     CookPlan? _cook;
@@ -81,12 +81,12 @@ public partial class BodyController
             // the box everything here moves in: the fire on the ground, the flight of the pancake, her head
             _sprite.SetFindFx(Colors.White, 0);
             _sprite.ShowFind(plan.Batter, rest);
-            _sprite.FindRegion(fireAt + new Vector2(0, -8), apex);
+            _sprite.FindRegion(fireAt + new Vector2(-CampReach, -8), apex + new Vector2(CampReach, 0));
             _sprite.MoveFind(rest, 0.01f, 0f);
 
             var frame = 0;
             _fireTween = CreateTween().SetLoops();
-            _fireTween.TweenCallback(Callable.From(() => { if (Live()) _sprite.ShowFire(plan.Fire[frame++ % plan.Fire.Count], fireAt); }));
+            _fireTween.TweenCallback(Callable.From(() => { if (Live()) _sprite.ShowFire(plan.Fire[frame++ % plan.Fire.Count], fireAt, behind: true); }));
             _fireTween.TweenInterval(0.13);
 
             plan.Started?.Invoke();
@@ -243,11 +243,11 @@ public partial class BodyController
         _sprite.FindRegion(show, pocket);
         plan.Served?.Invoke();
         LandSquash(0.6f);
-        if (plan.Fiery && plan.Fire.Count > 0)
+        if (plan.Breath is { Count: > 0 } flames)
         {
             var breath = 0;
             _fireTween = CreateTween().SetLoops(12);
-            _fireTween.TweenCallback(Callable.From(() => _sprite.ShowFire(plan.Fire[breath++ % plan.Fire.Count], mouth + new Vector2(0, 14f * K), 0.6f)));
+            _fireTween.TweenCallback(Callable.From(() => _sprite.ShowFire(flames[breath++ % flames.Count], mouth + new Vector2(0, 14f * K), 0.6f)));
             _fireTween.TweenInterval(0.12 / speed);
             _fireTween.Finished += () => { if (_cooking && _cook == plan) _sprite.ShowFire(null); };
         }

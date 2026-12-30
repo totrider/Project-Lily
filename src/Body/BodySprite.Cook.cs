@@ -14,12 +14,14 @@ public partial class BodySprite
         AddChild(_fire);
     }
 
-    /// <summary>The fire with its bottom edge at <paramref name="foot"/> (window px, inside the find's region); null = out.</summary>
-    public void ShowFire(Texture2D? picture, Vector2 foot = default, float scale = 1f)
+    /// <summary>The fire with its bottom edge at <paramref name="foot"/> (window px, inside the find's region); null = out.
+    /// <paramref name="behind"/> = behind her and what she holds.</summary>
+    public void ShowFire(Texture2D? picture, Vector2 foot = default, float scale = 1f, bool behind = false)
     {
         _fire.Visible = picture != null;
         _fire.Texture = picture;
         if (picture == null) return;
+        _fire.ZIndex = behind ? -2 : 0;                                      // -1 = a find put behind her (the roll on the stump)
         _fire.Scale = Vector2.One * (PixelScale * scale);
         _fire.Position = (foot - new Vector2(0, picture.GetSize().Y * PixelScale * scale / 2f)).Round();
     }

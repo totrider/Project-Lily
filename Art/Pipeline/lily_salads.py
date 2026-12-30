@@ -822,7 +822,7 @@ ROAST = {                                                                  # raw
 }
 
 
-# sushi is cut on a board on a tree stump (cook_stump), so she can reach it: the roll alone, 19 x 7
+# sushi is cut on a tree stump (cook_stump, lily_camp.py), so she can reach it: the roll alone, 19 x 7
 def roll_whole(centre, rice="s_rice", wrap="s_nori"):
     def draw(cv):
         cv.paint(rect(2, 1, 15, 5) | ell(1, 1, 5, 5), wrap)
@@ -847,14 +847,6 @@ def roll_flat(cv):
     for x, y in ((0, 5), (3, 2), (6, 4), (9, 4), (12, 2), (18, 5), (10, 5), (5, 1), (15, 2)):
         dots(cv, "s_rice", 0, (x, y))
     dots(cv, "s_fish", 1, (8, 4), (11, 4))
-
-
-def stump(cv):
-    cv.paint(poly((3, 4), (19, 4), (18, 20), (21, 24), (1, 24), (4, 20)), "s_wood")
-    for x, y0, y1 in ((7, 8, 14), (11, 10, 20), (15, 7, 12), (8, 17, 21), (16, 15, 21)):
-        flat(cv, rect(x, y0, x, y1), "s_wood", 2)
-    cv.paint(rect(1, 1, 21, 3), "s_board")
-    dots(cv, "s_leaf", 1, (3, 24), (4, 23), (19, 24), (18, 23), (2, 23))
 
 
 ROLLS = {
@@ -900,7 +892,6 @@ def export(out):
         save(f"roll_{name}_00", cut(roll_whole(*look), 19, 7))
         save(f"roll_{name}_01", cut(roll_cut(*look), 19, 7))
     save("roll_squashed_00", cut(roll_flat, 19, 7))
-    save("cook_stump_00", cut(stump, 23, 25))
     save("cook_leaf_00", cut(leaf, 11, 8))
     save("ingredient_seaweed_00", cut(seaweed, 16, 16))
 

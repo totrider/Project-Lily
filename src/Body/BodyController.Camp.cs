@@ -23,11 +23,13 @@ public partial class BodyController
     /// <summary>How the go at the fire, bowl or board stands: "", "fire", "burnt", "toss", "squashed", "cut".</summary>
     public string CampStage { get; private set; } = "";
 
+    static float CampReach => 10f * K;                                        // the fire and the stump are wider than the food
+
     // frame px, facing left; grips in the pictures' own px
     static readonly Vector2 StickGrip = new(27.5f, 5.5f), StickFood = new(-17, 0);
     static readonly SwingRig.Pose StickRest = new(CookFrame, new Vector2(47, 89), 0.04f, 0f, true), StickUp = new(CookFrame, new Vector2(47, 85), 0.14f, 0f, true);
     static readonly Vector2 BowlGrip = new(16, 15), BowlMiddle = new(-4.5f, -6.5f);
-    const float StumpX = 32f, RollAbove = 28f;
+    const float StumpX = 32f, RollAbove = 27f;
     static readonly SwingRig.Pose KnifeUp = new(CookFrame, new Vector2(48, 83), 0.45f, 0f, true), KnifeDown = new(CookFrame, new Vector2(49, 89.5f), -0.1f, 0f, true);
 
     void BeginCamp(CookPlan plan, CampKit kit, SwingRig swinger, bool right, float speed)
@@ -76,10 +78,10 @@ public partial class BodyController
             var food = At(StickRest.Grip + StickFood);
             var fireAt = new Vector2(food.X, BodySprite.FeetY);
             Hold(kit.Pictures[0], StickGrip, StickRest);
-            Room(fireAt + new Vector2(0, -8), food + new Vector2(0, -26f * K));
+            Room(fireAt + new Vector2(-CampReach, -8), food + new Vector2(CampReach, -26f * K));
             var frame = 0;
             _fireTween = CreateTween().SetLoops();
-            _fireTween.TweenCallback(Callable.From(() => { if (Live()) _sprite.ShowFire(plan.Fire[frame++ % plan.Fire.Count], fireAt); }));
+            _fireTween.TweenCallback(Callable.From(() => { if (Live()) _sprite.ShowFire(plan.Fire[frame++ % plan.Fire.Count], fireAt, behind: true); }));
             _fireTween.TweenInterval(0.13);
             plan.Started?.Invoke();
             _tween = CreateTween();
@@ -166,9 +168,9 @@ public partial class BodyController
             var roll = foot - new Vector2(0, RollAbove * K);
             var (blade, grip) = kit.Dud != null ? (kit.Dud, kit.DudGrip) : (kit.Knife!, kit.KnifeGrip);
             Hold(blade, grip, KnifeUp);
-            Room(foot + new Vector2(0, -8), roll + new Vector2(0, -34f * K));
+            Room(foot + new Vector2(-CampReach, -8), roll + new Vector2(CampReach, -34f * K));
             _sprite.SetFindBehind(true);                                     // the blade comes down in front of the roll
-            _sprite.ShowFire(kit.Pictures[0], foot);
+            _sprite.ShowFire(kit.Pictures[0], foot, behind: true);
             plan.Started?.Invoke();
             _tween = CreateTween();
             Wait(1.4);

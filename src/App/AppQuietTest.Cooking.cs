@@ -71,6 +71,10 @@ public partial class AppQuietTest
         Check(eats.SnackChance(1) == 0 && eats.SnackChance(eats.SnackHungryBelow) == 0 && eats.SnackChance(0.1) > eats.SnackChance(0.4) && eats.SnackChance(0.4) > 0,
             $"rested she leaves her stash alone; the more tired, the likelier a snack ({eats.SnackChance(0.4):0.00}, {eats.SnackChance(0.1):0.00})");
         have.Add(recipe.Tool);
+        have.Take("stick", have.Count("stick"));                             // what the dive brought up must not make another dish
+        pantry.Clear();
+        foreach (var (id, n) in recipe.Needs)
+            while (data.Have(id, pantry.Stock) < n) pantry.AddStock(data.Groups.TryGetValue(id, out var g) ? g.Of[0] : id);
         Check(brain.Cookable() == recipe, "with the pan and the ingredients she can");
         var acorns = pantry.Stock("acorn");
         Check(brain.BuriedAcorn(true) && brain.TripAcorns(true) is >= 1 and <= 3 && pantry.Stock("acorn") >= acorns + 2, $"acorns also turn up where she digs and in her sack ({pantry.Stock("acorn")})");
