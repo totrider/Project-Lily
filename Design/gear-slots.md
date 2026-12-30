@@ -66,6 +66,8 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   themselves, some with the cord running out, some with the bite). `... new` = the redrawn talon and fang and the spider's set.
 - What opens must be seen folded in the shut picture (the user's rule: a spike cannot become a grabber). Talon and fang are redrawn that
   way in `lily_gear.py` (`finger`); the game still has their old pictures until the next export.
+- Two heads more, awaiting review (the user liked the old shapes of talon and fang): `tooth` = one great curved tooth that stays a tooth
+  and digs in, two small ones swing out as barbs; `root` = a sharpened living stick that takes root where it lands and puts out a leaf.
 - The spider's set (the user's idea: a web hook), awaiting review: ball of web that splats into a net, web cord, spider barrel that
   shoots from its back end, forked twig handle with a web in it.
 - Another claw line waits until the one in use is put away (`BodyController.WearClaw`).

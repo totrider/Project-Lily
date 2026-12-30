@@ -351,13 +351,60 @@ def h_web(a, f, out, bite):
     return 9
 
 
+def o_tooth(a, f, out, bite):
+    """One great curved tooth, lashed on with cord; it stays a tooth. Two small ones lie along it and swing out as barbs when it bites."""
+    o = 0 if bite < 0 else 1.0 if bite > 1 else 0.5
+    dig = 1 if bite in (0, 1) else 0                                               # it digs in with a jerk
+    P(a, [(0 - dig, 3), (2, 0), (5, -3), (10, -4), (10, 3), (6, 2), (3, 2)], "bone")
+    for x, y in ((3, 0), (5, -2), (7, -3)):
+        D(a, x, y, "g_white", 0)
+    for s, t in ((-1, 0), (1, 2)):                                                 # the small ones, a dark seam between them and the great one
+        if not o:
+            L(a, [(5, 4 * s), (10, 4 * s)], "bone", 3)
+        L(a, [(10, 5 * s), (8, round(5 + o) * s), (5, round(5 + 4 * o) * s)], "bone", t), L(a, [(10, 6 * s), (8, round(6 + o) * s)], "bone", t)
+    k = f % 24 - 8
+    if 0 <= k < 5 and not out:                                                     # a gleam down to the tip
+        D(a, (8, 6, 4, 2, 1)[k], (-2, -1, 0, 1, 2)[k], "g_white", 0)
+    R(a, 10, -6, 13, 6, "leather")
+    for y in range(-6, 7):
+        D(a, 10 + (y + 6) % 4, y, "g_brass", 0 if y < 0 else 1)
+    return 14
+
+
+def o_root(a, f, out, bite):
+    """A sharpened stick, still alive: where it lands it takes root, along what it hit, and puts out a leaf."""
+    P(a, [(0, 0), (4, -2), (11, -3), (11, 3), (4, 2)], "g_wood")
+    P(a, [(0, 0), (3, -1), (3, 1)], "bone", 1)                                     # the fresh cut point
+    for x0, x1, y in ((5, 8, -1), (7, 10, 1), (4, 6, 1)):
+        for x in range(x0, x1):
+            D(a, x, y, "g_wood", 2)
+    grown = 0 if bite < 0 else min(1.0, (bite + 1) / 7)
+    if grown:
+        for s, t, path in ((-1, 0, ((3, 1), (0, 3), (0, 5), (-1, 7), (0, 9), (-1, 11), (0, 12))), (1, 2, ((3, 1), (0, 3), (-1, 5), (0, 7), (-1, 9), (0, 11))),
+                           (-1, 1, ((8, 3), (6, 4), (5, 6), (4, 7), (4, 9))), (1, 1, ((9, 3), (7, 5), (5, 5), (4, 7), (4, 8)))):
+            n = grown * (len(path) - 1)
+            for i in range(len(path) - 1):
+                if n <= i:
+                    break
+                m = min(1.0, n - i)
+                p, q = path[i], path[i + 1]
+                L(a, [(p[0], p[1] * s), (round(p[0] + (q[0] - p[0]) * m), round(p[1] + (q[1] - p[1]) * m) * s)], "g_wood", t)
+    up = 1 if wave(f, 24) > 0.3 else 0
+    for dx, dy, t in ((0, 0, 1), (1, -1 + up, 0), (2, -1 + up, 0)) + (((-1, -1, 0), (-2, -2 + up, 0), (1, -2 + up, 0), (2, -2 + up, 1)) if grown == 1 else ()):
+        D(a, 9 + dx, -4 + dy, "g_leaf", t)                                         # one leaf, a second when it has settled in
+    R(a, 11, -3, 12, 3, "g_leaf", 2)
+    for y in range(-3, 4, 2):
+        D(a, 11, y, "g_leaf", 0)
+    return 13
+
+
 SPIDER = {0: h_web, 1: r_spider, 2: o_web}
 NEW = [
     ("Talon: folded claws open, then grip", ("bronze", "drum", "talon", "braid"), {2: o_grab(lg.o_talon)}),
     ("Fang: two fangs, shut like a beak", ("ring", "log", "fang", "vine"), {2: o_grab(lg.o_fang), 1: r_log}),
     ("Spider set: all four parts", ("web", "spider", "web", "web"), SPIDER),
-    ("Talon on the spool", ("candy", "spool", "talon", "candy"), {2: o_grab(lg.o_talon), 1: r_spool}),
-    ("Fang on the ribs", ("bone", "ribs", "fang", "fire"), {2: o_grab(lg.o_fang), 1: r_ribs}),
+    ("Tooth: stays a tooth, digs in", ("bone", "ribs", "fang", "spine"), {2: o_tooth, 1: r_ribs}),
+    ("Wooden spike: takes root", ("vine", "log", "fang", "vine"), {2: o_root, 0: h_vine}),
     ("Web hook and cord on her own device", ("horn", "scale", "web", "web"), {2: o_web}),
 ]
 MOVES = [   # words, (handle, barrel, hook, cord), which slot moves, its drawing
