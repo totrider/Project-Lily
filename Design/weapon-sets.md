@@ -95,4 +95,6 @@ A cover for rain was left out: she has the rain cloak.
 1. Done: basic wands, staffs and shields in the game, with block and bash. This built everything the sets need.
 2. Done: Norse and Roman in the game.
 3. One set at a time: Japanese, Egyptian, dwarven, elven, sci-fi. Sheet first, then in.
+   Japanese: sheet drawn (`Art/Pipeline/lily_arsenals3.py`, 11 types + chain sickle, war fan, catching fork), waiting for the user's review.
+   To put it in it still needs a hold for the fan and a drawing of the umbrella on her arm.
 4. Special wands. Shield extras 3 to 5 whenever they fit in between.
