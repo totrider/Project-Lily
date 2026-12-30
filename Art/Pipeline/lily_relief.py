@@ -46,12 +46,14 @@ def grown(m, diagonal=False):
 
 
 class Relief:
-    def __init__(self, w, h):
-        self.w, self.h = w, h
+    def __init__(self, w, h, left=0):
+        """left: how many columns there are left of x = 0."""
+        self.w, self.h, self.left = w, h, left
         self.names = [None]
         self.mat = np.zeros((h, w), int)
         self.tone = np.zeros((h, w), int)             # 0 = the line colour, 1..6
         self.yy, self.xx = np.mgrid[0:h, 0:w].astype(float)
+        self.xx -= left
 
     def id(self, name):
         if name not in self.names:
@@ -109,7 +111,7 @@ class Relief:
             v = v + tex(t_, u_, self.xx, self.yy)
         return self.lay(mask, mat, 1 + np.floor(np.clip(v, 0, 0.999) * 6).astype(int), **kw)
 
-    def leaf(self, points, wide, mat, torn=0, seed=0, vein=4.0, lift=0.0, peak=0.4, **kw):
+    def leaf(self, points, wide, mat, torn=0, seed=0, vein=4.0, lift=0.0, peak=0.4, heart=None, **kw):
         """A blade along the points (x, y): its lit and its shaded half, a pale midrib, side veins, a torn edge."""
         c = curve([(x, y, 0) for x, y in points], 26)
         step = np.gradient(c[:, :2], axis=0)
@@ -139,44 +141,44 @@ class Relief:
         ribs = ((t_ - np.abs(s_) * 0.9) % vein) < 1.0
         v = np.where(ribs & (u > 0.15) & (u < 0.9), v + 0.16, v)
         v = np.where(d < 0.62, v + 0.3, v)
-        return self.lay(mask, mat, 1 + np.floor(np.clip(v, 0, 0.999) * 6).astype(int), **kw)
+        self.lay(mask, mat, 1 + np.floor(np.clip(v, 0, 0.999) * 6).astype(int), **kw)
+        if heart:                                            # another colour spreading from the stalk between the veins
+            self.swap(mask & (u < 0.85 - 0.8 * k) & ~ribs & (d >= 0.62), mat, heart)
+        return mask
 
     def poly(self, pts):
         im = Image.new("1", (self.w, self.h))
-        ImageDraw.Draw(im).polygon([(float(x), float(y)) for x, y in pts], 1, 1)
+        ImageDraw.Draw(im).polygon([(float(x) + self.left, float(y)) for x, y in pts], 1, 1)
         return np.array(im)
 
-    def crystal(self, x, y, angle, length, width, mat, seed=0, tip=0.34, split=(0.3, 0.68)):
-        """A six-sided prism seen from the side: three faces, each running to the point; streaks and a glow inside."""
+    def crystal(self, x, y, angle, length, width, mat, seed=0, cap=0.62, split=(0.3, 0.7), off=0.12):
+        """A six-sided column seen from the side: three faces with streaks and a glow at the root, and a blunt cap whose faces
+        meet a little off the middle (off). cap: its height in widths."""
         a = np.radians(angle)
-        ux, uy = np.sin(a), -np.cos(a)                      # along it
-        vx, vy = np.cos(a), np.sin(a)                       # across it
+        ux, uy, vx, vy = np.sin(a), -np.cos(a), np.cos(a), np.sin(a)
         def at(along, across):
             return (x + ux * along + vx * across, y + uy * along + vy * across)
         w = width / 2
         cuts = (-w, -w + width * split[0], -w + width * split[1], w)
-        shoulder = length * (1 - tip)
-        lows = (shoulder * 0.96, shoulder * 0.88, shoulder * 0.92, shoulder * 1.02)
-        apex = at(length, (cuts[1] + cuts[2]) / 2 * 0.6)
-        whole = self.poly([at(0, cuts[0]), *(at(l, c) for l, c in ((lows[0], cuts[0]),)), apex, at(lows[3], cuts[3]), at(0, cuts[3])])
-        rel_x, rel_y = self.xx - x, self.yy - y
-        across = rel_x * vx + rel_y * vy
-        along = rel_x * ux + rel_y * uy
+        high = min(cap * width, length * 0.45)
+        base = length - high
+        lows = (base + high * 0.24, base, base + high * 0.06, base + high * 0.36)   # where each edge ends
+        top = at(length, off * width)
+        whole = self.poly([at(0, cuts[0]), at(lows[0], cuts[0]), top, at(lows[3], cuts[3]), at(0, cuts[3])])
+        across = (self.xx - x) * vx + (self.yy - y) * vy
+        along = (self.xx - x) * ux + (self.yy - y) * uy
         face = np.where(across < cuts[1], 0, np.where(across < cuts[2], 1, 2))
-        turned = np.cos(a) - 0.5 * np.sin(a)                 # leaning left it catches more light on the left face
-        v = np.choose(face, (0.66 + 0.08 * turned, 0.5, 0.24))
-        top = along > np.choose(face, ((lows[0] + lows[1]) / 2, (lows[1] + lows[2]) / 2, (lows[2] + lows[3]) / 2))
-        facets = self.poly([at(lows[0], cuts[0]), at(lows[1], cuts[1]), apex]) * 1 + self.poly([at(lows[1], cuts[1]), at(lows[2], cuts[2]), apex]) * 2
-        v = np.where(top, np.where(facets == 1, 0.92, np.where(facets >= 2, 0.72, 0.4)), v)
-        streak = noise(across * 1.3 + seed * 3.7, along / 7.0, seed)
-        v = np.where(~top, v + (streak - 0.5) * 0.34, v)
-        v = v + 0.16 * np.clip(1 - along / (length * 0.45), 0, 1)
+        turned = -np.sin(a)                                      # leaning left, its left face turns away from the ground
+        v = np.choose(face, (0.66 + 0.1 * turned, 0.47, 0.2 + 0.1 * turned))
+        streak = noise(across * 1.5 + seed * 3.7, along / 8.0, seed) - 0.5
+        v = v + streak * 0.36 + 0.26 * np.clip(1 - along / max(length * 0.5, 1), 0, 1) ** 1.5
+        for pts, light in (([at(lows[0], cuts[0]), at(lows[1], cuts[1]), top], 0.86), ([at(lows[1], cuts[1]), at(lows[2], cuts[2]), top], 0.97), ([at(lows[2], cuts[2]), at(lows[3], cuts[3]), top], 0.42)):
+            v = np.where(self.poly(pts) & whole & (along > base - 1), light, v)
         self.lay(whole, mat, 1 + np.floor(np.clip(v, 0, 0.999) * 6).astype(int), inner=1)
-        for c, l in ((cuts[1], lows[1]), (cuts[2], lows[2])):  # the edges between the faces
-            m = np.abs(across - c) < 0.5
-            self.tone[m & whole & (along < l) & (self.tone > 0)] = np.clip(self.tone[m & whole & (along < l) & (self.tone > 0)] + (1 if c == cuts[1] else 0), 1, 6)
-        rim = whole & (across < cuts[0] + 1.1) & (along > length * 0.2) & (along < lows[0])
-        self.tone[rim] = 6
+        if width >= 6:
+            for i, (light, cut) in enumerate(((5, cuts[1]), (2, cuts[2]))):         # the edges of the column
+                m = (np.abs(across - cut) < 0.5) & whole & (along < lows[i + 1]) & (along > length * 0.12)
+                self.tone[m] = np.where(streak[m] > -0.22, light, self.tone[m])
         return whole
 
     def swap(self, mask, frm, to, tone=None):
@@ -187,13 +189,13 @@ class Relief:
 
     def dot(self, mat, tone, *pts):
         for x, y in pts:
-            x, y = int(round(x)), int(round(y))
+            x, y = int(round(x)) + self.left, int(round(y))
             if 0 <= x < self.w and 0 <= y < self.h:
                 self.mat[y, x], self.tone[y, x] = self.id(mat), tone
 
     def stroke(self, pts, mat, tone):
         im = Image.new("1", (self.w, self.h))
-        ImageDraw.Draw(im).line([(int(round(x)), int(round(y))) for x, y in pts], 1)
+        ImageDraw.Draw(im).line([(int(round(x)) + self.left, int(round(y))) for x, y in pts], 1)
         m = np.array(im)
         self.mat[m], self.tone[m] = self.id(mat), tone
 

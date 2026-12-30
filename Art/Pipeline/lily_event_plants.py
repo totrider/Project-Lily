@@ -16,6 +16,13 @@ GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ass
 
 #            line      dark ...                                        light
 ramp("tib", "0a3010", "12601c", "1f9428", "3cc838", "74ec4c", "b4fc7c", "f0ffd0")
+ramp("blue", "0a1c48", "10347c", "1c58b4", "2f86e4", "5cb4fc", "a0dcff", "f0fcff")
+ramp("blue glow", "0a1838", "102c60", "184c9c", "2c80dc", "5cb8ff", "a4e0ff", "ecfaff")
+ramp("bark", "120e10", "221c1e", "362c2c", "4e4040", "6a5852", "8a766a", "b0998a")
+ramp("flesh", "22060e", "3c0c18", "581422", "78202c", "943038", "b0484a", "cc6c64")
+ramp("sac", "241a08", "40300e", "5e4a16", "7c6420", "988030", "b49c4a", "d0bc74")
+ramp("stalk", "2c2818", "4a4428", "6c6440", "8e8458", "b0a674", "ccc498", "e8e2c0")
+ramp("plum", "1c0c28", "34143e", "4e2058", "6a3074", "884a90", "a86cac", "c898c8")
 ramp("ash", "2c302c", "484e48", "646a62", "848a7e", "a4aa9a", "c4c8b8", "e4e6d8")
 ramp("wood", "1e120c", "3a241a", "583828", "7a5038", "9c6c4a", "c09066", "e0bc90")
 ramp("glow", "0c2c10", "14501a", "208428", "38b838", "68e450", "a8ff78", "e8ffc8")
@@ -58,110 +65,196 @@ def soil(r, x0, x1, base, high=5, seed=1):
 
 # each: along the mouth (-1..1), lean in degrees, length and width in pod widths, whether it stands at the back
 CROWNS = {
-    "big": ((-0.42, -14, 0.62, 0.22, 1), (0.10, 3, 1.12, 0.30, 1), (0.52, 22, 0.66, 0.26, 1), (-0.2, -8, 0.74, 0.28, 0), (0.42, 12, 0.46, 0.22, 0), (-0.56, -30, 0.46, 0.22, 0)),
-    "mid": ((-0.4, -36, 0.76, 0.27, 1), (0.36, 14, 0.80, 0.24, 1), (0.0, -6, 0.66, 0.30, 0), (0.55, 26, 0.46, 0.22, 0), (-0.45, -18, 0.42, 0.26, 0)),
-    "small": ((0.08, 8, 0.86, 0.32, 1), (0.5, 38, 0.6, 0.26, 0), (-0.38, -22, 0.52, 0.28, 0)),
+    "big": ((-0.5, -20, 0.80, 0.28, 1), (0.16, 7, 1.16, 0.33, 1), (0.66, 26, 0.72, 0.24, 1), (-0.16, -5, 0.70, 0.27, 0), (0.36, 14, 0.42, 0.24, 0), (-0.58, -30, 0.38, 0.22, 0)),
+    "mid": ((-0.42, -32, 0.84, 0.29, 1), (0.34, 12, 0.94, 0.30, 1), (0.02, -7, 0.58, 0.27, 0), (0.62, 32, 0.46, 0.22, 0), (-0.5, -20, 0.36, 0.24, 0)),
+    "wide": ((0.46, 34, 0.88, 0.30, 1), (-0.22, -7, 1.02, 0.33, 1), (0.14, 10, 0.60, 0.27, 0), (-0.62, -26, 0.50, 0.24, 0)),
+    "small": ((0.12, 10, 0.98, 0.38, 1), (0.5, 38, 0.64, 0.30, 0), (-0.34, -20, 0.62, 0.32, 0)),
 }
+GLOW = {"tib": "glow", "blue": "blue glow"}
 
 
-def tib_pod(r, x, base, half, high, crown, mat="tib", seed=0, k=1.0):
-    """A round pod of ringed wood, open at the top, with crystals standing in it. k: how far they have grown."""
+def ringed(r, mask, x, half, line, seed, dark=0.0):
+    """The hide of a pod: worn rings along `line` (0 at its lip, px), brown above, going to black bark at the bottom."""
+    es = np.clip((r.xx - x) / half, -1, 1)
+    turned = np.sqrt(1 - es ** 2)
+    wave = (noise(r.xx / 9.0 + seed, r.yy * 0, seed) - 0.5) * 2.4
+    ring = ((line + wave) / (4.6 if half > 12 else 3.6)) % 1.0
+    deep = line / max(1.0, float(line[mask].max()))
+    v = 0.24 + 0.42 * turned - 0.2 * es - 0.12 * deep - dark + np.where(ring < 0.3, 0.2, np.where(ring > 0.78, -0.34, 0)) + (noise(r.xx / 6.0, r.yy / 1.6, seed + 5) - 0.5) * 0.14
+    r.lay(mask, "wood", 1 + np.floor(np.clip(v, 0, 0.99) * 6).astype(int), inner=1)
+    r.swap(mask & (deep + (noise(r.xx / 4.0, r.yy / 2.0, seed + 8) - 0.5) * 0.5 > 0.62), "wood", "bark")
+
+
+def tib_pod(r, x, base, half, high, crown, mat="tib", seed=0, k=1.0, tilt=0.0):
+    """A round pod of ringed bark, open at the top, with crystals standing in it. k: how far they have grown. tilt: px its right
+    side hangs lower."""
     lip = base - high
     ry = half * 0.27
     e = (r.xx - x) / half
-    # the inside
-    mouth = (e / 0.92) ** 2 + ((r.yy - lip) / ry) ** 2 <= 1
-    r.lay(mouth, "wood", np.where(r.yy < lip, 1, 2), shadow=0)
-    inside = (e / 0.8) ** 2 + ((r.yy - lip - 0.5) / (ry * 0.72)) ** 2 <= 1
-    if mat == "tib":
-        r.lay(inside, "glow", 2 + (noise(r.xx / 1.4, r.yy / 1.2, seed) * 3.6).astype(int), line=False, shadow=0)
+    yy = r.yy - tilt * e
+    glow = GLOW.get(mat)
+    mouth = (e / 0.96) ** 2 + ((yy - lip) / ry) ** 2 <= 1
+    r.lay(mouth, "wood", np.where(yy < lip - ry * 0.35, 5, 2), shadow=0)            # the far side of its lip
+    inside = (e / 0.8) ** 2 + ((yy - lip - 0.5) / (ry * 0.72)) ** 2 <= 1
+    r.lay(inside, glow or "bark", (2 + noise(r.xx / 1.4, r.yy / 1.2, seed) * 3.6).astype(int) if glow else 2, line=False, shadow=0)
     for back in (1, 0):
         for i, (at, lean, long, wide, behind) in enumerate(CROWNS[crown]):
             if behind == back:
-                r.crystal(x + at * half * 0.8, lip + (0 if back else ry * 0.6), lean, long * half * 2 * k, max(3.4, wide * half * 1.7 * (0.55 + 0.45 * k)), mat, seed + i)
-    # the wall in front: bulging, in worn rings that follow the round of the mouth
+                r.crystal(x + at * half * 0.78, lip + tilt * at * 0.78 + (0 if back else ry * 0.62), lean + tilt * 1.5, long * half * 2 * k, max(4.0, wide * half * 1.7 * (0.5 + 0.5 * k)), mat, seed + i, off=0.14 if lean >= 0 else -0.1)
     front = np.sqrt(np.clip(1 - e ** 2, 0, 1)) * ry
-    depth = (r.yy - lip - front) / high
-    belly = 1 + 0.10 * np.sin(np.clip(depth, 0, 1) * np.pi)
+    line = yy - lip - front
+    belly = 1 + 0.10 * np.sin(np.clip(line / high, 0, 1) * np.pi)
     es = (r.xx - x) / (half * belly)
-    wall = (np.abs(es) <= 1) & (depth >= -0.02) & (r.yy <= base + np.sqrt(np.clip(1 - es ** 2, 0, 1)) * ry * 0.6 - 1)
-    turned = np.sqrt(np.clip(1 - es ** 2, 0, 1))
-    wave = (noise(r.xx / 9.0 + seed, r.yy * 0, seed) - 0.5) * 2.4
-    ring = ((r.yy - lip - front + wave) / (4.6 if half > 12 else 3.6)) % 1.0
-    v = 0.22 + 0.42 * turned - 0.2 * es - 0.1 * depth + np.where(ring < 0.3, 0.2, np.where(ring > 0.78, -0.34, 0)) + (noise(r.xx / 6.0, r.yy / 1.6, seed + 5) - 0.5) * 0.12
-    r.lay(wall, "wood", 1 + np.floor(np.clip(v, 0, 0.99) * 6).astype(int), inner=1)
-    rim = wall & (depth < 0.09)
-    r.tone[rim] = np.clip(np.where(es < 0.35, 6, 4)[rim], 1, 6)
-    if mat == "tib":                                              # its light on the inner edge
-        r.swap(rim & (np.abs(es + 0.1) < 0.5) & (r.yy <= lip + front + 0.4), "wood", "glow", 5)
+    wall = (np.abs(es) <= 1) & (line >= -0.3) & (r.yy <= base + np.sqrt(np.clip(1 - es ** 2, 0, 1)) * ry * 0.6 - 1)
+    ringed(r, wall, x, half * 1.1, line, seed)
+    rim = wall & (line < 1.2)
+    r.tone[rim] = np.where(es < 0.35, 6, 4)[rim]
+    if glow:                                                    # its light on the lip and running down the rings
+        r.swap(rim & (np.abs(es + 0.05) < 0.55), "wood", glow, 5)
+        spill = wall & (line < 3.4) & (np.abs(es) < 0.8) & (noise(r.xx / 2.0, r.yy / 1.4, seed + 21) > 0.62)
+        r.swap(spill, "wood", glow, 3)
 
 
-def specks(r, x0, x1, base, seed=0, every=1.0, fade=True):
+def closed_pod(r, x, base, half, high, mat="tib", seed=0, slit=0.4):
+    """Before it opens: a dome of bark with light in the slit at its top."""
+    e = (r.xx - x) / half
+    dome = np.sqrt(np.clip(1 - np.abs(e) ** 2.4, 0, 1)) * high
+    m = (np.abs(e) <= 1) & (r.yy > base - dome) & (r.yy <= base + np.sqrt(np.clip(1 - e ** 2, 0, 1)) * 2)
+    ringed(r, m, x, half * 1.05, (r.yy - (base - high)) * 1.0 + 2 * e ** 2 * high * 0.3, seed, 0.06)
+    hole = (e / slit) ** 2 + ((r.yy - base + high - 2.4) / 2.0) ** 2 <= 1
+    r.lay(hole & m, GLOW[mat], np.where(np.abs(e) < slit * 0.55, 6, 4), inner=1, shadow=0)
+    for dx in (-0.55, 0.6):
+        r.stroke([(x + dx * half * 0.6, base - high * 0.8), (x + dx * half, base - high * 0.45)], GLOW[mat], 3)
+
+
+def roots(r, x, base, spread, seed=0, mat="tib", k=1.0):
+    """Roots that leave a pod, arch over the ground and dive back in, light showing where the bark has split."""
+    rng = np.random.default_rng(seed)
+    for i, s in enumerate((-1, 1, -1, 1)):
+        far = spread * (1.0 if i < 2 else 0.62) * rng.uniform(0.85, 1.1)
+        up = rng.uniform(3, 6) * k
+        pts = [(x + s * spread * 0.2, base - 3, 2.6 * k), (x + s * far * 0.55, base - up, 2.1 * k), (x + s * far * 0.82, base - 1, 1.6 * k), (x + s * far, base - up * 0.4, 1.2 * k), (x + s * far * 1.16, base + 1, 0.7)]
+        m = r.tube(pts, "bark", lambda t, u, xx, yy: (noise(t / 2.4, u * 2, seed + i) - 0.4) * 0.3, lift=0.12, shadow=0)
+        lit = m & (noise(r.xx / 2.3, r.yy / 1.3, seed + i + 30) > 0.66)
+        r.swap(lit, "bark", GLOW[mat])
+        r.tone[lit] = np.clip(r.tone[lit] + 1, 3, 5)
+
+
+def specks(r, x0, x1, base, seed=0, every=1.0, mat="tib"):
     """Dust of it over the ground: denser near the middle."""
     rng = np.random.default_rng(seed)
     mid, half = (x0 + x1) / 2, (x1 - x0) / 2
     for _ in range(int((x1 - x0) * every)):
-        x = mid + half * np.clip(rng.normal(0, 0.5), -1, 1)
-        r.dot("glow", int(rng.integers(2, 6)), (x, base - int(rng.integers(0, 3))))
+        r.dot(GLOW[mat], int(rng.integers(2, 6)), (mid + half * np.clip(rng.normal(0, 0.5), -1, 1), base - int(rng.integers(0, 3))))
 
 
-def moss(r, x0, x1, base, seed=0):
-    """What it does to the ground: a crust along it with green glowing cracks."""
+def moss(r, x0, x1, base, seed=0, mat="tib"):
+    """What it does to the ground: a crust along it with glowing cracks."""
     edge = 1.2 + noise(r.xx / 4.0, r.xx * 0, seed) * 2.6
     fade = np.clip(np.minimum(r.xx - x0, x1 - r.xx) / 12, 0, 1)
     m = (r.yy > base - edge * fade) & (r.yy <= base) & (r.xx >= x0) & (r.xx <= x1)
     r.lay(m, "earth", 1 + (noise(r.xx / 1.8, r.yy / 1.2, seed) * 4).astype(int), inner=None, shadow=0)
     lit = m & (noise(r.xx / 2.6, r.yy / 1.1, seed + 9) > 0.55)
-    r.swap(lit, "earth", "glow")
+    r.swap(lit, "earth", GLOW[mat])
     r.tone[lit] = np.clip(r.tone[lit] + 1, 2, 5)
 
 
 def twigs(r, x, base, seed=0, k=1.0):
+    """A dead bush: forked, dark at the foot."""
     rng = np.random.default_rng(seed)
-    for a in np.linspace(-0.9, 0.9, 6):
-        a += rng.normal(0, 0.12)
-        long = k * rng.uniform(12, 22)
-        ex, ey = x + np.sin(a) * long, base - np.cos(a) * long
-        r.stroke([(x, base), (x + np.sin(a * 0.6) * long * 0.5, base - np.cos(a) * long * 0.5), (ex, ey)], "twig", int(rng.integers(4, 6)))
-        r.dot("twig", 6, (ex, ey))
+    for a in np.linspace(-0.8, 0.8, 5):
+        a += rng.normal(0, 0.1)
+        long = k * rng.uniform(13, 20)
+        mx, my = x + np.sin(a * 0.7) * long * 0.55, base - np.cos(a) * long * 0.55
+        r.stroke([(x, base), (mx, my)], "twig", 2)
+        for fork in (-0.35, 0.3):
+            r.stroke([(mx, my), (mx + np.sin(a + fork) * long * 0.5, my - np.cos(a + fork) * long * 0.5)], "twig", 4)
 
 
-def motes(r, pts):
+def motes(r, pts, mat="tib"):
     for x, y, big in pts:
-        r.dot("glow", 6, (x, y))
+        r.dot(GLOW[mat], 6, (x, y))
         if big:
-            r.dot("glow", 4, (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+            r.dot(GLOW[mat], 4, (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
 
 
-def tiberium(what):
+FIELD = ((30, 9, 7, "small", 4, -1.5), (62, 15, 11, "mid", 1, 0), (144, 12, 8, "small", 9, 1), (184, 17, 12, "wide", 13, 2.5), (219, 9, 6, "small", 17, 1))
+
+
+def tiberium(what, mat="tib"):
     if what == "field":
-        r = Relief(236, 78)
-        b = 75
-        moss(r, 4, 232, b, 2)
-        twigs(r, 88, b, 3), twigs(r, 158, b, 6, 0.9), twigs(r, 40, b, 11, 0.6)
-        for x, half, high, crown, seed in ((28, 9, 7, "small", 4), (59, 15, 11, "mid", 1), (137, 11, 8, "small", 9), (180, 16, 12, "mid", 13), (212, 9, 6, "small", 17)):
-            soil(r, x - half - 5, x + half + 5, b, 4, seed), tib_pod(r, x, b - 2, half, high, crown, seed=seed)
-        soil(r, 80, 134, b, 5, 5)
-        tib_pod(r, 107, b - 2, 21, 17, "big", seed=2)
-        specks(r, 6, 230, b, 3, 0.5)
-        motes(r, ((18, 48, 0), (46, 34, 1), (84, 22, 0), (131, 18, 1), (150, 46, 0), (199, 32, 1), (222, 52, 0)))
+        r = Relief(244, 84)
+        b = 81
+        moss(r, 2, 242, b, 2, mat)
+        twigs(r, 88, b, 3), twigs(r, 163, b, 6, 0.8), twigs(r, 44, b, 11, 0.6), twigs(r, 204, b, 8, 0.7)
+        for x, half, *_ in FIELD:
+            roots(r, x, b, half + 12, x, mat, 0.8)
+        for x, half, high, crown, seed, tilt in FIELD:
+            soil(r, x - half - 5, x + half + 5, b, 4, seed), tib_pod(r, x, b - 2, half, high, crown, mat, seed, tilt=tilt)
+        roots(r, 110, b, 40, 5, mat, 1.15), soil(r, 86, 134, b, 5, 5)
+        tib_pod(r, 110, b - 2, 21, 17, "big", mat, 2)
+        specks(r, 6, 238, b, 3, 0.4, mat)
+        motes(r, ((18, 50, 0), (46, 34, 1), (84, 26, 0), (136, 20, 1), (154, 48, 0), (205, 30, 1), (232, 54, 0)), mat)
         return r
-    r = Relief(76, 78)
-    b, x = 75, 38
-    if what == "seedling":
-        soil(r, 20, 56, b, 5, 5), tib_pod(r, x, b - 2, 10, 7, "small", seed=4, k=0.55), specks(r, 18, 58, b, 1, 0.3)
+    r = Relief(84, 84)
+    b, x = 81, 42
+    if what == "mound":
+        soil(r, 20, 64, b, 8, 5)
+        for pts in ([(x - 9, b - 4), (x - 4, b - 6), (x, b - 5), (x + 3, b - 7)], [(x, b - 5), (x + 2, b - 2)], [(x + 6, b - 4), (x + 11, b - 3)]):
+            r.stroke(pts, GLOW[mat], 4)
+        r.dot(GLOW[mat], 6, (x, b - 5))
+    elif what == "closed":
+        roots(r, x, b, 20, 3, mat, 0.7), soil(r, 20, 64, b, 4, 5), closed_pod(r, x, b - 2, 14, 12, mat, 4)
+    elif what == "open":
+        moss(r, 10, 74, b, 4, mat), roots(r, x, b, 27, 3, mat, 0.9), soil(r, 18, 66, b, 4, 5), tib_pod(r, x, b - 2, 18, 13, "mid", mat, 1, 0.42)
     elif what == "grown":
-        moss(r, 4, 72, b, 4), soil(r, 11, 65, b, 5, 5), tib_pod(r, x, b - 2, 21, 17, "big", seed=2), specks(r, 6, 70, b, 2, 0.4)
-        motes(r, ((12, 30, 1), (64, 22, 0), (60, 44, 1)))
+        moss(r, 2, 82, b, 4, mat), roots(r, x, b, 34, 5, mat, 1.1), soil(r, 16, 68, b, 5, 5), tib_pod(r, x, b - 2, 21, 17, "big", mat, 2), specks(r, 6, 78, b, 2, 0.3, mat)
+        motes(r, ((12, 34, 1), (74, 26, 0), (72, 46, 1)), mat)
     elif what == "chopped":
-        moss(r, 8, 68, b, 4), soil(r, 18, 58, b, 4, 5), tib_pod(r, x, b - 2, 15, 11, "mid", seed=1, k=0.28)
-        for i, (dx, dy, a, l) in enumerate(((-17, 34, -50, 9), (-7, 45, -15, 11), (6, 38, 25, 8), (15, 47, 50, 10), (20, 29, 80, 7), (-22, 22, -85, 6))):
-            r.crystal(x + dx, b - dy, a, l, 4.2, "tib", i)
-        motes(r, ((26, 24, 1), (48, 20, 0), (38, 40, 1)))
-    else:
-        soil(r, 11, 65, b, 5, 5), tib_pod(r, x, b - 2, 21, 17, "big", "ash", seed=2, k=0.82)
-        for px, py in ((20, 30), (54, 26), (60, 40), (15, 44), (48, 16)):
+        moss(r, 8, 76, b, 4, mat), roots(r, x, b, 30, 5, mat), soil(r, 18, 66, b, 4, 5), tib_pod(r, x, b - 2, 18, 13, "mid", mat, 1, 0.24)
+        for i, (dx, dy, a, l) in enumerate(((-21, 38, -50, 12), (-8, 50, -15, 14), (7, 41, 25, 10), (18, 51, 50, 13), (25, 32, 80, 10), (-27, 26, -85, 8))):
+            r.crystal(x + dx, b - dy, a, l, 5.6, mat, i)
+        motes(r, ((28, 24, 1), (54, 22, 0), (42, 42, 1)), mat)
+    elif what == "burnt":
+        soil(r, 16, 68, b, 5, 5), tib_pod(r, x, b - 2, 21, 17, "big", "ash", seed=2, k=0.82)
+        for px, py in ((22, 34), (60, 30), (66, 44), (17, 48), (52, 20)):
             r.dot("ash", 5, (px, py), (px + 1, py)), r.dot("ash", 3, (px, py + 1))
+    return r
+
+
+def blossom(k=1.0):
+    """The tree the fields come from: a swollen body of ochre sacs in red flesh, a tuft of stalks, splayed roots."""
+    r = Relief(96, 116)
+    b, x = 113, 48
+    moss(r, 4, 92, b, 7)
+    bark = lambda t, u, xx, yy: (noise(t / 4.0, u * 2.5, 3) - 0.5) * 0.4
+    for pts in ([(40, 98, 4), (28, 103, 3.2), (17, 108, 2.2), (6, 111, 0.8)], [(56, 98, 4), (69, 103, 3.2), (79, 107, 2.2), (91, 111, 0.8)], [(20, 107, 1.8), (13, 104, 1.2), (8, 100, 0.5)],
+                [(75, 105, 1.8), (82, 101, 1.2), (87, 96, 0.5)], [(44, 100, 4), (38, 108, 3), (31, 113, 1.6)], [(52, 100, 4), (58, 108, 3), (66, 113, 1.6)]):
+        r.tube(pts, "bark", bark, lift=0.2)
+    trunk = r.tube([(x, 109, 8), (x, 101, 8), (x, 92, 9)], "bark", bark, lift=0.14)
+    lit = trunk & (noise(r.xx / 1.8, r.yy / 3.6, 17) > 0.8)
+    r.swap(lit, "bark", "glow"), r.tone.__setitem__(lit, 4)
+    body = r.tube([(x, 38, 12), (x, 45, 19), (x, 57, 23), (x, 72, 21), (x, 86, 13), (x, 93, 9)], "flesh", lambda t, u, xx, yy: (noise(xx / 3, yy / 3, 6) - 0.5) * 0.2)
+    # the sacs: cells between ridges of flesh, squeezed toward the edges as the body turns away
+    wide = np.maximum(1.0, body.sum(1)[:, None] / 2.0)
+    u = np.clip((r.xx - x) / wide, -0.999, 0.999)
+    ax, ay = np.arcsin(u) * 19, r.yy
+    seeds = np.array([(-22, 44), (-9, 41), (7, 43), (22, 47), (-17, 57), (-1, 60), (15, 61), (28, 62), (-26, 68), (-9, 74), (7, 76), (20, 77), (-17, 83), (0, 87), (13, 89)], float)
+    ds = np.sort(np.stack([np.hypot((ax - sx) * 1.15, (ay - sy) * 0.9) for sx, sy in seeds]), 0)
+    cell = body & (ds[1] - ds[0] > 4.0) & (r.yy > 37) & (r.tone > 0)
+    r.swap(cell, "flesh", "sac")
+    r.tone[cell] = np.clip(r.tone[cell] + (noise(r.xx / 1.9, r.yy / 1.9, 8)[cell] * 2.6 - 0.8).astype(int), 1, 6)
+    under = cell & ~np.roll(cell, 1, 0)
+    r.tone[under] = 1                                             # the ridge above throws a shadow into the sac
+    flecks = cell & (noise(r.xx / 2.2, r.yy / 2.2, 13) > 0.78)
+    r.swap(flecks, "sac", "glow"), r.tone.__setitem__(flecks, 5)
+    r.lay(((r.xx - x) / 12.5) ** 2 + ((r.yy - 30) / 3.6) ** 2 <= 1, "flesh", 1, shadow=0)
+    rng = np.random.default_rng(4)
+    for dx in (-10, -4, 3, 9, -12, -7, 0, 6, 12):
+        h = rng.uniform(17, 25)
+        r.tube([(x + dx * 0.9, 30, 1.7), (x + dx * 1.05, 30 - h * 0.5, 1.5), (x + dx * 1.3, 30 - h, 1.3)], "stalk", lambda t, u, xx, yy: np.where(t % 3 < 1, -0.16, 0.05), shadow=0)
+    r.tube([(x - 12, 30, 2.4), (x - 7, 33, 2.8), (x, 34, 3), (x + 7, 33, 2.8), (x + 12, 30, 2.4)], "flesh", lift=0.16)
+    motes(r, ((16, 40, 1), (82, 30, 1), (78, 62, 0), (12, 72, 0), (36, 4, 0), (64, 8, 1)))
     return r
 
 
@@ -184,7 +277,10 @@ def cow_stem(r, neck, sag=0.0):
     r.tube([(76, 113, 6), (74, 101, 5), (77, 88, 4), (90, 74 + sag, 3.6), (103, 58 + sag, 3.5), (104, 40 + sag, 3.4), (94, 27 + sag, 3.4), neck], "vine", bark)
     for x, y, dx, dy in ((70, 100, -6, -2), (79, 94, 6, 1), (74, 86, -5, -4), (92, 77 + sag, 4, 5), (106, 52 + sag, 6, -1), (100, 47 + sag, -5, 0), (105, 36 + sag, 5, -3)):
         thorn(r, x, y, dx, dy)
-    r.leaf([(104, 34 + sag), (113, 27 + sag), (126, 27 + sag)], 7, "leaf", seed=3)
+    r.leaf([(104, 34 + sag), (113, 27 + sag), (126, 27 + sag)], 7, "leaf", seed=3, heart="plum")
+    # a second shoot from the root
+    r.tube([(84, 108, 2.4), (100, 98, 1.9), (108, 84, 1.6), (112, 70 + sag * 0.3, 1.2)], "vine")
+    r.leaf([(112, 71 + sag * 0.3), (116, 62 + sag * 0.3), (124, 56 + sag * 0.3)], 4.5, "leaf", seed=6, heart="plum")
     # the bell on its strap
     r.stroke([(91, 28 + sag), (90, 38 + sag)], "spot", 3), r.stroke([(94, 29 + sag), (91, 38 + sag)], "spot", 2)
 
@@ -248,29 +344,31 @@ def mop(r, x, y, k=1.0, lift=0):
     """The leaves on its head, falling over where its eyes would be."""
     for i, (dx, dy, w) in enumerate(((17, -9, 6), (6, -17, 6.5), (-8, -15, 6), (19, 3, 6), (14, 12, 5.5), (-17, -3, 6), (-15, 9, 6), (4, 13, 6.5), (-6, 13, 6))):
         up = -4 if dy < 8 else -2
-        r.leaf([(x, y), (x + dx * 0.55 * k, y + (dy * 0.45 + up) * k), (x + dx * k * 1.15, y + (dy * 1.1 - lift) * k)], w * k, "leaf", torn=1.6, seed=i, vein=3.6)
-    r.leaf([(x + 2, y - 3), (x + 1, y + 3), (x - 1, y + 9)], 4 * k, "leaf", torn=1.0, seed=20, vein=3.6)
+        r.leaf([(x, y), (x + dx * 0.55 * k, y + (dy * 0.45 + up) * k), (x + dx * k * 1.15, y + (dy * 1.1 - lift) * k)], w * k, "leaf", torn=1.6, seed=i, vein=3.6, heart="plum")
+    r.leaf([(x + 2, y - 3), (x + 1, y + 3), (x - 1, y + 9)], 4 * k, "leaf", torn=1.0, seed=20, vein=3.6, heart="plum")
 
 
 def cake(r, x, y):
-    """The bait: two layers, icing running down, a cherry. x, y: the middle of its bottom edge."""
-    side = r.poly([(x - 8, y - 9), (x + 7, y - 9), (x + 7, y), (x - 8, y)])
-    v = 0.66 + (noise(r.xx / 1.4, r.yy / 1.4, 7) - 0.5) * 0.3 - 0.02 * (r.xx - x) - 0.03 * (r.yy - y + 9)
+    """The bait: a slice lying on the end of its tongue, its point toward her. x, y: the bottom of its back edge."""
+    top = r.poly([(x - 21, y - 9), (x - 3, y - 16), (x + 1, y - 9)])
+    side = r.poly([(x - 21, y - 9), (x + 1, y - 9), (x + 1, y), (x - 20, y)])
+    v = 0.68 + (noise(r.xx / 1.4, r.yy / 1.4, 7) - 0.5) * 0.3 - 0.03 * (r.yy - y + 9)
     r.lay(side, "cake", 1 + np.floor(np.clip(v, 0, 0.99) * 6).astype(int))
-    r.stroke([(x - 8, y - 4), (x + 7, y - 4)], "icing", 5), r.stroke([(x - 8, y - 3), (x + 7, y - 3)], "icing", 3)
-    top = r.poly([(x - 9, y - 10), (x - 1, y - 14), (x + 8, y - 10), (x + 8, y - 8), (x - 9, y - 8)])
-    r.lay(top, "icing", np.where(r.yy < y - 9, 5, 4))
-    for dx, h in ((-8, 3), (-5, 1), (-2, 3), (2, 1), (5, 2)):
-        r.stroke([(x + dx, y - 8), (x + dx, y - 8 + h)], "icing", 4), r.dot("icing", 6, (x + dx, y - 9))
-    r.tube([(x - 1, y - 15.5, 2.4)], "cherry")
-    r.dot("cherry", 6, (x - 2, y - 17)), r.stroke([(x, y - 18), (x + 2, y - 21)], "vine", 3)
+    r.stroke([(x - 20, y - 5), (x + 1, y - 5)], "icing", 6), r.stroke([(x - 20, y - 4), (x + 1, y - 4)], "cherry", 4)
+    r.lay(top, "icing", np.where(r.xx < x - 9, 5, 4), inner=2, shadow=0)
+    r.stroke([(x - 21, y - 9), (x + 1, y - 9)], "icing", 6), r.stroke([(x - 20, y - 8), (x + 1, y - 8)], "icing", 3)
+    for dx, h in ((-17, 2), (-12, 1), (-7, 2), (-2, 1)):
+        r.stroke([(x + dx, y - 8), (x + dx, y - 8 + h)], "icing", 4)
+    r.tube([(x - 5, y - 12, 2.2), (x - 5, y - 14, 1.7)], "icing", shadow=0)
+    r.tube([(x - 5, y - 17, 2.5)], "cherry")
+    r.dot("cherry", 6, (x - 6, y - 18)), r.stroke([(x - 4, y - 20), (x - 2, y - 23)], "vine", 3)
 
 
 HIDE = bumps(6.0, 0.14, 3)
 
 
 def cow_plant(how):
-    r = Relief(CW, CH)
+    r = Relief(CW + 30, CH, 30)
     if how == "bud":
         soil(r, 56, 98, CB, 5, 2)
         for pts in ([(76, 115, 2.4), (66, 117, 1.5), (61, 115, 0.6)], [(78, 115, 2.4), (88, 117, 1.5), (93, 114, 0.6)]):
@@ -315,7 +413,7 @@ def cow_plant(how):
         spots(r, jaw, ((54, 74 + wide, 9, 4), (22, 73 + wide * 3, 7, 5)))
         r.tube([(58, 60, 2.2), (44, 64 + wide, 1.9), (30, 65 + wide * 2, 1.9), (19, 63 + wide * 3, 1.8)], "pink", shadow=0)
         if how == "bait":
-            r.tube([(62, 55, 6), (48, 58, 5.4), (32, 57.5, 5), (16, 56.5, 4.4), (8, 55, 3)], "pink", lambda t, u, x, y: np.where(np.abs(u + 0.15) < 0.16, -0.16, 0.0))
+            r.tube([(62, 55, 6), (48, 58, 5.2), (35, 58, 3.6), (24, 56, 2.4), (12, 54, 2.0), (2, 55, 2.0), (-9, 57, 1.9), (-17, 56, 1.3)], "pink", lambda t, u, x, y: np.where(np.abs(u + 0.15) < 0.16, -0.16, 0.0))
         else:
             r.tube([(62, 56, 6), (46, 60, 5), (32, 56, 4.4), (20, 48, 3.8), (10, 49, 3), (5, 54, 1.9)], "pink", lambda t, u, x, y: np.where(np.abs(u + 0.15) < 0.16, -0.16, 0.0))
         fangs(r, ((22, 66 + wide * 3, 8, 1.8), (30, 68 + wide * 2, 7, 1.7), (38, 68 + wide * 2, 8, 1.7), (47, 66 + wide, 6, 1.5)))
@@ -328,7 +426,7 @@ def cow_plant(how):
         horns(r, (52, 24 + up * 0.5), None, False)
         mop(r, 63, 25 + up * 0.3, 1.0, 4 * wide)
         if how == "bait":
-            cake(r, 15, 52)
+            cake(r, 1, 54)
         else:
             for x, y, k in ((8, 40, 1.2), (14, 60, 1.6), (4, 58, 1), (12, 34, 0.9), (2, 46, 0.8)):
                 r.tube([(x, y, k)], "pink", lift=0.2)
@@ -461,10 +559,12 @@ def build(out):
     thrown = np.array(Image.fromarray(lily("fall_plain_00")).rotate(70, Image.NEAREST, expand=True))
     low, tall = 126, 204
     rows = [
-        ("Tiberium: 1 seedling   2 full grown   3 chopped   4 burnt out", [scene(84, 88, (tiberium(k), 4, None)) for k in ("seedling", "grown", "chopped", "burnt")]),
-        ("Tiberium: the field at its widest", [scene(336, low, (side, -10, "her"), (tiberium("field"), 98, None))]),
-        ("Cow plant: 1 bud   2 the bait   3 gulp", [scene(76, low, (cow_plant("bud"), -40, None)), scene(224, low, (side, -14, "her"), (cow_plant("bait"), 92, None)), scene(134, low, (cow_plant("full"), 3, None))]),
-        ("Cow plant: 4 out she comes   5 content", [scene(250, low, (thrown, -14, 92), (cow_plant("spit"), 118, None)), scene(134, low, (cow_plant("quiet"), 3, None))]),
+        ("Tiberium: 1 mound   2 closed   3 opening   4 full grown   5 chopped", [scene(86, 84, (tiberium(k), 1, None)) for k in ("mound", "closed", "open", "grown", "chopped")]),
+        ("Tiberium: the field at its widest", [scene(336, low, (side, -10, "her"), (tiberium("field"), 90, None))]),
+        ("Blue tiberium, the rare one", [scene(336, low, (side, -10, "her"), (tiberium("field", "blue"), 90, None))]),
+        ("Idea: a blossom tree in the middle of a big field        burnt out", [scene(220, low, (side, -10, "her"), (blossom(), 104, None)), scene(86, low, (tiberium("burnt"), 1, None))]),
+        ("Cow plant: 1 bud   2 the bait   3 gulp", [scene(76, low, (cow_plant("bud"), -70, None)), scene(240, low, (side, -20, "her"), (cow_plant("bait"), 80, None)), scene(134, low, (cow_plant("full"), -27, None))]),
+        ("Cow plant: 4 out she comes   5 content", [scene(250, low, (thrown, -14, 92), (cow_plant("spit"), 88, None)), scene(134, low, (cow_plant("quiet"), -27, None))]),
         ("Mandrake: 1 planted   2 pulled   3 the find", [scene(182, tall, (side, -10, "her"), (mandrake("planted"), 92, None)),
             scene(126, tall, (lily("present_00"), 6, "her"), (mandrake("scream"), 6 + held[0] - MW / 2, tall - 1 - FEET + held[1] + 6)), scene(90, tall, (mandrake("asleep"), 3, None))]),
     ]

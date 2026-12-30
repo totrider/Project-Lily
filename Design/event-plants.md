@@ -34,7 +34,13 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 
 Art: `Art/Pipeline/lily_event_plants.py Art/Work/plants` draws `event_plants_sheet.png`. Own designs that nod to the originals.
 Drawn with `Art/Pipeline/lily_relief.py` (six tones, one light, texture: rings, wrinkles, veined torn leaves, crystal faces). The first round, flat shapes in three tones, was rejected as rough and blocky: use this for organic things.
-What the references ask for: tiberium = several faceted crystals per round pod of ringed wood, pods of different sizes, glowing dust on the ground; cow plant = no eyes, leaves flopping over its brow, bell on a strap, thorny S stem on claw roots, udder under the chin; mandrake = wrinkled body, root fingers and toes, long torn leaves, berries, small cheeks.
+What the references ask for: tiberium = blunt six-sided columns (never spearheads) in round pods of ringed bark, brown above and black below, pods of different sizes, roots arching between them, glowing dust; cow plant = no eyes, leaves flopping over its brow, bell on a strap, thorny S stem on claw roots, udder under the chin, a slice of cake on a thin outstretched tongue, purple in the leaves; mandrake = wrinkled body, root fingers and toes, long torn leaves, berries, small cheeks.
+
+### Tiberium: what the user told about it
+- It is organic: deep root networks draw minerals out of the earth and build the crystals from them, which is why they are valuable. So the roots spread first and a new pod comes up where one ends; her lines may say so.
+- Stages: mound with glowing cracks, closed pod with a lit slit, opening, full grown.
+- Blue tiberium = the rare variant of the event (drawn; needs a find of its own and a better reward).
+- Blossom tree (drawn, only an idea): could stand in the middle of a big field.
 
 ## After this
 - Go through everything else she does and pick the moments that should be scenes (the user's wish).
