@@ -94,6 +94,7 @@ public partial class Brain
         if (on == StreamerOn) return;
         StreamerOn = on;
         _frontInfo = null;                         // what she knew about the window in front is dropped either way
+        if (on) EndFling();
         if (on && _holding) EndSteal(true);        // a pointer she is holding is given back
         Refresh();                                 // the Steam watch follows
         StreamerChanged?.Invoke();

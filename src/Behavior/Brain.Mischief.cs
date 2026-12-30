@@ -86,7 +86,7 @@ public partial class Brain
         _mischief.Timeout += CheckUrges;
         _stealCap = new Timer { OneShot = true };
         AddChild(_stealCap);
-        _stealCap.Timeout += () => EndSteal(false);
+        _stealCap.Timeout += LetGo;
         _sensor.CursorGrabEnded += OnCursorTaken;
         SetProcess(false);                                   // the frame step is only for a cord that is out (Brain.Sucker.cs)
         ScheduleMischief();
@@ -96,6 +96,7 @@ public partial class Brain
     {
         _sensor.CursorGrabEnded -= OnCursorTaken;
         CancelShot();
+        EndFling();
         _sensor.SetCursorGrab(false);
     }
 
@@ -148,7 +149,7 @@ public partial class Brain
         var hers = _forceKind != null ? _forceAnyone || (Arrows.Get(_forceKind)?.Weight(ArrowsAs) ?? 0) > 0 : Arrows.AnyFor(ArrowsAs, SpecialArrowChance);
         if (StreamerOn && !hers) return "streamer mode is on: only arrows that leave the pointer alone";
         if (!Pesters && (steal || !hers)) return "mischief is Angelic";
-        if (_busy || CordOut || PointerStuck) return "she is already busy with it";
+        if (_busy || CordOut || PointerStuck || PointerFlung) return "she is already busy with it";
         if (!_body.CanAct) return "she is busy (in the air, carried, hidden or already doing something)";
         var p = _body.Pointer();
         var usable = _body.UsableRect();
@@ -758,22 +759,24 @@ public partial class Brain
     void CarryOff()
     {
         if (!_holding) return;
+        _letGoTries = 0;
+        _lettingGo = false;
         HoldPointer();
         if (_body.State == BodyController.BodyState.Perched)
         {
             // she came down on a window with it: away by the claw line from up there, or down to the ground and on from there
-            if (_rng.Randf() < PerchHookGetawayChance && _body.HookAway(() => EndSteal(false, null, settle: false))) return;
-            if (!_body.DropDown(landed => { if (landed) CarryOff(); else EndSteal(false); })) EndSteal(false);
+            if (_rng.Randf() < PerchHookGetawayChance && _body.HookAway(LetGo)) return;
+            if (!_body.DropDown(landed => { if (landed) CarryOff(); else EndSteal(false); })) LetGo();
             return;
         }
-        if (_rng.Randf() < HookGetawayChance && _body.HookAway(() => EndSteal(false, null, settle: false))) return;       // by the claw line, pointer in her free hand
+        if (_rng.Randf() < HookGetawayChance && _body.HookAway(LetGo)) return;       // by the claw line, pointer in her free hand
         var routes = new System.Collections.Generic.List<int> { 0, 0 };                 // 0: run along the ground (twice as likely)
         if (_body.Screens().Count > 1) routes.Add(1);                                   // 1: jump over to another monitor
         routes.Add(2);                                                                  // 2: hop up onto a window
         var route = routes[_rng.RandiRange(0, routes.Count - 1)];
         var speed = RunOffSpeed * _rng.RandfRange(0.8f, 1.15f);
-        if (route == 1 && _body.CrossToScreen(null, speed, () => EndSteal(false, null, settle: false))) return;
-        if (route == 2 && _body.RunToWindow(speed, () => EndSteal(false, null, settle: false))) return;
+        if (route == 1 && _body.CrossToScreen(null, speed, LetGo)) return;
+        if (route == 2 && _body.RunToWindow(speed, LetGo)) return;
         var usable = _body.UsableRect();
         var c = _body.CentreX;
         var half = _body.WindowWidth / 2;
@@ -788,16 +791,101 @@ public partial class Brain
         else if (roll < 0.40f) { dist = _rng.RandiRange(600, 1000); speed *= 1.15f; }
         else dist = _rng.RandiRange(180, 600);
         var goal = c + dir * dist;
-        // she ends the run facing the front again (her last pose was the side view, and nothing else would turn her back)
-        var started = _body.Chase(() => goal, 6, StealMaxSeconds, null, ok => EndSteal(false), endInSide: false, speed: speed);
-        if (!started) EndSteal(false);
+        // she ends the run in her side view: the toss goes on from there, and turns her to the front afterwards
+        var started = _body.Chase(() => goal, 6, StealMaxSeconds, null, ok => LetGo(), endInSide: true, speed: speed);
+        if (!started) LetGo();
     }
 
     void OnCursorTaken()
     {
+        if (PointerFlung) EndFling();
         if (_holding) EndSteal(true);
         if (Reeling) EndCord("taken");
         EndStick("taken");
+    }
+
+    // ---- letting go: she tosses it away, and it drops and bounces like a thing ----
+
+    bool _lettingGo;
+    int _letGoTries;
+    Tween? _fling;
+    Vector2 _flingAt, _flingV;
+    Vector2I _flingPut;
+
+    /// <summary>The tossed pointer: its speed as it leaves her hand (px/s, sideways and up, ranges), its fall (px/s2), and how much of its speed a bounce keeps.</summary>
+    public (float Min, float Max) FlingSide { get; set; } = (260f, 420f);
+    public (float Min, float Max) FlingUp { get; set; } = (520f, 700f);
+    public float FlingGravity { get; set; } = 2400f;
+    public float FlingBounce { get; set; } = 0.42f;
+    /// <summary>True while the pointer flies from her hand. Moving the mouse, a click or Escape ends it at once.</summary>
+    public bool PointerFlung => _fling != null;
+
+    /// <summary>She is done with the pointer: she tosses it away. In the air or busy with her hands she does so as soon as she can.</summary>
+    void LetGo()
+    {
+        if (!_holding) return;
+        if (!_lettingGo)
+        {
+            if (_body.Toss(right =>
+                {
+                    if (!_holding) return;                               // (taken back meanwhile: an empty swing)
+                    EndSteal(false, settle: false);
+                    Fling(new Vector2((right ? 1f : -1f) * _rng.RandfRange(FlingSide.Min, FlingSide.Max), -_rng.RandfRange(FlingUp.Min, FlingUp.Max)));
+                }))
+            {
+                _lettingGo = true;
+                _stealCap.Start(3);                                      // if something cuts the toss short she just drops it then
+                return;
+            }
+            if (!_body.CanAct && !_body.Listening && _letGoTries++ < 5) { _stealCap.Start(1); return; }
+        }
+        EndSteal(false);
+        if (_body.IdleOnGround) _body.AbortWalk();                       // (she may have stopped in her side view)
+        Fling(new Vector2(0f, -200f));                                   // it slips out of her hand
+    }
+
+    void Fling(Vector2 velocity)
+    {
+        EndFling();
+        var k = BodySprite.UiFactor;
+        _flingV = velocity * k;
+        _flingPut = _body.Pointer();
+        _flingAt = _flingPut;
+        _sensor.SetCursorGrab(true);                                     // a click or Escape: the user has it
+        _fling = CreateTween();
+        _fling.TweenMethod(Callable.From<float>(_ => FlingStep((float)Math.Clamp(GetProcessDeltaTime(), 0.001, 0.05), k)), 0f, 1f, 3.0);
+        _fling.TweenCallback(Callable.From(EndFling));
+    }
+
+    void FlingStep(float dt, float k)
+    {
+        if (_fling == null) return;
+        var now = _body.Pointer();
+        if (Math.Abs(now.X - _flingPut.X) > 2 || Math.Abs(now.Y - _flingPut.Y) > 2) { EndFling(); return; }      // the user moved the mouse: it is theirs
+        _flingV.Y += FlingGravity * k * dt;
+        _flingAt += _flingV * dt;
+        var area = _body.UsableRect();
+        if (_flingAt.X < area.Position.X + 4 && _flingV.X < 0 || _flingAt.X > area.End.X - 5 && _flingV.X > 0) _flingV.X *= -0.5f;
+        _flingAt.X = Mathf.Clamp(_flingAt.X, area.Position.X + 4, area.End.X - 5);
+        var floor = area.End.Y - 18f * k;                                // (the arrow's own height: it lies on the ground, not in it)
+        var rests = false;
+        if (_flingAt.Y >= floor && _flingV.Y > 0)
+        {
+            _flingAt.Y = floor;
+            rests = _flingV.Y < 260f * k;
+            _flingV = new Vector2(_flingV.X * 0.6f, -_flingV.Y * FlingBounce);
+        }
+        _flingPut = new Vector2I(Mathf.RoundToInt(_flingAt.X), Mathf.RoundToInt(_flingAt.Y));
+        _sensor.MoveCursor(_flingPut.X, _flingPut.Y);
+        if (rests) EndFling();
+    }
+
+    void EndFling()
+    {
+        if (_fling == null) return;
+        _fling.Kill();
+        _fling = null;
+        if (!_holding) _sensor.SetCursorGrab(false);
     }
 
     /// <summary>Lets go of the pointer where it is. <paramref name="takenBack"/>: the user clicked, pressed Escape or picked her up.</summary>
@@ -805,6 +893,7 @@ public partial class Brain
     {
         if (!_holding) return;
         _holding = false;
+        _lettingGo = false;
         _busy = false;
         _stealCap.Stop();
         _stealTween?.Kill();

@@ -244,6 +244,8 @@ public sealed partial class BowRig
     /// <summary>Radius around the near shoulder that the arm, bow and string can reach (frame pixels): the window must show all of it.</summary>
     public float Reach => _upper + _fore + _hand + Math.Max(_half + 5f, (_arrows.Count > 0 ? _arrows.Values.Max(a => a.Length) : 0f) + 2f);
     public Vector2 NearShoulder => _nearShoulder;
+    /// <summary>The palm of her near hand, likewise (as the pouch poses place it).</summary>
+    public Vector2 NearHand => _nearFore.Position + new Vector2(-Mathf.Sin(_nearFore.Rotation), Mathf.Cos(_nearFore.Rotation)) * (_fore + _hand);
     /// <summary>Where the far (draw) hand is, in frame pixels (facing left), as its arm is posed now.</summary>
     public Vector2 FarHand => _farFore.Position + new Vector2(-Mathf.Sin(_farFore.Rotation), Mathf.Cos(_farFore.Rotation)) * (_fore + 1f);
     /// <summary>Where her bow hand holds the bow, in frame pixels (facing left), after <see cref="Update"/>.</summary>

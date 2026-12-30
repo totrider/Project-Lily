@@ -100,6 +100,7 @@ public partial class BodyController
     /// <summary>Ends a take-out or put-back at once (called for every interruption, through StopTween).</summary>
     void EndPouch()
     {
+        EndToss();
         _sprite.Rig?.EndNock();
         if (!_pouching && _sprite.Rig is not { PouchMode: true }) return;
         _pouching = false;

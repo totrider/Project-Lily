@@ -338,6 +338,9 @@ void fragment() {
         return pts;
     }
 
+    /// <summary>In the armless side view what she holds is in her near hand (she is tossing it), not in the far one.</summary>
+    public bool HoldsNear { get; set; }
+
     /// <summary>
     /// Where the hand that can hold the pointer is in the window right now: the walk's arm swing (mirrored when she faces right), the free
     /// arm while she hangs by the other, her far hand while she aims, a raised hand while she falls (turned with her). False for animations
@@ -352,7 +355,7 @@ void fragment() {
             inWindow = FrameNow(arm.Shoulder) + ((FreeHandTip - arm.Pivot) * _sprite.Scale).Rotated(FreeArmAngle(arm));
             return true;
         }
-        if (name.StartsWith("shootbody") && Rig is { Loaded: true } rig) { inWindow = RigPointInWindow(rig.FarHand); return true; }
+        if (name.StartsWith("shootbody") && Rig is { Loaded: true } rig) { inWindow = RigPointInWindow(HoldsNear ? rig.NearHand : rig.FarHand); return true; }
         if (!_hands.TryGetValue(name, out var list) || list.Length == 0) return false;
         var p = list[Math.Clamp(_sprite.Frame, 0, list.Length - 1)];
         if (_sprite.Centered) { inWindow = FrameNow(p); return true; }      // falling or tumbling: the picture is turned about its middle

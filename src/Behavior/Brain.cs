@@ -450,8 +450,10 @@ public partial class Brain : Node
 
     void OnGrabbed()
     {
+        EndFling();
         EndSteal(true);
         CancelShot();
+        CallOff();                               // picked up on her way out: no trip
         _busy = false;
         ScheduleIgnored();                       // being held is not being ignored
         var asleep = GrabbedAsleep();            // picked up in her sleep: the woken face and line, not the usual protest

@@ -26,6 +26,7 @@ public partial class AppQuietTest
         { UrgeScale = 0, MissChance = 0, FarShotChance = 0, NextArrowChance = 0, HookGetawayChance = 0, PerchHookGetawayChance = 0, SwingGrabChance = 0 };
         AddChild(brain);
         var follow = _body.Pointer;
+        var let0 = _desk.Cursor;
 
         async Task Ready(int x, Vector2I pointer)
         {
@@ -80,6 +81,41 @@ public partial class AppQuietTest
         brain.HookGetawayChance = 0;
         GetTree().ProcessFrame -= Watch;
         Check(off.Count > 20 && off.All(o => o.Px <= (o.Pose.StartsWith("shootbody") ? 20f : 3f)), $"on the line the pointer sits in her hand all the way (most px off, by pose: {string.Join(", ", off.GroupBy(o => o.Pose).Select(g => $"{g.Key} {g.Max(o => o.Px):F1} in {g.Count()} frames"))})");
+
+        // done with it, she tosses it: an arm swing, then it flies, drops and comes to rest near the ground, free
+        async Task Toss()
+        {
+            await Ready(700, new Vector2I(1000, 700));
+            brain.DebugSteal();
+            await WaitUntil(() => _body.Tossing, 25);
+        }
+        await Toss();
+        var swung = _body.Tossing && _desk.CursorGrab;
+        await WaitUntil(() => brain.PointerFlung, 5);
+        var flung = brain.PointerFlung && !_body.Tossing;
+        var from0 = _desk.Cursor;
+        var top = from0.Y;
+        await WaitUntil(() => { top = Math.Min(top, _desk.Cursor.Y); return !brain.PointerFlung; }, 8);
+        var rest = _desk.Cursor;
+        await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle", 10);
+        Check(swung && flung && top < from0.Y - 25 && rest.Y > from0.Y + 60 && Math.Abs(rest.X - from0.X) > 80 && !_desk.CursorGrab && _body.CanAct && !_sprite.HoldsNear,
+            $"she lets go with a toss: up out of her hand, down and to rest (swing {swung}, flung {flung}, from {from0}, top {top}, rest {rest}; {_sprite.Current})");
+        await Toss();
+        await WaitUntil(() => brain.PointerFlung, 5);
+        _desk.MoveCursor(400, 300);
+        await WaitUntil(() => !brain.PointerFlung, 5);
+        await Delay(0.3);
+        Check(_desk.Cursor == (400, 300) && !_desk.CursorGrab, $"the mouse is moved while it flies: it is the user's at once ({_desk.Cursor})");
+        await Toss();
+        _desk.UserTakesCursorBack();
+        let0 = _desk.Cursor;
+        await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle", 10);
+        Check(!brain.PointerFlung && _desk.Cursor == let0 && _body.CanAct, "a click during the arm swing: she tosses nothing");
+        await Toss();
+        _body.Sleep();
+        await Delay(0.3);
+        Check(!_desk.CursorGrab && !_body.Tossing && !brain.PointerFlung, "hidden during the arm swing: it is free");
+        _body.Wake();
 
         // it moves away while she is on her way: she lands without it and goes on as before, on foot
         await Ready(100, new Vector2I(1100, 480));

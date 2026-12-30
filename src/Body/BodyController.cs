@@ -772,7 +772,7 @@ public partial class BodyController : Node
     /// The pose, if her hand moves smoothly in it (on the claw line, tumbling), so that what she holds can sit in it exactly; "" in the
     /// drawn animations, whose hand jumps from frame to frame.
     /// </summary>
-    public string SmoothHandPose => _hookActive || _tumbleActive ? _sprite.Current : "";
+    public string SmoothHandPose => _hookActive || _tumbleActive || _tossing ? _sprite.Current : "";
 
     /// <summary>Called on every frame while set, after she has moved (she carries the pointer: it follows her hand). The frame callback runs only while it is set.</summary>
     public Action<float>? CarryUpdate
