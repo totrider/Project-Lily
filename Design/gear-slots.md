@@ -23,6 +23,11 @@ While the tab is open the side preview shows her aiming the bow or the claw line
 - A drawn string goes behind her head above the hand and in front of her below it, so a thick one never covers her eye.
   (In the game now the whole string is in front.)
 - The spool barrel takes its colours from the cord.
+- Six bows move (`MOVING`, 24 frames at 110 ms): moon (stars twinkle in turn, the shine swells), dragon wing (two eyes on the
+  wrists that look about and blink; the wings spread with the draw), living branch (leaves sway, a petal falls), clockwork (wheels
+  turn with the draw), crystal (a glint runs up it), bone spine (embers run out from her hand). The rest stay still.
+- Performance mode (the user's idea): frame 0 of bows, strings and cords, nothing moves by itself. What follows the draw
+  (wings, wheels) may stay, it costs no timer.
 
 ## Proposed, not confirmed by the user
 
