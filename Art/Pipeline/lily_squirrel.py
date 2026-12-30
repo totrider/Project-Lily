@@ -1,5 +1,5 @@
-"""The squirrel that comes for her acorn instead of the magpie: a long snout with two long teeth, eyes that have seen too much, and
-a tail bigger than the rest of it. Drawn facing left; it runs, so its fly1-3 are the steps of a gallop.
+"""The squirrel that comes for her acorn instead of the magpie: golden, a long thin snout with a fat dark nose and two curved
+fangs, eyes that have seen too much, and a grey banded tail bigger than the rest of it (after the user's pictures). Drawn facing left; it runs, so its fly1-3 are the steps of a gallop.
 Usage: python -I lily_squirrel.py <out_dir>   -> squirrel_sheet.png (for review)
 The game's pictures (critter_squirrel_<pose>_00.png) are written by lily_birds.py.
 """
@@ -15,11 +15,13 @@ from lily_pixels import MAT, Canvas, line
 from lily_round import form, smooth
 
 NAME = "squirrel"
-W, H = 56, 40                 # feet on the bottom row, about its middle column
+OX = 5                        # room left of the poses' own columns for the long snout
+W, H = 64, 40                 # feet on the bottom row, about its middle column
 POSES = ("stand", "peck", "fly1", "fly2", "fly3")
-MAT.update({"fur_": ("d0a27c", "a06f4c", "70462f", "2c1912"), "furfar": ("8a5e42", "70462f", "56331f", "2c1912"),
-            "furtail": ("c09474", "8a5c40", "5c3826", "2c1912"), "furbelly": ("fff2dc", "ecd2ac", "c09c74", "2c1912"),
-            "furear": ("f0b0a0", "d88878", "a85c54", "2c1912")})
+MAT.update({"fur_": ("f0c070", "cc8a3c", "94562a", "301a10"), "furfar": ("a87038", "885428", "643a20", "301a10"),
+            "furtail": ("c8c0b8", "938a84", "5c5452", "28201f"), "furbelly": ("fbf2e0", "dccdb4", "a8947c", "301a10"),
+            "furear": ("f0b0a0", "c07868", "8c4c44", "301a10"), "furpaw": ("f8c4b4", "dc9484", "a86058", "301a10"),
+            "furnose": ("8c6c60", "50342c", "38221c", "1c100c")})
 
 # per pose: head (middle of the skull, how far the snout points down), body curve, tail curve, near and far legs (hip to toe), arms
 LOOK = {
@@ -47,10 +49,10 @@ LOOK = {
 
 
 def tail(cv, pts):
-    """Bushy: tufts of hair stand off it on both sides, lying back along the way it grows."""
+    """Bushy and grey, with dark bands across it and a dark tip: tufts of hair stand off it on both sides, lying back along the way it grows."""
     c = smooth(pts)
     tufts = []
-    for i in range(12, len(c) - 9, 9):
+    for i in range(12, len(c) - 9, 8):
         (x, y, r), (nx, ny, _) = c[i], c[i + 5]
         gx, gy = nx - x, ny - y
         n = max(0.1, np.hypot(gx, gy))
@@ -58,55 +60,69 @@ def tail(cv, pts):
         for side in (1, -1):
             ox, oy = -gy * side, gx * side
             tufts.append([(x + ox * r * 0.6, y + oy * r * 0.6, 1.6), (x + ox * (r + 0.8) + gx * 3, y + oy * (r + 0.8) + gy * 3, 0.4)])
-    form(cv, [pts] + tufts, "furtail")
-    ends = [(x + 0.0, y + 0.0) for x, y, r in c]
-    dark = [(int(round(x)), int(round(y))) for x, y in ends[14:-10]]          # a dark stripe down the middle, broken into hairs
-    for i, (x, y) in enumerate(dark):
-        if i % 9 < 6 and 0 <= x < W and 0 <= y < H:
-            cv.px[y, x] = col("furtail", 2)
+    mask = form(cv, [pts] + tufts, "furtail")
+    yy, xx = np.mgrid[0:cv.px.shape[0], 0:cv.px.shape[1]]
+    at = np.argmin([np.hypot(xx - x, yy - y) for x, y, _ in c], axis=0) / len(c)
+    off = np.min([np.hypot(xx - x, yy - y) for x, y, _ in c], axis=0)
+    wave = at + 0.012 * ((xx + yy) % 2) - off * 0.006                    # the bands bend back at the sides, with ragged edges
+    for a, b in ((0.3, 0.36), (0.46, 0.52), (0.62, 0.68), (0.8, 1.1)):
+        band = mask & (wave > a) & (wave < b)
+        cv.px[band] = col("furtail", 2)
 
 
 def head(cv, x, y, down):
-    form(cv, [(x + 4, y - 4, 1.7), (x + 6.5, y - 7.5, 1.2)], "furfar")                                   # the far ear
-    form(cv, [(x - 4.4, y - 5, 2.7)], "bobwhite", edge="fur_", hi=0.2)                                  # the far eye bulges over the brow
-    dots(cv, [(x - 6, y - 6), (x - 6, y - 5)], "fur_", 3)
-    form(cv, [[(x, y, 5.2), (x - 5, y + 1.5 + down * 0.5, 3.4), (x - 11, y + 2 + down, 1.9)]], "fur_")
-    jaw = [[(x - 1, y + 4, 2), (x - 6, y + 3.6 + down * 0.6, 1.6), (x - 10, y + 3.4 + down, 1)]]
-    form(cv, jaw, "furbelly", outline=False)
-    form(cv, [(x + 2, y - 4, 2.2), (x + 4.5, y - 8, 1.3)], "fur_")                                       # the near one
-    dots(cv, [(x + 3, y - 5), (x + 3, y - 6), (x + 4, y - 7)], "furear", 1)
-    form(cv, [(x - 12.5, y + 1.2 + down, 1.3)], "fur_", outline=False)                                   # nose
-    nx, ny = x - 13, y + int(round(down))
-    dots(cv, [(nx, ny), (nx + 1, ny), (nx - 1, ny + 1), (nx, ny + 1), (nx + 1, ny + 1), (nx, ny + 2)], "fur_", 3)
-    dots(cv, [(nx, ny)], "furbelly", 2)
-    ty = y + 5 + int(round(down * 0.8))                                                                  # the teeth
-    for tx in (x - 9, x - 6):
-        for i, tone in enumerate((0, 0, 0, 1, 1)):
-            for k in (0, 1):
-                if i < 4 or k == 1:
-                    dots(cv, [(tx + k, ty + i)], "bobwhite", tone if k == 0 else tone + 1)
-            dots(cv, [(tx - 1, ty + i), (tx + 2, ty + i)], "fur_", 3)
-        dots(cv, [(tx, ty + 4), (tx + 1, ty + 5)], "fur_", 3)
-    form(cv, [(x, y - 2, 3.3)], "bobwhite", edge="fur_", hi=-0.3, lo=-0.75)                                           # the near one, far too wide
-    dots(cv, [(x - 2, y - 2), (x - 1, y - 2), (x - 2, y - 1), (x - 1, y - 1)], "fur_", 3)
+    form(cv, [(x + 2.6, y - 5, 1.6), (x + 3.4, y - 7, 1.5)], "furfar")                                     # the far ear
+    form(cv, [(x - 5, y - 5, 2.6)], "bobwhite", edge="fur_", hi=-0.2, lo=-2)                               # the far eye bulges over the brow
+    dots(cv, [(x - 6, y - 6), (x - 5, y - 6), (x - 6, y - 5)], "fur_", 2)
+    dots(cv, [(x - 5, y - 5)], "furnose", 3)
+    tip = y + 1.4 + down
+    form(cv, [(x + 0.5, y, 4.8), (x - 4, y + 0.6 + down * 0.3, 2.9), (x - 9, y + 1.2 + down * 0.7, 1.7), (x - 13, tip, 1.5)], "fur_", seam="fur_")
+    form(cv, [(x + 2.6, y + 2.6, 2.1), (x - 0.5, y + 3.4, 1.4), (x - 4, y + 2.8 + down * 0.4, 0.8)], "furbelly", outline=False)      # pale cheek and jaw
+    cv.px[line([(x - 11, int(round(tip)) + 1), (x - 7, int(round(y + 2.4 + down * 0.6))), (x - 2, int(round(y + 3 + down * 0.3)))])] = col("fur_", 2)      # a long thin mouth
+    form(cv, [(x - 14.6, tip - 0.6, 1.9)], "furnose", hi=0.45)                                            # the nose
+    for fx, n in ((x - 12, 4), (x - 9, 4)):                                                               # two thin fangs, curving back
+        fy = int(round(tip)) + 2
+        path = [(fx, fy), (fx, fy + 1), (fx, fy + 2), (fx + 1, fy + 3), (fx + 2, fy + 4)][:n]
+        for a, b in path:
+            for q in ((a - 1, b), (a + 1, b), (a, b + 1)):
+                dots(cv, [q], "fur_", 3)
+        for k, q in enumerate(path):
+            dots(cv, [q], "bobwhite", 0 if k < 3 else 1)
+    form(cv, [(x + 4.6, y - 3.6, 2.3)], "fur_", hi=0.2)                                                   # the near ear, round
+    form(cv, [(x + 5, y - 3.4, 1.1)], "furear", outline=False)
+    form(cv, [(x, y - 2, 3.5)], "bobwhite", edge="fur_", hi=-0.3, lo=-0.75)                               # the near eye, far too wide
+    for i in range(3):
+        dots(cv, [(x - 2 + i, y - 4), (x - 2 + i, y - 3), (x - 2 + i, y - 2)], "fur_", 2)                 # a brown iris, a dark pupil, a glint
+    dots(cv, [(x - 2, y - 3), (x - 1, y - 3), (x - 2, y - 2), (x - 1, y - 2)], "furnose", 3)
+    dots(cv, [(x - 1, y - 4)], "bobwhite", 0)
 
 
 def draw(cv, pose):
-    look = LOOK[pose]
+    def moved(v):
+        return [moved(q) for q in v] if isinstance(v, list) else (v[0] + OX, *v[1:])
+
+    look = {k: moved(v) if k != "head" else v for k, v in LOOK[pose].items()}
+    x, y, down = look["head"]
+    x += OX
+
+    def limb(curves, mat, **kw):
+        form(cv, curves, mat, **kw)
+        px, py, pr = (curves[-1] if isinstance(curves[-1], list) else curves)[-1]
+        form(cv, [(px, py, pr + 0.2), (px - 1.4, py + 0.1, pr - 0.1)], "furpaw", outline=True, seam="furpaw", hi=0.3)       # bare pink fingers and toes
+
     tail(cv, look["tail"])
-    form(cv, look["arm2"], "furfar")
-    form(cv, look["far"], "furfar")
+    limb(look["arm2"], "furfar")
+    limb(look["far"], "furfar")
     body = look["body"]
     form(cv, body, "fur_")
     if pose in ("stand", "peck"):
-        front = [(x - r * 0.45, y + r * 0.1, r * 0.55) for x, y, r in body]
+        front = [(x_ - r * 0.42, y_ + r * 0.12, r * 0.62) for x_, y_, r in body]
     else:
-        front = [(x, y + r * 0.55, r * 0.45) for x, y, r in body]
+        front = [(x_, y_ + r * 0.5, r * 0.5) for x_, y_, r in body]
     form(cv, front, "furbelly", outline=False)
-    form(cv, look["near"], "fur_", seam="fur_")
-    x, y, down = look["head"]
-    form(cv, look["arm"], "fur_", seam="fur_")
+    limb(look["near"], "fur_", seam="fur_")
     head(cv, x, y, down)
+    limb(look["arm"], "fur_", seam="fur_")
 
 
 def picture(pose):
@@ -118,7 +134,7 @@ def picture(pose):
 def beak(pose):
     """Where its teeth are: art px from the middle of the bottom row, as for the birds."""
     x, y, down = LOOK[pose]["head"]
-    return [x - 7 - W // 2, y + 8 + down - H]
+    return [x + OX - 11 - W // 2, y + 6 + down - H]
 
 
 def write(out):
