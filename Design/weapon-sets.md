@@ -1,8 +1,8 @@
 # Weapon sets
 
 Status (2026-12-30): step 1 is built: the 15 basic wands, staffs and shields are in the game, with wand casting, block and bash
-(quiet-tested, NOT seen on screen; names, recipes, lines and numbers are first picks). Norse and Roman: art in review, not in the
-game. Basic weapons as they are: `basic-weapons.md`.
+(quiet-tested, NOT seen on screen; names, recipes, lines and numbers are first picks). Norse and Roman: every piece is drawn
+(`lily_arsenals.py`, and the last nine in `lily_arsenals2.py`), the last nine await the user's review; none is in the game. Basic weapons as they are: `basic-weapons.md`.
 
 ## Decided by the user
 
@@ -32,13 +32,13 @@ Bold = drawn. Names are neutral, as for all weapons.
 | dagger | **broken-back knife** | **soldier's dagger** | short blade, or a three-pronged pair | flint knife with a gold grip | folding claw knife | leaf knife | square-cut pair with green glass |
 | sword | **rune sword** | **legion sword** | curved sword | sickle sword | plated sword with a light seam | leaf blade, feathered guard | broad, square-ended |
 | axe | **bearded axe** | **lion cleaver** | broad temple axe | crescent axe, two holes | hinged axe with a hot edge | swept wing axe | slab blade, hammer at the back |
-| mace | **short hammer** | gladiator's studded club | iron-studded club, small | stone-headed mace | shock baton | winged-bud mace | block mace |
-| longsword | long rune sword | **ring sword** | long-gripped blade | long sickle sword | glowing-point long sword | slender long blade | two-handed, stepped guard |
+| mace | **short hammer** | **arena club** (wears a gladiator's helmet) | iron-studded club, small | stone-headed mace | shock baton | winged-bud mace | block mace |
+| longsword | **long rune sword** | **ring sword** | long-gripped blade | long sickle sword | glowing-point long sword | slender long blade | two-handed, stepped guard |
 | spear | **raven spear** | **legion javelin** | sweeping glaive, or cross spear | gilded leaf spear | folding lance | long feather glaive | hooked pike |
-| staff | seeress's iron staff | two-snake herald's staff | ringed monk's staff | crook or beast-headed staff | orbiting-core staff | living branch, moon stone | rune pillar with a lamp |
-| wand | carved bone wand | augur's curled wand | paper-streamer wand, or a fan | ankh | laser pointer (a pointer for the pointer) | silver twig | tuning-fork chisel |
-| greatsword | **dragon ship sword** | gladiator's great hook blade | field sword | great toothed scythe-sword | vented cleaver | great wing blade | anvil-edged slab |
-| great hammer | anvil hammer | siege ram on a haft | festival mallet | obelisk hammer | thruster hammer | bell-flower maul | block hammer, gold inlay |
+| staff | **seeress's iron staff** | **two-snake herald's staff** | ringed monk's staff | crook or beast-headed staff | orbiting-core staff | living branch, moon stone | rune pillar with a lamp |
+| wand | **carved bone wand** | **augur's curled wand** | paper-streamer wand, or a fan | ankh | laser pointer (a pointer for the pointer) | silver twig | tuning-fork chisel |
+| greatsword | **dragon ship sword** | **great hook blade** | field sword | great toothed scythe-sword | vented cleaver | great wing blade | anvil-edged slab |
+| great hammer | **anvil hammer** | **siege ram on a haft** | festival mallet | obelisk hammer | thruster hammer | bell-flower maul | block hammer, gold inlay |
 | shield | **round shield** | **tall shield** | paper umbrella that is really iron | round-topped hide shield, scarab | light shield from a bracer | leaf shield, folded wings | square tower door |
 | extra | **long axe**, **knotwork great axe** | **pick-axe**, **dragon standard** | chain sickle (swings like the charms) | - | - | - | double axe, diamond frame |
 
@@ -84,6 +84,7 @@ A cover for rain was left out: she has the rain cloak.
 ## Order (each step is reviewed before the next)
 
 1. Done: basic wands, staffs and shields in the game, with block and bash. This built everything the sets need.
-2. Norse and Roman: draw the missing pieces (Norse 4, Roman 5), then both sets in.
+2. Norse and Roman: all drawn; after the user's review both sets go in (`HANGS` = what swings: feathers, ribbon, bone lots, tassel;
+   both shields still need a drawing of their own for her arm, `HELD`).
 3. One set at a time: Japanese, Egyptian, dwarven, elven, sci-fi. Sheet first, then in.
 4. Special wands. Shield extras 3 to 5 whenever they fit in between.
