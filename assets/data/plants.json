@@ -28,10 +28,10 @@
     {"id": "acorn", "weight": 1.5},
     {"id": "sunflower", "weight": 1.5, "name": "sunflower seeds", "gives": "food"},
     {"id": "golden", "event": true, "chance": 0.03, "name": "a golden plant", "gives": "find"},
-    {"id": "tiberium", "event": true, "chance": 0.021, "name": "a tiberium field", "field": {"kind": "tib", "tree": false, "pods": 5, "step": 4, "pays": [250, 400], "crystal": "tiberium", "crystal_chance": 0.25}},
-    {"id": "tiberium_tree", "event": true, "chance": 0.0054, "name": "a blossom tree and its field", "field": {"kind": "tib", "tree": true, "pods": 6, "step": 4, "pays": [450, 700], "crystal": "tiberium", "crystal_chance": 0.4}},
-    {"id": "tiberium_blue", "event": true, "chance": 0.0027, "name": "a blue tiberium field", "field": {"kind": "blue", "tree": false, "pods": 5, "step": 4, "pays": [700, 1100], "crystal": "tiberium_blue", "crystal_chance": 0.25}},
-    {"id": "tiberium_blue_tree", "event": true, "chance": 0.0009, "name": "a blue blossom tree and its field", "field": {"kind": "blue", "tree": true, "pods": 6, "step": 4, "pays": [1300, 2000], "crystal": "tiberium_blue", "crystal_chance": 0.5}}
+    {"id": "tiberium", "event": true, "chance": 0.018, "name": "a tiberium field", "field": {"kind": "tib", "tree": false, "pods": 5, "step": 4, "pays": [250, 400], "crystal": "tiberium", "crystal_chance": 0.25}},
+    {"id": "tiberium_tree", "event": true, "chance": 0.009, "name": "a blossom tree and its field", "field": {"kind": "tib", "tree": true, "pods": 6, "step": 4, "pays": [450, 700], "crystal": "tiberium", "crystal_chance": 0.4}},
+    {"id": "tiberium_blue", "event": true, "chance": 0.007, "name": "a blue tiberium field", "field": {"kind": "blue", "tree": false, "pods": 5, "step": 4, "pays": [700, 1100], "crystal": "tiberium_blue", "crystal_chance": 0.25}},
+    {"id": "tiberium_blue_tree", "event": true, "chance": 0.006, "name": "a blue blossom tree and its field", "field": {"kind": "blue", "tree": true, "pods": 6, "step": 4, "pays": [900, 1400], "crystal": "tiberium_blue", "crystal_chance": 0.5}}
   ],
   "say": {
     "notice": ["ooh. a little patch.", "something wants watering.", "seeds! on the taskbar. naturally."],
