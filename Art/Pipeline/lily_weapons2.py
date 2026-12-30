@@ -465,7 +465,7 @@ def sun_sword(a):
         pts = [(sx - 8 * d, c), (sx + 4 * d, c - 7), (sx + 4 * d, c + 7)]
         line(a, pts + [pts[0]], "w2_jade", 0)
     disc(a, sx, c, 2.5, "w2_glowg", 2), disc(a, sx, c, 1, "w2_glowg", 1), a.put(sx - 1, c - 1, "w2_glowg", 0)
-    shaft(a, 111, 116, c, 3, "w2_exgold"), wrapped(a, 117, 137, c, 2, "leather")
+    shaft(a, 111, 116, c, 3, "w2_exgold"), wrapped(a, 117, 137, c, 1, "leather")
     disc(a, 141, c, 3.5, "w2_exgold", 1), a.put(140, c - 2, "w2_exgold", 0)
 
 
@@ -478,7 +478,7 @@ def thunder_hammer(a):
     shaft(a, 30, 90, c, 1, "leather")
     for x in (30, 58):
         rect(a, [x, c - 3, x + 3, c + 3], "w2_exgold", 1), line(a, [(x, c - 3), (x + 3, c - 3)], "w2_exgold", 0)
-    wrapped(a, 68, 88, c, 2, "w2_black")
+    wrapped(a, 68, 88, c, 1, "w2_black")
     for x, y in ((91, 0), (92, -2), (93, -3), (94, -3), (95, -2), (96, 0), (95, 2), (94, 3), (93, 3), (92, 2), (93, 0), (94, -1), (94, 1)):
         a.put(x, c + y, "w2_exgold", 0 if y < 0 else 1)
     for y0 in (1, a.h - 10):                                               # the drums, above and below the block
@@ -549,10 +549,11 @@ def metal_axe(a):
     for x, h in ((16, 4), (27, 4), (40, 4), (53, 3)):                                            # the collars
         rect(a, [x, c - h, x + 3, c + h], "w2_hilt", 1), line(a, [(x, c - h), (x + 3, c - h)], "w2_hilt", 0)
         line(a, [(x, c + h), (x + 3, c + h)], "w2_hilt", 2)
-    shaft(a, 57, 102, c, 2, "leather")
+    shaft(a, 57, 102, c, 1, "leather")
     for x in range(58, 102, 5):                                                                   # the red leather, wound on a slant
-        line(a, [(x, c + 2), (x + 3, c - 2)], "w2_polered", 1, 2)
-        line(a, [(x + 3, c + 2), (x + 4, c + 1)], "w2_polered", 2)
+        for dx in (0, 1):
+            line(a, [(x + dx, c + 1), (x + 2 + dx, c - 1)], "w2_polered", dx)
+        a.put(x + 2, c + 1, "w2_polered", 2)
     rect(a, [102, c - 3, 109, c + 3], "w2_wire", 1), rect(a, [103, c - 4, 107, c + 4], "w2_wire", 1)        # the pommel
     line(a, [(103, c - 4), (107, c - 4)], "w2_hilt", 0), line(a, [(105, c - 3), (105, c + 3)], "w2_wire", 2)
 

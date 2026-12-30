@@ -286,8 +286,8 @@ def mace_gem(a):        # a star of crystal points round a silver hub
 
 # ---- great hammers
 def ham_haft(a, c, wrap, mat="haft"):
-    _bar(a, 20, 85, c, 2, mat)
-    _bound(a, 62, 84, c, 2, wrap)
+    _bar(a, 20, 85, c, 1, mat)
+    _bound(a, 62, 84, c, 1, wrap)          # (a great weapon's grip fits in her fist too)
 
 
 def ham_wood(a):        # a sawn log, end grain showing, roped to the haft
@@ -571,7 +571,7 @@ def great_wood(a):      # two planks bound together with rope
     lash(a, 24, 29, c, 9), lash(a, 56, 61, c, 9)
     _rect(a, [79, c - 12, 86, c + 12], "haft", 1), _line(a, [(79, c - 12), (79, c + 12)], "haft", 0)
     lash(a, 78, 88, c, 4)
-    _bar(a, 89, 105, c, 2, "haft"), _rect(a, [106, c - 3, 110, c + 3], "haft", 1)
+    _bar(a, 89, 105, c, 1, "haft"), _rect(a, [106, c - 3, 110, c + 3], "haft", 1)
 
 
 def great_bronze(a):    # a huge cleaving leaf, its weight toward the point
@@ -583,7 +583,7 @@ def great_bronze(a):    # a huge cleaving leaf, its weight toward the point
     _poly(a, [(76, c - 7), (82, c - 13), (88, c - 13), (88, c + 13), (82, c + 13), (76, c + 7), (83, c + 5), (83, c - 5)], "brz", 2)
     _line(a, [(82, c - 13), (88, c - 13)], "brz", 0)
     dots(a, "brz", 0, (85, c - 9), (85, c), (85, c + 9))
-    _bound(a, 89, 105, c, 2, "leather")
+    _bound(a, 89, 105, c, 1, "leather")
     disc(a, 110, c, 5, "brz", 2), disc(a, 110, c, 3, "brz", 1), dots(a, "brz", 0, (109, c - 1))
     dots(a, "verd", 1, (27, c + 9), (28, c + 9), (29, c + 8), (64, c + 3), (86, c + 8), (86, c + 9), (44, c - 6))
 
@@ -599,7 +599,7 @@ def great_steel(a):     # a two-hander with parrying hooks and a long straight c
     for s in (-1, 1):
         disc(a, 83, c + 15 * s, 2.8, "stl", 1), disc(a, 83, c + 15 * s, 1, "stl", 3)
     _rect(a, [81, c - 3, 87, c + 3], "stl", 1)
-    _bound(a, 88, 105, c, 2, "leather")
+    _bound(a, 88, 105, c, 1, "leather")
     disc(a, 109, c, 3.6, "stl", 1), disc(a, 109, c, 1.4, "stl", 2), dots(a, "stl", 0, (108, c - 2))
 
 
@@ -614,7 +614,7 @@ def great_gold(a):      # a broad sunburst sword: a fork-tipped blade and a sun 
     for dx, dy in ((0, -16), (0, 16), (-10, -12), (10, -12), (-10, 12), (10, 12)):
         _poly(a, [(82 + dx, c + dy), (82 - 3, c), (82 + 3, c)] if abs(dx) else [(82, c + dy), (79, c), (85, c)], "gld", 0 if dy < 0 else 2)
     disc(a, 82, c, 8, "gld", 1), disc(a, 82, c, 4.5, "gld", 2), disc(a, 82, c, 3, "ruby", 1), dots(a, "ruby", 0, (81, c - 1), (81, c - 2))
-    _bound(a, 89, 105, c, 2, "ruby")
+    _bound(a, 89, 105, c, 1, "ruby")
     disc(a, 109, c, 3.6, "gld", 1), dots(a, "ruby", 1, (109, c), (110, c))
 
 
@@ -623,7 +623,7 @@ def great_gem(a):
     crystal_blade(a, c, [(1, 0), (14, 10), (24, 6), (36, 11), (47, 6), (59, 12), (70, 6), (78, 6)])
     claws(a, 82, c, 15, 10)
     _rect(a, [85, c - 3, 88, c + 3], "silver", 2)
-    _bound(a, 89, 105, c, 2, "indigo")
+    _bound(a, 89, 105, c, 1, "indigo")
     _poly(a, [(106, c - 3), (109, c - 5), (114, c), (109, c + 5), (106, c + 3)], "crystal", 1), dots(a, "crystal", 0, (109, c - 4), (110, c - 3), (109, c - 2))
 
 
