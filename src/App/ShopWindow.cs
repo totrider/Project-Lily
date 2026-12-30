@@ -51,6 +51,7 @@ public partial class ShopWindow : Window
     bool _built, _closing;
     Tween? _fade;
     string _state = "";
+    Vector2 _purseRoom;
 
     /// <summary>Raises the window above her other always-on-top windows (set by the app; the platform layer does it).</summary>
     public Action<long>? Raise { get; set; }
@@ -291,13 +292,40 @@ public partial class ShopWindow : Window
         at = Place(_layout["purse"]);
         var bag = At(_layout["bag"]) * _s;
         var picture = GD.Load<Texture2D>("res://assets/ui/purse.png");
-        _purse = Row(3, _root, middle: true);
+        _purse = Row(3, _root);
+        _purse.Alignment = BoxContainer.AlignmentMode.End;
         _purse.Position = new Vector2(bag.X + picture.GetSize().X * _s, at.Position.Y);
-        _purse.Size = new Vector2(at.End.X - _purse.Position.X - 3 * _s, at.Size.Y);
+        _purseRoom = new Vector2(at.End.X - _purse.Position.X - 5 * _s, at.Size.Y);
         _bag = Lay(picture, _root, bag);
         _bag.PivotOffset = new Vector2(_bag.Size.X / 2, _bag.Size.Y);
         _root.AddChild(Spot(Place(_layout["close"]), AskLeave));
     }
+
+    /// <summary>
+    /// Her money, against the right-hand end of its board. A fortune is written smaller until it fits; if that is not enough the
+    /// copper is left out, then the silver (rounded down: it never says she has more than she has).
+    /// </summary>
+    public void ShowPurse(long copper)
+    {
+        PurseShown = Drack.Words(copper);
+        foreach (var unit in new[] { 1L, 100L, 10000L })
+            for (var size = 18; size >= 14; size--)
+            {
+                Coins(_purse, copper / unit * unit, size, Cream);
+                PurseWidth = _purse.GetCombinedMinimumSize().X;
+                PurseSize = size;
+                if (PurseWidth > _purseRoom.X) continue;
+                _purse.Size = _purseRoom;
+                return;
+            }
+    }
+
+    /// <summary>For the self-test: how wide her money is written, the room for it, and the size of the figures.</summary>
+    public float PurseWidth { get; private set; }
+    public float PurseRoom => _purseRoom.X;
+    public int PurseSize { get; private set; }
+    public Rect2 PurseLast => ((Control)_purse.GetChild(-1)).GetGlobalRect();
+    public Rect2 PurseBox => _purse.GetGlobalRect();
 
     void BuildCounter()
     {
@@ -514,8 +542,7 @@ public partial class ShopWindow : Window
         var state = $"{Selected}|{_her.Drack.Purse}|{_her.Collection.Version}|{string.Join(",", _her.Shop.Offers)}";
         if (state == _state) return;
         _state = state;
-        Coins(_purse, _her.Drack.Purse, _her.Drack.Purse >= 1_000_000 ? 17 : 18, Cream);
-        PurseShown = Drack.Words(_her.Drack.Purse);
+        ShowPurse(_her.Drack.Purse);
         Fill();
         ShowDetail();
     }

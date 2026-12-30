@@ -128,6 +128,14 @@ public partial class AppQuietTest
         await WaitUntil(() => brain.AtShop, 60);
         Check(brain.AtShop, "sheet: she comes over to look");
         Check(sheet.BuyButton.Disabled && sheet.Says.Length > 0, "sheet: with an empty purse nothing can be bought");
+        foreach (var amount in new long[] { 7, 999_999, 1_239_999, 12_349_999, 99_999_999, 9_999_999_999 })
+        {
+            sheet.ShowPurse(amount);
+            await Delay(0.1);
+            Check(sheet.PurseWidth <= sheet.PurseRoom && Math.Abs(sheet.PurseLast.End.X - sheet.PurseBox.End.X) <= 1 && (amount > 999_999 || sheet.PurseSize == 18),
+                $"purse: {Drack.Words(amount)} fits, against the right end ({sheet.PurseWidth} of {sheet.PurseRoom} px, size {sheet.PurseSize})");
+        }
+        sheet.ShowPurse(0);
         var bag = new CharacterWindow(brain.Finds, have) { Her = brain };
         AddChild(bag);
         bag.Open(Screen);
