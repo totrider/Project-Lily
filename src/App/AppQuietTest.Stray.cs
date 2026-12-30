@@ -69,6 +69,25 @@ public partial class AppQuietTest
         Check(hits == 1 && rodless && longest > 10f, $"practice: the flail's beads catch a pointer, not its rod ({hits}; beads {longest:0} px)");
         hits = await Practise("w_egyptian_flail", "flail_whirl", false);
         Check(hits == 0, $"practice: the flail leaves a pointer elsewhere alone ({hits})");
+        // the anvil on its chain: it does the hitting too, comes down on the ground in a cloud of dust, and does not go through it
+        hits = await Practise("w_dwarven_flail", "anvil_swing", true);
+        Check(hits == 1, $"practice: the chained anvil catches a pointer ({hits})");
+        var (deepest, dust) = (-1e9f, 0);
+        var watching = true;
+        async void Watch()
+        {
+            while (watching)
+            {
+                await Delay(0.01);
+                if (_body.WeaponLine is not { Active: true } w || !_body.WieldReady) continue;
+                deepest = Math.Max(deepest, w.Position.Y + w.Chain.Bottom.Y - (_win.Position.Y + BodySprite.FeetY));
+                dust = Math.Max(dust, w.Dust);
+            }
+        }
+        Watch();
+        hits = await Practise("w_dwarven_flail", "anvil_drop", false);
+        watching = false;
+        Check(hits == 0 && dust > 0 && deepest is > -14f and < 3f, $"practice: the anvil lands on the ground, not in it, and raises dust ({deepest:0.0} px below the ground at most; {dust} puffs)");
         hits = await Practise("w_foam_pistol", "shoot", true);
         Check(hits == 1, $"practice: a stray dart catches a pointer in front of the gun ({hits}; darts landed {_body.DartsLanded}; pointer {_pointer}, she at {_body.CentreX}, shoulder {_body.WieldShoulder})");
         hits = await Practise("w_foam_pistol", "shoot", false);

@@ -41,7 +41,7 @@ public partial class AppQuietTest
 
         // the themed sets: every type is there, held as the basic ones of that type are, and the shields are hers to carry
         var types = new[] { "dagger", "sword", "longsword", "greatsword", "axe", "mace", "hammer", "spear", "wand", "staff" };
-        foreach (var set in new[] { "norse", "roman", "japanese", "egyptian" })
+        foreach (var set in new[] { "norse", "roman", "japanese", "egyptian", "dwarven" })
         {
             var wrong = types.Where(t => finds.ById($"w_{set}_{t}") is not { Made: true, Recipe.Count: > 0, Say.Length: > 0, Spar.Length: > 0, SparAfter.Length: > 0 }
                 || BodySprite.FindPicture($"w_{set}_{t}") == null || _body.WieldStance($"w_{set}_{t}") != _body.WieldStance($"w_steel_{t}")
@@ -51,9 +51,10 @@ public partial class AppQuietTest
         }
         Check(new[] { "w_norse_spear", "w_norse_staff", "w_roman_longsword", "w_roman_greatsword",
             "w_japanese_wand", "w_japanese_spear", "w_japanese_staff", "w_japanese_greatsword", "w_japanese_sickle",
-            "w_egyptian_spear", "w_egyptian_staff", "w_egyptian_flail" }.All(_body.HangingFinds.Contains),
+            "w_egyptian_spear", "w_egyptian_staff", "w_egyptian_flail",
+            "w_dwarven_longsword", "w_dwarven_staff", "w_dwarven_flail" }.All(_body.HangingFinds.Contains),
             "the feathers, the bone lots, the ribbon, the tassels, the paper and the chain hang from them by themselves");
-        Check(!_body.TakesShield("w_japanese_dagger") && _body.TakesShield("w_japanese_fan") && _body.WieldStance("w_japanese_fan") == "fan_ready"
+        Check(!_body.TakesShield("w_japanese_dagger") && !_body.TakesShield("w_dwarven_dagger") && _body.TakesShield("w_japanese_fan") && _body.WieldStance("w_japanese_fan") == "fan_ready"
             && _body.WieldAttacks("w_japanese_fan").Take(3).SequenceEqual(new[] { "fan_slice", "fan_gust", "fan_rise" }) && _body.WieldAttacks("w_japanese_fork")[0] == "fork_pin"
             && _body.WieldAttacks("w_japanese_sickle")[0] == "hook", "the pronged daggers fill both hands; the fan, the fork and the sickle have moves of their own");
 
@@ -146,20 +147,24 @@ public partial class AppQuietTest
         Check(_body.ShieldBlocks > before && brain.LastShieldEvent is "block" or "bash" && _desk.Cursor != (40, 40) && _desk.Cursor != (from.X, from.Y),
             $"spar: a pointer that rushes at her bounces off the shield ({sparSaid}; blocks {_body.ShieldBlocks - before}, {brain.LastShieldEvent}, cursor {from} -> {_desk.Cursor})");
 
-        // a spar: a pointer that stays close in front of her is shoved away
-        Reset();
-        _body.WieldSpeed = 1;
-        _pointer = new Vector2I(900, GroundY + BodySprite.FeetY - 120);
-        await Delay(0.3);
-        sparSaid = brain.DebugMelee("shield");
-        before = _body.ShieldBashes;
-        await WaitUntil(() => _body.WieldHeld, 20);
+        // a spar: a pointer that stays close in front of her is shoved away (a spar can be over before the bash meets it: she gets three)
         var landed = false;
-        for (var i = 0; i < 4000 && _body.Wielding && !landed; i++)
+        before = _body.ShieldBashes;
+        for (var go = 0; go < 3 && !landed; go++)
         {
-            if (_body.WieldHeld) _pointer = (Vector2I)(_body.WieldShoulder + new Vector2(_body.FacingRight ? 70 : -70, 10));
-            await Delay(0.01);
-            landed = brain.LastShieldEvent == "bash";
+            Reset();
+            _body.WieldSpeed = 1;
+            _pointer = new Vector2I(900, GroundY + BodySprite.FeetY - 120);
+            await Delay(0.3);
+            sparSaid = brain.DebugMelee("shield");
+            await WaitUntil(() => _body.WieldHeld, 20);
+            for (var i = 0; i < 4000 && _body.Wielding && !landed; i++)
+            {
+                if (_body.WieldHeld) _pointer = (Vector2I)(_body.WieldShoulder + new Vector2(_body.FacingRight ? 70 : -70, 10));
+                await Delay(0.01);
+                landed = brain.LastShieldEvent == "bash";
+            }
+            if (!landed) await WaitUntil(() => _body.IdleOnGround, 15);
         }
         Check(landed && _body.ShieldBashes > before, $"spar: a pointer that stays close gets the flat of the shield ({sparSaid}; {_body.ShieldBashes - before} bashes)");
 

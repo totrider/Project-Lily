@@ -22,6 +22,11 @@ public partial class HangChain : Node2D
     /// <summary>The points are kept inside this box (her window), so nothing swings out of sight.</summary>
     public Rect2 Bounds { get; set; }
 
+    /// <summary>The ground, window px: the thing at the end comes to rest on it instead of going through (no ground = infinity).</summary>
+    public float Floor { get; set; } = float.PositiveInfinity;
+    /// <summary>Where the bottom of the thing at the end is, window px.</summary>
+    public Vector2 Bottom => _charm == null || _cloth ? Tip : Tip + new Vector2(0, _charm.GetSize().Y / 2f * Pixel * _scale);
+
     Texture2D? _charm;
     Image? _cells;                                // the cloth's pixels (read once per thing)
     int _links;
@@ -191,6 +196,11 @@ public partial class HangChain : Node2D
             if (Bounds.Size.X > 0)
                 for (var i = 1; i < _p.Length; i++)
                     _p[i] = new Vector2(Mathf.Clamp(_p[i].X, Bounds.Position.X + 6, Bounds.End.X - 6), Mathf.Clamp(_p[i].Y, Bounds.Position.Y + 2, Bounds.End.Y - 2));
+            if (!float.IsPositiveInfinity(Floor))
+            {
+                var most = Floor - (Bottom.Y - Tip.Y);
+                if (_p[^1].Y > most) _p[^1] = new Vector2(Mathf.Lerp(_p[^1].X, _old[^1].X, 0.3f), most);      // (it drags where it lies)
+            }
         }
         for (var i = 1; i < _p.Length; i++) moved = Math.Max(moved, (_p[i] - _old[i]).Length());
         return moved;

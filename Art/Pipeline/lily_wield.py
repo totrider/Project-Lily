@@ -187,6 +187,29 @@ ATTACKS = {
         K(5, -16, -14, 68, 0.06, hit=True, other="free", free_at=(8, 12), name="flicks it up", arc=True),
         K(5, -15, -15, 72, 0.18, "out", other="free", free_at=(8, 12), name="the beads come over"),
     ],
+    # An anvil on a chain: nobody swings that, she gets it going and hangs on. It lands a moment after her hands do.
+    "anvil_drop": [
+        K(3, 1, 4, 150, 0.26, "out", other="free", free_at=(-7, 11), name="drags it back"),
+        K(5, 3, -19, 112, 0.24, "out", other="free", free_at=(-5, 12), name="up it goes"),
+        K(4, -18, -12, 66, 0.1, "in", other="free", free_at=(6, 14), name="over", arc=True),
+        K(*SLAM_AT, "slam", 0.07, other="free", free_at=(9, 12), name="down", arc=True),
+        K(*SLAM_AT, "slam", 0.08, hit=True, other="free", free_at=(9, 12), name="KLONK"),
+        K(*SLAM_AT, "slam", 0.42, other="free", free_at=(9, 12), name="it stays there"),
+    ],
+    "anvil_swing": [
+        K(3, 1, 12, 176, 0.26, "out", other="free", free_at=(-6, 12), name="way back"),
+        K(4, -12, 6, 104, 0.12, "in", other="free", free_at=(4, 14), name="comes round", arc=True),
+        K(4, -22, -3, 34, 0.1, hit=True, other="free", free_at=(10, 12), name="flies out", arc=True),
+        K(4, -22, -4, 28, 0.34, "out", other="free", free_at=(10, 12), name="it pulls her along"),
+    ],
+    "anvil_whirl": [
+        K(3, -9, -18, 96, 0.2, "out", other="free", free_at=(8, 11), name="up"),
+        K(5, -2, -20, 134, 0.15, other="free", free_at=(10, 10), name="round"),
+        K(3, -12, -19, 68, 0.15, other="free", free_at=(6, 12), name="wobbles"),
+        K(5, -2, -20, 134, 0.13, other="free", free_at=(10, 10), name="round again"),
+        K(4, -22, -4, 24, 0.11, "in", hit=True, other="free", free_at=(9, 13), name="AWAY", arc=True),
+        K(4, -21, -3, 26, 0.36, "out", other="free", free_at=(9, 13), name="whoa"),
+    ],
     # A catching fork: shoved low round somebody's middle, and kept there.
     "fork_pin": [
         K(5, 6, 9, 6, 0.24, "out", name="takes aim"),
@@ -707,6 +730,8 @@ BY_WEAPON["w_metal_guitar"] = dict(carry="guitar_rest", stance="guitar_ready", a
 # two blades, one in each hand ("pair": the far hand has one too) or joined into one long one ("other": she picks which each time)
 BY_WEAPON["w_angel_blades"] = dict(BY_TYPE["dagger"], pair=True, other="w_angel_joined")
 BY_WEAPON["w_japanese_dagger"] = dict(BY_TYPE["dagger"], pair=True)               # (such prongs come in twos)
+BY_WEAPON["w_dwarven_dagger"] = dict(BY_TYPE["dagger"], pair=True)
+BY_WEAPON["w_dwarven_flail"] = dict(BY_TYPE["flail"], attacks=["anvil_drop", "anvil_swing", "anvil_whirl"], recover=0.55, weight=0.7)     # (no beads: an anvil)
 BY_WEAPON["w_egyptian_sickle"] = dict(BY_TYPE["sickle"], stance="forward_one", attacks=["slash", "cleave", "backslash"])     # (so round that it would hide her face held upright)
 BY_WEAPON["w_angel_joined"] = dict(BY_TYPE["spear"], attacks=["spear_sweep", "spear_flurry", "spear_thrust"])
 BY_WEAPON["w_hidden_blade"] = dict(BY_TYPE["dagger"], attacks=["stab", "lunge_stab", "flick"])
@@ -768,10 +793,17 @@ def angles_of(weapon, ground=lsw.GROUND):
     px, grip, _ = weapon_parts(weapon)
     ys, xs = np.nonzero(px[..., 3])
     dx, dy = xs + 0.5 - grip[0], ys + 0.5 - grip[1]
+    st = style_of(weapon)
+    heavy = lf.keychain(weapon) if st.get("flail") and st["weight"] >= 0.5 else None      # (what hangs from it is what lands on the ground)
 
     def low(angle, at):
         s = lsw.shoulder(at[0])
-        return (dx * math.sin(math.radians(angle)) + dy * math.cos(math.radians(angle))).max() + s[1] + at[2]
+        turned = lambda x, y: x * math.sin(math.radians(angle)) + y * math.cos(math.radians(angle))
+        deep = turned(dx, dy).max()
+        if heavy:
+            (hx, hy), ch, top = heavy
+            deep = max(deep, turned(hx + 0.5 - grip[0], hy + 0.5 - grip[1]) + ch.shape[0] - 1 - top[1])
+        return deep + s[1] + at[2]
 
     slam = 0.0
     while slam > -75 and low(slam, SLAM_AT) < ground + 0.5:

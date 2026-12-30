@@ -336,6 +336,7 @@ public partial class BodyController
             window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
             window.FistShown = !weapon.Bare;
             window.Flail = weapon.Flail;
+            window.Chain.Floor = weapon.Flail ? home.Y + BodySprite.FeetY - window.Position.Y : float.PositiveInfinity;     // (an anvil does not sink into the ground)
             TakeShield(plan, data, weapon, window);
             if (weapon.Held is { } holds && BodySprite.Part($"wieldpart_{holds[2..]}_00.png") is { } inHand) window.SetHeld(inHand, weapon.HeldGrip);
             // in front of her own window, whatever has raised that since (being picked up, hiding): her near arm is drawn here

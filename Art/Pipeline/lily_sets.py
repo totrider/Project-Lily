@@ -14,6 +14,7 @@ import lily_arsenals as ar
 import lily_arsenals2 as ar2
 import lily_arsenals3 as ar3
 import lily_arsenals4 as ar4
+import lily_arsenals5 as ar5
 import lily_hook as lh
 from lily_arsenals import curve, path, shape
 from lily_basic_magic import edge
@@ -34,10 +35,13 @@ JAPANESE = {"sword": ar3.j_sword, "dagger": ar3.j_prongs, "axe": ar3.j_axe, "mac
 EGYPTIAN = {"sword": ar4.e_sword, "dagger": ar4.e_dagger, "axe": ar4.e_axe, "mace": ar4.e_mace, "spear": ar4.e_spear, "longsword": ar4.e_long,
             "greatsword": ar4.e_feather, "hammer": ar4.e_obelisk, "wand": ar4.e_wand, "staff": ar4.e_staff, "shield": ar4.e_shield,
             "sickle": ar4.e_moon, "flail": ar4.e_flail}
-SETS = {"norse": NORSE, "roman": ROMAN, "japanese": JAPANESE, "egyptian": EGYPTIAN}
-_DRAWN = {e[1]: e for e in ar.NORSE + ar.ROMAN + ar2.NORSE + ar2.ROMAN + ar3.JAPANESE + ar4.EGYPTIAN}         # drawing -> its row on the review sheets (canvas, fist, tip up)
+DWARVEN = {"sword": ar5.d_sword, "dagger": ar5.d_dagger, "axe": ar5.d_axe, "mace": ar5.d_mace, "spear": ar5.d_pike, "longsword": ar5.d_long,
+           "greatsword": ar5.d_slab, "hammer": ar5.d_hammer, "wand": ar5.d_wand, "staff": ar5.d_staff, "shield": ar5.d_shield,
+           "greataxe": ar5.d_great_axe, "flail": ar5.d_anvil}
+SETS = {"norse": NORSE, "roman": ROMAN, "japanese": JAPANESE, "egyptian": EGYPTIAN, "dwarven": DWARVEN}
+_DRAWN = {e[1]: e for e in ar.NORSE + ar.ROMAN + ar2.NORSE + ar2.ROMAN + ar3.JAPANESE + ar4.EGYPTIAN + ar5.DWARVEN}         # drawing -> its row on the review sheets (canvas, fist, tip up)
 
-WEAPONS = [(f"w_{s}_{t}", _DRAWN[fn][0].split("  ")[1].replace(" (extra)", ""), fn, _DRAWN[fn][2], _DRAWN[fn][3], _DRAWN[fn][4]) for s, pieces in SETS.items() for t, fn in pieces.items()]
+WEAPONS = [(f"w_{s}_{t}", _DRAWN[fn][0].split("  ")[1].replace(" (extra)", "").replace(" (one of the pair)", ""), fn, _DRAWN[fn][2], _DRAWN[fn][3], _DRAWN[fn][4]) for s, pieces in SETS.items() for t, fn in pieces.items()]
 IDS = {w[0] for w in WEAPONS}
 
 
@@ -56,7 +60,8 @@ SHIELDS = [w[0] for w in WEAPONS if type_of(w[0]) == "shield"]
 # what casts -> its spell's glow and heart (the same list as DartWindow.Spells)
 CASTERS = {"w_norse_wand": ("58d8f0", "f2ffff"), "w_norse_staff": ("4a9cff", "e0fbff"), "w_roman_wand": ("ffc83c", "fffbe0"), "w_roman_staff": ("ff6a3c", "fff0b0"),
            "w_japanese_wand": ("ff7aa8", "fff0f6"), "w_japanese_staff": ("5ad8ff", "ffffff"),
-           "w_egyptian_wand": ("44e8c8", "f0fffa"), "w_egyptian_staff": ("ff8a3c", "fff4c0")}
+           "w_egyptian_wand": ("44e8c8", "f0fffa"), "w_egyptian_staff": ("ff8a3c", "fff4c0"),
+           "w_dwarven_wand": ("6cd8ff", "f4ffff"), "w_dwarven_staff": ("ffb42c", "fffbd8")}
 
 
 # ---- what hangs from them, in the form of lily_finds.HANGING ----------------------------------------------------------------------------------
@@ -75,15 +80,19 @@ def _part(fn, size, top):
     return draw, (out.shape[1], out.shape[0])
 
 
+# what hangs on a chain (the game draws the links): what is at its end alone, its canvas and the point it hangs by (None = as on the sheet)
+ON_CHAIN = {ar3.weight: (ar3.iron_weight, (9, 13), (4, 1)), ar5.anvil: (ar5.anvil_end, (24, 19), (13, 1)), ar5.lamp: None}
+
+
 def _hanging():
-    links = {"feathers": 2, "ribbon": 0, "lots": 1, "tassel": 3, "streamers": 0, "tuft": 1, "charm": 2, "weight": 9, "beads": 0, "linen": 0, "ankh": 2}                       # 0 = cloth: the picture itself bends
+    links = {"feathers": 2, "ribbon": 0, "lots": 1, "tassel": 3, "streamers": 0, "tuft": 1, "charm": 2, "weight": 9, "beads": 0, "linen": 0, "ankh": 2, "lamp": 2, "braid": 0, "anvil": 6}                       # 0 = cloth: the picture itself bends
     out = {}
     for s, pieces in SETS.items():
         for t, fn in pieces.items():
             if fn.__name__ in ar.HANGS:
                 at, thing, size, top = ar.HANGS[fn.__name__]
-                chain = thing is ar3.weight                                         # (on a chain: the picture is only what is at its end)
-                draw, size = _part(ar3.iron_weight, (9, 13), (4, 1)) if chain else _part(thing, size, top)
+                chain = thing in ON_CHAIN
+                draw, size = _part(*(ON_CHAIN[thing] or (thing, size, top)) if chain else (thing, size, top))
                 out[f"w_{s}_{t}"] = (at, draw, links[thing.__name__], "tin" if chain else "ar_red", size, "chain" if chain else "cord")
     return out
 
@@ -156,7 +165,8 @@ def held_tall(a):
 # its drawing, its canvas, where her far hand is behind it (above the middle: a big one hangs down in front of her, her face stays clear)
 HELD = {"w_norse_shield": (held_round, (34, 55), (17, 23)), "w_roman_shield": (held_tall, (26, 67), (12, 24)),
         "w_japanese_shield": (ar3.held_umbrella, (37, 53), (28, 26)),
-        "w_egyptian_shield": (ar4.held_scarab, (26, 61), (12, 22))}
+        "w_egyptian_shield": (ar4.held_scarab, (26, 61), (12, 22)),
+        "w_dwarven_shield": (ar5.held_gate, (26, 61), (12, 22))}
 
 
 def held(shield):

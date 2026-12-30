@@ -188,12 +188,12 @@ public partial class WeaponWindow : OverlayWindow
         _flash.TweenProperty(_weapon, "self_modulate", Colors.White, 0.35);
     }
 
-    /// <summary>Dust thrown up where a heavy weapon lands: at the lowest point of the weapon as it is now. strength 0..1.</summary>
+    /// <summary>Dust thrown up where a heavy weapon lands: at the lowest point of the weapon (or of what hangs from a flail) as it is now. strength 0..1.</summary>
     public void Thump(float strength)
     {
         if (!Active || strength <= 0) return;
         var o = (Vector2)Position;
-        var low = Corners().OrderByDescending(c => c.Y).FirstOrDefault() - o;
+        var low = Flail && _chain.Hanging ? _chain.Bottom : Corners().OrderByDescending(c => c.Y).FirstOrDefault() - o;       // (what hangs from a flail lands, not its rod)
         _dust.Burst(low, strength, _frame.Scale.X < 0 ? 1f : -1f);
         ApplyRegion();
     }

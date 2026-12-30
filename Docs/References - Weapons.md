@@ -242,6 +242,24 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_egyptian_sickle | toothed moon | toothed hook with a fist, from the user's picture | yes | the moon bites, a hand holding a moon |
 | w_egyptian_flail | royal flail | nekhakha, the pharaoh's flail | yes | shooing, her majesty |
 
+## Dwarven arsenal (themed set, not one game)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_dwarven_dagger | glass daggers | dwarven glass daggers, from the user's picture | yes | posh bottles, the good glasses |
+| w_dwarven_sword | square sword | square-cut dwarven sword | yes | no pointy bit, cutting corners |
+| w_dwarven_axe | slab axe | dwarven axe with a spiked block, from the user's picture; the dwarf of the fellowship | yes | and my axe, still only counts as one |
+| w_dwarven_mace | block mace | dwarven block mace | yes | a cube on a stick, always a six |
+| w_dwarven_longsword | stair sword | stepped dwarven blade, a braid from a beard | yes | mind the step, somebody's beard |
+| w_dwarven_spear | hooked pike | billhook / pike | yes | short people, the top shelf |
+| w_dwarven_staff | miner's pillar | rune pillar with a miner's lamp; the dwarves who dug too deep; the space miners' salute | yes | dug too deep, rock and... |
+| w_dwarven_wand | tuning fork | tuning fork | yes | hums, an A |
+| w_dwarven_shield | hall gate | the west door of the dwarf mines and its password | yes | the password is friend, we are closed |
+| w_dwarven_greatsword | mountain slab | no one original | yes | they sharpened a mountain |
+| w_dwarven_hammer | king's block hammer | dwarven block hammer with gold rams, from the user's picture | yes | by order of the king, the goats |
+| w_dwarven_greataxe | diamond axe | dwarven double axe with a diamond frame, from the user's picture | yes | no diamond in it, only a hole |
+| w_dwarven_flail | chained anvil | an anvil on a chain (cartoon anvils) | yes | look up, it is swinging me |
+
 ## Ideas: Norse and Roman arsenals (user, 2026-12-30)
 
 Two themed sets, with room for some fantasy. Pictures are kept privately (Weapon ideas): 28, 29 Norse; 30, 31, 32 Roman.

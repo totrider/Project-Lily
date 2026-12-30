@@ -13,6 +13,7 @@ import lily_arsenals as ar
 import lily_hook as lh
 from lily_arsenals import path, shape
 from lily_arsenals2 import collar
+from lily_basic_magic import edge
 from lily_weapons2 import disc, line, rect, shaft
 
 lh.MAT.update({
@@ -386,6 +387,35 @@ def d_great_axe(a):
     collar(a, 58, 60, c, 2, "dw_brass"), grip(a, 61, 104, c), cap(a, 108, c, 4)
 
 
+# ---- the shield on her arm (as lily_sets.held_tall) --------------------------------------------------------------------------------------
+def held_gate(a):
+    """The gate from the side: the door foreshortened, its far leaf narrower, the thickness of it toward her."""
+    W, h, cx = 19, a.h - 2, 9
+    m = shape(a, [(4, 1), (W - 3, 1), (W - 3, 4), (W - 1, 4), (W - 1, 8), (W, 8), (W, h - 5), (W - 2, h), (3, h), (1, h - 5), (1, 8), (2, 8), (2, 4), (4, 4)])
+    edge(a, m, "dw_dark", 4)
+    inner = ar.shrunk(m, 3)
+    for y, x in zip(*np.nonzero(m)):
+        a.put(x, y, "dw_steel", 0 if x < 3 or y < 3 else 2 if x > W - 2 or y > h - 2 else 1)
+    for y, x in zip(*np.nonzero(inner)):
+        a.put(x, y, "dw_stone", 0 if (x * 3 + y * 7) % 41 == 0 else 2 if (x * 5 + y * 11) % 37 == 0 or x > W - 5 else 1)
+    for y, x in zip(*np.nonzero(inner & ~ar.shrunk(inner))):
+        a.put(x, y, "dw_brass", 0 if x < cx and y < 20 else 1)
+    core = ar.shrunk(inner)
+    for y in range(a.h):                                                            # the crack, and the fire behind it
+        for x, tone in ((cx - 1, 2), (cx, 0 if 14 < y < h - 12 else 1), (cx + 1, 2)):
+            if core[y, x]:
+                a.put(x, y, "dw_lamp", tone)
+    for x in (6, 12):                                                              # on each leaf a hammer between two studs
+        for y0 in (17, h - 11):
+            a.put(x, y0, "dw_brass", 0), a.put(x, y0 - 1, "dw_dark", 1), a.put(x, y0 + 1, "dw_dark", 2), a.put(x - 1, y0, "dw_dark", 1), a.put(x + 1, y0, "dw_dark", 2)
+        rect(a, [x - 1, 22, x + 1, 26], "dw_dark", 1), line(a, [(x - 1, 22), (x + 1, 22)], "dw_edge", 1), line(a, [(x - 1, 26), (x + 1, 26)], "dw_dark", 3)
+        for y in range(27, 41):
+            a.put(x, y, "dw_ox", 0 if x == 6 else 1)
+    diamond(a, cx, 9, 3, 0, "dw_glass", "dw_brass")                                    # the keystone
+    for y in (12, 30, h - 9):
+        a.put(2, y, "dw_brass", 0), a.put(W - 1, y, "dw_brass", 1)
+
+
 # ---- what hangs from them ------------------------------------------------------------------------------------------------------------
 def lamp(a):
     """A square miner's lamp, lit."""
@@ -417,6 +447,11 @@ def anvil_only(a, y=0):
     facet(a, [(9, y + 7), (18, y + 7), (16, y + 10), (16, y + 12), (11, y + 12), (11, y + 10)], "dw_dark", 1.4)
     facet(a, [(7, y + 12), (20, y + 12), (22, y + 16), (5, y + 16)], "dw_steel", 1.6)
     diamond(a, 14, y + 5, 2, 0, "dw_brass"), rect(a, [12, y, 14, y + 1], "dw_brass", 1)
+
+
+def anvil_end(a):
+    """The anvil as it hangs in the game (there the chain is drawn link by link)."""
+    anvil_only(a, 1)
 
 
 def anvil(a):
