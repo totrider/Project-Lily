@@ -117,7 +117,7 @@ public partial class CharacterWindow
         if (GearArt.IsClaw(Part))
         {
             _aim = Wearer!.ClawPreview(items, wings, halo, GearArt.Rigged(Of(GearArt.HandleSlot), Of(GearArt.BarrelSlot), Of(GearArt.HookSlot), Of(GearArt.CordSlot)));
-            Start(24);
+            Start(BowRig.PreviewFrames);
             return;
         }
         if (GearArt.IsPick(Part))

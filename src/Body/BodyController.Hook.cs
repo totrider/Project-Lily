@@ -243,6 +243,8 @@ public partial class BodyController
         {
             if (!_hookActive) return;
             rig.PouchMode = false;
+            _clawClock.Restart();
+            rig.ClawMoment = _clawClock.Now;
             rig.HookHeadOn = true;
             rig.HookMode = true;
             rig.Pull = 0; rig.HandBack = 2f;
@@ -288,6 +290,16 @@ public partial class BodyController
 
     Vector2 HookMuzzle() => _sprite.Rig is { } rig ? (Vector2)_win.Position + _sprite.RigPointInWindow(rig.HookMuzzle) : (Vector2)_win.Position;
 
+    readonly GearArt.ClawClock _clawClock = new();
+
+    /// <summary>Draws the line as it is now, and tells the device in her hand what moment it is (see HookWindow.Set).</summary>
+    void ShowLine(float dt, Vector2 cordFrom, Vector2 headTip, Vector2 dir, bool bitten, Vector2? deviceGrip = null)
+    {
+        var moment = _clawClock.Step(dt, -1f, cordFrom.DistanceTo(headTip) / BodySprite.ArtScale, bitten);
+        if (_sprite.Rig is { } rig) rig.ClawMoment = moment;
+        _hookWin?.Set(cordFrom, headTip, dir, moment, deviceGrip);
+    }
+
     HookWindow? HookLine()
     {
         if (_sprite.Rig?.Claw is not { } claw) return null;
@@ -332,6 +344,7 @@ public partial class BodyController
                 _hookT += dt;
                 var k = (float)Math.Min(1.0, _hookT / HookAimSeconds);
                 HookPose(k * k * (3f - 2f * k));
+                rig.ClawMoment = _clawClock.Step(dt, k);
                 if (_hookT < HookAimSeconds + 0.12) return;
                 // fire: the head leaves the device, the cord's window opens over everything the line will cross
                 var tip = (Vector2)_win.Position + _sprite.RigPointInWindow(rig.HookTip);
@@ -348,7 +361,7 @@ public partial class BodyController
                 var step = HookSpeed * dt;
                 var arrived = to.Length() <= step;
                 _hookHead = arrived ? _hookAnchor : _hookHead + to.Normalized() * step;
-                _hookWin?.Set(muzzle, _hookHead, _hookAnchor - muzzle, arrived);
+                ShowLine(dt, muzzle, _hookHead, _hookAnchor - muzzle, arrived);
                 if (arrived) { _hookPhase = HookPhase.Bite; _hookT = 0; }
                 return;
             }
@@ -356,7 +369,7 @@ public partial class BodyController
             {
                 _hookT += dt;
                 var muzzle = HookMuzzle();
-                _hookWin?.Set(muzzle, _hookAnchor, _hookAnchor - muzzle, true);
+                ShowLine(dt, muzzle, _hookAnchor, _hookAnchor - muzzle, true);
                 if (_hookT < HookBiteSeconds) return;
                 // the reel pulls: she throws her arm up and hangs from the device by one hand
                 rig.HookMode = false;
@@ -379,7 +392,7 @@ public partial class BodyController
                     _hookPhase = HookPhase.Swing;
                     SpecialMove?.Invoke("hook");
                 }
-                _hookWin?.Set(_hookHand, _hookAnchor, _hookAnchor - _hookHand, true, _hookHand);
+                ShowLine(dt, _hookHand, _hookAnchor, _hookAnchor - _hookHand, true, _hookHand);
                 return;
             }
             case HookPhase.Reel:
@@ -403,7 +416,7 @@ public partial class BodyController
                 _hookHand += dir * _reelV * dt;
                 PlaceHanging(dir, dt);
                 GrabStep();
-                _hookWin?.Set(_hookHand, _hookAnchor, dir, true, _hookHand);
+                ShowLine(dt, _hookHand, _hookAnchor, dir, true, _hookHand);
                 return;
             }
             case HookPhase.Swing:
@@ -415,7 +428,7 @@ public partial class BodyController
                 _hookHand = _hookAnchor + along * _swL;
                 PlaceHanging(-along, dt);
                 GrabStep();
-                _hookWin?.Set(_hookHand, _hookAnchor, -along, true, _hookHand);
+                ShowLine(dt, _hookHand, _hookAnchor, -along, true, _hookHand);
                 if (!SwingOver(_swTheta0, _swTheta, _swOmega) && _swT < 4.0) return;
                 // she lets go: the claw comes loose, and she flies on with the speed of the swing
                 _flyVel = new Vector2(Mathf.Cos(_swTheta), -Mathf.Sin(_swTheta)) * (_swL * _swOmega) + along * reel;

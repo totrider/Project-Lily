@@ -7,7 +7,7 @@ namespace Lily.Body;
 // the device is shown without it; hook and cord are then drawn by HookWindow.
 public sealed partial class BowRig
 {
-    Sprite2D? _hookReady, _hookBody;
+    ClawLook? _look;
     GearArt.ClawLine? _claw;
     bool _hookMode, _hookHeadOn = true;
 
@@ -37,36 +37,57 @@ public sealed partial class BowRig
     public void SetClaw(GearArt.ClawLine claw)
     {
         _claw = claw;
-        Sprite2D Layer()
+        if (_look == null)
         {
-            var s = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
-            Front.AddChild(s);
-            Front.MoveChild(s, 0);                                           // under her arm: the hand closes over the grip
-            return s;
+            Front.AddChild(_look = new ClawLook { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false });
+            Front.MoveChild(_look, 0);                                       // under her arm: the hand closes over the grip
         }
-        foreach (var (sprite, hook) in new[] { (_hookReady ??= Layer(), true), (_hookBody ??= Layer(), false) })
-        {
-            var (picture, grip) = claw.Still(hook);
-            sprite.Texture = picture;
-            sprite.Offset = -grip;
-        }
+        _look.Claw = claw;
+        _look.QueueRedraw();
+    }
+
+    /// <summary>What the device in her hand is doing (its moving parts follow it); given every frame while she holds it.</summary>
+    public GearArt.ClawMoment ClawMoment
+    {
+        get => _look?.Moment ?? new();
+        set { if (_look != null && _look.Moment != value) { _look.Moment = value; _look.QueueRedraw(); } }
     }
 
     void ShowHook()
     {
         BowShown = !_hookMode && !_pouchMode;
         if (_hookMode) _arrow.Visible = false;
-        if (_hookReady != null) _hookReady.Visible = _hookMode && _hookHeadOn;
-        if (_hookBody != null) _hookBody.Visible = _hookMode && !_hookHeadOn;
+        if (_look != null)
+        {
+            _look.Visible = _hookMode;
+            _look.Hook = _hookHeadOn;
+            _look.QueueRedraw();
+        }
         GearSeen();
     }
 
-    /// <summary>How far (art px) the hook is out in the wardrobe's preview, by the frame of its loop: held ready, shot, reeled back in. Less than 0 = in the barrel.</summary>
-    public static float PreviewShot(int frame) => frame switch
+    /// <summary>The device in her hand: the node's origin is the middle of her hand, it points left.</summary>
+    sealed partial class ClawLook : Node2D
     {
-        < 7 => -1f, < 10 => (frame - 6) * PreviewOut / 3f, < 18 => PreviewOut, < 23 => PreviewOut * (23 - frame) / 6f, _ => -1f,
-    };
+        public GearArt.ClawLine? Claw;
+        public GearArt.ClawMoment Moment = new();
+        public bool Hook = true;
+        public override void _Draw() => Claw?.Draw(this, Hook, Moment);
+    }
+
+    /// <summary>The wardrobe's loop: held ready, aimed, shot, holding on, reeled back in.</summary>
+    public const int PreviewFrames = 48;
     const float PreviewOut = 26f;
+
+    /// <summary>How far (art px) the hook is out in that loop (less than 0: in the barrel), and what moment it is.</summary>
+    public static (float Out, GearArt.ClawMoment Moment) PreviewShot(int frame)
+    {
+        const int aim = 8, shot = 14, bite = 18, reel = 38, home = 44;
+        var t = GearArt.FrameSeconds;
+        var far = frame < shot || frame >= home ? -1f : frame < bite ? (frame - shot + 1) * PreviewOut / (bite - shot) : frame < reel ? PreviewOut : PreviewOut * (home - frame) / (home - reel + 1);
+        return (far, new GearArt.ClawMoment(frame * t, frame is >= aim and < shot ? (frame - aim) / (float)(shot - 1 - aim) : -1f,
+            far < 0f ? -1f : (frame - shot) * t, far < 0f || frame < bite ? -1f : (frame - bite) * t, Math.Max(0f, far)));
+    }
 
     /// <summary>
     /// Her shooting <paramref name="claw"/>, as a picture for each frame of a loop (for the wardrobe); see <see cref="Aiming"/> for the rest.
@@ -88,7 +109,8 @@ public sealed partial class BowRig
         return frame =>
         {
             var c = under.Copy();
-            claw.Stamp(c, grip, 0f, Effects.Light ? PreviewOut : PreviewShot(frame), Effects.Light ? 0 : frame);
+            var (far, moment) = Effects.Light ? (PreviewOut, new GearArt.ClawMoment(Flown: 0f, Bitten: 0f, Still: true)) : PreviewShot(frame);
+            claw.Stamp(c, grip, 0f, far, moment, Effects.Light ? 0 : frame);
             c.Stamp(upper, -_nearUpper.Offset, _nearShoulder + off, Mathf.Pi / 2);
             c.Stamp(fore, -_nearFore.Offset, _nearShoulder + u * _upper + off, Mathf.Pi / 2);
             return c;

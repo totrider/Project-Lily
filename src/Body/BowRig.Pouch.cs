@@ -48,7 +48,7 @@ public sealed partial class BowRig
         set
         {
             _pouchMode = value;
-            if (value) { BowShown = false; GearSeen(); _arrow.Visible = false; if (_hookReady != null) _hookReady.Visible = false; if (_hookBody != null) _hookBody.Visible = false; }
+            if (value) { BowShown = false; GearSeen(); _arrow.Visible = false; if (_look != null) _look.Visible = false; }
             else
             {
                 _nocking = false;
@@ -120,7 +120,9 @@ public sealed partial class BowRig
             return ArrowNow is { } art ? (art.Frames[0], -art.Nock) : null;
         }
         if (item == "bow") return (_strung, -GearArt.StrungGrip(_bowArt));     // with its string on, at rest
-        return item == "hook" && _hookReady is { } s ? (s.Texture, s.Offset) : null;
+        if (item != "hook" || _claw == null) return null;
+        var (picture, grip) = _claw.Still(true);
+        return (picture, -grip);
     }
 
     /// <summary>The pose a fetch of <paramref name="item"/> ends in, as drawn: the aim (radians, up is positive) it is held out along.</summary>

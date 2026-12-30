@@ -1,4 +1,5 @@
-"""Moving parts for the claw line: proposals for review, nothing here is in the game yet.
+"""Moving parts for the claw line, and the parts that were drawn as moving ones (the spider's set, tooth, root). lily_gear_export.py writes
+them for the game (CLIPS); run by itself it draws review sheets:
     python -I Art/Pipeline/lily_claw_moves.py Art/Work/gear     -> claw_moving.gif, claw_moving_frames.png
     ... Art/Work/gear new                                       -> claw_new.gif, claw_new_frames.png (the redrawn grabbers, the spider's set)
 
@@ -13,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lily_gear as lg
 from lily_gear import R, L, P, D, X0, CY, CORDS, STRIPS, stamp, lay
 
-N, MS, FAR = 48, 80, 30
+N, MS, FAR = 48, 80, 30           # MS = how long a picture stays, in the game too
 
 
 def shot(f):
@@ -416,6 +417,48 @@ MOVES = [   # words, (handle, barrel, hook, cord), which slot moves, its drawing
     ("Hook: gleam on the shard", ("horn", "scale", "shard", "braid"), 2, o_shard), ("Hook: her claw wiggles, grabs", ("ring", "scale", "claw", "braid"), 2, o_claw),
     ("Hook: skull chatters, gnaws", ("bone", "ribs", "skull", "spine"), 2, o_skull), ("Hook: bloom opens", ("vine", "log", "bloom", "vine"), 2, o_bloom),
     ("Hook: flake grows, glitters", ("bronze", "glass", "flake", "star"), 2, o_flake), ("Hook: glove squeezes", ("candy", "spool", "glove", "candy"), 2, o_glove)]
+
+
+# ---- for the game: what each part shows when ------------------------------------------------------------------------------------------
+
+HANDLES = lg.HANDLES + [("web", "Web in a forked twig", h_web)]
+BARRELS = lg.BARRELS + [("spider", "Spider", r_spider)]
+HOOKS = lg.HOOKS + [("tooth", "Great tooth", o_tooth), ("root", "Rooting spike", o_root), ("web", "Ball of web", o_web)]
+ALL_CORDS = lg.CORDS + [("web", "Ribbon of web", s_web)]
+
+
+def clip(at, back=0):
+    """Pictures one after another, each (f, out, bite); at the end it goes back to number `back` and round again."""
+    return list(at), back
+
+
+def loop(n): return clip([(f, 0, -1) for f in range(n)])
+def away(n=1, f0=16, back=0): return clip([(f0 + k, 20, -1) for k in range(n)], back)
+def held(n, back=0, f0=0): return clip([(f0 + k, FAR, k) for k in range(n)], back)
+def wound(n, px): return clip([(0, k * px, -1) for k in range(n)])
+
+
+# part -> its drawing, its clips, and how much cord goes by per picture of "fly" (0: it runs by itself). The clips: "wait" in the barrel, "aim"
+# while she takes aim (all of it, start to end), "fly" the hook is on its way, "held" since it bit. One that is missing: the one before it.
+CLIPS = {
+    ("handle", "vine"): (h_vine, {"wait": loop(24)}, 0), ("handle", "guard"): (h_guard, {"wait": loop(24)}, 0), ("handle", "web"): (h_web, {"wait": loop(24)}, 0),
+    ("handle", "iron"): (h_iron, {"wait": loop(1), "fly": away(), "held": held(1, f0=22)}, 0),
+    ("barrel", "drum"): (r_drum, {"wait": loop(1), "fly": wound(7, 3)}, 3), ("barrel", "spool"): (r_spool, {"wait": loop(1), "fly": wound(3, 2)}, 2),
+    ("barrel", "log"): (r_log, {"wait": loop(1), "fly": away(), "held": clip([(20, FAR, 0)] * 8 + [(24, FAR, 4)] * 14 + [(31, FAR, 9)] * 2 + [(24, FAR, 4)] * 20 + [(20, FAR, 0)] * 10)}, 0),
+    ("barrel", "glass"): (r_glass, {"wait": loop(48)}, 0), ("barrel", "clock"): (r_clock, {"wait": loop(48), "fly": wound(24, 1)}, 1),
+    ("barrel", "cannon"): (r_cannon, {"wait": loop(4), "aim": clip([(f, 0, -1) for f in range(6, 16)]), "fly": away()}, 0),
+    ("barrel", "ribs"): (r_ribs, {"wait": loop(24), "fly": away()}, 0), ("barrel", "spider"): (r_spider, {"wait": loop(48)}, 0),
+    ("hook", "shard"): (o_shard, {"wait": loop(24), "held": held(24)}, 0), ("hook", "claw"): (o_claw, {"wait": loop(12), "fly": away(), "held": held(3, 2)}, 0),
+    ("hook", "skull"): (o_skull, {"wait": loop(16), "fly": away(16), "held": held(51, 3)}, 0),
+    ("hook", "bloom"): (o_bloom, {"wait": loop(16), "fly": away(), "held": held(24, 12)}, 0),
+    ("hook", "flake"): (o_flake, {"wait": loop(24), "fly": away(24), "held": held(25, 1)}, 0),
+    ("hook", "glove"): (o_glove, {"wait": loop(1), "fly": away(), "held": held(16, 8)}, 0),
+    ("hook", "talon"): (o_grab(lg.o_talon), {"wait": loop(1), "fly": away(3, back=2), "held": held(4, 3)}, 0),
+    ("hook", "fang"): (o_grab(lg.o_fang), {"wait": loop(1), "fly": away(3, back=2), "held": held(4, 3)}, 0),
+    ("hook", "tooth"): (o_tooth, {"wait": loop(24), "fly": away(), "held": held(3, 2)}, 0),
+    ("hook", "root"): (o_root, {"wait": loop(24), "fly": away(24), "held": held(31, 7)}, 0),
+    ("hook", "web"): (o_web, {"wait": loop(1), "fly": away(18), "held": held(69, 5)}, 0),
+}
 
 
 def cell(move, f):

@@ -3,8 +3,8 @@
   string_<id>.png  one period of the strip, its frames under each other; it repeats sideways
   shaft_ / core_ / pickl_ / pickr_<id>.png  a part of the pickaxe: a column per frame of the loop, a row per step of what it does with the
                    swing (lily_pick_gear.Moment); <id>_under.png = light that lies behind the whole pickaxe
-  handle_ / barrel_ / hook_<id>.png  a part of the claw line, pointing left: a hook has two pictures side by side (shut, open), the spool
-                   barrel one per cord under each other;  cord_<id>.png  like a string
+  handle_ / barrel_ / hook_<id>.png  a part of the claw line, pointing left: its different pictures side by side, for the spool barrel
+                   a row per cord;  cord_<id>.png  like a string
   gear.json        sizes, where her hand holds each bow, and where its string is tied (behind the grip, up from it)
 Usage: python -I lily_gear_export.py <assets/sprites/gear>"""
 import json
@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 
+import lily_claw_moves as cm
 import lily_gear as lg
 import lily_pick_gear as lp
 
@@ -55,21 +56,39 @@ def bows(out):
 
 def claw(out):
     """The claw line. A part's front joint ("at") is where it meets what is in front of it (a hook: its tip); "length" = from there to
-    the joint behind it (a handle: to where her hand closes)."""
-    info = {"handle": {}, "barrel": {}, "hook": {}}
-    cords = [i for i, _, _ in lg.CORDS]
-    for slot, table, rows in (("handle", lg.HANDLES, lambda id: [[()]]), ("barrel", lg.BARRELS, lambda id: [[(c,)] for c in cords] if id == "spool" else [[()]]),
-                              ("hook", lg.HOOKS, lambda id: [[(False,), (True,)]])):
-        for id, _, _ in table:
-            shots = [[lg.draw(table, id, *args) for args in r] for r in rows(id)]
-            ys, xs = np.nonzero(np.max([s[0][..., 3] for r in shots for s in r], axis=0))
+    the joint behind it (a handle: to where her hand closes). "clips" = which picture of the sheet shows when (lily_claw_moves.CLIPS):
+    [their numbers, where it goes round again]; "wind" = the cord that goes by per picture of its "fly"."""
+    info = {"frame_seconds": cm.MS / 1000, "handle": {}, "barrel": {}, "hook": {}}
+    cords = [i for i, _, _ in cm.ALL_CORDS]
+    for slot, table in (("handle", cm.HANDLES), ("barrel", cm.BARRELS), ("hook", cm.HOOKS)):
+        for id, _, still in table:
+            make, clips, wind = cm.CLIPS.get((slot, id)) or (
+                (lambda a, f, o, bite: still(a, bite >= 0), {"wait": cm.loop(1), "held": cm.held(1)}, 0) if slot == "hook" else (lambda a, *_: still(a), {"wait": cm.loop(1)}, 0))
+            sheet, seen, numbers, lengths = [], {}, {}, set()
+            for name, (moments, back) in clips.items():
+                numbers[name] = [[], back]
+                for at in moments:
+                    column = []
+                    for cord in cords if id == "spool" else [None]:
+                        a = lg.part()
+                        lengths.add(make(a, *at, *([cord] if cord else [])))
+                        column.append(a.render())
+                    key = b"".join(c.tobytes() for c in column)
+                    if key not in seen:
+                        seen[key] = len(sheet)
+                        sheet.append(column)
+                    numbers[name][0].append(seen[key])
+            assert len(lengths) == 1, f"{slot}_{id} changes its length"
+            ys, xs = np.nonzero(np.max([c[..., 3] for column in sheet for c in column], axis=0))
             y0, y1, x0, x1 = ys.min() - 1, ys.max() + 2, xs.min() - 1, xs.max() + 2       # an empty edge, so a turned picture has no cut sides
             assert y0 >= 0 and x0 >= 0 and y1 <= lg.CH and x1 <= lg.CW, f"{slot}_{id}"
-            save(np.concatenate([np.concatenate([s[0][y0:y1, x0:x1] for s in r], axis=1) for r in shots], axis=0), os.path.join(out, f"{slot}_{id}.png"))
-            info[slot][id] = {"size": [int(x1 - x0), int(y1 - y0)], "at": [int(lg.X0 - x0), float(lg.CY + 0.5 - y0)], "length": shots[0][0][1]}
-            if len(shots) > 1:
+            save(np.concatenate([np.concatenate([row[y0:y1, x0:x1] for row in column], axis=0) for column in sheet], axis=1), os.path.join(out, f"{slot}_{id}.png"))
+            info[slot][id] = {"size": [int(x1 - x0), int(y1 - y0)], "at": [int(lg.X0 - x0), float(lg.CY + 0.5 - y0)], "length": lengths.pop(), "clips": numbers}
+            if wind:
+                info[slot][id]["wind"] = wind
+            if id == "spool":
                 info[slot][id]["cords"] = cords
-    return info | {"cord": strips(out, "cord", lg.CORDS)}
+    return info | {"cord": strips(out, "cord", cm.ALL_CORDS)}
 
 
 def strips(out, slot, table):
@@ -148,4 +167,4 @@ if __name__ == "__main__":
     with open(os.path.join(out, "gear.json"), "w", newline="\n") as f:
         json.dump(data, f, indent=1)
     print(f"wrote {len(data['bows'])} bows and {len(data['strings'])} strings, {sum(len(p) for p in data['pickaxe']['parts'].values())} parts of the pickaxe, "
-          f"{sum(len(p) for p in data['claw'].values())} of the claw line")
+          f"{sum(len(data['claw'][s]) for s in ('handle', 'barrel', 'hook', 'cord'))} of the claw line")

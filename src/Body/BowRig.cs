@@ -197,10 +197,10 @@ public sealed partial class BowRig
         Put(_nearUpper, _nearShoulder, a);
         Put(_nearFore, elbow, a);
         Put(_bow, grip, Aim);
-        if (_claw != null && _hookReady != null && _hookBody != null)
+        if (_claw != null && _look != null)
         {
-            Put(_hookReady, grip, Aim);
-            Put(_hookBody, grip, Aim);
+            _look.Position = grip;
+            _look.Rotation = Aim;
             HookMuzzle = grip + u * _claw.ToMuzzle;
             HookTip = grip + u * _claw.ToTip;
         }

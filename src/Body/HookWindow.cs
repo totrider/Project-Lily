@@ -32,6 +32,8 @@ public partial class HookWindow : OverlayWindow
 
     /// <summary>The claw line it draws. (Given before every shot: she may have another one by then.)</summary>
     public GearArt.ClawLine Claw { get => _painter.Claw; set => _painter.Claw = value; }
+    /// <summary>What its moving parts are doing now.</summary>
+    public GearArt.ClawMoment Moment => _painter.Moment;
     /// <summary>Which frame of a moving cord shows (it moves only while a line is out).</summary>
     public int CordFrame => _painter.CordFrame;
 
@@ -75,14 +77,14 @@ public partial class HookWindow : OverlayWindow
     /// cord back to <paramref name="cordFrom"/>. With <paramref name="deviceGrip"/> the device itself is drawn too, gripped there and
     /// pointing along <paramref name="dir"/>, and the cord starts at its muzzle instead.
     /// </summary>
-    public void Set(Vector2 cordFrom, Vector2 headTip, Vector2 dir, bool open, Vector2? deviceGrip = null)
+    public void Set(Vector2 cordFrom, Vector2 headTip, Vector2 dir, GearArt.ClawMoment moment, Vector2? deviceGrip = null)
     {
         if (!Active) return;
         var origin = (Vector2)Position;
         _painter.CordFrom = cordFrom - origin;
         _painter.HeadTip = headTip - origin;
         _painter.Dir = dir.LengthSquared() > 0.0001f ? dir.Normalized() : Vector2.Up;
-        _painter.Open = open;
+        _painter.Moment = moment;
         _painter.DeviceGrip = deviceGrip - origin;
         _painter.CordFrame = Effects.Light ? 0 : (int)(Time.GetTicksMsec() / (GearArt.FrameSeconds * 1000f)) % _painter.Claw.Cord.Frames;      // (she calls this every frame)
         _painter.Blank = false;
@@ -125,7 +127,8 @@ public partial class HookWindow : OverlayWindow
         public float Art = 2;
         public Vector2 CordFrom, HeadTip, Dir = Vector2.Up;
         public Vector2? DeviceGrip;
-        public bool Open, Mirrored;
+        public GearArt.ClawMoment Moment = new();
+        public bool Mirrored;
         public bool Blank = true;
 
         public override void _Draw()
@@ -149,12 +152,11 @@ public partial class HookWindow : OverlayWindow
             if (DeviceGrip is { } grip)
             {
                 DrawSetTransform(grip, turn, scale);
-                var (body, hold) = Claw.Still(false);
-                DrawTexture(body, -hold);
+                Claw.Draw(this, false, Moment);
             }
             DrawSetTransform(HeadTip, turn, scale);
             var hook = Claw.Hook;
-            DrawTextureRectRegion(hook.Sheet, new Rect2(-hook.At, hook.Size), hook.Region(Open));
+            DrawTextureRectRegion(hook.Sheet, new Rect2(-hook.At, hook.Size), hook.Region(Moment));
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
     }

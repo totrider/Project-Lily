@@ -35,7 +35,7 @@ public partial class AppQuietTest
 
         // ---- the data and its pictures ----
         var looks = brain.Finds.Cosmetics.Where(c => GearArt.IsSlot(c.Slot)).ToList();
-        Check(GearArt.Bows.Count == 12 && GearArt.Strings.Count == 12 && looks.Count == 24 + GearArt.Parts.Count + GearArt.ClawParts.Count + GearArt.Cords.Count && GearArt.Parts.Count == 52 && GearArt.ClawParts.Count == 25 && GearArt.Cords.Count == 10
+        Check(GearArt.Bows.Count == 12 && GearArt.Strings.Count == 12 && looks.Count == 24 + GearArt.Parts.Count + GearArt.ClawParts.Count + GearArt.Cords.Count && GearArt.Parts.Count == 52 && GearArt.ClawParts.Count == 30 && GearArt.Cords.Count == 11
             && looks.All(c => (c.Slot == GearArt.BowSlot ? GearArt.Bows.ContainsKey(c.Id) : c.Slot == GearArt.StringSlot ? GearArt.Strings.ContainsKey(c.Id)
                     : c.Slot == GearArt.CordSlot ? GearArt.Cords.ContainsKey(c.Id) : GearArt.IsClaw(c.Slot) ? GearArt.ClawParts.ContainsKey(c.Id) : GearArt.Parts.ContainsKey(c.Id))
                 && GearArt.Held(c.Id) != null && GearArt.Icon(c.Id) != null),
@@ -135,9 +135,20 @@ public partial class AppQuietTest
         var rig = _sprite.Rig!;
         await WaitUntil(() => _body.IdleOnGround && !_body.Pouching, 20);
         var parts = GearArt.ClawParts.Values.ToList();
-        Check(parts.All(p => p.Sheet.GetWidth() == p.Size.X * (p.Id.StartsWith("hook_") ? 2 : 1) && p.Sheet.GetHeight() == p.Size.Y * Math.Max(1, p.Cords.Length))
+        Check(parts.All(p => p.Sheet.GetWidth() == p.Size.X * (p.Clips.Values.Max(c => c.Shots.Max()) + 1) && p.Clips.Values.All(c => c.Back < c.Shots.Length) && p.Sheet.GetHeight() == p.Size.Y * Math.Max(1, p.Cords.Length))
             && GearArt.Cords.Values.All(c => c.Sheet.GetWidth() == c.Period && c.Sheet.GetHeight() == c.Rows * c.Frames), "claw line: every sheet has the size its data says");
         IEnumerable<string> Ids(string slot) => slot == GearArt.CordSlot ? GearArt.Cords.Keys : parts.Where(p => p.Id.StartsWith(slot + "_")).Select(p => p.Id);
+
+        // the moving parts: shut in the barrel, open when it has bitten; wheels turn with the cord; one picture each in performance mode
+        GearArt.ClawPart Part(string id) => GearArt.ClawParts[id];
+        GearArt.ClawMoment wait = new(), bite = new(Flown: 0.3f, Bitten: 3f);
+        Check(Ids(GearArt.HookSlot).Where(h => h != "hook_shard").All(h => Part(h).Shot(wait) != Part(h).Shot(bite)), "claw line: every hook looks another way once it has bitten");
+        int Looks(string id, Func<int, GearArt.ClawMoment> at) => Enumerable.Range(0, 60).Select(k => Part(id).Shot(at(k))).Distinct().Count();
+        Check(Looks("barrel_drum", k => new(Flown: k * 0.02f, Wound: k)) == 6 && Looks("barrel_drum", k => new(Time: k)) == 1 && Part("barrel_clock").Shot(new(Flown: 0f, Wound: -1f)) == Part("barrel_clock").Shot(new(Flown: 0f, Wound: 23f)),
+            "claw line: a drum turns while cord runs out and stands still otherwise, a clock runs back when it is reeled in");
+        Check(Looks("hook_root", k => new(Flown: 0f, Bitten: k * 0.08f)) >= 8 && Looks("barrel_cannon", k => new(Aim: k / 59f)) == 10 && Looks("hook_talon", k => new(Flown: 0f, Bitten: 1f + k)) == 1, "claw line: the stick takes root, the fuse burns down as she aims, the talon keeps its hold");
+        Check(parts.All(p => Looks(p.Id, k => new(Time: k * 0.08f, Still: true)) == 1 && Looks(p.Id, k => new(Flown: k * 0.08f, Wound: k, Still: true)) == 1 && Looks(p.Id, k => new(Flown: 1f, Bitten: k * 0.08f, Wound: k, Still: true)) == 1),
+            "claw line: in performance mode nothing moves by itself");
 
         // every handle, barrel and hook together: nothing is cut off the picture, and her window has room for it however she aims
         var bad = new List<string>();
@@ -174,12 +185,16 @@ public partial class AppQuietTest
         _win.Position = new Vector2I(1300, GroundY);
         var high = _desk.Open(new DesktopRect(500, 260, 600, 500));
         var shot = _body.HookTo(high);
+        var fuse = new HashSet<int>();
+        while (rig.HookHeadOn && _body.Hooking) { if (rig.HookMode) fuse.Add(rig.Claw!.Barrel.Shot(rig.ClawMoment)); await Delay(0.01); }
         await WaitUntil(() => _body.HookLineShowing && !rig.HookHeadOn, 10);
         var flown = _body.ClawWindow?.Claw;
         Give("hook_anchor");
         var waits = rig.Claw!.Hook.Id;
         var frames = new HashSet<int>();
-        while (_body.Hooking && _body.HookLineShowing) { frames.Add(_body.ClawWindow!.CordFrame); await Delay(0.01); }
+        var hooks = new HashSet<int>();
+        while (_body.Hooking && _body.HookLineShowing) { frames.Add(_body.ClawWindow!.CordFrame); hooks.Add(rig.Claw.Hook.Shot(_body.ClawWindow.Moment)); await Delay(0.01); }
+        Check(fuse.Count >= 3 && hooks.Count >= 2 && rig.ClawMoment.Bitten >= 0f, $"claw line: the fuse burns while she aims, the glove opens and grabs on the way ({fuse.Count} pictures of the cannon, {hooks.Count} of the glove)");
         Check(shot && flown is { Hook.Id: "hook_glove", Cord.Id: "cord_fire" } && frames.Count > 1 && waits == "hook_glove", $"claw line: hook and cord fly as chosen, the flame flickers, another hook waits ({shot}; {flown?.Hook.Id}; {frames.Count} frames; {waits})");
         await WaitUntil(() => _body.State == BodyController.BodyState.Perched && !_body.Pouching, 15);
         Check(_body.Perch == high, $"claw line: a longer one takes her up just the same ({_body.State})");
@@ -350,7 +365,7 @@ public partial class AppQuietTest
         var handles = window.CosmeticSlots.Count;
         window.PartTabs[GearArt.CordSlot].EmitSignal(BaseButton.SignalName.Pressed);
         window.PickCosmetic("cord_star");
-        Check(handles == 8 && window.CosmeticSlots.Count == 10 && window.AimMoves && !shooting.SequenceEqual(aiming) && window.PartTabs.Where(t => t.Value.IsVisibleInTree()).Select(t => t.Key).SequenceEqual(GearArt.ClawSlots)
+        Check(handles == 9 && window.CosmeticSlots.Count == 11 && window.AimMoves && !shooting.SequenceEqual(aiming) && window.PartTabs.Where(t => t.Value.IsVisibleInTree()).Select(t => t.Key).SequenceEqual(GearArt.ClawSlots)
             && window.Trying.Contains("cord_star") && window.CosmeticText.Contains("to make it:"), $"gear tab: the claw line's four parts, and she shoots it ({handles} handles, {window.CosmeticSlots.Count} cords)");
         window.ThingTabs["bow"].EmitSignal(BaseButton.SignalName.Pressed);
         var back = window.Part;
@@ -434,8 +449,10 @@ public partial class AppQuietTest
                 sheet.SavePng($"{dir}/spray_{pick}.png");
             }
             spray.Free();
-            foreach (var (name, frame, parts) in new[] { ("own", 0, ",,,"), ("glove", 12, "handle_candy,barrel_spool,hook_glove,cord_candy"), ("fist", 0, "handle_candy,barrel_spool,hook_glove,cord_candy"),
-                ("skull", 13, "handle_bone,barrel_ribs,hook_skull,cord_spine"), ("cannon", 12, "handle_iron,barrel_cannon,hook_anchor,cord_chain"), ("star", 14, "handle_guard,barrel_glass,hook_flake,cord_star") })
+            foreach (var (name, frame, parts) in new[] { ("own", 0, ",,,"), ("glove", 24, "handle_candy,barrel_spool,hook_glove,cord_candy"), ("fist", 0, "handle_candy,barrel_spool,hook_glove,cord_candy"),
+                ("skull", 16, "handle_bone,barrel_ribs,hook_skull,cord_spine"), ("cannon", 24, "handle_iron,barrel_cannon,hook_anchor,cord_chain"), ("star", 24, "handle_guard,barrel_glass,hook_flake,cord_star"),
+                ("spider0", 2, "handle_web,barrel_spider,hook_web,cord_web"), ("spider1", 16, "handle_web,barrel_spider,hook_web,cord_web"), ("spider2", 30, "handle_web,barrel_spider,hook_web,cord_web"),
+                ("root", 32, "handle_vine,barrel_log,hook_root,cord_vine"), ("tooth", 30, "handle_bone,barrel_ribs,hook_tooth,cord_spine"), ("talon", 0, "handle_bronze,barrel_drum,hook_talon,cord_braid"), ("fang", 24, "handle_ring,barrel_clock,hook_fang,cord_chain") })
             {
                 var p = parts.Split(',');
                 _sprite.ClawPreview(Array.Empty<string>(), null, false, GearArt.Rigged(p[0], p[1], p[2], p[3]))!(frame).GetImage().SavePng($"{dir}/claw_{name}.png");
