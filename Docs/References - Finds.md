@@ -115,5 +115,7 @@ Original drawings in `lily_finds.py` (`PLUSH`). The user's rules from review: no
 | plush_fluffball | Yu-Gi-Oh (Kuriboh) | uncommon |
 | plush_gull | the seagull running gag | rare |
 | plush_moogle | Final Fantasy (moogle) | epic |
-| plush_diver | BioShock (Big Daddy) | epic |
+| plush_diver | BioShock (Big Daddy, the drill one: brown dome, a cluster of round yellow windows in steel rings, a cage of bars, drill and fist) | epic |
+| plush_diver_sister | BioShock 2 (Big Sister: steel helmet, one red eye in brass, basket with pink bows, blue tank with a red wheel, needle) | epic |
+| plush_diver_welder | BioShock (Rosie: riveted steel helmet, one yellow window behind two bars, hoses, green gloves) | rare |
 | plush_bigbird | Final Fantasy (chocobo chick) | legendary |

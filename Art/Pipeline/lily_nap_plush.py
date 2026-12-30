@@ -72,22 +72,59 @@ MINI["plush_bigbird"] = art([
 ], {"k": "6a4a10", "Y": "fff6a8", "y": "ffd93a", "d": "e0a820", "o": "f07a1a", "b": "2a4aa8", "w": "ffffff"})
 
 MINI["plush_diver"] = art([
-    "....kkkkk....",
-    "..kkGGGggkk..",
-    ".kGGGggggddk.",
-    ".kGgkkkkkgdk.",
-    "kGgkwwyyykgdk",
-    "kkkkwyyyykkkk",
-    "kyykyyyyykyyk",
-    "kkkkyyyookkkk",
-    "kggkkyookkddk",
-    ".kggdkkkdddk.",
-    "..kkddddddkk.",
-    ".kGgkkkkkgdk.",
-    "kBBkGggdkBbbk",
+    "....sssss....",
+    "..sskkskkss..",
+    ".skGGksggkks.",
+    ".kGyyGsgyydk.",
+    "skGyoGsgyodks",
+    "kGggkkkkkggdk",
+    "kyykkyyykkyyk",
+    "kyogkyyokgyok",
+    "kgggkkkkkgddk",
+    "kggyygsgyyddk",
+    ".kgyogsgyodk.",
+    ".kssssssssSk.",
+    "kBBkBBbbbkbbk",
     "kBBBBBbbbbbbk",
     ".kkkkkkkkkkk.",
-], {"k": "38200e", "G": "f0c878", "g": "b8803c", "d": "7c4e24", "w": "fff8c0", "y": "ffd24a", "o": "d8941c", "B": "a07a58", "b": "74543c"})
+], {"k": "281408", "G": "c89458", "g": "8c5c30", "d": "5c381c", "y": "fcd832", "o": "d8a414", "s": "a8b4c4", "S": "707c90", "B": "a07a58", "b": "74543c"})
+
+MINI["plush_diver_welder"] = art([
+    "....kkkkk....",
+    "..kkGGsssskk.",
+    ".kGGsssssddk.",
+    ".kGskkkkksdk.",
+    "kGskwyyyykddk",
+    "kccccccccccck",
+    "kGskyyyyykddk",
+    "kGskyyyyokddk",
+    "kccccccccccck",
+    "kssdkkkkkdddk",
+    ".krdcccccdrk.",
+    ".kkrcCCCcrkk.",
+    "kBrkBkbkbkrbk",
+    "kBBBBkbkbbbbk",
+    ".kkkkkkkkkkk.",
+], {"k": "1c1a26", "G": "dce4ee", "s": "a8b4c4", "d": "707c90", "c": "b8803c", "C": "f0c878", "w": "fff8c0", "y": "fcd832", "o": "d8a414", "r": "a81c22", "B": "a07a58", "b": "74543c"})
+
+MINI["plush_diver_sister"] = art([
+    "....kkkkk....",
+    "..kkGGssdkkPP",
+    ".kGGsssssdkpP",
+    ".kGcccccsdkm.",
+    "kGccRRRccsdkm",
+    "kGcRwRRRcsdkm",
+    "kscRRRRrcddPP",
+    "kscRRRrrcddpP",
+    "kssccrrccddkm",
+    ".kssccccdddkm",
+    ".kkddddddkkm.",
+    "..kcCCCCckPP.",
+    ".wwkBBBbkwpP.",
+    ".wwkkWkkkww..",
+    "..kkBBBbkkk..",
+], {"k": "1c1a26", "G": "8c8a94", "s": "5c5a68", "d": "3e3c4a", "c": "b8803c", "C": "f0c878", "R": "ff4a3c", "r": "a81c22", "w": "f0eef2", "W": "f0eef2", "m": "783038",
+    "P": "ffc8d8", "p": "f07898", "B": "925a30", "b": "643818"})
 
 MINI["plush_cube"] = art([
     ".kkkkkkkkkkk.",

@@ -833,6 +833,16 @@
       "he hums like a sad whale. I hum back. now we are both all right.",
       "somewhere there is a very small girl who has lost her very big friend. he can wait with me."
     ] },
+    { "id": "plush_diver_sister", "category": "plush", "rarity": "epic", "name": "tall diver plushie", "say": [
+      "a tall thin diver with one red eye. she looks cross. somebody tied pink bows on her anyway, and she kept every single one.",
+      "she can jump right over a house, I think. and she would, for a very small friend.",
+      "the red eye means she's angry. I gave her a hug. ...still red. I'll keep trying."
+    ] },
+    { "id": "plush_diver_welder", "category": "plush", "rarity": "rare", "name": "welder diver plushie", "say": [
+      "this diver mends the leaks. at the bottom of the sea. that's a LOT of leaks.",
+      "one big window with two bars across. so he can look out, and nothing nosy can look in.",
+      "green gloves, big boots, belt pulled tight. somebody is ready for work."
+    ] },
     { "id": "plush_bigbird", "category": "plush", "rarity": "legendary", "name": "yellow chick plushie", "say": [
       "THE chick! round, yellow and chirping. kweh! ...that was me. I said that.",
       "one day he will be big enough to ride. I will wait. I will feed him greens.",

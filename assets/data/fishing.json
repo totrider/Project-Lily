@@ -74,7 +74,7 @@
     {"id": "bonefish", "name": "bonefish", "rarity": "uncommon", "water": "tar", "meat": 0, "gift": {"from": ["gem", "treasure"], "at_least": "common", "luck": 1}, "say": ["a fish with nothing on it. it is still swimming. off you go, you have been through enough.", "somebody already ate this one. it did not mind."]},
     {"id": "oilfin", "name": "oilfin", "rarity": "rare", "water": "tar", "meat": 1, "say": ["black fish, rainbow fins! like a puddle that learned to swim.", "an oilfin! every time it turns it is another colour."]},
     {"id": "skull_crab", "name": "skull crab", "rarity": "rare", "water": "tar", "meat": 1, "upright": true, "say": ["a crab that lives in a SKULL. best house. best crab.", "it looked at me through somebody else's eyes. brr. I love it."]},
-    {"id": "pitch_drake", "name": "pitch drake", "rarity": "legendary", "water": "tar", "meat": 0, "gift": {"from": ["gem", "treasure"], "at_least": "rare", "luck": 5}, "say": ["a dragon. made of tar. with a little fire inside. ...hello, cousin. mind the tail.", "he dripped on my feet and growled. family. back in you go, stay warm."]}
+    {"id": "pitch_drake", "name": "pitch drake", "rarity": "legendary", "water": "tar", "meat": 0, "gift": {"from": ["gem", "treasure"], "at_least": "rare", "luck": 5}, "say": ["half fish, half dragon, all tar. with a little fire inside. ...hello, cousin. mind the tail.", "he dripped on my feet and growled. family. back in you go, stay warm."]}
   ],
   "say": {
     "fossil": ["not a fish. {a}! and it is OLD.", "the hook found {a}. finders keepers, says the hook.", "{a}! it has been waiting down there for somebody with a string."],

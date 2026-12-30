@@ -1761,6 +1761,10 @@ PLUSH += [    # id, label, drawing
 # ---- fourteen more soft toys, each an original of hers --------------------------------------------------------------------------
 M.update({
     "diverbrass": ("f0c878", "b8803c", "7c4e24", "38200e"),
+    "diverwood": ("c89458", "8c5c30", "5c381c", "281408"),
+    "diverred": ("a85858", "783038", "501c28", "280c14"),
+    "divertank": ("a8d8f0", "3c5c9c", "283c70", "101a3c"),
+    "p_bow": ("ffc8d8", "f07898", "b84868", "5c1c34"),
     "leadboot": ("8c8a94", "5c5a68", "3e3c4a", "1c1a26"),
     "p_red": ("ff8a70", "e03a30", "a81c22", "550a12"),
     "p_fish": ("a8f0c8", "3cc08c", "238064", "0c3e34"),
@@ -2089,45 +2093,127 @@ def plush_bigbird(a):
         toy_puts(a, [(x0 + 1, 21), (x0 + 3, 21), (x0 + 1, 22), (x0 + 3, 22)], "cream", 0)
 
 
-def plush_diver(a):
-    """A big round deep-sea diver: a brass helmet with one large lit window and small ones round it, a drill for a hand."""
+def round_part(a, curves, mat, tone=None, seam=True, **kw):
+    """A round, stuffed part (see lily_round.py) sewn on with a dark seam where it lies on something."""
     import lily_round
+    t = lily_round.tones(curves, *a.mat.shape, **kw)
+    m = np.pad(t >= 0, 1)
+    ring = (m[:-2, 1:-1] | m[2:, 1:-1] | m[1:-1, :-2] | m[1:-1, 2:]) & (t < 0)
+    for y, x in zip(*ring.nonzero()):
+        if seam and a.mat[y, x]:
+            a.put(x, y, mat, 3)
+    for y, x in zip(*(t >= 0).nonzero()):
+        a.put(x, y, mat, int(t[y, x]) if tone is None else tone)
 
-    def part(curves, mat, **kw):
-        t = lily_round.tones(curves, *a.mat.shape, **kw)
-        m = np.pad(t >= 0, 1)
-        ring = (m[:-2, 1:-1] | m[2:, 1:-1] | m[1:-1, :-2] | m[1:-1, 2:]) & (t < 0)
-        for y, x in zip(*ring.nonzero()):       # sewn on: a soft seam round it
-            if a.mat[y, x]:
-                a.put(x, y, mat, 3)
-        for y, x in zip(*(t >= 0).nonzero()):
-            a.put(x, y, mat, int(t[y, x]))
 
-    part([[(17, 11, 2.6), (20, 14, 2.6)], [(20, 9, 1.2), (21, 7.5, 1)]], "p_grey")                         # the tank on its back
-    part([[(8, 21.6, 2.2), (6.5, 22, 1.8)], [(16, 21.6, 2.2), (17.5, 22, 1.8)]], "leadboot")              # boots
-    part([[(19, 16, 2.2), (21, 19, 2.2)]], "p_fur")                                                       # the arm with a glove
-    part([[(21, 20, 1.9)]], "leadboot")
-    part([[(9, 17.4, 4.4), (15, 17.4, 4.4)]], "p_fur", hi=0.7)                                            # canvas suit
-    stitches(a, [(12, y) for y in range(17, 22)], "p_sack", 0)
-    part([[(5.4, 15.6, 2.6)]], "p_fur")
-    part([[(5, 16.6, 3), (3.4, 19.6, 2), (1.6, 23, 0.5)]], "p_grey")                                    # the drill, with its thread
-    for pts in ([(2, 17), (4, 18), (7, 18)], [(2, 20), (5, 21)]):
-        toy_line(a, pts, "p_grey", 3)
-    part([[(6.5, 13.4, 1.6), (12, 14.4, 1.7), (17.5, 13.4, 1.6)]], "diverbrass", hi=0.2)                  # collar
-    toy_puts(a, [(7, 14), (10, 15), (14, 15), (17, 14)], "diverbrass", 3)
-    part([[(10.2, 7.2, 6.8), (13.8, 7.2, 6.8)]], "diverbrass", hi=0.6)                                    # helmet
-    for x, y, r, seat in ((5, 8, 1.1, 1.5), (19, 8, 1.1, 1.5), (12, 8, 3.25, 4.25)):                         # its windows, each in a dark seat
-        for yy, xx in zip(*(lily_round.tones([[(x, y, seat)]], *a.mat.shape) >= 0).nonzero()):
-            a.put(xx, yy, "diverbrass", 3)
-        t = lily_round.tones([[(x, y, r)]], *a.mat.shape, hi=0.35, lo=-0.5)
-        for yy, xx in zip(*(t >= 0).nonzero()):
-            a.put(xx, yy, "p_yellow", int(t[yy, xx]))
-    toy_puts(a, [(8, 3), (12, 2), (16, 3), (8, 13), (16, 13)], "diverbrass", 3)                           # bolts
-    toy_puts(a, [(11, 6), (10, 7)], "p_white", 0)
+def port(a, x, y, r, seat, glow="p_yellow", metal="diverbrass"):
+    """A lit window in a dark seat."""
+    round_part(a, [[(x, y, seat)]], metal, 3, seam=False)
+    round_part(a, [[(x, y, r)]], glow, seam=False, hi=0.35, lo=-0.5)
+
+
+def plush_diver(a):
+    """The big one: a wooden-brown dome full of round lit windows with a cage of bars over it, a drill for a hand and one great fist."""
+    round_part(a, [[(8, 22, 2.1), (6.4, 22.6, 1.7)], [(16, 22, 2.1), (17.6, 22.6, 1.7)]], "leadboot")
+    round_part(a, [[(9, 18.4, 3.9), (15, 18.4, 3.9)]], "p_fur", hi=0.7)                                   # suit
+    toy_line(a, [(8, 20), (17, 20)], "leadboot", 2)                                                       # belt
+    toy_puts(a, [(12, 20), (13, 20)], "diverbrass", 0)
+    stitches(a, [(12, y) for y in range(17, 20)], "p_sack", 0)
+    round_part(a, [[(19, 17, 2), (21, 17.6, 2)]], "leadboot")                                             # an arm, and the fist
+    round_part(a, [[(21.4, 19.4, 2.5)]], "p_hug")
+    toy_puts(a, [(20, 20), (22, 20), (20, 21), (22, 21)], "p_hug", 3)
+    round_part(a, [[(5.4, 16.8, 2)]], "leadboot")                                                         # the other, and the drill with its thread
+    for y in range(16, 25):                                                                               # (row by row: every third is the thread)
+        thread = (y - 16) % 3 == 0
+        half, mid = 2.9 * (24.6 - y) / 8.6 + (0.9 if thread else 0), 4.4 - (y - 16) * 0.3
+        for x in range(int(round(mid - half)), int(round(mid + half)) + 1):
+            a.put(max(0, x), y, "p_grey", (0 if x < mid else 1) if thread else 1 if x < mid - 0.5 else 2 if x < mid + 1 else 3)
+    for i in range(0, 181, 3):                                                                            # the cage stands off the dome
+        t = np.radians(i)
+        a.put(int(round(12 - 9.4 * np.cos(t))), int(round(9.6 - 9.3 * np.sin(t))), "p_grey", 1 if i < 100 else 2)
+    round_part(a, [[(10, 8.8, 6.6), (14, 8.8, 6.6)]], "diverwood", hi=0.62)                           # dome
+    toy_line(a, [(6, 15), (18, 15)], "p_grey", 1)                                                         # its rim
+    toy_puts(a, [(8, 15), (12, 15), (16, 15)], "p_grey", 3)
+    for x, y in ((9, 5), (15, 5), (6, 9), (12, 8), (18, 9), (9, 12), (15, 12)):
+        for i in range(-2, 3):                                                                            # a steel ring, and light in it
+            for k in range(-2, 3):
+                if abs(i) + abs(k) < 4:
+                    a.put(x + i, y + k, "p_grey", 3 if i + k > 0 else 2)
+        for i in range(-1, 2):
+            for k in range(-1, 2):
+                a.put(x + i, y + k, "p_yellow", 0 if i + k < 0 else 2 if i + k == 2 else 1)
+    toy_line(a, [(12, 0), (12, 6)], "p_grey", 1)                                                          # the bars: one down the middle, one across
+    toy_line(a, [(12, 11), (12, 14)], "p_grey", 1)
+    toy_puts(a, [(11, 0), (13, 0), (11, 1), (13, 1)], "p_grey", 0)
+
+
+def plush_diver_welder(a):
+    """The one that mends leaks: a riveted helmet with a single large window behind two bars, hoses down the front, a tank on its back."""
+    round_part(a, [[(17, 11, 2.6), (20, 14, 2.6)], [(20, 9, 1.2), (21, 7.5, 1)]], "p_grey")
+    round_part(a, [[(8, 21.6, 2.2), (6.5, 22, 1.8)], [(16, 21.6, 2.2), (17.5, 22, 1.8)]], "leadboot")
+    round_part(a, [[(5, 16, 2.2), (3, 19, 2.2)], [(19, 16, 2.2), (21, 19, 2.2)]], "p_fur")
+    round_part(a, [[(2.8, 20.6, 1.8)], [(21.2, 20.6, 1.8)]], "p_cactus", 2)                               # green gloves
+    round_part(a, [[(9, 17.4, 4.4), (15, 17.4, 4.4)]], "p_fur", hi=0.7)
+    for x in (8, 10, 14, 16):                                                                             # quilted
+        stitches(a, [(x, y) for y in range(16, 22)], "p_fur", 3)
+    toy_line(a, [(6, 19), (18, 19)], "leadboot", 2)
+    toy_puts(a, [(11, 19), (12, 19), (13, 19)], "p_grey", 0)
+    round_part(a, [[(6.5, 13.4, 1.6), (12, 14.4, 1.7), (17.5, 13.4, 1.6)]], "diverbrass", hi=0.2)
+    round_part(a, [[(10.2, 7.2, 6.8), (13.8, 7.2, 6.8)]], "p_grey", hi=0.6)
+    port(a, 12, 7, 3.25, 4.25, metal="leadboot")
+    for y in (6, 9):
+        toy_line(a, [(7, y), (17, y)], "diverbrass", 1)
+        toy_puts(a, [(7, y), (17, y)], "diverbrass", 0)
+    for x, end in ((8, 6), (16, 18)):                                                                     # hoses
+        toy_line(a, [(x, 13), (x, 15), (end, 17)], "p_red", 2)
+        toy_puts(a, [(x, 12), (x, 13)], "diverbrass", 0)
+    toy_puts(a, [(12, 1), (12, 13), (6, 3), (18, 3)], "p_grey", 3)
+
+
+def plush_diver_sister(a):
+    """The tall thin one: a steel helmet with one red eye, a basket on her back tied with pink bows, a blue tank, a long needle."""
+    for i in range(-80, 91, 4):                                                                           # the basket's hoops
+        t = np.radians(i)
+        a.put(int(round(15 + 7.4 * np.cos(t))), int(round(8 + 7.2 * np.sin(t))), "diverred", 1)
+    toy_line(a, [(17, 4), (21, 4)], "diverred", 1)
+    toy_line(a, [(17, 11), (22, 11)], "diverred", 1)
+    round_part(a, [[(4.4, 6, 2.4), (5, 14, 2.4)]], "divertank")                                           # tank, bands and the wheel on top
+    for y in (6, 11):
+        toy_line(a, [(2, y), (7, y)], "p_grey", 2)
+    toy_line(a, [(2, 2), (7, 2)], "p_red", 1)
+    toy_puts(a, [(4, 3), (5, 3)], "p_grey", 2)
+    for sx in (-1, 1):                                                                                    # long legs in straps and braces
+        round_part(a, [[(12 + sx * 2, 18, 1.4), (12 + sx * 3.6, 21, 1.1), (12 + sx * 4, 23.4, 1.3)]], "p_white")
+        round_part(a, [[(12 + sx * 4.4, 23.6, 1.3)]], "p_fur")
+        toy_line(a, [(12 + sx * 2 - 1, 19), (12 + sx * 2 + 2 * (sx > 0) + (sx < 0), 19)], "p_fur", 2)
+        toy_puts(a, [(12 + sx * 4 - 1, 22), (12 + sx * 4, 22), (12 + sx * 4 + 1, 22)], "p_fur", 2)
+    round_part(a, [[(8.4, 14.4, 1.3), (7, 17, 1.2)]], "p_white")                                          # arms: white sleeves, a leather glove, the needle
+    round_part(a, [[(6.6, 18.8, 1.5)]], "p_fur")
+    round_part(a, [[(15.6, 14.4, 1.3), (17.4, 16.4, 1.2)]], "p_white")
+    round_part(a, [[(18, 18, 1.6)]], "p_fur")
+    toy_line(a, [(19, 19), (21, 24)], "p_grey", 0)
+    toy_puts(a, [(19, 17), (20, 18)], "p_fish", 0)
+    round_part(a, [[(12, 15, 2.6), (12, 17.6, 2)]], "p_fur", hi=0.7)                                      # corset
+    for y in (15, 17):
+        toy_line(a, [(10, y), (14, y)], "p_fur", 3)
+        toy_puts(a, [(12, y)], "p_white", 1)
+    round_part(a, [[(8.6, 12.2, 1.1), (12, 13, 1.2), (15.4, 12.2, 1.1)]], "diverbrass", hi=0.2)           # collar
+    round_part(a, [[(17, 12, 1.7)]], "p_grey")                                                            # one shoulder plate
+    round_part(a, [[(12, 6.6, 5.7)]], "leadboot", hi=0.55)                                                # helmet
+    round_part(a, [[(15.6, 1.8, 1.4)]], "divertank", 0)                                                   # a lamp on it
+    round_part(a, [[(11, 7, 3.3)]], "diverbrass", hi=0.3, lo=-0.3)
+    round_part(a, [[(11, 7, 2.3)]], "p_red", seam=False, hi=0.4, lo=-0.5)
+    toy_puts(a, [(11, 5), (11, 9), (9, 7), (13, 7)], "diverbrass", 3)
+    toy_puts(a, [(10, 6)], "p_white", 0)
+    for x, y in ((20, 2), (22, 8), (20, 13)):                                                             # the bows somebody tied
+        toy_puts(a, [(x - 1, y - 1), (x + 1, y - 1), (x - 1, y), (x + 1, y)], "p_bow", 0)
+        toy_puts(a, [(x, y), (x - 1, y + 1), (x + 1, y + 1)], "p_bow", 1)
 
 
 PLUSH += [    # id, label, drawing
     ("plush_diver", "Big diver", plush_diver),
+    ("plush_diver_welder", "Diver, welder", plush_diver_welder),
+    ("plush_diver_sister", "Tall diver", plush_diver_sister),
     ("plush_imp", "One-eyed imp", plush_imp),
     ("plush_frogfish", "Frog-fish", plush_frogfish),
     ("plush_toothchest", "Biting chest", plush_toothchest),
