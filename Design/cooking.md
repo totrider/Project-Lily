@@ -10,7 +10,8 @@ new thing is shown for review before it goes into the game.
   about 86-90 % of the time before, about 28 % with a pan and this limit (64 % with a limit of 0.7).
 - Energy: a dive costs 0.06, fishing and cooking 0.01 each; a feast gives 0.6, which is also 3 minutes of napping or 12 of
   sitting. Food always pays, but matters little: hence the buffs. To do with the buffs: fishing and cooking cost a bit more.
-- Watch: the battle pan's recipe uses up the frying pan; she has to make a new one before she cooks again.
+- The battle pan's recipe uses up the frying pan. The user's idea (2026-12-30): she then simply cooks with the battle pan, as another look of the
+  frying pan. Looks for her tools (pan, fishing rod, line, float) belong to the Gear tab and are the other task's (`Design/gear-slots.md`).
 
 ## The rule for what is borrowed (agreed)
 A stick, bowl or knife is needed but never used up, and nothing records which one a dish was made with. The stash only
@@ -18,10 +19,14 @@ knows "fruit salad". Which bowl or knife shows is picked from what she owns, eac
 accepts: if she uses her stick for a weapon, a kabob already in the stash still has one.
 Making the pan or jug should leave her one stick, unless the user marked that tool to save up for (to do with the stick dishes).
 
+## Art
+Bowls, salads, stick dishes, sushi and seaweed: `Art/Pipeline/lily_salads.py <dir>` draws `cold_dishes_sheet.png` (first drawn 2026-12-30,
+waiting for the user's review; nothing exported yet). A bowl is a back and a front, the salad is laid between them.
+
 ## Implements
 | Implement | Made from | Move | Dishes |
 |---|---|---|---|
-| stick (borrowed) | - | held over the fire, turned | grilled fish, corn on the cob; new: fish kabob, vegetable skewer, snobroed (bread on a stick; now and then burnt) |
+| stick (borrowed) | - | held over the fire, turned | grilled fish, corn on the cob; new: fish kabob, vegetable skewer, snobrød (bread on a stick; now and then burnt) |
 | bowl (borrowed) | below | tossed, now and then a leaf on her head | salads |
 | knife (borrowed) | her blades | slices | sushi |
 | frying pan (exists) | iron ore, coal, stick | flips | pancakes, omelette, fries, fry-up, fried rice, fish and chips |
