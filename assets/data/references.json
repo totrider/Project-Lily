@@ -779,6 +779,8 @@
     {"id": "flint_tale", "franchise": "The Flintstones", "subtlety": "subtle", "on": "trip_tale", "say": ["the cars in {place} have no floor. you run and pretend. best car I've ever driven."]},
     {"id": "mermaid_crab", "franchise": "The Little Mermaid", "subtlety": "overt", "on": "fish_crab", "say": ["the crab says everything's better under the sea. he LIVES there. of course he says that."]},
     {"id": "mermaid_ocean", "franchise": "The Little Mermaid", "subtlety": "subtle", "on": "fish_ocean", "say": ["they've got a whole band down there, under the sea. I can feel the bass. ...no, that's a fish. a bass."]},
-    {"id": "beyond_sea", "franchise": "Beyond the Sea", "subtlety": "subtle", "on": "fish_ocean", "say": ["I wonder what's there, somewhere beyond the sea. ...another kobold with a rod, wondering about me."]}
+    {"id": "beyond_sea", "franchise": "Beyond the Sea", "subtlety": "subtle", "on": "fish_ocean", "say": ["I wonder what's there, somewhere beyond the sea. ...another kobold with a rod, wondering about me."]},
+    {"id": "yogs_dig", "franchise": "Yogscast", "subtlety": "overt", "on": "dig", "gag": "dwarf_hole", "stages": [{"from": 1, "say": ["I'm a kobold, and I'm digging a hole. it's not as catchy as when the dwarf says it."]}, {"from": 2, "say": ["I'm a kobold and I'm STILL digging a hole. the dwarf made it sound like less work."]}, {"from": 4, "say": ["this is hole number {n}. the dwarf would have a whole song by now."]}, {"from": 6, "say": ["I made a beard out of twine. now I'm a dwarf, and I'm digging a hole. ...it itches.", "dwarf, kobold, who cares. there's a hole and I'm the one digging it.", "hole number {n}! if you hear humming down there, that's the dwarf. he's digging up."]}]},
+    {"id": "yogs_window", "franchise": "Yogscast", "subtlety": "subtle", "on": "window", "theme": "digging", "say": ["somewhere a dwarf is digging a hole and singing about it. I can feel it in my claws."]}
   ]
 }
