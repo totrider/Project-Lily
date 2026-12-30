@@ -12,7 +12,7 @@ import lily_modern as md
 import lily_nods as nods
 import lily_outfits as lo
 from lily_pixels import MAT, Canvas, ell, grow, line, mirror, poly, rect
-from lily_modern import H, W, arms_of, band, cloth, col, front_legs, on_body, part, put, wrap
+from lily_modern import H, W, arms_of, band, cloth, col, front_legs, kicked, on_body, part, put, wrap
 
 box = lo.box
 BOTH = (lambda m: m, mirror)
@@ -127,6 +127,7 @@ def two_legs(cv, mat, crotch, hem):
 def fore(info, mask, part_=0.55):
     """The leading part of every row of a mask (she faces left; turning, a little more of the middle)."""
     start, end = (0.0, part_) if info.joints is not None else (0.08, part_ + 0.2)
+    mask = mask & ~kicked(info)
     out = np.zeros((H, W), bool)
     for y in range(H):
         xs = np.nonzero(mask[y])[0]
@@ -138,7 +139,7 @@ def fore(info, mask, part_=0.55):
 
 def strip(cv, info, mat, y0, y1):
     """A belt or waist band all the way round her."""
-    cv.paint(ad.hips_of(info) & band(int(y0), int(y1), info.sd[1]), mat, rim=1)
+    cv.paint(ad.hips_of(info) & ~kicked(info) & band(int(y0), int(y1), info.sd[1]), mat, rim=1)
 
 
 def panel(cv, info, mat, y0, y1, part_=0.55):

@@ -20,10 +20,12 @@ public sealed partial class Jokes
     public sealed record ShopPrank(string Thing, int Price, IReadOnlyDictionary<string, string[]> Say);
     public sealed record Pranks(FindPrank? Find, CrystalPrank? Crystal, ShopPrank? Shop)
     {
-        public BackwardsPrank? Backwards { get; init; }
+        public WalkPrank? Backwards { get; init; }
+        public WalkPrank? Silly { get; init; }
     }
-    /// <summary>She walks backwards for Strolls short walks and sees nothing odd in it. Chance per pause on the ground; the rest as for the find.</summary>
-    public sealed record BackwardsPrank(double Chance, int Times, double GapMinutes, double PresentSeconds, int Strolls, string[] Start, string[] Middle, string[] End);
+    /// <summary>She walks oddly (backwards, or her silly walk) for Strolls short walks and sees nothing odd in it. Chance per pause on the
+    /// ground; GapMinutes since the last odd walk of either kind; the rest as for the find.</summary>
+    public sealed record WalkPrank(double Chance, int Times, double GapMinutes, double PresentSeconds, int Strolls, string[] Start, string[] Middle, string[] End);
 
     static Pranks ReadPranks(Godot.Collections.Dictionary day)
     {
@@ -31,6 +33,8 @@ public sealed partial class Jokes
         var all = day["pranks"].AsGodotDictionary();
         Godot.Collections.Dictionary? One(string id) => all.ContainsKey(id) ? all[id].AsGodotDictionary() : null;
         static string[] Lines(Godot.Collections.Dictionary d, string key) => d.ContainsKey(key) ? d[key].AsGodotArray().Select(x => x.AsString()).ToArray() : Array.Empty<string>();
+        WalkPrank? Walk(string id) => One(id) is { } w ? new WalkPrank(w["chance"].AsDouble(), w["times"].AsInt32(), w["gap_minutes"].AsDouble(), w["present_seconds"].AsDouble(),
+            w["strolls"].AsInt32(), Lines(w, "start"), Lines(w, "middle"), Lines(w, "end")) : null;
         return new Pranks(
             One("find") is { } f ? new FindPrank(f["chance"].AsDouble(), f["times"].AsInt32(), f["gap_minutes"].AsDouble(), f["present_seconds"].AsDouble(),
                 Lines(f, "props"), Lines(f, "say"), Lines(f, "reveal")) : null,
@@ -38,8 +42,8 @@ public sealed partial class Jokes
             One("shop") is { } s ? new ShopPrank(s["thing"].AsString(), s["price"].AsInt32(),
                 new[] { "come", "open", "bought" }.ToDictionary(m => m, m => Lines(s, m))) : null)
         {
-            Backwards = One("backwards") is { } b ? new BackwardsPrank(b["chance"].AsDouble(), b["times"].AsInt32(), b["gap_minutes"].AsDouble(), b["present_seconds"].AsDouble(),
-                b["strolls"].AsInt32(), Lines(b, "start"), Lines(b, "middle"), Lines(b, "end")) : null,
+            Backwards = Walk("backwards"),
+            Silly = Walk("silly"),
         };
     }
 }

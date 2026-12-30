@@ -187,6 +187,7 @@ public partial class BodyController : Node
 
     string WalkAnimationFor(bool right)
     {
+        if (_sillyWalk && _sprite.HasAnimation("silly_side")) return right && _sprite.HasAnimation("sillyp_side") ? "sillyp_side" : "silly_side";
         if (right && _sprite.HasAnimation("walkp_side")) return "walkp_side";
         return _sprite.HasAnimation("walk_side") ? "walk_side" : "walk";
     }
@@ -466,7 +467,7 @@ public partial class BodyController : Node
     void ScheduleWander()
     {
         if (HeldStill) { _wanderHeld = true; return; }         // her menu is open: when it closes she goes on
-        if (WanderEnabled && !Asleep && !Listening && WalksBackwards) _wander.Start(GD.RandRange(BackwardsPause.Min, BackwardsPause.Max));
+        if (WanderEnabled && !Asleep && !Listening && WalksOddly) _wander.Start(GD.RandRange(OddPause.Min, OddPause.Max));
         else if (WanderEnabled && !Asleep && !Listening) _wander.Start(GD.RandRange(WanderPause.Min, WanderPause.Max) * LeanOf("pause"));
     }
 
@@ -1270,7 +1271,7 @@ public partial class BodyController : Node
     void WanderOnGround()
     {
         if (_hiding || SettleOnMovedGround()) return;
-        if (StrollBackwards()) return;
+        if (StrollOddly()) return;
         if (PlantOnPause()) return;
         if (GD.Randf() < Odds("sit", TaskbarSitChance) && SitOnTaskbar() && Took("sit")) return;
         if (NapOnPause() && Took("nap")) return;
@@ -1325,11 +1326,12 @@ public partial class BodyController : Node
         speed *= Math.Clamp(Pace?.Invoke() ?? 1f, 0.5f, 2f);
         var look = right != _moonwalk;                         // (backwards: the other way than she goes)
         _moonwalk = false;
+        (_sillyWalk, _sillyNext) = (_sillyNext, false);
         _sprite.Face(look);
         _sprite.SetPlaybackScale(Cadence(speed));
         var dist = Math.Abs(to - from);
         var dir = right ? 1.0 : -1.0;
-        var v = (double)_sprite.SpeedOf("walk_side", WalkSpeed) * speed;
+        var v = (double)_sprite.SpeedOf(WalkAnimationFor(look), WalkSpeed) * speed;
         var anim = look ? "turn_r" : "turn_l";
         var turn = _sprite.HasAnimation(anim) ? _sprite.AnimationSeconds(anim) / Math.Max(TurnSpeed, 0.01f) : 0.0;
         turn = Math.Min(turn, dist / v);                       // a very short walk: a shorter turn
@@ -1373,7 +1375,7 @@ public partial class BodyController : Node
         {
             if (endInSide) { arrived?.Invoke(); return; }       // she is still in her side pose, about to jump
             _sprite.SetPlaybackScale(1f);
-            _walking = false;
+            _walking = _sillyWalk = false;
             if (!_turning) UpdateAnimation();
             ScheduleWander();
             arrived?.Invoke();
@@ -1881,7 +1883,7 @@ public partial class BodyController : Node
         _sprite.EndTumble();
         _sprite.SetPlaybackScale(1f);
         _sprite.SetSquash(1f, 1f);
-        _walking = false;
+        _walking = _sillyWalk = false;
         _turning = false;
         CancelSit();
         CutNap();

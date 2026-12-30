@@ -26,8 +26,8 @@ public partial class Brain
     public void StartPranks(string? path)
     {
         _prankFile = path;
-        _body.BackwardsOnWander = BackwardsNow;
-        TreeExiting += () => { if (_body.BackwardsOnWander == BackwardsNow) _body.BackwardsOnWander = null; };
+        _body.OddWalkOnWander = OddWalkNow;
+        TreeExiting += () => { if (_body.OddWalkOnWander == OddWalkNow) _body.OddWalkOnWander = null; };
         _pranks.Clear();
         var file = new ConfigFile();
         if (path == null || file.Load(path) != Error.Ok) return;
@@ -126,24 +126,34 @@ public partial class Brain
         return said;
     }
 
-    // ---- backwards day ----
+    // ---- backwards day and the silly walk ----
 
-    double _backwardsAt = double.NegativeInfinity;
+    double _oddWalkAt = double.NegativeInfinity;                // the last of either: they never come close together
 
-    /// <summary>A pause on the ground: does she start walking backwards now?</summary>
-    bool BackwardsNow()
+    static Jokes.WalkPrank? WalkPrankOf(Jokes.Pranks? pranks, bool silly) => silly ? pranks?.Silly : pranks?.Backwards;
+
+    /// <summary>A pause on the ground: does she start walking oddly now?</summary>
+    bool OddWalkNow()
     {
-        if (JokeDay?.Pranks.Backwards is not { } p || PrankTimes("backwards") >= p.Times || Clock - _backwardsAt < p.GapMinutes * 60 || _bubble.Showing
-            || (IdleFor?.Invoke() ?? 0) >= p.PresentSeconds || _sensor.IsFullscreen(_sensor.GetForeground()) || _rng.Randf() >= p.Chance) return false;
-        PrankPlayed("backwards");
-        return BeginBackwards();
+        if (JokeDay == null || _bubble.Showing || _sensor.IsFullscreen(_sensor.GetForeground())) return false;
+        var silly = _rng.Randf() < 0.5f;
+        return OddWalkNow(silly) || OddWalkNow(!silly);
     }
 
-    bool BeginBackwards()
+    bool OddWalkNow(bool silly)
     {
-        if ((JokeDay ?? Jokes.Days.FirstOrDefault(d => d.Pranks.Backwards != null))?.Pranks.Backwards is not { } p) return false;
-        _backwardsAt = Clock;
-        _body.WalkBackwards(p.Strolls, moment =>
+        var id = silly ? "silly" : "backwards";
+        if (WalkPrankOf(JokeDay?.Pranks, silly) is not { } p || PrankTimes(id) >= p.Times || Clock - _oddWalkAt < p.GapMinutes * 60
+            || (IdleFor?.Invoke() ?? 0) >= p.PresentSeconds || _rng.Randf() >= p.Chance) return false;
+        PrankPlayed(id);
+        return BeginOddWalk(silly);
+    }
+
+    bool BeginOddWalk(bool silly)
+    {
+        if ((WalkPrankOf(JokeDay?.Pranks, silly) ?? Jokes.Days.Select(d => WalkPrankOf(d.Pranks, silly)).FirstOrDefault(w => w != null)) is not { } p) return false;
+        _oddWalkAt = Clock;
+        _body.WalkOddly(p.Strolls, silly, moment =>
         {
             var lines = moment switch { "start" => p.Start, "middle" => p.Middle, _ => p.End };
             SayWithFace(LastPrankLine = PrankLine(lines), moment == "end" ? "joke_punch" : "humming");
@@ -152,13 +162,18 @@ public partial class Brain
     }
 
     /// <summary>Debug: she walks backwards for a minute, whatever the date.</summary>
-    public string DebugBackwards()
+    public string DebugBackwards() => DebugOddWalk(false);
+
+    /// <summary>Debug: her silly walk for a minute, whatever the date.</summary>
+    public string DebugSillyWalk() => DebugOddWalk(true);
+
+    string DebugOddWalk(bool silly)
     {
         if (_body.Asleep || _busy || !_body.IdleOnGround) return "she is busy, or not on the ground";
         if (!_body.WanderEnabled) return "she is told to stay put: let her roam first";
-        if (!BeginBackwards()) return "no words for it";
+        if (!BeginOddWalk(silly)) return "no words for it";
         _body.DebugWander();
-        return "she walks backwards for a minute";
+        return silly ? "she walks her silly walk for a minute" : "she walks backwards for a minute";
     }
 
     // ---- the empty crystal ----

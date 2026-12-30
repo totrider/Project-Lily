@@ -56,7 +56,12 @@ public partial class BodySprite
         return sheet;
     }
 
-    Sheet ItemSheet(string item) => SheetAt($"{Clothes.ItemRoot}/{item}");
+    /// <summary>The silly walk's changes are in sheets of their own (lily_items_build.SEPARATE), so drawing it anew leaves the others alone.</summary>
+    const string SillySheets = "res://assets/sprites/items_silly";
+
+    static bool Silly(string file) => file.StartsWith("silly");
+
+    Sheet ItemSheet(string item, string file) => SheetAt($"{(Silly(file) ? SillySheets : Clothes.ItemRoot)}/{item}");
 
     /// <summary>What she wears, as <see cref="Clothes.Key"/> writes it ("" = her own clothes).</summary>
     public string Outfit { get; private set; } = "";
@@ -104,13 +109,13 @@ public partial class BodySprite
         var changed = false;
         foreach (var (name, item) in Clothes.Sheets(Clothes.Laid(worn, file)))
         {
-            var sheet = ItemSheet(name);
+            var sheet = ItemSheet(name, file);
             if (!sheet.Cells.ContainsKey(file)) continue;
             changed |= !Clothes.IsOwn(item.Id);
             sheets.Add(sheet);
         }
         // nothing but her own things touch this picture, and all of them that do are on: it is her own frame
-        changed |= Clothes.Dress(Array.Empty<string>()).Any(mine => !worn.Contains(mine) && ItemSheet(mine).Cells.ContainsKey(file));
+        changed |= Clothes.Dress(Array.Empty<string>()).Any(mine => !worn.Contains(mine) && ItemSheet(mine, file).Cells.ContainsKey(file));
         if (!changed) return own;
 
         if (!_ownPixels.TryGetValue(file, out var was))
@@ -120,7 +125,7 @@ public partial class BodySprite
         }
         var (_, width, height) = was;
         var px = (byte[])was.Pixels.Clone();
-        var bare = SheetAt(BaseSheet);
+        var bare = SheetAt(Silly(file) ? $"{SillySheets}/_base" : BaseSheet);
         bare.Apply(file, px, width, height, erase: true);
         bare.Apply(file, px, width, height, erase: false);
         foreach (var sheet in sheets) sheet.Apply(file, px, width, height, erase: true);       // first all that is taken away
@@ -171,7 +176,7 @@ public partial class BodySprite
     {
         if (Clothes.Find(id) is not { } item || !_ownFrames.TryGetValue("idle", out var idle) || idle.Count == 0) return null;
         var file = idle.Values.First().File;
-        var sheets = new[] { item.Loose, id }.Where(s => s != null).Select(s => ItemSheet(s!)).Where(s => s.Cells.ContainsKey(file)).ToList();
+        var sheets = new[] { item.Loose, id }.Where(s => s != null).Select(s => ItemSheet(s!, file)).Where(s => s.Cells.ContainsKey(file)).ToList();
         if (sheets.Count == 0) return null;
         var left = sheets.Min(s => s.Cells[file][4]);
         var top = sheets.Min(s => s.Cells[file][5]);
@@ -208,7 +213,7 @@ public partial class BodySprite
         foreach (var (name, item) in Clothes.Sheets(_worn))
         {
             if (!item.Slots.Any(s => s is "head" or "face" or "neck" or "back")) continue;
-            var sheet = ItemSheet(name);
+            var sheet = ItemSheet(name, file);
             if (sheet.Cells.ContainsKey(file)) (covers ??= new()).Add(sheet);
         }
         return covers;

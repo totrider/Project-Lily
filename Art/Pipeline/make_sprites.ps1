@@ -51,7 +51,7 @@ function Get-Stale {
         $key = $_.Name -replace '-[0-9a-f]+(\.\w+)?\.ctex$', ''
         if (-not $done[$key] -or $done[$key] -lt $_.LastWriteTime) { $done[$key] = $_.LastWriteTime }
     }
-    Get-ChildItem "$out\*.png", "$root\assets\sprites\items\*.png", "$root\assets\sprites\gear\*.png", "$root\assets\sprites\lily_base.png" |
+    Get-ChildItem "$out\*.png", "$root\assets\sprites\items\*.png", "$root\assets\sprites\items_silly\*.png", "$root\assets\sprites\gear\*.png", "$root\assets\sprites\lily_base.png" |
         Where-Object { -not (Test-Path "$($_.FullName).import") -or -not $done[$_.Name] -or $done[$_.Name] -lt $_.LastWriteTime }
 }
 $stale = @(Get-Stale)

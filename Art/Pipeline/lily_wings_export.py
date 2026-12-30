@@ -21,7 +21,7 @@ SHOULDER = 39                                        # rows from the top of her 
 FIXED = 66                                           # her shoulders' row where her hands are above her head
 FRONT = ["idle", "walk", "fall", "fall_plain", "carried", "sitA", "sitB", "sitA_down", "sitB_down", "present",
          "present_start", "grab1", "grab1_start", "grab2", "grab2_start"]
-SIDES = ["walk_side", "walkp_side", "shootbody_side", "shootbodyp_side", "swingbody_side", "swingbodyp_side"]
+SIDES = ["walk_side", "walkp_side", "silly_side", "sillyp_side", "shootbody_side", "shootbodyp_side", "swingbody_side", "swingbodyp_side"]
 RAISED = ("present", "grab", "carried")
 
 

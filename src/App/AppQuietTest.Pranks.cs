@@ -93,7 +93,7 @@ public partial class AppQuietTest
         var back = pranks.Backwards!;
         Check(back is { Start.Length: > 1, Middle.Length: > 1, End.Length: > 1, Strolls: > 2 }, "pranks: words for backwards day");
         _body.WanderPause = (0.2, 0.4);
-        _body.BackwardsPause = (0.2, 0.4);
+        _body.OddPause = (0.2, 0.4);
         _win.Position = new Vector2I(Screen.Position.X + Screen.Size.X / 2, GroundY);
         _body.WanderEnabled = true;
         _body.Pace = () => 2f;
@@ -116,11 +116,53 @@ public partial class AppQuietTest
         _body.Chase(() => Screen.Position.X + 300, 20, 20, null, _ => { }, false, 3f);
         await WaitUntil(() => !_body.IsChasing, 20);
         Check(!_sprite.WantsRight || _win.Position.X > Screen.Position.X + 300, "pranks: afterwards she walks the right way round");
+
+        // her silly walk
+        await WaitUntil(() => _body.IdleOnGround && !bubble.Showing, 20);
+        var silly = pranks.Silly!;
+        Check(silly is { Start.Length: > 1, Middle.Length: > 1, End.Length: > 1, Strolls: > 2 }, "pranks: words for her silly walk");
+        Check(_sprite.SpeedOf("silly_side", 0) > _sprite.SpeedOf("walk_side", 0) && _sprite.HasAnimation("sillyp_side"), "pranks: the silly walk is drawn, for both directions, with a speed of its own");
+        _win.Position = new Vector2I(Screen.Position.X + Screen.Size.X / 2, GroundY);
+        Check(brain.DebugSillyWalk().StartsWith("she walks") && _body.WalksSilly && !_body.WalksBackwards, "pranks: she walks her silly walk");
+        heard.Clear();
+        (seen, wrong, last) = (0, 0, _win.Position.X);
+        var plain = 0;
+        until = Time.GetTicksMsec() + 60000;
+        while (Time.GetTicksMsec() < until && !heard.Overlaps(silly.End))
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (bubble.Showing) heard.Add(bubble.Text);
+            var moved = _win.Position.X - last;
+            last = _win.Position.X;
+            if (_body.WalksSilly && _sprite.Current.StartsWith("walk")) plain++;
+            if (moved == 0 || Math.Abs(moved) > 60 || !_sprite.Current.StartsWith("silly")) continue;
+            seen++;
+            if (moved > 0 != _sprite.WantsRight || _sprite.Current != (_sprite.WantsRight ? "sillyp_side" : "silly_side")) wrong++;
+        }
+        Check(seen > 20 && wrong == 0 && plain == 0, $"pranks: every stroll of it is a silly one, the way she looks ({seen} steps, {wrong} wrong, {plain} ordinary)");
+        Check(heard.Overlaps(silly.Start) && heard.Overlaps(silly.Middle) && heard.Overlaps(silly.End) && !_body.WalksOddly, $"pranks: it is an official walk, until she owns up ({string.Join(" | ", heard)})");
+        await WaitUntil(() => _body.IdleOnGround && !_sprite.Current.Contains("_side"), 20);
+        _body.Chase(() => Screen.Position.X + 300, 20, 20, null, _ => { }, false, 3f);
+        await WaitUntil(() => _sprite.Current.Contains("_side"), 10);
+        Check(_sprite.Current.StartsWith("walk"), $"pranks: afterwards she walks as always ({_sprite.Current})");
+        await WaitUntil(() => !_body.IsChasing, 20);
+
+        // the day picks between the two, and never both in one go
+        Check(brain.JokeDay != null && !Enumerable.Range(0, 60).Any(_ => _body.OddWalkOnWander!()), "pranks: no second odd walk right after one");
+
+        // what she wears comes along
+        var hers = _sprite.FrameImage("silly_side", 2).GetData();
+        _sprite.SetOutfit("april_fools");
+        var worn = _sprite.FrameImage("silly_side", 2);
+        Check(!hers.AsSpan().SequenceEqual(worn.GetData()) && worn.GetSize() == _sprite.FrameImage("walk_side", 2).GetSize(), "pranks: she wears her clothes in it");
+        _sprite.SetOutfit("");
+        Check(hers.AsSpan().SequenceEqual(_sprite.FrameImage("silly_side", 2).GetData()), "pranks: and her own again afterwards");
+
         _body.Pace = null;
         _body.WanderEnabled = false;
         _body.SetWandering(false);
         _body.WanderPause = (3, 7);
-        _body.BackwardsPause = (1, 2.5);
+        _body.OddPause = (1, 2.5);
         _body.AbortWalk();
 
         // the crystal

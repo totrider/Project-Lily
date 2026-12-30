@@ -24,6 +24,12 @@
           "middle": ["what? this is how everybody walks.", "I can see where I've been. it's very useful.", "why is everybody else going the wrong way?", "it's the future that's behind me."],
           "end": ["and that's enough of that. april fools!", "april fools! ...I'm so dizzy.", "!sloof lirpA. that's april fools, if you were wondering."]
         },
+        "silly": {
+          "chance": 0.2, "times": 2, "gap_minutes": 45, "present_seconds": 180, "strolls": 4,
+          "start": ["excuse me. I'm late for the office.", "my walk has been officially approved. watch.", "I've applied for a grant to develop this walk."],
+          "middle": ["the left leg isn't very silly yet. I need more funding.", "it's a perfectly ordinary walk. for a civil servant.", "form twelve says one knee up, twice. I follow the form.", "please don't stare. this is government work."],
+          "end": ["grant denied. april fools!", "april fools! ...my hips will need a day off.", "and that's the walk. april fools! the paperwork is real."]
+        },
         "crystal": {
           "say": ["looking for somebody?", "april fools! I took the door.", "oh, that crystal? empty. I've been standing over there for ages.", "april fools! nobody checks the side of the screen."]
         },

@@ -1,6 +1,7 @@
 """Draws every item of lily_items.py and installs the layers the game stacks.
   assets/sprites/lily_base.png/.json      what turns a frame of assets/sprites/lily into the same frame without her own clothes
   assets/sprites/items/<item>.png/.json   what the item changes in each frame of that bare one
+  assets/sprites/items_silly/             the same two for the frames of the silly walk (SEPARATE)
 A change is pixels: the new colour, or alpha 1 where the pixel is taken away. The .png holds the changed rectangles, the
 .json says which frame each belongs to and where.
 Usage: python lily_items_build.py [--work=<dir>] [--check=<dir of the old per-outfit sets>] [--no-install] [item ...]
@@ -28,6 +29,7 @@ SPRITES = os.path.join(ROOT, "assets", "sprites")
 OWN = os.path.join(SPRITES, "lily")
 FRAME = re.compile(r"^(?!face-).*_\d\d\.png$")      # face strips are not layered: the game masks them by what is over them
 BACK_VIEW = re.compile(r"^dive(_climb)?_\d\d\.png$")   # frames that show her from behind
+SEPARATE = re.compile(r"^sillyp?_side_")               # frames whose layers go into sheets of their own, in items_silly
 BENT_VIEW = re.compile(r"^dive_\d\d\.png$")          # bent over into the bin
 ERASE = np.array((255, 0, 255, 1), np.uint8)
 OWN_ITEMS = ["own_top", "own_bottom", "own_pouch"]
@@ -168,9 +170,11 @@ STAMP = "stamp.json"
 
 def installed():
     """The sheets the game loads."""
-    folder = os.path.join(SPRITES, "items")
     paths = [os.path.join(SPRITES, "lily_base" + e) for e in (".png", ".json")]
-    return paths + [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith((".png", ".json"))]
+    for folder in (os.path.join(SPRITES, "items"), os.path.join(SPRITES, "items_silly")):
+        if os.path.isdir(folder):
+            paths += [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith((".png", ".json"))]
+    return paths
 
 
 def state(deps, own_names):
@@ -229,9 +233,13 @@ def main():
                 print(f"{s}: {len(own) - len(off)} of {len(own)} exact", sorted(off.items(), key=lambda kv: -kv[1])[:6])
                 bad += len(off)
     if "--no-install" not in sys.argv:
-        n = save_sheet(os.path.join(SPRITES, "lily_base"), {f: l for f in own if (l := layer(own[f], bare[f])) is not None})
+        def install(usual, silly, all_):
+            return (save_sheet(usual, {f: l for f, l in all_.items() if not SEPARATE.match(f)})
+                    + save_sheet(silly, {f: l for f, l in all_.items() if SEPARATE.match(f)}))
+        n = install(os.path.join(SPRITES, "lily_base"), os.path.join(SPRITES, "items_silly", "_base"),
+                    {f: l for f in own if (l := layer(own[f], bare[f])) is not None})
         for name in names:
-            n += save_sheet(os.path.join(SPRITES, "items", name), layers[name])
+            n += install(os.path.join(SPRITES, "items", name), os.path.join(SPRITES, "items_silly", name), layers[name])
         print("installed,", n, "sheets new or changed")
     print("done", bad, "frames differ")
     if whole_run and not bad:

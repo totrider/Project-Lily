@@ -161,6 +161,23 @@ def texture(front):
     return _TEXTURE[front]
 
 
+def kicked(info):
+    """The lower legs that are kicked up to the height of her hips (the silly walk): what goes round her hips and thighs is
+    not to reach out for them. Nothing in every other pose."""
+    out = np.zeros((H, W), bool)
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+
+    def off(a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = np.clip(((xx + 0.5 - a[0]) * dx + (yy + 0.5 - a[1]) * dy) / max(dx * dx + dy * dy, 1e-6), 0.0, 1.0)
+        return np.hypot(xx + 0.5 - a[0] - t * dx, yy + 0.5 - a[1] - t * dy)
+    for name, joints in zip(("near_leg", "far_leg"), getattr(info, "legs", None) or ()):
+        hip, knee, hock, toe = joints
+        if min(hock[1], toe[1]) < hip[1] + 6:
+            out |= part(info, name) & (np.minimum(off(knee, hock), off(hock, toe)) < off(hip, knee))
+    return out & ~part(info, "torso", "bust")
+
+
 def wrap(cv, info, front, legs=False, loose=False, ragged=True):
     """Every row of the front design, laid round her body as it stands in this frame. legs: it goes round her legs too;
     loose: it hangs free (a skirt) and keeps its own width, else it follows her outline."""
@@ -169,8 +186,9 @@ def wrap(cv, info, front, legs=False, loose=False, ragged=True):
     turn = np.radians(SIDE_ANGLE if info.joints is not None else tq.TURN)
     dy = info.sd[1]
     torso = part(info, "torso", "bust")
-    base = torso | part(info, "near_leg", "far_leg") if legs else torso
-    hips = (torso | part(info, "near_leg", "far_leg")) & ~(part(info, "tail") & ~torso & ~part(info, "near_leg"))
+    limbs = part(info, "near_leg", "far_leg") & ~kicked(info)
+    base = torso | limbs if legs else torso
+    hips = (torso | limbs) & ~(part(info, "tail") & ~torso & ~part(info, "near_leg"))
     ys, xs = np.nonzero(torso & band(80, 92, dy))
     centre = float(np.median(xs)) + 0.5 if len(xs) else 40.0
     before = cv.px.copy()

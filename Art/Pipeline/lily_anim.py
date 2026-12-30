@@ -369,6 +369,10 @@ if __name__ == "__main__":
     # Swinging a tool (the pickaxe): still bodies without arms: upright to crouched, and four with the feet apart for weapons (see lily_swing.py / SwingRig.cs)
     for name, pouch in (("swingbody_side", False), ("swingbodyp_side", True)):
         sets[name] = [Image.fromarray(np.pad(lswing.body_frame(i, pouch), ((0, 0), (PAD, PAD), (0, 0))), "RGBA") for i in range(len(lswing.CROUCH))]
+    # The silly walk of April Fools (lily_silly.py). Its clothes layers are sheets of their own (lily_items_build.SEPARATE).
+    import lily_silly
+    for name, pouch in (("silly_side", False), ("sillyp_side", True)):
+        sets[name] = lily_silly.silly_side(pouch)
     ground_low = max(lowest(sets[n]) for n in ("walk_side", "walkp_side", "turn_l", "turn_r"))
     drops = {n: ground_low - lowest(sets[n]) for n in ("idle", "walk", "present_start", "present")}
     for n, dy in drops.items():
@@ -416,7 +420,8 @@ if __name__ == "__main__":
         out.paste(im, (dx, 0))
         return out
 
-    others = [im for n, ims in sets.items() if not n.startswith("grab") for im in ims]
+    # (the silly walk has to fit in the box the rest needs: it must not make every other frame wider)
+    others = [im for n, ims in sets.items() if not n.startswith(("grab", "silly")) for im in ims]
     obox = [im.getchannel("A").getbbox() for im in others]
     x0 = min(b[0] for b in obox) - 1 - SWING_ROOM
     x1 = max(b[2] for b in obox) + 1 + SWING_ROOM
@@ -432,7 +437,7 @@ if __name__ == "__main__":
         for st in ("half", "closed"):
             overlays[f"eye-grab{v}-{st}"] = [hmove(im, gshift[v]) for im in overlays[f"eye-grab{v}-{st}"]]
     print("hanging poses centred, shifted by", gshift)
-    boxes = [im.getchannel("A").getbbox() for ims in sets.values() for im in ims]
+    boxes = [im.getchannel("A").getbbox() for n, ims in sets.items() if not n.startswith("silly") for im in ims]
     # (the hanging frames have no arms any more: the old ones with the arms drawn in keep the box as tall as it was)
     tall = boxes + [im.getchannel("A").getbbox() for v in (1, 2) for part in grab_set(v, rigged=False) for im in part]
     y0 = min(b[1] for b in tall) - 1
@@ -444,6 +449,9 @@ if __name__ == "__main__":
                 b = im.getchannel("A").getbbox()
                 assert x0 <= b[0] and b[2] <= x1 and y0 <= b[1] and b[3] <= y1,                     f"{outfit}: {n}_{i:02d} {b} does not fit her own box {(x0, y0, x1, y1)}: give her own set more room"
     assert all(x0 <= b[0] and b[2] <= x1 for b in boxes), "a frame does not fit the box"
+    for n in ("silly_side", "sillyp_side"):
+        for b in (im.getchannel("A").getbbox() for im in sets[n]):
+            assert x0 <= b[0] and b[2] <= x1 and y0 <= b[1] and b[3] <= y1, f"{n} {b} does not fit the box {(x0, y0, x1, y1)}"
     sheet_frames = []
     for name, ims in sets.items():
         for i, im in enumerate(ims):
@@ -500,6 +508,8 @@ if __name__ == "__main__":
         for name, pouch in (("walk_side", False), ("walkp_side", True)):
             hs = WALK_HANDS[pouch][-ls.WALK_FRAMES:]          # (the eye overlays call walk_side again: only the first pass is recorded)
             cfg[name]["hands"] = [[round(x + PAD - x0, 1), round(y - y0, 1)] for x, y in hs]
+        for name in ("silly_side", "sillyp_side"):
+            cfg[name] = {"fps": lily_silly.FPS, "loop": True, "speed": lily_silly.SPEED}
         for t in ("turn_l", "turn_r"):
             cfg[t] = {"fps": 40, "loop": False, "durations": TURN_DURATIONS}
         # The hanging rig (HangRig.cs). Points are frame pixels unless they are a part's own ("pivot": where the part turns).
@@ -558,6 +568,8 @@ if __name__ == "__main__":
             return best
         cfg["walk_side"]["turn_frame"] = best_frame(turn_l[-1], sets["walk_side"])
         cfg["walkp_side"]["turn_frame"] = best_frame(turn_r[-1].transpose(Image.FLIP_LEFT_RIGHT), sets["walkp_side"])
+        cfg["silly_side"]["turn_frame"] = best_frame(turn_l[-1], sets["silly_side"])
+        cfg["sillyp_side"]["turn_frame"] = best_frame(turn_r[-1].transpose(Image.FLIP_LEFT_RIGHT), sets["sillyp_side"])
         print("walk start frames", cfg["walk_side"]["turn_frame"], cfg["walkp_side"]["turn_frame"])
         for stale in [k for k in cfg if k.startswith("shoot") and not k.startswith("shootbody")]:
             cfg.pop(stale)                                  # the pre-drawn aim sets of an earlier version
