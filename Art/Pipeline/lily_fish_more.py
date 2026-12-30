@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lily_fishing import col, dots, eye
 from lily_pixels import MAT, ell, line, poly, rect
+from lily_round import form
 
 MAT.update({
     "sharkskin": ("b4c8dc", "7c94b0", "546a88", "243044"),
@@ -28,6 +29,9 @@ MAT.update({
     "acorn": ("f0b468", "c07c34", "8c5420", "40240c"),
     "acorncap": ("b48c60", "80603c", "583e24", "2c1c0c"),
     "pitchtar": ("7c7490", "38323f", "241f2a", "0a080e"),
+    "tarfin": ("a48cc8", "6c5890", "483a68", "0a080e"),
+    "tarfar": ("4a4454", "28222e", "1a161e", "0a080e"),
+    "wingember": ("c85828", "8c3420", "5c2020", "1c0a10"),
     "emberglow": ("fff0a0", "ff9c30", "d8541c", "5c1c08"),
     "slick1": ("90f0e0", "38b0b8", "24748c", "0c2c40"),
     "slick2": ("f0a8f8", "b058d0", "743498", "2c1040"),
@@ -195,14 +199,14 @@ def piranha(cv):                                  # 22 x 18: round and red-belli
 
 # ---- things of tar ------------------------------------------------------------------------------------------------------------
 
-def tar_tadpole(cv):                              # 24 x 14: a drop of tar that has grown eyes
-    cv.paint(poly((10, 4), (16, 5), (20, 2), (23, 4), (20, 7), (16, 10), (10, 11)), "pitchtar")
-    cv.paint(ell(0, 1, 13, 12), "pitchtar")
-    dots(cv, [(7, 3), (8, 3), (9, 4), (15, 6), (16, 6)], "pitchtar", 0)
-    for x in (2, 7):
-        cv.paint(ell(x, 4, x + 3, 8), "emberglow")
-        cv.px[6, x + 1] = (20, 16, 24, 255)
-    cv.px[line([(4, 10), (5, 11), (7, 10)])] = col("pitchtar", 0)
+def tar_tadpole(cv):                              # 28 x 16: a fat drop of tar that has grown two round eyes and a ribbon of a tail
+    form(cv, [(12, 7, 3), (17, 9, 3), (21, 7, 3), (24.5, 4.5, 1.8), (26, 3.5, 0.5)], "tarfin", hi=0.2)
+    form(cv, [[(8, 7.6, 6.6), (14, 8, 3.8), (18, 8.6, 1.8), (22, 6.4, 0.8)], [(10, 12, 1.8), (11, 14.6, 0.5)]], "pitchtar", hi=0.78)
+    for x in (4, 10):
+        form(cv, [(x, 7, 2.5)], "emberglow", edge="pitchtar", hi=0.45, lo=-0.62)
+        cv.px[6:9, x - 1:x + 1] = (20, 16, 24, 255)
+        cv.px[6, x - 1] = (255, 255, 255, 255)
+    dots(cv, [(5, 11), (6, 12), (7, 12), (8, 11)], "tarfin", 0)      # pleased with itself
 
 
 def bonefish(cv):                                 # 30 x 15: a fish with everything gone but the bones, swimming all the same
@@ -248,23 +252,30 @@ def skull_crab(cv):                               # 28 x 20: a hermit crab that 
     cv.px[line([(16, 1), (15, 3), (17, 4)])] = col("bobwhite", 3)
 
 
-def pitch_drake(cv):                              # 36 x 25: a small dragon that is all tar, dripping, with embers inside
-    cv.paint(poly((16, 11), (17, 1), (22, 5), (27, 2), (27, 7), (32, 7), (25, 13)), "pitchtar")            # its wing
-    for tip in ((17, 2), (26, 3), (31, 7)):
-        cv.px[line([(20, 11), tip])] = col("pitchtar", 0)
-    cv.paint(line([(24, 16), (30, 18), (34, 14), (33, 10)], 3), "pitchtar")
-    cv.paint(poly((31, 10), (33, 6), (35, 10)), "emberglow")
-    cv.paint(ell(9, 11, 27, 21), "pitchtar")
-    cv.paint(line([(12, 15), (8, 11), (8, 8)], 5), "pitchtar")
-    cv.paint(poly((9, 4), (12, 0), (13, 5)), "pitchtar")
-    cv.paint(poly((0, 8), (3, 5), (8, 3), (13, 5), (12, 10), (7, 11), (1, 10)), "pitchtar")
-    cv.px[11:14, 8:11] = col("pitchtar", 1)
-    for x, y in ((12, 17), (15, 18), (18, 18), (21, 17), (14, 16), (17, 16), (20, 15)):                  # it glows between the drips
-        dots(cv, [(x, y), (x + 1, y)], "emberglow", 1)
-    for x, y in ((12, 20), (18, 21), (24, 19)):
-        cv.paint(line([(x, y), (x, y + 3)], 2), "pitchtar")
-    dots(cv, [(5, 6), (6, 6), (5, 7)], "emberglow", 0)
-    cv.px[line([(1, 9), (5, 9)])] = col("emberglow", 2)
+def pitch_drake(cv):                              # 40 x 32: a small dragon that is all tar, dripping, with embers inside
+    form(cv, [(26, 24, 3), (32, 25, 2.4), (36, 20, 1.8), (35, 14, 1.2)], "pitchtar")                      # tail
+    form(cv, [[(35, 12, 2), (36, 8.5, 1), (35.4, 6, 0.4)], [(33.6, 11, 1.2), (32.8, 8.6, 0.4)]], "emberglow", hi=0.1, lo=-0.5)
+    form(cv, [[(16, 25, 1.8), (15.5, 28.6, 1.4), (13.6, 29.6, 1)], [(28, 25, 2), (29, 28.6, 1.4), (27, 29.6, 1)]], "tarfar")    # far legs
+    root, tips = (20, 18), ((22, 1), (30, 3), (35, 9))                                                    # the wing: skin between three fingers
+    cv.paint(poly(root, tips[0], (25, 6), tips[1], (30, 9), tips[2], (29, 13), (28, 18)), "wingember")
+    for tip in tips:
+        form(cv, [(root[0], root[1], 1), ((root[0] + tip[0]) / 2 + 1, (root[1] + tip[1]) / 2, 0.7), (*tip, 0.4)], "pitchtar", outline=False, hi=0)
+    form(cv, [[(16, 21, 4.4), (21, 21.5, 5), (26, 23, 4)], [(15, 19, 3.4), (11.5, 15, 2.6), (10.5, 10, 2.6)]], "pitchtar")      # body and neck
+    for path in ([(13, 14), (14, 17), (13, 20)], [(17, 24), (20, 25), (23, 25)], [(19, 21), (21, 22)], [(24, 22), (26, 23)]):   # it glows in the cracks
+        cv.px[line(path)] = col("emberglow", 1)
+    dots(cv, [(14, 17), (20, 25), (21, 22)], "emberglow", 0)
+    form(cv, [[(14.5, 23, 2.4), (13, 27, 1.7), (12.5, 29.4, 1.4), (10.5, 30, 0.9)], [(25, 24, 3), (26, 27, 1.8), (24.5, 29.6, 1.4), (22.5, 30, 0.9)]],
+         "pitchtar", seam="pitchtar")                                                                      # near legs
+    dots(cv, [(10, 30), (12, 30), (22, 30), (24, 30)], "emberglow", 1)
+    form(cv, [[(13, 5, 1.2), (16, 2.6, 0.8), (18, 2.6, 0.3)], [(11.5, 4, 1.2), (13, 1.4, 0.7), (15, 0.8, 0.3)]], "bobwhite", edge="pitchtar", hi=0.2)     # horns
+    form(cv, [(11, 7.5, 3.9), (6.5, 9, 2.7), (3, 9.6, 2.1)], "pitchtar", hi=0.6)                           # head
+    cv.px[line([(2, 11), (5, 11), (8, 10)])] = col("emberglow", 2)
+    dots(cv, [(4, 11), (6, 11)], "bobwhite", 0)
+    dots(cv, [(1, 8)], "emberglow", 1)
+    form(cv, [(9.6, 6.6, 1.5)], "emberglow", hi=0.1, lo=-0.7)
+    cv.px[6:8, 9] = (20, 16, 24, 255)
+    for x, y, n in ((19, 27, 2), (32, 28, 2)):                                                            # and it drips
+        form(cv, [(x, y - 1, 0.9), (x, y + n - 1, 0.7)], "pitchtar", seam="pitchtar")
 
 
 def jungle_fillet(cv):                            # a steak on a big leaf
@@ -296,6 +307,6 @@ def tar_fillet(cv):                               # a dark slab with a bone in i
 
 FISH = {"shy shark": (shy_shark, (32, 17)), "lungfish": (lungfish, (28, 11)), "nautiloid": (nautiloid, (32, 14)), "dunkleosteus": (dunkle, (36, 19)),
         "plesiosaur": (plesiosaur, (34, 22)), "coelacanth": (coelacanth, (30, 16)), "spirit koi": (spirit_koi, (26, 24)),
-        "piranha": (piranha, (22, 18)), "tar tadpole": (tar_tadpole, (24, 14)), "bonefish": (bonefish, (30, 15)), "oilfin": (oilfin, (28, 17)),
-        "skull crab": (skull_crab, (28, 20)), "pitch drake": (pitch_drake, (36, 25)),
+        "piranha": (piranha, (22, 18)), "tar tadpole": (tar_tadpole, (28, 16)), "bonefish": (bonefish, (30, 15)), "oilfin": (oilfin, (28, 17)),
+        "skull crab": (skull_crab, (28, 20)), "pitch drake": (pitch_drake, (40, 32)),
         "lantern ray": (lantern_ray, (32, 20)), "mossback": (mossback, (28, 22)), "clockwork fish": (clockwork_fish, (28, 18))}

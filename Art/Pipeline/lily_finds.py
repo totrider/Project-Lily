@@ -1760,6 +1760,8 @@ PLUSH += [    # id, label, drawing
 
 # ---- fourteen more soft toys, each an original of hers --------------------------------------------------------------------------
 M.update({
+    "diverbrass": ("f0c878", "b8803c", "7c4e24", "38200e"),
+    "leadboot": ("8c8a94", "5c5a68", "3e3c4a", "1c1a26"),
     "p_red": ("ff8a70", "e03a30", "a81c22", "550a12"),
     "p_fish": ("a8f0c8", "3cc08c", "238064", "0c3e34"),
     "p_fin": ("ffc078", "f07c2c", "b4501a", "5c2408"),
@@ -2088,19 +2090,40 @@ def plush_bigbird(a):
 
 
 def plush_diver(a):
-    """A big round deep-sea diver: a brass helmet full of little lit windows, a tank on its back, a drill for a hand."""
-    sewn_on(a, a.mask("rect", [15, 9, 22, 18]), "p_fur", 1)                             # tank
-    both(lambda sx: sewn_on(a, a.mask("ellipse", [min(sx(5), sx(11)), 19, max(sx(5), sx(11)), 24]), "p_fur", 1))      # boots
-    sewn_on(a, a.mask("ellipse", [4, 9, 20, 23]), "p_fur")                                   # body
-    stitches(a, [(12, y) for y in range(17, 22)], "p_fur", 3)
-    sewn_on(a, a.mask("poly", [(6, 14), (0, 18), (4, 22), (9, 18)]), "p_grey")               # the drill
-    toy_line(a, [(2, 17), (5, 20)], "p_grey", 3)
-    sewn_on(a, a.mask("ellipse", [17, 14, 23, 20]), "p_fur", 1)                              # the other glove
-    sewn_on(a, a.mask("ellipse", [3, 0, 21, 17]), "gold")                                    # helmet
-    for x, y, r in ((12, 9, 2), (12, 3, 2), (6, 7, 2), (18, 7, 2), (8, 13, 2), (16, 13, 2)):     # its little windows
-        E(a, [x - r, y - r, x + r, y + r], "p_fur", 3)
-        E(a, [x - r + 1, y - r + 1, x + r - 1, y + r - 1], "p_yellow", 1)
-        toy_puts(a, [(x - r // 2, y - r // 2)], "p_white", 0)
+    """A big round deep-sea diver: a brass helmet with one large lit window and small ones round it, a drill for a hand."""
+    import lily_round
+
+    def part(curves, mat, **kw):
+        t = lily_round.tones(curves, *a.mat.shape, **kw)
+        m = np.pad(t >= 0, 1)
+        ring = (m[:-2, 1:-1] | m[2:, 1:-1] | m[1:-1, :-2] | m[1:-1, 2:]) & (t < 0)
+        for y, x in zip(*ring.nonzero()):       # sewn on: a soft seam round it
+            if a.mat[y, x]:
+                a.put(x, y, mat, 3)
+        for y, x in zip(*(t >= 0).nonzero()):
+            a.put(x, y, mat, int(t[y, x]))
+
+    part([[(17, 11, 2.6), (20, 14, 2.6)], [(20, 9, 1.2), (21, 7.5, 1)]], "p_grey")                         # the tank on its back
+    part([[(8, 21.6, 2.2), (6.5, 22, 1.8)], [(16, 21.6, 2.2), (17.5, 22, 1.8)]], "leadboot")              # boots
+    part([[(19, 16, 2.2), (21, 19, 2.2)]], "p_fur")                                                       # the arm with a glove
+    part([[(21, 20, 1.9)]], "leadboot")
+    part([[(9, 17.4, 4.4), (15, 17.4, 4.4)]], "p_fur", hi=0.7)                                            # canvas suit
+    stitches(a, [(12, y) for y in range(17, 22)], "p_sack", 0)
+    part([[(5.4, 15.6, 2.6)]], "p_fur")
+    part([[(5, 16.6, 3), (3.4, 19.6, 2), (1.6, 23, 0.5)]], "p_grey")                                    # the drill, with its thread
+    for pts in ([(2, 17), (4, 18), (7, 18)], [(2, 20), (5, 21)]):
+        toy_line(a, pts, "p_grey", 3)
+    part([[(6.5, 13.4, 1.6), (12, 14.4, 1.7), (17.5, 13.4, 1.6)]], "diverbrass", hi=0.2)                  # collar
+    toy_puts(a, [(7, 14), (10, 15), (14, 15), (17, 14)], "diverbrass", 3)
+    part([[(10.2, 7.2, 6.8), (13.8, 7.2, 6.8)]], "diverbrass", hi=0.6)                                    # helmet
+    for x, y, r, seat in ((5, 8, 1.1, 1.5), (19, 8, 1.1, 1.5), (12, 8, 3.25, 4.25)):                         # its windows, each in a dark seat
+        for yy, xx in zip(*(lily_round.tones([[(x, y, seat)]], *a.mat.shape) >= 0).nonzero()):
+            a.put(xx, yy, "diverbrass", 3)
+        t = lily_round.tones([[(x, y, r)]], *a.mat.shape, hi=0.35, lo=-0.5)
+        for yy, xx in zip(*(t >= 0).nonzero()):
+            a.put(xx, yy, "p_yellow", int(t[yy, xx]))
+    toy_puts(a, [(8, 3), (12, 2), (16, 3), (8, 13), (16, 13)], "diverbrass", 3)                           # bolts
+    toy_puts(a, [(11, 6), (10, 7)], "p_white", 0)
 
 
 PLUSH += [    # id, label, drawing
