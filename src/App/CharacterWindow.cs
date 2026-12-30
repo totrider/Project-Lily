@@ -26,6 +26,7 @@ public partial class CharacterWindow : Window
     readonly Finds _finds;
     readonly Collection _have;
     readonly float _u;                              // design units -> screen pixels
+    Label _buff = null!;                  // what is working in her now, under the food tab's heading
     Label _summary = null!, _heading = null!, _name = null!, _kind = null!;
     RichTextLabel _about = null!;
     TextureRect _big = null!;
@@ -160,6 +161,10 @@ public partial class CharacterWindow : Window
             AddTab(tabs, FishTab, "fish");
         _heading = Text("", 16, Ink);
         page.AddChild(_heading);
+        _buff = Text("", 15, Gold);
+        _buff.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _buff.Visible = false;
+        page.AddChild(_buff);
 
         _scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         page.AddChild(_scroll);
@@ -209,7 +214,7 @@ public partial class CharacterWindow : Window
         SaveButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
         var timer = new Timer { WaitTime = 0.25, Autostart = true };
-        timer.Timeout += () => { if (Visible) { Refresh(); ShowRoll(); RefreshSkills(); FollowCosmetics(); ShowPurse(); } };
+        timer.Timeout += () => { if (Visible) { Refresh(); ShowBuff(); ShowRoll(); RefreshSkills(); FollowCosmetics(); ShowPurse(); } };
         AddChild(timer);
     }
 
@@ -267,6 +272,7 @@ public partial class CharacterWindow : Window
         if (!_built || !Tabs.ContainsKey(id)) return;
         var changed = Tab != id;
         Tab = id;
+        ShowBuff();
         _shelves.Visible = id == WeaponTab;
         _grid.Visible = !_shelves.Visible;
         foreach (var (key, icon) in TabIcons) icon.Modulate = new Color(1, 1, 1, key == id ? 1f : 0.72f);
@@ -502,6 +508,21 @@ public partial class CharacterWindow : Window
         _name.AddThemeColorOverride("font_color", Gold);
         _kind.Text = $"{food.Size}   {(count > 0 ? $"she has {count}" : "none stashed")}   eaten: {Pantry.Eaten(food.Id)}";
         _about.Text = known ? food.About : "";
+        if (known && Food.BuffOf(food.Id) is { } buff)
+            _about.Text += $"\n\n[color=#{Gold.ToHtml(false)}]{buff.Name}[/color]: {buff.Does}, for {Food.BuffMinutes.Min:0} to {Food.BuffMinutes.Max:0} minutes";
+    }
+
+    /// <summary>What the food tab says is working in her now ("" = nothing).</summary>
+    public string BuffText => _buff.Visible ? _buff.Text : "";
+
+    void ShowBuff()
+    {
+        var text = Tab == FoodTab && Her?.Buff is { } buff
+            ? $"{char.ToUpper(buff.Name[0])}{buff.Name[1..]}, from {Her.BuffDish!.Name}: {buff.Does}. {Math.Ceiling(Her.BuffMinutesLeft):0} min left"
+            : "";
+        if (_buff.Text == text) return;
+        _buff.Text = text;
+        _buff.Visible = text.Length > 0;
     }
 
     /// <summary>Picks a slot of the tab showing.</summary>

@@ -194,6 +194,7 @@ public partial class Brain
         while (minutes > 1e-6)
         {
             var h = Math.Min(minutes, 0.5);
+            var at = now - minutes * 60;                         // (what she ate counts only for as long as it lasted)
             minutes -= h;
             var target = rule.Interest;
             if (rule.Patience > 0)
@@ -207,9 +208,9 @@ public partial class Brain
                 else if ((_stretch += h) >= rule.Patience) _breakLeft = r.BreakMinutes;
             }
             Interest = target > Interest ? Math.Min(target, Interest + r.InterestRise * h) : Math.Max(target, Interest - r.InterestFall * h);
-            Boredom = Math.Clamp(Boredom + (rule.Bore * (1 - Interest) - r.Soothe * Interest) * h, 0, 1);
+            Boredom = Math.Clamp(Boredom + (rule.Bore * BuffedAt("bore", at) * (1 - Interest) - r.Soothe * Interest) * h, 0, 1);
             var cap = _moodNapping || _moodSitting && Interest >= 0.5 ? r.Reserve : 1.0;      // a nap, or chilling out with something to watch, stores extra
-            if (Energy < cap) Energy = Math.Min(cap, Energy + (_moodNapping ? r.RestNapping : _moodSitting ? r.RestSitting : r.RestStanding) * h);
+            if (Energy < cap) Energy = Math.Min(cap, Energy + (_moodNapping ? r.RestNapping : _moodSitting ? r.RestSitting : r.RestStanding) * BuffedAt("rest", at) * h);
             Naughtiness = Math.Max(0, Naughtiness - r.Calm * h);
         }
     }
@@ -227,7 +228,7 @@ public partial class Brain
         // tiredness that holds her back scales the whole thing down (no amount of boredom gets a worn-out kobold up a window);
         // tiredness that pushes (sitting, longer pauses) is added like the rest
         f = l.Tired < 0 ? f * Math.Max(0, 1 + l.Tired * Tiredness) : f + l.Tired * Tiredness;
-        return Math.Clamp(f, l.Floor, Math.Max(l.Floor, l.Top));
+        return Math.Clamp(f, l.Floor, Math.Max(l.Floor, l.Top)) * Buffed(kind);          // what she ate, on top
     }
 
     /// <summary>She did something by her own choice: it costs energy and takes the edge off her boredom.</summary>
@@ -235,7 +236,7 @@ public partial class Brain
     {
         if (!MoodOn || !MoodRules.Acts.TryGetValue(kind, out var act)) return;
         MoodTick();
-        Energy = Math.Max(0, Energy - act.Cost);
+        Energy = Math.Max(0, Energy - act.Cost * Buffed("cost"));
         Boredom = Math.Max(0, Boredom - act.Fun);
         Changed?.Invoke();
     }
@@ -263,12 +264,12 @@ public partial class Brain
             : "";
         return $"mood: interest {Interest:P0}, boredom {Boredom:P0}, energy {Energy:P0}, naughtiness {Naughtiness:P0}{(_moodNapping ? ", napping" : _moodSitting ? ", sitting" : "")}\n"
             + $"she sees: {what}{patience}\n"
-            + $"leans: pause x{MoodLean("pause"):0.0}, sit x{MoodLean("sit"):0.0}, nap x{MoodLean("nap"):0.0}, stroll x{MoodLean("stroll"):0.00}, climb x{MoodLean("climb"):0.0}, dig x{MoodLean("dig"):0.0}, mischief x{MoodLean("urge"):0.0}, remarks x{MoodLean("talk"):0.00}";
+            + $"leans: pause x{MoodLean("pause"):0.0}, sit x{MoodLean("sit"):0.0}, nap x{MoodLean("nap"):0.0}, stroll x{MoodLean("stroll"):0.00}, climb x{MoodLean("climb"):0.0}, dig x{MoodLean("dig"):0.0}, mischief x{MoodLean("urge"):0.0}, remarks x{MoodLean("talk"):0.00}\n" + BuffSummary();
     }
 
     /// <summary>
     /// Debug: "interest", "boredom", "energy", "naughtiness" + a value; "see" + a context ("" = what is really there);
-    /// "minutes" = lets that many minutes pass for her mood; "on" / "off".
+    /// "did" + an act = as if she had just chosen to do that by herself; "minutes" = lets that many minutes pass for her mood; "on" / "off".
     /// </summary>
     public string DebugMood(string what, double value = 0, string context = "")
     {
@@ -277,8 +278,13 @@ public partial class Brain
             case "on": MoodOn = true; _body.Leaning = MoodLean; _moodAt = Seconds(); break;
             case "off": MoodOn = false; if (_body.Leaning == MoodLean) _body.Leaning = null; break;
             case "see": MoodTick(); _moodPretend = context.Length > 0 ? context : null; break;
+            case "did": MoodDid(context); break;
             case "really": MoodTick(); _moodPretend = null; break;
-            case "minutes": MoodTick(); _moodAt -= value * 60; break;
+            case "minutes":
+                MoodTick();
+                _moodAt -= value * 60;
+                if (_buff is { } b) { _buff = b with { Began = b.Began - value * 60, Until = b.Until - value * 60 }; AwaitBuffEnd(); }
+                break;
             default:
                 MoodTick();
                 if (what == "interest") Interest = Math.Clamp(value, 0, 1);

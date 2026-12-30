@@ -1,5 +1,5 @@
 {
-  "_about": "Food (Brain.Food.cs). She finds it in a dumpster ('dive': chance on a pause on the ground, seconds between dives, chance of coming up with nothing), holds it up, then stashes it. While she holds it the seagull may come ('gull': 'chance' for a food without its own; it snatches after 'patience' seconds unless clicked; a shooed gull leaves 'bonus'; 'golden' = the golden seagull that comes in its place with that 'chance' per visit: clicked, it bursts into 'coins' copper, the first ever leaves 'keepsake', and with the chance 'bonus' it drops something more, a find of 'find_rarity' ('find_share' of the time) or one of 'ingredients'). Sitting down with food stashed she may snack: never with 'hungry_below' energy or more (so there is something in the stash), below it the chance goes from 'rested' to 'worn_out' (no energy), after 'after' seconds. 'sizes' = energy a snack gives back (1 = rested). 'weight' = how often a food turns up in a dumpster (0 = never a normal find: she cooks it, cooking.json, or it is the fortune cookie). 'cookie': a fortune cookie is an extra on top of a finished dive ('chance'), whatever else she found or did not; sitting down with one she may crack it ('crack' chance, tired or not) and read one of the 'fortunes'. Art: food_<id>_00.png (Art/Pipeline/lily_food.py).",
+  "_about": "Food (Brain.Food.cs). She finds it in a dumpster ('dive': chance on a pause on the ground, seconds between dives, chance of coming up with nothing), holds it up, then stashes it. While she holds it the seagull may come ('gull': 'chance' for a food without its own; it snatches after 'patience' seconds unless clicked; a shooed gull leaves 'bonus'; 'golden' = the golden seagull that comes in its place with that 'chance' per visit: clicked, it bursts into 'coins' copper, the first ever leaves 'keepsake', and with the chance 'bonus' it drops something more, a find of 'find_rarity' ('find_share' of the time) or one of 'ingredients'). Sitting down with food stashed she may snack: never with 'hungry_below' energy or more (so there is something in the stash), below it the chance goes from 'rested' to 'worn_out' (no energy), after 'after' seconds. 'sizes' = energy a snack gives back (1 = rested). 'weight' = how often a food turns up in a dumpster (0 = never a normal find: she cooks it, cooking.json, or it is the fortune cookie). 'cookie': a fortune cookie is an extra on top of a finished dive ('chance'), whatever else she found or did not; sitting down with one she may crack it ('crack' chance, tired or not) and read one of the 'fortunes'. 'buffs' (Brain.Buffs.cs): what a dish she cooked herself does for her after she eats it, one at a time, for 'minutes' (from, to); nothing out of a bin has one, nor burnt bread. 'dishes' = which foods give it (each in one kind only), 'does' = the words in her inventory, 'say' = as it starts, 'over' = as it wears off ('over_chance'), 'flame_every' = seconds between odd flames. 'factors' multiply: cost = energy her doings cost, rest = how fast she wins energy back, bore = how fast boredom grows, dig_luck / fish_luck = the rarities above common, fish_slip = the chance a fish gets away, pace = walking speed, and any lean of mood.json (climb, hop, nap_length, urge...). They only scale what the contract already allows. Art: food_<id>_00.png (Art/Pipeline/lily_food.py).",
   "sizes": { "nibble": 0.15, "snack": 0.3, "feast": 0.6 },
   "dive": { "chance": 0.03, "cooldown": 900, "empty": 0.2 },
   "gull": { "chance": 0.25, "patience": 1.8, "bonus": "grey_feather",
@@ -87,6 +87,41 @@
     { "id": "fortune_cookie", "name": "fortune cookie", "size": "nibble", "weight": 0, "gull": 0, "about": "there is a secret inside. I am the only one allowed to break it." },
     { "id": "cake", "name": "cake", "size": "feast", "weight": 1, "about": "there is a cherry. I am keeping the cherry for last." }
   ],
+  "buffs": {
+    "minutes": [20, 30],
+    "over_chance": 0.5,
+    "kinds": [
+      { "id": "hearty", "name": "full belly", "does": "everything she does costs her a third less energy", "factors": { "cost": 0.67 },
+        "dishes": ["pancakes", "banana_pancakes", "marmalade_pancakes", "waffles", "strawberry_waffles", "porridge", "strawberry_porridge", "banana_porridge", "rhubarb_porridge", "rice_porridge", "snobrod", "omelette", "fry_up", "fried_rice", "rhubarb_crumble"],
+        "say": ["I could dig to the other side of the world now.", "full belly. I can go for ages.", "that one will last me a good while."],
+        "over": ["my belly is just a belly again."] },
+      { "id": "cosy", "name": "warm all through", "does": "she rests faster and naps longer", "factors": { "rest": 1.6, "nap": 1.5, "nap_length": 1.5 },
+        "dishes": ["tomato_soup", "onion_soup", "vegetable_stew", "mash"],
+        "say": ["warm right down to my tail.", "mmm. I could curl up now.", "so cosy. resting is going to be easy."],
+        "over": ["the warm feeling is all used up."] },
+      { "id": "fisher", "name": "thinks like a fish", "does": "better fish bite, and fewer get away", "factors": { "fish_luck": 1.8, "fish_slip": 0.5 },
+        "dishes": ["grilled_fish", "fish_kabob", "fish_and_chips", "fish_stew", "sea_surprise", "fish_salad", "fish_roll", "carrot_roll", "lava_roll", "void_roll", "slime_roll", "radiant_roll"],
+        "say": ["now I know how they think.", "the big ones will come to me today.", "I feel... slippery. in a good way."],
+        "over": ["I stopped thinking like a fish. it was mostly bubbles."] },
+      { "id": "nose", "name": "a nose for treasure", "does": "better luck when she digs", "factors": { "dig_luck": 1.6 },
+        "dishes": ["pumpkin_soup", "pumpkin_pie", "roasted_acorns", "acorn_porridge"],
+        "say": ["sniff. there is something good down there.", "my digging claws are tingling.", "today the ground owes me something shiny."],
+        "over": ["my nose is back to normal. it smells dirt."] },
+      { "id": "calm", "name": "fresh and calm", "does": "she gets bored more slowly", "factors": { "bore": 0.5 },
+        "dishes": ["fruit_salad", "garden_salad", "potato_salad", "warm_salad", "vegetable_skewer", "buttered_corn", "corn_on_the_cob"],
+        "say": ["I feel very... leafy. calm.", "crunchy inside. peaceful outside.", "I could just stand here and be happy."],
+        "over": ["the leaves have worn off. what is there to do?"] },
+      { "id": "zippy", "name": "fruit in her feet", "does": "she walks faster, and climbs and hops more", "factors": { "pace": 1.35, "climb": 1.6, "hop": 1.6 },
+        "dishes": ["orange_juice", "strawberry_shake", "banana_milk", "melon_cooler", "rhubarb_cordial"],
+        "say": ["my feet want to GO.", "zoom. zoom!", "I can feel it in my toes!"],
+        "over": ["my feet have calmed down. finally."] },
+      { "id": "fiery", "name": "fire in her belly", "does": "more mischief, and the odd flame", "factors": { "urge": 1.6 }, "flame_every": 150,
+        "dishes": ["spicy_stew"],
+        "say": ["hot. HOT. I like it.", "I feel like causing some trouble.", "I think I have a small dragon in me. well. a bigger one."],
+        "over": ["the fire went out. my tongue is grateful."] }
+    ]
+  },
+
   "say": {
     "dive": ["snack inspection.", "one kobold's rubbish...", "hold my tail. I am going in."],
     "empty": ["no snacks. only hat.", "it was empty. apart from the lettuce. which is on me.", "do not look at my head."],

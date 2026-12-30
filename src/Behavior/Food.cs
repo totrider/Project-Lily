@@ -12,7 +12,16 @@ public sealed class FoodData
 
     public sealed record Food(string Id, string Name, string Size, double Weight, double Gull, double Energy, string About);
 
+    /// <summary>What a dish she cooked does for her for a while: <paramref name="Factors"/> multiply what they are named after
+    /// (food.json explains the names), <paramref name="FlameEvery"/> = seconds between odd flames (0 = none).</summary>
+    public sealed record Buff(string Id, string Name, string Does, string[] Dishes, IReadOnlyDictionary<string, double> Factors, double FlameEvery, string[] Say, string[] Over);
+
     public readonly List<Food> All = new();
+    public readonly List<Buff> Buffs = new();
+    public (double Min, double Max) BuffMinutes = (20, 30);
+    /// <summary>The chance that she says so when one has worn off.</summary>
+    public double BuffOverChance = 0.5;
+    public Buff? BuffOf(string food) => Buffs.FirstOrDefault(b => b.Dishes.Contains(food));
     public readonly Dictionary<string, string[]> Lines = new();
     public double DiveChance = 0.03, DiveCooldown = 900, DiveEmpty = 0.2;
     public double GullPatience = 1.8;
@@ -90,6 +99,20 @@ public sealed class FoodData
             var size = f["size"].AsString();
             data.All.Add(new Food(f["id"].AsString(), f["name"].AsString(), size, Num(f, "weight", 1), Num(f, "gull", gullChance),
                 Num(sizes, size, 0.3), f.ContainsKey("about") ? f["about"].AsString() : ""));
+        }
+        var buffs = Part("buffs");
+        if (buffs.ContainsKey("minutes"))
+        {
+            var minutes = buffs["minutes"].AsGodotArray();
+            data.BuffMinutes = (minutes[0].AsDouble(), minutes[1].AsDouble());
+        }
+        data.BuffOverChance = Num(buffs, "over_chance", data.BuffOverChance);
+        foreach (var v in buffs.ContainsKey("kinds") ? buffs["kinds"].AsGodotArray() : new Godot.Collections.Array())
+        {
+            var b = v.AsGodotDictionary();
+            string[] Words(string key) => b.ContainsKey(key) ? b[key].AsGodotArray().Select(x => x.AsString()).ToArray() : System.Array.Empty<string>();
+            data.Buffs.Add(new Buff(b["id"].AsString(), b["name"].AsString(), b["does"].AsString(), Words("dishes"),
+                b["factors"].AsGodotDictionary().ToDictionary(f => f.Key.AsString(), f => f.Value.AsDouble()), Num(b, "flame_every", 0), Words("say"), Words("over")));
         }
         foreach (var (k, v) in Part("say")) data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
         return data;

@@ -519,7 +519,8 @@ public partial class BodyController : Node
         if (GD.Randf() < Odds("leave", LeaveChance)) { Took("leave"); Fall(); return; }
         if (GD.Randf() < Odds("hide", HideChance) && HideReady() && BeginHide() && Took("hide")) return;      // she does not stay on a window for ever
         if (GD.Randf() < Odds("sit", SitChance) && SitDown() && Took("sit")) return;
-        if ((CookOnPause() || PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
+        if (CookOnPause() && Took("cook")) return;
+        if ((PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
         if (StaysPut() || _perchRect.Width <= _win.Size.X) { ScheduleWander(); return; }    // (a short ledge: nowhere to stroll)
         Took("stroll");
         var maxX = Math.Max(0, _perchRect.Width - _win.Size.X);
@@ -1263,9 +1264,10 @@ public partial class BodyController : Node
         if (NapOnPause() && Took("nap")) return;
         if (DigDue && GD.Randf() < Odds("dig", DigChance * DigBoost) && DigOnWander!() && Took("dig")) return;
         if (DiveDue && GD.Randf() < Odds("dive", DiveChance) && DiveOnWander!() && Took("dive")) return;
-        if (FishOnPause() && Took("prop")) return;
+        if (FishOnPause() && Took("fish")) return;
         if (TargetOnPause() && Took("prop")) return;
-        if ((CookOnPause() || PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
+        if (CookOnPause() && Took("cook")) return;
+        if ((PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
         if (HoleOnPause() && Took("climb")) return;
         if (GD.Randf() < Odds("climb", ClimbChance) && TryStartClimb() && Took("climb")) return;
         if (GD.Randf() < Odds("hide", HideChance) && HideReady() && TryStartClimb(1f, () => BeginHide(), HideFits) && Took("hide")) return;
@@ -1307,6 +1309,7 @@ public partial class BodyController : Node
         // her in the standing pose while the other still moves her.
         _tween?.Kill();
         _wander.Stop();
+        speed *= Math.Clamp(Pace?.Invoke() ?? 1f, 0.5f, 2f);
         _sprite.Face(right);
         _sprite.SetPlaybackScale(Cadence(speed));
         var dist = Math.Abs(to - from);
@@ -1867,6 +1870,7 @@ public partial class BodyController : Node
         _turning = false;
         CancelSit();
         CutNap();
+        EndHiccup();
         EndHide();
         EndHook();
         EndPouch();

@@ -1,7 +1,7 @@
 # Cooking: more implements, bowls, salads and buffs
 
-Status (2026-12-30): built: the two balance fixes below, step 1 (dishes on a stick, bowls and salads, sushi) and step 2 (the copper pot). Not seen on
-screen yet. The rest is a plan talked through with the user; the art of each new thing is shown for review before it goes into the game.
+Status (2026-12-30): built: the two balance fixes below, step 1 (dishes on a stick, bowls and salads, sushi), step 2 (the copper pot) and step 3 (the
+buffs). Not seen on screen yet. The rest is a plan talked through with the user; the art of each new thing is shown for review before it goes into the game.
 
 ## How step 1 is built
 - Data: cooking.json `borrow` (which finds will do as a stick, bowl or knife, weight, a line for each) and on a recipe `with`,
@@ -20,13 +20,24 @@ screen yet. The rest is a plan talked through with the user; the art of each new
   behind the spoon, front before it). `SwingRig.AddTool(..., fist)` closes her hand round a tool and cuts the forearm at the wrist.
 - Debug: Food section, 'In the copper pot'. Test group `cooking`. Not seen on screen; timing and lines are first picks.
 
+## How step 3, the buffs, is built
+- food.json `buffs`: seven kinds, each with its dishes, factors, lines and what the inventory says about it. **A new dish goes into exactly one kind**
+  (test group `buffs` checks it). Fish beats soup, pumpkin and acorn beat soup and porridge. No buff: bin food, burnt bread, and home-made fries
+  (the same food as the bin's).
+- `src/Behavior/Brain.Buffs.cs`: `Ate(food)` gives energy and starts the buff; `Buffed(name)` is the factor now (1 = none), used in the
+  mood (cost, rest, bore, every lean), `DigLuck`, `FishLuck`, `FishSlip`, and `BodyController.Pace` for all her walking. Not kept
+  between runs, like her mood. The flame: `BodyController.Hiccup`.
+- Shown under the food tab's heading with the minutes left, and in each known dish's text.
+- Fishing and cooking now cost 0.03 energy each (mood.json `fish`, `cook`).
+- Debug: Food section, 'What her own dishes do for her'. Factors, minutes and lines are first picks.
+
 ## Balance
 - Built: the tools she works with (finds.json forge `last_one`) may take the last of an ingredient. The pan used to wait for a
   spare of each, so she had a full larder and never cooked.
 - Built: she does not snack with `hungry_below` 0.5 energy or more (food.json). A rough simulation of her day: stash empty
   about 86-90 % of the time before, about 28 % with a pan and this limit (64 % with a limit of 0.7).
-- Energy: a dive costs 0.06, fishing and cooking 0.01 each; a feast gives 0.6, which is also 3 minutes of napping or 12 of
-  sitting. Food always pays, but matters little: hence the buffs. To do with the buffs: fishing and cooking cost a bit more.
+- Energy: a dive costs 0.06, fishing and cooking 0.03 each (0.01 before the buffs); a feast gives 0.6, which is also 3 minutes of napping or 12 of
+  sitting. Food always pays, but matters little: hence the buffs.
 - The battle pan's recipe uses up the frying pan. The user's idea (2026-12-30): she then simply cooks with the battle pan, as another look of the
   frying pan. Looks for her tools (pan, fishing rod, line, float) belong to the Gear tab and are the other task's (`Design/gear-slots.md`).
 

@@ -130,9 +130,9 @@ public partial class Brain
                 if (!done || !made) return;
                 if (eat && Pantry.Eat(dish.Id))
                 {
-                    MoodTick();
-                    Energy = Math.Min(MoodRules.Reserve, Energy + dish.Energy);
-                    Say(LastMishap == "burnt" && kit != null ? "burnt_eat" : "eat", 2.0, "dig_keep", after: true);
+                    // (only one line can wait its turn: about the taste, or about what it does for her)
+                    if (Ate(dish) is { Length: > 0 } buffed && _rng.Randf() < 0.5f) { SayAfter(buffed); Face("dig_keep"); }
+                    else Say(LastMishap == "burnt" && kit != null ? "burnt_eat" : "eat", 2.0, "dig_keep", after: true);
                 }
                 else Say("stash", 2.0, after: true);
                 Changed?.Invoke();

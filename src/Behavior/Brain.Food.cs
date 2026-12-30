@@ -275,9 +275,9 @@ public partial class Brain
         if (!_body.Nibble(picture, () =>
             {
                 if (!Pantry.Eat(food.Id)) return;
-                MoodTick();
-                Energy = Math.Min(MoodRules.Reserve, Energy + food.Energy);
+                var buffed = Ate(food);
                 Face("dig_keep");
+                SayAfter(buffed);
                 if (cookie) ReadFortune();
                 Changed?.Invoke();
             })) return false;
@@ -336,6 +336,6 @@ public partial class Brain
     }
 
     /// <summary>Debug: she eats something now (she has to be sitting).</summary>
-    public string DebugSnack() =>
-        Pantry.Total == 0 ? "her stash is empty" : Snack() ? "snack time" : "she has to be sitting (body: Sit down)";
+    public string DebugSnack(string id = "") =>
+        Pantry.Total == 0 ? "her stash is empty" : Snack(FoodData.ById(id)) ? "snack time" : "she has to be sitting (body: Sit down)";
 }

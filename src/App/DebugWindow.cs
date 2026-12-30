@@ -438,6 +438,13 @@ public partial class DebugWindow : Window
             Button(camp, $"Sushi with: {_brain.Finds.ById(knife.Id)?.Name}", () => Run(() => _brain.DebugCamp("fish_roll", knife.Id)));
         Button(diving, "Put one of each ingredient in her larder", () => Run(() => _brain.DebugStock()));
         Button(diving, "What can she cook?", () => Run(_brain.CookingSummary));
+        var buffs = Group(diving, "What her own dishes do for her (as if she had just eaten one)");
+        foreach (var buff in _brain.FoodData.Buffs)
+            Button(buffs, $"{buff.Name}: {buff.Does}", () => Run(() => _brain.DebugBuff(buff.Id)));
+        Button(buffs, "What is working in her now?", () => Run(_brain.BuffSummary));
+        Button(buffs, "Let 10 minutes pass (for her mood too)", () => Run(() => _brain.DebugMood("minutes", 10)));
+        Button(buffs, "It wears off now", () => Run(() => _brain.DebugBuff("")));
+        Button(buffs, "A flame out of her mouth (standing still)", () => Run(_brain.DebugHiccup));
         var fishing = Section("fishing", "Fishing (on the ground)");
         Button(fishing, "Fish now (rod given; one cast)", () => Run(() => _brain.DebugFish()));
         Button(fishing, "Help with the bite (as a click on the pond)", () => Run(() => _brain.DebugHelpFish()));

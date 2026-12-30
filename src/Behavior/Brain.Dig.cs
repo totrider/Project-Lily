@@ -235,9 +235,9 @@ public partial class Brain
         if (_body.Asleep || _busy) return false;
         var own = forced == null && category == null && rarity == null;
         if (own && _bubble.Showing) return false;           // not in the middle of saying something
-        if (own && _rng.Randf() < Finds.BoxChance * _digLuck && Finds.PickBox(_rng.Randf) is { } box)
-            return BeginBox(box, Finds.RollRarity(_rng.Randf, _digLuck), start);
-        var find = forced ?? Finds.Pick(_rng.Randf, _digFavours, LastFind?.Id, category, rarity, own ? _digLuck : 1);
+        if (own && _rng.Randf() < Finds.BoxChance * DigLuck && Finds.PickBox(_rng.Randf) is { } box)
+            return BeginBox(box, Finds.RollRarity(_rng.Randf, DigLuck), start);
+        var find = forced ?? Finds.Pick(_rng.Randf, _digFavours, LastFind?.Id, category, rarity, own ? DigLuck : 1);
         if (own) find = Finds.Toward(find, Collection, _rng.Randf);
         if (find == null) return false;
         // a piece of the wish set she already has turns into one she is still looking for

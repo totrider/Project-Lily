@@ -40,6 +40,8 @@
     "hop": { "cost": 0.06, "fun": 0.1 },
     "dig": { "cost": 0.08, "fun": 0.15 },
     "dive": { "cost": 0.06, "fun": 0.15 },
+    "fish": { "cost": 0.03, "fun": 0.1 },
+    "cook": { "cost": 0.03, "fun": 0.1 },
     "poke": { "cost": 0.06, "fun": 0.3 },
     "steal": { "cost": 0.2, "fun": 0.5 },
     "spar": { "cost": 0.12, "fun": 0.4 }
