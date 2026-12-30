@@ -6,13 +6,48 @@ namespace Lily.Body;
 // sprite (so the window shows the whole of its flight), and what goes in is the feed sprite.
 public partial class BodySprite
 {
-    Sprite2D _fire = null!;
+    Sprite2D _fire = null!, _potBack = null!, _soup = null!, _soupNext = null!, _potFront = null!;
 
     void LoadCook()
     {
         _fire = new Sprite2D { Centered = true, TextureFilter = TextureFilterEnum.Nearest, Visible = false };
         AddChild(_fire);
+        Sprite2D Layer(int z, int cells = 1)
+        {
+            var s = new Sprite2D { Centered = true, TextureFilter = TextureFilterEnum.Nearest, Visible = false, ZIndex = z, Hframes = cells, Scale = Vector2.One * PixelScale };
+            AddChild(s);
+            return s;
+        }
+        _potBack = Layer(-2);                                                // behind her and the spoon, in this order
+        _soup = Layer(-2, 4);
+        _soupNext = Layer(-2, 4);
+        _potFront = Layer(1);                                                // the pot's near side: the spoon stands in it
     }
+
+    /// <summary>The pot over its fire, one frame of it (all its pictures are the same box; its bottom edge at <paramref name="foot"/>).</summary>
+    public void ShowPot(Texture2D behind, Texture2D before, Vector2 foot, int frame)
+    {
+        (_potBack.Texture, _potFront.Texture) = (behind, before);
+        var size = behind.GetSize() * PixelScale;
+        var at = new Vector2(Mathf.Round(foot.X - size.X / 2f), foot.Y - size.Y) + size / 2f;
+        foreach (var s in new[] { _potBack, _soup, _soupNext, _potFront }) { s.Position = at; s.Visible = s.Texture != null; }
+        _soup.Frame = _soupNext.Frame = frame / 2 % 4;                       // the bubbles, slower than the flames
+    }
+
+    /// <summary>What is in the pot; <paramref name="next"/> = what it is turning into, <paramref name="turned"/> 0..1.</summary>
+    public void SetSoup(Texture2D now, Texture2D? next = null, float turned = 0f)
+    {
+        (_soup.Texture, _soupNext.Texture) = (now, next);
+        _soupNext.Visible = next != null && _potBack.Visible;
+        _soupNext.Modulate = new Color(1, 1, 1, turned);
+    }
+
+    public void HidePot()
+    {
+        foreach (var s in new[] { _potBack, _soup, _soupNext, _potFront }) { s.Visible = false; s.Texture = null; }
+    }
+
+    public bool PotShowing => _potFront.Visible;
 
     /// <summary>The fire with its bottom edge at <paramref name="foot"/> (window px, inside the find's region); null = out.
     /// <paramref name="behind"/> = behind her and what she holds.</summary>

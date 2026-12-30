@@ -47,8 +47,7 @@ def flames(cv, t, foot=28, grown=1.0):
         for x, y, r in k:
             heat = np.maximum(heat, r - np.hypot(xx - x, (yy - y)))
     low = np.clip((yy - (foot - 20)) / 20, 0, 1)                            # hotter near the wood
-    level = np.digitize(heat, [0, 1.1, 2.3, 3.6, 5.0]) - 1
-    level = np.where(level > 1 + (low * 4).astype(int), 1 + (low * 4).astype(int), level)
+    level = np.digitize(np.where(heat > 0, np.maximum(heat - (1 - low) * 1.9, .01), heat), [0, .7, 1.7, 3.3, 5.0]) - 1      # (cooling upward: the core ends in a point)
     for i, c in enumerate(FLAME):
         cv.px[level == i] = (*c, 255)
     # sparks that let go of the tips and rise
@@ -71,6 +70,56 @@ def stone(cv, x, y, rx, ry):
     cv.paint(ell(x - rx, y - ry, x + rx, y + ry), "c_stone")
 
 
+def burn(cv, level):
+    """Lays flame on (level per pixel, -1 = none). Where there is flame already the hotter one shows, so tongues melt together
+    instead of each keeping its own red edge."""
+    there = np.full(level.shape, -1)
+    for i, c in enumerate(FLAME):
+        there[(cv.px[..., :3] == c).all(-1) & (cv.px[..., 3] > 0)] = i
+    for i, c in enumerate(FLAME):
+        cv.px[(level == i) & (level > there)] = (*c, 255)
+
+
+def paint_tongues(cv, tongues, foot, reach=20):
+    """Flames over whatever is there: white hot at the root, red at the tips."""
+    yy, xx = np.mgrid[0:cv.px.shape[0], 0:cv.px.shape[1]]
+    heat = np.full(xx.shape, -9.0)
+    for k in tongues:
+        for x, y, r in k:
+            heat = np.maximum(heat, r - np.hypot(xx - x, yy - y))
+    most = 1 + (np.clip((yy - (foot - reach)) / reach, 0, 1) * 4).astype(int)
+    level = np.minimum(np.digitize(heat, [0, .8, 1.5, 2.3, 3.2]) - 1, most)
+    burn(cv, level)
+
+
+def burning_logs(cv, cx, foot, frame, tall=1.0):
+    """The wood and the flames that come out of it: two crossed logs, charred and glowing where they burn, with flames rooted
+    in the gaps between them and running along their upper sides. (cx, foot) = the middle of the pile, at the ground."""
+    t = frame / FRAMES
+    wood = Canvas()
+    yy, xx = np.mgrid[0:wood.px.shape[0], 0:wood.px.shape[1]]
+    for side in (1, -1):                                                     # the far log, then the near one
+        one = Canvas()
+        log(one, (cx + side * 11, foot), (cx - side * 6, foot - 4), 1.9, end=(cx + side * 12, foot))
+        on = one.px[..., 3] > 0
+        axis = foot - (11 - (xx - cx) * side) * 4 / 17                       # the log's middle line
+        burnt = on & ((xx - cx) * side < 7 - (yy % 2))
+        one.px[burnt] = (*rgb(MAT["c_char"][2]), 255)
+        one.px[burnt & (yy < axis - .4)] = (*rgb(MAT["c_char"][0]), 255)
+        seam = burnt & (np.abs(yy - axis - .6) <= .5) & ((xx + 1) % 5 > 0)    # one glowing crack along it, breathing
+        glow = (xx // 2 + frame // 2 * side) % 4
+        for tone in range(3):
+            one.px[seam & (np.minimum(glow, 2) == tone)] = (*FLAME[tone + (1 if side < 0 else 0)], 255)
+        wood.blit(one)
+    # behind the near log, in front of the far one: the fire's root
+    paint_tongues(cv, [tongue(cx + x, foot - 1, foot - 1 - h * tall, r, t, ph, lean) for x, h, r, ph, lean in ((-6, 9, 3.0, 1, -1), (0, 13, 3.6, 3, 0), (6, 10, 3.2, 5, 1))], foot)
+    cv.blit(wood)
+    # and over the wood: each springs from a gap or an end that burns
+    beat = lambda p: .8 + .35 * math.sin(t * math.tau + p)
+    paint_tongues(cv, [tongue(cx + x, foot + dy, foot + dy - h * tall * beat(ph), r, t, ph, lean)
+                       for x, dy, h, r, ph, lean in ((-5, -3.5, 7, 1.7, 0.5, -.8), (.5, -.5, 11, 2.3, 2.6, 0), (6, -2.5, 7.5, 1.7, 4.4, .8))], foot, 13)
+
+
 def fire(cv, frame):
     t = frame / FRAMES
     for x, y in ((8, 26), (14, 25), (20, 25), (26, 26)):                     # the far side of the ring
@@ -78,11 +127,7 @@ def fire(cv, frame):
     log(cv, (17, 17), (24, 28), 1.6, "c_char")
     log(cv, (18, 17), (11, 28), 1.6, "c_char")
     flames(cv, t)
-    log(cv, (7, 28), (23, 24), 1.9, end=(6, 28))
-    log(cv, (28, 28), (13, 24), 1.9, end=(29, 28))
-    glow = FLAME[3] if frame % 4 < 2 else FLAME[2]                           # embers where the logs cross
-    for x, y in ((16, 26), (18, 26), (17, 27), (14, 27), (20, 27)):
-        cv.px[y, x] = (*(glow if (x + frame // 2) % 2 else FLAME[1]), 255)
+    burning_logs(cv, 17, 28, frame)
     for x, y, rx, ry in ((3, 29, 2, 2), (31, 29, 2, 2), (8, 31, 3, 2), (26, 31, 3, 2), (14, 31, 3, 2), (20, 31, 3, 2)):
         stone(cv, x, y, rx, ry)
     for x in (13, 14, 19, 20):                                               # firelight on the near stones

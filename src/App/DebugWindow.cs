@@ -16,6 +16,7 @@ public partial class DebugWindow : Window
     readonly IDesktopSensor _sensor;
     Label _window = null!, _decision = null!, _contract = null!;
     CheckBox _always = null!, _pretend = null!;
+    OptionButton _season = null!;
 
     // layout: one scrolling list: first a status pane of a fixed height (a nested scroll box), then the fold-out sections
     const string SettingsSection = "debug";
@@ -151,6 +152,8 @@ public partial class DebugWindow : Window
         Button(box, "Remark on the last window, without the model", () => _brain.RemarkNow(false));
         Button(box, "Say a game line", () => _brain.SayNow("game"));
         Button(box, "Tell a joke or pun", () => _brain.TellJoke());
+        Button(box, "Pretend it is 1 April (jokes, lines, glasses)", () => { _season.Select(new System.Collections.Generic.List<string>(_brain.Refs.Seasons).IndexOf("april_fools") + 2); Run(() => _brain.DebugAprilFools(true)); });
+        Button(box, "1 April is over (today again)", () => { _season.Select(0); Run(() => _brain.DebugAprilFools(false)); });
         Button(box, "\"Hi hungry, I'm Lily!\" (the next telling)", () => Run(_brain.DebugHi));
         Button(box, "Picked up right after a pun", () => Run(() => _brain.DebugGroan(false)));
         Button(box, "Picked up before the punchline", () => Run(() => _brain.DebugGroan(true)));
@@ -248,12 +251,12 @@ public partial class DebugWindow : Window
         BuildExpeditions();
 
         box = Section("references", "References (say one now; the answer names franchise and moment)");
-        var season = new OptionButton();
+        var season = _season = new OptionButton();
         season.AddItem("Season: by the date");
         season.AddItem("Season: none");
         var seasons = new System.Collections.Generic.List<string>(_brain.Refs.Seasons);
         foreach (var s in seasons) season.AddItem($"Season: {s}");
-        season.ItemSelected += i => { _brain.Refs.SeasonOverride = i == 0 ? null : i == 1 ? "" : seasons[(int)i - 2]; };
+        season.ItemSelected += i => { _brain.DebugSeason(i == 0 ? null : i == 1 ? "" : seasons[(int)i - 2]); };
         box.AddChild(season);
         Sub(box, "By moment");
         var moments = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -423,6 +426,9 @@ public partial class DebugWindow : Window
             var id = recipe.Id;
             Button(diving, $"Make {id} now ({(recipe.With.Length > 0 ? recipe.With : recipe.Tool.Replace('_', ' '))} and ingredients given)", () => Run(() => _brain.DebugCook(id)));
         }
+        var pot = Group(diving, "In the copper pot (given to her)");
+        foreach (var dish in _brain.CookingData.Recipes.Where(r => r.Pot))
+            Button(pot, dish.Id.Replace('_', ' '), () => Run(() => _brain.DebugCook(dish.Id, pot: true)));
         var camp = Group(diving, "Without a pan");
         Button(camp, "The bread burns", () => Run(() => _brain.DebugCamp("snobrod", mishap: true)));
         Button(camp, "Sushi: the wooden dagger first", () => Run(() => _brain.DebugCamp("fish_roll", mishap: true)));

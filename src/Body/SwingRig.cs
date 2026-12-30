@@ -27,9 +27,10 @@ public sealed partial class SwingRig
     /// <summary>A swing: the tool it is for, the pose she carries it in, and the keys of one swing (which may repeat).</summary>
     public sealed record Swing(string Tool, Pose Ready, Key[] Keys);
 
-    sealed record Tool(Texture2D Picture, Vector2 Grip, Vector2 Strike, PickLook? Look = null);
+    sealed record Tool(Texture2D Picture, Vector2 Grip, Vector2 Strike, PickLook? Look = null, Texture2D? Fist = null);
 
-    readonly Sprite2D _farUpper, _farFore, _nearUpper, _nearFore, _tool;
+    readonly Sprite2D _farUpper, _farFore, _nearUpper, _nearFore, _tool, _fist;
+    const float WristRow = 15f;                                              // her forearm picture up to the wrist: a closed fist goes on there
     readonly Vector2[] _shoulders;
     readonly Vector2 _farShoulder;
     readonly float _upper, _fore;
@@ -78,6 +79,7 @@ public sealed partial class SwingRig
         _tool = Part(null, Vector2.Zero, Front);                             // under her near arm: the hand closes over the haft
         _nearUpper = Part("bowpart_uppernear_00.png", V(piv["uppernear"]), Front);
         _nearFore = Part("bowpart_forenear_00.png", V(piv["forenear"]), Front);
+        _fist = Part(null, new Vector2(3.5f, 3.5f), Front);
 
         var sh = cfg["shoulders"].AsGodotArray();
         _shoulders = new Vector2[sh.Count];
@@ -142,11 +144,21 @@ public sealed partial class SwingRig
         _held?.Look?.Rest();
         _held = null;
         _tool.Texture = null;
+        Close(null);
+    }
+
+    /// <summary>Her near hand closed round what she holds (the fist's picture, its middle on the grip), or open as drawn (null).</summary>
+    void Close(Texture2D? fist)
+    {
+        _fist.Texture = fist;
+        _nearFore.RegionEnabled = fist != null;                              // (the open hand would reach past the grip)
+        if (fist != null && _nearFore.Texture != null) _nearFore.RegionRect = new Rect2(0, 0, _nearFore.Texture.GetSize().X, WristRow);
     }
 
     /// <summary>A tool that is not in the swing data (the frying pan, another pickaxe): its picture, where her fist closes round it and,
-    /// for one that strikes, its tip (picture px).</summary>
-    public void AddTool(string name, Texture2D picture, Vector2 grip, Vector2? tip = null) => _tools[name] = new Tool(picture, grip, tip ?? grip);
+    /// for one that strikes, its tip (picture px); fist = her hand is drawn closed round it.</summary>
+    public void AddTool(string name, Texture2D picture, Vector2 grip, Vector2? tip = null, Texture2D? fist = null) =>
+        _tools[name] = new Tool(picture, grip, tip ?? grip, null, fist);
 
     /// <summary>
     /// A swing made right for a tool: on a strike her hand goes up or down until the tool's tip is on the ground row; if her arm
@@ -201,6 +213,7 @@ public sealed partial class SwingRig
         _held = t;
         _tool.Texture = t.Look == null ? t.Picture : null;                   // (a pickaxe of parts draws itself)
         t.Look?.Take();
+        Close(t.Fist);
         _tool.Offset = -t.Grip;
         return true;
     }
@@ -225,6 +238,7 @@ public sealed partial class SwingRig
         var hand = d0.Length() > _upper + _fore - 0.3f ? near + d0.Normalized() * (_upper + _fore - 0.3f) : p.Grip;
         Hand = hand;
         Put(_tool, hand, p.Angle);
+        Put(_fist, hand, p.Angle);
         var (ne, nu, nf) = TwoBone(near, hand, p.Flip);
         Put(_nearUpper, near, nu);
         Put(_nearFore, ne, nf);

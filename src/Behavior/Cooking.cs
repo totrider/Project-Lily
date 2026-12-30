@@ -14,9 +14,9 @@ public sealed class CookingData
     /// <summary>A dish: the find she cooks it in or with, the food it becomes, and what goes in.</summary>
     public sealed record Recipe(string Id, string Tool, string Makes, IReadOnlyDictionary<string, int> Needs,
         string Pan = "cake", (int Min, int Max)? Flips = null, IReadOnlyDictionary<string, string[]>? Say = null, bool Fiery = false,
-        string With = "", string Unless = "", (double Chance, string Makes)? Burnt = null);
+        string With = "", string Unless = "", (double Chance, string Makes)? Burnt = null, bool Pot = false);
     // With = made with something she only borrows, instead of a tool (a kind in Borrow); Unless = not while she has one of that
-    // kind; Burnt = the chance that it burns, and the food it is then.
+    // kind; Pot = stirred: in the copper pot once she has it; Burnt = the chance that it burns, and the food it is then.
     /// <summary>A find that will do as a stick, bowl or knife; Say = her lines about serving in it.</summary>
     public sealed record Borrowed(string Id, double Weight, string[] Say);
     public readonly Dictionary<string, Borrowed[]> Borrow = new();
@@ -26,6 +26,8 @@ public sealed class CookingData
     public (double Chance, string[] Of) Bin = (0, Array.Empty<string>());
     /// <summary>The tool drinks are made with: she shakes and pours instead of cooking.</summary>
     public const string Jug = "jug";
+    /// <summary>What soups, stews and porridges are stirred in, once she has forged it.</summary>
+    public const string Pot = "copper_pot";
     /// <summary>A need that any one of several ingredients meets ("any fish").</summary>
     public sealed record Group(string Name, string[] Of);
 
@@ -123,7 +125,8 @@ public sealed class CookingData
                 r.ContainsKey("say") ? r["say"].AsGodotDictionary().ToDictionary(s => s.Key.AsString(), s => s.Value.AsGodotArray().Select(x => x.AsString()).ToArray()) : null,
                 r.ContainsKey("fiery") && r["fiery"].AsBool(),
                 r.ContainsKey("with") ? r["with"].AsString() : "", r.ContainsKey("unless") ? r["unless"].AsString() : "",
-                r.ContainsKey("burnt") ? (Num(r["burnt"].AsGodotDictionary(), "chance", 0), r["burnt"].AsGodotDictionary()["makes"].AsString()) : null));
+                r.ContainsKey("burnt") ? (Num(r["burnt"].AsGodotDictionary(), "chance", 0), r["burnt"].AsGodotDictionary()["makes"].AsString()) : null,
+                r.ContainsKey("pot") && r["pot"].AsBool()));
         }
         foreach (var (k, v) in Part("say")) data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
         return data;

@@ -1,4 +1,7 @@
-"""Her copper pot (soups, stews, porridges, mash). Usage: python -I lily_pot.py <out_dir> -> copper_pot_sheet.png and copper_pot.gif, for review.
+"""Her copper pot (soups, stews, porridges, mash). Usage: python -I lily_pot.py <out_dir> [--sheet]
+-> the game's pictures (Q3, the wide bowl on an iron ring, is the user's pick): pot_back_NN and pot_front_NN (8 frames: fire, ring and pot
+behind and before the spoon), pot_soup_<dish>_00 (4 cells side by side, the bubbles), cook_spoon_00/01, find_copper_pot_00.
+--sheet: copper_pot_sheet.png and copper_pot.gif, for review.
 A pot is turned from an outline (height, radius), seen a little from above, in two layers so the spoon can stand in the soup:
 what is behind the spoon (the far wall and the soup) and what is in front of it (the near wall).
 """
@@ -32,7 +35,13 @@ SOUPS = {   # surface light, surface, edge; what floats in it: (light, dark) per
     "spicy stew": ("f4502c", "c8241a", "84120e", (("8cd054", "4c9034"), ("ff9a3c", "d8641c"))),
     "porridge": ("fffaec", "f0e0bc", "c0a878", (("e0a860", "b07838"),)),
     "strawberry porridge": ("fff6ee", "f4dcc4", "c4a07c", (("ff5870", "c01c3c"),)),
+    "mash": ("fff4c0", "f2dc88", "c09c48", (("fffbe0", "e0c468"),)),
+    "banana porridge": ("fffaec", "f0e0bc", "c0a878", (("ffe45c", "d8a828"),)),
+    "rhubarb porridge": ("fff6ee", "f4dcc4", "c4a07c", (("f08ca0", "b84868"), ("b8d878", "7ca040"))),
+    "rice porridge": ("ffffff", "ece8dc", "b4ac98", (("ffffff", "d4ccb8"),)),
+    "acorn porridge": ("f4e2bc", "dcc08c", "a07c44", (("b87840", "74441c"),)),
 }
+WATER = ("e4f2fa", "b4d4e8", "7ca4c0", ())
 RAW = ("e4f2fa", "b4d4e8", "7ca4c0", (("ff9a3c", "d8641c"), ("fbe894", "d0b050"), ("8cd054", "4c9034")))   # water with things in it, at the start
 
 
@@ -69,7 +78,7 @@ def vessel(outline, cx, top, soup, frame=0, full=1.6, rim=BRASS, rimw=1):
         behind.px[pool] = (*rgb(base), 255)
         behind.px[pool & ~np.roll(pool, 1, 0)] = (*rgb(edge), 255)                      # shadow of the far rim
         behind.px[pool & (yy == round(top + full)) & (dx < -1) & (dx > -R + 3)] = (*rgb(light), 255)
-        for i, (ox, oy) in enumerate(((-.62, -.1), (.52, .3), (-.12, .55), (.18, -.45), (-.38, .35), (.75, -.1), (-.3, -.55), (.3, .0))):
+        for i, (ox, oy) in enumerate(() if not bits else ((-.62, -.1), (.52, .3), (-.12, .55), (.18, -.45), (-.38, .35), (.75, -.1), (-.3, -.55), (.3, .0))):
             x, y = int(cx + ox * (R - 2)), int(round(top + full + oy * (R - 2) * FLAT))
             hi, lo = bits[i % len(bits)]
             for px, py, c in ((x, y, hi), (x + 1, y, hi), (x, y + 1, lo), (x + 1, y + 1, lo)):
@@ -189,8 +198,7 @@ def lick(cv, paths, width=2.6, tones=3):
         n = len(path) - 1
         for x, y, r in smooth([(x, y, width * (1 - i / n) ** .7 + .15) for i, (x, y) in enumerate(path)], 10):
             heat = np.maximum(heat, r - np.hypot(xx - x, yy - y))
-    for i, edge in enumerate((0, .8, 1.6, 2.3)[:tones]):
-        cv.px[heat > edge] = (*camp.FLAME[i], 255)
+    camp.burn(cv, np.digitize(heat, (0, .8, 1.6, 2.3)[:tones]) - 1)
 
 
 def hearth(outline, frame, front):
@@ -217,18 +225,8 @@ def hearth(outline, frame, front):
             bend = 2.2 * math.sin(t + ph + 1.2)
             lick(cv, [[(CX + x, root + 1), (CX + x * 1.05 - bend * .3, root - h * .35), (CX + x * 1.15 + bend * .5, root - h * .7), (CX + x * 1.3 + bend, root - h)]], wide, 4)
         return cv
-    # over the belly: they come and go, so there is always copper to see
-    paths = []
-    for x, tall, ph in ((-7, 6.5, 0), (1, 4.5, 2.2), (7.5, 7, 4.3)):
-        h = tall * (.4 + .6 * math.sin(t + ph))
-        if h > 1.2:
-            lean = (1 if x > 0 else -1) * h * .35
-            paths.append([(CX + x * .8, root), (CX + x * .95, foot), (CX + x + lean + .8 * math.sin(t + ph + 1), foot - h)])
-    lick(cv, paths, 2.0)
-    camp.log(cv, (CX - 11, GROUND - 5), (CX + 6, GROUND - 9), 1.8, end=(CX - 12, GROUND - 5))
-    camp.log(cv, (CX + 11, GROUND - 5), (CX - 5, GROUND - 9), 1.8, end=(CX + 12, GROUND - 5))
-    for i, (x, y) in enumerate(((-3, -8), (-1, -7), (0, -6), (2, -7), (4, -8), (-5, -6), (5, -6))):
-        cv.px[GROUND + y, CX + x] = (*camp.FLAME[3 if (i + frame // 2) % 2 else 1], 255)
+    # the wood, and flames that come out of it and reach up over the belly now and then, so there is always copper to see
+    camp.burning_logs(cv, CX, GROUND - 5, frame, tall=1.25)
     for x, y, rx, ry in ((-15, -4, 2, 2), (15, -4, 2, 2), (-10, -2, 3, 2), (10, -2, 3, 2), (-3, -1, 3, 2), (4, -1, 3, 2)):
         camp.stone(cv, CX + x, GROUND + y - 1, rx, ry)
     return cv
@@ -362,7 +360,45 @@ def moving(path):
     frames[0].save(path, save_all=True, append_images=frames[1:], duration=130, loop=0)
 
 
+def export(out):
+    """The chosen pot as the game shows it. Every picture is one box: 47 wide, its middle column under the pot, its last row on the ground."""
+    save = lambda px, name: Image.fromarray(np.ascontiguousarray(px), "RGBA").save(os.path.join(out, name + ".png"))
+    box = (slice(1, GROUND), slice(CX - 23, CX + 24))
+    _, _, draw, stand = POTS[2]
+    for n in range(camp.FRAMES):
+        b, f = draw(None, n)
+        outline = OUTLINES["last"]
+        back, front = hearth(outline, n, False), Canvas()
+        stand(back, False)
+        back.blit(b)
+        front.blit(f)
+        front.blit(hearth(outline, n, True))
+        stand(front, True)
+        steam(front, n)
+        save(back.px[box], f"pot_back_{n:02d}")
+        save(front.px[box], f"pot_front_{n:02d}")
+    empty = draw(None, 0)[0].px
+    for name, soup in {"water": WATER, "raw": RAW, **SOUPS}.items():
+        cells = []
+        for n in range(4):
+            px = draw(soup, n)[0].px.copy()
+            px[(px == empty).all(-1)] = 0
+            cells.append(px[box])
+        save(np.concatenate(cells, 1), f"pot_soup_{name.replace(' ', '_')}_00")
+    save(spoon(), "cook_spoon_00")
+    save(spoon(False), "cook_spoon_01")
+    b, f = vessel(((0, 6), (1, 5.6), (4, 5), (6, 3.8), (7, 2.4)), 8, 5, None, 0, 0)
+    for s in (-1, 1):
+        f.px[7:10, 8 + s * 7] = (*BRASS[1 if s < 0 else 2], 255)
+        f.px[(7, 9), 8 + s * 6] = (*BRASS[2], 255)
+    b.blit(f)
+    save(b.px[:16, :16], "find_copper_pot_00")
+
+
 if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
+    if "--sheet" not in sys.argv:
+        export(sys.argv[1])
+        sys.exit()
     sheet(os.path.join(sys.argv[1], "copper_pot_sheet.png"))
     moving(os.path.join(sys.argv[1], "copper_pot.gif"))

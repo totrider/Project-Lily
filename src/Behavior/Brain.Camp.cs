@@ -33,7 +33,7 @@ public partial class Brain
 
     /// <summary>Has she got what this dish is made with?</summary>
     public bool Equipped(CookingData.Recipe recipe) =>
-        (recipe.With.Length > 0 ? Borrow(recipe.With) != null : Collection.Count(recipe.Tool) > 0)
+        (recipe.With.Length > 0 ? Borrow(recipe.With) != null : Collection.Count(recipe.Tool) > 0 || InPot(recipe))
         && (recipe.Unless.Length == 0 || Borrow(recipe.Unless) == null);
 
     /// <summary>What a dish looks like in her hands: a salad in any bowl of hers.</summary>
