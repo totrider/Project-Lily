@@ -13,8 +13,8 @@ public sealed class FoodData
     public sealed record Food(string Id, string Name, string Size, double Weight, double Gull, double Energy, string About);
 
     /// <summary>What a dish she cooked does for her: <paramref name="Factors"/> multiply what they are named after (food.json explains
-    /// the names), <paramref name="Room"/> is added to her energy bar. A snack gives <paramref name="Uses"/>, each spent by <paramref name="SpentBy"/>.</summary>
-    public sealed record Buff(string Id, string Name, string Does, string[] Dishes, IReadOnlyDictionary<string, double> Factors, double Room, bool Flame,
+    /// the names), <paramref name="Room"/> is added to her energy bar, <paramref name="Fill"/> = and it is filled at once. A snack gives <paramref name="Uses"/>, each spent by <paramref name="SpentBy"/>.</summary>
+    public sealed record Buff(string Id, string Name, string Does, string[] Dishes, IReadOnlyDictionary<string, double> Factors, double Room, bool Fill, bool Flame,
         int Uses, string SpentBy, string One, string Many, string[] Say, string[] Over)
     {
         public string Count(int uses) => $"{uses} {(uses == 1 ? One : Many)}";
@@ -120,7 +120,7 @@ public sealed class FoodData
             var b = v.AsGodotDictionary();
             string[] Words(string key) => b.ContainsKey(key) ? b[key].AsGodotArray().Select(x => x.AsString()).ToArray() : System.Array.Empty<string>();
             data.Buffs.Add(new Buff(b["id"].AsString(), b["name"].AsString(), b["does"].AsString(), Words("dishes"),
-                b["factors"].AsGodotDictionary().ToDictionary(f => f.Key.AsString(), f => f.Value.AsDouble()), Num(b, "room", 0),
+                b["factors"].AsGodotDictionary().ToDictionary(f => f.Key.AsString(), f => f.Value.AsDouble()), Num(b, "room", 0), b.ContainsKey("fill") && b["fill"].AsBool(),
                 b.ContainsKey("flame") && b["flame"].AsBool(), (int)Num(b, "uses", 1), b["spent_by"].AsString(), Words("left")[0], Words("left")[1], Words("say"), Words("over")));
         }
         foreach (var (k, v) in Part("say")) data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();

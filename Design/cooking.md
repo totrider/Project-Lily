@@ -26,9 +26,10 @@ buffs). Not seen on screen yet. The rest is a plan talked through with the user;
 - food.json `buffs`: seven kinds, each with its dishes, uses, what spends one, factors and lines. **A new dish goes into exactly one kind**
   (test group `buffs` checks it). Fish beats soup, pumpkin and acorn beat soup and porridge. No buff: bin food, burnt bread, and home-made
   fries (the same food as the bin's).
-- What spends a use: an act that costs 0.02 energy or more (hearty); the same, begun above 100 % energy (salad); a sit or nap that won back 0.1
+- What spends a use: an act that costs 0.02 energy or more (hearty); a nap that won back 0.1 (the bigger bar); a sit or nap that won back 0.1
   (soup); a bite; a dig, once the find shows; a stroll, climb or hop (drinks); a bit of mischief (stew, with a flame afterwards).
-- The salad's is a bigger energy bar (+40 points) instead of slower boredom (the user's idea), so food and rest are not lost on a full bar.
+- **The bigger energy bar (+40 points; the user's idea) lasts for naps, not doings, fills her to the top when eaten, and is kept for rare dishes** (the
+  user, 2026-12-30): the rolls of lava, void, slime and radiant fish (4 naps) and fruit salad (2 naps). The other salads count as light food.
 - `src/Behavior/Brain.Buffs.cs`: `Ate(food)`, `Spend(by)`, `Buffed(name)` = the factor now (1 = none), `MaxEnergy`. Uses and her last six meals are in
   the `Pantry`. The flame: `BodyController.Hiccup`.
 - **A varied diet (the user's wish):** `Appetite(food)` steers what she eats and what she cooks: a buff she lacks first, less for one that is nearly full
@@ -94,8 +95,8 @@ a rare joke for when she has a pan but no bowl.
 - Rare show: the very long katana, one draw, a pause, and the roll falls into neat pieces.
 
 ## Buffs (cooked dishes only, counted in uses, inside what the contract allows; uses are for a snack)
-Pancakes, waffles, porridge: the next 10 things cost a third less energy. Soups, stews: 2 good rests, faster and longer. Fish dishes and sushi:
-5 bites with better luck. Pumpkin, acorn: 3 digs with better luck. Salads: a bigger energy bar for 6 doings on the extra. Fruit drinks: 12 quicker
+Pancakes, waffles, porridge: the next 10 things cost a third less energy, corn too. Soups, stews: 2 good rests, faster and longer. Fish dishes and sushi:
+5 bites with better luck. Pumpkin, acorn: 3 digs with better luck. Rare rolls and fruit salad: a full, bigger energy bar for 2 naps. Fruit drinks and other salads: 12 quicker
 trips, more climbs and hops. Spicy stew: 3 bits of mischief, each with a flame.
 
 ## Order

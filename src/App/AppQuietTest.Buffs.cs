@@ -97,8 +97,9 @@ public partial class AppQuietTest
 
         brain.DebugBuff("cosy");
         Check(brain.MoodLean("nap_length") > nap * 1.4, "soup: she naps longer");
-        brain.DebugBuff("light");
-        Check(Math.Abs(brain.MaxEnergy - most - 0.4) < 0.001, $"salad: more energy fits in her ({most:0.0} to {brain.MaxEnergy:0.0})");
+        brain.DebugMood("energy", 0.2);
+        brain.DebugBuff("roomy");
+        Check(Math.Abs(brain.MaxEnergy - most - 0.4) < 0.001 && Math.Abs(brain.Energy - brain.MaxEnergy) < 0.001, $"a rare dish: more energy fits in her, and she is full of it at once ({most:0.0} to {brain.MaxEnergy:0.0}, energy {brain.Energy:0.0})");
         brain.DebugMood("energy", 1);
         Pass(10);
         brain.MoodLean("sit");
@@ -128,13 +129,11 @@ public partial class AppQuietTest
         None();
         var full = Did("dig", 0.8);
         brain.DebugBuff("hearty");
-        brain.DebugBuff("light");
-        var (belly, light) = (brain.BuffUses("hearty"), brain.BuffUses("light"));
+        brain.DebugBuff("roomy");
+        var (belly, room) = (brain.BuffUses("hearty"), brain.BuffUses("roomy"));
         var less = Did("dig", 0.8);
         Check(full > 0.07 && Math.Abs(less / full - 0.67) < 0.02, $"pancakes: digging costs her a third less ({full:0.000} to {less:0.000})");
-        Check(brain.BuffUses("hearty") == belly - 1 && brain.BuffUses("light") == light, "that used up one of the pancakes', and none of the salad's: she had no extra energy");
-        Did("dig", 1.2);
-        Check(brain.BuffUses("light") == light - 1, "on extra energy it does use the salad's");
+        Check(brain.BuffUses("hearty") == belly - 1 && brain.BuffUses("roomy") == room, "that used up one of the pancakes'; the bigger bar stays however much she does");
         belly = brain.BuffUses("hearty");
         Did("stroll", 0.8);
         Check(brain.BuffUses("hearty") == belly, "a stroll is too small to count");
@@ -187,12 +186,24 @@ public partial class AppQuietTest
         Check(plain > 0.3 && Math.Abs(warm / plain - 1.6) < 0.05, $"soup: a nap gives her more ({plain:0.00} to {warm:0.00} in two minutes)");
         Check(after == rests && brain.BuffUses("cosy") == rests - 1, $"a proper nap uses one, a moment of it none ({rests}, {after}, {brain.BuffUses("cosy")})");
 
+        // the bigger bar lasts for naps, and a nap fills all of it
+        None();
+        brain.DebugBuff("roomy");
+        var naps = brain.BuffUses("roomy");
+        _body.StartOnGround();
+        await Nap(0.1);
+        var moment = brain.BuffUses("roomy");
+        await Nap(15);
+        Check(naps == 2 && moment == 2 && brain.BuffUses("roomy") == 1 && brain.Energy > most + 0.3, $"a rare dish: it lasts for two naps, a nap fills the bigger bar, a moment's nap is free ({naps}, {moment}, {brain.BuffUses("roomy")}; energy {brain.Energy:0.00})");
+        await Nap(2);
+        Check(!brain.Buffs.Any() && Math.Abs(brain.MaxEnergy - most) < 0.001, "after the last nap the bar is its usual size");
+
         // she likes a change: ten soups in the stash do not mean ten soups
         None();
         pantry.Clear();
         for (var i = 0; i < 10; i++) pantry.Add("tomato_soup");
         pantry.Add("roasted_acorns");
-        pantry.Add("garden_salad");
+        pantry.Add("fruit_salad");
         brain.DebugMood("energy", 0.45);
         int Soups() => Enumerable.Range(0, 300).Count(_ => brain.PickSnack()?.Id == "tomato_soup");
         var first = Soups();

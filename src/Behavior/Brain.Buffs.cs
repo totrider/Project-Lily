@@ -35,7 +35,7 @@ public partial class Brain
 
     /// <summary>How much bigger than usual her energy bar is (0 = not).</summary>
     double ExtraRoom => Buffs.Sum(b => b.Buff.Room);
-    /// <summary>The most energy she can have now: her usual reserve, and what a light meal makes room for.</summary>
+    /// <summary>The most energy she can have now: her usual reserve, and what a rare dish makes room for.</summary>
     public double MaxEnergy => MoodRules.Reserve + ExtraRoom;
 
     /// <summary>How much likelier the rarer finds are when she digs: the game in front, times what she ate.</summary>
@@ -71,6 +71,7 @@ public partial class Brain
         if (FoodData.BuffOf(food.Id) is not { } buff) return "";
         MoodTick();
         Pantry.SetUses(buff.Id, Math.Min(FoodData.MostUses(buff), Pantry.Uses(buff.Id) + FoodData.UsesFrom(food)));
+        if (buff.Fill) Energy = Math.Max(Energy, MaxEnergy);
         Changed?.Invoke();
         return LastBuffLine = PickLine(buff.Say);
     }
@@ -99,7 +100,7 @@ public partial class Brain
 
     // ---- using them up ----
 
-    /// <summary>One use of every buff that is spent by this ("doing", "extra", "rest", "bite", "dig", "trip", "mischief").</summary>
+    /// <summary>One use of every buff that is spent by this ("doing", "rest", "nap", "bite", "dig", "trip", "mischief").</summary>
     void Spend(string by)
     {
         foreach (var (buff, uses) in Buffs.Where(b => b.Buff.SpentBy == by).ToList())
@@ -115,20 +116,23 @@ public partial class Brain
     }
 
     /// <summary>She did something of her own choice: which buffs did that use?</summary>
-    void SpendOnAct(string kind, double cost, double energyBefore)
+    void SpendOnAct(string kind, double cost)
     {
         _lastLap = false;
         if (cost >= SmallAct) Spend("doing");
-        if (cost >= SmallAct && energyBefore > 1) Spend("extra");
         if (kind is "stroll" or "climb" or "hop") Spend("trip");
         if (kind is "poke" or "steal" or "spar") Spend("mischief");
     }
 
     void RestBegins() => _restGain = 0;
 
-    void RestEnds()
+    void RestEnds(bool nap)
     {
-        if (_restGain >= ProperRest) Spend("rest");
+        if (_restGain >= ProperRest)
+        {
+            Spend("rest");
+            if (nap) Spend("nap");
+        }
         _restGain = 0;
     }
 
@@ -161,7 +165,7 @@ public partial class Brain
         ? "buffs: " + string.Join("; ", Buffs.Select(b => $"{b.Buff.Name} ({b.Buff.Left(b.Uses)})"))
         : "no buffs";
 
-    /// <summary>Debug: as if she had just eaten a dish with this buff (no food is used and no energy given); "" = all of them are gone.</summary>
+    /// <summary>Debug: as if she had just eaten a dish with this buff (no food is used, and only what the buff itself does happens); "" = all of them are gone.</summary>
     public string DebugBuff(string id)
     {
         MoodTick();

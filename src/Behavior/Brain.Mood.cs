@@ -145,9 +145,9 @@ public partial class Brain
     }
 
     void MoodSat() { MoodTick(); _moodSitting = true; RestBegins(); }
-    void MoodStood() { MoodTick(); _moodSitting = false; RestEnds(); }
+    void MoodStood() { MoodTick(); _moodSitting = false; RestEnds(false); }
     void MoodSlept() { MoodTick(); _moodNapping = true; RestBegins(); }
-    void MoodWoke(bool cutShort) { MoodTick(); _moodNapping = false; RestEnds(); Changed?.Invoke(); }
+    void MoodWoke(bool cutShort) { MoodTick(); _moodNapping = false; RestEnds(true); Changed?.Invoke(); }
     void MoodUserActs() => _lastUserAct = Seconds();
 
     /// <summary>
@@ -241,9 +241,8 @@ public partial class Brain
     {
         if (!MoodOn || !MoodRules.Acts.TryGetValue(kind, out var act)) return;
         MoodTick();
-        var before = Energy;
         Energy = Math.Max(0, Energy - act.Cost * Buffed("cost"));
-        SpendOnAct(kind, act.Cost, before);
+        SpendOnAct(kind, act.Cost);
         Boredom = Math.Max(0, Boredom - act.Fun);
         Changed?.Invoke();
     }
