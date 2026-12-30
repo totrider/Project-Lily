@@ -27,6 +27,9 @@ MAT.update({
     "pike": ("8cb470", "54804c", "345832", "142a14"),
     "sardine": ("f4f8ff", "c4d0e4", "8694b0", "36425c"),
     "bass": ("d4dcd8", "8c9ca0", "5c6c78", "242e3c"),
+    "clown": ("ffb050", "f47c1c", "c04c10", "4c1808"),
+    "tang": ("6ca4ff", "2c60e4", "1c3ca4", "0c1444"),
+    "tangtail": ("fff080", "f8cc2c", "c08c14", "5c3c08"),
     "crab": ("ffa070", "e85430", "ac2c18", "560c04"),
     "skipper": ("d0b488", "a08058", "705438", "36240f"),
     "eel": ("8c9458", "5a6434", "3a421c", "181c06"),
@@ -90,6 +93,35 @@ def sea_bass(cv):                                 # 26 x 13: a sturdy grey fish,
     cv.px[line([(8, 7), (11, 7)])] = col("bass", 2)                 # the near fin
     cv.px[8, 10:12] = col("bass", 2)
     eye(cv, 4, 5)
+
+
+def clownfish(cv):                                # 20 x 13: small and round, three white bands edged in dark, rounded fins
+    cv.paint(ell(14, 3, 19, 9), "clown")
+    cv.paint(ell(5, 0, 10, 5) | ell(9, 1, 14, 6), "clown")
+    cv.paint(ell(8, 8, 12, 12), "clown")
+    body = ell(0, 2, 15, 10)
+    cv.paint(body, "clown")
+    inner = np.zeros_like(body)
+    inner[3:10, 1:15] = body[3:10, 1:15]
+    for x, w in ((5, 2), (10, 2), (14, 1)):
+        for k in range(-1, w + 1):
+            column = [y for y in range(3, 10) if inner[y, x + k]] if x + k < 15 else []
+            for y in column:
+                cv.px[y, x + k] = col("clown", 3) if k in (-1, w) else col("bobwhite", 0)
+    cv.px[line([(1, 7), (2, 7)])] = col("clown", 3)                 # the mouth
+    eye(cv, 3, 5)
+
+
+def blue_tang(cv):                                # 22 x 14: a flat blue oval, a dark hook along its side, a yellow tail
+    cv.paint(poly((16, 6), (21, 1), (20, 6), (21, 12), (16, 8)), "tangtail")
+    cv.paint(poly((5, 3), (9, 0), (15, 2), (17, 5)), "tang")
+    cv.paint(poly((6, 10), (9, 13), (15, 12), (17, 8)), "tang")
+    cv.paint(ell(0, 2, 17, 12), "tang")
+    dark = line([(6, 4), (10, 4), (14, 5), (15, 7)], 2) | line([(14, 8), (11, 9), (9, 8), (8, 6)])
+    cv.px[dark] = col("tang", 3)
+    cv.paint(poly((6, 8), (8, 8), (8, 10)), "tangtail", outline=False)
+    cv.px[line([(1, 8), (2, 8)])] = col("tang", 3)
+    eye(cv, 3, 6)
 
 
 def crab(cv):                                     # 22 x 15: wide shell, two raised claws, eyes on stalks
@@ -611,6 +643,7 @@ def write_parts(out):
 
 OLD = {name: (draw, size) for name, _, draw, size in fish.FISH}
 NEW = {"trout": (trout, (22, 11)), "pike": (pike, (30, 10)), "sardine": (sardine, (18, 7)), "sea_bass": (sea_bass, (26, 13)),
+       "clownfish": (clownfish, (20, 13)), "blue tang": (blue_tang, (22, 14)),
        "crab": (crab, (22, 16)), "mudskipper": (mudskipper, (23, 13)), "eel": (eel, (31, 14)),
        "blind cavefish": (cavefish, (20, 10)), "glow shrimp": (shrimp, (24, 14)), "anglerfish": (angler, (22, 19)), "squid": (squid, (18, 22)),
        "lava eel": (lava_eel, (28, 22)), "ember crab": (ember_crab, (26, 18)), "jellyfin": (jellyfin, (18, 20)), "gloop fish": (gloopfish, (20, 15))}
@@ -692,7 +725,7 @@ ICE = (("ice", "uncommon", ice_fillet, (("arctic char", "uncommon"), ("icefish",
 WATERS = (  # name, how often, pond, fillet, fish as (name, rarity)
     ("river", "common", river_fillet, (("minnow", "common"), ("trout", "uncommon"), ("golden dragon carp", "legendary"))),
     ("lake", "common", lake_fillet, (("perch", "common"), ("pike", "rare"), ("koi", "epic"))),
-    ("ocean", "uncommon", ocean_fillet, (("sardine", "common"), ("sea_bass", "common"), ("crab", "uncommon"), ("pufferfish", "rare"))),
+    ("ocean", "uncommon", ocean_fillet, (("sardine", "common"), ("sea_bass", "common"), ("crab", "uncommon"), ("pufferfish", "rare"), ("clownfish", "rare"), ("blue tang", "rare"))),
     ("swamp", "uncommon", swamp_fillet, (("mudskipper", "common"), ("catfish", "uncommon"), ("eel", "rare"))),
 )
 

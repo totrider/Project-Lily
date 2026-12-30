@@ -2089,7 +2089,7 @@ public partial class AppQuietTest : Node
         Check(References.Load().RememberGags(gagFile).Told("settlement") == 2, "and the count is there again in the next run");
         gags.ForgetGags();
         Check(References.Load().RememberGags(gagFile).Told("settlement") == 0, "until they are started over");
-        Check(new[] { "trip_leave", "trip_resume", "trip_back", "trip_tale", "fish_start", "fish_slip", "fish_catch", "fish_big", "fish_gift", "fish_sandworm", "fish_sea_bass" }.Concat(FishingData.Load().Waters.Select(w => "fish_" + w.Id)).All(m => refs.Pick(m, summer, () => 0.5f, "angelic") != null)
+        Check(new[] { "trip_leave", "trip_resume", "trip_back", "trip_tale", "fish_start", "fish_slip", "fish_catch", "fish_big", "fish_gift", "fish_sandworm", "fish_sea_bass", "fish_clownfish", "fish_blue_tang" }.Concat(FishingData.Load().Waters.Select(w => "fish_" + w.Id)).All(m => refs.Pick(m, summer, () => 0.5f, "angelic") != null)
             && refs.Entries.Where(e => e.On.Contains("trip_leave")).All(e => refs.Pick("trip_back", summer, () => 0.5f, "cheeky", franchise: e.Franchise)?.Franchise == e.Franchise),
             "expeditions and fishing have references, and whatever she sets out with has its end when she is home");
 
