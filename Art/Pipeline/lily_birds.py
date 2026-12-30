@@ -395,6 +395,7 @@ def chibi(kind, pose):
     if fly and pose != "fly3":                            # (the lowered wing covers it, but for a stray sliver)
         foot(b, 24, 30, skin, 0, tucked=True)               # the far one is hidden behind the body
     head = b.mask(face(ring(14.6, 19.4, 8.6, 7.9, .04)))
+    b.head = head
     if not pie:
         # the shadow of the head on the breast, soft: one white on another needs no line
         b.px[grow(shift(head, 0, 1)) & ~head & body] = rgba("white", 2)
