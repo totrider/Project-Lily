@@ -1,6 +1,6 @@
 # Shop: a travelling sign where Drack is spent
 
-Status (2026-12-30): design agreed with the user. Built: step 1 (nested saving up, finds that lean toward it). The rest is not started.
+Status (2026-12-30): design agreed with the user. Built: steps 1 and 2 (nested saving up; the shop's logic, nothing to see yet).
 
 ## The sign
 - A small signpost appears now and then on the ground or taskbar, stays 10-15 minutes, then packs up. Never over a
@@ -11,9 +11,11 @@ Status (2026-12-30): design agreed with the user. Built: step 1 (nested saving u
 
 ## Stock (made when the sign appears, and saved: reopening or restarting does not change it)
 - 6 common / uncommon, 3 rare or better, 1 special (a rare, epic or legendary she has not discovered, if there is one).
-- Of the ordinary slots, two have a 50% chance each to be something missing for ONE goal, picked at random from what she
+- Two slots have a 50% chance each to be something missing for ONE goal, picked at random from what she
   is saving for (only goals that lack something the shop can sell). `Finds.Goals` / `StillToFind` give the lists.
+  The thing takes a place in the basket of its own rarity, and rarer ones are less likely when there is a choice.
 - One item can be set aside: it is still there at the next visit.
+- Never sold: the seven wish orbs (a wish would be for sale). Junk only for a goal, at 20c.
 - Weapons and skill capes stay earned only. Legendary finds may be sold (the user, 2026-12-30; this replaces the earlier rule).
 
 | | Price | Stack | Discount chance | Discount |
@@ -32,7 +34,9 @@ notes), and discovered (she has had one). Seeing a thing does not count as disco
 
 ## Order
 1. Nested saving up and leaning finds: done.
-2. Shop logic: stock, prices, discounts, set-aside, saved state, tests.
+2. Shop logic: done. `assets/data/shop.json` (every number), `Behavior/Shop.cs` (stock, buying, set aside, saved in
+   user://shop.json), `Behavior/Brain.Shop.cs` (`OpenShop`, `BuyOffer`, debug), debug section "Shop", test group `shop`.
+   Nothing opens a visit by itself yet: how often it comes, its end timer and "seen in the shop" belong to step 3.
 3. The sign and the shop sheet, her part in it, debug buttons.
 4. A recipe pass: 135 of 206 finds are in no recipe. Many are fine as collectibles; 19 of 33 ores and 7 of 27 gems do nothing yet.
 

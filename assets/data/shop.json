@@ -1,0 +1,17 @@
+{
+  "about": "The travelling shop (Shop.cs, Brain.Shop.cs; design: Design/shop.md). Amounts in copper (100 = 1 silver). 'minutes' = how long a visit lasts. 'baskets' = how many different things of which rarities; 'special' is one more, of its rarities, that she has never had if there is one. 'goal' = that many times per visit, with this chance, a thing missing for one of the things she is saving up for (one goal per visit, at random) takes a place in the basket of its rarity. 'rarities': 'price' each, 'stack' [least, most] for the categories in 'stacks' (anything else is one of a kind), 'discount' = chance of a discount tag and the percent off [least, most], in steps of 'step' (baskets only, never the special). Weapons, tools and the wish orbs are never sold; junk only when something she is saving for needs it, at 'junk_price'.",
+  "minutes": [10, 15],
+  "baskets": { "ordinary": { "count": 6, "rarities": ["common", "uncommon"] }, "fine": { "count": 3, "rarities": ["rare", "epic", "legendary"] } },
+  "special": ["rare", "epic", "legendary"],
+  "goal": { "times": 2, "chance": 0.5 },
+  "stacks": ["gem", "ore", "resource", "junk"],
+  "junk_price": 20,
+  "step": 5,
+  "rarities": {
+    "common": { "price": 60, "stack": [3, 8], "discount": [0.3, 20, 60] },
+    "uncommon": { "price": 160, "stack": [2, 4], "discount": [0.2, 15, 40] },
+    "rare": { "price": 400, "stack": [1, 2], "discount": [0.1, 10, 25] },
+    "epic": { "price": 1600, "stack": [1, 1], "discount": [0.05, 10, 15] },
+    "legendary": { "price": 6000, "stack": [1, 1], "discount": [0.02, 10, 10] }
+  }
+}

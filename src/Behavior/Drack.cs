@@ -61,6 +61,15 @@ public sealed class Drack
         Save();
     }
 
+    /// <summary>Takes this much out; false (and nothing changes) if she has less.</summary>
+    public bool Spend(long copper)
+    {
+        if (copper < 0 || copper > Purse) return false;
+        Purse -= copper;
+        Save();
+        return true;
+    }
+
     public void Empty()
     {
         Purse = 0;
