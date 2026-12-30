@@ -168,3 +168,13 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_harp | golden harp | Zelda's harp (Sheik) | yes | princess lullaby, secret doors |
 | w_bongos | bongos | just for fun | yes | rhythm check |
 | w_triangle | triangle | the orchestra triangle joke | yes | waiting for the one note |
+
+## Ideas: Norse and Roman arsenals (user, 2026-12-30)
+
+Two themed sets, with room for some fantasy. Pictures are kept privately (Weapon ideas): 28, 29 Norse; 30, 31, 32 Roman.
+Draft sheet: `python -I Art\Pipeline\lily_arsenals.py Art\Work\arsenals`. Awaiting review, nothing in the game yet.
+
+- From the Norse pictures: lettered broad sword with a lobed pommel, bearded hand axes with spirals, long broad axe, great
+  double axe with knotwork and crossed lashings, seax, painted round shield; also a horn (she has a war horn), a bow and a quiver.
+- From the Roman pictures: gladius, ring-pommel long sword, waisted dagger, pilum, standard with a banner, tall curved
+  shields, legion pick-axe, beast-headed cleaver; also a long straight horn, helmets and armour (clothes, not weapons).
