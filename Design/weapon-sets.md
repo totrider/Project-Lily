@@ -97,5 +97,7 @@ A cover for rain was left out: she has the rain cloak.
 3. Done: Japanese in the game (14; the dagger is a pair, `pair` in `lily_wield.BY_WEAPON`; own types `sickle`, `fan`, `fork`; quiet-tested, NOT seen on screen).
    Done: Egyptian in the game (13; own type `flail`: `Flail` in WieldRig / WeaponWindow, only what hangs from it hits, and it still counts
    while it whips on for `LashSeconds` after the swing; quiet-tested, NOT seen on screen).
-   Next, one set at a time: dwarven, elven, sci-fi. Sheet first, then in.
+   Dwarven: sheet drawn (`Art/Pipeline/lily_arsenals5.py`, 11 types + diamond axe, chained anvil), waiting for the user's review.
+   To put it in: the daggers are a pair, the anvil is a `flail` on a chain, the hall gate needs its drawing on her arm.
+   Next, one set at a time: elven, sci-fi. Sheet first, then in.
 4. Special wands. Shield extras 3 to 5 whenever they fit in between.
