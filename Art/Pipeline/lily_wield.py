@@ -210,6 +210,29 @@ ATTACKS = {
         K(4, -22, -4, 24, 0.11, "in", hit=True, other="free", free_at=(9, 13), name="AWAY", arc=True),
         K(4, -21, -3, 26, 0.36, "out", other="free", free_at=(9, 13), name="whoa"),
     ],
+    # The willow whip: a short handle and a long limp branch. Every move is a slow draw that lays the branch out behind her, then a snap that
+    # stops short: the branch runs on by itself, and she waits for it.
+    "lash_crack": [
+        K(3, 1, -17, 116, 0.22, "out", other="free", free_at=(-7, 11), name="lays it out behind her"),
+        K(5, 4, -17, 142, 0.12, other="free", free_at=(-7, 11), name="waits for the end"),
+        K(4, -19, -13, 70, 0.07, "in", other="free", free_at=(6, 14), name="over", arc=True),
+        K(4, -23, -3, 16, 0.05, hit=True, other="free", free_at=(9, 13), name="and stops: CRACK", arc=True),
+        K(4, -19, -5, 34, 0.26, "out", other="free", free_at=(9, 13), name="draws it home"),
+    ],
+    "lash_round": [                                                  # a big slow circle over her head, then out along the ground
+        K(3, -8, -19, 92, 0.16, "out", other="free", free_at=(8, 11), name="up"),
+        K(3, -2, -21, 126, 0.12, other="free", free_at=(8, 11), name="round"),
+        K(3, -12, -19, 66, 0.12, other="free", free_at=(8, 11), name="and round"),
+        K(3, -2, -21, 130, 0.12, other="free", free_at=(8, 11), name="wider"),
+        K(4, -22, 0, 12, 0.09, "in", hit=True, other="free", free_at=(9, 13), name="SWISH", arc=True),
+        K(4, -20, 1, 24, 0.28, "out", other="free", free_at=(9, 13), name="the leaves come down"),
+    ],
+    "lash_flick": [                                                  # from below: the branch jumps up off the ground
+        K(3, -8, 14, -10, 0.18, "out", other="free", free_at=(-6, 13), name="lets it lie"),
+        K(4, -22, 3, 20, 0.06, "in", other="free", free_at=(5, 15), name="up", arc=True),
+        K(5, -18, -12, 74, 0.05, hit=True, other="free", free_at=(8, 12), name="it jumps", arc=True),
+        K(5, -16, -13, 66, 0.26, "out", other="free", free_at=(8, 12), name="and comes down"),
+    ],
     # A catching fork: shoved low round somebody's middle, and kept there.
     "fork_pin": [
         K(5, 6, 9, 6, 0.24, "out", name="takes aim"),
@@ -671,6 +694,8 @@ BY_TYPE = {
     "longaxe": dict(carry="side_low", stance="long_guard", attacks=["long_cut", "chop", "rising_cross"], recover=0.42, weight=0.45, beside=9.0),
     "greataxe": dict(carry="shoulder", stance="great_guard", attacks=["heavy", "great_cleave", "great_rise"], recover=0.75, beside=9.0),
     "standard": dict(carry="spear_rest", stance="spear_guard", attacks=["spear_sweep", "heavy", "spear_thrust"], recover=0.5, weight=0.6, beside=11.0),
+    # a one-handed war pick: the point goes in from above, or catches and pulls
+    "pick": dict(carry="relaxed", stance="axe_ready", attacks=["cleave", "hook", "bonk"], recover=0.3, weight=0.2),
     # a sickle with a chain and weight, an open war fan, a catching fork
     "sickle": dict(carry="side_low", stance="axe_ready", attacks=["hook", "cleave", "backslash"], recover=0.26, weight=0.1),
     "fan": dict(carry="fan_rest", stance="fan_ready", attacks=["fan_slice", "fan_gust", "fan_rise"], recover=0.22),
@@ -732,6 +757,7 @@ BY_WEAPON["w_angel_blades"] = dict(BY_TYPE["dagger"], pair=True, other="w_angel_
 BY_WEAPON["w_japanese_dagger"] = dict(BY_TYPE["dagger"], pair=True)               # (such prongs come in twos)
 BY_WEAPON["w_dwarven_dagger"] = dict(BY_TYPE["dagger"], pair=True)
 BY_WEAPON["w_dwarven_flail"] = dict(BY_TYPE["flail"], attacks=["anvil_drop", "anvil_swing", "anvil_whirl"], recover=0.55, weight=0.7)     # (no beads: an anvil)
+BY_WEAPON["w_elven_flail"] = dict(BY_TYPE["flail"], attacks=["lash_crack", "lash_round", "lash_flick"], recover=0.34, weight=0.05)      # (a whip: a willow branch)
 BY_WEAPON["w_egyptian_sickle"] = dict(BY_TYPE["sickle"], stance="forward_one", attacks=["slash", "cleave", "backslash"])     # (so round that it would hide her face held upright)
 BY_WEAPON["w_angel_joined"] = dict(BY_TYPE["spear"], attacks=["spear_sweep", "spear_flurry", "spear_thrust"])
 BY_WEAPON["w_hidden_blade"] = dict(BY_TYPE["dagger"], attacks=["stab", "lunge_stab", "flick"])

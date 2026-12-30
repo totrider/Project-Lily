@@ -15,6 +15,7 @@ import lily_arsenals2 as ar2
 import lily_arsenals3 as ar3
 import lily_arsenals4 as ar4
 import lily_arsenals5 as ar5
+import lily_arsenals6 as ar6
 import lily_hook as lh
 from lily_arsenals import curve, path, shape
 from lily_basic_magic import edge
@@ -22,7 +23,7 @@ from lily_hook import big, over
 from lily_weapons2 import disc, line, rect
 
 # type: a basic weapon's, or "longaxe" (a two-handed axe or pick), "greataxe", "standard" (a banner on a pole),
-# "sickle" (with a chain and weight), "fan", "fork" (a catching fork), "flail" (its beads do the hitting)
+# "sickle" (with a chain and weight), "fan", "fork" (a catching fork), "flail" (its beads do the hitting), "pick" (a one-handed war pick)
 NORSE = {"sword": ar.n_sword, "dagger": ar.n_seax, "axe": ar.n_axe, "mace": ar.n_hammer, "spear": ar.n_spear, "longsword": ar2.n_long_sword,
          "greatsword": ar.n_wyrm_sword, "hammer": ar2.n_anvil, "wand": ar2.n_bone_wand, "staff": ar2.n_seer_staff, "shield": ar.round_shield,
          "longaxe": ar.n_long_axe, "greataxe": ar.n_great_axe}
@@ -38,8 +39,11 @@ EGYPTIAN = {"sword": ar4.e_sword, "dagger": ar4.e_dagger, "axe": ar4.e_axe, "mac
 DWARVEN = {"sword": ar5.d_sword, "dagger": ar5.d_dagger, "axe": ar5.d_axe, "mace": ar5.d_mace, "spear": ar5.d_pike, "longsword": ar5.d_long,
            "greatsword": ar5.d_slab, "hammer": ar5.d_hammer, "wand": ar5.d_wand, "staff": ar5.d_staff, "shield": ar5.d_shield,
            "greataxe": ar5.d_great_axe, "flail": ar5.d_anvil}
-SETS = {"norse": NORSE, "roman": ROMAN, "japanese": JAPANESE, "egyptian": EGYPTIAN, "dwarven": DWARVEN}
-_DRAWN = {e[1]: e for e in ar.NORSE + ar.ROMAN + ar2.NORSE + ar2.ROMAN + ar3.JAPANESE + ar4.EGYPTIAN + ar5.DWARVEN}         # drawing -> its row on the review sheets (canvas, fist, tip up)
+ELVEN = {"sword": ar6.v_sword, "dagger": ar6.v_knife, "axe": ar6.v_axe, "mace": ar6.v_mace, "spear": ar6.v_glaive, "longsword": ar6.v_long,
+         "greatsword": ar6.v_wing, "hammer": ar6.v_lily, "wand": ar6.v_wand, "staff": ar6.v_staff, "shield": ar6.v_shield,
+         "pick": ar6.v_eagle, "flail": ar6.v_whip}
+SETS = {"norse": NORSE, "roman": ROMAN, "japanese": JAPANESE, "egyptian": EGYPTIAN, "dwarven": DWARVEN, "elven": ELVEN}
+_DRAWN = {e[1]: e for e in ar.NORSE + ar.ROMAN + ar2.NORSE + ar2.ROMAN + ar3.JAPANESE + ar4.EGYPTIAN + ar5.DWARVEN + ar6.ELVEN}         # drawing -> its row on the review sheets (canvas, fist, tip up)
 
 WEAPONS = [(f"w_{s}_{t}", _DRAWN[fn][0].split("  ")[1].replace(" (extra)", "").replace(" (one of the pair)", ""), fn, _DRAWN[fn][2], _DRAWN[fn][3], _DRAWN[fn][4]) for s, pieces in SETS.items() for t, fn in pieces.items()]
 IDS = {w[0] for w in WEAPONS}
@@ -61,7 +65,8 @@ SHIELDS = [w[0] for w in WEAPONS if type_of(w[0]) == "shield"]
 CASTERS = {"w_norse_wand": ("58d8f0", "f2ffff"), "w_norse_staff": ("4a9cff", "e0fbff"), "w_roman_wand": ("ffc83c", "fffbe0"), "w_roman_staff": ("ff6a3c", "fff0b0"),
            "w_japanese_wand": ("ff7aa8", "fff0f6"), "w_japanese_staff": ("5ad8ff", "ffffff"),
            "w_egyptian_wand": ("44e8c8", "f0fffa"), "w_egyptian_staff": ("ff8a3c", "fff4c0"),
-           "w_dwarven_wand": ("6cd8ff", "f4ffff"), "w_dwarven_staff": ("ffb42c", "fffbd8")}
+           "w_dwarven_wand": ("6cd8ff", "f4ffff"), "w_dwarven_staff": ("ffb42c", "fffbd8"),
+           "w_elven_wand": ("b88cff", "fdf6ff"), "w_elven_staff": ("a8d8ff", "ffffff")}
 
 
 # ---- what hangs from them, in the form of lily_finds.HANGING ----------------------------------------------------------------------------------
@@ -85,7 +90,7 @@ ON_CHAIN = {ar3.weight: (ar3.iron_weight, (9, 13), (4, 1)), ar5.anvil: (ar5.anvi
 
 
 def _hanging():
-    links = {"feathers": 2, "ribbon": 0, "lots": 1, "tassel": 3, "streamers": 0, "tuft": 1, "charm": 2, "weight": 9, "beads": 0, "linen": 0, "ankh": 2, "lamp": 2, "braid": 0, "anvil": 6}                       # 0 = cloth: the picture itself bends
+    links = {"feathers": 2, "ribbon": 0, "lots": 1, "tassel": 3, "streamers": 0, "tuft": 1, "charm": 2, "weight": 9, "beads": 0, "linen": 0, "ankh": 2, "lamp": 2, "braid": 0, "anvil": 6, "blossom": 0, "leaves": 0, "willow": 0}                       # 0 = cloth: the picture itself bends
     out = {}
     for s, pieces in SETS.items():
         for t, fn in pieces.items():
@@ -166,7 +171,8 @@ def held_tall(a):
 HELD = {"w_norse_shield": (held_round, (34, 55), (17, 23)), "w_roman_shield": (held_tall, (26, 67), (12, 24)),
         "w_japanese_shield": (ar3.held_umbrella, (37, 53), (28, 26)),
         "w_egyptian_shield": (ar4.held_scarab, (26, 61), (12, 22)),
-        "w_dwarven_shield": (ar5.held_gate, (26, 61), (12, 22))}
+        "w_dwarven_shield": (ar5.held_gate, (26, 61), (12, 22)),
+        "w_elven_shield": (ar6.held_swan, (26, 61), (12, 22))}
 
 
 def held(shield):

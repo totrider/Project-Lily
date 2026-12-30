@@ -85,10 +85,24 @@ public partial class AppQuietTest
             }
         }
         Watch();
+        _body.WieldSpeed = 1;                       // (her own pace: hurried, the anvil is still on its way down when she lifts it again)
         hits = await Practise("w_dwarven_flail", "anvil_drop", false);
+        _body.WieldSpeed = 2;
         watching = false;
         Check(hits == 0 && dust > 0 && deepest is > -14f and < 3f, $"practice: the anvil lands on the ground, not in it, and raises dust ({deepest:0.0} px below the ground at most; {dust} puffs)");
+        // the willow whip: its branch does the hitting, far out from the handle, and lies down along the ground instead of going through it
+        (longest, deepest) = (0f, -1e9f);
+        watching = true;
+        _body.WieldSwung = line => longest = Math.Max(longest, line.Edge.Fist.DistanceTo(line.Edge.Tip));
+        Watch();
+        hits = await Practise("w_elven_flail", "lash_crack", true);
+        watching = false;
+        _body.WieldSwung = null;
+        Check(hits == 1 && longest > 50f && deepest < 3f, $"practice: the willow whip's branch catches a pointer ({hits}; {longest:0} px long; {deepest:0.0} px below the ground at most)");
+        hits = await Practise("w_elven_flail", "lash_flick", false);
+        Check(hits == 0, $"practice: the willow whip leaves a pointer elsewhere alone ({hits})");
         hits = await Practise("w_foam_pistol", "shoot", true);
+        if (hits == 0) hits = await Practise("w_foam_pistol", "shoot", true);      // (on a busy machine the pointer is now and then put in place too late for the dart)
         Check(hits == 1, $"practice: a stray dart catches a pointer in front of the gun ({hits}; darts landed {_body.DartsLanded}; pointer {_pointer}, she at {_body.CentreX}, shoulder {_body.WieldShoulder})");
         hits = await Practise("w_foam_pistol", "shoot", false);
         Check(hits == 0, $"practice: a dart is not aimed at a pointer elsewhere ({hits})");

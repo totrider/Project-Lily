@@ -260,6 +260,24 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_dwarven_greataxe | diamond axe | dwarven double axe with a diamond frame, from the user's picture | yes | no diamond in it, only a hole |
 | w_dwarven_flail | chained anvil | an anvil on a chain (cartoon anvils) | yes | look up, it is swinging me |
 
+## Elven arsenal (themed set, not one game)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_elven_dagger | leaf knife | elven knife from the user's picture | yes | lost in a tree |
+| w_elven_sword | leaf sword | elven leaf blade | yes | immortal smiths in no hurry |
+| w_elven_axe | wing axe | elven axe from the user's picture | yes | an apology to the trees |
+| w_elven_mace | bud mace | winged mace from the user's picture | yes | it opens in spring |
+| w_elven_longsword | long leaf | slim curved elven blade | yes | a poem about ow |
+| w_elven_spear | heron glaive | no one original | yes | a heron fishing |
+| w_elven_staff | living branch | the wizard on the bridge | yes | you shall not... actually, you may |
+| w_elven_wand | silver twig | no one original | yes | still budding |
+| w_elven_shield | swan shield | winged shield from the user's picture; the ugly duckling | yes | swans hiss |
+| w_elven_greatsword | great wing | no one original | yes | one wing, flew in a circle |
+| w_elven_hammer | lily maul | her own name | yes | it has lilies on, so it is hers; freckles |
+| w_elven_pick | silver eagle | bird-headed hammer from the user's picture; the eagles of the ring story | yes | the eagles are coming, why did we walk; the eagle has landed |
+| w_elven_flail | willow whip | the slow talking trees and the old willow by the river | yes | it took all day to say so |
+
 ## Ideas: Norse and Roman arsenals (user, 2026-12-30)
 
 Two themed sets, with room for some fantasy. Pictures are kept privately (Weapon ideas): 28, 29 Norse; 30, 31, 32 Roman.

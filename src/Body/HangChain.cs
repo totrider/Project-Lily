@@ -199,6 +199,9 @@ public partial class HangChain : Node2D
             if (!float.IsPositiveInfinity(Floor))
             {
                 var most = Floor - (Bottom.Y - Tip.Y);
+                if (_cloth)                                                  // a long limp thing lies down along the ground
+                    for (var i = 1; i < _p.Length - 1; i++)
+                        if (_p[i].Y > Floor) _p[i] = new Vector2(Mathf.Lerp(_p[i].X, _old[i].X, 0.3f), Floor);
                 if (_p[^1].Y > most) _p[^1] = new Vector2(Mathf.Lerp(_p[^1].X, _old[^1].X, 0.3f), most);      // (it drags where it lies)
             }
         }

@@ -13,6 +13,7 @@ import lily_arsenals as ar
 import lily_hook as lh
 from lily_arsenals import curve, path, shape
 from lily_arsenals2 import collar, relief, tube
+from lily_basic_magic import edge
 from lily_weapons2 import disc, line, rect, shaft
 
 lh.MAT.update({
@@ -434,6 +435,43 @@ def v_lily(a):
     for x in range(30, 60, 6):                                                        # a tendril round the stem
         path(a, [(x, c - 1), (x + 2, c), (x + 3, c + 1)], "el_leaf", 1)
     collar(a, 60, 61, c, 2, "el_gold"), grip(a, 62, 102, c), collar(a, 82, 83, c, 2, "el_gold"), tail(a, 103, c, 7)
+
+
+# ---- the shield on her arm (as lily_sets.held_tall) --------------------------------------------------------------------------------------
+def held_swan(a):
+    """The swan shield from the side: both wings foreshortened, the far one narrower, its silver thickness toward her."""
+    W, h, cx = 20, a.h - 2, 9
+    right = curve((cx, 1), (cx + 5, 5), (cx + 8, 6), 8) + curve((cx + 8, 6), (W + 1, 14), (W, 27), 12) + curve((W, 27), (W - 2, 45), (cx, h), 20)
+    left = curve((cx, 1), (cx - 3, 5), (cx - 5, 6), 8) + curve((cx - 5, 6), (0, 14), (1, 27), 12) + curve((1, 27), (2, 45), (cx, h), 20)
+    m = shape(a, right + left[::-1])
+    edge(a, m, "el_dim", 3)
+    a.fill(m, "el_silver", 1)
+    inner = ar.shrunk(m, 1)
+    for s, reach in ((-1, 7), (1, 10)):                                              # the long feathers, their tips running to the point
+        n = 3 if s < 0 else 4
+        for k in range(1, n + 1):
+            x0 = cx + s * reach * k / (n + 0.6)
+            q = curve((x0, 26), (x0 + s, 42), (cx + s * k * 0.8, 40 + 14 * (1 - k / (n + 1))), 20)
+            for x, y in q:
+                x, y = round(x), round(y)
+                if inner[y, x]:
+                    a.put(x, y, "el_silver", 2)
+                    if s < 0 and inner[y, x - 1]:
+                        a.put(x - 1, y, "el_silver", 0)
+    for r, y0 in enumerate((11, 16, 21, 26)):                                           # the short ones, scalloped, row under row
+        for x in range(1, W + 1):
+            d = abs(x - cx) * (1.0 if x > cx else 1.4)
+            y = y0 + (0, 1, 1, 0)[(int(d) + 2 * (r % 2)) % 4] + int(d) // 5
+            if inner[y, x]:
+                a.put(x, y, "el_silver", 2)
+                if inner[y - 1, x]:
+                    a.put(x, y - 1, "el_silver", 0 if x < 15 else 1)
+    for y, x in zip(*np.nonzero(m & ~inner)):
+        a.put(x, y, "el_gold", 0 if x < cx and y < 30 else 1 if x < 16 else 2)
+    ridge = shape(a, [(cx, 2), (cx + 2, 12), (cx + 1, 32), (cx, h - 3), (cx - 1, 32), (cx - 1, 12)])
+    relief(a, ridge, "el_gold")
+    a.fill(a.mask("ellipse", [cx - 5, 14, cx + 5, 28]), "el_gold", 2), a.fill(a.mask("ellipse", [cx - 5, 14, cx + 4, 27]), "el_gold", 0)
+    a.fill(a.mask("ellipse", [cx - 3, 16, cx + 3, 26]), "el_moon", 2), a.fill(a.mask("ellipse", [cx - 3, 16, cx + 2, 25]), "el_moon", 1), a.fill(a.mask("ellipse", [cx - 2, 17, cx, 20]), "el_moon", 0)
 
 
 # ---- what hangs from them ------------------------------------------------------------------------------------------------------------

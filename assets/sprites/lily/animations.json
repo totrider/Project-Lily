@@ -4400,6 +4400,60 @@
         "747e86",
         "3a4248"
       ]
+    },
+    "w_elven_spear": {
+      "at": [
+        57,
+        21
+      ],
+      "top": [
+        5,
+        0
+      ],
+      "links": 0,
+      "kind": "cloth",
+      "tones": [
+        "f2684c",
+        "c93424",
+        "8f2019",
+        "480d0e"
+      ]
+    },
+    "w_elven_staff": {
+      "at": [
+        12,
+        40
+      ],
+      "top": [
+        8,
+        0
+      ],
+      "links": 0,
+      "kind": "cloth",
+      "tones": [
+        "f2684c",
+        "c93424",
+        "8f2019",
+        "480d0e"
+      ]
+    },
+    "w_elven_flail": {
+      "at": [
+        2,
+        19
+      ],
+      "top": [
+        8,
+        0
+      ],
+      "links": 0,
+      "kind": "cloth",
+      "tones": [
+        "f2684c",
+        "c93424",
+        "8f2019",
+        "480d0e"
+      ]
     }
   },
   "wield_rig": {
@@ -12782,6 +12836,357 @@
           "fwd": 0.0,
           "roll": 0.0
         }
+      ],
+      "lash_crack": [
+        {
+          "frame": 3,
+          "at": [
+            1,
+            -17
+          ],
+          "angle": 116.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.22,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            4,
+            -17
+          ],
+          "angle": 142.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -19,
+            -13
+          ],
+          "angle": 70.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -23,
+            -3
+          ],
+          "angle": 16.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -19,
+            -5
+          ],
+          "angle": 34.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.26,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "lash_round": [
+        {
+          "frame": 3,
+          "at": [
+            -8,
+            -19
+          ],
+          "angle": 92.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -2,
+            -21
+          ],
+          "angle": 126.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -12,
+            -19
+          ],
+          "angle": 66.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -2,
+            -21
+          ],
+          "angle": 130.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            0
+          ],
+          "angle": 12.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.09,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -20,
+            1
+          ],
+          "angle": 24.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.28,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "lash_flick": [
+        {
+          "frame": 3,
+          "at": [
+            -8,
+            14
+          ],
+          "angle": -10.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            3
+          ],
+          "angle": 20.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            5,
+            15
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -18,
+            -12
+          ],
+          "angle": 74.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -16,
+            -13
+          ],
+          "angle": 66.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.26,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
       ]
     },
     "shield": {
@@ -12877,6 +13282,13 @@
       },
       "w_dwarven_shield": {
         "file": "wieldpart_dwarven_shield_00.png",
+        "grip": [
+          12.5,
+          22.5
+        ]
+      },
+      "w_elven_shield": {
+        "file": "wieldpart_elven_shield_00.png",
         "grip": [
           12.5,
           22.5
@@ -17931,6 +18343,320 @@
           "trail": 205.0,
           "rest": -11.0,
           "ease": -11.0
+        },
+        "shield": true,
+        "flail": true
+      },
+      "w_elven_sword": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "forward_one",
+        "attacks": [
+          "slash",
+          "backslash",
+          "thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.24,
+        "weight": 0.0,
+        "grip": [
+          64.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -40.5,
+          "trail": 218.5,
+          "rest": -39.5,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_elven_dagger": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "dagger_guard",
+        "attacks": [
+          "stab",
+          "flick",
+          "lunge_stab",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.16,
+        "weight": 0.0,
+        "grip": [
+          46.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -70.0,
+          "trail": 234.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_elven_axe": {
+        "class": "one",
+        "carry": "side_low",
+        "stance": "axe_ready",
+        "attacks": [
+          "hew",
+          "cleave",
+          "hook",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.34,
+        "weight": 0.35,
+        "grip": [
+          53.5,
+          25.5
+        ],
+        "angles": {
+          "slam": -34.5,
+          "trail": 223.5,
+          "rest": -32.5,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_elven_mace": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "mace_ready",
+        "attacks": [
+          "smash",
+          "backhand",
+          "bonk",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.35,
+        "grip": [
+          56.5,
+          17.5
+        ],
+        "angles": {
+          "slam": -37.0,
+          "trail": 214.5,
+          "rest": -35.5,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_elven_spear": {
+        "class": "two",
+        "carry": "spear_rest",
+        "stance": "spear_guard",
+        "attacks": [
+          "spear_thrust",
+          "spear_flurry",
+          "spear_sweep",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.3,
+        "grip": [
+          82.5,
+          18.5
+        ],
+        "angles": {
+          "slam": -37.0,
+          "trail": 201.0,
+          "rest": -36.0,
+          "ease": -22.0
+        },
+        "beside": 9.0
+      },
+      "w_elven_longsword": {
+        "class": "two",
+        "carry": "side_low",
+        "stance": "long_guard",
+        "attacks": [
+          "long_cut",
+          "rising_cross",
+          "point_thrust",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.36,
+        "weight": 0.3,
+        "grip": [
+          95.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -29.5,
+          "trail": 200.0,
+          "rest": -29.0,
+          "ease": -22.0
+        },
+        "beside": 6.0
+      },
+      "w_elven_greatsword": {
+        "class": "great",
+        "carry": "shoulder",
+        "stance": "great_guard",
+        "attacks": [
+          "heavy",
+          "great_cleave",
+          "great_rise",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.75,
+        "weight": 1.0,
+        "grip": [
+          116.5,
+          24.5
+        ],
+        "angles": {
+          "slam": -23.0,
+          "trail": 195.0,
+          "rest": -22.5,
+          "ease": -22.0
+        },
+        "beside": 8.0
+      },
+      "w_elven_hammer": {
+        "class": "great",
+        "carry": "shoulder_one",
+        "stance": "hammer_ready",
+        "attacks": [
+          "heavy",
+          "upswing",
+          "knock",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.7,
+        "weight": 1.0,
+        "grip": [
+          75.5,
+          31.5
+        ],
+        "angles": {
+          "slam": -11.5,
+          "trail": 190.0,
+          "rest": -10.5,
+          "ease": -10.5
+        },
+        "beside": 7.0
+      },
+      "w_elven_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          38.5,
+          13.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          3.0,
+          13.5
+        ]
+      },
+      "w_elven_staff": {
+        "class": "cast",
+        "carry": "staff_rest",
+        "stance": "cast_ready",
+        "attacks": [
+          "cast",
+          "flourish",
+          "prod"
+        ],
+        "recover": 0.3,
+        "weight": 0.0,
+        "grip": [
+          78.5,
+          25.5
+        ],
+        "angles": {
+          "slam": -24.0,
+          "trail": 198.5,
+          "rest": -23.0,
+          "ease": -22.0
+        },
+        "muzzle": [
+          2.0,
+          25.5
+        ]
+      },
+      "w_elven_pick": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "axe_ready",
+        "attacks": [
+          "cleave",
+          "hook",
+          "bonk",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.3,
+        "weight": 0.2,
+        "grip": [
+          55.5,
+          28.5
+        ],
+        "angles": {
+          "slam": -27.5,
+          "trail": 216.0,
+          "rest": -26.0,
+          "ease": -22.0
+        },
+        "shield": true
+      },
+      "w_elven_flail": {
+        "class": "one",
+        "carry": "relaxed",
+        "stance": "flail_ready",
+        "attacks": [
+          "lash_crack",
+          "lash_round",
+          "lash_flick",
+          "jump_slash",
+          "rising_cut",
+          "jump_circle"
+        ],
+        "recover": 0.34,
+        "weight": 0.05,
+        "grip": [
+          32.5,
+          13.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
         },
         "shield": true,
         "flail": true
