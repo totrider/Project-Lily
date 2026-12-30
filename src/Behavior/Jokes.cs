@@ -26,6 +26,17 @@ public sealed partial class Jokes
     /// <summary>Minutes between the jokes she tells by herself (a range).</summary>
     public (double Min, double Max) EveryMinutes { get; private set; } = (20, 40);
 
+    /// <summary>
+    /// A day on which she jokes more: while <see cref="Season"/> (a name from the seasons in references.json) is on she tells one every
+    /// <see cref="EveryMinutes"/>, <see cref="Share"/> of them from the day's own <see cref="Jokes"/>; "hi hungry" comes with <see cref="HiChance"/>
+    /// and rests <see cref="HiRestMinutes"/>; a reference takes an ordinary line's place with at least <see cref="ReferenceChance"/>, and
+    /// puns and the day's own lines are <see cref="PunWeight"/> times likelier among them.
+    /// </summary>
+    public sealed record JokeDay(string Season, (double Min, double Max) EveryMinutes, double Share, double HiChance, double HiRestMinutes,
+        double ReferenceChance, double PunWeight, IReadOnlyList<Joke> Jokes);
+
+    public IReadOnlyList<JokeDay> Days { get; private set; } = Array.Empty<JokeDay>();
+
     readonly Dictionary<string, int> _told = new();   // times each joke has been told, by its words (so editing the list moves nothing)
     readonly RandomNumberGenerator _rng = new();
     string _last = "";
@@ -64,37 +75,49 @@ public sealed partial class Jokes
         if (d.ContainsKey("every_minutes") && d["every_minutes"].AsGodotArray() is { Count: 2 } range)
             j.EveryMinutes = (range[0].AsDouble(), range[1].AsDouble());
         if (d.ContainsKey("jokes"))
-            j.All = d["jokes"].AsGodotArray().Select(v => v.VariantType == Variant.Type.Array
-                ? new Joke(v.AsGodotArray()[0].AsString(), v.AsGodotArray()[1].AsString())
-                : new Joke(v.AsString())).ToList();
+            j.All = Deck(d["jokes"]);
+        if (d.ContainsKey("days"))
+            j.Days = d["days"].AsGodotArray().Select(v => v.AsGodotDictionary()).Select(x =>
+            {
+                var every = x["every_minutes"].AsGodotArray();
+                return new JokeDay(x["season"].AsString(), (every[0].AsDouble(), every[1].AsDouble()), x["share"].AsDouble(), x["hi_chance"].AsDouble(),
+                    x["hi_rest_minutes"].AsDouble(), x["reference_chance"].AsDouble(), x["pun_weight"].AsDouble(), Deck(x["jokes"]));
+            }).ToList();
         j.LoadDad(d);
         return j;
     }
 
+    static List<Joke> Deck(Variant list) => list.AsGodotArray().Select(v => v.VariantType == Variant.Type.Array
+        ? new Joke(v.AsGodotArray()[0].AsString(), v.AsGodotArray()[1].AsString())
+        : new Joke(v.AsString())).ToList();
+
     /// <summary>How likely a joke is next, against one never told (1): a quarter after one telling, a ninth after two, and so on.</summary>
-    public double Weight(int joke) { var n = 1 + Told(joke); return 1.0 / (n * n); }
+    public double Weight(int joke) => Weight(All[joke]);
+
+    double Weight(Joke joke) { var n = 1 + _told.GetValueOrDefault(joke.Whole); return 1.0 / (n * n); }
 
     /// <summary>How often she has told this one.</summary>
     public int Told(int joke) => _told.GetValueOrDefault(All[joke].Whole);
 
-    /// <summary>A joke by weighted random (never the one she has just told), or null when there are none.</summary>
-    public Joke? Next()
+    /// <summary>A joke by weighted random (never the one she has just told), or null when there are none. On a joke day now and then one of the day's own.</summary>
+    public Joke? Next(JokeDay? day = null)
     {
-        if (All.Count == 0) return null;
+        var deck = day is { Jokes.Count: > 0 } && _rng.Randf() < day.Share ? day.Jokes : All;
+        if (deck.Count == 0) return null;
         var total = 0.0;
-        for (var i = 0; i < All.Count; i++) if (All[i].Whole != _last || All.Count == 1) total += Weight(i);
+        for (var i = 0; i < deck.Count; i++) if (deck[i].Whole != _last || deck.Count == 1) total += Weight(deck[i]);
         var roll = _rng.Randf() * total;
         var pick = -1;
-        for (var i = 0; i < All.Count; i++)
+        for (var i = 0; i < deck.Count; i++)
         {
-            if (All[i].Whole == _last && All.Count > 1) continue;
+            if (deck[i].Whole == _last && deck.Count > 1) continue;
             pick = i;
-            if ((roll -= Weight(i)) <= 0) break;
+            if ((roll -= Weight(deck[i])) <= 0) break;
         }
-        _last = All[pick].Whole;
-        _told[_last] = Told(pick) + 1;
+        _last = deck[pick].Whole;
+        _told[_last] = _told.GetValueOrDefault(_last) + 1;
         Save();
-        return All[pick];
+        return deck[pick];
     }
 
     static readonly Regex Asking = new(

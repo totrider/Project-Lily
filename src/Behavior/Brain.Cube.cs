@@ -44,7 +44,7 @@ public partial class Brain
         if (closed == null || thing == null || made == null) return false;
         var tier = Finds.RarityOf(result);
         var needs = Finds.CubeNeeds;
-        var startLine = Reference("cube", Refs.Chance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : Finds.CubeStartLine(input, _rng.Randf);
+        var startLine = Reference("cube", ReferenceChance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : Finds.CubeStartLine(input, _rng.Randf);
         var startSeconds = SpeechBubble.ReadTime(startLine);
         var said = Finds.Line(result, Collection.Count(result.Id) + 1, _rng.Randf);
         var hold = SpeechBubble.ReadTime(said) + tier.Hold;

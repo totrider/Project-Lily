@@ -335,7 +335,7 @@ public partial class Brain : Node
         if (turn == Turn.Skip && _bubble.Showing) return false;
         if (WrappingUp) return false;                                            // her closing words after the signing are not cut into
         if (_body.Asleep || _body.Listening || _body.Napping) return false;      // while the note is open the conversation has her attention; asleep she says nothing
-        if (on != null && Reference(on, Refs.Chance) is { } reference) lines = reference.Say;
+        if (on != null && Reference(on, ReferenceChance) is { } reference) lines = reference.Say;
         if (lines.Count == 0) return false;
         var line = lines[_rng.RandiRange(0, lines.Count - 1)];
         if (title != null) line = line.Replace("{title}", title);

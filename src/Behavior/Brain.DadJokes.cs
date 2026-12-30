@@ -62,7 +62,7 @@ public partial class Brain
         var own = OneOf(Jokes.HiSpecial(name));
         if (name != "lily")                                   // (another Lily always gets an answer)
         {
-            if (Clock - _hiAt < Jokes.HiRestMinutes * 60 || _rng.Randf() >= (HiChance ?? Jokes.HiChance)) return null;
+            if (Clock - _hiAt < (JokeDay?.HiRestMinutes ?? Jokes.HiRestMinutes) * 60 || _rng.Randf() >= (HiChance ?? JokeDay?.HiChance ?? Jokes.HiChance)) return null;
             if (own != null && _rng.Randf() < 0.5) own = null;
         }
         var line = own ?? MomentLine("note_hi", 1)?.Replace("{x}", name);
@@ -89,7 +89,7 @@ public partial class Brain
         if (knock == 2 && said.Length > 0 && !Jokes.Stops.Contains(said)) return OneOf(Jokes.KnockLaugh);
         if (afterJoke && Jokes.IsLaugh(said)) return OneOf(Jokes.Laughed);
         if (afterJoke && Jokes.Groans.Contains(said)) return OneOf(Jokes.Groaned);
-        if (Jokes.IsAskedFor(question) && Jokes.Next()?.Whole is { } joke) { _noteJoke = true; return joke; }
+        if (Jokes.IsAskedFor(question) && Jokes.Next(JokeDay)?.Whole is { } joke) { _noteJoke = true; return joke; }
         if (Jokes.Literal(said) is { } literal && _rng.Randf() < literal.Chance) { _noteJoke = true; return OneOf(literal.Say); }
         return null;
     }

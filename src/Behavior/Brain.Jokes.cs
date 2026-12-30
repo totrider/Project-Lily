@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Godot;
 using Lily.Body;
 
@@ -33,7 +35,40 @@ public partial class Brain
         ScheduleJoke();
     }
 
-    void ScheduleJoke() => _jokeTimer?.Start(_rng.RandfRange((float)Jokes.EveryMinutes.Min, (float)Jokes.EveryMinutes.Max) * 60);
+    void ScheduleJoke()
+    {
+        var (min, max) = JokeEveryMinutes;
+        _jokeTimer?.Start(_rng.RandfRange((float)min, (float)max) * 60);
+    }
+
+    /// <summary>The joke day it is (April Fools), or null on an ordinary day.</summary>
+    public Jokes.JokeDay? JokeDay => Jokes.Days.FirstOrDefault(d => Refs.InSeason(d.Season, Now()));
+
+    /// <summary>Minutes between the jokes she tells by herself today.</summary>
+    public (double Min, double Max) JokeEveryMinutes => JokeDay?.EveryMinutes ?? Jokes.EveryMinutes;
+
+    /// <summary>Chance a reference takes the place of an ordinary line today.</summary>
+    double ReferenceChance => Math.Max(Refs.Chance, JokeDay?.ReferenceChance ?? 0);
+
+    /// <summary>Debug: behave as if this season were on ("" = none, null = by the date); her joke timer starts over at that day's pace.</summary>
+    public void DebugSeason(string? season)
+    {
+        Refs.SeasonOverride = season;
+        _hiAt = double.NegativeInfinity;
+        ScheduleJoke();
+    }
+
+    /// <summary>Debug: pretend it is 1 April (jokes, lines and clothes), or go back to today. The first joke comes after a few seconds.</summary>
+    public string DebugAprilFools(bool on)
+    {
+        DebugSeason(on ? "april_fools" : null);
+        if (Wardrobe != null) DebugOutfitDay(on ? "april_fools" : null);
+        var (min, max) = JokeEveryMinutes;
+        if (!on) return $"it is today again: a joke every {min:0}-{max:0} minutes";
+        _jokeTimer?.Start(10);
+        return $"pretending it is 1 April: a joke in 10 seconds, then every {min:0}-{max:0} minutes; her glasses come at the next good moment"
+            + (Active == null ? ". but the contract is not signed, so she tells none by herself" : "");
+    }
 
     void JokeTime()
     {
@@ -48,7 +83,7 @@ public partial class Brain
     public bool TellJoke()
     {
         if (WrappingUp || _body.Asleep || _body.Listening || _body.Napping) return false;
-        if (Jokes.Next() is not { } joke) return false;
+        if (Jokes.Next(JokeDay) is not { } joke) return false;
         _punchTimer?.Stop();
         _pending = null;
         var read = SpeechBubble.ReadTime(joke.Setup);

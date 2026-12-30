@@ -80,28 +80,32 @@ public partial class Brain
     string? FindReference(Finds.Find find)
     {
         var on = find.Junk ? "dig_junk" : find.Rarity >= 2 ? "dig_rare" : "dig_find";
-        return Reference(on, Refs.Chance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : null;
+        return Reference(on, ReferenceChance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : null;
     }
 
     /// <summary>For a line said straight into the bubble (eating, diving, forging): now and then a reference's line for this moment, else null.</summary>
-    string? MomentLine(string on, double? chance = null) => Reference(on, chance ?? Refs.Chance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : null;
+    string? MomentLine(string on, double? chance = null) => Reference(on, chance ?? ReferenceChance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : null;
 
     /// <summary>A reference for this moment, if the dice and the data have one (a running gag: with the lines for how far it is).</summary>
     References.Entry? Reference(string on, double chance, WindowInfo? info = null, bool gamesOnly = false, string franchise = "")
     {
         if (chance < 1 && _rng.Randf() >= chance) return null;
         if (on != "window") info = Active?.Allows("windows") == true ? _frontInfo : null;     // which themes are in the air
-        var e = Refs.Pick(on, Now(), _rng.Randf, Mischief, info, gamesOnly, franchise);
+        var day = JokeDay;          // on a joke day puns and the day's own lines come first
+        var e = Refs.Pick(on, Now(), _rng.Randf, Mischief, info, gamesOnly, franchise,
+            day == null ? null : x => IsPun(x) || x.Season == day.Season ? day.PunWeight : 1);
         if (e == null) return null;
         e = Refs.AsTold(e);
         Used(e, on);
         return e;
     }
 
+    static bool IsPun(References.Entry e) => e.Franchise is "Dad jokes" or "Wordplay" or "April Fools";
+
     void Used(References.Entry e, string on, bool counts = true)
     {
         if (counts) Refs.Count(e);
-        if (e.Franchise is "Dad jokes" or "Wordplay") Punned();
+        if (IsPun(e)) Punned();
         LastReference = e;
         LastMoment = on;
     }
@@ -151,6 +155,9 @@ public partial class Brain
         if (_tumbleKind == "thrown" && Pesters) SayReference("landed_hard", HardLandingChance);
         _tumbleKind = "";
     }
+
+    /// <summary>What she would say at this moment if the dice said yes (the self-test).</summary>
+    public References.Entry? PickForTest(string on) => Reference(on, 1);
 
     /// <summary>The out-of-the-blue timer ran out (the self-test calls this instead of waiting).</summary>
     public void TriggerMusingForTest() => OnMusing();

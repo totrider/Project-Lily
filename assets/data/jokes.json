@@ -1,6 +1,38 @@
 {
   "comment": "Her jokes and puns. A joke is one line, or [\"setup\", \"punchline\"] (said one after the other). She tells one by herself every 'every_minutes' once the contract is signed, and whenever the note is asked for one. No {tokens} in here: the note shows the words as they are. 'ask_words' are what the user may ask for.",
   "every_minutes": [20, 40],
+  "comment_days": "Days on which she jokes more. 'season' = a name from 'seasons' in references.json (that is where the date is). While it is on: a joke every 'every_minutes', 'share' of them from the day's own 'jokes' (told on no other day); 'hi_chance' / 'hi_rest_minutes' take the place of those in 'hi'; a reference takes an ordinary line's place with 'reference_chance', and among them puns and the day's own lines are 'pun_weight' times likelier. Fake-outs stay harmless: never anything that sounds like lost files, a broken computer or bad news.",
+  "days": [
+    {
+      "season": "april_fools",
+      "every_minutes": [6, 12],
+      "share": 0.4,
+      "hi_chance": 0.95,
+      "hi_rest_minutes": 1,
+      "reference_chance": 0.5,
+      "pun_weight": 5,
+      "jokes": [
+        ["I've decided to give up gems.", "april fools! can you imagine? I felt ill just saying it."],
+        ["big news. I'm moving to another desktop.", "april fools! you're stuck with me."],
+        ["I counted your pixels last night. one is missing.", "april fools! they're all there. I think. I lost count at nine."],
+        ["I've grown two inches!", "april fools! I'm standing on my toes."],
+        ["from today on, I'm a cat.", "meow. ...april fools. cats don't get pockets."],
+        ["I won't be telling any jokes today.", "april fools! that was the first one."],
+        ["I've hidden something on your desktop.", "it's me! april fools. I'm terrible at hiding."],
+        ["I found the biggest diamond in the world this morning.", "april fools! it was a lamp. I dug up a lamp."],
+        ["knock knock. who's there? april. april who?", "april fools! there was nobody at the door."],
+        ["why is everybody so tired on the first of april?", "they've just had a march of thirty-one days."],
+        ["can february march?", "no, but april may."],
+        ["which fish is in season today?", "the april fish. it's french, it's made of paper, and it's on your back."],
+        ["what's the best day to suggest a terrible plan?", "today. if they say no, you were joking."],
+        ["what do you call a kobold nobody can fool?", "I don't know either. I've fallen for four things since breakfast."],
+        "I put a paper fish on your back. you can't see it. that's how good I am.",
+        "I swapped the salt and the sugar. you don't keep any on this desktop, so it took me all morning.",
+        "I tied your shoelaces together. if you're in slippers, I owe somebody an apology.",
+        "I tried to fool myself today. I saw it coming. I still fell for it."
+      ]
+    }
+  ],
   "comment_dad": "Jokes that answer the user. 'hi' = \"I'm hungry\" typed in the note: only when that is all that was typed and every word is in 'words' (last word) or 'soft' (before it), because a joke about something sad would be unkind: never put feelings that hurt, illness or anything about who somebody is in 'words'. 'chance', then 'rest_minutes' of quiet. 'special' = lines of its own for one word (half the time; the rest is the running gag for 'note_hi' in references.json). 'after' = nobody reacted to a joke (chance 'after_chance'), 'groan' = she is picked up right after a pun, 'unfinished' = picked up before the punchline. In the note, after a joke: 'laughs' / 'groans' = what counts as one, 'laughed' / 'groaned' = her answer. 'knock_there', 'knock_laugh' = her part in a knock-knock joke, 'stops' calls it off. 'literal' = things she takes literally when they are all the note says ('chance', else the model answers). Everything the user may type is written plain: small letters, no marks, no apostrophes (im, whats).",
   "hi": {
     "chance": 0.5,

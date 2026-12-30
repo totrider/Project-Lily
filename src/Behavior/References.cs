@@ -216,8 +216,9 @@ public sealed class References
     /// must match <paramref name="info"/>, by its own words or through its theme; <paramref name="gamesOnly"/> leaves only the entries
     /// about games. For the other moments <paramref name="info"/> is the window in front (when its title may be read): it and the hour
     /// decide which themes are on, and an entry with a theme only comes up while its theme is on. <paramref name="franchise"/>: only of this one.
+    /// <paramref name="favour"/>: how many times likelier an entry is just now.
     /// </summary>
-    public Entry? Pick(string on, DateTime date, Func<float> roll, string mischief, WindowInfo? info = null, bool gamesOnly = false, string franchise = "")
+    public Entry? Pick(string on, DateTime date, Func<float> roll, string mischief, WindowInfo? info = null, bool gamesOnly = false, string franchise = "", Func<Entry, double>? favour = null)
     {
         var fit = _entries.Where(e => e.On.Contains(on)
             && (franchise.Length == 0 || e.Franchise == franchise)
@@ -228,7 +229,7 @@ public sealed class References
                 : e.Theme.Length == 0 || ThemeOn(e.Theme, on, date, info, gamesOnly))).ToList();
         if (fit.Count > 1 && _last.TryGetValue(on, out var last)) fit.RemoveAll(e => e.Id == last);
         if (fit.Count == 0) return null;
-        double Weight(Entry e) => Math.Max(0, (e.Subtle ? SubtleWeight : OvertWeight) * (e.Season.Length > 0 ? SeasonWeight : 1) * (e.Theme.Length > 0 && on != "window" ? ThemeWeight : 1));
+        double Weight(Entry e) => Math.Max(0, (e.Subtle ? SubtleWeight : OvertWeight) * (e.Season.Length > 0 ? SeasonWeight : 1) * (e.Theme.Length > 0 && on != "window" ? ThemeWeight : 1) * (favour?.Invoke(e) ?? 1));
         var at = roll() * fit.Sum(Weight);
         var pick = fit[^1];
         foreach (var e in fit)

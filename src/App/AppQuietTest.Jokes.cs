@@ -34,10 +34,11 @@ public partial class AppQuietTest
         Check(new[] { "tell me a joke", "Lily, can you tell me another pun please?", "joke?", "got any jokes", "do you know a good joke?" }.All(Jokes.IsAskedFor), "jokes: asking for one is understood");
         Check(!new[] { "that joke was terrible", "what is a pun?", "tell me about jupiter", "why is that joke funny" }.Any(Jokes.IsAskedFor), "jokes: talk about jokes is left to the model");
 
+        var today = new System.DateTime(2026, 7, 1, 12, 0, 0);
         var bubble = new SpeechBubble(_win, new Vector2I(BodySprite.WindowSize.X / 2, BodySprite.FeetY - BodySprite.Headroom), () => Screen);
         AddChild(bubble);
         var state = ContractState.LoadOrNew(ContractText.Load(), "user://jokes_selftest_contract.json");
-        var brain = new Brain(_desk, _body, bubble, () => state, Remarks.Load()) { UrgeScale = 0, RemarkChance = 0 };
+        var brain = new Brain(_desk, _body, bubble, () => state, Remarks.Load()) { UrgeScale = 0, RemarkChance = 0, Now = () => today };
         AddChild(brain);
 
         var told = false;
@@ -103,6 +104,26 @@ public partial class AppQuietTest
         Check(jokes.Unfinished.Contains(bubble.Text), $"dad jokes: picked up before the punchline, she complains ({bubble.Text})");
         _body.EndCarry();
         await WaitUntil(() => _body.State != BodyController.BodyState.Carried && _body.State != BodyController.BodyState.Falling, 10);
+
+        // 1 April: more jokes, some of them the day's own, more "hi hungry" and more puns; the day after it is over
+        var fools = jokes.Days.FirstOrDefault(d => d.Season == "april_fools");
+        Check(fools != null && fools.Jokes.Count >= 10 && fools.Jokes.All(j => j.Setup.Length > 0 && !j.Whole.Contains('{') && jokes.All.All(o => o.Whole != j.Whole)), $"april fools: the day has jokes of its own ({fools?.Jokes.Count})");
+        Check(jokes.Days.All(d => brain.Refs.Seasons.Contains(d.Season)), "april fools: every joke day has its date in the references' seasons");
+        Check(brain.JokeDay == null && brain.JokeEveryMinutes == jokes.EveryMinutes && run.All(jokes.All.Contains), "april fools: an ordinary day keeps the ordinary pace and none of the day's jokes");
+        double Puns() => Enumerable.Range(0, 400).Select(_ => brain.PickForTest("grabbed")).Count(e => e?.Franchise is "Dad jokes" or "Wordplay" or "April Fools") / 400.0;
+        var punsBefore = Puns();
+        today = new System.DateTime(2027, 4, 1, 12, 0, 0);
+        Check(brain.JokeDay?.Season == "april_fools" && brain.JokeEveryMinutes.Max < jokes.EveryMinutes.Min, $"april fools: on 1 April a joke every {brain.JokeEveryMinutes.Min}-{brain.JokeEveryMinutes.Max} minutes");
+        var punsOn = Puns();
+        Check(punsOn > punsBefore, $"april fools: puns and the day's lines come up more ({punsBefore:0.00} -> {punsOn:0.00})");
+        var own = Enumerable.Range(0, 1000).Count(_ => fools!.Jokes.Contains(jokes.Next(fools)!)) / 1000.0;
+        Check(own > fools!.Share - 0.1 && own < fools.Share + 0.1, $"april fools: about its share of the jokes is about the day ({own:0.00})");
+        today = new System.DateTime(2027, 4, 2, 12, 0, 0);
+        Check(brain.JokeDay == null, "april fools: over the day after");
+        var said = brain.DebugAprilFools(true);
+        Check(brain.JokeDay != null && said.Contains("1 April"), $"april fools: the debug button pretends it is the day ({said})");
+        brain.DebugAprilFools(false);
+        Check(brain.JokeDay == null, "april fools: and back to today");
 
         bubble.QueueFree();
         brain.QueueFree();
