@@ -28,6 +28,9 @@ public sealed class Remarks
     public string[] PokeMissSay { get; private set; } = Array.Empty<string>();
     public string[] StealMissSay { get; private set; } = Array.Empty<string>();
     public string[] StealSay { get; private set; } = Array.Empty<string>();
+    /// <summary>She snatched it in the middle of a claw line swing / off the cord she reeled it in on.</summary>
+    public string[] StealSwingSay { get; private set; } = Array.Empty<string>();
+    public string[] StealReelSay { get; private set; } = Array.Empty<string>();
     public string[] StealDoneSay { get; private set; } = Array.Empty<string>();
     public string[] StealLostSay { get; private set; } = Array.Empty<string>();
     public string[] GrabbedSay { get; private set; } = Array.Empty<string>();
@@ -104,6 +107,8 @@ public sealed class Remarks
         r.PokeMissSay = Strings(d, "poke_miss_say");
         r.StealMissSay = Strings(d, "steal_miss_say");
         r.StealSay = Strings(d, "steal_say");
+        r.StealSwingSay = Strings(d, "steal_swing_say");
+        r.StealReelSay = Strings(d, "steal_reel_say");
         r.StealDoneSay = Strings(d, "steal_done_say");
         r.StealLostSay = Strings(d, "steal_lost_say");
         r.GrabbedSay = Strings(d, "grabbed_say");

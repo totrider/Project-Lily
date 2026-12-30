@@ -339,15 +339,23 @@ void fragment() {
     }
 
     /// <summary>
-    /// Where the visible hand's tip is in the window right now (the walk's arm swing, mirrored when she faces right). False for animations
+    /// Where the hand that can hold the pointer is in the window right now: the walk's arm swing (mirrored when she faces right), the free
+    /// arm while she hangs by the other, her far hand while she aims, a raised hand while she falls (turned with her). False for animations
     /// without hand data.
     /// </summary>
     public bool TryGetHand(out Vector2 inWindow)
     {
         inWindow = Vector2.Zero;
         var name = _sprite.Animation.ToString();
+        if (FreeArm(name) is { } arm)
+        {
+            inWindow = FrameNow(arm.Shoulder) + ((FreeHandTip - arm.Pivot) * _sprite.Scale).Rotated(FreeArmAngle(arm));
+            return true;
+        }
+        if (name.StartsWith("shootbody") && Rig is { Loaded: true } rig) { inWindow = RigPointInWindow(rig.FarHand); return true; }
         if (!_hands.TryGetValue(name, out var list) || list.Length == 0) return false;
         var p = list[Math.Clamp(_sprite.Frame, 0, list.Length - 1)];
+        if (_sprite.Centered) { inWindow = FrameNow(p); return true; }      // falling or tumbling: the picture is turned about its middle
         var w = _sprite.Position + p * _sprite.Scale;
         inWindow = _sprite.FlipH && IsSide(name) ? new Vector2(WindowSize.X - w.X, w.Y) : w;
         return true;

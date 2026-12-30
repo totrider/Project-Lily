@@ -605,6 +605,13 @@ if __name__ == "__main__":
                                for k, (x, y) in napplush.write(out_dir).items()}
         cfg.update(ld.CONFIG)
         cfg["faces"] = faces_cfg
+        # falling: where her raised hand is (viewer's right, the arm that hangs free on the claw line); a stolen pointer sits there
+        def raised_hand(i):
+            a = np.array(Image.open(os.path.join(out_dir, f"fall_{i:02d}.png")).convert("RGBA"))[..., 3] > 0
+            ys, xs = np.nonzero(a[:60])
+            tip = xs >= xs.max() - 6
+            return [round(float(xs[tip].mean()), 1), round(float(ys[tip].mean()) + 1, 1)]
+        cfg["fall"]["hands"] = [raised_hand(i) for i in range(len(sets["fall"]))]
         cfg["fall_plain"] = dict(cfg["fall"])
         json.dump(cfg, open(path, "w"), indent=2)
 

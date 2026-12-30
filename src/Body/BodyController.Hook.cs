@@ -111,6 +111,7 @@ public partial class BodyController
         _wander.Stop();
         _hookActive = true;
         _hookCeiling = false;
+        _grabCaught = false; _grabReach = 0f;
         _hookFling = false;
         _hookPhase = HookPhase.Draw;
         _hookT = 0;
@@ -154,7 +155,10 @@ public partial class BodyController
     /// near the top), the claw bites the ceiling far to the side and the reel flings her along the cord: she lets go partway and flies.
     /// False if she is busy, the trip is too short, or a full-screen window is in front.
     /// </summary>
-    public bool HookSwingTo(int targetCentreX, Action? done = null)
+    /// <para>With <paramref name="grab"/> she also tries to snatch the pointer on the way (see BodyController.SwingGrab.cs): the swing is laid
+    /// so that her free hand passes it, however short the trip. If no swing gets there it is an ordinary one, or with
+    /// <paramref name="onlyIfReached"/> none at all.</para>
+    public bool HookSwingTo(int targetCentreX, Action? done = null, SwingGrab? grab = null, bool onlyIfReached = false)
     {
         if (!CanAct || _hookActive || FullscreenInFront()) return false;
         if (_sprite.Rig is not { Loaded: true, HasHook: true } rig || !_sprite.HasAnimation("shootbody_side")) return false;
@@ -162,13 +166,15 @@ public partial class BodyController
         if (!_sprite.TryGetAnchor(hang, out var grip)) return false;
         var hand = (Vector2)(_win.Position + grip);
         var trip = Math.Abs(targetCentreX - CentreX);
-        if (trip < HookSwingMinTrip) return false;
+        var plan = grab == null ? null : PlanGrab(hand, hang.Replace("_start", ""), grab.Pointer());
+        if (plan == null && (onlyIfReached || trip < HookSwingMinTrip)) return false;
         var side = Math.Sign(targetCentreX - CentreX);
         var height = hand.Y - UsableRect().Position.Y;
         var fling = State == BodyState.Perched && height < 300f;         // no room to swing under the ceiling
         var ax = hand.X;
         var top = 0;
-        for (var pass = 0; pass < 2; pass++)                             // the bite point's monitor may have another top: once more with its height
+        if (plan is { } p) { fling = false; ax = p.Anchor.X; top = (int)p.Anchor.Y; }
+        for (var pass = 0; plan == null && pass < 2; pass++)                             // the bite point's monitor may have another top: once more with its height
         {
             if (fling ? height < 12f : height < 300f) return false;
             ax = hand.X + side * (fling ? Mathf.Clamp(trip * 0.5f, 450f, 1100f) : Mathf.Clamp(trip / HookSwingGain, height * HookSwingArc.Min, height * HookSwingArc.Max));
@@ -177,7 +183,7 @@ public partial class BodyController
             top = screen.Position.Y;
             height = hand.Y - top;
         }
-        if (fling ? height < 12f || Math.Abs(ax - hand.X) < 350f : height < 300f || Math.Abs(ax - hand.X) < height * HookSwingArc.Min * 0.8f) return false;       // no ceiling far enough to that side
+        if (plan == null && (fling ? height < 12f || Math.Abs(ax - hand.X) < 350f : height < 300f || Math.Abs(ax - hand.X) < height * HookSwingArc.Min * 0.8f)) return false;       // no ceiling far enough to that side
 
         StopTween();
         _wander.Stop();
@@ -187,7 +193,8 @@ public partial class BodyController
         _hookPhase = HookPhase.Draw;
         _hookT = 0;
         _hookTarget = WindowId.None; _hookAnchor = new Vector2(ax, top); _hookGrip = grip; _hookDone = done;
-        _swL1 = fling ? height : Mathf.Clamp(height * HookSwingLength, 200f, Math.Max(200f, height - 80f));
+        _swingGrab = grab; _grabPlanned = plan != null; _grabCaught = false; _grabReach = 0f;
+        _swL1 = plan?.Length ?? (fling ? height : Mathf.Clamp(height * HookSwingLength, 200f, Math.Max(200f, height - 80f)));
         OpenHookLine();
         SetProcess(true);
         HookDraw(rig);
@@ -290,6 +297,27 @@ public partial class BodyController
         return _hookWin;
     }
 
+    /// <summary>
+    /// One step of the swing: a pendulum about <paramref name="anchor"/> whose cord is reeled in to <paramref name="toLength"/>, never so
+    /// long that her soles touch the ground. Returns the reel's speed (px/s, negative = shorter). Also used to try a swing out beforehand.
+    /// </summary>
+    float SwingStep(Vector2 anchor, int gripY, float toLength, float dt, ref float theta, ref float omega, ref float length)
+    {
+        var reel = length > toLength ? -Math.Min(ReelSpeed, (length - toLength) / dt) : 0f;
+        omega += (-(HookGravity / length) * Mathf.Sin(theta) - 2f * reel / length * omega) * dt;
+        omega = Mathf.Clamp(omega, -HookSwingMaxSpeed / length, HookSwingMaxSpeed / length);
+        length += reel * dt;
+        theta += omega * dt;
+        var soles = BodySprite.FeetY - gripY + 12f;
+        var room = GroundYAt((int)(anchor.X + length * Mathf.Sin(theta))) + BodySprite.FeetY - anchor.Y - soles;
+        if (length * Mathf.Cos(theta) > room) length = Math.Max(120f, room / Math.Max(0.2f, Mathf.Cos(theta)));
+        return reel;
+    }
+
+    /// <summary>On the far side of the bite point and far enough up it (or swinging back already): time to let go.</summary>
+    bool SwingOver(float theta0, float theta, float omega) =>
+        theta * Math.Sign(theta0) < 0 && (Math.Abs(theta) >= Math.Abs(theta0) * HookReleaseAt || omega * Math.Sign(theta0) >= 0);
+
     void HookStep(double delta)
     {
         var dt = (float)Math.Clamp(delta, 0.001, 0.05);
@@ -346,6 +374,7 @@ public partial class BodyController
                     _swL = off.Length();
                     _swTheta = _swTheta0 = Mathf.Atan2(off.X, off.Y);
                     _swOmega = 0; _swT = 0;
+                    ReplanGrab();                                        // the pointer may have moved since she took aim
                     _hookPhase = HookPhase.Swing;
                     SpecialMove?.Invoke("hook");
                 }
@@ -372,6 +401,7 @@ public partial class BodyController
                 if (dist <= 14f + _reelV * dt) { HookArrived(); return; }
                 _hookHand += dir * _reelV * dt;
                 PlaceHanging(dir, dt);
+                GrabStep();
                 _hookWin?.Set(_hookHand, _hookAnchor, dir, true, _hookHand);
                 return;
             }
@@ -379,22 +409,13 @@ public partial class BodyController
             {
                 // a pendulum whose cord gets shorter: reeling in lifts her off the ground and speeds the swing up
                 _swT += dt;
-                var reel = _swL > _swL1 ? -Math.Min(ReelSpeed, (_swL - _swL1) / dt) : 0f;
-                _swOmega += (-(HookGravity / _swL) * Mathf.Sin(_swTheta) - 2f * reel / _swL * _swOmega) * dt;
-                _swOmega = Mathf.Clamp(_swOmega, -HookSwingMaxSpeed / _swL, HookSwingMaxSpeed / _swL);
-                _swL += reel * dt;
-                _swTheta += _swOmega * dt;
-                // never under the ground: the cord is no longer than what keeps her soles above it
-                var soles = BodySprite.FeetY - _hookGrip.Y + 12f;
-                var room = GroundYAt((int)(_hookAnchor.X + _swL * Mathf.Sin(_swTheta))) + BodySprite.FeetY - _hookAnchor.Y - soles;
-                if (_swL * Mathf.Cos(_swTheta) > room) _swL = Math.Max(120f, room / Math.Max(0.2f, Mathf.Cos(_swTheta)));
+                var reel = SwingStep(_hookAnchor, _hookGrip.Y, _swL1, dt, ref _swTheta, ref _swOmega, ref _swL);
                 var along = new Vector2(Mathf.Sin(_swTheta), Mathf.Cos(_swTheta));
                 _hookHand = _hookAnchor + along * _swL;
                 PlaceHanging(-along, dt);
+                GrabStep();
                 _hookWin?.Set(_hookHand, _hookAnchor, -along, true, _hookHand);
-                var side0 = Math.Sign(_swTheta0);
-                var past = _swTheta * side0 < 0;                          // on the far side of the bite point
-                if (!(past && (Math.Abs(_swTheta) >= Math.Abs(_swTheta0) * HookReleaseAt || _swOmega * side0 >= 0)) && _swT < 4.0) return;
+                if (!SwingOver(_swTheta0, _swTheta, _swOmega) && _swT < 4.0) return;
                 // she lets go: the claw comes loose, and she flies on with the speed of the swing
                 _flyVel = new Vector2(Mathf.Cos(_swTheta), -Mathf.Sin(_swTheta)) * (_swL * _swOmega) + along * reel;
                 _flyPos = _win.Position;
@@ -436,11 +457,14 @@ public partial class BodyController
                 if (onto.IsNone && !onGround)
                 {
                     _win.Position = new Vector2I(Mathf.RoundToInt(_flyPos.X), Mathf.RoundToInt(_flyPos.Y));
+                    GrabStep();
                     return;
                 }
                 var done = _hookDone;
                 var speed = _flyVel;
                 var turned = _hookAngle;
+                var stow = _grabCaught ? HookGetawayDraw : 1f;          // with the pointer in her hand she is in a hurry
+                _swingGrab = null;                                            // she got there: nothing was cut short
                 EndHook();
                 _win.Position = new Vector2I(Mathf.RoundToInt(_flyPos.X), onGround ? groundY : Mathf.RoundToInt(_flyPos.Y));
                 if (onGround && speed.Length() > HookTumbleSpeed)
@@ -451,7 +475,7 @@ public partial class BodyController
                 }
                 if (onGround) { StartOnGround(); LandSquash(1f); }
                 else { SetState(BodyState.Ground); if (!PerchOn(onto, false)) Fall(); else LandSquash(0.8f); }
-                if (StowAfterHook && State is BodyState.Ground or BodyState.Perched) StowThen("hook", HookRestAim, done);     // the device goes back in her pouch
+                if (StowAfterHook && State is BodyState.Ground or BodyState.Perched) StowThen("hook", HookRestAim, done, stow);     // the device goes back in her pouch
                 else done?.Invoke();
                 return;
             }
@@ -474,10 +498,11 @@ public partial class BodyController
         var handV = Mathf.Lerp(_hookHandV, (_hookHand.X - _hookLastHandX) / dt, 1f - Mathf.Exp(-dt / 0.05f));
         DangleStep(dt, (handV - _hookHandV) / dt, Mathf.AngleDifference(_hookLastAngle, _hookAngle) / dt, false);
         _hookHandV = handV; _hookLastHandX = _hookHand.X; _hookLastAngle = _hookAngle;
-        _sprite.SetHang(_hookAngle, _dangle, _limp, Vector2.Zero, true);
+        var limp = ReachingArm(dt);
+        _sprite.SetHang(_hookAngle, _dangle, limp, Vector2.Zero, true);
         var hand = _sprite.HangGrip;
         var at = new Vector2I(Mathf.RoundToInt(_hookHand.X - hand.X), Mathf.RoundToInt(_hookHand.Y - hand.Y));
-        _win.Position = SlideOntoMonitors(at, shift => _sprite.SetHang(_hookAngle, _dangle, _limp, shift));
+        _win.Position = SlideOntoMonitors(at, shift => _sprite.SetHang(_hookAngle, _dangle, limp, shift));
     }
 
     float _hookHandV, _hookLastHandX, _hookLastAngle;
@@ -536,6 +561,9 @@ public partial class BodyController
         _hookTarget = WindowId.None;
         _hookWin?.End();
         if (_sprite.Rig is { } rig) { rig.HookMode = false; rig.HookHeadOn = true; }
+        var cut = _swingGrab;
+        _swingGrab = null;
+        cut?.Cut();                                                      // interrupted on the way: the thief hears that it is over
     }
 
     public string DebugHookSwing()

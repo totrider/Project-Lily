@@ -189,6 +189,15 @@ public partial class Brain
     public int HookApproachDistance { get; set; } = 1000;
     public double HookApproachChance { get; set; } = 1.0;
 
+    /// <summary>
+    /// A pointer at least this far away (px, sideways) she may go for with a swing that passes it, snatching it on the way
+    /// (<see cref="BodyController.SwingGrab"/>), with this chance; otherwise she runs up and leaps. The long swings of
+    /// <see cref="HookApproachDistance"/> always snatch if they can.
+    /// </summary>
+    public int SwingGrabDistance { get; set; } = 500;
+    public double SwingGrabChance { get; set; } = 0.6;
+    bool _forceSwing;       // debug: this theft is by a swing
+
     bool Approach(bool steal, int hops)
     {
         // a thief goes to wherever the pointer is: when it is on another monitor she runs over and jumps across first (an arrow does not need to)
@@ -202,7 +211,23 @@ public partial class Brain
                 _body.TumbleEnded += Up;
                 return;
             }
+            if (_holding) { CarryOff(); return; }             // she snatched it on the way: off with it
             if (!Approach(true, hops + 1)) _busy = false;
+        }
+        var grab = new BodyController.SwingGrab(_body.Pointer,
+            () => { if (_busy && attempt == _attempt) Snatched(_remarks.StealSwingSay); },
+            () =>
+            {
+                if (attempt != _attempt) return;
+                if (_holding) EndSteal(true, settle: false);
+                _busy = false;
+            });
+        if (steal && _forceSwing)
+        {
+            _forceSwing = false;
+            if (_body.HookSwingTo(_body.Pointer().X, Next, grab, onlyIfReached: true)) return true;
+            _busy = false;
+            return false;
         }
         var away = Math.Abs(_body.Pointer().X - _body.CentreX);
         if (_body.State == BodyController.BodyState.Perched)
@@ -210,14 +235,17 @@ public partial class Brain
             // standing or sitting on a window: she shoots from right there, and leaps off it at a pointer within her leap's range.
             // Farther away than that a leap would be a flight across the desktop: she takes the claw line toward it, or climbs down first.
             if (!steal || away <= LeapRange * Lily.Body.BodySprite.UiFactor || hops >= 4) { Arrived(steal); return true; }
-            if (_body.HookSwingTo(_body.Pointer().X, Next)) return true;
+            if (_body.HookSwingTo(_body.Pointer().X, Next, grab)) return true;
             if (_body.DropDown(landed => { if (landed) Next(); else if (attempt == _attempt) _busy = false; })) return true;
             _busy = false;
             return false;
         }
         // a long way off (the far side of her screen, or another monitor): she takes the claw line and swings most of the way
         if (steal && hops < 4 && away >= HookApproachDistance && _rng.Randf() < HookApproachChance
-            && _body.HookSwingTo(_body.Pointer().X, Next)) return true;
+            && _body.HookSwingTo(_body.Pointer().X, Next, grab)) return true;
+        // nearer by: now and then she swings past it and picks it up on the way
+        if (steal && hops < 4 && away >= SwingGrabDistance && _rng.Randf() < SwingGrabChance
+            && _body.HookSwingTo(_body.Pointer().X, Next, grab, onlyIfReached: true)) return true;
         if (steal && hops < 4 && OtherScreenOfPointer() is { } there)
         {
             // (if the pointer comes over to her side while she runs for the edge, she drops the crossing and goes for it here)
@@ -360,7 +388,13 @@ public partial class Brain
         if (_kind.Flight == "sucker") BeginCord(_kind);                 // the cord's window gets ready while she draws
         if (_kind.Lines.Length == 0 && !_bubble.Showing) SayReference("aim", AimSayChance, seconds: 1.6);       // a nod as she draws the bow
         var arrows = 1;
-        var ok = _body.Shoot(() => { var q = _body.Pointer(); return new Vector2(q.X, q.Y); }, FireArrow, () => { _busy = false; EndForce(); },
+        var ok = _body.Shoot(() => { var q = _body.Pointer(); return new Vector2(q.X, q.Y); }, FireArrow, () =>
+            {
+                _body.HurryBow = false;
+                EndForce();
+                if (_holding) { CarryOff(); return; }                     // she took the pointer off the cord: away with it
+                _busy = false;
+            },
             again: () =>
             {
                 if (!_kind.Volley) return false;                          // a special arrow is shot alone
@@ -430,7 +464,7 @@ public partial class Brain
             ? (terms.Price * share.Least / 100, terms.Price * share.Most / 100) : null;
 
     string? _forceGem;      // debug: the gem arrow carries this gem; null = one of hers at random
-    void EndForce() { _forceKind = null; _forceAnyone = false; _forceGem = null; }
+    void EndForce() { _forceReelSteal = false; _forceKind = null; _forceAnyone = false; _forceGem = null; }
 
     void FireArrow()
     {
@@ -679,24 +713,52 @@ public partial class Brain
         EndForce();
     }
 
-    /// <summary>The pointer follows her visible hand, which swings with her walk (smoothed, so it does not jitter).</summary>
-    Vector2 _held;
+    // The pointer sits in her visible hand. It is kept as a place in her window plus what is left of the way into the hand, so it never
+    // trails behind her however fast she goes. In the drawn animations the hand jumps from frame to frame, and in every pose change: each
+    // jump is added to the way left, which shrinks away quickly (no jitter). On the claw line the hand moves smoothly: it is followed exactly.
+    Vector2 _handWas, _handLeft;
+    string? _handPose;
+
+    void HoldPointer()
+    {
+        var p = _body.Pointer();
+        _handWas = new Vector2(p.X, p.Y) - _body.WindowAt;
+        _handLeft = Vector2.Zero;
+        _handPose = null;
+        _body.CarryUpdate = FollowHand;
+    }
 
     void FollowHand(float dt)
     {
         if (!_holding) return;
-        var target = _body.HandPoint;
-        _held = _held.Lerp(target, 1f - Mathf.Exp(-dt * 30f));
-        _sensor.MoveCursor((int)_held.X, (int)_held.Y);
+        if (_body.Asleep) { EndSteal(false, settle: false); return; }      // hidden with it in her hand: it is free again
+        var hand = _body.HandInWindow;
+        var pose = _body.SmoothHandPose;
+        if (pose.Length == 0 || pose != _handPose) _handLeft += _handWas - hand;
+        _handPose = pose;
+        _handWas = hand;
+        _handLeft *= Mathf.Exp(-dt * 30f);
+        var at = (_body.WindowAt + hand + _handLeft).Round();
+        _sensor.MoveCursor((int)at.X, (int)at.Y);
+    }
+
+    /// <summary>She got hold of the pointer without leaping for it (on a swing, or off the cord she reeled it in on): it is in her hand from now on.</summary>
+    void Snatched(string[] lines)
+    {
+        _busy = true;
+        _holding = true;
+        _sensor.SetCursorGrab(true);
+        _stealCap.Start(StealMaxSeconds);
+        HoldPointer();
+        Say(lines.Length > 0 ? lines : _remarks.StealSay, on: "steal", turn: Turn.Now);
+        Face("steal_start");
     }
 
     /// <summary>She has the pointer and is on the ground: she gets away with it, as fast as she can, by one of three routes.</summary>
     void CarryOff()
     {
         if (!_holding) return;
-        var p = _body.Pointer();
-        _held = new Vector2(p.X, p.Y);
-        _body.CarryUpdate = FollowHand;
+        HoldPointer();
         if (_body.State == BodyController.BodyState.Perched)
         {
             // she came down on a window with it: away by the claw line from up there, or down to the ground and on from there
@@ -749,6 +811,7 @@ public partial class Brain
         _stealTween = null;
         _sensor.SetCursorGrab(false);
         _body.CarryUpdate = null;
+        _body.HurryBow = false;
         if (settle && _body.IsChasing) _body.AbortWalk();
         Say(line ?? (takenBack ? _remarks.StealLostSay : _remarks.StealDoneSay), on: on ?? (takenBack ? "steal_lost" : "steal_done"));
         if (!(takenBack && _body.State == BodyController.BodyState.Carried)) Face(on ?? (takenBack ? "steal_lost" : "steal_done"));     // picked up: the grab has its own face
@@ -769,4 +832,23 @@ public partial class Brain
 
     /// <summary>Debug: steal now.</summary>
     public string DebugSteal() => TryMischief(true);
+
+    /// <summary>Debug: steal it by a claw line swing that passes it.</summary>
+    public string DebugSwingGrab()
+    {
+        _forceSwing = true;
+        var r = TryMischief(true);
+        _forceSwing = false;
+        return r.StartsWith("she goes") ? "she swings on the claw line and snatches your pointer on the way (if you leave it there)"
+            : r.StartsWith("she cannot") ? $"no swing passes your pointer from here: it must be at least {_body.SwingGrabMinTrip:F0} px to the side, not close to the ground, and nothing full screen" : r;
+    }
+
+    /// <summary>Debug: the arrow on a cord, and she runs off with what she reels in.</summary>
+    public string DebugReelSteal()
+    {
+        if (MischiefBlocked(true) is { Length: > 0 } why) return "she does not: " + why;
+        var r = DebugArrow("sucker");
+        _forceReelSteal = r.StartsWith("she goes");
+        return _forceReelSteal ? "she shoots the arrow on a cord, reels your pointer in and runs off with it" : r;
+    }
 }

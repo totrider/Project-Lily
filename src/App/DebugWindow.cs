@@ -182,6 +182,8 @@ public partial class DebugWindow : Window
         Button(box, "How good is her aim?", () => Run(_brain.TargetSummary));
         box = Group(mischief, "Stealing the pointer");
         Button(box, "Steal the pointer (gremlin; records her motion to a file)", () => { BeforeSteal?.Invoke(); Run(_brain.DebugSteal); });
+        Button(box, "...snatch it on a claw line swing", () => { BeforeSteal?.Invoke(); Run(_brain.DebugSwingGrab); });
+        Button(box, "...reel it in on the rope arrow, then run off with it", () => { BeforeSteal?.Invoke(); Run(_brain.DebugReelSteal); });
         // the weapons she forges, by size: one button per thing she can do with them, each with a random weapon of that size
         // (a new weapon action = one more row in WeaponActs)
         foreach (var (size, title) in new[] { ("small", "Small weapons (a random one each press)"), ("great", "Great weapons (a random one each press)") })

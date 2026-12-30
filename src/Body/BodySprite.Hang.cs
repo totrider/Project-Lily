@@ -161,6 +161,39 @@ public partial class BodySprite
         if (!measure && _regionDeferred) ApplyHitbox();     // until the circle takes over, the region goes where the picture goes
     }
 
+    /// <summary>The palm of the free (limp) arm, in its part's own pixels: what she holds in that hand is held here.</summary>
+    static readonly Vector2 FreeHandTip = new(3.5f, 37f);
+
+    HangArm? FreeArm(string animation) => HangPoseOf(animation)?.Arms.Find(a => a.Mode == "limp");
+    float FreeArmAngle(HangArm arm) => _sprite.Rotation * arm.Follow + (_hangOn ? _hangLimp : 0f);
+
+    /// <summary>How long the free arm is, shoulder to palm (window px); 0 if the pose showing has none.</summary>
+    public float FreeArmLength => FreeArm(_sprite.Animation.ToString()) is { } arm ? ((FreeHandTip - arm.Pivot) * PixelScale).Length() : 0f;
+
+    /// <summary>The free arm's shoulder in the window right now.</summary>
+    public Vector2 FreeShoulder => FreeArm(_sprite.Animation.ToString()) is { } arm ? FrameNow(arm.Shoulder) : new Vector2(WindowSize.X / 2f, WindowSize.Y / 2f);
+
+    /// <summary>The swing of the free arm (see <see cref="SetHang"/>) that points it at a place in the window.</summary>
+    public float FreeArmToward(Vector2 inWindow)
+    {
+        if (FreeArm(_sprite.Animation.ToString()) is not { } arm) return 0f;
+        var to = inWindow - FrameNow(arm.Shoulder);
+        return Mathf.Wrap(to.Angle() - (FreeHandTip - arm.Pivot).Angle() - _sprite.Rotation * arm.Follow, -Mathf.Pi, Mathf.Pi);
+    }
+
+    /// <summary>
+    /// For planning a swing: in the hanging loop <paramref name="animation"/>, with everything swung by <paramref name="swing"/> and no
+    /// dangle, where the free arm's shoulder is from the gripping hand (window px), and how long that arm is. False without such an arm.
+    /// </summary>
+    public bool TryFreeReach(string animation, float swing, out Vector2 fromGrip, out float arm)
+    {
+        fromGrip = default; arm = 0f;
+        if (HangPoseOf(animation) is not { } pose || FreeArm(animation) is not { } a) return false;
+        fromGrip = ((pose.Pivot - pose.Grip) * PixelScale).Rotated(swing) + ((a.Shoulder - pose.Pivot) * PixelScale).Rotated(swing + pose.Rest);
+        arm = ((FreeHandTip - a.Pivot) * PixelScale).Length();
+        return true;
+    }
+
     /// <summary>A point of the frame (frame px) in the window, as the body picture is placed, turned and scaled right now.</summary>
     Vector2 FrameNow(Vector2 p)
     {
@@ -205,7 +238,7 @@ public partial class BodySprite
                 }
                 case "limp":
                     s.Position = FrameNow(arm.Shoulder);
-                    s.Rotation = body * arm.Follow + (_hangOn ? _hangLimp : 0f);
+                    s.Rotation = FreeArmAngle(arm);
                     break;
                 default:
                     s.Position = _hangGrip;

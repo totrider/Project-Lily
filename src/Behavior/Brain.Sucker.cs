@@ -19,6 +19,10 @@ public partial class Brain
     public double ReelMaxSeconds { get; set; } = 9;
     public float ReelTo { get; set; } = 110f;
 
+    /// <summary>Gremlin: the chance she does not leave it at landing the pointer but takes it off the cord and runs away with it.</summary>
+    public double ReelStealChance { get; set; } = 0.5;
+    bool _forceReelSteal;       // debug: this time she does
+
     enum CordState { None, Aiming, Flying, Stuck }
 
     CordWindow? _cord;
@@ -140,7 +144,12 @@ public partial class Brain
         _cordEffort = _cordEffort * Mathf.Exp(-1.6f * dt) + Math.Max(0f, away);
         _cordAge += dt;
         _cord!.Set(grip, _arrow!.Tail, slack: Mathf.Clamp(1f - _cordEffort / 60f, 0f, 1f) * 0.25f);
-        if (dist <= ReelTo) { EndCord("reeled"); return; }
+        if (dist <= ReelTo)
+        {
+            var steals = Mischief == "gremlin" && !StreamerOn && (_forceReelSteal || _rng.Randf() < ReelStealChance);
+            EndCord(steals ? "snatched" : "reeled");
+            return;
+        }
         if (_cordEffort >= _cordKind.PullFree || _cordAge >= ReelMaxSeconds || !((Rect2)_cord.Box).HasPoint(now)) { EndCord("pulled"); return; }
         _cordDue += _cordKind.Reel * dt;
         var whole = Mathf.Floor(_cordDue);                              // whole pixels only: the rest waits for the next frame
@@ -149,7 +158,7 @@ public partial class Brain
         if (whole > 0) _sensor.MoveCursor((int)_cordPut.X, (int)_cordPut.Y); else _cordPut = now;
     }
 
-    /// <summary>The cord is put away. <paramref name="what"/>: "reeled" (she landed the pointer), "pulled" (it came off),
+    /// <summary>The cord is put away. <paramref name="what"/>: "reeled" (she landed the pointer), "snatched" (landed, and she keeps it), "pulled" (it came off),
     /// "taken" (a click or Escape), "miss" (the arrow never stuck).</summary>
     void EndCord(string what, bool quiet = false)
     {
@@ -158,7 +167,7 @@ public partial class Brain
         _cordState = CordState.None;
         SetProcess(false);
         _cord?.End();
-        if (stuck) _sensor.SetCursorGrab(false);
+        if (stuck && what != "snatched") _sensor.SetCursorGrab(false);
         var resume = _cordResume;
         _cordResume = null;
         if (quiet) { _arrow?.Stop(); return; }
@@ -169,6 +178,11 @@ public partial class Brain
                 _arrow?.Stop();
                 Say(_cordKind.WonLines.Length > 0 ? _cordKind.WonLines : _remarks.StealDoneSay);
                 Face("steal_done");
+                break;
+            case "snatched":                                    // into her free hand it goes; the bow is put away in a hurry, and off she runs
+                _arrow?.Stop();
+                _body.HurryBow = true;
+                Snatched(_remarks.StealReelSay);
                 break;
             case "miss":
                 _arrow?.FadeOut(0.8);

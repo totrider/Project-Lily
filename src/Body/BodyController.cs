@@ -765,7 +765,16 @@ public partial class BodyController : Node
     /// <summary>Where her visible hand is on the desktop: the walk's own arm swing while she walks, her front hand otherwise.</summary>
     public Vector2 HandPoint => _sprite.TryGetHand(out var h) ? (Vector2)_win.Position + h : (Vector2)FrontHand;
 
-    /// <summary>Called on every frame while set (she carries the pointer: it follows her hand). The frame callback runs only while it is set.</summary>
+    /// <summary>The same place inside her window, and the window's own place: what she holds goes along with the window exactly.</summary>
+    public Vector2 HandInWindow => HandPoint - (Vector2)_win.Position;
+    public Vector2 WindowAt => _win.Position;
+    /// <summary>
+    /// The pose, if her hand moves smoothly in it (on the claw line, tumbling), so that what she holds can sit in it exactly; "" in the
+    /// drawn animations, whose hand jumps from frame to frame.
+    /// </summary>
+    public string SmoothHandPose => _hookActive || _tumbleActive ? _sprite.Current : "";
+
+    /// <summary>Called on every frame while set, after she has moved (she carries the pointer: it follows her hand). The frame callback runs only while it is set.</summary>
     public Action<float>? CarryUpdate
     {
         get => _carryUpdate;
@@ -1109,7 +1118,7 @@ public partial class BodyController : Node
                 if (again != null && again()) { Loose(); return; }           // another arrow: the bow stays out
                 var right = shownRight;
                 // (she counts as shooting until she faces the front again: nothing else starts while the bow goes back in)
-                PutBack("bow", right, rig.Aim, 1f, () => Turn(right, true, () => { _shooting = false; UpdateAnimation(); ScheduleWander(); done?.Invoke(); }));
+                PutBack("bow", right, rig.Aim, HurryBow ? HookGetawayDraw : 1f, () => Turn(right, true, () => { _shooting = false; UpdateAnimation(); ScheduleWander(); done?.Invoke(); }));
             }
             _tween.Finished += () =>
             {
@@ -1140,6 +1149,9 @@ public partial class BodyController : Node
 
     /// <summary>The still side body without arms that the arm rig is laid over. The pouch is on her right hip: only the right-facing one shows it.</summary>
     string ShootBody(bool right) => right && _sprite.HasAnimation("shootbodyp_side") ? "shootbodyp_side" : "shootbody_side";
+
+    /// <summary>The bow goes back into the pouch in a blink: she is about to run off with the pointer. Set by the caller, for as long as it holds it.</summary>
+    public bool HurryBow { get; set; }
 
     public bool IsChasing => _chaseActive;
 
@@ -1767,7 +1779,12 @@ public partial class BodyController : Node
     /// </summary>
     public override void _Process(double delta)
     {
-        _carryUpdate?.Invoke((float)delta);
+        MoveStep(delta);
+        _carryUpdate?.Invoke((float)delta);                 // last: what she carries goes where her hand is now, not where it was
+    }
+
+    void MoveStep(double delta)
+    {
         if (_glide != Vector2.Zero) GlideStep(delta);
         if (_tumbleActive) { TumbleStep(delta); return; }
         if (_leapActive) { LeapStep(delta); return; }

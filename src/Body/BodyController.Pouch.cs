@@ -79,7 +79,7 @@ public partial class BodyController
     /// From the front, with the item not showing (she just landed after a trip by the claw line): she turns to the side with it in
     /// her hand, puts it back, turns to the front again; then <paramref name="done"/>. If she cannot right now, <paramref name="done"/> at once.
     /// </summary>
-    void StowThen(string item, float aim, Action? done)
+    void StowThen(string item, float aim, Action? done, float speed = 1f)
     {
         if (!CanAct || _walking || _turning || _sprite.Rig is not { HasPouch: true } rig || !rig.HasPouchItem(item)) { done?.Invoke(); return; }
         _wander.Stop();
@@ -89,7 +89,7 @@ public partial class BodyController
         {
             _sprite.Face(right);
             _sprite.Play(ShootBody(right));
-            PutBack(item, right, aim, 1f, () =>
+            PutBack(item, right, aim, speed, () =>
             {
                 _pouching = true;                                        // until she faces the front again
                 Turn(right, true, () => { _pouching = false; UpdateAnimation(); ScheduleWander(); done?.Invoke(); });

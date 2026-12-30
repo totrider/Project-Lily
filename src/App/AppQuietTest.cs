@@ -119,6 +119,7 @@ public partial class AppQuietTest : Node
         ("references", TestReferences),
         ("mischief", TestMischief),
         ("stray", TestStray),
+        ("swinggrab", TestSwingGrab),
         ("arrowkinds", TestArrowKinds),
         ("chasespeed", TestChaseSpeed),
         ("crossalone", TestCrossAlone),
@@ -2472,7 +2473,7 @@ public partial class AppQuietTest : Node
         var state = ContractState.LoadOrNew(ContractText.Load(), "user://mischief_selftest.json");
         var bubble = new SpeechBubble(_win, new Vector2I(BodySprite.WindowSize.X / 2, BodySprite.FeetY - BodySprite.Headroom), () => Screen);
         AddChild(bubble);
-        var brain = new Brain(_desk, _body, bubble, () => state, Remarks.Load()) { StealMaxSeconds = 30, MissChance = 0, FarShotChance = 0, NextArrowChance = 0, SpecialArrowChance = 0, HookGetawayChance = 0, HookApproachChance = 0 };
+        var brain = new Brain(_desk, _body, bubble, () => state, Remarks.Load()) { StealMaxSeconds = 30, MissChance = 0, FarShotChance = 0, NextArrowChance = 0, SpecialArrowChance = 0, HookGetawayChance = 0, HookApproachChance = 0, SwingGrabChance = 0 };
         AddChild(brain);
         _body.AbortWalk();
         _win.Position = new Vector2I(300, GroundY);
@@ -2830,6 +2831,7 @@ public partial class AppQuietTest : Node
         for (var i = 0; i < 200; i++)
         {
             pointerX += 60;
+            if (pointerX > Screen.End.X - 10) pointerX = Screen.Position.X + 10;      // (stopped in the corner she would sometimes catch it after all)
             _pointer = new Vector2I(Math.Min(pointerX, Screen.End.X - 10), Math.Max(10, _pointer.Y - 25));    // always running away
             await Delay(0.03);
             if (!_desk.CursorGrab) { missedLanding = true; break; }

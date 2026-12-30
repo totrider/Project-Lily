@@ -116,6 +116,8 @@
   "poke_say": ["bullseye.", "got it. sorry, little pointer.", "that flew nicely.", "off you go."],
   "poke_miss_say": ["...the wind moved it.", "I was aiming next to it. on purpose.", "practice shot.", "it moved! it was cheating."],
   "steal_say": ["mine now.", "I will just borrow this.", "come along, little pointer.", "you were not using it, right?", "finders keepers, {you}."],
+  "steal_swing_say": ["yoink!", "got it on the way past!", "wheee! and it comes with me!", "did you see that? one hand!"],
+  "steal_reel_say": ["reeled in. and now I am keeping it.", "caught it myself. so it is mine. bye!", "no throwing this one back!"],
   "steal_done_say": ["fine. have it back.", "there. good as new. mostly.", "that was fun.", "you can have it back now."],
   "steal_miss_say": ["too slow. it dodged.", "ugh. I almost had it.", "it is faster than it looks.", "...I meant to do that."],
   "steal_lost_say": ["hey, I was not done!", "spoilsport.", "fine, fine, take it."],
