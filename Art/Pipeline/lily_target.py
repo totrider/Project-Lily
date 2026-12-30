@@ -46,6 +46,24 @@ class Pic:
                     c = tones[3] if pas == 0 else tones[0 if k == 0 else (1 if k < w - 1 else 2)]
                     self.put(*((x, y + k) if flat else (x + k, y)), c)
 
+    def block(self, x0, y0, x1, y1, upright=False):
+        """A piece of turned wood, corners given with its dark line: the corners are rounded off."""
+        def inside(x, y, grow=0):
+            dx, dy = min(x - x0, x1 - x) - 1 + grow, min(y - y0, y1 - y) - 1 + grow
+            return dx >= 0 and dy >= 0 and dx + dy >= 1
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if inside(x, y):
+                    at, n = (x - x0 - 1, x1 - x0 - 1) if upright else (y - y0 - 1, y1 - y0 - 1)
+                    t = 0 if at == 0 else (2 if at == n - 1 else 1)
+                    if not upright and (x == x1 - 1 or x == x1 - 2 and at > 0):
+                        t = 2                                            # the end turns away from the light
+                    if not upright and x == x0 + 1:
+                        t = min(t, 1)
+                    self.put(x, y, WOOD[t])
+                elif inside(x, y, 1):
+                    self.put(x, y, WOOD[3])
+
     def disc(self, cx, cy, a, b, thick, rings, stuff, rim=5, fray=0):
         """A coiled disc: the edge goes back to the left, the face (half width a, half height b) looks right."""
         def inside(x, y, sx=0.0, grow=0.0):
@@ -108,13 +126,18 @@ def on_post(a, b, cy, thick, rings, rim=5):
     p = Pic()
     cx = 34
     post = cx - thick // 2 - 2                                                      # under the middle of disc and edge together
-    p.beam(post, cy - b - 3, post, GROUND - 3, WOOD, 4)
-    p.beam(post - 9, GROUND - 2, post + 12, GROUND - 2, WOOD, 3)                    # the foot
+    p.block(post - 1, cy - b - 5, post + 4, GROUND - 2, upright=True)
     for i in range(5):                                                              # two short braces, a clean 45 degrees
         for x, t in ((post - 6 + i, 0), (post + 9 - i, 2)):
             p.put(x, GROUND - 4 - i, WOOD[3]), p.put(x, GROUND - 3 - i, WOOD[t])
+    p.block(post - 10, GROUND - 3, post + 13, GROUND + 1)                    # the foot
     p.disc(cx, cy, a, b, thick, rings, ROPE, rim)
-    p.beam(post - 3, cy + b + 1, post + 6, cy + b + 1, WOOD, 2)                     # the block it rests on
+    for x, into in ((cx - thick - a - 1, 1), (cx + a + 1, -1)):                     # (the ellipse's lone outermost pixel)
+        for y in range(H):
+            if p.px[y, x, 3] and not p.px[y - 1, x, 3] and not p.px[y + 1, x, 3]:
+                p.px[y, x] = 0
+                p.put(x + into, y, ROPE[3])
+    p.block(post - 4, cy + b, post + 7, cy + b + 4)                          # the block it rests on
     return p, (cx, cy)
 
 

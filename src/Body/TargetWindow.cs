@@ -13,7 +13,7 @@ namespace Lily.Body;
 public partial class TargetWindow : OverlayWindow
 {
     // spots in the picture (art px). As drawn the face looks right, to an archer on that side.
-    static readonly Vector2 Gold = new(16.5f, 25.5f), Post = new(12.5f, 88f);
+    static readonly Vector2 Gold = new(15.5f, 27.5f), Post = new(12f, 90f);
     /// <summary>Half the painted face's width and height (art px): beyond it is the bare rope rim, <see cref="Rim"/> times as far.</summary>
     static readonly Vector2 Face = new(6.5f, 18f);
     public const float Rim = 1.2f;
