@@ -540,26 +540,77 @@ def soft(m, reach):
     return m
 
 
-def alight(r, t=None, base=None, seed=0, most=6):
-    """The picture with its light: a halo in four steps round the crystals. t (0..1, loops): a wave of light climbs the crystals,
-    the light in roots and ground flickers after it, the halo breathes. most: the lightest tone the flicker reaches."""
+class Glints:
+    """When each pod gleams: at moments of its own, with uneven gaps; now and then one runs on through the whole field.
+    A gleam: light climbs its deep roots (CLIMB seconds), then the crystals (SHEEN seconds). length: the loop, seconds."""
+    CLIMB, SHEEN = 0.9, 1.0
+
+    def __init__(self, places, length, seed=0):
+        rng = np.random.default_rng(seed)
+        self.places, self.length, self.when = places, length, [[] for _ in places]
+        room = length - self.CLIMB - self.SHEEN
+        for own in self.when:
+            t = rng.uniform(0, 6)
+            while t < room:
+                own.append((t, rng.uniform(0.55, 1.0)))
+                t += rng.uniform(2.4, 10)
+        start, first = rng.uniform(0.35, 0.6) * length, rng.integers(len(places))
+        for own, x in zip(self.when, places):                    # the one that runs through the field
+            t = start + abs(x - places[first]) / 110
+            own[:] = [g for g in own if abs(g[0] - t) > 2.2] + ([(t, 1.0)] if t < room else [])
+        self.phase = rng.uniform(0, 1, (len(places), 2))
+
+    def at(self, i, now):
+        """(how far up its roots the light is, how far up the crystals, how strong); -1 = none there."""
+        for t, strong in self.when[i]:
+            u = now - t
+            if 0 <= u < self.CLIMB:
+                return u / self.CLIMB, -1.0, strong
+            if self.CLIMB <= u < self.CLIMB + self.SHEEN:
+                return -1.0, (u - self.CLIMB) / self.SHEEN, strong
+        return -1.0, -1.0, 0.0
+
+    def breath(self, i, now):
+        """How bright its halo is: a slow uneven drift, and it swells with a gleam."""
+        q = now / self.length
+        _, up, strong = self.at(i, now)
+        slow = 0.07 * np.sin(2 * np.pi * (3 * q + self.phase[i][0])) + 0.06 * np.sin(2 * np.pi * (5 * q + self.phase[i][1]))
+        return 0.92 + slow + (0.42 * strong * np.sin(np.pi * up) if up >= 0 else 0)
+
+
+def flicker(r, tone, on, now, length, seed, most=6):
+    """The light in roots and ground: every patch at its own pace."""
+    a, b = noise(r.xx / 6.0, r.yy / 4.0, seed + 3) * 5, noise(r.xx / 5.0, r.yy / 4.0, seed + 7) * 5
+    q = now / length
+    beat = np.sin(2 * np.pi * (4 * q + a)) * 0.8 + np.sin(2 * np.pi * (7 * q + b)) * 0.6
+    r.tone[on] = np.clip(tone + np.round(beat).astype(int), 1, most)[on]
+
+
+def alight(r, now=None, base=None, seed=0, most=6, glints=None, only=None, x0=0):
+    """The picture with its light: a halo in four steps round the crystals. now: seconds (None = still); glints: when its pods
+    gleam (only = it is this one pod; x0 = where the picture starts among their places). most: the lightest tone of the flicker."""
     base = base or r.h - 3
     tone = r.tone
-    if t is not None:
+    breath = 1.0
+    if now is not None:
         r.tone = tone.copy()
+        length = glints.length
+        pods = range(len(glints.places)) if only is None else [only]
+        near = np.argmin([np.abs(r.xx + x0 - glints.places[i]) for i in pods], 0)
+        here = [glints.at(i, now) for i in pods]
+        up, strong = np.array([h[1] for h in here])[near], np.array([h[2] for h in here])[near]
+        order = np.argsort([glints.places[i] for i in pods])
+        breath = np.interp(r.xx + x0, [glints.places[pods[k]] for k in order], [glints.breath(pods[k], now) for k in order])
         for kind, glow in GLOW.items():
-            stone, light = (r.mat == r.names.index(kind)) if kind in r.names else None, (r.mat == r.names.index(glow)) if glow in r.names else None
-            if stone is not None:
-                high = (base - r.yy) / 74 + (noise(r.xx / 7.0, r.xx * 0, seed) - 0.5) * 0.2
-                wave = (high - t * 1.5 + 0.25) % 1.5
-                on = stone & (tone > 0)
-                r.tone[on & (wave < 0.15)] += 1
-                r.tone[on & (wave < 0.07)] += 1
+            if kind in r.names:
+                on = (r.mat == r.names.index(kind)) & (tone > 0)
+                high = (base - r.yy) / 74 + (r.xx % 14) / 90          # a slanting front, as light slides over a face
+                wave = np.where(up >= 0, up * 1.35 - high, -1)
+                r.tone[on & (wave > 0) & (wave < 0.17)] += 1
+                r.tone[on & (wave > 0.04) & (wave < 0.12) & (strong > 0.75)] += 1
                 r.tone[on] = np.clip(r.tone[on], 1, 6)
-            if light is not None:
-                on = light & (tone > 0)
-                beat = np.sin(2 * np.pi * (t - noise(r.xx / 9.0, r.yy / 5.0, seed + 3) * 1.0))
-                r.tone[on] = np.clip(tone + np.round(beat * 1.3).astype(int), 1, most)[on]
+            if glow in r.names:
+                flicker(r, tone, (r.mat == r.names.index(glow)) & (tone > 0), now, length, seed, most)
     px = r.picture()
     r.tone = tone
     out = np.zeros(px.shape, float)
@@ -567,9 +618,8 @@ def alight(r, t=None, base=None, seed=0, most=6):
         if kind not in r.names and GLOW[kind] not in r.names:
             continue
         lit = sum(((r.mat == r.names.index(n)) * k for n, k in ((kind, 1.0), (GLOW[kind], 0.7)) if n in r.names), np.zeros(r.mat.shape))
-        breath = 1.0 if t is None else 0.86 + 0.24 * np.sin(2 * np.pi * (t - 0.3))
         glow = np.clip(soft(lit, 4) * 1.1 + soft(lit, 9) * 0.9, 0, 1) * breath
-        a = np.floor(glow * 5) / 5 * 0.55
+        a = np.minimum(np.floor(glow * 5) / 5 * 0.55, 0.62)
         a[base + 1:] = 0
         out[..., :3] = np.where(a[..., None] > 0, rgb, out[..., :3])
         out[..., 3] = np.maximum(out[..., 3], a * 255)
@@ -578,12 +628,69 @@ def alight(r, t=None, base=None, seed=0, most=6):
     return out.astype(np.uint8)
 
 
+# ---- roots in the taskbar: only an extra, where the ground is a taskbar (the roots on top of it are always there) ----------------
+
+DEPTH = 19                                                          # art px; a usual taskbar is 20 high
+
+
+def deep(w, pods, kind="tib", k=1.0):
+    """The roots under a field. Row 0 = the taskbar's top row. pods: (x, half width, seed). k: how far they have grown."""
+    r = Relief(w, DEPTH + 1)
+    for x, half, seed in pods:
+        rng = np.random.default_rng(seed + 50)
+        # where it broke through: chips and cracks along the edge
+        for dx in np.linspace(-half * 0.8, half * 0.8, max(3, int(half / 3))):
+            cx = x + dx + rng.normal(0, 1)
+            r.stroke([(cx, 0), (cx + rng.integers(-3, 4), rng.integers(1, 4))], "bark", 0)
+        count = 2 if half < 11 else 3 if half < 18 else 4
+        for n in range(count):
+            side = (n - (count - 1) / 2) / max(1, (count - 1) / 2)
+            reach, down = k * (half * 0.55 + rng.uniform(4, 10)), k * (DEPTH - 2 - abs(side) * rng.uniform(2, 7))
+            sx, thick = x + side * half * 0.5, 0.75 + half / 14
+            ex = sx + side * reach + rng.normal(0, 3)
+            pts = [(sx, -2, thick * 1.5), (sx + (ex - sx) * 0.2 + rng.normal(0, 1.5), down * 0.3, thick), (sx + (ex - sx) * 0.65 + rng.normal(0, 2), down * 0.62, thick * 0.75), (ex, down, 0.6)]
+            for at, out in ((1, -side or 1), (2, side or -1)):               # side roots
+                bx, by, _ = pts[at]
+                long = k * rng.uniform(6, 13)
+                r.tube([(bx, by, thick * 0.6), (bx + out * long * 0.6, by + long * 0.22, 0.8), (bx + out * long, min(DEPTH - 1, by + long * rng.uniform(0.2, 0.6)), 0.55)], "bark", lift=0.05, inner=None, shadow=0)
+            r.tube(pts, "bark", lambda t, u, xx, yy: (noise(t / 3.0, u * 2, seed + n) - 0.5) * 0.3, lift=0.1, inner=1, shadow=0)
+    veins = (r.mat == r.id("bark")) & (r.tone > 1) & (noise(r.xx / 2.0, r.yy / 2.6, 40) > 0.62)
+    r.swap(veins, "bark", GLOW[kind], 3)
+    return r
+
+
+def deep_alight(r, kind, now=None, glints=None, only=None, x0=0):
+    """The deep roots with a pulse of light climbing them before their pod gleams, and a faint light round them."""
+    tone, mat = r.tone, r.mat
+    root = r.mat > 0
+    pulse = np.zeros(r.mat.shape)
+    if now is not None:
+        r.tone, r.mat = tone.copy(), mat.copy()
+        flicker(r, tone, (mat == r.id(GLOW[kind])) & (tone > 0), now, glints.length, 5, 5)
+        pods = range(len(glints.places)) if only is None else [only]
+        near = np.argmin([np.abs(r.xx + x0 - glints.places[i]) for i in pods], 0)
+        up = np.array([glints.at(i, now)[0] for i in pods])[near]
+        far = np.abs(r.yy - (DEPTH + 3 - up * (DEPTH + 9)) + (noise(r.xx / 5.0, r.yy / 5.0, 6) - 0.5) * 3)
+        pulse = np.where(up >= 0, np.clip(1 - far / 5.5, 0, 1), 0)
+        on = root & (tone > 0) & (pulse > 0.15)          # its shading stays, so a root still looks round
+        r.mat[on] = r.id(GLOW[kind])
+        r.tone[on] = np.clip(tone + np.round(pulse * 2.2 - 0.4).astype(int), 1, 6)[on]
+    px = r.picture()
+    lit = soft(np.where(r.mat == r.id(GLOW[kind]), 1.0, 0.0), 2)
+    r.tone, r.mat = tone, mat
+    out = np.zeros(px.shape, np.uint8)
+    a = np.floor(np.clip(lit * 1.5, 0, 1) * 4) / 4 * 0.5
+    out[..., :3], out[..., 3] = SHINE[kind], a * 255
+    out[root] = px[root]
+    return out
+
+
 def sparks(im, t, places, high, kind="tib", ox=0, base=0):
     """Motes that rise from the pods and go out, and a glint on a crystal now and then. Draws on the picture."""
     c = RAMPS[GLOW[kind]]
     d = ImageDraw.Draw(im)
     for i, x in enumerate(places):
-        q = (t + i * 0.37) % 1.0
+        q = (t * (4 + i % 3) + i * 0.37) % 1.0
         px, py = ox + x + 3 * np.sin(q * 6.3 + i), base - 14 - q * high
         if q < 0.8:
             px, py = int(px), int(py)
@@ -600,11 +707,16 @@ class Spread:
     PUFFS = (1.4, 3.8, 6.2)
     # each pod: x, half width, height, crown, seed, tilt, which breath, how long its spore flies
     PODS = ((168, 12, 9, "small", 4, -1, 0, 1.3), (262, 14, 10, "mid", 9, 1, 0, 1.6), (134, 15, 11, "wide", 13, 0, 1, 1.7), (300, 11, 8, "small", 17, 1.5, 1, 2.0), (336, 9, 7, "small", 21, 1, 2, 2.2), (102, 9, 7, "small", 23, -1.5, 2, 2.1))
-    LAST = 13.0
+    LAST = 18.0
 
     def __init__(self):
         self.kept = {}
+        self.sap = Glints([self.TREE], self.LAST)                 # light climbs the tree's roots before each breath
+        self.sap.when = [[(p - 1.1, 1.0) for p in self.PUFFS]]
         self.her = lily("walk_side_00", True)
+        self.glints = Glints([p[0] for p in self.PODS], self.LAST, 12)
+        for i, p in enumerate(self.PODS):                         # none before it has grown
+            self.glints.when[i] = [g for g in self.glints.when[i] if g[0] > self.PUFFS[p[6]] + p[7] + 2.4]
 
     def keep(self, key, make):
         if key not in self.kept:
@@ -637,9 +749,10 @@ class Spread:
 
     def frame(self, s):
         """The picture s seconds in; None = grown, still."""
-        t = None if s is None else (s / 2.6) % 1.0
         now = 99.0 if s is None else s
         im = Image.new("RGBA", (self.W, self.H + BAR), (74, 92, 112, 255))
+
+        ImageDraw.Draw(im).rectangle([0, self.H, self.W, self.H + BAR], (32, 36, 46, 255))
 
         def put(px, x, bottom):
             layer = Image.new("RGBA", im.size)
@@ -653,11 +766,17 @@ class Spread:
             elif p <= now < p + 0.2:
                 swell = -0.4
         step = round(float(swell) * 4) / 4
-        put(alight(self.keep(("tree", step), lambda: blossom(step, False)), t, 113, 0, 5), self.TREE - 48, 113)
+        put(deep_alight(self.keep("deep tree", lambda: deep(100, [(50, 19, 8)])), "tib", s, self.sap, 0, self.TREE - 50), self.TREE - 50, -1)
+        put(alight(self.keep(("tree", step), lambda: blossom(step, False)), s, 113, 0, 5, Glints([0], self.LAST, 1), None, -999), self.TREE - 48, 113)
         for i, (x, *_rest) in enumerate(self.PODS):
             r = self.pod(i, now - self.PUFFS[self.PODS[i][6]] - self.PODS[i][7])
             if r is not None:
-                put(alight(r, None if t is None else (t + i * 0.17) % 1.0, 81, i), x - 50, 81)
+                age = now - self.PUFFS[self.PODS[i][6]] - self.PODS[i][7]
+                k = round(min(1.0, max(0.0, age - 0.3) / 2.8) * 10) / 10
+                if k > 0:
+                    under = self.keep((i, "deep", k), lambda: deep(100, [(50, self.PODS[i][1], self.PODS[i][4])], "tib", k))
+                    put(deep_alight(under, "tib", s, self.glints, i, x - 50), x - 50, -1)
+                put(alight(r, s, 81, i, 6, self.glints, i, x - 50), x - 50, 81)
         d = ImageDraw.Draw(im)
         top = self.H - 1 - 113 + 10
         c = [tuple(int(v) for v in k) for k in RAMPS["glow"]]
@@ -676,10 +795,9 @@ class Spread:
                 if 0 <= q < life:
                     x, y = self.TREE + rng.uniform(-10, 10) + np.cos(a) * v * q, top + np.sin(a) * v * q + 6 * q * q
                     d.point([int(x), int(max(0, y))], c[6 if q < life * 0.4 else 5 if q < life * 0.7 else 3])
-        if t is not None:
+        if s is not None:
             ripe = [p[0] for p in self.PODS if now - self.PUFFS[p[6]] - p[7] > 2.6]
-            sparks(im, t, ripe, 38, "tib", 0, self.H)
-        d.rectangle([0, self.H, self.W, self.H + BAR], (32, 36, 46, 255))
+            sparks(im, s / self.LAST, ripe, 38, "tib", 0, self.H)
         return im
 
 
@@ -694,29 +812,35 @@ def save_gif(path, frames, z, ms):
     out[0].save(path, save_all=True, append_images=out[1:], duration=ms, loop=0, optimize=False)
 
 
-def glow_gif(path):
-    fields = [(k, tiberium("field", k)) for k in ("tib", "blue")]
-    for _, f in fields:
+def under_field(kind):
+    return deep(244, [(110, 21, 2)] + [(x, half, seed) for x, half, _, _, seed, _ in FIELD], kind)
+
+
+def glow_gif(path, length=20.0, fps=10):
+    places = [110] + [f[0] for f in FIELD]
+    fields = [(k, tiberium("field", k), under_field(k), Glints(places, length, 4 + 5 * i)) for i, k in enumerate(("tib", "blue"))]
+    for _, f, _, _ in fields:
         f.tidy()
-    frames, n, high = [], 30, 96
-    for j in range(n):
+    frames, high = [], 96
+    for j in range(int(length * fps)):
         im = Image.new("RGBA", (252, 2 * (high + BAR)), (74, 92, 112, 255))
-        for i, (kind, f) in enumerate(fields):
+        for i, (kind, f, under, glints) in enumerate(fields):
             y = i * (high + BAR)
-            layer = Image.new("RGBA", im.size)
-            layer.paste(Image.fromarray(alight(f, j / n, 81)), (4, y + high - 82))
-            im.alpha_composite(layer)
             ImageDraw.Draw(im).rectangle([0, y + high, im.width, y + high + BAR], (32, 36, 46, 255))
-            sparks(im, j / n, (24, 60, 100, 122, 150, 190, 224), 44, kind, 4, y + high)
+            for px, top in ((deep_alight(under, kind, j / fps, glints), y + high), (alight(f, j / fps, 81, 0, 6, glints), y + high - 82)):
+                layer = Image.new("RGBA", im.size)
+                layer.paste(Image.fromarray(px), (4, top))
+                im.alpha_composite(layer)
+            sparks(im, j / fps / length, (24, 60, 100, 122, 150, 190, 224), 44, kind, 4, y + high)
         frames.append(im)
-    save_gif(path, frames, 3, 90)
+    save_gif(path, frames, 3, int(1000 / fps))
 
 
 # ---- the sheet -----------------------------------------------------------------------------------------------------------------
 
 INFO = json.load(open(os.path.join(GAME, "animations.json"), encoding="utf-8"))
 FEET = INFO["feet_row"]
-BAR = 12
+BAR = 20
 
 
 def lily(name, flip=False):
@@ -729,6 +853,11 @@ def scene(w, high, *parts):
     im = Image.new("RGBA", (w, high + BAR), (74, 92, 112, 255))
     ImageDraw.Draw(im).rectangle([0, high, w, high + BAR], (32, 36, 46, 255))
     for px, x, y in parts:
+        if y == "in":                                               # roots in the taskbar
+            layer = Image.new("RGBA", im.size)
+            layer.paste(Image.fromarray(deep_alight(*px)), (int(x), high))
+            im.alpha_composite(layer)
+            continue
         if isinstance(px, Relief):
             px.tidy()
             solid = px.mat > 0
@@ -747,9 +876,9 @@ def build(out):
     thrown = np.array(Image.fromarray(lily("fall_plain_00")).rotate(70, Image.NEAREST, expand=True))
     low, tall = 126, 204
     rows = [
-        ("Tiberium: 1 mound   2 closed   3 opening   4 full grown   5 chopped", [scene(86, 84, (tiberium(k), 1, None)) for k in ("mound", "closed", "open", "grown", "chopped")]),
-        ("Tiberium: the field at its widest", [scene(336, low, (side, -10, "her"), (tiberium("field"), 90, None))]),
-        ("Blue tiberium, the rare one", [scene(336, low, (side, -10, "her"), (tiberium("field", "blue"), 90, None))]),
+        ("Tiberium: 1 mound   2 closed   3 opening   4 full grown   5 chopped", [scene(86, 84, ((deep(84, [(42, half, 5)], "tib", grown), "tib"), 1, "in"), (tiberium(k), 1, None)) for k, half, grown in (("mound", 6, 0.3), ("closed", 12, 0.5), ("open", 16, 0.75), ("grown", 21, 1), ("chopped", 18, 1))]),
+        ("Tiberium: the field at its widest", [scene(336, low, (side, -10, "her"), ((under_field("tib"), "tib"), 90, "in"), (tiberium("field"), 90, None))]),
+        ("Blue tiberium, the rare one", [scene(336, low, (side, -10, "her"), ((under_field("blue"), "blue"), 90, "in"), (tiberium("field", "blue"), 90, None))]),
         ("A blossom tree and the field it has seeded", [Spread().frame(None)]),
         ("Cow plant: 1 bud   2 the bait   3 gulp", [scene(76, low, (cow_plant("bud"), -70, None)), scene(240, low, (side, -20, "her"), (cow_plant("bait"), 80, None)), scene(134, low, (cow_plant("full"), -27, None))]),
         ("Cow plant: 4 out she comes   5 content", [scene(250, low, (thrown, -14, 92), (cow_plant("spit"), 88, None)), scene(134, low, (cow_plant("quiet"), -27, None))]),

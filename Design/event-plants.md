@@ -41,7 +41,8 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - Stages: mound with glowing cracks, closed pod with a lit slit, opening, full grown.
 - Blue tiberium = the rare variant of the event (drawn; needs a find of its own and a better reward).
 - It grows to a set number of pods within a fair time, so it looks like a field, never more; then it waits for her like every event plant. There is NO burnt-out stage (it was made up, not in the lore; the user's correction).
-- The crystals glow: a wave of light climbs them, the light in roots and ground flickers, a halo in four steps breathes, motes rise (`alight`, `sparks`). In the game: thinned by performance mode.
+- The crystals glow: every pod gleams at random moments of its own (uneven gaps, about 2.5 to 10 s; a fixed beat looked odd to the user), now and then one gleam runs through the whole field; the light in roots and ground flickers, a halo in four steps breathes, motes rise (`Glints`, `alight`, `sparks`). In the game: truly random, thinned by performance mode.
+- Roots dig into the taskbar (the user's idea) as an EXTRA layer on top of the surface roots (`deep`, 19 art px deep, grows with the pod); a pulse of light climbs them, then the pod above gleams; on the blossom tree it climbs before each breath of spores. Only on a screen whose taskbar is at the bottom and showing; with the taskbar at the top, at a side or hidden only the surface roots show. Only where no button is under them, clicks go through, and nothing of the event is lost if the taskbar comes in front of them.
 - Blossom tree = what makes a bigger field: a tree changed by tiberium, a pulsing bulb that draws breath and lets spores go; where one lands a new pod starts (`Spread` in the art script is the storyboard: three breaths, two spores each, about 11 s in all, sped up for the preview).
 - Everything stands on one level bottom row (`Relief.ground`): roots that dipped a row lower made the rest hover.
 
