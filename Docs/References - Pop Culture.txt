@@ -131,6 +131,12 @@ Grand Theft Auto: San Andreas (added 2026-12-28; lines in game)
 - The long drive-through order, "two number 9s" (food windows, out of the blue)
   - Source (from the user's paste): Big Smoke, mission "Drive-Thru": two 9s, a 9 large, a 6 with extra dip, a 7, two 45s (one with cheese), a large soda
 
+Fallout (added 2026-12-30; lines in game)
+- Preston and yet another settlement that needs our help: a running gag that counts the settlements
+
+The Oregon Trail, Uncharted, Baldur's Gate (approved 2026-12-30; lines in game)
+- Dysentery (running gag), every ledge that breaks off, rolling a one on an open door
+
 ## Movies
 - The Matrix
 - Falling Down
@@ -139,9 +145,12 @@ Grand Theft Auto: San Andreas (added 2026-12-28; lines in game)
 - Alien
 - Jack Black: Pick of Destiny, School of Rock
 - Pirates of the Carribean
+  - "I've got a jar of dirt, and guess what's inside it" (added 2026-12-30; running gag in game: digging, junk, home from a trip)
 - Lord of the Rings
   - "my precious" (in game: stealing the pointer, talking to a gem, losing the pointer again)
   - The Hobbit: Smaug woken on his hoard (in game: disturbed during her nap)
+  - "They're taking the hobbits to Isengard" and the meme song made of it (added 2026-12-30; running gag in game: she takes the pointer to Isengard)
+  - Going on an adventure, there and back again (expeditions); raw and wriggling (an ordinary fish)
 - Harry Potter
 - Star Wars
 - Dude, Where's My Car? (added 2026-12-05; lines in game)
@@ -165,6 +174,11 @@ Grand Theft Auto: San Andreas (added 2026-12-28; lines in game)
   - The city of crystals under the sea, the digger who loves dirt, their crystals and hers
 - Kung Fury (added 2026-12-05; lines in game)
   - Hackerman on fast typing, hacking time, the dinosaur policeman
+
+- Star Wars: "in a galaxy far, far away" as a tall tale, a folder far, far away (added 2026-12-30; lines in game)
+- The Wizard of Oz (added 2026-12-30; lines in game): the yellow brick road, no place like home, the man behind the curtain
+- Alice in Wonderland (added 2026-12-30; lines in game): down the rabbit hole, being late, tea with a hat, changing size
+- Star Trek, Indiana Jones (approved 2026-12-30; lines in game): boldly going, red shirts; the idol and the big rock (running gag)
 
 ## Series and cartoons
 Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
@@ -190,6 +204,8 @@ Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
 - Oiiai spinning cat (in game 2026-12-05: when she is spun round while carried), firing lazors (in game: her arrow), "I am in your desktop", "I can has gem?", "this is fine" (in game)
 - Approved 2026-12-05, lines in game: "all your base", "over 9000", "do a barrel roll" (spun), Leeroy Jenkins (stealing), nyan cat, doge
 
+- Viva La Dirt League, Epic NPC Man (added 2026-12-30; running gag in game): Baelin the fisherman, "Morning! Nice day for fishing, ain't it? Hua hah!"
+  - He can only say that one thing, so the gag mostly repeats it word for word
 - Flex Tape / Flex Seal (added 2026-12-28; lines in game): "that is a lot of damage", sawing things in half (a hard landing, a missed arrow)
 - Cillit Bang (added 2026-12-28; lines in game): "Bang! and the dirt is gone" (slam, cleaning off a find), the presenter's hello
 - Chocolate Rain (added 2026-12-28; lines in game, only as the idea, no lyrics): leaning away to breathe, hoping for chocolate weather
@@ -216,7 +232,12 @@ Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
   - Lines: the hammer only the worthy can lift, the big wolf and the world snake as cousins, the end of the world (or just Monday), the two ravens, the boat burial with all the gems
   - Objects for later: a small hammer, a rune stone, a drinking horn as dig finds
 
+## Running gags (the author's wish, 2026-12-30)
+- Some references progress: each telling builds on the last, so they get funnier instead of repetitive. The count is kept between runs.
+- In game: settlement, dysentery, big_rock, knee, princess, isengard, jar_of_dirt, morning (Baelin)
+
 ## Moments references can hook into (code)
+- Added 2026-12-30: expeditions (trip_leave, trip_resume, trip_back, trip_tale) and fishing (fish_start, fish_slip, fish_catch)
 - Added 2026-12-05: starting to dig, what came up (ordinary / rare and better / junk), going into hiding, peeking out, spun or upside down while carried
 - Added 2026-12-10: disturbed in her sleep (nap_woken), waking up by herself (nap_wake)
 - Added 2026-12-30: coins in her blanket when she wakes by herself (nap_coins)

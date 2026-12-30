@@ -133,6 +133,20 @@ public partial class AppQuietTest
         _tray.SetOut(false);
         Check(!_tray.Menu.IsItemDisabled(talk) && _tray.Menu.GetItemText(talk) == "Talk to Lily", "tray: back home she can be talked to");
 
+        // with references on: she sets out with one, and comes home with the end of the same joke
+        await WaitUntil(() => _body.IdleOnGround && !bubble.Showing, 30);
+        brain.Refs = References.Load();
+        brain.TripReferenceChance = 1;
+        brain.DebugExpedition();
+        var setOut = brain.LastReference;
+        await WaitUntil(() => brain.Trip == Brain.Expedition.Out, 90);
+        brain.TripReferenceChance = 0;
+        sign.Click();
+        await WaitUntil(() => brain.Trip == Brain.Expedition.Home, 60);
+        Check(setOut != null && setOut.On.Contains("trip_leave") && brain.LastMoment == "trip_back" && brain.LastReference!.Franchise == setOut.Franchise,
+            $"she comes home with the end of the joke she set out with ({setOut?.Id}, {brain.LastReference?.Id})");
+        await WaitUntil(() => _body.IdleOnGround && !_body.Digging, 60);
+
         sign.QueueFree();
         brain.QueueFree();
         bubble.QueueFree();

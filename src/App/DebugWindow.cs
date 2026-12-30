@@ -256,6 +256,16 @@ public partial class DebugWindow : Window
             var on = m;
             Button(moments, on, () => Run(() => _brain.DebugReferenceOn(on)));
         }
+        Sub(box, "Running gags (each press the next telling; her own count stays)");
+        var gags = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddChild(gags);
+        foreach (var g in _brain.Refs.Gags)
+        {
+            var name = g;
+            Button(gags, name, () => Run(() => _brain.DebugGag(name)));
+        }
+        Button(gags, "How far is she?", () => Run(_brain.GagSummary));
+        Button(gags, "Start them all over", () => Run(_brain.DebugForgetGags));
         Sub(box, "By franchise");
         var franchises = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         box.AddChild(franchises);

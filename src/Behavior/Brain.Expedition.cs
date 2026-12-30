@@ -77,8 +77,24 @@ public partial class Brain
         sign.Clicked += ComeHome;
     }
 
+    /// <summary>The chance that a reference takes the place of one of her lines about a trip (moments "trip_leave", "trip_resume", "trip_back", "trip_tale").</summary>
+    public double TripReferenceChance { get; set; } = 0.4;
+    string _tripFranchise = "";                // what she set out with a nod to: she comes home with the end of the same joke
+
+    string? TripReference(string moment)
+    {
+        if (moment is not ("leave" or "resume" or "back" or "tale")) return null;
+        var on = "trip_" + moment;
+        if (moment == "leave") _tripFranchise = "";
+        var e = moment is "resume" or "back" && _tripFranchise.Length > 0 ? Reference(on, 1, franchise: _tripFranchise) : null;
+        e ??= Reference(on, TripReferenceChance);
+        if (e != null && moment == "leave") _tripFranchise = e.Franchise;
+        return e?.Say[_rng.RandiRange(0, e.Say.Length - 1)];
+    }
+
     string ExpeditionLine(string moment)
     {
+        if (TripReference(moment) is { } nod) return nod.Replace("{place}", _place);
         if (!_expeditionLines.TryGetValue(moment, out var lines) || lines.Length == 0) return "";
         return lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{place}", _place);
     }

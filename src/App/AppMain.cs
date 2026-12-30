@@ -331,7 +331,7 @@ public partial class AppMain : Node
                     demoState.Signed = true;
                     demoState.Choices["mischief"] = "gremlin";
                 }
-                var brain = new Brain(_sensor, _body, bubble, () => demoState ?? _contract?.State, Remarks.Load()) { Refs = References.Load(), Names = _contract.Names, Steam = _ledges?.Inner is DesktopSensorWindows ? new SteamWatchLog() : null };
+                var brain = new Brain(_sensor, _body, bubble, () => demoState ?? _contract?.State, Remarks.Load()) { Refs = References.Load().RememberGags("user://gags.cfg"), Names = _contract.Names, Steam = _ledges?.Inner is DesktopSensorWindows ? new SteamWatchLog() : null };
                 if (brain.Steam is { } steamWatch) TreeExiting += steamWatch.Dispose;
                 bubble.Fill = line => _contract.Names.Fill(brain.FillLevel(line));            // {dig_level} = her digging level; {you}, {others} ... in any line she says: the words chosen on the scroll
                 _brain = brain;

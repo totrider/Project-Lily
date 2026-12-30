@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Lily.Body;
@@ -85,18 +86,21 @@ public partial class Brain
     /// <summary>For a line said straight into the bubble (eating, diving, forging): now and then a reference's line for this moment, else null.</summary>
     string? MomentLine(string on) => Reference(on, Refs.Chance) is { } e ? e.Say[_rng.RandiRange(0, e.Say.Length - 1)] : null;
 
-    /// <summary>A reference for this moment, if the dice and the data have one.</summary>
-    References.Entry? Reference(string on, double chance, WindowInfo? info = null, bool gamesOnly = false)
+    /// <summary>A reference for this moment, if the dice and the data have one (a running gag: with the lines for how far it is).</summary>
+    References.Entry? Reference(string on, double chance, WindowInfo? info = null, bool gamesOnly = false, string franchise = "")
     {
         if (chance < 1 && _rng.Randf() >= chance) return null;
         if (on != "window") info = Active?.Allows("windows") == true ? _frontInfo : null;     // which themes are in the air
-        var e = Refs.Pick(on, Now(), _rng.Randf, Mischief, info, gamesOnly);
-        if (e != null) Used(e, on);
+        var e = Refs.Pick(on, Now(), _rng.Randf, Mischief, info, gamesOnly, franchise);
+        if (e == null) return null;
+        e = Refs.AsTold(e);
+        Used(e, on);
         return e;
     }
 
-    void Used(References.Entry e, string on)
+    void Used(References.Entry e, string on, bool counts = true)
     {
+        if (counts) Refs.Count(e);
         LastReference = e;
         LastMoment = on;
     }
@@ -110,6 +114,7 @@ public partial class Brain
         if (_body.Asleep || Refs.Pick("window", Now(), _rng.Randf, Mischief, info, gamesOnly) is not { } e) return false;
         var chance = Refs.HasWindowEntry(info, gamesOnly) ? Refs.WindowChance : Refs.ThemeWindowChance;
         if (chance < 1 && _rng.Randf() >= chance) return false;
+        e = Refs.AsTold(e);
         var name = _remarks.Name(info).Name;
         var lines = Quotable(e.Say, name);
         if (lines.Length == 0) return false;
@@ -173,10 +178,38 @@ public partial class Brain
         return all.Count == 0 ? $"no reference in the theme {theme}" : DebugSay(all[_rng.RandiRange(0, all.Count - 1)], null, "");
     }
 
+    readonly Dictionary<string, int> _rehearsed = new();
+
+    /// <summary>Debug: the next telling of a running gag (only rehearsed: her own count stays).</summary>
+    public string DebugGag(string gag)
+    {
+        var all = Refs.Entries.Where(e => e.Gag == gag && e.Counts).ToList();
+        return all.Count == 0 ? $"no gag '{gag}'" : DebugSay(all[_rng.RandiRange(0, all.Count - 1)], null, "");
+    }
+
+    /// <summary>Debug: how often she has told each running gag by herself.</summary>
+    public string GagSummary() => "told so far: " + string.Join(", ", Refs.Gags.Select(g => $"{g} {Refs.Told(g)}"));
+
+    /// <summary>Debug: all running gags start over.</summary>
+    public string DebugForgetGags()
+    {
+        _rehearsed.Clear();
+        Refs.ForgetGags();
+        return "every running gag starts from the beginning";
+    }
+
     string DebugSay(References.Entry e, WindowInfo? info, string on)
     {
-        Used(e, on.Length > 0 ? on : e.On[0]);
+        // a gag asked for here moves on from press to press, but her own count of it stays as it was
+        var time = 0;
+        if (e.Gag.Length > 0)
+        {
+            time = _rehearsed.GetValueOrDefault(e.Gag, Refs.Told(e.Gag)) + 1;
+            if (e.Counts) _rehearsed[e.Gag] = time;
+        }
+        e = Refs.AsTold(e, time);
+        Used(e, on.Length > 0 ? on : e.On[0], counts: false);
         Say(e.Say, info is { } w ? _remarks.Name(w).Name : "Example", turn: Turn.Now);
-        return $"{e.Franchise} ({(e.Subtle ? "subtle" : "overt")}, on {string.Join("/", e.On)}{(e.Theme.Length > 0 ? ", theme " + e.Theme : "")}{(e.Season.Length > 0 ? ", " + e.Season : "")}): {_bubble.Text}";
+        return $"{e.Franchise} ({(time > 0 ? $"gag '{e.Gag}', time {time}, " : "")}{(e.Subtle ? "subtle" : "overt")}, on {string.Join("/", e.On)}{(e.Theme.Length > 0 ? ", theme " + e.Theme : "")}{(e.Season.Length > 0 ? ", " + e.Season : "")}): {_bubble.Text}";
     }
 }

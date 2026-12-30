@@ -1331,17 +1331,17 @@ public partial class AppQuietTest : Node
         Check(_body.Hiding == BodyController.HideStage.Hidden && _desk.BehindWindow == w, "she stepped behind it: her window is behind the window in the z-order");
         Check(Inside() && _body.Lean == 0 && _body.State == G, $"her body is entirely behind the window (x {_win.Position.X}, lean {_body.Lean})");
         var leaned = 0f;
-        var upright = true;
+        var leanedAs = new HashSet<string>();                  // what her sprite showed while she leaned
         await WaitUntil(() =>
         {
             if (_body.Hiding == BodyController.HideStage.Leaning && Math.Abs(_body.Lean) > Math.Abs(leaned)) leaned = _body.Lean;
-            if (_body.Hiding == BodyController.HideStage.Hidden && _body.Lean != 0) upright = false;
+            if (_body.Hiding == BodyController.HideStage.Leaning && _body.Lean != 0) leanedAs.Add(_sprite.Current);
             return !_body.IsHiding;
         }, 20);
         Check(leaned < -0.1f, $"she leaned out over the right edge with her front-facing body (lean {leaned:0.00}; negative = head to the right)");
         var edgeFrame = BodySprite.FrameX(rect.Right - SideHidePosX());
         Check(Math.Abs(leaned) >= _sprite.MinLeanForEye(false, edgeFrame) - 0.01f, $"even the smallest lean shows an eye ({Math.Abs(leaned):0.00} >= {_sprite.MinLeanForEye(false, edgeFrame):0.00})");
-        Check(upright && _sprite.Current == "idle" || _sprite.Current == "idle", "the lean is a turn of the front sprite, not the turn animation");
+        Check(leanedAs.SetEquals(new[] { "idle" }), $"the lean is a turn of the front sprite, not the turn animation ({string.Join(", ", leanedAs)})");
         Check(!_body.IsHiding && _desk.BehindWindow.IsNone && _body.Lean == 0 && _body.State == G, "afterwards she is clear of the window, upright and on top again");
         Check(!Inside() && (_win.Position.X + hitL >= rect.Right || _win.Position.X + hitR <= rect.X), $"and she stands beside it, not in it (x {_win.Position.X})");
 
@@ -2071,6 +2071,27 @@ public partial class AppQuietTest : Node
         Check(refs.Pick("idle", summer, () => 0.5f, "cheeky")?.Franchise == "Christmas", "the debug season switch overrides the date");
         refs.SeasonOverride = null;
         refs.SeasonWeight = 3;
+
+        // running gags: each telling moves one on, the count is remembered, and entries that only look at it do not move it
+        const string gagFile = "user://references_selftest_gags.cfg";
+        if (FileAccess.FileExists(gagFile)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(gagFile));
+        var gags = References.Load().RememberGags(gagFile);
+        Check(gags.Gags.Count() >= 8 && gags.Entries.Where(e => e.Gag.Length > 0).All(e => e.Stages.Length > 1 && e.Stages[0].From == 1 && e.Stages.All(s => s.Say.Length > 0) && e.Stages.Select(s => s.From).Distinct().Count() == e.Stages.Length)
+            && gags.Gags.All(g => gags.Entries.Any(e => e.Gag == g && e.Counts)), $"the running gags hold together ({string.Join(", ", gags.Gags)})");
+        var home = gags.Entries.Single(e => e.Id == "fo_back");
+        var off = gags.Entries.Single(e => e.Id == "fo_leave");
+        var first = gags.AsTold(home).Say[0];
+        gags.Count(off);
+        Check(gags.Told("settlement") == 0, "setting out for a settlement does not count it");
+        gags.Count(home);
+        gags.Count(home);
+        Check(gags.AsTold(home).Say[0] != first && gags.AsTold(home).Say[0].Contains("number 3") && !gags.AsTold(home, 40).Say.Any(l => l.Contains("{n}")), $"the third settlement is told as the third ({gags.AsTold(home).Say[0]})");
+        Check(References.Load().RememberGags(gagFile).Told("settlement") == 2, "and the count is there again in the next run");
+        gags.ForgetGags();
+        Check(References.Load().RememberGags(gagFile).Told("settlement") == 0, "until they are started over");
+        Check(new[] { "trip_leave", "trip_resume", "trip_back", "trip_tale", "fish_start", "fish_slip", "fish_catch" }.All(m => refs.Pick(m, summer, () => 0.5f, "angelic") != null)
+            && refs.Entries.Where(e => e.On.Contains("trip_leave")).All(e => refs.Pick("trip_back", summer, () => 0.5f, "cheeky", franchise: e.Franchise)?.Franchise == e.Franchise),
+            "expeditions and fishing have references, and whatever she sets out with has its end when she is home");
 
         var remarks = Remarks.Load();
         var state = ContractState.LoadOrNew(ContractText.Load(), "user://references_selftest.json");

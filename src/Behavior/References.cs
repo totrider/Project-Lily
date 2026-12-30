@@ -12,6 +12,8 @@ namespace Lily.Behavior;
 /// has a franchise and a subtlety tag so the mix can be tuned, and may be tied to a season of the year or to a theme.
 /// A theme (darkness, digging, food...) groups lines of any franchise by what they are about: it is on while the window in question
 /// has one of its words in the title, or during its hours, and only then do its lines come up.
+/// A running gag ("gag" + "stages") moves on each time it is told: the count is remembered between runs, and the stage it has reached
+/// decides the lines ({n} in them = how many times this makes). Entries with the same gag share one count.
 /// </summary>
 public sealed class References
 {
@@ -20,7 +22,15 @@ public sealed class References
     /// <summary>One reference. <see cref="Match"/> is only used for "window" entries (same rules as remarks.json); <see cref="Game"/> marks
     /// a window entry about a game (allowed under the games clause alone); <see cref="Mischief"/>, when not empty, limits it to those levels.
     /// <see cref="On"/> may name several moments; <see cref="Theme"/>, when set, is the theme that must be on.</summary>
-    public sealed record Entry(string Id, string Franchise, bool Subtle, string[] On, string[] Match, bool Game, string Season, string Theme, string[] Mischief, string[] Say);
+    public sealed record Entry(string Id, string Franchise, bool Subtle, string[] On, string[] Match, bool Game, string Season, string Theme, string[] Mischief, string[] Say)
+    {
+        /// <summary>The running gag this belongs to; "" = none.</summary>
+        public string Gag { get; init; } = "";
+        /// <summary>Telling it moves the gag on (false: it only looks at how far the gag is).</summary>
+        public bool Counts { get; init; } = true;
+        /// <summary>The gag's lines from its nth telling on, in rising order.</summary>
+        public (int From, string[] Say)[] Stages { get; init; } = Array.Empty<(int, string[])>();
+    }
 
     /// <summary>What switches a theme on: words in a window's title or program, and/or hours of the day (from inclusive, to exclusive).</summary>
     public sealed record ThemeRule(string[] Match, (int From, int To)? Hours);
@@ -31,6 +41,9 @@ public sealed class References
     readonly Dictionary<string, Span> _seasons = new();
     readonly Dictionary<string, ThemeRule> _themes = new();
     readonly Dictionary<string, string> _last = new();        // moment -> the entry used last, so she does not repeat herself at once
+
+    readonly Dictionary<string, int> _told = new();           // gag -> how many times she has told it
+    string _gagFile = "";                                     // "" = the counts are not saved (the self-test)
 
     /// <summary>Chance a reference takes the place of one of her ordinary lines.</summary>
     public double Chance { get; set; } = 0.25;
@@ -95,13 +108,70 @@ public sealed class References
                 var e = v.AsGodotDictionary();
                 var id = Text(e, "id");
                 var say = Strings(e, "say");
+                var stages = e.ContainsKey("stages")
+                    ? e["stages"].AsGodotArray().Select(x => x.AsGodotDictionary()).Select(x => (x["from"].AsInt32(), Strings(x, "say"))).OrderBy(x => x.Item1).ToArray()
+                    : Array.Empty<(int, string[])>();
+                if (say.Length == 0 && stages.Length > 0) say = stages[0].Item2;
                 if (id.Length == 0 || say.Length == 0) continue;
                 // "on" is one moment or a list of them
                 var on = e.ContainsKey("on") && e["on"].VariantType == Variant.Type.Array ? Strings(e, "on") : new[] { Text(e, "on") };
                 r._entries.Add(new Entry(id, Text(e, "franchise"), Text(e, "subtlety") == "subtle", on, Strings(e, "match"),
-                    e.ContainsKey("game") && e["game"].AsBool(), Text(e, "season"), Text(e, "theme"), Strings(e, "mischief"), say));
+                    e.ContainsKey("game") && e["game"].AsBool(), Text(e, "season"), Text(e, "theme"), Strings(e, "mischief"), say)
+                    { Gag = Text(e, "gag"), Counts = !e.ContainsKey("counts") || e["counts"].AsBool(), Stages = stages });
             }
         return r;
+    }
+
+    // ---- running gags ----
+
+    public IEnumerable<string> Gags => _entries.Where(e => e.Gag.Length > 0).Select(e => e.Gag).Distinct();
+
+    /// <summary>How many times she has told this gag.</summary>
+    public int Told(string gag) => _told.GetValueOrDefault(gag);
+
+    /// <summary>Reads the counts from this file and keeps them there from now on.</summary>
+    public References RememberGags(string file)
+    {
+        _gagFile = file;
+        _told.Clear();
+        var cfg = new ConfigFile();
+        if (cfg.Load(file) == Error.Ok && cfg.HasSection("told"))
+            foreach (var gag in cfg.GetSectionKeys("told")) _told[gag] = cfg.GetValue("told", gag).AsInt32();
+        return this;
+    }
+
+    /// <summary>The entry with the lines for how far its gag is: <paramref name="time"/> = the how manieth telling (0 = the next one). Counts nothing.</summary>
+    public Entry AsTold(Entry e, int time = 0)
+    {
+        if (e.Gag.Length == 0) return e;
+        var n = time > 0 ? time : Told(e.Gag) + 1;
+        var lines = e.Say;
+        foreach (var (from, say) in e.Stages)
+            if (from <= n) lines = say;
+        return e with { Say = lines.Select(l => l.Replace("{n}", n.ToString())).ToArray() };
+    }
+
+    /// <summary>She told it: its gag moves on.</summary>
+    public void Count(Entry e)
+    {
+        if (e.Gag.Length == 0 || !e.Counts) return;
+        _told[e.Gag] = Told(e.Gag) + 1;
+        SaveGags();
+    }
+
+    /// <summary>Every running gag starts from the beginning.</summary>
+    public void ForgetGags()
+    {
+        _told.Clear();
+        SaveGags();
+    }
+
+    void SaveGags()
+    {
+        if (_gagFile.Length == 0) return;
+        var cfg = new ConfigFile();
+        foreach (var (gag, n) in _told) cfg.SetValue("told", gag, n);
+        cfg.Save(_gagFile);
     }
 
     static string Text(Godot.Collections.Dictionary d, string key) => d.ContainsKey(key) ? d[key].AsString() : "";
@@ -143,11 +213,12 @@ public sealed class References
     /// A reference for this moment, or null when none fits. <paramref name="roll"/> gives numbers from 0 to 1. For "window" the entry
     /// must match <paramref name="info"/>, by its own words or through its theme; <paramref name="gamesOnly"/> leaves only the entries
     /// about games. For the other moments <paramref name="info"/> is the window in front (when its title may be read): it and the hour
-    /// decide which themes are on, and an entry with a theme only comes up while its theme is on.
+    /// decide which themes are on, and an entry with a theme only comes up while its theme is on. <paramref name="franchise"/>: only of this one.
     /// </summary>
-    public Entry? Pick(string on, DateTime date, Func<float> roll, string mischief, WindowInfo? info = null, bool gamesOnly = false)
+    public Entry? Pick(string on, DateTime date, Func<float> roll, string mischief, WindowInfo? info = null, bool gamesOnly = false, string franchise = "")
     {
         var fit = _entries.Where(e => e.On.Contains(on)
+            && (franchise.Length == 0 || e.Franchise == franchise)
             && (e.Season.Length == 0 || InSeason(e.Season, date))
             && (e.Mischief.Length == 0 || e.Mischief.Contains(mischief))
             && (on == "window"

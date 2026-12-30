@@ -87,7 +87,7 @@ public partial class Brain
         if (forced.Length == 0 && !helped && _rng.Randf() < FishingData.Slip)
         {
             LastCatch = "slipped";
-            Say(FishLine("slipped"), "dig_toss");
+            Say(MomentLine("fish_slip") ?? FishLine("slipped"), "dig_toss");
             return new BodyController.FishCatch(null, false, 0);
         }
         if (forced.Length == 0 && junk.Length == 0 && FishingData.JunkFinds.Length > 0 && _rng.Randf() < FishingData.Junk)
@@ -110,6 +110,7 @@ public partial class Brain
         var excitement = Finds.Rarities.FirstOrDefault(r => r.Id == fish.Rarity)?.Excitement ?? 0;
         var words = FishLine(fish.Say);
         if (helped && excitement == 0 && _rng.Randf() < 0.5f) words = FishLine("helped");
+        else if (excitement == 0 && forced.Length == 0) words = MomentLine("fish_catch") ?? words;      // an ordinary fish: now and then a nod
         Say(words, excitement >= 2 ? "dig_rare" : "dig_keep");
         var thanks = fish.Meat == 0 && fish.Thanks != null ? Thanks(fish.Thanks) : null;
         LastGift = thanks?.Id ?? "";
@@ -137,7 +138,8 @@ public partial class Brain
             helped => Reel(helped, forced),
             Started: () =>
             {
-                if (FishLine(water?.Say) is { Length: > 0 } line) _bubble.Say(line, 2.5);
+                if (forced.Length == 0 && MomentLine("fish_start") is { } nod) _bubble.Say(nod, 2.5);
+                else if (FishLine(water?.Say) is { Length: > 0 } line) _bubble.Say(line, 2.5);
                 else Say("start", 2.0);
             },
             Cast: () => { if (!_bubble.Showing) Say("cast", 0.9); },
