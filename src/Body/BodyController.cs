@@ -512,7 +512,7 @@ public partial class BodyController : Node
 
     void OnWanderTimeout()
     {
-        if (Occupied?.Invoke() == true) { ScheduleWander(); return; }
+        if (_planting || Occupied?.Invoke() == true) { ScheduleWander(); return; }       // (a stroll would leave the crop hanging in the air)
         if (StayingNear) { WanderNear(); return; }
         if (State == BodyState.Ground) { WanderOnGround(); return; }
         if (State != BodyState.Perched || _sit != null || _hiding) return;

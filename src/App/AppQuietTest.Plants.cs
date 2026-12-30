@@ -71,8 +71,8 @@ public partial class AppQuietTest
 
         // the whole loop
         brain.DebugSprout("tomato");
-        Check(brain.PlantStage == 0 && plot.InUse && plot.Show.Out && have.Count(PlantData.Can) == 1 && brain.PlantFoot.Y > Screen.End.Y && brain.PlantFoot.Y <= monitor.End.Y,
-            $"a patch appears inside the taskbar ({brain.PlantFoot})");
+        Check(brain.PlantStage == 0 && plot.InUse && plot.Show.Out && have.Count(PlantData.Can) == 1 && Mathf.IsEqualApprox(brain.PlantFoot.Y, _win.Position.Y + BodySprite.FeetY),
+            $"a patch appears on top of the taskbar, on the ground she stands on ({brain.PlantFoot})");
         brain.DebugTend();
         Check(_body.Planting && !_body.IdleOnGround && !_body.CanAct, "she goes to see to it");
         await WaitUntil(() => brain.PlantStage == 3, 40);
@@ -81,6 +81,24 @@ public partial class AppQuietTest
             $"watered, grown, picked: a tomato in the larder ({pantry.Stock("tomato")}, {brain.LastPlant})");
         await WaitUntil(() => brain.PlantStage < 0, 15);
         Check(!plot.InUse, "and the soil goes");
+
+        // roaming, as she is in real use: her timer must not take her away in the middle of it
+        var pause = _body.WanderPause;
+        _body.WanderPause = (0.2, 0.3);
+        brain.DebugSprout("corn");
+        brain.DebugTend();
+        _body.WanderEnabled = true;
+        await WaitUntil(() => brain.LastPlant == "picked" && plot.Show.Crop != null, 40);
+        var picking = _win.Position.X;
+        var strayed = false;
+        await WaitUntil(() => { strayed |= _body.Planting && _win.Position.X != picking; return !_body.Planting; }, 20);
+        Check(!_body.Planting && !strayed && plot.Show.Crop == null && pantry.Stock("corn") == 1,
+            $"roaming, she stays until the corn is in her pouch (still at it {_body.Planting}, strayed {strayed}, corn in the air {plot.Show.Crop != null})");
+        _body.SetWandering(false);
+        _body.AbortWalk();
+        _body.WanderPause = pause;
+        pantry.Clear();
+        await WaitUntil(() => brain.PlantStage < 0 && _body.IdleOnGround, 15);
 
         // disturbed once it is watered: it grows on and waits for her
         brain.DebugSprout("corn");

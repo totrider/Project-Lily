@@ -33,18 +33,15 @@ public partial class BodyController
 
     bool PlantOnPause() => PlantOnWander != null && State == BodyState.Ground && PlantOnWander();
 
-    /// <summary>The plant picture's height in art pixels: a thinner taskbar than this has no room for one.</summary>
-    const int PlantHeight = 18;
-
     /// <summary>
     /// A free spot for a patch <paramref name="width"/> px wide on the taskbar of her screen: nothing on it, not in the middle of
-    /// the window she keeps clear of, not under her. Null = none (or not known yet: it is being looked at).
+    /// the window she keeps clear of, not under her. It stands on the taskbar's top edge, as she does.
+    /// Null = none (or not known yet: it is being looked at).
     /// </summary>
     public Vector2? PlantSpot(int width, Func<float> roll)
     {
         var raw = _usableRaw();
-        var h = TaskbarHeight(raw);
-        if (h < PlantHeight * BodySprite.ArtScale || _sunk.ContainsKey(raw) || !TryGetTaskbarBusy(out var busy)) return null;
+        if (TaskbarHeight(raw) <= 0 || _sunk.ContainsKey(raw) || !TryGetTaskbarBusy(out var busy)) return null;
         var half = width / 2;
         var clear = KeepClearSpan();
         var spots = new List<int>();
@@ -58,12 +55,14 @@ public partial class BodyController
             if (!taken) spots.Add(x);
         }
         if (spots.Count == 0) return null;
-        return new Vector2(spots[Math.Min(spots.Count - 1, (int)(roll() * spots.Count))], raw.End.Y + h);
+        return new Vector2(spots[Math.Min(spots.Count - 1, (int)(roll() * spots.Count))], raw.End.Y);
     }
 
     /// <summary>Is a patch at <paramref name="foot"/> still in nobody's way?</summary>
     public bool PlantSpotClear(Vector2 foot, int width)
     {
+        // it stands in front of the window behind it: not where the user types (while she is at it, she finishes first)
+        if (!_planting && KeepClearSpan() is { } span && foot.X + width / 2f > span.From && foot.X - width / 2f < span.To) return false;
         foreach (var raw in _screensRaw())
         {
             if (foot.X < raw.Position.X || foot.X >= raw.End.X) continue;
@@ -124,6 +123,7 @@ public partial class BodyController
         void Arrive(int waits)
         {
             if (!Live() || State != BodyState.Ground) return;
+            _wander.Stop();                            // (the walk set her roaming timer going again)
             if (_turning && waits > 0) { GetTree().CreateTimer(0.1).Timeout += () => Arrive(waits - 1); return; }
             _win.Position = new Vector2I(target, _win.Position.Y);
             Turn(right, false, Begin);

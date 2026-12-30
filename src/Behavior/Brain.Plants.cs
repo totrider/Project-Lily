@@ -150,7 +150,7 @@ public partial class Brain
         Crop = forced.Length > 0 ? forced : (PlantData.Crops.FirstOrDefault(c => (roll -= Weight(c)) <= 0) ?? PlantData.Crops[^1]).Id;
         if (PlantPicture(0) is not { } seeds) { Crop = ""; return false; }
         PlantStage = 0;
-        PlantFoot = foot - new Vector2(0, BodySprite.ArtScale);
+        PlantFoot = foot;
         var wide = BodySprite.WindowSize.X * 2 + 200;
         var top = (int)foot.Y - BodySprite.WindowSize.Y - 60;
         var scene = _plot.Show;
@@ -298,7 +298,7 @@ public partial class Brain
                 WaterPlant,
                 PickPlant,
                 Watering: () => SayPlant("water"),
-                Ended: done => { if (done) Changed?.Invoke(); }))) return false;
+                Ended: done => { SyncPlants(); if (done) Changed?.Invoke(); }))) return false;
         SayPlant(ripe ? "back" : "notice");
         return true;
     }

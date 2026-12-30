@@ -1,5 +1,5 @@
 """Taskbar plants (review sheet): the seed patch, four crops growing, what she picks, her watering can, and how it looks
-with her on the taskbar. A plant grows INSIDE a 40 px taskbar, so it has 20 art px at most.
+with her on the taskbar. A plant stands ON the taskbar's top edge, beside her feet; 20 art px high at most.
 Usage: python -I lily_plants.py <out_dir> [--sheet]   -> the game's pictures; with --sheet also plants_sheet.png (for review)
 """
 import math
@@ -259,7 +259,7 @@ def arms(out, body, still, hand, item=None, grip=None, angle=0.0):
 
 
 def on_bar(out, px):
-    lf.over(out, px, AT - PW // 2, GY + BAR - PH)
+    lf.over(out, px, AT - PW // 2, GY + 1 - PH)
 
 
 def scene(crop, stage, pose="stand", step=0):
@@ -278,7 +278,7 @@ def whole_scene(crop, stage, pose, step):
         hand, tilt = (sn[0] - 13, sn[1] + 13), -0.5
         arms(out, body, still, hand, cut(can, 24, 16), CAN_GRIP, tilt)
         v = lsw.rot((CAN_SPOUT[0] - CAN_GRIP[0], CAN_SPOUT[1] - CAN_GRIP[1]), tilt)
-        water(out, (hand[0] + v[0], hand[1] + v[1]), GY + BAR - 3, step)
+        water(out, (hand[0] + v[0], hand[1] + v[1]), GY - 2, step)
     elif pose == "pick":
         hand = (sn[0] - 13, sn[1] + 12)
         item = cut(dict(PICKS)[crop], 16, 16)
