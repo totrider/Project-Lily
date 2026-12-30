@@ -11,7 +11,7 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
 
 ## Steps
 1. **Built 2026-12-30:** days, the year's animal, lines, party days, cookies, settings switch, debug section. NOT seen on screen; lines and numbers are first picks.
-2. Outfit: a front-view sheet to pick from first (red and gold, high collar, knotted clasps, slit skirt, a flower by one horn, a
+2. Outfit (**sheet drawn 2026-12-30, awaiting the user's pick**: `Art/Pipeline/lily_lunar.py`, four designs A-D; the cloth is deeper than her skin and edged with gold; no white fur on red, it says Santa): a front-view sheet to pick from first (red and gold, high collar, knotted clasps, slit skirt, a flower by one horn, a
    tasselled knot on the tail; clearly different from the jade set), then every view. It needs a `lunar` rule in outfits.json, beside
    `easter`: eve to day 3 and day 15. 14 February stays Valentine's.
 3. Red envelope and the 12 plushies. Each plushie also needs its small drawing for the nap (`lily_nap_plush.py`). She gets the
