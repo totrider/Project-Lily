@@ -76,7 +76,13 @@ public partial class AppQuietTest
         {
             await WaitUntil(() => brain.PlantStage < 0 && !field.InUse && _body.IdleOnGround, 30);
             paid = 0;
+            _win.Position = new Vector2I(300, GroundY);             // (never standing where the patch is to come up)
+            // the mound itself comes up away from the screen's edges, where there is room for all of a field on either side
+            var free = taken;
+            taken = free.Append((Screen.Position.X, Screen.Position.X + 700)).Append((Screen.Position.X + 1250, Screen.End.X)).ToList();
             brain.DebugSprout(crop);
+            taken = free;
+            brain.SyncPlants();
             brain.DebugTend();
             await WaitUntil(() => brain.PlantStage >= 1, 40);
         }
@@ -137,6 +143,7 @@ public partial class AppQuietTest
         var tree = data.Crops.FindIndex(c => c.Id == "tiberium_blue_tree");
         data.Crops[tree] = data.Crops[tree] with { Field = data.Crops[tree].Field! with { CrystalChance = 1 } };
         await Water("tiberium_blue_tree");
+        have.Clear();                                              // (the blue field before may have held one)
         promised = Promised();
         await WaitUntil(() => brain.PlantStage == 3, 90);
         pods = field.Pods.ToList();

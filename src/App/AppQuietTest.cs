@@ -2127,7 +2127,8 @@ public partial class AppQuietTest : Node
             "expeditions and fishing have references, and whatever she sets out with has its end when she is home");
 
         // the ones about her garden and her kitchen: each names a moment, crop or dish there is
-        var crops = PlantData.Load().Crops.Select(c => "plant_" + c.Id).Concat(new[] { "plant_notice", "plant_water", "plant_grow", "plant_pick" }).ToHashSet();
+        var crops = PlantData.Load().Crops.Select(c => "plant_" + c.Id).Concat(new[] { "plant_notice", "plant_water", "plant_grow", "plant_pick" })
+            .Concat(PlantData.Load().Lines.Keys.Where(k => k.StartsWith("tib_")).Select(k => "plant_" + k)).ToHashSet();
         var kitchen = new[] { "start", "pour", "done", "eat" }.SelectMany(m => CookingData.Load().Recipes.Select(r => $"cook_{m}_{r.Id}").Append($"cook_{m}")).ToHashSet();
         var lost = refs.Moments.Where(m => m.StartsWith("plant_") && !crops.Contains(m) || m.StartsWith("cook_") && !kitchen.Contains(m)).ToList();
         Check(lost.Count == 0 && new[] { "plant_potato", "plant_notice", "plant_water", "plant_grow", "plant_pick", "cook_start", "cook_done_mash", "cook_pour_vegetable_stew" }.All(m => refs.Pick(m, summer, () => 0.5f, "angelic") != null),
