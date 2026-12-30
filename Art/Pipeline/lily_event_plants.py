@@ -1,6 +1,6 @@
 """Event plants for the taskbar garden (review sheet): tiberium, the cow plant, the mandrake, after the user's reference pictures
 and beside her at her own scale. Drawn with lily_relief.py (six tones, one light, texture).
-Usage: python -I lily_event_plants.py <out_dir> [sheet | glow | spread]   -> event_plants_sheet.png, tiberium_glow.gif, tiberium_spread.gif
+Usage: python -I lily_event_plants.py <out_dir> [sheet | glow | spread | spread_blue]   -> event_plants_sheet.png, tiberium_glow.gif, tiberium_spread.gif
 """
 import json
 import os
@@ -22,6 +22,11 @@ ramp("bark", "120e10", "221c1e", "362c2c", "4e4040", "6a5852", "8a766a", "b0998a
 ramp("flesh", "22060e", "3c0c18", "581422", "78202c", "943038", "b0484a", "cc6c64")
 ramp("sac", "241a08", "40300e", "5e4a16", "7c6420", "988030", "b49c4a", "d0bc74")
 ramp("stalk", "2c2818", "4a4428", "6c6440", "8e8458", "b0a674", "ccc498", "e8e2c0")
+ramp("blue flesh", "04061a", "0a0e2e", "101844", "1a265e", "26387c", "384e98", "5a74b8")
+ramp("blue sac", "061c2c", "0e3048", "164868", "20668a", "3088ac", "52accc", "8cd4e8")
+ramp("blue stalk", "0a1022", "141e38", "202e50", "30426c", "465c88", "647ca4", "90a6c4")
+ramp("blue bark", "080a12", "121622", "1e2234", "2e344a", "424a62", "5c6580", "8089a2")
+ramp("ice", "0c3040", "14566c", "208498", "3cb4c4", "70dce0", "acf4f0", "e8fffc")
 ramp("plum", "1c0c28", "34143e", "4e2058", "6a3074", "884a90", "a86cac", "c898c8")
 ramp("wood", "1e120c", "3a241a", "583828", "7a5038", "9c6c4a", "c09066", "e0bc90")
 ramp("glow", "0c2c10", "14501a", "208428", "38b838", "68e450", "a8ff78", "e8ffc8")
@@ -217,7 +222,10 @@ def tiberium(what, mat="tib"):
     return r.ground(b)
 
 
-def blossom(swell=0.0, spores=True):
+BLUE = {"flesh": "blue flesh", "sac": "blue sac", "stalk": "blue stalk", "bark": "blue bark", "glow": "blue glow", "plum": "ice"}
+
+
+def blossom(swell=0.0, spores=True, kind="tib"):
     """The tree the fields come from: a swollen body of ochre sacs in red flesh, a tuft of stalks, splayed roots.
     swell: 0..1, how far the body has drawn breath before it lets its spores go."""
     r = Relief(96, 116)
@@ -254,6 +262,8 @@ def blossom(swell=0.0, spores=True):
         r.tube([(bx, by, 2.2)], "plum", lift=0.1)
     if spores:
         motes(r, ((16, 40, 1), (82, 30, 1), (78, 62, 0), (12, 72, 0), (36, 4, 0), (64, 8, 1)))
+    if kind == "blue":
+        r.names = [BLUE.get(n, n) for n in r.names]
     return r.ground(b)
 
 
@@ -671,15 +681,14 @@ def deep_alight(r, kind, now=None, glints=None, only=None, x0=0):
         near = np.argmin([np.abs(r.xx + x0 - glints.places[i]) for i in pods], 0)
         up = np.array([glints.at(i, now)[0] for i in pods])[near]
         far = np.abs(r.yy - (DEPTH + 3 - up * (DEPTH + 9)) + (noise(r.xx / 5.0, r.yy / 5.0, 6) - 0.5) * 3)
-        pulse = np.where(up >= 0, np.clip(1 - far / 5.5, 0, 1), 0)
-        on = root & (tone > 0) & (pulse > 0.15)          # its shading stays, so a root still looks round
-        r.mat[on] = r.id(GLOW[kind])
-        r.tone[on] = np.clip(tone + np.round(pulse * 2.2 - 0.4).astype(int), 1, 6)[on]
+        pulse = np.where(up >= 0, np.clip(1 - far / 6.5, 0, 1), 0)
     px = r.picture()
-    lit = soft(np.where(r.mat == r.id(GLOW[kind]), 1.0, 0.0), 2)
+    warm = np.floor(pulse * 3.99)[..., None] / 3 * 0.42            # subtle: the bark takes on some of the light, never more
+    px[..., :3] = np.where(root[..., None], px[..., :3] * (1 - warm) + np.array(SHINE[kind]) * warm, px[..., :3]).astype(np.uint8)
+    lit = soft(np.where(r.mat == r.id(GLOW[kind]), 0.8, 0.0) + root * pulse * 0.5, 2)
     r.tone, r.mat = tone, mat
     out = np.zeros(px.shape, np.uint8)
-    a = np.floor(np.clip(lit * 1.5, 0, 1) * 4) / 4 * 0.5
+    a = np.floor(np.clip(lit * 1.3, 0, 1) * 4) / 4 * 0.32
     out[..., :3], out[..., 3] = SHINE[kind], a * 255
     out[root] = px[root]
     return out
@@ -709,7 +718,8 @@ class Spread:
     PODS = ((168, 12, 9, "small", 4, -1, 0, 1.3), (262, 14, 10, "mid", 9, 1, 0, 1.6), (134, 15, 11, "wide", 13, 0, 1, 1.7), (300, 11, 8, "small", 17, 1.5, 1, 2.0), (336, 9, 7, "small", 21, 1, 2, 2.2), (102, 9, 7, "small", 23, -1.5, 2, 2.1))
     LAST = 18.0
 
-    def __init__(self):
+    def __init__(self, kind="tib"):
+        self.kind, self.glow = kind, GLOW[kind]
         self.kept = {}
         self.sap = Glints([self.TREE], self.LAST)                 # light climbs the tree's roots before each breath
         self.sap.when = [[(p - 1.1, 1.0) for p in self.PUFFS]]
@@ -717,6 +727,12 @@ class Spread:
         self.glints = Glints([p[0] for p in self.PODS], self.LAST, 12)
         for i, p in enumerate(self.PODS):                         # none before it has grown
             self.glints.when[i] = [g for g in self.glints.when[i] if g[0] > self.PUFFS[p[6]] + p[7] + 2.4]
+
+    def under_tree(self):
+        r = deep(100, [(50, 19, 8)], self.kind)
+        if self.kind == "blue":
+            r.names = [BLUE["bark"] if n == "bark" else n for n in r.names]
+        return r
 
     def keep(self, key, make):
         if key not in self.kept:
@@ -736,14 +752,14 @@ class Spread:
             b, c = 81, 50
             creep = 0.5 if stage == "mound" else 0.75 if stage == "closed" else 0.75 + 0.25 * stage
             if stage != "mound":
-                moss(r, c - (half + 20) * creep, c + (half + 20) * creep, b, seed), roots(r, c, b, (half + 13) * creep, seed, "tib", 0.8 * creep)
+                moss(r, c - (half + 20) * creep, c + (half + 20) * creep, b, seed, self.kind), roots(r, c, b, (half + 13) * creep, seed, self.kind, 0.8 * creep)
             soil(r, c - half - 5, c + half + 5, b, 7 if stage == "mound" else 4, seed)
             if stage == "mound":
-                r.stroke([(c - 5, b - 3), (c - 1, b - 5), (c + 4, b - 4)], "glow", 4), r.dot("glow", 6, (c, b - 5))
+                r.stroke([(c - 5, b - 3), (c - 1, b - 5), (c + 4, b - 4)], self.glow, 4), r.dot(self.glow, 6, (c, b - 5))
             elif stage == "closed":
-                closed_pod(r, c, b - 2, half * 0.8, high, "tib", seed)
+                closed_pod(r, c, b - 2, half * 0.8, high, self.kind, seed)
             else:
-                tib_pod(r, c, b - 2, half, high, crown, "tib", seed, stage, tilt)
+                tib_pod(r, c, b - 2, half, high, crown, self.kind, seed, stage, tilt)
             return r.ground(b)
         return self.keep((i, stage), make)
 
@@ -766,20 +782,20 @@ class Spread:
             elif p <= now < p + 0.2:
                 swell = -0.4
         step = round(float(swell) * 4) / 4
-        put(deep_alight(self.keep("deep tree", lambda: deep(100, [(50, 19, 8)])), "tib", s, self.sap, 0, self.TREE - 50), self.TREE - 50, -1)
-        put(alight(self.keep(("tree", step), lambda: blossom(step, False)), s, 113, 0, 5, Glints([0], self.LAST, 1), None, -999), self.TREE - 48, 113)
+        put(deep_alight(self.keep("deep tree", self.under_tree), self.kind, s, self.sap, 0, self.TREE - 50), self.TREE - 50, -1)
+        put(alight(self.keep(("tree", step), lambda: blossom(step, False, self.kind)), s, 113, 0, 5, Glints([0], self.LAST, 1), None, -999), self.TREE - 48, 113)
         for i, (x, *_rest) in enumerate(self.PODS):
             r = self.pod(i, now - self.PUFFS[self.PODS[i][6]] - self.PODS[i][7])
             if r is not None:
                 age = now - self.PUFFS[self.PODS[i][6]] - self.PODS[i][7]
                 k = round(min(1.0, max(0.0, age - 0.3) / 2.8) * 10) / 10
                 if k > 0:
-                    under = self.keep((i, "deep", k), lambda: deep(100, [(50, self.PODS[i][1], self.PODS[i][4])], "tib", k))
-                    put(deep_alight(under, "tib", s, self.glints, i, x - 50), x - 50, -1)
+                    under = self.keep((i, "deep", k), lambda: deep(100, [(50, self.PODS[i][1], self.PODS[i][4])], self.kind, k))
+                    put(deep_alight(under, self.kind, s, self.glints, i, x - 50), x - 50, -1)
                 put(alight(r, s, 81, i, 6, self.glints, i, x - 50), x - 50, 81)
         d = ImageDraw.Draw(im)
         top = self.H - 1 - 113 + 10
-        c = [tuple(int(v) for v in k) for k in RAMPS["glow"]]
+        c = [tuple(int(v) for v in k) for k in RAMPS[self.glow]]
         rng = np.random.default_rng(3)
         for n, p in enumerate(self.PUFFS):
             for i, pod in enumerate(self.PODS):                         # the spores that take root
@@ -797,7 +813,7 @@ class Spread:
                     d.point([int(x), int(max(0, y))], c[6 if q < life * 0.4 else 5 if q < life * 0.7 else 3])
         if s is not None:
             ripe = [p[0] for p in self.PODS if now - self.PUFFS[p[6]] - p[7] > 2.6]
-            sparks(im, s / self.LAST, ripe, 38, "tib", 0, self.H)
+            sparks(im, s / self.LAST, ripe, 38, self.kind, 0, self.H)
         return im
 
 
@@ -880,6 +896,7 @@ def build(out):
         ("Tiberium: the field at its widest", [scene(336, low, (side, -10, "her"), ((under_field("tib"), "tib"), 90, "in"), (tiberium("field"), 90, None))]),
         ("Blue tiberium, the rare one", [scene(336, low, (side, -10, "her"), ((under_field("blue"), "blue"), 90, "in"), (tiberium("field", "blue"), 90, None))]),
         ("A blossom tree and the field it has seeded", [Spread().frame(None)]),
+        ("The same in blue", [Spread("blue").frame(None)]),
         ("Cow plant: 1 bud   2 the bait   3 gulp", [scene(76, low, (cow_plant("bud"), -70, None)), scene(240, low, (side, -20, "her"), (cow_plant("bait"), 80, None)), scene(134, low, (cow_plant("full"), -27, None))]),
         ("Cow plant: 4 out she comes   5 content", [scene(250, low, (thrown, -14, 92), (cow_plant("spit"), 88, None)), scene(134, low, (cow_plant("quiet"), -27, None))]),
         ("Mandrake: 1 planted   2 pulled   3 the find", [scene(182, tall, (side, -10, "her"), (mandrake("planted"), 92, None)),
@@ -902,11 +919,12 @@ def build(out):
 
 
 if __name__ == "__main__":
-    folder, which = sys.argv[1], sys.argv[2:] or ["sheet", "glow", "spread"]
+    folder, which = sys.argv[1], sys.argv[2:] or ["sheet", "glow", "spread", "spread_blue"]
     if "sheet" in which:
         build(folder)
     if "glow" in which:
         glow_gif(os.path.join(folder, "tiberium_glow.gif"))
-    if "spread" in which:
-        tree = Spread()
-        save_gif(os.path.join(folder, "tiberium_spread.gif"), [tree.frame(i / 10) for i in range(int(Spread.LAST * 10))], 3, 100)
+    for name, kind in (("spread", "tib"), ("spread_blue", "blue")):
+        if name in which:
+            tree = Spread(kind)
+            save_gif(os.path.join(folder, f"tiberium_{name}.gif"), [tree.frame(i / 10) for i in range(int(Spread.LAST * 10))], 3, 100)
