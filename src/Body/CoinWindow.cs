@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Lily.Behavior;
 using Lily.Platform;
@@ -56,9 +57,9 @@ public partial class CoinWindow : OverlayWindow
 
     /// <summary>
     /// <paramref name="copper"/> pops out at <paramref name="from"/> (desktop pixels), falls to <paramref name="floor"/> and then
-    /// flies to <paramref name="pouch"/> (asked every frame: she may move).
+    /// flies to <paramref name="pouch"/> (asked every frame: she may move). <paramref name="shower"/>: a whole lot of coins, whatever the sum.
     /// </summary>
-    public void Burst(Vector2 from, float floor, Func<Vector2> pouch, int copper)
+    public void Burst(Vector2 from, float floor, Func<Vector2> pouch, int copper, bool shower = false)
     {
         var k = BodySprite.UiFactor;
         _pouch = pouch;
@@ -67,6 +68,11 @@ public partial class CoinWindow : OverlayWindow
         for (var i = 0; i < Math.Min(g, 4); i++) metals.Add(0);
         for (var i = 0; i < (s > 0 ? 1 + Math.Min(3, s / 20) : 0); i++) metals.Add(1);
         for (var i = 0; i < (c > 0 ? 1 + Math.Min(5, c / 5) : 0); i++) metals.Add(2);
+        if (shower)                                                       // the same money in small change: more to see
+        {
+            while (metals.Count(m => m == 1) < 7) metals.Add(1);
+            while (metals.Count < 18) metals.Add(2);
+        }
         for (var i = 0; i < metals.Count; i++)
             _coins.Add(new Coin
             {

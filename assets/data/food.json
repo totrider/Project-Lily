@@ -1,8 +1,10 @@
 {
-  "_about": "Food (Brain.Food.cs). She finds it in a dumpster ('dive': chance on a pause on the ground, seconds between dives, chance of coming up with nothing), holds it up, then stashes it. While she holds it the seagull may come ('gull': 'chance' for a food without its own; it snatches after 'patience' seconds unless clicked; a shooed gull leaves 'bonus'). Sitting down with food stashed she may snack: the chance goes from 'rested' (energy full) to 'worn_out' (no energy), after 'after' seconds. 'sizes' = energy a snack gives back (1 = rested). 'weight' = how often a food turns up in a dumpster (0 = never a normal find: she cooks it, cooking.json, or it is the fortune cookie). 'cookie': a fortune cookie is an extra on top of a finished dive ('chance'), whatever else she found or did not; sitting down with one she may crack it ('crack' chance, tired or not) and read one of the 'fortunes'. Art: food_<id>_00.png (Art/Pipeline/lily_food.py).",
+  "_about": "Food (Brain.Food.cs). She finds it in a dumpster ('dive': chance on a pause on the ground, seconds between dives, chance of coming up with nothing), holds it up, then stashes it. While she holds it the seagull may come ('gull': 'chance' for a food without its own; it snatches after 'patience' seconds unless clicked; a shooed gull leaves 'bonus'; 'golden' = the golden seagull that comes in its place with that 'chance' per visit: clicked, it bursts into 'coins' copper, the first ever leaves 'keepsake', and with the chance 'bonus' it drops something more, a find of 'find_rarity' ('find_share' of the time) or one of 'ingredients'). Sitting down with food stashed she may snack: the chance goes from 'rested' (energy full) to 'worn_out' (no energy), after 'after' seconds. 'sizes' = energy a snack gives back (1 = rested). 'weight' = how often a food turns up in a dumpster (0 = never a normal find: she cooks it, cooking.json, or it is the fortune cookie). 'cookie': a fortune cookie is an extra on top of a finished dive ('chance'), whatever else she found or did not; sitting down with one she may crack it ('crack' chance, tired or not) and read one of the 'fortunes'. Art: food_<id>_00.png (Art/Pipeline/lily_food.py).",
   "sizes": { "nibble": 0.15, "snack": 0.3, "feast": 0.6 },
   "dive": { "chance": 0.03, "cooldown": 900, "empty": 0.2 },
-  "gull": { "chance": 0.25, "patience": 1.8, "bonus": "grey_feather" },
+  "gull": { "chance": 0.25, "patience": 1.8, "bonus": "grey_feather",
+    "golden": { "chance": 0.05, "coins": [400, 600], "bonus": 0.5, "find_share": 0.35, "find_rarity": "rare", "keepsake": "feather_gold",
+      "ingredients": ["strawberry", "chili", "melon", "banana", "orange", "rice", "mushroom", "acorn", "fillet_crystal", "fillet_radiant", "fillet_void"] } },
   "snack": { "rested": 0.05, "worn_out": 0.5, "after": [2, 6] },
   "cookie": {
     "chance": 0.08,
@@ -78,6 +80,10 @@
     "tucked": ["for later.", "into the stash.", "saving that."],
     "gull": ["no. NO. not the {food}!", "a gull! click it!", "you keep your beak off my {food}."],
     "shooed": ["ha! and stay away. ...ooh, a feather.", "you got it! the {food} is safe.", "teamwork. my {food}, and a feather."],
+    "golden": ["is that bird... GOLD?!", "a golden gull! click it! CLICK IT!", "shiny bird. SHINY BIRD. quick, {you}!"],
+    "golden_shooed": ["it is raining money! and the {food} is safe!", "best bird. BEST bird. look at all the coins!", "it popped! into MONEY!"],
+    "golden_more": ["and it left {things}!", "ooh, and {things}!", "wait, there is more. {things}!"],
+    "golden_stolen": ["my {food}! ...it was so shiny. I forgot to be angry.", "robbed. by the prettiest bird I have ever seen.", "it took my {food} and it did not even leave a coin."],
     "cookie": ["ooh. a fortune cookie too.", "bonus cookie! it was stuck to my tail.", "and a fortune cookie. for later. for destiny."],
     "crack": ["crack!", "let us see what it says...", "my future. in a biscuit."],
     "stolen": ["my {food}!! that BIRD.", "it took my {food}. right out of my hands.", "I will remember you, gull."],

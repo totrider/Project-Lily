@@ -56,6 +56,7 @@ public partial class CritterWindow : OverlayWindow
 
     public CritterWindow()
     {
+        _painter.Over = DrawSparks;
         AddChild(_painter);
         SetProcess(false);
     }
@@ -94,6 +95,7 @@ public partial class CritterWindow : OverlayWindow
         _pos = from;
         _trail.Clear();
         _hitAt = -10;
+        BeginShine(kind);
         Go(Doing.Arriving, new Vector2(x, ground), 1.6f);
         SetProcess(true);
         Reveal(generation);
@@ -249,6 +251,7 @@ public partial class CritterWindow : OverlayWindow
         var origin = (Vector2)Position;
         _pose = pose;
         _painter.Critter = _pictures[pose];
+        ShineStep(dt);
         _painter.At = _pos - new Vector2(0, lift) - origin;
         _painter.LootAt = (_lootAge >= 0 ? _lootAt : Beak() - new Vector2(0, lift)) - origin;
         _painter.QueueRedraw();
@@ -266,6 +269,7 @@ public partial class CritterWindow : OverlayWindow
         foreach (var (_, was) in _trail) box = box.Merge(was);
         if (_clock - _hitAt < CatchAfterHit) box = box.Merge(_hitBox);
         if (_painter.Loot != null) box = box.Merge(new Rect2(_painter.LootAt - new Vector2(16, 16) * Art, new Vector2(32, 32) * Art));
+        foreach (var spark in _sparks) box = box.Merge(new Rect2(spark.At - Position - new Vector2(4, 4) * Art, new Vector2(8, 8) * Art));
         CatchBox = new Rect2(box.Position + Position, box.Size);
         if (_painter.Visible) DisplayServer.WindowSetMousePassthrough(new[] { box.Position, new Vector2(box.End.X, box.Position.Y), box.End, new Vector2(box.Position.X, box.End.Y) }, GetWindowId());
     }
@@ -285,7 +289,9 @@ public partial class CritterWindow : OverlayWindow
 
     sealed partial class Painter : Node2D
     {
-        public Texture2D? Critter, Loot;
+        public Texture2D? Critter, Loot, Sheen;
+        public int SheenCell;
+        public Action<CanvasItem>? Over;
         public Vector2 At, LootAt;
         public bool FacingRight;
 
@@ -294,7 +300,17 @@ public partial class CritterWindow : OverlayWindow
             if (Critter == null) return;
             var s = Art;
             DrawSetTransform(At.Round(), 0, new Vector2(FacingRight ? -s : s, s));
-            DrawTexture(Critter, new Vector2(-Critter.GetWidth() / 2f, -Critter.GetHeight()).Round());
+            var corner = new Vector2(-Critter.GetWidth() / 2f, -Critter.GetHeight()).Round();
+            var size = Critter.GetSize();
+            if (Sheen != null) DrawTextureRectRegion(Sheen, new Rect2(corner, size), new Rect2(new Vector2(SheenCell * size.X, 0), size));
+            else DrawTexture(Critter, corner);
+            DrawLoot(s);
+            DrawSetTransform(Vector2.Zero);
+            Over?.Invoke(this);
+        }
+
+        void DrawLoot(float s)
+        {
             if (Loot == null) return;
             // what it carries is shown small, whatever its own size
             var fit = Math.Min(1f, 16f / Math.Max(Loot.GetWidth(), Loot.GetHeight())) * s;

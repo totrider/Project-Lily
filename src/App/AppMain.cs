@@ -413,7 +413,7 @@ public partial class AppMain : Node
                     // off the pointer, or out of the ground beside her
                     var from = at ?? new Vector2(body.WindowPosition.X + BodySprite.WindowSize.X / 2f + 80f * k, feet);
                     _sensor!.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, coins.GetWindowId()));
-                    coins.Burst(from, at == null ? feet : from.Y + 90f * k, Pouch, copper);
+                    coins.Burst(from, at == null ? feet : from.Y + 90f * k, Pouch, copper, brain.CoinShower);
                 };
                 tray.HiddenChanged += hidden => { if (hidden) coins.End(); };
                 // the taskbar garden: the patch she waters and picks

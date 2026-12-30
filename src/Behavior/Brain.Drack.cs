@@ -18,6 +18,9 @@ public partial class Brain
     public int LastCoins { get; private set; }
     public string LastCoinsFor { get; private set; } = "";
 
+    /// <summary>While <see cref="CoinsEarned"/> is told: this is to look like a whole shower of coins.</summary>
+    public bool CoinShower { get; private set; }
+
     readonly RandomNumberGenerator _coinDice = new();       // its own, so earning never shifts her other dice
     ulong _lastDrop;
 

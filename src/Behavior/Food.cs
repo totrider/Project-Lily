@@ -17,6 +17,18 @@ public sealed class FoodData
     public double DiveChance = 0.03, DiveCooldown = 900, DiveEmpty = 0.2;
     public double GullPatience = 1.8;
     public string GullBonus = "grey_feather";
+    /// <summary>The golden seagull, which now and then comes in the ordinary one's place (food.json, gull.golden).</summary>
+    public GoldenGull Golden = new();
+    public sealed record GoldenGull
+    {
+        public double Chance { get; set; } = 0.05;
+        public (int Least, int Most) Coins { get; init; } = (400, 600);
+        public double Bonus { get; set; } = 0.5;
+        public double FindShare { get; set; } = 0.35;
+        public string FindRarity { get; init; } = "rare";
+        public string[] Ingredients { get; init; } = System.Array.Empty<string>();
+        public string Keepsake { get; init; } = "";
+    }
     /// <summary>The fortune cookie: an extra from a dive, and what may be written in it.</summary>
     public const string Cookie = "fortune_cookie";
     public double CookieChance = 0.08, CookieCrack = 0.3;
@@ -41,6 +53,17 @@ public sealed class FoodData
         var gullChance = Num(gull, "chance", 0.25);
         data.GullPatience = Num(gull, "patience", data.GullPatience);
         if (gull.ContainsKey("bonus")) data.GullBonus = gull["bonus"].AsString();
+        if (gull.ContainsKey("golden"))
+        {
+            var g = gull["golden"].AsGodotDictionary();
+            var coins = g["coins"].AsGodotArray();
+            data.Golden = new GoldenGull
+            {
+                Chance = Num(g, "chance", 0.05), Coins = ((int)coins[0].AsDouble(), (int)coins[1].AsDouble()),
+                Bonus = Num(g, "bonus", 0.5), FindShare = Num(g, "find_share", 0.35), FindRarity = g["find_rarity"].AsString(),
+                Ingredients = g["ingredients"].AsGodotArray().Select(x => x.AsString()).ToArray(), Keepsake = g["keepsake"].AsString(),
+            };
+        }
         var snack = Part("snack");
         data.SnackRested = Num(snack, "rested", data.SnackRested);
         data.SnackWornOut = Num(snack, "worn_out", data.SnackWornOut);
@@ -104,6 +127,13 @@ public sealed class Pantry
 
     /// <summary>How many of a kind of fish she has ever caught (fishing.json).</summary>
     public int Caught(string id) => _caught.GetValueOrDefault(id);
+    /// <summary>A bird she has got the better of, counted beside the fish; false if it is the first of its kind.</summary>
+    public bool Met(string id)
+    {
+        _caught[id] = Caught(id) + 1;
+        Save();
+        return _caught[id] > 1;
+    }
     /// <summary>A fish out of the water: counted, and if she keeps it, it goes into the larder as a fillet of its water.</summary>
     public void Catch(string id, int meat, string water)
     {

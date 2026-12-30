@@ -1,7 +1,8 @@
-"""The golden seagull (for review, not in the game yet): the seagull of lily_birds.py in gold, its markings kept as steps of
+"""The golden seagull (it now and then takes the regular one's place): the seagull of lily_birds.py in gold, its markings kept as steps of
 brightness (white = pale champagne, grey wing = rich gold, dark tips = bronze), a sheen that runs over it and small sparkles.
 The sheen moves every pixel up its own ramp of colours, so it stays pixel art.
-Usage: python -I lily_golden_gull.py <out_dir>   -> golden_gull.png (stills), golden_gull.gif (in motion)
+Usage: python -I lily_golden_gull.py <out_dir>   -> golden_gull.png (stills), golden_gull.gif (in motion), for review.
+The game's pictures are written by lily_birds.py, which calls write().
 """
 import os
 import sys
@@ -108,6 +109,19 @@ def frame(poses, step):
     for start, x, y in ON_IT:
         star(im, x, y, (step - start) % LOOP)
     return Image.fromarray(im, "RGBA")
+
+
+NAME, SHEEN = "golden_seagull", 14
+
+
+def write(out):
+    """The game's pictures: every pose, and beside it a strip of the same with the sheen a step further along in each cell. The
+    sparkles are drawn by the game (CritterWindow.Shine.cs)."""
+    for pose in lb.POSES:
+        px = golden(pose)
+        Image.fromarray(px, "RGBA").save(os.path.join(out, f"critter_{NAME}_{pose}_00.png"))
+        strip = np.concatenate([sheen(px, i / (SHEEN - 1)) for i in range(SHEEN)], 1)
+        Image.fromarray(np.ascontiguousarray(strip), "RGBA").save(os.path.join(out, f"critter_{NAME}_{pose}-sheen_00.png"))
 
 
 def main(out):

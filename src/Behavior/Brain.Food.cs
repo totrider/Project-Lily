@@ -23,6 +23,11 @@ public partial class Brain
     public bool GullAbout { get; private set; }
     /// <summary>How the last gull visit ended: "shooed", "stolen"; "" before any.</summary>
     public string LastGull { get; private set; } = "";
+    /// <summary>The gull about now, or the last one, was the golden one; and what that left besides its coins ("" = nothing).</summary>
+    public bool GullGolden { get; private set; }
+    public string LastGoldenDrops { get; private set; } = "";
+    const string PlainGull = "seagull", GoldGull = "golden_seagull";
+    bool _goldenNext;                               // debug: the next one is golden, whatever the dice
     public string LastDiveLine { get; private set; } = "";
     /// <summary>The last fortune she read out of a cookie.</summary>
     public string LastFortune { get; private set; } = "";
@@ -109,6 +114,7 @@ public partial class Brain
                 Pantry.Add(kept.Id);
                 if (done) Practise(Skills.Scavenging, "dive");
                 var tucked = done && LastGull != "shooed" ? FoodLine("tucked", kept) : "";
+                if (LastGull == "shooed" && GullGolden && _bubble.HasWaiting) haul = "";       // (she has better things to tell; it is hers all the same)
                 if ($"{tucked} {haul}".Trim() is { Length: > 0 } words) SayAfter(words);
                 Changed?.Invoke();
             });
@@ -141,11 +147,17 @@ public partial class Brain
         var room = _body.UsableRect();
         var side = _rng.Randf() < 0.5f ? -1 : 1;
         // its bill just short of the food, whose bottom edge is at 'at'
-        var beak = CritterWindow.BeakOf("seagull", "fly2");
+        var beak = CritterWindow.BeakOf(PlainGull, "fly2");
         var target = (Vector2)_body.WindowPosition + at + new Vector2(side * (beak.X + 5), -beak.Y - 6) * BodySprite.ArtScale;
         var from = new Vector2(side < 0 ? room.Position.X : room.End.X, target.Y - 60 * BodySprite.ArtScale);
-        if (!_gull.Enter("seagull", room, from, target.X, target.Y, hovers: true)) return;
+        GullGolden = _goldenNext || _rng.Randf() < FoodData.Golden.Chance;
+        _goldenNext = false;
+        if (!_gull.Enter(GullGolden ? GoldGull : PlainGull, room, from, target.X, target.Y, hovers: true)) return;
         GullAbout = true;
+        if (!GullGolden) return;
+        // in place of the line about the food, which has only just begun: this one cannot wait
+        _bubble.Say(LastDiveLine = FoodLine("golden", _heldFood), null, _body.FindLift);
+        Face("dig_legendary");
         _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, _gull.GetWindowId()));
     }
 
@@ -159,7 +171,7 @@ public partial class Brain
         if (BodySprite.FoodPicture(food.Id) is { } picture) _gull.Carry(picture);
         _gull.FlyOff();
         _body.PrizeGone();
-        SayWithFace(LastDiveLine = FoodLine("stolen", food), "dig_toss");
+        SayWithFace(LastDiveLine = FoodLine(GullGolden ? "golden_stolen" : "stolen", food), "dig_toss");
         Changed?.Invoke();
     }
 
@@ -169,10 +181,61 @@ public partial class Brain
         GullAbout = false;
         _gullTimer?.Stop();
         LastGull = "shooed";
+        if (GullGolden) { GoldenShooed(); return; }
         _gull.FlyOff();
         if (Finds.ById(FoodData.GullBonus) != null) Collection.Add(FoodData.GullBonus);
         SayWithFace(LastDiveLine = FoodLine("shooed", _heldFood), "dig_keep");
         Changed?.Invoke();
+    }
+
+    /// <summary>The golden one bursts into coins; the first ever leaves a feather, and now and then there is something more.</summary>
+    void GoldenShooed()
+    {
+        var gold = FoodData.Golden;
+        _gull!.Glitter(16);
+        var at = _gull.Middle;
+        _gull.FlyOff();
+        CoinShower = true;                                  // (for whoever shows the coins: many, not the few big ones)
+        Pay(Roll(gold.Coins), "golden seagull", at);
+        CoinShower = false;
+        var things = new System.Collections.Generic.List<string>();
+        LastGoldenDrops = "";
+        void Got(string id, string words)
+        {
+            things.Add(words);
+            LastGoldenDrops = $"{LastGoldenDrops} {id}".Trim();
+        }
+        if (!Pantry.Met(GoldGull) && Finds.ById(gold.Keepsake) is { } feather)
+        {
+            Collection.Add(feather.Id);
+            Got(feather.Id, $"{feather.A} {feather.Name}");
+        }
+        if (_rng.Randf() < gold.Bonus)
+        {
+            var ingredients = gold.Ingredients.Select(CookingData.ById).OfType<CookingData.Ingredient>().ToList();
+            if ((_rng.Randf() < gold.FindShare || ingredients.Count == 0) && GoldenFind(gold.FindRarity) is { } find)
+            {
+                Collection.Add(find.Id);
+                Got(find.Id, $"{find.A} {find.Name}");
+            }
+            else if (ingredients.Count > 0)
+            {
+                var one = ingredients[_rng.RandiRange(0, ingredients.Count - 1)];
+                Pantry.AddStock(one.Id);
+                Got(one.Id, one.A);
+            }
+        }
+        // one line for all of it: only one can wait its turn
+        var more = things.Count > 0 ? FoodLine("golden_more").Replace("{things}", string.Join(" and ", things)) : "";
+        SayWithFace(LastDiveLine = $"{FoodLine("golden_shooed", _heldFood)} {more}".Trim(), "dig_legendary");
+        Changed?.Invoke();
+    }
+
+    Finds.Find? GoldenFind(string rarity)
+    {
+        var tier = Finds.Rarities.ToList().FindIndex(r => r.Id == rarity);
+        var kinds = Finds.Categories.Where(c => !c.Made && c.Id != "junk").Select(c => c.Id).ToList();
+        return tier < 0 ? null : Finds.Pick(_rng.Randf, rarity: tier, among: kinds);
     }
 
     // ---- eating ----
@@ -240,6 +303,14 @@ public partial class Brain
         var food = id == "none" ? null : id.Length > 0 ? FoodData.ById(id) : RollFood();
         LastGull = "";
         return _body.DebugDive(DivePlanFor(food));
+    }
+
+    /// <summary>Debug: the next gull is the golden one, and it comes now.</summary>
+    public string DebugGoldenGull()
+    {
+        var said = DebugDive("fries");
+        _goldenNext = _body.Diving;
+        return _goldenNext ? $"{said}: the gull that comes for the fries will be golden" : said;
     }
 
     /// <summary>Debug: food straight into her stash.</summary>

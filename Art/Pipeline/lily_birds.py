@@ -486,6 +486,9 @@ def write(out):
             b = chibi(bird, pose)
             Image.fromarray(b.px, "RGBA").save(os.path.join(out, f"critter_{bird}_{pose}_00.png"))
             beaks.setdefault(bird, {})[pose] = [b.beak[0] + OX - W // 2, b.beak[1] + OY - H]
+    import lily_golden_gull                                     # (it draws with this script, so not at the top)
+    lily_golden_gull.write(out)
+    beaks[lily_golden_gull.NAME] = beaks["seagull"]
     data = {"_about": "Written by Art/Pipeline/lily_birds.py: per bird and pose, the tip of its bill in art pixels from the middle of the picture's bottom row (facing left).", "beak": beaks}
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "data", "critters.json")
     with open(path, "w", encoding="utf-8", newline="\n") as f:

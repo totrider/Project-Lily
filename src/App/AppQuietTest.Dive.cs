@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -57,6 +58,7 @@ public partial class AppQuietTest
         AddChild(gull);
         gull.Open(Screen.Position);
         brain.StartFood(gull);
+        brain.FoodData.Golden.Chance = 0;
         brain.FoodData.CookieChance = brain.FoodData.CookieCrack = 0;      // (the party test is about those)
         _body.DiveOnWander = null;
 
@@ -73,6 +75,61 @@ public partial class AppQuietTest
         await WaitUntil(() => !_body.Diving, 30);
         Check(brain.LastGull == "stolen" && pantry.Count("fries") == 1, "left alone, the gull takes them");
 
+        // the golden one, in the ordinary one's place: coins, a feather the first time, now and then something more
+        async Task Golden(Action? then)
+        {
+            await WaitUntil(() => gull.Now == CritterWindow.Doing.Away && !_body.Diving, 15);
+            brain.DebugGoldenGull();
+            await WaitUntil(() => brain.GullAbout, 30);
+            then?.Invoke();
+        }
+        brain.Drack = new Drack("user://dive_selftest_drack.json");
+        brain.Drack.Empty();
+        int popped = 0, stash = pantry.Count("fries");
+        var shower = false;
+        void Popped(int copper, Vector2? at) { if (brain.LastCoinsFor == "golden seagull") (popped, shower) = (copper, brain.CoinShower && at != null); }
+        brain.CoinsEarned += Popped;
+        var gold = brain.FoodData.Golden;
+        gold.Bonus = 0;
+        await Golden(null);
+        var sheen = false;
+        await WaitUntil(() => (sheen |= gull.SheenCell >= 0) && gull.Sparkles > 0, 5);
+        Check(brain.GullGolden && gull.Shines && sheen && gull.Sparkles > 0, "the golden gull comes in the ordinary one's place, with a sheen and sparkles");
+        Check(brain.FoodData.Lines["golden"].Any(l => l.Replace("{food}", "french fries") == brain.LastDiveLine), $"she shouts about it at once ({brain.LastDiveLine})");
+        gull.Click();
+        Check(brain.LastDiveLine.Contains("gold feather"), $"and says what it left ({brain.LastDiveLine})");
+        await WaitUntil(() => !_body.Diving, 30);
+        Check(popped >= gold.Coins.Least && popped <= gold.Coins.Most * brain.CoinBonus + 1 && shower && pantry.Count("fries") == stash + 1,
+            $"a click: a shower of coins ({popped} copper), and the fries are safe");
+        Check(brain.LastGoldenDrops == "feather_gold" && have.Count("feather_gold") == 1, "the first one leaves a gold feather");
+        (gold.Bonus, gold.FindShare) = (1, 0);
+        await Golden(gull.Click);
+        Check(gold.Ingredients.Contains(brain.LastGoldenDrops) && pantry.Stock(brain.LastGoldenDrops) >= 1 && have.Count("feather_gold") == 1,
+            $"a later one may leave an ingredient ({brain.LastGoldenDrops}), and no second feather for certain");
+        gold.FindShare = 1;
+        await Golden(gull.Click);
+        Check(brain.Finds.ById(brain.LastGoldenDrops) is { Made: false } extra && brain.Finds.Rarities[extra.Rarity].Id == "rare" && have.Count(extra.Id) >= 1,
+            $"or a rare find ({brain.LastGoldenDrops})");
+        await WaitUntil(() => !_body.Diving, 30);
+        popped = 0;
+        stash = pantry.Count("fries");
+        await Golden(null);
+        await WaitUntil(() => brain.LastGull == "stolen", 30);
+        await WaitUntil(() => !_body.Diving, 30);
+        Check(brain.LastGull == "stolen" && popped == 0 && pantry.Count("fries") == stash, "missed, it takes the fries like any gull");
+        Check(gold.Ingredients.All(i => brain.CookingData.ById(i) != null) && brain.Finds.ById(gold.Keepsake) != null, "everything it may leave exists");
+        gold.Chance = 0;
+        await WaitUntil(() => gull.Now == CritterWindow.Doing.Away, 10);
+        brain.DebugDive("fries");
+        await WaitUntil(() => brain.GullAbout, 30);
+        Check(!brain.GullGolden && !gull.Shines, "the next one is an ordinary gull again");
+        gull.Click();
+        await WaitUntil(() => !_body.Diving, 30);
+        brain.CoinsEarned -= Popped;
+        brain.Drack.Empty();
+        while (pantry.Count("fries") > 1) pantry.Eat("fries");
+        var eaten = pantry.Eaten("fries");
+
         brain.DebugMood("energy", 0.2);
         var sitSeconds = _body.SitSeconds;                 // she sits on a window, and long enough to finish
         _body.SitSeconds = (60, 60);
@@ -85,7 +142,7 @@ public partial class AppQuietTest
         Check(_body.SitDown(), "she sits down to eat");
         await WaitUntil(() => _body.Sitting != null && brain.DebugSnack() == "snack time", 10);
         await WaitUntil(() => pantry.Count("fries") == 0, 15);
-        Check(pantry.Count("fries") == 0 && pantry.Eaten("fries") == 1 && brain.Energy > 0.7, $"the fries give her energy back ({brain.Energy:0.00})");
+        Check(pantry.Count("fries") == 0 && pantry.Eaten("fries") == eaten + 1 && brain.Energy > 0.7, $"the fries give her energy back ({brain.Energy:0.00})");
         var inventory = new CharacterWindow(brain.Finds, have) { Food = brain.FoodData, Pantry = pantry };
         AddChild(inventory);
         inventory.Open(Screen);
