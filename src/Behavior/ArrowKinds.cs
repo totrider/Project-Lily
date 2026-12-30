@@ -53,7 +53,7 @@ public sealed class ArrowKind
     /// <summary>How likely it is, per mischief choice ("cheeky", "gremlin", "angelic"). The plain arrow's numbers only say who shoots at all.</summary>
     public Dictionary<string, double> Weights = new();
     /// <summary>What she says as she lets it fly, and when it hits (empty = her usual lines).</summary>
-    public string[] Lines = Array.Empty<string>(), HitLines = Array.Empty<string>();
+    public string[] Lines = Array.Empty<string>(), HitLines = Array.Empty<string>(), MissLines = Array.Empty<string>();
     /// <summary>What she says when her own arrow hits her.</summary>
     public string[] SelfLines = Array.Empty<string>();
     /// <summary>A hit drops the pointer through a hole: it comes out about this many px away (<see cref="BurstOut"/> = the sparkles there).</summary>
@@ -74,6 +74,8 @@ public sealed class ArrowKind
     /// <summary>Not an arrow of its own: each time, one of the gems she has dug up and kept is its tip (picture gem_&lt;find id&gt;),
     /// and the rarer the stone, the more the arrow does. Without a gem she shoots the plain arrow instead.</summary>
     public bool Gems;
+    /// <summary>A hit with a gem pays this share (percent) of what the shop asks for such a gem; null = nothing extra.</summary>
+    public (int Least, int Most)? GemPay;
 
     public double Weight(string mischief) => Weights.GetValueOrDefault(mischief);
     public ArrowKind Clone() => (ArrowKind)MemberwiseClone();
@@ -106,12 +108,13 @@ public sealed class ArrowKinds
                 {
                     Id = S("id", "plain"), Flight = S("flight", "aimed"), Speed = F("speed", 1f), Bounces = (int)F("bounces", 0), Wobble = F("wobble", 0),
                     Flick = F("flick", 1f), Linger = F("linger", 0), Volley = e.ContainsKey("volley") && e["volley"].AsBool(),
-                    Trail = Fx(e, "trail"), Burst = Fx(e, "burst"), Lines = L("say"), HitLines = L("hit_say"), SelfLines = L("self_say"),
+                    Trail = Fx(e, "trail"), Burst = Fx(e, "burst"), Lines = L("say"), HitLines = L("hit_say"), MissLines = L("miss_say"), SelfLines = L("self_say"),
                     Fan = F("fan", 13f), SelfChance = F("self_chance", 0f),
                     Teleport = F("teleport", 0f), BurstOut = Fx(e, "burst_out"), Notes = L("notes"), NotesAngelic = L("notes_angelic"), NoteSeconds = F("note_seconds", 6f),
                     MoreBursts = e.ContainsKey("more_bursts") ? e["more_bursts"].AsGodotArray().Select(x => FxOf(x.AsGodotDictionary())).OfType<ArrowFx>().ToArray() : Array.Empty<ArrowFx>(),
                     Pops = e.ContainsKey("pops") && e["pops"].AsBool(),
                     Coins = e.ContainsKey("coins") && e["coins"].AsGodotArray() is { Count: 2 } coins ? (coins[0].AsInt32(), coins[1].AsInt32()) : null,
+                    GemPay = e.ContainsKey("gem_pay") && e["gem_pay"].AsGodotArray() is { Count: 2 } share ? (share[0].AsInt32(), share[1].AsInt32()) : null,
                     Gems = e.ContainsKey("gems") && e["gems"].AsBool(),
                     Stick = F("stick", 0f), Reel = F("reel", 320f), PullFree = F("pull_free", 240f), WonLines = L("won_say"), LostLines = L("lost_say"),
                 };

@@ -2301,8 +2301,17 @@ public partial class AppQuietTest : Node
         var ruby = brain.Arrow is { Kind: "gem_ruby", Trail: not null } && brain.LastGemArrow == "ruby" && !bubble.Text.Contains('{');
         await WaitUntil(() => brain.Arrow is { Flying: false }, 20);
         await WaitUntil(() => _desk.Cursor != before || brain.LastArrowEvent == "miss", 2);
+        var price = brain.Shop.Data.Rarities["epic"].Price * brain.CoinBonus;
+        Check(brain.LastArrowEvent == "miss" || brain.LastCoinsFor == "gem arrow" && brain.LastCoins >= price * 0.09 && brain.LastCoins <= price * 0.16,
+            $"gem: a hit pays a share of what the shop asks for such a gem ({brain.LastArrowEvent}: {brain.LastCoins} copper for {brain.LastCoinsFor}, the price {price:F0})");
         Check(ruby && (brain.LastArrowEvent == "miss" || _desk.Cursor != before && brain.Arrow is { Lingering: true }) && brain.Collection.Count("ruby") == 1,
             $"gem: the ruby she kept is the arrow's tip, an epic one leaves sparkles on the pointer, and she still has it ({brain.LastArrowEvent}; ruby {ruby}, cursor {before} -> {_desk.Cursor}, lingering {brain.Arrow?.Lingering}, has {brain.Collection.Count("ruby")}; \"{bubble.Text}\")");
+        var gemKind = brain.Arrows.Get("gem")!;
+        var pays = brain.Finds.Rarities.Select(r => brain.GemPay(gemKind, brain.Finds.All.First(f => f.Gem && brain.Finds.RarityOf(f) == r))!.Value).ToList();
+        foreach (var g in brain.Finds.All.Where(f => f.Gem)) brain.Collection.Add(g.Id);
+        var picked = Enumerable.Range(0, 2000).Select(_ => brain.PickGem()!.Rarity).ToList();
+        Check(pays.Zip(pays.Skip(1)).All(p => p.First.Most < p.Second.Least) && picked.Count(r => r == 0) > 900 && picked.Count(r => r == 4) is > 0 and < 60,
+            $"gem: the rarer, the more it pays and the seldomer she shoots it ({string.Join(", ", pays.Select(p => $"{p.Least}-{p.Most}"))}; {picked.Count(r => r == 4)} legendary in 2000)");
         brain.Collection.Clear();
         await Ready();
         brain.DebugArrow("gem");

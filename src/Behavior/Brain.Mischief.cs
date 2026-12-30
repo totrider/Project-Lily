@@ -381,16 +381,13 @@ public partial class Brain
     /// <summary>
     /// The gem-tipped arrow for this shot: one of the gems she has kept is strapped on as its tip (<paramref name="any"/>: any gem at all, for the
     /// debug button when she has none). The stone decides the colours, and its rarity how much the arrow does. Null: she has no gem.
-    /// The gem is not used up: she gets it back.
+    /// The gem is never used up, hit or miss (so what she is saving for is safe), and a hit pays by what the shop asks for such a gem.
     /// </summary>
     ArrowKind? GemArrow(ArrowKind kind, bool any)
     {
         if (_body.Bow is not { } bow) return null;
-        var gems = Finds.All.Where(f => f.Gem && BodySprite.FindPicture(f.Id) != null).ToList();
-        var pool = gems.Where(f => Collection.Count(f.Id) > 0).ToList();
-        if (pool.Count == 0 && any) pool = gems;
-        if (pool.Count == 0) return null;
-        var gem = gems.FirstOrDefault(f => f.Id == _forceGem) ?? pool[_rng.RandiRange(0, pool.Count - 1)];
+        if ((_forceGem != null ? Finds.ById(_forceGem) : null) is not { Gem: true } gem) gem = PickGem(any)!;
+        if (gem == null || BodySprite.FindPicture(gem.Id) == null) return null;
         var ex = Finds.Excitement(gem);                                   // 0 common ... 4 legendary
         // the arrow is put together from the gem's own picture, strapped to a shaft (no picture of its own to draw)
         if (bow.StrapOn(gem.Id, BodySprite.FindPicture(gem.Id)!) is not { } strapped) return null;
@@ -404,10 +401,33 @@ public partial class Brain
         k.Flick = kind.Flick * (1f + 0.15f * ex);
         if (ex >= 3) k.Linger = 2.5f;
         if (ex >= 4) { k.Flight = "homing"; k.Speed = 0.8f; }
-        k.Lines = Named(kind.Lines); k.HitLines = Named(kind.HitLines);
+        k.Coins = GemPay(kind, gem);
+        k.Lines = Named(kind.Lines); k.HitLines = Named(kind.HitLines); k.MissLines = Named(kind.MissLines);
         LastGemArrow = gem.Id;
         return k;
     }
+
+    /// <summary>Which of her gems goes on the arrow: the rarity by its share of the finds, among those she has, so the precious ones stay a
+    /// treat; then one of that rarity. <paramref name="any"/>: of all there are when she has none. Null: no gem.</summary>
+    public Finds.Find? PickGem(bool any = false)
+    {
+        var gems = Finds.All.Where(f => f.Gem && BodySprite.FindPicture(f.Id) != null).ToList();
+        var pool = gems.Where(f => Collection.Count(f.Id) > 0).ToList();
+        if (pool.Count == 0 && any) pool = gems;
+        if (pool.Count == 0) return null;
+        var tiers = pool.Select(f => f.Rarity).Distinct().ToList();
+        var at = _rng.Randf() * tiers.Sum(t => Finds.Rarities[t].Chance);
+        var tier = tiers[^1];
+        foreach (var t in tiers)
+            if ((at -= Finds.Rarities[t].Chance) <= 0) { tier = t; break; }
+        var of = pool.Where(f => f.Rarity == tier).ToList();
+        return of[_rng.RandiRange(0, of.Count - 1)];
+    }
+
+    /// <summary>What a hit with this gem knocks off the pointer (copper): a share of its price in the shop.</summary>
+    public (int Least, int Most)? GemPay(ArrowKind kind, Finds.Find gem) =>
+        kind.GemPay is { } share && Shop.Data.Rarities.TryGetValue(Finds.RarityOf(gem).Id, out var terms)
+            ? (terms.Price * share.Least / 100, terms.Price * share.Most / 100) : null;
 
     string? _forceGem;      // debug: the gem arrow carries this gem; null = one of hers at random
     void EndForce() { _forceKind = null; _forceAnyone = false; _forceGem = null; }
@@ -424,7 +444,7 @@ public partial class Brain
         var speed = Math.Clamp(from.DistanceTo(p) / 0.8f, ArrowSpeed, 6000f) * kind.Speed;
         void Hit(Vector2 dir)
         {
-            DropCoins(kind.Coins);
+            DropCoins(kind.Coins, kind.Id.StartsWith("gem_") ? "gem arrow" : "coin arrow");
             if (kind.Stick > 0) { StickPointer(kind, dir); return; }      // it glues the pointer down instead
             var at = _arrow.Position2;
             for (var i = 0; i < kind.MoreBursts.Length; i++) BangLater(i, at, kind.MoreBursts[i]);
@@ -438,10 +458,14 @@ public partial class Brain
             LastArrowEvent = "hit";
             Practise(Skills.Combat, "hit");
         }
+        void MissSay()
+        {
+            if (kind.MissLines.Length > 0) Say(kind.MissLines); else Say(_remarks.PokeMissSay, on: "poke_miss");
+        }
         void Missed(Vector2 _)
         {
             LastArrowEvent = "miss";
-            if (Pesters) { Say(_remarks.PokeMissSay, on: "poke_miss"); Face("poke_miss"); }
+            if (Pesters) { MissSay(); Face("poke_miss"); }
             ArrowSpent(kind);
         }
         if (kind.Lines.Length > 0) Say(kind.Lines);
@@ -533,7 +557,7 @@ public partial class Brain
             // it misses: it goes on past the pointer, across the screen, until it sticks in the edge of the monitors
             var side = _rng.Randf() < 0.5f ? -1 : 1;
             var aim = p + new Vector2(_rng.RandfRange(-30, 30), side * _rng.RandfRange(70, 120));      // she misses above or below it
-            Say(_remarks.PokeMissSay, on: "poke_miss");
+            MissSay();
             Face("poke_miss");
             _arrow.FireStraight(from, aim - from, speed, ScreensBounds(), _ => { LastArrowEvent = "miss"; ArrowSpent(kind); });
             return;
