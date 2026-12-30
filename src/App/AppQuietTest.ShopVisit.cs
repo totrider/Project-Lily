@@ -50,7 +50,7 @@ public partial class AppQuietTest
         brain.CloseShopSheet = sheet.Close;
         brain.StartShop(sign);
         var data = shop.Data;
-        Check(new[] { "come", "look", "open", "bought", "bought_fine", "poor", "last", "gone", "dismissed" }.All(m => data.Say.TryGetValue(m, out var l) && l.Length > 1)
+        Check(new[] { "come", "look", "open", "bought", "bought_fine", "poor", "last", "gone", "left", "dismissed" }.All(m => data.Say.TryGetValue(m, out var l) && l.Length > 1)
             && BodySprite.Part("shop_sign_00.png") is { } art && (int)art.GetSize().X == ShopSignWindow.Wide, "visit: its lines and its sign are there");
         Check(!brain.ShopHere && Math.Abs(shop.Next - now - data.First * 60) < 1, "visit: the very first one is not long in coming");
 
@@ -147,13 +147,31 @@ public partial class AppQuietTest
         sheet.Select(stack);
         var pile = shop.Offers[stack];
         Check(!sheet.BuyButton.Disabled && sheet.BuyAllButton.Visible && sheet.Says.Length == 0 && sheet.DetailName == brain.Finds.ById(pile.Id)!.Name, "sheet: with Drack in her purse the buttons work");
+        sheet.Point(stack);
+        Check(sheet.NameShown == sheet.DetailName && sheet.Hopping, "stall: pointing at a thing shows its name, and it hops");
+        Check(sheet.CategoryShown.Length > 0 && !sheet.DetailText.Contains(sheet.CategoryShown), $"stall: its category is an icon now, not a word ({sheet.CategoryShown})");
+        Check(brain.Finds.Categories.Where(c => brain.Finds.All.Any(f => f.Tab == c.Id && !f.Made)).All(c => ResourceLoader.Exists($"res://assets/ui/tabs/tab_{c.Id}.png")), "stall: every category has its icon");
+        var frames = new System.Collections.Generic.HashSet<int>();
+        await WaitUntil(() => { frames.Add(sheet.AwningFrame); return frames.Count > 2; }, 8);
+        Check(frames.Count > 2, "stall: the awning moves");
+        Effects.Light = true;
+        await Delay(0.2);
+        frames.Clear();
+        await WaitUntil(() => { frames.Add(sheet.AwningFrame); return false; }, 1.5f);
+        Check(frames.Count == 1, "stall: in performance mode it keeps still");
+        Effects.Light = false;
+        await Delay(1.5);
         sheet.BuyButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(sheet.Flying == 1 && sheet.SparkCount >= 16, "stall: what is bought flies off to her bag, with sparks");
         Check(have.Count(pile.Id) == 1 && !have.Seen(pile.Id) && shop.Offers[stack].Left == pile.Left - 1 && brain.Drack.Purse == 1_000_000 - pile.Cost && sheet.PurseShown == Drack.Words(brain.Drack.Purse), "sheet: one bought");
         sheet.BuyAllButton.EmitSignal(BaseButton.SignalName.Pressed);
         Check(have.Count(pile.Id) == pile.Left && shop.Offers[stack].Left == 0 && sheet.BuyButton.Disabled && !sheet.BuyAllButton.Visible && sheet.KeepButton.Disabled, "sheet: and the rest; sold out");
         sheet.Select(special);
         sheet.KeepButton.EmitSignal(BaseButton.SignalName.Pressed);
         Check(shop.Offers[special].Aside && sheet.DetailText.Contains("Kept"), "sheet: something kept for the next visit");
+
+        await WaitUntil(() => sheet.Flying == 0, 5);
+        Check(sheet.Flying == 0, "stall: and lands in it");
 
         // it never packs up under an open sheet
         now = shop.Until + 1;
@@ -197,7 +215,22 @@ public partial class AppQuietTest
         brain.CheckShop();
         Check(brain.ShopHere, "visit: and comes when she is");
 
-        brain.DebugShopLeaves();
+        // the cross asks first; no stays, yes ends the visit there and then
+        brain.DebugShopSheet();
+        await Delay(0.4);
+        sheet.AskLeave();
+        await Delay(0.6);
+        Check(sheet.Asking && sheet.Showing && brain.ShopHere, "leaving: the cross asks first");
+        sheet.NoButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(!sheet.Asking && sheet.Showing && brain.ShopHere, "leaving: no, and the shopping goes on");
+        now = shop.Until + 4000;
+        brain.CheckShop();
+        Check(sheet.Showing && shop.IsOpen, "leaving: it stays open however long it takes");
+        sheet.AskLeave();
+        sheet.YesButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(!sheet.Showing && !brain.ShopHere && !sign.Standing && shop.Next > now && data.Say["left"].Contains(brain.LastShopLine), $"leaving: yes, and the shop is gone ({brain.LastShopLine})");
+        await WaitUntil(() => !sheet.Visible, 5);
+        Check(!sheet.Visible && !brain.ShopSheetOpen, "leaving: the stall is put away");
         sign.QueueFree();
         trip.QueueFree();
         sheet.QueueFree();

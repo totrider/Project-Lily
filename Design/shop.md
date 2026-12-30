@@ -14,8 +14,8 @@ Status (2026-12-30): design agreed with the user. Built: steps 1 to 3 (nested sa
 - She has to be home (agreed 2026-12-30): no shop sign appears while she is out on an expedition (a visit that is due waits
   until she is back), and she does not set out while the shop is here.
 - Nothing the user does by chance costs a visit: it only comes while they are about (input in the last two minutes), the sign
-  waits out of sight under a full-screen program or while she is hidden and then stays at least five more minutes, it never
-  packs up under an open sheet, and picking her up on her way to it only holds her up.
+  waits out of sight under a full-screen program or while she is hidden and then stays at least five more minutes, once the
+  shop is open it stays until the user leaves it (below), and picking her up on her way to it only holds her up.
 - It comes every 90-150 minutes (the first time after 20). First picks.
 - Left click opens the shop sheet (parchment, her purse on it). Right click sends the sign and the shop away.
 - Lily walks over, comments, stays a random 8-12 seconds, then gets on with her day. She calls out once more before it
@@ -50,7 +50,14 @@ notes), and discovered (she has had one). Seeing a thing does not count as disco
    user://shop.json), `Behavior/Brain.Shop.cs` (`OpenShop`, `BuyOffer`, debug), debug section "Shop", test group `shop`.
 3. The sign, the sheet, her visits, "seen in the shop": done. `Body/RestingSign.cs` (shared with the expedition sign),
    `Body/ShopSignWindow.cs`, `Body/BodyController.Shop.cs` (where it can stand), `Behavior/Brain.Shop.Visit.cs` (the clock and her
-   part), `App/ShopWindow.cs` (the sheet), `Collection.Seen`.
+   part), `App/ShopWindow.cs` (the shop from the inside), `Collection.Seen`.
+   The first version was a parchment list; the user found it bland. Since 2026-12-30 it is a wooden market stall
+   (`Art/Pipeline/lily_shop_stall.py` writes the layers and `shop_stall.json`): six pedestals with red cloth, a glass case, a
+   pillar for the special one, price tags, the details on the counter. The user's decisions: her purse top right as in the
+   inventory, shown by her own bag (`assets/ui/purse.png`, meant to be used in the inventory later too) instead of words; the
+   kind of a thing as its inventory icon instead of a word; no time limit once it is open: the cross (or Escape) asks "Leave the
+   shop?", and yes ends the visit. The sign alone still packs up after 10-15 minutes if nobody opens it. What moves
+   (`ShopWindow.Life.cs`): awning, light rays, glint, twinkles, hops, bought things fly into her bag; performance mode thins it.
 4. A recipe pass: 135 of 206 finds are in no recipe. Many are fine as collectibles; 19 of 33 ores and 7 of 27 gems do nothing yet.
 
 Left out for now: selling her spare finds (it could turn digging into a money machine), a shopkeeper, themed visits.

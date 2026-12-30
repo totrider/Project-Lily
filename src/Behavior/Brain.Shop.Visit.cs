@@ -9,7 +9,7 @@ namespace Lily.Behavior;
 /// The travelling shop's visits (assets/data/shop.json): when it comes, its sign on the ground, and her part in it. She walks over
 /// and stays a few seconds, calls out once more before it packs up, and comes when the user opens it.
 /// The user must not lose a visit without knowing: it only comes while they are about, it waits while something full screen (or
-/// hiding her) keeps the sign out of sight, and it never packs up under an open sheet. She has to be home for it, and does not set
+/// hiding her) keeps the sign out of sight, and once the shop is open it stays until the user leaves it. She has to be home for it, and does not set
 /// out on an expedition while it is here.
 /// </summary>
 public partial class Brain
@@ -237,6 +237,9 @@ public partial class Brain
     }
 
     public void ShopSheetClosed() => ShopSheetOpen = false;
+
+    /// <summary>The user leaves the shop (and has said yes to it): the visit is over, whatever time it had left.</summary>
+    public void LeaveShop() => EndShop("left");
 
     // ---- debug ----
 
