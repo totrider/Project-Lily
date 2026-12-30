@@ -130,7 +130,7 @@ public partial class AppQuietTest
         _body.CookOnWander = null;
         var dishes = new[] { "grilled_fish", "fish_and_chips", "fish_stew", "sea_surprise" };
         Check(dishes.All(id => cooking.Recipes.Any(r => r.Id == id && r.Needs.Keys.All(k => cooking.ById(k) != null || cooking.Groups.ContainsKey(k)))
-                && brain.FoodData.ById(id) is { Weight: 0 } && BodySprite.FoodPicture(id) != null && BodySprite.Part($"cook_{cooking.Recipes.Single(r => r.Id == id).Pan}_00.png") != null),
+                && brain.FoodData.ById(id) is { Weight: 0 } && BodySprite.FoodPicture(id) != null && BodySprite.Part(id == "grilled_fish" ? "roast_grilled_fish_00.png" : $"cook_{cooking.Recipes.Single(r => r.Id == id).Pan}_00.png") != null),
             "the four fish dishes hold together");
         pantry.Clear();
         pantry.Catch("pufferfish", 1, "ocean");

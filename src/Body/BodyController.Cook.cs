@@ -14,7 +14,7 @@ public partial class BodyController
     /// is over (true) or was cut short (false). With <see cref="Eat"/> she eats it there and then.</summary>
     public sealed record CookPlan(Texture2D Pan, IReadOnlyList<Texture2D> Fire, IReadOnlyList<Texture2D> Feed, Texture2D Batter, Texture2D Golden,
         Texture2D Picture, int Flips, bool Head, bool Eat, Action? Started = null, Action? Poured = null, Action? Flipped = null, Action? OnHead = null,
-        Action? Served = null, Action<bool>? Ended = null, bool Jug = false, bool Fiery = false);
+        Action? Served = null, Action<bool>? Ended = null, bool Jug = false, bool Fiery = false, CampKit? Kit = null);
 
     bool _cooking;
     CookPlan? _cook;
@@ -69,6 +69,7 @@ public partial class BodyController
             _sprite.Face(right);
             _sprite.Play(SwingBody(right));
             if (plan.Jug) { BeginShake(); return; }
+            if (plan.Kit != null) { BeginCamp(plan, plan.Kit, swinger, right, speed); return; }
             swinger.AddTool("pan", plan.Pan, PanGrip);
             swinger.Hold("pan");
             _sprite.ShowSwing(PanRest);

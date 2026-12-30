@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://frbu7y3tdotr"
-path="res://.godot/imported/cook_fruit_01.png-c10d5cf26c3c7d2551c086b91c2bc93a.ctex"
+uid="uid://proxfcrvlgjg"
+path="res://.godot/imported/find_bowl_steel_00.png-6e0ac86f014d167f932be5f5b95e0a99.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/lily/cook_fruit_01.png"
-dest_files=["res://.godot/imported/cook_fruit_01.png-c10d5cf26c3c7d2551c086b91c2bc93a.ctex"]
+source_file="res://assets/sprites/lily/find_bowl_steel_00.png"
+dest_files=["res://.godot/imported/find_bowl_steel_00.png-6e0ac86f014d167f932be5f5b95e0a99.ctex"]
 
 [params]
 

@@ -664,7 +664,6 @@ DISHES = {
     "marmalade_pancakes": on_top(lc.stack, ((4, 5, "orange"), (7, 4, "orange"), (10, 5, "orange"))),
     "strawberry_waffles": on_top(lc.waffles, ((3, 3, "berry"), (11, 3, "berry"), (7, 9, "berry"))),
     "fried_rice": heap_dish("cream_", ((5, 4, "carrot"), (9, 3, "stem"), (10, 6, "petal"), (6, 6, "stem")), "soil"),
-    "fruit_salad": heap_dish("melon", ((4, 5, "orange"), (7, 3, "berry"), (10, 5, "petal"), (8, 6, "berry")), "glass"),
     "orange_juice": glass_of("juice", False), "strawberry_shake": glass_of("shake", True), "banana_milk": glass_of("bmilk", False),
     "melon_cooler": glass_of("cooler", True), "rhubarb_cordial": glass_of("cordial", False),
 }
@@ -694,7 +693,6 @@ PANS = {
     "porridge_pink": in_pan("cream_", ("rhub", "rhub", "rhub")),
     "spicy": in_pan("chili", ("carrot", "stem", "carrot")),
     "omelette": in_pan("petal", ("cap", "cream_", "cap")),
-    "fruit": in_pan("melon", ("orange", "berry", "petal", "berry")),
     "rice": in_pan("cream_", ("carrot", "stem", "petal")),
 }
 

@@ -565,7 +565,7 @@ public partial class CharacterWindow : Window
         if (known && uses.Count > 0) lines.Add($"[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]");
         // what she cooks with it, and how much of each she has
         if (Cooking != null && Pantry != null)
-            foreach (var dish in Cooking.Recipes.Where(r => r.Tool == find.Id))
+            foreach (var dish in Cooking.Recipes.Where(r => r.Tool == find.Id || Cooking.Borrow.GetValueOrDefault(r.With)?.Any(b => b.Id == find.Id) == true))
                 lines.Add($"{Food?.ById(dish.Makes)?.Name ?? dish.Makes}: " + string.Join(",  ", dish.Needs.Select(n =>
                     $"[color={Hex(Cooking.Have(n.Key, Pantry.Stock) >= n.Value ? Enough : Lacking)}]{Cooking.NameOf(n.Key)} {Math.Min(Cooking.Have(n.Key, Pantry.Stock), n.Value)}/{n.Value}[/color]")));
         _about.Text = string.Join("\n\n", lines);

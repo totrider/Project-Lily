@@ -56,7 +56,7 @@ public partial class AppQuietTest
             && grown.All(c => cooking.ById(c.Id) is { Haul: false } && BodySprite.Part($"ingredient_{c.Id}_00.png") != null && cooking.Recipes.Any(r => cooking.Uses(r, c.Id)))
             && BodySprite.Part("plant_can_00.png") != null && BodySprite.FindPicture(PlantData.Can) != null,
             "the plants hold together: a can she can forge, pictures, and a dish for every crop");
-        var broken = cooking.Recipes.Where(r => brain.Finds.ById(r.Tool) is not { Made: true, Recipe.Count: > 0 } || brain.FoodData.ById(r.Makes) == null
+        var broken = cooking.Recipes.Where(r => r.With.Length == 0).Where(r => brain.Finds.ById(r.Tool) is not { Made: true, Recipe.Count: > 0 } || brain.FoodData.ById(r.Makes) == null
             || BodySprite.FoodPicture(r.Makes) == null || r.Tool != CookingData.Jug && (BodySprite.Part($"cook_{r.Pan}_00.png") == null || BodySprite.Part($"cook_{r.Pan}_01.png") == null)
             || r.Needs.Keys.Any(k => cooking.ById(k) == null && !cooking.Groups.ContainsKey(k))).Select(r => r.Id).ToList();
         Check(broken.Count == 0 && cooking.Recipes.Count >= 30 && BodySprite.Part("cook_jug_00.png") != null && BodySprite.Part("cook_jug_01.png") != null,

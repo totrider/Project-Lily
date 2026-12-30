@@ -1,7 +1,17 @@
 # Cooking: more implements, bowls, salads and buffs
 
-Status (2026-12-30): built: the two balance fixes below. The rest is a plan talked through with the user; the art of each
-new thing is shown for review before it goes into the game.
+Status (2026-12-30): built: the two balance fixes below, and step 1 (dishes on a stick, bowls and salads, sushi). Not seen on
+screen yet. The rest is a plan talked through with the user; the art of each new thing is shown for review before it goes into the game.
+
+## How step 1 is built
+- Data: cooking.json `borrow` (which finds will do as a stick, bowl or knife, weight, a line for each) and on a recipe `with`,
+  `unless` (the warm salad only happens while she has no bowl), `burnt`. Bowls in finds.json (listed under tools), seaweed in
+  fishing.json (ocean, deepwater), wooden and steel bowls also from the dumpster (`borrow.bin`).
+- Code: `src/Behavior/Brain.Camp.cs` (what she takes, mishaps), `src/Body/BodyController.Camp.cs` (roast, toss, slice),
+  `src/Body/CampArt.cs` (a salad laid into a bowl at run time). A salad from the stash is shown in a bowl she owns, else its icon.
+- Forging a pan or jug leaves her one stick (finds.json forge `spare`) unless the tool is marked to save up for.
+- Debug: Food section, 'Without a pan'. Test group `camp`. Chances, recipes and lines are first picks.
+- Not built from the plan: the very long katana's show.
 
 ## Balance
 - Built: the tools she works with (finds.json forge `last_one`) may take the last of an ingredient. The pan used to wait for a
@@ -17,13 +27,13 @@ new thing is shown for review before it goes into the game.
 A stick, bowl or knife is needed but never used up, and nothing records which one a dish was made with. The stash only
 knows "fruit salad". Which bowl or knife shows is picked from what she owns, each time she prepares or eats. A small oddity the user
 accepts: if she uses her stick for a weapon, a kabob already in the stash still has one.
-Making the pan or jug should leave her one stick, unless the user marked that tool to save up for (to do with the stick dishes).
+Making the pan or jug leaves her one stick, unless the user marked that tool to save up for.
 
 ## Art
-Bowls, salads, stick dishes, sushi and seaweed: `Art/Pipeline/lily_salads.py <dir>` draws `cold_dishes_sheet.png` (first drawn 2026-12-30,
-waiting for the user's review; nothing exported yet). Diamond bowl: D2, black and gold with one big diamond (the user's pick,
+Bowls, salads, stick dishes, sushi and seaweed: `Art/Pipeline/lily_salads.py <dir>` writes the game's pictures (called by
+make_sprites), `--sheet` draws the review sheets. Diamond bowl: D2, black and gold with one big diamond (the user's pick,
 2026-12-30; a pale bowl looked like porcelain). With a small gem on
-each side (the user's wish). Helmet: still being chosen (`bowls_round_four.png`); the user likes the first one better than any with horns. Possible extra, not decided: D3, a bowl carved from one diamond. A bowl is a back and a front, the salad is laid between them.
+each side (the user's wish). Helmet: K5, with an arrow right through it (the user's pick). Possible extra, not decided: D3, a bowl carved from one diamond. A bowl is a back and a front, the salad is laid between them.
 
 ## Implements
 | Implement | Made from | Move | Dishes |

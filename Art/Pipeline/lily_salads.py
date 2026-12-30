@@ -1,6 +1,5 @@
 """Dishes that need no forged tool (Design/cooking.md): bowls she borrows, what is heaped in them, food on a stick and sushi. 17 x 17.
-A salad is a heap laid into any bowl: bowl's back, heap, bowl's front. For review; nothing is exported to the game yet.
-Usage: python -I lily_salads.py <out_dir>  -> cold_dishes_sheet.png
+A salad is a heap laid into any bowl: bowl's back, heap, bowl's front. Usage: python -I lily_salads.py <out_dir> writes the game's pictures; with --sheet the review sheets
 """
 import os
 import sys
@@ -732,11 +731,186 @@ def sheet(path):
     im.convert("RGB").save(path)
 
 
+# ---- for the game ------------------------------------------------------------------------------------------------------------------
+# What she serves in, by find id. A bowl is two layers (serve_<id>_00 behind the food, _01 in front of it), the food a third
+# (heap_<dish>_00); the game lays them together. All of them 23 wide: the helmet's arrow sticks out.
+SERVE = {
+    "bowl_wood": BOWLS[0][2:], "bowl_steel": BOWLS[1][2:], "bowl_scrap": BOWLS[2][2:], "coconuts": BOWLS[3][2:],
+    "old_helmet": (back("s_iron", "s_iron", 3), NONE, shot), "bowl_diamond": (back("s_brass", "s_burnt"), three_gems, NONE), "skull": BOWLS[6][2:],
+}
+HEAPS = {"fruit_salad": (h_fruit, "coconuts"), "garden_salad": (h_garden, "bowl_wood"), "potato_salad": (h_potato, "bowl_steel"), "fish_salad": (h_fish, "bowl_scrap")}
+
+
+def heap_only(heap):
+    def draw(cv):
+        heap(cv)
+        cv.px[rect(0, 9, 16, 16) & ~OPEN] = 0
+    return draw
+
+
+# over the fire: the stick lies flat, her hand at its right end, the food on the left (30 x 11, the stick on row 5)
+def flat_stick(cv, start=1):
+    flat(cv, rect(start, 4, 29, 6), "s_wood", 3)
+    flat(cv, rect(start + 1, 5, 28, 5), "s_wood", 1)
+    dots(cv, "s_wood", 0, (22, 5), (26, 5))
+
+
+def on_skewer(done, turned, *mats):
+    def draw(cv):
+        flat_stick(cv)
+        for i, mat in enumerate(mats):
+            x = 3 + i * 5
+            if mat == "s_fillet":
+                cv.paint(rect(x - 1, 3, x + 3, 7), mat if done else "s_dough")
+                if done:
+                    dots(cv, "s_sear", 2, *([(x, 6), (x + 1, 5), (x + 2, 4)] if turned else [(x, 4), (x + 1, 5), (x + 2, 6)]))
+            else:
+                cv.paint(ell(x - 1, 3, x + 3, 7), mat)
+                dots(cv, mat, 0, (x + 1, 4) if turned else (x, 4))
+                if done:
+                    dots(cv, "s_sear", 3, (x + 2, 5) if turned else (x + 1, 6))
+    return draw
+
+
+def on_cob(done, turned):
+    def draw(cv):
+        flat_stick(cv)
+        m = poly((3, 3), (6, 2), (16, 2), (18, 4), (18, 6), (16, 8), (6, 8), (3, 7), (2, 5))
+        cv.paint(m, "s_corn")
+        for y, x in zip(*np.nonzero(m)):
+            if (x + (2 if turned else 0)) % 3 == 0 or (y == 5 and x % 2):
+                cv.px[y, x] = col("s_corn", 2)
+        if done:
+            dots(cv, "s_sear", 3, *([(6, 4), (11, 6), (15, 4)] if turned else [(8, 6), (12, 4), (5, 6)]))
+    return draw
+
+
+def on_fish(done, turned):
+    def draw(cv):
+        flat_stick(cv, 14)
+        mat = "s_sear" if done else "s_steel"
+        cv.paint(poly((14, 5), (19, 1), (19, 9)), mat)                      # the tail toward her hand
+        cv.paint(ell(1, 1, 15, 9), mat)
+        dots(cv, mat, 3, (4, 4), (6, 3), (6, 4), (6, 5), (6, 6))
+        flat(cv, rect(14, 5, 17, 5), mat, 2)
+        if done:
+            for x in (9, 12):
+                dots(cv, mat, 3, *[(x + (i if turned else -i), 4 + i) for i in range(3)])
+    return draw
+
+
+def on_twist(mat, turned, spots=()):
+    def draw(cv):
+        flat_stick(cv)
+        for x in range(3 + (1 if turned else 0), 17, 3):
+            cv.paint(poly((x, 2), (x + 2, 2), (x + 3, 8), (x + 1, 8)), mat)
+            dots(cv, mat, 0, (x, 3), (x + 1, 3))
+        for x, y, m, t in spots:
+            dots(cv, m, t, (x, y))
+    return draw
+
+
+KABOB, VEG = ("s_fillet", "s_tom", "s_fillet", "s_oni"), ("s_oni", "s_car", "s_tom", "s_leaf")
+EMBERS = ((6, 4, "s_lava", 1), (11, 6, "s_lava", 2), (14, 4, "s_dough", 2))
+ROAST = {                                                                  # raw, raw turned, done, done turned
+    "grilled_fish": [on_fish(d, t) for d in (False, True) for t in (False, True)],
+    "fish_kabob": [on_skewer(d, t, *KABOB) for d in (False, True) for t in (False, True)],
+    "vegetable_skewer": [on_skewer(d, t, *VEG) for d in (False, True) for t in (False, True)],
+    "corn_on_the_cob": [on_cob(d, t) for d in (False, True) for t in (False, True)],
+    "snobrod": [on_twist(m, t) for m in ("s_dough", "s_baked") for t in (False, True)],
+    "burnt_snobrod": [on_twist("s_burnt", t, EMBERS) for t in (False, True)],
+}
+
+
+# sushi is cut on a board on a tree stump (cook_stump), so she can reach it: the roll alone, 19 x 7
+def roll_whole(centre, rice="s_rice", wrap="s_nori"):
+    def draw(cv):
+        cv.paint(rect(2, 1, 15, 5) | ell(1, 1, 5, 5), wrap)
+        cv.paint(ell(13, 1, 17, 5), wrap, shade=False)
+        flat(cv, ell(14, 2, 16, 4), rice, 1)
+        dots(cv, centre, 1, (15, 3))
+    return draw
+
+
+def roll_cut(centre, rice="s_rice", wrap="s_nori"):
+    """Fallen into slices, still in a row."""
+    def draw(cv):
+        for x in (1, 7, 13):
+            cv.paint(ell(x, 1, x + 4, 5), wrap, shade=False)
+            flat(cv, ell(x + 1, 2, x + 3, 4), rice, 1)
+            dots(cv, centre, 1, (x + 2, 3), (x + 2, 2))
+    return draw
+
+
+def roll_flat(cv):
+    cv.paint(poly((1, 4), (4, 3), (8, 5), (13, 3), (17, 4), (17, 5), (1, 5)), "s_nori")
+    for x, y in ((0, 5), (3, 2), (6, 4), (9, 4), (12, 2), (18, 5), (10, 5), (5, 1), (15, 2)):
+        dots(cv, "s_rice", 0, (x, y))
+    dots(cv, "s_fish", 1, (8, 4), (11, 4))
+
+
+def stump(cv):
+    cv.paint(poly((3, 4), (19, 4), (18, 20), (21, 24), (1, 24), (4, 20)), "s_wood")
+    for x, y0, y1 in ((7, 8, 14), (11, 10, 20), (15, 7, 12), (8, 17, 21), (16, 15, 21)):
+        flat(cv, rect(x, y0, x, y1), "s_wood", 2)
+    cv.paint(rect(1, 1, 21, 3), "s_board")
+    dots(cv, "s_leaf", 1, (3, 24), (4, 23), (19, 24), (18, 23), (2, 23))
+
+
+ROLLS = {
+    "fish_roll": ("s_fish",), "carrot_roll": ("s_car",), "lava_roll": ("s_lava", "s_burnt"), "void_roll": ("s_glow", "s_void"),
+    "slime_roll": ("s_weed", "s_slime"), "radiant_roll": ("s_lava", "s_glow", "s_brass"),
+}
+DISHES = {
+    "fish_kabob": STICKS[0][1], "vegetable_skewer": STICKS[1][1], "corn_on_the_cob": STICKS[2][1], "snobrod": STICKS[4][1], "burnt_snobrod": STICKS[5][1],
+    "fish_roll": SUSHI[2][1], "carrot_roll": SUSHI[3][1], "lava_roll": SUSHI[4][1], "void_roll": SUSHI[5][1], "slime_roll": SUSHI[6][1], "radiant_roll": SUSHI[7][1],
+}
+
+
+def leaf(cv):
+    cv.paint(poly((1, 4), (4, 1), (9, 2), (7, 5), (3, 6)), "s_leaf")
+    dots(cv, "s_leaf", 2, (3, 4), (4, 4), (5, 3), (6, 3))
+
+
+def export(out):
+    def cut(draw, w, h, left=0):
+        cv = Canvas()
+        draw(cv)
+        return Image.fromarray(np.ascontiguousarray(np.roll(cv.px, left, axis=1)[:h, :w]), "RGBA")
+
+    def save(name, image):
+        image.save(os.path.join(out, name + ".png"))
+
+    for name, (behind, front, after) in SERVE.items():
+        save(f"serve_{name}_00", cut(behind, 23, 17, 3))
+        save(f"serve_{name}_01", cut(lambda cv: (front(cv), after(cv)), 23, 17, 3))
+        whole_bowl = served((name, "", behind, front, after))
+        if name not in ("coconuts", "skull"):                               # (those are finds already)
+            save(f"find_{name}_00", (lambda im: im.crop(im.getbbox()))(cut(whole_bowl, 23, 17, 3)))
+    for name, (heap, bowl) in HEAPS.items():
+        save(f"heap_{name}_00", cut(heap_only(heap), 23, 17, 3))
+        save(f"food_{name}_00", cut(served((bowl, "", *SERVE[bowl]), heap), 17, 17))
+    for name, draw in DISHES.items():
+        save(f"food_{name}_00", cut(draw, 17, 17))
+    for name, stages in ROAST.items():
+        for i, draw in enumerate(stages):
+            save(f"roast_{name}_{i:02d}", cut(draw, 30, 11))
+    save("roast_stick_00", cut(flat_stick, 30, 11))
+    for name, look in ROLLS.items():
+        save(f"roll_{name}_00", cut(roll_whole(*look), 19, 7))
+        save(f"roll_{name}_01", cut(roll_cut(*look), 19, 7))
+    save("roll_squashed_00", cut(roll_flat, 19, 7))
+    save("cook_stump_00", cut(stump, 23, 25))
+    save("cook_leaf_00", cut(leaf, 11, 8))
+    save("ingredient_seaweed_00", cut(seaweed, 16, 16))
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    sheet(os.path.join(out, "cold_dishes_sheet.png"))
-    sheet_two(os.path.join(out, "bowls_round_two.png"), ROUND_TWO)
-    sheet_two(os.path.join(out, "bowls_round_three.png"), ROUND_THREE)
-    sheet_two(os.path.join(out, "bowls_round_four.png"), ROUND_FOUR)
-    print("wrote", os.path.join(out, "cold_dishes_sheet.png"))
+    if "--sheet" in sys.argv:
+        sheet(os.path.join(out, "cold_dishes_sheet.png"))
+        for name, bowls in (("two", ROUND_TWO), ("three", ROUND_THREE), ("four", ROUND_FOUR)):
+            sheet_two(os.path.join(out, f"bowls_round_{name}.png"), bowls)
+    else:
+        export(out)

@@ -95,7 +95,7 @@ public partial class Brain
             Ended: done =>
             {
                 if (GullAbout) { GullAbout = false; _gullTimer?.Stop(); _gull?.FlyOff(); }
-                var haul = done ? HaulIngredients() : "";                              // what else was in the bin
+                var haul = done ? $"{HaulIngredients()} {HaulBowl()}".Trim() : "";                              // what else was in the bin
                 if (done) haul = $"{haul} {DiveForSaving()}".Trim();
                 if (done && _rng.Randf() < FoodData.CookieChance)                      // an extra: it takes nothing's place
                 {
@@ -269,7 +269,7 @@ public partial class Brain
     bool Snack(FoodData.Food? food = null)
     {
         food ??= PickSnack();
-        if (food == null || _busy || Pantry.Count(food.Id) == 0 || BodySprite.FoodPicture(food.Id) is not { } picture) return false;
+        if (food == null || _busy || Pantry.Count(food.Id) == 0 || DishPicture(food.Id) is not { } picture) return false;
         var cookie = food.Id == FoodData.Cookie;
         var line = (cookie ? null : MomentLine("eat")) ?? FoodLine(cookie ? "crack" : "eat", food);
         if (!_body.Nibble(picture, () =>

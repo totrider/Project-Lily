@@ -421,8 +421,15 @@ public partial class DebugWindow : Window
         foreach (var recipe in _brain.CookingData.Recipes)
         {
             var id = recipe.Id;
-            Button(diving, $"Cook {id} now (pan and ingredients given)", () => Run(() => _brain.DebugCook(id)));
+            Button(diving, $"Make {id} now ({(recipe.With.Length > 0 ? recipe.With : recipe.Tool.Replace('_', ' '))} and ingredients given)", () => Run(() => _brain.DebugCook(id)));
         }
+        var camp = Group(diving, "Without a pan");
+        Button(camp, "The bread burns", () => Run(() => _brain.DebugCamp("snobrod", mishap: true)));
+        Button(camp, "Sushi: the wooden dagger first", () => Run(() => _brain.DebugCamp("fish_roll", mishap: true)));
+        foreach (var bowl in _brain.CookingData.Borrow["bowl"])
+            Button(camp, $"Salad in: {_brain.Finds.ById(bowl.Id)?.Name}", () => Run(() => _brain.DebugCamp("garden_salad", bowl.Id)));
+        foreach (var knife in _brain.CookingData.Borrow["knife"])
+            Button(camp, $"Sushi with: {_brain.Finds.ById(knife.Id)?.Name}", () => Run(() => _brain.DebugCamp("fish_roll", knife.Id)));
         Button(diving, "Put one of each ingredient in her larder", () => Run(() => _brain.DebugStock()));
         Button(diving, "What can she cook?", () => Run(_brain.CookingSummary));
         var fishing = Section("fishing", "Fishing (on the ground)");

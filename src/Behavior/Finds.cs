@@ -106,7 +106,7 @@ public sealed partial class Finds
     // ---- forging: a weapon is made in the cube from a recipe of finds, once (finds.json 'forge' and each weapon's 'recipe') ----
 
     string[] _craftStart = Array.Empty<string>();
-    string[] _forgeLast = Array.Empty<string>(), _forgeStart = Array.Empty<string>(), _forgeOpening = Array.Empty<string>(), _forgeDone = Array.Empty<string>();
+    string[] _forgeLast = Array.Empty<string>(), _forgeSpare = Array.Empty<string>(), _forgeStart = Array.Empty<string>(), _forgeOpening = Array.Empty<string>(), _forgeDone = Array.Empty<string>();
 
     /// <summary>
     /// How many of an ingredient she must have for <paramref name="goal"/> (a weapon or a cosmetic craft). What the user has
@@ -115,8 +115,8 @@ public sealed partial class Finds
     /// Anything else must also leave her stockpile (by rarity) and what is being saved for something else. A tool she works with
     /// (finds.json forge 'last_one') may take the last one of a thing: it is worth more to her than the spare.
     /// </summary>
-    public int ForgeNeeds(string goal, Find thing, int recipe, Collection has) => recipe + (thing.Made || TakesLast(goal) ? 0
-        : OnTheList(goal, has) ? 1 : Math.Max(1, _forgeKeeps.GetValueOrDefault(RarityOf(thing).Id, 1))) + (OnTheList(goal, has) ? 0 : Reserved(thing.Id, has));
+    public int ForgeNeeds(string goal, Find thing, int recipe, Collection has) => recipe + (thing.Made || TakesLast(goal) && (!_forgeSpare.Contains(thing.Id) || OnTheList(goal, has)) ? 0
+        : OnTheList(goal, has) || TakesLast(goal) ? 1 : Math.Max(1, _forgeKeeps.GetValueOrDefault(RarityOf(thing).Id, 1))) + (OnTheList(goal, has) ? 0 : Reserved(thing.Id, has));
 
     bool TakesLast(string goal) => _forgeLast.Contains(goal);
 
@@ -514,6 +514,7 @@ public sealed partial class Finds
             var g = d["forge"].AsGodotDictionary();
             ReadKeeps(g, f._forgeKeeps);
             f._forgeLast = Strings(g, "last_one");
+            f._forgeSpare = Strings(g, "spare");
             f._forgeStart = Strings(g, "start");
             f._forgeOpening = Strings(g, "opening");
             f._forgeDone = Strings(g, "done");

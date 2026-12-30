@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sx3mc4s3fufc"
-path="res://.godot/imported/cook_fruit_00.png-5051330ef329bddb0f734dd076d74230.ctex"
+uid="uid://efmt3mqbcsbv"
+path="res://.godot/imported/roll_carrot_roll_01.png-ead0a048b3d9dfc3de3b906d06ba9277.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/lily/cook_fruit_00.png"
-dest_files=["res://.godot/imported/cook_fruit_00.png-5051330ef329bddb0f734dd076d74230.ctex"]
+source_file="res://assets/sprites/lily/roll_carrot_roll_01.png"
+dest_files=["res://.godot/imported/roll_carrot_roll_01.png-ead0a048b3d9dfc3de3b906d06ba9277.ctex"]
 
 [params]
 
