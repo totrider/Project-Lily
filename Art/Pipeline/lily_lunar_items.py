@@ -200,7 +200,13 @@ def knot_front(cv, info):
 
 
 def knot_masks(cv, info):
+    before = cv.px.copy()
     tail_knot(cv, part(info, "tail"))
+    if info.pouch and info.joints is None:                      # turning right, her tail comes out from behind her legs
+        legs = part(info, "near_leg", "far_leg", "torso")
+        cv.px[legs] = before[legs]
+        if (cv.px != before).any(-1).sum() < 24:                # hardly any of it shows yet: a stray speck, not a knot
+            cv.px[:] = before
 
 
 def back_knot(cv, info):
