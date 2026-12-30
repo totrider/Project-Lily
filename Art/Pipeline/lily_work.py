@@ -29,9 +29,10 @@ MAT.update({
 def shirt(cv, info, m, mat, sleeve_end):
     """A top over her trunk with sleeves down to a row (front view)."""
     cv.paint(on_body(m, info), mat)
-    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, sleeve_end)
+    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, 90) & (md.sleeve_rows() <= sleeve_end)
     cloth(cv, sleeve, mat)
-    cv.px[grow(info.arms) & band(sleeve_end - 1, sleeve_end) & lo.is_mat(cv.px, mat)] = col(mat, 3)
+    md.one_cloth(cv, mat)
+    cv.px[md.sleeve_part(info) & (md.sleeve_rows() >= sleeve_end - 1) & (md.sleeve_rows() <= sleeve_end) & lo.is_mat(cv.px, mat)] = col(mat, 3)
 
 
 def shirt_masks(cv, info, front, mat, reach):
@@ -400,7 +401,7 @@ def turn_dig_helmet(head):
 def cook_top(cv, info):
     shirt(cv, info, poly((26, 59.5), (32, 57.5), (35.5, 60), (39, 57.5), (45, 59.5), (47.5, 66), (44, 78), (45.5, 85),
                          (25.5, 85), (27, 78), (23.5, 66)), "c_cream", 75)
-    cv.px[info.arms & band(73, 74) & lo.is_mat(cv.px, "c_cream")] = col("c_red", 1)
+    cv.px[md.sleeve_part(info) & (md.sleeve_rows() >= 72) & (md.sleeve_rows() <= 73) & lo.is_mat(cv.px, "c_cream", (0, 1, 2))] = col("c_red", 1)
     cv.px[on_body(line([(39, 61), (40, 79)]), info)] = col("c_cream", 3)
     for y in (65, 70, 75):
         for x in (32, 37):
@@ -732,22 +733,16 @@ def net_draw(cv):
 fish_net = pack(net_draw, line([(29, 59), (43, 79)], 2))
 
 
-def _knit(cv, mask):
-    knit = mask & lo.is_mat(cv.px, "c_cream")
-    for y in (62, 67, 72, 77):
-        cv.px[knit & band(y, y + 1)] = col("c_navy", 1)
-
-
 def fish_top(cv, info):
     shirt(cv, info, poly((26, 59.5), (32, 57.5), (35.5, 59), (39, 57.5), (45, 59.5), (47.5, 66), (44, 78), (45.5, 84),
                          (25.5, 84), (27, 78), (23.5, 66)), "c_cream", 80)
-    _knit(cv, box(0, 56, W, 84))
+    md.striped_top(cv, info, (62, 67, 72, 77), (65, 70, 75), "c_cream", "c_navy")
     cv.paint(on_body(rect(31, 56, 40, 59), info), "c_navy", rim=1)
 
 
 def fish_top_masks(cv, info):
     shirt_masks(cv, info, fish_top, "c_cream", 0.58)
-    _knit(cv, ad.along_arm(info, 0.0, 0.58))
+    md.striped_sleeves(cv, info, 62, 5, "c_cream", "c_navy")
 
 
 def wader_bib(cv, info):
@@ -819,6 +814,14 @@ def sack_draw(cv):
 scav_sack = pack(sack_draw, line([(41, 58), (40, 80)], 2))
 
 
+def _lapels(cv, info):
+    """The collar, folded back: soft edges, it is the jacket's own cloth."""
+    for side in BOTH:
+        m = on_body(side(poly((31, 57), (33.5, 62), (29.5, 67), (28, 60))), info)
+        cv.px[grow(m) & ~m & lo.is_mat(cv.px, "c_moss", (0, 1))] = col("c_moss", 2)
+        cv.paint(m, "c_moss", outline=False, rim=1)
+
+
 def _jacket(cv, info):
     cv.paint(on_body(poly((28, 59), (32, 57.5), (35.5, 61), (39, 57.5), (43, 59), (45, 68), (43, 78), (44.5, 84), (26.5, 84),
                           (28, 78), (26, 68)), info), "c_cream")
@@ -826,7 +829,6 @@ def _jacket(cv, info):
     for side in BOTH:
         cv.paint(on_body(side(poly((25, 59), (31, 57), (33, 62), (31.5, 72), (30, 88), (21, 91), (24.5, 80), (22, 68))), info),
                  "c_moss")
-        cv.paint(on_body(side(poly((31, 57), (33.5, 62), (29.5, 67), (28, 60))), info), "c_moss", rim=1)
 
 
 def _badges(cv, info):
@@ -839,19 +841,35 @@ def _badges(cv, info):
 
 def scav_top(cv, info):
     _jacket(cv, info)
-    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, 76)
+    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, 84) & (md.sleeve_rows() <= 76)
     cloth(cv, sleeve, "c_moss")
-    cv.px[info.arms & band(75, 76) & lo.is_mat(cv.px, "c_moss")] = col("c_hide", 1)
+    md.one_cloth(cv, "c_moss")
+    _lapels(cv, info)
+    cv.px[info.arms & (md.sleeve_rows() >= 75) & (md.sleeve_rows() <= 76) & lo.is_mat(cv.px, "c_moss")] = col("c_hide", 1)
     _badges(cv, info)
 
 
 def scav_top_coat(cv, info):
     _jacket(cv, info)
+    _lapels(cv, info)
     _badges(cv, info)
 
 
 def scav_top_masks(cv, info):
-    shirt_masks(cv, info, scav_top_coat, "c_moss", 0.52)
+    wrap(cv, info, scav_top_coat)
+    # the shirt shows in the jacket's opening only, never again further round her
+    shirt = lo.is_mat(cv.px, "c_cream") & md.trunk(info) & ~grow(lo.is_mat(cv.px, "c_patch") | lo.is_mat(cv.px, "c_sunset"))
+    opening = None                                                # where it ended in the row above
+    for y in np.nonzero(shirt.any(1))[0]:
+        xs = np.nonzero(shirt[y])[0]
+        if opening is None or xs[0] <= opening + 2:
+            gap = np.nonzero(np.diff(xs) > 1)[0]
+            opening = xs[gap[0]] if len(gap) else xs[-1]
+            shirt[y, :opening + 1] = False
+    for i in range(4):
+        cv.px[shirt & lo.is_mat(cv.px, "c_cream", (i,))] = col("c_moss", max(i, 1))
+    ad.sleeve(cv, info, "c_moss", 0.0, 0.52)
+    cv.px[ad.along_arm(info, 0.45, 0.52) & lo.is_mat(cv.px, "c_moss")] = col("c_hide", 1)
 
 
 def scav_rope(cv, info):

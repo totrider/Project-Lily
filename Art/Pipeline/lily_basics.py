@@ -1,0 +1,693 @@
+"""Everyday basics: plain clothes she has from the start, each in two dyes the user picks (main and trim). NOT in the game yet.
+Every piece is drawn in the marker materials "dye_a" / "dye_b"; a swatch is four tones (highlight, base, shade, line) put in
+their place, colour for colour, so one drawing serves every swatch in every view.
+Usage: python -I lily_basics.py <out_dir> [pieces|outfits|swatches ...]   -> basics_<sheet>.png (review sheets)"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+import numpy as np
+from PIL import Image, ImageDraw
+
+import lily_adventure as ad
+import lily_base2 as lb
+import lily_modern as md
+import lily_outfits as lo
+import lily_work as wk
+from lily_modern import arms_of, band, cloth, on_body, part, wrap
+from lily_pixels import MAT, ell, grow, line, mirror, poly, rect
+
+W, H = lb.W, lb.H
+A, B = "dye_a", "dye_b"
+col, put, box = lo.col, lo.put, lo.box
+
+MAT.update({   # markers: colours nothing else of hers has
+    A: ("f0a0f0", "c060c0", "804080", "401840"),
+    B: ("a0f0e8", "60c0b8", "408078", "184038"),
+})
+
+SWATCHES = {   # (highlight, base, shade, line)
+    "white": ("ffffff", "eef1f6", "bcc3d0", "5c6374"),
+    "cream": ("fffaf0", "f4e9d2", "d4c3a2", "87765a"),
+    "sand": ("ecd8ae", "cfb380", "a08556", "54421f"),
+    "grey": ("c3c8d2", "959cab", "6b7182", "343846"),
+    "charcoal": ("6a6d7c", "474a58", "30323e", "15161e"),
+    "black": ("4c4a55", "2e2c35", "1f1d25", "0c0b10"),
+    "brown": ("a8794f", "7c5333", "573721", "28170c"),
+    "rust": ("e89a5c", "c36a30", "8e4820", "44200c"),
+    "mustard": ("f6cf72", "e0a93b", "b8802a", "6e4a14"),
+    "lemon": ("fff6b0", "f5dc68", "cbab3c", "6e5714"),
+    "olive": ("a9b06a", "7c8444", "575e2e", "282c12"),
+    "sage": ("b5cf9c", "8cae74", "668552", "354a2a"),
+    "forest": ("5fa468", "367a45", "24562f", "0f2a16"),
+    "mint": ("cdf5e0", "98dfc0", "6bb395", "2f6350"),
+    "teal": ("59b8b0", "2c8a8a", "1f6168", "113d44"),
+    "sky": ("c6e6fb", "92c6ec", "6698c2", "2d5273"),
+    "denim": ("7ea6d8", "4f78b4", "365786", "1c2e4c"),
+    "navy": ("5670ac", "33498a", "223263", "0e1730"),
+    "lilac": ("e2cff6", "bfa2e2", "9176b6", "4a376b"),
+    "plum": ("a678d0", "7c4cae", "58327f", "2a1545"),
+    "pink": ("ffd6e4", "f6a8c4", "cb7898", "743a54"),
+    "berry": ("e0609a", "b43472", "822050", "400c26"),
+    "cherry": ("e8505c", "b81e34", "841226", "3e0610"),
+}
+
+
+# ------------------------------------------------------------------------------- shared
+SHOULDERS = ell(21, 59, 30, 68) | ell(41, 59, 50, 68)
+
+
+def long_or_short(cv, info, end, cuff=0, mat=A):
+    """Sleeves down to a row on the front view; cuff: that many rows at the end in the trim."""
+    rows = md.sleeve_rows()
+    arm = (grow(info.arms) | SHOULDERS) & band(58, 92) & (rows <= end)
+    done = cloth(cv, arm, mat)
+    md.one_cloth(cv, mat)
+    sleeve = md.sleeve_part(info)
+    c = sleeve & lo.is_mat(cv.px, mat, (0, 1, 2))
+    if cuff:
+        recolour(cv, c & (rows > end - cuff), mat, B)
+        cv.px[c & (rows == end - cuff)] = col(mat, 3)
+    cv.px[sleeve & (rows == end) & (lo.is_mat(cv.px, mat) | lo.is_mat(cv.px, B))] = col(B if cuff else mat, 3)
+    return done
+
+
+def recolour(cv, mask, was, to):
+    """The same cloth in the other dye, its light kept."""
+    for i in range(4):
+        cv.px[mask & lo.is_mat(cv.px, was, (i,))] = col(to, i)
+
+
+def arm_masks(cv, info, end, cuff=0.0, mat=A):
+    """The same sleeves on a side or turn frame, measured along the arm (0 shoulder, 1 fingertips)."""
+    done = cloth(cv, ad.along_arm(info, 0.0, end), mat)
+    if cuff:
+        recolour(cv, done & ad.along_arm(info, end - cuff, end), mat, B)
+        cv.px[done & ad.along_arm(info, end - cuff - 0.035, end - cuff)] = col(mat, 3)
+    cv.px[done & ad.along_arm(info, end - 0.04, end)] = col(B if cuff else mat, 3)
+
+
+def neckline(cv, info, pts, mat=B):
+    cv.px[on_body(line(pts, 2), info)] = col(mat, 1)
+    cv.px[on_body(line([(x, y + 1.6) for x, y in pts]), info)] = col(mat, 3)
+
+
+def finish(fn, shoes=False):
+    """A painter with its loose ends tidied: her red outline beside the cloth becomes the cloth's own."""
+    def go(cv, info):
+        fn(cv, info)
+        solid = cv.px[..., 3] > 0
+        dye = {m: lo.is_mat(cv.px, m) for m in (A, B)}
+        claw = lo.is_mat(cv.px, "claw")
+        beside = lambda m: lo.moved(m, (1, 0)) | lo.moved(m, (-1, 0)) | lo.moved(m, (0, 1)) | lo.moved(m, (0, -1))
+        r, g, b = (cv.px[..., i].astype(int) for i in range(3))
+        dark = solid & (r < 150) & (r > 2 * g) & (r > 2 * b) & ~claw
+        m = dye[A] | dye[B]
+        for _ in range(3 if shoes else 1):                              # a crumb of her in the middle of the cloth
+            n = sum(lo.moved(m | (claw & shoes), d).astype(int) for d in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            crumb = solid & ~m & ~claw & (r > 2 * g) & (n >= 3)
+            cv.px[crumb] = col(A, 2 if shoes else 1)
+            m = m | crumb
+        edge = dark & beside(~solid)
+        for mat in (B, A):
+            cv.px[edge & beside(dye[mat])] = col(mat, 3)
+    return go
+
+
+def skirt(cv, info, y0, y1, w0, w1, folds, mat=A):
+    """Side and turn views: a skirt from the waist (row y0, w0 half wide) to its hem (y1, w1), hanging clear of her hips and
+    legs. folds: where the creases run, 0 at her front to 1 behind. Returns what it covers."""
+    dy = info.sd[1]
+    torso = part(info, "torso", "bust")
+    legs = part(info, "near_leg", "far_leg") & ~md.kicked(info)
+    hips = (torso | legs) & ~(part(info, "tail") & ~torso & ~part(info, "near_leg"))
+    xs = np.nonzero(torso & band(80, 92, dy))[1]
+    centre = float(np.median(xs)) + 0.5 if len(xs) else 40.0
+    rows, left, right = range(y0 + dy, min(H, y1 + dy + 1)), None, None
+    m, spans = np.zeros((H, W), bool), {}
+    for y in rows:
+        half = (w0 + (w1 - w0) * (y - rows[0]) / (y1 - y0)) * 0.8
+        xl, xr = centre - half, centre + half
+        row = np.nonzero(hips[y])[0]
+        if len(row):
+            xl, xr = min(xl, row[0] - 1), max(xr, row[-1] + 1)
+        left = xl if left is None else min(xl, left)                    # it never narrows on the way down
+        right = xr if right is None else max(xr, right)
+        spans[y] = int(round(left)), int(round(right))
+        m[y, max(0, spans[y][0]):min(W, spans[y][1] + 1)] = True
+    arm = arms_of(info)
+    arm &= sum(lo.moved(arm, (x, y)).astype(int) for x in (-1, 0, 1) for y in (-1, 0, 1)) > 4        # (no stray fingertip)
+    keep = arm | (part(info, "tail") & ~torso & ~part(info, "near_leg"))
+    before = cv.px.copy()
+    for y, (xl, xr) in spans.items():
+        def dot(x, tone):
+            if 0 <= x < W:
+                cv.px[y, x] = col(mat, tone)
+        for x in range(max(0, xl), min(W, xr + 1)):
+            dot(x, 0 if x <= xl + 2 else 2 if x >= xr - 3 else 1)
+        if y > rows[0] + 4:
+            for f in folds:
+                dot(int(round(xl + f * (xr - xl))), 2)
+        dot(xl, 3), dot(xr, 3)
+    cv.px[m & band(y1, y1, dy)] = col(mat, 3)
+    cv.px[keep] = before[keep]
+    return m & ~keep
+
+
+def shoulder_straps(cv, mat, wide):
+    """Front view: a strap over each shoulder, in the dip between her neck and the shoulder cap, clear of the neck, with a
+    dark edge toward the neck so that it stands off her pale throat."""
+    for x, out in ((29, -1), (42, 1)):
+        for y in range(59, 65):
+            at = x + (out if y < 62 else 0)                       # leaning outward as it goes up
+            for k in range(wide):
+                cv.px[y, at + k * out] = col(mat, 0 if y < 61 else 1)
+            cv.px[y, at - out] = col(mat, 3)
+
+
+def straps(cv, info, top, mat, wide=1):
+    """Shoulder straps on a side or turn frame: over her shoulder, in front of the arm that hangs below it."""
+    dx, dy = info.sd
+    near, trunk = part(info, "near_arm"), md.trunk(info)
+    rows = np.nonzero(near.any(1))[0]
+    if not len(rows):
+        return
+    y0 = rows[0]                                                  # the top of her near shoulder
+    xs = np.nonzero(near[y0 + 3])[0]
+    a, b = xs[0], xs[-1]
+    end = max(top + dy, y0 + 5)
+    if info.joints is not None:                                   # from the side: up in front, over, and down behind
+        path = line([(a, end), (a, y0 + 3), (a + 2, y0), (b - 2, y0), (b, y0 + 3), (b, end)], wide)
+        cv.px[path & grow(near | trunk)] = col(mat, 1)
+        cv.px[path & grow(near | trunk) & band(y0 - 1, y0)] = col(mat, 0)
+        return
+    cv.px[line([(a, end), (a + 1, y0)], wide) & grow(near | trunk)] = col(mat, 1)
+    far = np.nonzero(trunk[top + dy])[0]
+    if len(far):
+        x = far[0] + 2
+        cv.px[line([(x, top + dy), (x - 1, y0)], wide) & grow(trunk)] = col(mat, 1)
+
+
+# ------------------------------------------------------------------------------- tops
+TEE = ((27, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44, 59), (47.5, 64), (46.5, 73), (43.5, 79), (44.5, 84), (26.5, 84),
+       (27.5, 79), (24.5, 73), (23.5, 64))
+BOXY = ((26.5, 59.5), (32, 57.5), (35.5, 60), (39, 57.5), (44.5, 59.5), (47.5, 65), (46.5, 76), (47.5, 87), (23.5, 87),
+        (24.5, 76), (23.5, 65))
+SCOOP = [(31.5, 58), (33.5, 60.5), (35.5, 61.2), (37.5, 60.5), (39.5, 58)]
+
+
+def ringer_front(cv, info):
+    cv.paint(on_body(poly(*TEE), info), A)
+    long_or_short(cv, info, 71, cuff=2)
+    neckline(cv, info, SCOOP)
+
+
+def ringer_masks(cv, info):
+    wrap(cv, info, ringer_front)
+    arm_masks(cv, info, 0.34, cuff=0.06)
+
+
+STRIPES = (64, 68, 72, 76, 80)
+
+
+def stripes_front(cv, info):
+    m = on_body(poly(*TEE), info)
+    cv.paint(m, A)
+    long_or_short(cv, info, 81)
+    md.striped_top(cv, info, STRIPES, (62, 66, 70, 74, 78), A, B)
+    neckline(cv, info, [(30, 58.5), (33, 60), (38, 60), (41, 58.5)], A)
+
+
+def stripes_masks(cv, info):
+    wrap(cv, info, stripes_front)
+    arm_masks(cv, info, 0.76)
+    md.striped_sleeves(cv, info, STRIPES[0], 4, A, B)
+
+
+def hoodie_body(cv, info):
+    m = on_body(poly(*BOXY), info)
+    cv.paint(m, A)
+    long_or_short(cv, info, 82, cuff=2)
+    cv.paint(on_body(rect(24.5, 85, 46.5, 87.5), info), B, rim=1)                              # ribbed hem
+    cv.px[on_body(box(25, 86, 46, 87), info) & (np.mgrid[0:H, 0:W][1] % 3 == 0) & lo.is_mat(cv.px, B, (1,))] = col(B, 2)
+    pocket = [(29, 83), (29, 80), (32, 75.5), (39, 75.5), (42, 80), (42, 83)]
+    cv.px[on_body(line(pocket), info)] = col(A, 3)
+    cv.px[on_body(box(33, 76, 38, 76), info)] = col(A, 0)
+    for x in (32, 39):                                                                          # drawstrings
+        cv.px[box(x, 65, x, 70)] = col(B, 1)
+        put(cv, [(x, 71)], B, 3)
+
+
+def hoodie_front(cv, info):
+    hoodie_body(cv, info)
+    hood = ell(25.5, 52, 45.5, 65) & ~ell(31, 52, 40, 62.5)                                    # it lies round her neck
+    cv.paint(hood, A, rim=1)
+    cv.px[ell(31, 52, 40, 62.5) & ~ell(32, 51, 39, 61.5)] = col(A, 3)
+
+
+def hoodie_masks(cv, info):
+    wrap(cv, info, hoodie_body)
+    arm_masks(cv, info, 0.78, cuff=0.07)
+    dx, dy = info.sd
+    before = cv.px.copy()
+    if info.joints is None:                                                                     # turning: still round her neck
+        cv.paint((ell(29 + dx, 53, 48 + dx, 66) & ~ell(32 + dx, 50, 42 + dx, 62)) & band(59, 66), A, rim=1)
+        cv.px[:59] = before[:59]
+        return
+    neck = np.nonzero(part(info, "torso")[62 + dy])[0]
+    back = int(neck[-1]) if len(neck) else 46 + dx                                              # hanging down her back
+    cv.paint(poly((back - 11, 60 + dy), (back - 4, 58 + dy), (back + 2, 60 + dy), (back + 4, 65 + dy), (back + 2, 70 + dy),
+                  (back - 3, 70 + dy), (back - 6, 65 + dy)), A, rim=1)
+    keep = arms_of(info) & ~band(0, 63, dy)
+    cv.px[keep] = before[keep]
+
+
+def shirt_front(cv, info):
+    m = on_body(poly(*TEE), info)
+    cv.paint(m, A)
+    long_or_short(cv, info, 76, cuff=3)
+    cv.px[on_body(box(35, 62, 36, 84), info)] = col(A, 0)                                       # the button band
+    cv.px[on_body(box(37, 63, 37, 84), info)] = col(A, 2)
+    for y in (65, 70, 75, 80):
+        put(cv, [(35, y)], B, 2)
+    cv.paint(on_body(rect(40, 67, 43.5, 71), info), A, rim=1)                                   # breast pocket
+    for side in (lambda k: k, mirror):                                                          # collar points
+        cv.paint(side(poly((31, 57), (33.5, 57), (35.5, 61), (32, 63), (29.5, 60))), A, rim=1)
+
+
+def shirt_masks(cv, info):
+    wrap(cv, info, shirt_front)
+    arm_masks(cv, info, 0.55, cuff=0.1)
+
+
+def cami_body(cv, info):
+    m = on_body(poly((25.5, 65), (30, 63), (35.5, 66.5), (41, 63), (45.5, 65), (46, 72), (43.5, 79), (44.5, 84), (26.5, 84),
+                     (27.5, 79), (25, 72)), info)
+    cv.paint(m, A)
+    for pts in ([(26, 65), (30, 63), (35, 66.5)], [(36, 66.5), (41, 63), (45, 65)]):
+        cv.px[on_body(line(pts), info)] = col(B, 1)
+    put(cv, [(34, 67), (37, 67), (35, 68), (36, 68), (34, 69), (37, 69)], B, 1)                 # a small bow
+    cv.px[on_body(line([(29, 73), (30.5, 80)]), info)] = col(A, 2)
+    cv.px[on_body(line([(42, 73), (40.5, 80)]), info)] = col(A, 2)
+
+
+def cami_front(cv, info):
+    cami_body(cv, info)
+    shoulder_straps(cv, B, 1)
+
+
+def cami_masks(cv, info):
+    wrap(cv, info, cami_body)
+    straps(cv, info, 65, B)
+
+
+def collar(cv, info, mat, y0=58, y1=62):
+    """What goes round her neck on a side or turn frame. Returns it."""
+    dy = info.sd[1]
+    neck = band(y0, y1, dy) & ~arms_of(info) & (cv.px[..., 3] > 0) & ~lo.is_mat(cv.px, A)
+    done = np.zeros((H, W), bool)
+    for y in range(y0 + dy, y1 + dy + 1):
+        xs = np.nonzero(neck[y])[0]
+        if len(xs):
+            for x in range(xs[0], xs[-1] + 1):
+                if neck[y, x]:
+                    cv.px[y, x] = col(mat, 3 if x in (xs[0], xs[-1]) or y == y1 + dy else 0 if x < xs[0] + 3 else 2 if x > xs[-1] - 3 else 1)
+                    done[y, x] = True
+    return done
+
+
+def sweater_front(cv, info):
+    m = on_body(poly(*BOXY[:-3], (47, 86), (24, 86), *BOXY[-2:]), info)
+    cv.paint(m, A)
+    long_or_short(cv, info, 82, cuff=2)
+    yy, xx = np.mgrid[0:H, 0:W]
+    for x in (30, 41):                                                                          # cables down the front
+        for y in range(64, 83):
+            put(cv, [(x + (0, 1, 1, 0)[y % 4], y), (x + (1, 0, 0, 1)[y % 4] + 1, y)], A, 2 if y % 4 < 2 else 0)
+    cv.paint(on_body(rect(24.8, 84, 46.2, 86.5), info), B, rim=1)
+    cv.paint(rect(31, 55, 40, 60), B, rim=1)                                                    # the rolled neck
+    ribs = (box(25, 85, 46, 86) | box(32, 57, 39, 60)) & (xx % 3 == 0)
+    cv.px[on_body(ribs, info) & lo.is_mat(cv.px, B, (1,))] = col(B, 2)
+
+
+def sweater_masks(cv, info):
+    wrap(cv, info, sweater_front)
+    arm_masks(cv, info, 0.78, cuff=0.07)
+    collar(cv, info, B)
+
+
+# ------------------------------------------------------------------------------- bottoms
+def jeans_front(cv, info):
+    wk.cover(cv, info, A, 117)
+    wk.two_legs(cv, A, 96, 117)
+    recolour(cv, wk.lifted(info, 115, 117), A, B)                                               # turned-up cuffs
+    cv.px[wk.lifted(info, 114, 114) & lo.is_mat(cv.px, A)] = col(A, 3)
+    for side in (lambda k: k, mirror):
+        cv.px[on_body(side(line([(25, 91), (28, 90), (30, 86)])), info)] = col(A, 3)            # pockets
+        cv.px[on_body(side(line([(25, 90), (27, 89), (29, 86)])), info)] = col(B, 1)
+    ad.waistband(cv, info, A)
+    cv.px[on_body(box(35, 85, 35, 93), info)] = col(A, 3)
+    put(cv, [(35, 83), (36, 83)], B, 0)
+
+
+def jeans_masks(cv, info):
+    wk.cover_masks(cv, info, A, 117)
+    row, _ = wk.leg_places(info)
+    legs = part(info, "near_leg", "far_leg") & ~arms_of(info)
+    recolour(cv, legs & (row >= 115) & (row <= 117), A, B)
+    cv.px[legs & (row == 114) & lo.is_mat(cv.px, A)] = col(A, 3)
+    wrap(cv, info, lambda c, i: ad.waistband(c, i, A))
+
+
+def shorts_front(cv, info):
+    m = on_body(poly((25.5, 83), (45.5, 83), (50.5, 92), (50.5, 101), (38, 102), (33, 102), (20.5, 101), (20.5, 92)), info)
+    cv.paint(m, A)
+    cv.px[m & band(100, 101) & lo.is_mat(cv.px, A, (0, 1, 2))] = col(B, 1)                      # turned-up hems
+    cv.px[m & band(99, 99)] = col(A, 3)
+    cv.px[on_body(box(35, 88, 36, 101), info)] = col(A, 3)
+    for side in (lambda k: k, mirror):
+        cv.px[on_body(side(line([(23, 92), (27, 90), (29, 86)])), info)] = col(A, 3)
+    ad.waistband(cv, info, A)
+    put(cv, [(35, 83), (36, 83)], B, 0)
+
+
+def shorts_masks(cv, info):
+    wrap(cv, info, shorts_front, legs=True)
+
+
+def pleats_front(cv, info):
+    m = on_body(poly((25.5, 83), (45.5, 83), (52.5, 101), (18.5, 101)), info)
+    cv.paint(m, A)
+    for i in range(-3, 4):                                                                      # pleats fan out from the waist
+        cv.px[on_body(line([(35.5 + i * 2.8, 86), (35.5 + i * 4.8, 101)]), info) & m] = col(A, 2)
+        cv.px[on_body(line([(36.5 + i * 2.8, 88), (36.5 + i * 4.8, 101)]), info) & m] = col(A, 0)
+    recolour(cv, m & band(97, 98), A, B)
+    ad.waistband(cv, info, A)
+
+
+def pleats_masks(cv, info):
+    m = skirt(cv, info, 83, 101, 10, 17, [0.12, 0.25, 0.38, 0.51, 0.64, 0.77, 0.9])
+    recolour(cv, m & band(97, 98, info.sd[1]), A, B)
+    wrap(cv, info, lambda c, i: ad.waistband(c, i, A))
+
+
+def long_skirt_front(cv, info):
+    m = on_body(poly((25.5, 83), (45.5, 83), (50, 96), (52.5, 113), (18.5, 113), (21, 96)), info)
+    cv.paint(m, A)
+    for x0, x1 in ((29, 24), (33, 31), (38, 40), (42, 47)):
+        cv.px[on_body(line([(x0, 90), (x1, 112)]), info) & m] = col(A, 2)
+    cv.px[on_body(line([(27, 88), (22, 108)]), info) & m] = col(A, 0)
+    recolour(cv, m & band(110, 113), A, B)                                                      # a border along the hem
+    cv.px[m & band(109, 109)] = col(A, 3)
+    ad.waistband(cv, info, B, 82.5, 85)
+
+
+def long_skirt_masks(cv, info):
+    m = skirt(cv, info, 83, 113, 10, 17, [0.2, 0.42, 0.64, 0.84])
+    dy = info.sd[1]
+    recolour(cv, m & band(110, 113, dy), A, B)
+    cv.px[m & band(109, 109, dy)] = col(A, 3)
+    wrap(cv, info, lambda c, i: ad.waistband(c, i, B, 82.5, 85))
+
+
+def _dots(m, cv):
+    for j, y in enumerate(range(66, 106, 5)):
+        for x in range(20 + (j % 2) * 3, 52, 6):
+            if m[y, x] and lo.is_mat(cv.px, A)[y, x]:
+                put(cv, [(x, y)], B, 1)
+
+
+def sundress_front(cv, info, strapped=True):
+    top = on_body(poly((25.5, 65), (30, 63), (35.5, 65.5), (41, 63), (45.5, 65), (46, 72), (43.5, 80), (27.5, 80), (25, 72)), info)
+    skirt = on_body(poly((27, 79), (44, 79), (50, 92), (53, 106), (18, 106), (21, 92)), info)
+    cv.paint(skirt, A)
+    for x0, x1 in ((31, 26), (35, 35), (40, 45)):
+        cv.px[on_body(line([(x0, 85), (x1, 104)]), info) & skirt] = col(A, 2)
+    cv.paint(top, A)
+    _dots(top | skirt, cv)
+    if strapped:
+        shoulder_straps(cv, A, 2)
+    recolour(cv, skirt & band(105, 106), A, B)
+    cv.paint(on_body(rect(26.5, 78.5, 44.5, 81), info), B, rim=1)
+
+
+def sundress_masks(cv, info):
+    dy = info.sd[1]
+    m = skirt(cv, info, 81, 106, 9, 17, [0.2, 0.45, 0.7])
+    recolour(cv, m & band(105, 106, dy), A, B)
+    wrap(cv, info, _sundress_upper)
+    straps(cv, info, 65, A, 2)
+    _dots(m & band(84, 103, dy), cv)
+
+
+def _sundress_upper(cv, info):
+    sundress_front(cv, info, strapped=False)
+    cv.px[82:] = 0
+
+
+# ------------------------------------------------------------------------------- legs, feet and small things
+def leggings_front(cv, info):
+    wk.cover(cv, info, A, 114)
+    cv.px[wk.lifted(info, 113, 114) & lo.is_mat(cv.px, A)] = col(B, 1)
+
+
+def leggings_masks(cv, info):
+    wk.cover_masks(cv, info, A, 114)
+    row, _ = wk.leg_places(info)
+    m = part(info, "near_leg", "far_leg") & ~arms_of(info) & (row >= 113) & (row <= 114)
+    recolour(cv, m, A, B)
+
+
+def socks_front(cv, info):
+    cloth(cv, wk.lifted(info, 106, 119), A)
+    for y in (106, 107, 110):
+        recolour(cv, wk.lifted(info, y, y), A, B)
+
+
+def socks_masks(cv, info):
+    m = wk.between(info, 106, 119)
+    cloth(cv, m, A)
+    for y0, y1 in ((106, 107), (110, 110)):
+        recolour(cv, m & wk.between(info, y0, y1), A, B)
+
+
+def shoes(top, start, strap):
+    """Open-toed shoes with a sole in the trim: it runs round the shoe, not in between her claws."""
+    front, masks = wk.boots(A, B, B, top, start, strap)
+
+    def tidy(fn):
+        def go(cv, info):
+            fn(cv, info)
+            claw = lo.is_mat(cv.px, "claw")
+            if not claw.any():
+                return
+            near = grow(claw) | lo.moved(grow(claw), (0, 1))
+            cv.px[near & lo.is_mat(cv.px, B)] = col(A, 3)
+            if fn is front:
+                yy = np.mgrid[0:H, 0:W][0]
+                for side in (np.mgrid[0:H, 0:W][1] < 36, np.mgrid[0:H, 0:W][1] >= 36):
+                    ys = np.nonzero(claw & side)[0]
+                    if len(ys):
+                        cv.px[side & (yy == ys.min() - 1) & (lo.is_mat(cv.px, A) | lo.is_mat(cv.px, B))] = col(B, 1)
+        return go
+    return tidy(front), tidy(masks)
+
+
+canvas_front, canvas_masks = shoes(115, 13.0, 117)
+ankle_front, ankle_masks = shoes(111, 8.5, 115)
+
+
+def belt_front(cv, info):
+    cv.paint(on_body(rect(25.5, 82.5, 45.5, 85.5), info), A, rim=1)
+    cv.paint(on_body(rect(33.5, 82, 37.5, 86), info), B, rim=1)
+    put(cv, [(35, 84), (36, 84)], A, 3)
+
+
+def belt_masks(cv, info):
+    wrap(cv, info, belt_front)
+
+
+def bandana_front(cv, info):
+    m = poly((28.5, 57), (42.5, 57), (43, 60), (36, 68.5), (35, 68.5), (28, 60))
+    cv.paint(m, A)
+    cv.px[line([(29, 61), (35.5, 67.5), (42, 61)])] = col(B, 1)
+    put(cv, [(32, 60), (35, 62), (38, 60), (35, 59), (36, 65)], B, 1)
+
+
+def bandana_masks(cv, info):
+    dy = info.sd[1]
+    done = collar(cv, info, A)
+    ys, xs = np.nonzero(done)
+    if not len(xs):
+        return
+    x, y = int(xs[ys >= ys.max() - 1].min()), 62 + dy
+    if info.joints is None:
+        x += 3
+    before = cv.px.copy()
+    cv.paint(poly((x - 1, y - 2), (x + 8, y - 2), (x + 6, y + 3), (x + 2, y + 7), (x, y + 4)), A, rim=1)
+    cv.px[line([(x + 1, y + 3), (x + 2, y + 5), (x + 6, y + 1)])] = col(B, 1)
+    put(cv, [(x + 2, y), (x + 5, y - 1), (x + 4, y + 2)], B, 1)
+    cv.px[arms_of(info)] = before[arms_of(info)]
+
+
+# id: (name, slots, front, masks, item options, default dyes)
+PIECES = {
+    "basic_ringer": ("Ringer tee", "top", ringer_front, ringer_masks, dict(arm=dict(upper=(A, 0.7))), ("white", "teal")),
+    "basic_stripes": ("Striped shirt", "top", stripes_front, stripes_masks, dict(arm=dict(upper=(A, 1.0), fore=(A, 0, 0.9))), ("cream", "navy")),
+    "basic_hoodie": ("Hoodie", "top", hoodie_front, hoodie_masks, dict(arm=dict(upper=(A, 1.0), fore=(A, 0, 0.95))), ("sage", "cream")),
+    "basic_shirt": ("Button-up shirt", "top", shirt_front, shirt_masks, dict(arm=dict(upper=(A, 1.0), fore=(A, 0, 0.4))), ("sky", "white")),
+    "basic_cami": ("Camisole", "top", cami_front, cami_masks, {}, ("lilac", "white")),
+    "basic_sweater": ("Knitted sweater", "top", sweater_front, sweater_masks, dict(arm=dict(upper=(A, 1.0), fore=(A, 0, 0.95))), ("mustard", "cream")),
+    "basic_jeans": ("Jeans", "bottom", jeans_front, jeans_masks, dict(arms_front=True), ("denim", "sky")),
+    "basic_shorts": ("Shorts", "bottom", shorts_front, shorts_masks, dict(arms_front=True), ("sand", "cream")),
+    "basic_pleats": ("Pleated skirt", "bottom", pleats_front, pleats_masks, dict(arms_front=True), ("navy", "white")),
+    "basic_long_skirt": ("Long skirt", "bottom", long_skirt_front, long_skirt_masks, dict(arms_front=True), ("forest", "mustard")),
+    "basic_sundress": ("Sundress", "top bottom", sundress_front, sundress_masks, dict(arms_front=True), ("lemon", "white")),
+    "basic_leggings": ("Leggings", "legs", leggings_front, leggings_masks, dict(arms_front=True), ("charcoal", "grey")),
+    "basic_socks": ("Knee socks", "legs", socks_front, socks_masks, {}, ("white", "berry")),
+    "basic_canvas": ("Canvas shoes", "feet", canvas_front, canvas_masks, {}, ("teal", "white")),
+    "basic_ankle": ("Ankle boots", "feet", ankle_front, ankle_masks, {}, ("brown", "sand")),
+    "basic_belt": ("Belt", "waist", belt_front, belt_masks, dict(arms_front=True), ("brown", "mustard")),
+    "basic_bandana": ("Bandana", "neck", bandana_front, bandana_masks, {}, ("teal", "white")),
+}
+LEGWEAR = {"basic_jeans", "basic_shorts", "basic_leggings"}        # trousers that spread over her sitting legs
+
+
+def register():
+    import lily_items as li
+    for id, (name, slots, front, masks, kw, _) in PIECES.items():
+        li.piece(id, slots, finish(front, slots == "feet"), finish(masks, slots == "feet"), **kw)
+    lo.COVERS_LEGS |= LEGWEAR
+    return li
+
+
+# ------------------------------------------------------------------------------- review sheets
+VIEWS = ("front", "turn", "side", "step")
+_DRAWN = {}
+
+
+def drawn(li, id):
+    """This item's frames as the game's builder would draw them: standing, turning, two steps of the side walk."""
+    if id not in _DRAWN:
+        import lily_anim as la
+        import lily_side as ls
+        ls.use_variant("U6")                        # first: the turn poses light her by it too
+        import lily_tq as tq
+        import side_lighting as sl
+        lo.activate(li.ITEMS[id])
+        try:
+            f = [np.array(la.frame(arm_pose=la.arms(l=(0.0, 0.0), r=(0.0, 0.6)), tail_pts=la.tail(1.6, 0.0)))]
+            tq.TURN = la.TURN_STEPS[3][0]
+            f.append(np.pad(tq.lit(la.TURN_STEPS[3][1]), ((0, 0), (la.PAD, la.PAD), (0, 0))))
+            tq.TURN = 35.0
+            ls.POUCH = False
+            for n in (4, 0):
+                px = ls.draw_side({"f": n / ls.WALK_FRAMES}, False).px.copy()
+                masks = {k: v.copy() for k, v in ls.LAST.items() if isinstance(v, np.ndarray)}
+                px = sl.light_pass(px, masks, **sl.VARIANTS["L1 front-like"])
+                f.append(np.pad(px, ((0, 0), (la.PAD, la.PAD), (0, 0))))
+        finally:
+            lo.deactivate()
+        for a in f:
+            a[a[..., 3] == 0] = 0
+        _DRAWN[id] = f
+    return _DRAWN[id]
+
+
+def dyed(px, a, b):
+    """What the game will do: each marker tone for the swatch's, nothing else touched."""
+    out = px.copy()
+    for mark, swatch in ((A, a), (B, b)):
+        for was, to in zip(MAT[mark], SWATCHES[swatch]):
+            out[(px[..., :3] == lo.rgb(was)).all(-1) & (px[..., 3] > 1), :3] = lo.rgb(to)
+    return out
+
+
+def wearing(li, pieces, view):
+    """pieces: {id: (main, trim)}; the rest of her own things stay on, as in the game."""
+    import lily_items_build as build
+    n = VIEWS.index(view)
+    bare = drawn(li, "bare")[n]
+    layers = []
+    for id in build.for_frame(build.loadout(list(pieces)), "walk_side_00.png" if n > 1 else "idle_00.png"):
+        l = build.layer(bare, drawn(li, id)[n])
+        if l is not None:
+            layers.append(dyed(l, *pieces[id]) if id in pieces else l)
+    return build.compose(bare, layers)
+
+
+def tile(img, px, at, scale, crop):
+    x0, y0, x1, y1 = crop
+    im = Image.fromarray(px[y0:y1, x0:x1], "RGBA")
+    img.alpha_composite(im.resize((im.width * scale, im.height * scale), Image.NEAREST), at)
+
+
+BACK, INK = (58, 62, 74, 255), (255, 226, 150, 255)
+CROP = (18, 24, 86, 128)
+
+
+def sheet_pieces(li):
+    S, tw, th = 3, 68 * 3 * 3 + 20, 104 * 3 + 44
+    ids = list(PIECES)
+    rows = (len(ids) + 2) // 3
+    img = Image.new("RGBA", (3 * tw + 10, rows * th + 10), BACK)
+    d = ImageDraw.Draw(img)
+    for i, id in enumerate(ids):
+        x, y = 10 + (i % 3) * tw, 10 + (i // 3) * th
+        for k, v in enumerate(("front", "turn", "step")):
+            tile(img, wearing(li, {id: PIECES[id][5]}, v), (x + k * 68 * S, y), S, CROP)
+        d.text((x + 6, y + 104 * S + 6), f"{PIECES[id][0]}  ({' / '.join(PIECES[id][5])})", fill=INK, font=lo.font(20))
+    return img
+
+
+OUTFITS = [
+    ("Casual", dict(basic_ringer=("white", "cherry"), basic_jeans=("denim", "sky"), basic_canvas=("cherry", "white"))),
+    ("Cosy", dict(basic_sweater=("cream", "sand"), basic_leggings=("charcoal", "grey"), basic_pleats=("rust", "cream"), basic_ankle=("brown", "sand"))),
+    ("School", dict(basic_shirt=("white", "sky"), basic_pleats=("navy", "white"), basic_socks=("white", "navy"), basic_canvas=("black", "white"))),
+    ("Sunny", dict(basic_sundress=("mint", "white"), basic_canvas=("white", "mint"))),
+    ("Street", dict(basic_hoodie=("plum", "mint"), basic_shorts=("black", "mint"), basic_canvas=("mint", "white"))),
+    ("Garden", dict(basic_cami=("cream", "sage"), basic_long_skirt=("sage", "cream"), basic_bandana=("berry", "white"))),
+    ("Seaside", dict(basic_stripes=("white", "denim"), basic_shorts=("navy", "white"), basic_bandana=("cherry", "white"), basic_belt=("brown", "mustard"))),
+    ("Dusk", dict(basic_hoodie=("charcoal", "berry"), basic_jeans=("black", "grey"), basic_ankle=("black", "berry"))),
+]
+
+
+def sheet_outfits(li):
+    S, G, tw, th = 3, 2, 68 * 3 * 2 + 10, 104 * 3 + 44
+    img = Image.new("RGBA", (4 * tw + 10, 2 * th + 10), BACK)
+    d = ImageDraw.Draw(img)
+    for i, (name, on) in enumerate(OUTFITS):
+        x, y = 10 + (i % 4) * tw, 10 + (i // 4) * th
+        for k, v in enumerate(("front", "side")):
+            tile(img, wearing(li, on, v), (x + k * 68 * S, y), S, CROP)
+        d.text((x + 6, y + 104 * S + 6), name, fill=INK, font=lo.font(20))
+    return img
+
+
+def sheet_swatches(li):
+    """Every swatch as the main dye, with a trim that goes with it."""
+    S, tw, th, per = 3, 68 * 3, 72 * 3 + 40, 8
+    names = list(SWATCHES)
+    rows = (len(names) + per - 1) // per
+    img = Image.new("RGBA", (per * tw + 10, rows * th + 10), BACK)
+    d = ImageDraw.Draw(img)
+    for i, n in enumerate(names):
+        x, y = 5 + (i % per) * tw, 5 + (i // per) * th
+        trim = "charcoal" if n in ("white", "cream", "lemon", "mint", "sky", "pink", "lilac", "sand") else "white"
+        tile(img, wearing(li, dict(basic_hoodie=(n, trim), basic_shorts=(n, trim)), "front"), (x, y), S, (18, 40, 86, 112))
+        for k, tone in enumerate(SWATCHES[n]):
+            d.rectangle((x + 10 + k * 16, y + 72 * S + 8, x + 25 + k * 16, y + 72 * S + 26), fill="#" + tone)
+        d.text((x + 80, y + 72 * S + 5), n, fill=INK, font=lo.font(18))
+    return img
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    items = register()
+    for name, draw in (("pieces", sheet_pieces), ("outfits", sheet_outfits), ("swatches", sheet_swatches)):
+        if not sys.argv[2:] or name in sys.argv[2:]:
+            path = os.path.join(out, f"basics_{name}.png")
+            draw(items).save(path)
+            print(path)

@@ -254,14 +254,99 @@ def wrap(cv, info, front, legs=False, loose=False, ragged=True):
     return painted
 
 
+def sleeve_rows():
+    """Front view: for every pixel the row of her sleeve it belongs to. Her arms hang a little outward, so what goes round
+    them (a hem, a stripe) is tilted, its outer end higher: never level like something stamped on."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    out = np.where(xx < 36, 22 - xx, xx - 49)                    # how far outward of the arm's middle
+    return np.floor(yy + 0.4 * np.clip(out, -8, 5)).astype(int)
+
+
+def sleeve_part(info):
+    """Front view: the part of a top that is sleeve, from the armhole out. Nothing when no arms are drawn (the texture that
+    is laid round her)."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    if not info.arms.any():
+        return np.zeros((H, W), bool)
+    hole = 29.5 - 0.22 * (yy - 58)                               # the armhole, leaning out toward the armpit
+    x = np.where(xx < 36, xx, W - 1 - xx)
+    return ((grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & ((x < hole) | grow(info.arms) & (yy > 70)))
+
+
+def striped_top(cv, info, body, sleeve, mat, stripe, thick=2):
+    """Front view: stripes on the body and on the sleeves of a finished top. The sleeves have their own, across the arm,
+    and at the armhole the two do not meet: a soft seam runs there. body, sleeve: the rows they start at."""
+    rows, arm = sleeve_rows(), sleeve_part(info)
+    yy = np.mgrid[0:H, 0:W][0]
+    was = {i: lo.is_mat(cv.px, mat, (i,)) for i in range(4)}
+    m = np.zeros((H, W), bool)
+    for y in body:
+        m |= ~arm & (yy >= y) & (yy < y + thick)
+    for y in sleeve:
+        m |= arm & (rows >= y) & (rows < y + thick)
+    for i, at in was.items():
+        cv.px[m & at] = col(stripe, i)
+    edge = arm & band(61, 71) & np.where(np.mgrid[0:H, 0:W][1] < 36, ~lo.moved(arm, (-1, 0)), ~lo.moved(arm, (1, 0)))
+    for i in (0, 1):
+        cv.px[edge & lo.is_mat(cv.px, mat, (i,))] = col(mat, 2)
+        cv.px[edge & lo.is_mat(cv.px, stripe, (i,))] = col(stripe, 2)
+
+
+def striped_sleeves(cv, info, body, step, mat, stripe, thick=2):
+    """The same on a side or turn frame, on sleeves already painted in mat: stripes across the arm, however it swings, a
+    little aslant, and half a step off the chest's (body: the row its first stripe starts at) where the arm hangs down."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    shows, trunk_ = arms_of(info), trunk(info)
+    for name in ("far_arm", "near_arm"):
+        arm = part(info, name)
+        ys, xs = np.nonzero(arm)
+        if not len(ys):
+            continue
+        sx, sy = float(np.median(xs[ys <= ys.min() + 5])), float(ys.min() + 3)
+        upper = (np.hypot(xs - sx, ys - sy) > 5) & (np.hypot(xs - sx, ys - sy) < 18)              # the way the upper arm points
+        dx, dy = float(xs[upper].mean() - sx), float(ys[upper].mean() - sy)
+        long = np.hypot(dx, dy)
+        dx, dy = dx / long, dy / long
+        down = (xx - sx) * dx + (yy - sy) * dy + 0.25 * ((xx - sx) * dy - (yy - sy) * dx)
+        at = np.floor(down + sy - (body + info.sd[1] + step / 2.0))
+        cloth_ = arm & shows
+        m = cloth_ & (down >= 0) & (at % step < thick)
+        for i in range(3):
+            cv.px[m & lo.is_mat(cv.px, mat, (i,))] = col(stripe, i)
+        seam = cloth_ & (lo.moved(trunk_, (1, 0)) | lo.moved(trunk_, (-1, 0)))                    # where it lies over her side
+        for k in (mat, stripe):
+            cv.px[seam & lo.is_mat(cv.px, k, (0, 1))] = col(k, 2)
+
+
+def one_cloth(cv, mat, low=72):
+    """Front view: the sleeves and the body of a top are one piece of cloth. The body is painted first, with an outline
+    and light of its own, and that edge must not stay as a hard line across her chest: over the shoulder the cloth runs
+    on, and toward the armpit it is a soft crease. Call it before stripes, prints and hems go on."""
+    zone = (ell(20, 58, 32, 73) | ell(39, 58, 51, 73)) & band(58, low)
+    cloth_ = lo.is_mat(cv.px, mat)
+    empty = cv.px[..., 3] == 0
+    r, g, b = (cv.px[..., i].astype(int) for i in range(3))
+    red_line = ~empty & (r < 185) & (r > 2 * g) & (r > 2 * b)
+    near = lambda m: lo.moved(m, (1, 0)) | lo.moved(m, (-1, 0)) | lo.moved(m, (0, 1)) | lo.moved(m, (0, -1))
+    cv.px[red_line & band(56, 84) & near(cloth_) & near(empty)] = col(mat, 3)          # her own outline beside the cloth
+    cloth_ = lo.is_mat(cv.px, mat)
+    seam = zone & lo.is_mat(cv.px, mat, (3,)) & ~grow(~cloth_)
+    rim = grow(grow(grow(~cloth_)))                                             # the light along the outside stays
+    around = grow(grow(grow(grow(grow(seam))))) & band(58, low) & ~rim & cloth_
+    cv.px[around] = col(mat, 1)
+    cv.px[seam] = col(mat, 1)
+    cv.px[seam & band(67, low)] = col(mat, 2)
+
+
 # ------------------------------------------------------------------------------- metalhead
 def tee_front(cv, info):
     m = poly((27, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44, 59), (47.5, 64), (46.5, 73), (43.5, 79), (44.5, 84), (26.5, 84),
              (27.5, 79), (24.5, 73), (23.5, 64))
     cv.paint(on_body(m, info), "tee")
-    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, 72)
+    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, 80) & (sleeve_rows() <= 72)
     cloth(cv, sleeve, "tee")
-    cv.px[grow(info.arms) & band(71, 72) & lo.is_mat(cv.px, "tee")] = col("tee", 3)
+    one_cloth(cv, "tee")
+    cv.px[grow(info.arms) & (sleeve_rows() >= 71) & (sleeve_rows() <= 72) & lo.is_mat(cv.px, "tee") & sleeve_part(info)] = col("tee", 3)
     cv.px[line([(32, 58), (35.5, 60.5), (39, 58)])] = col("tee", 0)
     cv.paint(ell(32, 64, 39, 70) | rect(34, 69, 37, 72), "white2", outline=False, shade=False)     # a horned skull
     put(cv, [(31, 63), (31, 64), (30, 62), (40, 63), (40, 64), (41, 62)], "white2", 1)
@@ -305,9 +390,10 @@ def plain_tee_front(cv, info):
     m = poly((27, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44, 59), (47.5, 64), (46.5, 73), (43.5, 79), (44.5, 84), (26.5, 84),
              (27.5, 79), (24.5, 73), (23.5, 64))
     cv.paint(on_body(m, info), "white2")
-    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, 72)
+    sleeve = (grow(info.arms) | ell(21, 59, 30, 68) | ell(41, 59, 50, 68)) & band(58, 80) & (sleeve_rows() <= 72)
     cloth(cv, sleeve, "white2")
-    cv.px[grow(info.arms) & band(71, 72) & lo.is_mat(cv.px, "white2")] = col("white2", 3)
+    one_cloth(cv, "white2")
+    cv.px[grow(info.arms) & (sleeve_rows() >= 71) & (sleeve_rows() <= 72) & lo.is_mat(cv.px, "white2") & sleeve_part(info)] = col("white2", 3)
     cv.px[line([(32, 58), (35.5, 60.5), (39, 58)])] = col("white2", 3)
 
 
