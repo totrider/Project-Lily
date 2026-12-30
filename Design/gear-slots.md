@@ -63,7 +63,11 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   shot; the cord is a strip laid from the hook back, so it seems to come out of the barrel. It moves only while a line is out.
 - Hook and device keep the side up they were shot with (`HookWindow.Mirrored`), so nothing turns over at the lowest point of a swing.
 - Moving parts are drawn for review, not in the game: `lily_claw_moves.py Art/Work/gear` (3 handles, 7 barrels, 6 hooks; some move by
-  themselves, some with the cord running out, some with the bite).
+  themselves, some with the cord running out, some with the bite). `... new` = the redrawn talon and fang and the spider's set.
+- What opens must be seen folded in the shut picture (the user's rule: a spike cannot become a grabber). Talon and fang are redrawn that
+  way in `lily_gear.py` (`finger`); the game still has their old pictures until the next export.
+- The spider's set (the user's idea: a web hook), awaiting review: ball of web that splats into a net, web cord, spider barrel that
+  shoots from its back end, forked twig handle with a web in it.
 - Another claw line waits until the one in use is put away (`BodyController.WearClaw`).
 - The glove (the user's hand sheet, 2026-12-30): ink outline, fat round fingers, rolled cuff; a fist in flight, a grabbing hand
   when it bites. Never a single finger standing out by itself (the first one gave the middle finger).

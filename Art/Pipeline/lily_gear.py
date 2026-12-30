@@ -903,25 +903,35 @@ def o_shard(a, o):
     return 11
 
 
+def finger(a, shut, wide, o, s, mat, w0, w1):
+    """One finger of a grabber, from its root to its tip: its points shut and wide open, o = how far it is open (0 to 1), s = -1 the upper
+    one, 1 the lower one. The same finger in every step, so what is folded together is what opens (the user's rule)."""
+    pts = [((1 - o) * p[0] + o * q[0], (1 - o) * p[1] + o * q[1]) for p, q in zip(shut, wide)]
+    done = {}
+    for k in range(61):
+        t = k / 60 * (len(pts) - 1)
+        i = min(int(t), len(pts) - 2)
+        x, y = (pts[i][c] + (pts[i + 1][c] - pts[i][c]) * (t - i) for c in (0, 1))
+        w = w0 + (w1 - w0) * (k / 60) ** 1.5
+        for n in range(max(1, round(w))):                                   # built outward from its inner edge
+            done.setdefault((round(x), round(y) + n), n / max(1, round(w) - 1) if w >= 1.5 else 0.5)
+    for (x, y), out in done.items():
+        D(a, x, y * s, mat, (0 if out > 0.6 else 1) if s < 0 else (2 if out > 0.6 else 1))
+
+
 def o_talon(a, o):
-    if not o:
-        P(a, [(0, 0), (10, -4), (10, 4)], "bronze")
-        for x in range(3, 10):
-            D(a, x, -1 - (x - 3) // 4, "bronze", 3), D(a, x, 1 + (x - 3) // 4, "bronze", 3)
-        return 11
-    P(a, [(10, -1), (3, 0), (10, 1)], "bronze", 1)
-    for s, t in ((-1, 0), (1, 2)):
-        P(a, [(10, 2 * s), (8, 6 * s), (4, 8 * s), (1, 6 * s), (4, 6 * s), (7, 4 * s), (9, 2 * s)], "bronze", t)
-    R(a, 9, -2, 10, 2, "bronze", 1)
+    """Three bronze claws: folded together round a gap, sprung open when it gets there."""
+    for s in (-1, 1):
+        finger(a, [(9, 3), (6, 4), (3, 3), (0, 1)], [(9, 2), (7, 6), (3, 7), (0, 5)], o, s, "bronze", 3, 1)
+    P(a, [(10, -1), (3 - o, 0), (10, 1)], "bronze", 1)
+    R(a, 9, -4, 10, 4, "bronze")
     return 11
 
 
 def o_fang(a, o):
-    if not o:
-        P(a, [(0, 3), (3, -1), (7, -4), (10, -4), (10, 4), (5, 3)], "bone")
-    else:
-        for s, t in ((-1, 0), (1, 2)):
-            P(a, [(10, 2 * s), (7, 6 * s), (3, 7 * s), (0, 3 * s), (4, 4 * s), (7, 2 * s)], "bone", t)
+    """Two fangs, shut like a beak with a seam between them."""
+    for s in (-1, 1):
+        finger(a, [(9, 1), (6, 1), (3, 1), (0, 1)], [(9, 2), (7, 5), (3, 5), (0, 2)], o, s, "bone", 4, 1)
     R(a, 9, -5, 10, 5, "bronze")
     return 11
 

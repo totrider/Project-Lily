@@ -1,5 +1,6 @@
 """Moving parts for the claw line: proposals for review, nothing here is in the game yet.
     python -I Art/Pipeline/lily_claw_moves.py Art/Work/gear     -> claw_moving.gif, claw_moving_frames.png
+    ... Art/Work/gear new                                       -> claw_new.gif, claw_new_frames.png (the redrawn grabbers, the spider's set)
 
 Two kinds of movement: by itself (f = frame of a loop of N, always running while she has the device out) and with the shot (out = how far
 the cord is out, so wheels and spools turn with it; bite = frames since the hook got there, -1 = it is not there)."""
@@ -249,6 +250,116 @@ def o_glove(a, f, out, bite):
     return 15
 
 
+def o_grab(make):
+    """Talon and fang: the claws come apart on the way, snap shut on what they bite, and hold."""
+    return lambda a, f, out, bite: make(a, 0 if not out else (0.35 if f < 17 else 0.7 if f < 18 else 1.0) if bite < 0 else (1.0, 0.5, 0.35)[bite] if bite < 3 else 0.5)
+
+
+# ---- the spider's set (the user's idea): a ball of web that splats into a net, a ribbon of web for a cord, a spider for a barrel -----
+
+lg.lh.MAT.update({"g_web": ("ffffff", "e6ecfa", "b7c2dc", "56607e"), "g_spider": ("a08fca", "67568f", "463a66", "191330")})
+
+
+def s_web(f):
+    s = lg.Strip(12, 3)
+    for x in range(12):
+        y = round(2.6 * math.sin(math.pi * x / 12))
+        s.put(x, y, "aab6d4"), s.put(x, -y, "d5def2")                         # threads that sag between the knots
+        s.put(x, 0, "ffffff")
+    s.put(0, 1, "e6ecfa"), s.put(0, -1, "ffffff")
+    s.put(f * 12 // lg.FR, 0, "8fd0f5")                                       # a drop of dew runs along it
+    return s
+
+
+lg.STRIPS["web"] = s_web
+
+
+def o_web(a, f, out, bite):
+    if bite < 0 or not out:
+        tail = 2 if out else 0                                                 # a wound ball; in flight it stretches and trails threads
+        a.fill(a.mask("ellipse", [X0 - (1 if out else 0), CY - 4 + (1 if out else 0), X0 + 8 + tail, CY + 4 - (1 if out else 0)]), "g_web", 1)
+        for k in range(-8, 14, 3):
+            for y in range(-4, 5):
+                x = k + y + (f // 3 % 3 if out else 0)
+                if a.mat[CY + y, X0 + x] == "g_web":
+                    D(a, x, y, "g_web", 2)
+        for x, y in ((2, -2), (3, -3), (4, -3), (3, -2)):
+            D(a, x, y, "g_web", 0)
+        if out:
+            L(a, [(9, -2), (12, -5 + f % 2)], "g_web", 1), L(a, [(9, 2), (12, 5 - f % 2)], "g_web", 2)
+    else:
+        big = (6, 11, 9.4)[bite] if bite < 3 else 10             # splat: past its size, back, and it hangs there trembling
+        c, squash = 6, 0.72
+        ends = [(c + big * squash * math.cos(k * math.pi / 4 + 0.2), big * math.sin(k * math.pi / 4 + 0.2)) for k in range(8)]
+        for k, (x, y) in enumerate(ends):
+            L(a, [(c, 0), (round(x), round(y))], "g_web", 0)
+        for r, t in ((0.45, 1), (0.82, 1)):
+            for k in range(8):
+                p, q = ends[k], ends[(k + 1) % 8]
+                at = lambda e, m: (round(c + (e[0] - c) * m), round(e[1] * m))
+                mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+                L(a, [at(p, r), at(mid, r * 0.9), at(q, r)], "g_web", t)
+        if f % 8 < 3:
+            D(a, *((round(ends[f // 8 % 8][0] * 0.82 + c * 0.18), round(ends[f // 8 % 8][1] * 0.82))), "g_ice", 0)
+    R(a, 9, -1, 11, 1, "g_web", 1)
+    return 12
+
+
+# W light, w base, s shade, r red, e eye, # ink; the legs are added in code
+SPIDER_BODY = """
+....WWWWW.........
+...WWwwwww..WWW...
+..WWwwwwwww#WwwWw.
+..WwrrwrrwwwweeewW
+..wwwrrrwwwwwee#ww
+..wwrrwrrwwwwwwwww
+..swwwwwwws#swwws.
+...sswwwss..sss...
+....sssss........."""
+
+
+def r_spider(a, f, out, bite):
+    """She shoots from the end spiders shoot from; the face looks back at Lily."""
+    for s in (-1, 1):
+        for k, (x, knee, foot) in enumerate(((5, 4, 2), (8, 7, 6), (11, 11, 11), (13, 14, 16))):      # four legs a side, stepping in turn
+            lift = 1 if wave(f, 16, k / 4 + (0.5 if s > 0 else 0)) > 0.5 else 0
+            t = 1 if s < 0 else 2
+            D(a, x, 4 * s, "g_spider", t), D(a, knee, 5 * s, "g_spider", t), D(a, knee, 6 * s, "g_spider", t)
+            for y in range(7, 10 - lift):
+                D(a, foot, y * s, "g_spider", t)
+    for y, row in enumerate(SPIDER_BODY.strip("\n").split("\n")):
+        for x, c in enumerate(row):
+            if c in "Wws#":
+                D(a, x, y - 4, "g_spider", "Wws#".index(c))
+            elif c != ".":
+                shut = c == "e" and f in (10, 11, 40)
+                D(a, x, y - 4, "g_candy" if c == "r" else "g_spider" if shut else "g_white", 1 if c == "r" else 2 if shut else 0)
+    R(a, 0, -1, 2, 1, "g_web")
+    return 18
+
+
+def h_web(a, f, out, bite):
+    L(a, [(0, -2), (4, -7), (9, -8)], "g_wood", 0), L(a, [(0, 2), (4, 7), (9, 8)], "g_wood", 2)      # a forked twig with a web in the fork
+    L(a, [(1, 0), (8, 0)], "g_web", 0)
+    for x, h in ((3, 4), (6, 6)):                                                  # two threads across, sagging toward the barrel
+        L(a, [(x + 1, -h), (x, 0), (x + 1, h)], "g_web", 1)
+    R(a, 9, -8, 10, 8, "g_web", 1)                                                 # and silk wound round the grip
+    for y in range(-7, 9, 3):
+        D(a, 9, y, "g_web", 3), D(a, 10, y - 1, "g_web", 3)
+    if wave(f, 24) > 0.6:
+        D(a, 3, 0, "g_ice", 1), D(a, 6, 0, "g_ice", 1)
+    return 9
+
+
+SPIDER = {0: h_web, 1: r_spider, 2: o_web}
+NEW = [
+    ("Talon: folded claws open, then grip", ("bronze", "drum", "talon", "braid"), {2: o_grab(lg.o_talon)}),
+    ("Fang: two fangs, shut like a beak", ("ring", "log", "fang", "vine"), {2: o_grab(lg.o_fang), 1: r_log}),
+    ("Spider set: all four parts", ("web", "spider", "web", "web"), SPIDER),
+    ("Talon on the spool", ("candy", "spool", "talon", "candy"), {2: o_grab(lg.o_talon), 1: r_spool}),
+    ("Fang on the ribs", ("bone", "ribs", "fang", "fire"), {2: o_grab(lg.o_fang), 1: r_ribs}),
+    ("Web hook and cord on her own device", ("horn", "scale", "web", "web"), {2: o_web}),
+]
 MOVES = [   # words, (handle, barrel, hook, cord), which slot moves, its drawing
     ("Handle: twigs nod", ("vine", "log", "shard", "vine"), 0, h_vine), ("Handle: she pulls the trigger", ("iron", "cannon", "anchor", "chain"), 0, h_iron),
     ("Handle: gleam, ruby answers", ("guard", "scale", "shard", "braid"), 0, h_guard), ("Barrel: drum turns", ("bronze", "drum", "talon", "braid"), 1, r_drum),
@@ -261,14 +372,15 @@ MOVES = [   # words, (handle, barrel, hook, cord), which slot moves, its drawing
 
 
 def cell(move, f):
-    _, ids, slot, make = move
+    _, ids, slot = move[:3]
+    makes = slot if isinstance(slot, dict) else {slot: move[3]}
     out, bite = shot(f)
 
     def one(k, table, *args):
-        if k != slot:
+        if k not in makes:
             return lg.draw(table, ids[k], *args)
         a = lg.part()
-        n = make(a, f, out, bite)
+        n = makes[k](a, f, out, bite)
         return a.render(), n
     hp, back = one(0, lg.HANDLES)
     bp, n = one(1, lg.BARRELS, *((ids[3],) if ids[1] == "spool" else ()))
@@ -283,18 +395,19 @@ def cell(move, f):
     return cv
 
 
-def sheet(f, cols=4, zoom=3):
-    return lg.page([[(m[0], lg.tile(cell(m, f), zoom)) for m in MOVES[i:i + cols]] for i in range(0, len(MOVES), cols)])
+def sheet(f, moves, cols, zoom):
+    return lg.page([[(m[0], lg.tile(cell(m, f), zoom)) for m in moves[i:i + cols]] for i in range(0, len(moves), cols)])
 
 
 if __name__ == "__main__":
-    out = sys.argv[1]
-    frames = [sheet(f) for f in range(N)]
+    out, new = sys.argv[1], sys.argv[2:] == ["new"]
+    moves, name = (NEW, "claw_new") if new else (MOVES, "claw_moving")
+    frames = [sheet(f, moves, 3 if new else 4, 4 if new else 3) for f in range(N)]
     pick = (0, 11, 17, 21, 26)
     first = Image.new("RGB", (frames[0].width, frames[0].height * len(pick)))
     for k, f in enumerate(pick):
         first.paste(frames[f], (0, k * frames[0].height))
     pal = first.quantize(255)
     frames = [i.quantize(palette=pal, dither=Image.Dither.NONE) for i in frames]
-    frames[0].save(os.path.join(out, "claw_moving.gif"), save_all=True, append_images=frames[1:], duration=MS, loop=0)
-    lg.page([[(f"{m[0]}" if k == 0 else "", lg.tile(cell(m, f), 2)) for k, f in enumerate((0, 8, 12, 17, 20, 23, 40))] for m in MOVES], os.path.join(out, "claw_moving_frames.png"), gap=6)
+    frames[0].save(os.path.join(out, name + ".gif"), save_all=True, append_images=frames[1:], duration=MS, loop=0)
+    lg.page([[(f"{m[0]}" if k == 0 else "", lg.tile(cell(m, f), 3 if new else 2)) for k, f in enumerate((0, 16, 19, 20, 21, 27) if new else (0, 8, 12, 17, 20, 23, 40))] for m in moves], os.path.join(out, name + "_frames.png"), gap=6)
