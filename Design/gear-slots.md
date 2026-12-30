@@ -62,6 +62,10 @@ While the tab is open the side preview shows her aiming the bow or the claw line
 - The back pick is free in shape.
 - Review sheets drawn (2026-12-30), awaiting the user's pick: `Art/Pipeline/lily_pick_gear.py <dir>` (10 shafts, 10 cores, 16 picks;
   each pick is one design used on either side, with its own tip); `check` tries every pick on every shaft. Not in the game.
+- The user likes all 36 (2026-12-30). Moving versions drawn for review (`moving`, `digging`): by themselves flame, lightning, moon,
+  lantern, clock wheel, eye, night sky; with the swing drill, wing, skull, heart, steam pipe (`Moment`: hit, fold, jaw, spin, beat);
+  glints on crystal, ice, amethyst, geode. The tip never moves. Frame 0 at rest = the still picture, for performance mode.
+  Left for later: swaying leaves, falling petals.
 - The core sits where shaft and picks meet and brings the joints for both; the shaft keeps the places of both her hands.
 - `SwingRig`'s sweep must still fit her window with the longest picks. The pouch fetches the put-together pickaxe.
 - Preview: her with the pickaxe raised or at the strike.

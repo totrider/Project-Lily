@@ -1,11 +1,12 @@
 """Looks for Lily's pickaxe, as four parts that mix: shaft + core + left pick + right pick. Review sheets; nothing in the game yet.
+Some parts move: by themselves (a loop of LOOP frames) or with the swing (see Moment). At rest on frame 0 every part is its still picture.
   a shaft   the core at its left end, her two hands at the right one; its length is free
   a core    sits where the shaft and the two picks meet and covers all three joints
   a pick    drawn once, growing out of the core: the same design can be the left pick (the one that strikes: below the shaft here, she
             faces left) or the right pick (the back of the head: above it), mirrored but lit from above both times
 Every pick has a marked TIP, the one point that strikes (the user's rule): it is not the picture's edge, so a design may be drawn
 beyond it. The sheet solves the strike from it the way the game does (SwingRig.Fitted) and says so if a mix does not work.
-Usage: python -I lily_pick_gear.py <out_dir> [parts] [mixes]
+Usage: python -I lily_pick_gear.py <out_dir> [parts] [mixes] [moving] [digging]
        python -I lily_pick_gear.py check       -> tries every pick on every shaft
 """
 import math
@@ -27,6 +28,55 @@ lh.MAT.update({
 })
 
 W, H, CX, CY = 118, 96, 36, 48           # the canvas, and the middle of the core in it
+
+
+LOOP, LOOP_MS = 24, 110                   # the loop of the parts that move by themselves
+
+
+class Moment:
+    """What the moving parts go by. The class's own values = at rest: the still picture."""
+    f = 0                                # frame of the loop
+    hit = 0.0                            # 1 as the tip bites, then fading away
+    fold = 0.0                           # how far the wing is folded (1 as she lifts it)
+    jaw = 0.0                            # how far the skull's mouth is open
+    spin = 0.0                           # how far the drill has turned (5 = back where it was)
+    beat = 12                            # frames from heartbeat to heartbeat (6 while she digs)
+
+    def __init__(self, **k):
+        self.__dict__.update(k)
+
+
+now = Moment()
+soft = []                                # see-through pixels of the picture being drawn: (x, y, colour, 0 to 1), over it or (under=True) behind it
+
+
+def wave(turns, shift=0.0):
+    """A swing of -1 to 1 that is 0 on frame 0, so many times a loop."""
+    return math.sin(2 * math.pi * turns * now.f / LOOP) * math.cos(shift) + (math.cos(2 * math.pi * turns * now.f / LOOP) - 1) * math.sin(shift)
+
+
+for _m in ("gem", "g_ice", "p_amethyst"):                       # the same stones where the gleam is: white, their own outline
+    lh.MAT["w_" + _m] = ("ffffff", "ffffff", "ffffff", lh.MAT[_m][3])
+GLINT = {"crystal": (2, 2.6), "ice": (9, 3.4), "cluster": (15, 3.6), "geode": (6, 2.0)}      # first frame, px per frame
+
+
+def glint(a, id, wide=False):
+    """A gleam that runs over the stones of a part once a loop."""
+    start, speed = GLINT[id]
+    if not start <= now.f < start + 9:
+        return
+    ys, xs = np.nonzero(a.mat != "")
+    v = (xs - CX) + (ys - CY) * 0.7
+    if wide:
+        speed = 7
+    at = v.min() + (now.f - start) * max(speed, (v.max() - v.min()) / 8)
+    half = 0.8 if id == "geode" else 1.1
+    for y, x, q in zip(ys, xs, v):
+        if a.mat[y, x] in ("gem", "g_ice", "p_amethyst"):
+            if abs(q - at) < half:
+                a.mat[y, x] = "w_" + a.mat[y, x]
+            elif abs(q - at) < 2 * half and a.tone[y, x]:
+                a.tone[y, x] -= 1
 
 
 # ---- picks: (b, r) = b px back toward the handle, r px out from the shaft's middle line ----------------------------------------------
@@ -135,24 +185,41 @@ def k_candy(p):
     return 6, 20
 
 
+def star(put, b, r):
+    """A little gold star that twinkles: a cross, a dot, a longer cross."""
+    k = (now.f + (0 if r > 0 else 11)) % LOOP if now.f else 0
+    size = 0 if 5 <= k < 8 else (2 if 8 <= k < 11 else 1)
+    put(b, r, "g_gold", 0)
+    for n in range(1, size + 1):
+        for x, y in ((-n, 0), (n, 0), (0, -n), (0, n)):
+            put(b + x, r + y, "g_gold", 1 if n == size else 0)
+
+
 def k_moon(p):
     p.blade([(6, -1), (-4, 4), (-7, 12), (-2, 20), (8, 23)], [(0, 3), (0.45, 7), (0.8, 4), (1, 1)], "g_moon")
     for b, r in ((-5, 9), (-6, 13)):
         p.put(b, r, "g_moon", 2)
-    p.put(3, 13, "g_gold", 0)
-    for b, r in ((2, 13), (4, 13), (3, 12), (3, 14)):
-        p.put(b, r, "g_gold", 1)
+    star(p.put, 3, 13)
     return 8, 23
 
 
 def k_wing(p):
-    # three fingers and the skin between them; only the front finger's claw strikes
-    p.poly([(-3, 2), (-8, 12), (-7, 21), (0, 16), (6, 22), (9, 13), (18, 16), (12, 6), (4, 1)], "g_wing", 1)
-    p.poly([(-3, 2), (-6, 14), (0, 16), (2, 8)], "g_wing", 0 if p.s < 0 else 1)
-    p.poly([(4, 1), (12, 6), (18, 16), (9, 13)], "g_wing", 2)
+    # three fingers and the skin between them; only the front finger's claw strikes, and the wing folds against that finger
+    front = math.atan2(-8, 22)
+
+    def q(b, r):
+        if not now.fold:
+            return b, r
+        t, n = math.atan2(b, r), math.hypot(b, r)
+        t = front + (t - front) * (1 - 0.72 * now.fold)
+        return n * math.sin(t), n * math.cos(t)
+    Q = lambda pts: [q(*k) for k in pts]
+    p.poly(Q([(-3, 2), (-8, 12), (-7, 21), (0, 16), (6, 22), (9, 13), (18, 16), (12, 6), (4, 1)]), "g_wing", 1)
+    p.poly(Q([(-3, 2), (-6, 14), (0, 16), (2, 8)]), "g_wing", 0 if p.s < 0 else 1)
+    p.poly(Q([(4, 1), (12, 6), (18, 16), (9, 13)]), "g_wing", 2)
     for path in ([(0, 0), (-7, 9), (-8, 22)], [(1, 1), (4, 11), (7, 24)], [(2, 1), (11, 7), (20, 18)]):
-        p.blade(path, [(0, 3), (1, 1.6)], "g_hide")
-    for b, r in ((-8, 23), (-7, 24), (7, 25), (20, 19)):
+        p.blade(Q(path), [(0, 3), (1, 1.6)], "g_hide")
+    for b, r in Q(((20, 19), (7, 25))) + [(-8, 23), (-7, 24)]:
         p.put(b, r, "bone", 0)
     return -7, 24
 
@@ -163,7 +230,7 @@ def k_drill(p):
         w = 6.2 * (1 - (r - 5) / 19.5)
         c = 0.12 * (r - 5)
         for b in range(int(round(c - w)), int(round(c + w)) + 1):
-            groove = (b * 0.55 + r) % 5 < 1.6
+            groove = (b * 0.55 + r - now.spin) % 5 < 1.6
             f = (b - c) / max(w, 1)
             p.put(b, r, "g_steel", 3 if groove and w > 1.4 else (0 if f < -0.35 else (2 if f > 0.45 else 1)))
     return 2, 22
@@ -188,18 +255,36 @@ def k_axe(p):
 
 
 def k_flame(p):
-    p.poly([(-5, 1), (-9, 9), (-6, 8), (-7, 15), (-3, 13), (2, 24), (5, 14), (9, 17), (8, 9), (11, 9), (5, 1)], "p_flame", 2)
-    p.poly([(-4, 1), (-5, 9), (-2, 9), (1, 19), (4, 11), (6, 11), (4, 1)], "p_flame", 1)
-    p.poly([(-2, 1), (-1, 7), (1, 12), (3, 7), (2, 1)], "p_flame", 0)
-    p.put(-9, 13, "p_flame", 1), p.put(10, 13, "p_flame", 1), p.put(6, 21, "p_flame", 0)
+    # every tongue sways on its own and licks longer and shorter; the tip that strikes stays where it is
+    def Q(pts):
+        out = []
+        for i, (b, r) in enumerate(pts):
+            k = min(1.0, max(0.0, (r - 4) / 5)) * (1.0 if i % 2 else 0.35)
+            out.append((b + k * (1.3 * wave(3, r * 0.6) + 0.7 * wave(5, b)), r + k * 1.7 * wave(4, b * 0.9)) if (b, r) != (2, 24) else (b, r))
+        return out
+    p.poly(Q([(-5, 1), (-9, 9), (-6, 8), (-7, 15), (-3, 13), (2, 24), (5, 14), (9, 17), (8, 9), (11, 9), (5, 1)]), "p_flame", 2)
+    p.poly(Q([(-4, 1), (-5, 9), (-2, 9), (1, 19), (4, 11), (6, 11), (4, 1)]), "p_flame", 1)
+    p.poly(Q([(-2, 1), (-1, 7), (1, 12), (3, 7), (2, 1)]), "p_flame", 0)
+    for b, r, t, n in ((-9, 13, 1, 0), (10, 13, 1, 8), (6, 21, 0, 16)):        # sparks fly off, and the next one follows
+        k = now.f % 12
+        if k < 7:
+            p.put(b + round(0.8 * wave(4, n)), r + k, "p_flame", 0 if k < 2 and t == 0 else (1 if k < 5 else 2))
     return 2, 23
 
 
+BOLT = [(0, 0, 0, 0, None), (-3, 1, 2, -1, ((8, 9), (12, 7), (13, 11))), (2, -2, -2, 1, ((-7, 14), (-10, 12), (-10, 17))), (-1, 0, 2, 1, ((9, 11), (12, 13), (11, 17)))]
+BOLT_PLAY = [0] * 5 + [1, 2, 3, 1] + [0] * 8 + [2, 0, 3, 1] + [0] * 3        # it crackles twice, with rests between
+
+
 def k_bolt(p):
-    p.poly([(-3, 0), (6, 0), (2, 9), (9, 9), (-4, 25), (0, 14), (-6, 14)], "p_bolt", 1)
-    p.a.fill(p.a.mask("line", [(CX + b, CY + p.s * r) for b, r in ((6, 1), (2, 9), (9, 9), (-3, 24))]), "p_bolt", 2)
-    p.a.fill(p.a.mask("line", [(CX + b, CY + p.s * r) for b, r in ((-2, 1), (-5, 13), (1, 13), (-2, 21))]), "p_bolt", 0)
-    p.a.fill(p.a.mask("line", [(CX + b, CY + p.s * r) for b, r in ((1, 2), (-2, 11), (4, 11), (0, 17))]), "p_bolt", 0)
+    dx, dy, ex, ey, fork = BOLT[BOLT_PLAY[now.f]]
+    p.poly([(-3, 0), (6, 0), (2 + dx, 9 + dy), (9 + dx, 9 + dy), (-4, 25), (ex, 14 + ey), (-6 + ex, 14 + ey)], "p_bolt", 1)
+    line = lambda pts, tone: p.a.fill(p.a.mask("line", [(CX + b, CY + p.s * r) for b, r in pts]), "p_bolt", tone)
+    line(((6, 1), (2 + dx, 9 + dy), (9 + dx, 9 + dy), (-3, 24)), 2)
+    line(((-2, 1), (-5 + ex, 13 + ey), (1 + ex, 13 + ey), (-2, 21)), 0)
+    line(((1, 2), (-2 + dx, 11 + dy), (4 + dx, 11 + dy), (0, 17)), 0)
+    if fork:                                                                    # a side bolt jumps off
+        line(fork, 0)
     return -4, 25
 
 
@@ -319,7 +404,17 @@ def t_pipe(a):
         a.put(CX + b, CY + 3, "copper_p", 2)
     a.fill(a.mask("ellipse", [CX + 14, CY - 7, CX + 20, CY - 1]), "g_brass", 1)        # the gauge
     a.fill(a.mask("ellipse", [CX + 15, CY - 6, CX + 19, CY - 2]), "g_white", 1)
-    a.put(CX + 17, CY - 4, "g_candy", 2), a.put(CX + 18, CY - 5, "g_candy", 1)
+    x, y = [(1, -1), (1, 0), (1, 1), (0, 1)][min(3, math.ceil(now.hit * 3))]            # its needle jumps when she strikes
+    a.put(CX + 17, CY - 4, "g_candy", 2), a.put(CX + 17 + x, CY - 4 + y, "g_candy", 1)
+    if now.hit:                                                                         # and steam blows off beside it
+        age = 1 - now.hit
+        for x, y, r in ((23, -3, 1.0), (25, -5, 1.6), (22, -7, 1.4), (26, -9, 2.0)):
+            r = r + age * 1.6
+            cx, cy = CX + x, CY + y - age * 7
+            for py in range(int(cy - r), int(cy + r) + 1):
+                for px in range(int(cx - r), int(cx + r) + 1):
+                    if math.hypot(px - cx, py - cy) <= r:
+                        soft.append((px, py, "ffffff" if py < cy else "c9d3e6", 0.85 * now.hit, False))
     wrap(a, 29, 43, "leather")
     return 46
 
@@ -384,26 +479,40 @@ def c_iron(a):
 
 
 def c_gear(a):
+    turn = (now.f // 6 + (0.5 if now.f % 6 == 5 else 0)) * math.pi / 8           # it ticks on, four times a loop
     for k in range(8):
-        t = k * math.pi / 4 + 0.2
+        t = k * math.pi / 4 + 0.2 + turn
         x, y = 6.6 * math.cos(t), 6.6 * math.sin(t)
         for i in (0, 1):
             for j in (0, 1):
-                a.put(int(CX + x + i), int(CY + y + j), "g_brass", 0 if y < -2 else (2 if y > 2 else 1))
+                a.put(math.floor(CX + x + i), math.floor(CY + y + j), "g_brass", 0 if y < -2 else (2 if y > 2 else 1))
     disc(a, 5, "g_brass"), disc(a, 3, "g_dark", 0)
-    dots(a, [(b, 0, 1) for b in range(-3, 4)] + [(0, y, 1) for y in range(-3, 4)], "g_brass")
+    dots(a, [(round(n * math.cos(turn + q)), round(n * math.sin(turn + q)), 1) for q in (0, math.pi / 2) for n in range(-3, 4)], "g_brass")
     disc(a, 1, "copper_p", 1), dots(a, ((-1, 0, 0), (0, -1, 0)), "copper_p")
+
+
+LOOK = [0] * 5 + [-1, -2, -2, -2, -2, -1] + [0] * 3 + [1, 1, 1, 0] + [0] * 6
+LID = [0] * 19 + [1, 2, 1] + [0] * 2
 
 
 def c_eye(a):
     disc(a, 6, "g_hide"), disc(a, 4, "g_gold", 1)
     dots(a, ((-2, -2, 0), (-1, -3, 0), (-2, -1, 0), (2, 2, 2), (1, 3, 2), (2, 1, 2), (3, 1, 2)), "g_gold")
-    dots(a, [(0, y, 0) for y in range(-3, 4)] + [(1, y, 0) for y in (-1, 0, 1)], "g_dark")
-    dots(a, ((-1, -2, 0),), "white")
+    x = LOOK[now.f]                                                            # it looks ahead at the ground, a glance back at her, a blink
+    dots(a, [(x, y, 0) for y in range(-3, 4)] + [(x + 1, y, 0) for y in (-1, 0, 1)], "g_dark")
+    dots(a, ((x - 1, -2, 0),), "white")
+    if LID[now.f]:
+        m = a.mask("rect", [CX - 5, CY - 5, CX + 5, CY - 1 if LID[now.f] == 1 else CY + 5]) & np.isin(a.mat, ("g_gold", "g_dark", "white"))
+        a.fill(m, "g_hide", 1)
+        dots(a, [(b, 1 if LID[now.f] == 2 else -1, 3) for b in range(-4, 5)], "g_hide")
 
 
 def c_skull(a):
-    # a little dragon skull that looks ahead (left), horns swept back
+    # a little dragon skull that looks ahead (left), horns swept back; its mouth opens on the way down and claps shut as it hits
+    o = round(4 * now.jaw)
+    if o:
+        a.fill(a.mask("poly", [(CX + 1, CY + 3), (CX - 7, CY + 3), (CX - 6, CY + 5 + o)]), "g_dark", 0)
+        a.fill(a.mask("poly", [(CX + 2, CY + 3), (CX - 6, CY + 4 + o), (CX - 5, CY + 6 + o), (CX + 2, CY + 6)]), "bone", 1)
     disc(a, 5, "bone", None, 1, -1)
     a.fill(a.mask("poly", [(CX - 8, CY), (CX - 3, CY - 3), (CX + 1, CY + 4), (CX - 7, CY + 3)]), "bone")
     dots(a, ((-1, -2, 0), (0, -2, 0), (-1, -1, 0), (0, -1, 0), (-7, 0, 0)), "g_dark")
@@ -430,25 +539,38 @@ def c_geode(a):
 
 
 def c_lantern(a):
+    g = 0.5 - 0.5 * math.cos(4 * math.pi * now.f / LOOP) if now.f else 0.0        # the light breathes, with a waver in it
+    g = max(0.0, min(1.0, g + 0.18 * wave(7)))
     block(a, -5, 5, 5, "g_iron"), block(a, -3, 3, 3, "p_flame", 1)
-    disc(a, 2, "p_flame", 0), dots(a, ((0, 0, 0), (0, 1, 0), (0, -1, 0)), "white")
+    disc(a, 2 + g, "p_flame", 0), dots(a, ((0, 0, 0), (0, 1, 0), (0, -1, 0)), "white")
+    if g > 0.45:
+        dots(a, ((1, 0, 0), (-1, 0, 0), (0, -2, 0)), "white")
     dots(a, [(0, y, 1) for y in (-3, 3)] + [(-3, y, 2) for y in (-3, 3)] + [(3, y, 2) for y in (-3, 3)], "g_iron")
     dots(a, ((-5, -5, 0), (5, -5, 0), (-5, 5, 1), (5, 5, 1)), "g_brass")
+    for y in range(-15, 16):
+        for x in range(-15, 16):
+            k = 1 - math.hypot(x, y) / 15
+            if k > 0 and g:
+                soft.append((CX + x, CY + y, "ffc860", 0.5 * g * k, True))
 
 
 def c_heart(a):
-    disc(a, 3, "g_pink", None, -3, -2), disc(a, 3, "g_pink", None, 3, -2)
-    a.fill(a.mask("poly", [(CX - 6, CY - 1), (CX + 6, CY - 1), (CX, CY + 6)]), "g_pink", 1)
-    dots(a, ((-4, -3, 0), (-5, -2, 0), (-3, -4, 0), (-4, -2, 0)), "g_pink")
-    dots(a, ((5, 0, 2), (4, 1, 2), (3, 2, 2), (2, 3, 2), (1, 4, 2), (5, -1, 2), (0, 5, 2)), "g_pink")
-    dots(a, ((-4, -3, 0),), "white")
+    k = now.f % now.beat
+    n = 1 if now.f and k in (1, 2) else 0                                        # thump
+    disc(a, 3 + n * 0.8, "g_pink", None, -3 - n, -2 - n), disc(a, 3 + n * 0.8, "g_pink", None, 3 + n, -2 - n)
+    a.fill(a.mask("poly", [(CX - 6 - n, CY - 1), (CX + 6 + n, CY - 1), (CX, CY + 6 + n)]), "g_pink", 1)
+    if n:
+        block(a, -2, 2, 1, "g_pink", 1), dots(a, [(b, -2, 1) for b in (-1, 0, 1)], "g_pink")
+    dots(a, [(b - n, y - n, 0) for b, y in ((-4, -3), (-5, -2), (-3, -4), (-4, -2))], "g_pink")
+    dots(a, [(b + n, y + n, 2) for b, y in ((5, 0), (4, 1), (3, 2), (2, 3), (1, 4), (5, -1))] + [(0, 5 + n, 2)], "g_pink")
+    dots(a, ((-4 - n, -3 - n, 0),), "white")
 
 
 def c_moon(a):
     disc(a, 6, "p_night"), disc(a, 4.3, "g_moon", 1)
     disc(a, 3.4, "p_night", 1, 2, -1)
     dots(a, ((-3, -1, 0), (-3, 0, 0), (-2, 2, 0), (-3, 1, 0)), "g_moon")
-    dots(a, ((2, -1, 0), (1, -1, 1), (3, -1, 1), (2, -2, 1), (2, 0, 1)), "g_gold")
+    star(lambda b, y, mat, t: a.put(CX + b, CY + y, mat, t), 2, -1)
 
 
 CORES = [("bronze", "Bronze and gem (hers now)", c_bronze), ("iron", "Riveted iron", c_iron), ("gear", "Clock wheel", c_gear), ("eye", "Dragon eye", c_eye),
@@ -458,27 +580,38 @@ CORES = [("bronze", "Bronze and gem (hers now)", c_bronze), ("iron", "Riveted ir
 
 # ---- the pickaxe put together --------------------------------------------------------------------------------------------------------------
 
-def build(shaft=None, core=None, left=None, right=None):
-    """(picture, grip, tip): the parts laid over each other, picks under the core; grip = her near hand at the shaft's end."""
+def build(shaft=None, core=None, left=None, right=None, at=None):
+    """(picture, grip, tip): the parts laid over each other, picks under the core; grip = her near hand at the shaft's end.
+    at = the Moment for the parts that move (none = the still picture)."""
+    global now
+    now = at or Moment()
+    soft.clear()
     px = np.zeros((H, W, 4), dtype=np.uint8)
     end, tip = 46, (0, 0)
 
-    def layer(f):
+    def layer(f, id=None, wide=False):
         a = Art(W, H)
         r = f(a)
+        if id in GLINT:
+            glint(a, id, wide)
         top = a.render()
         m = top[..., 3] > 0
         px[m] = top[m]
         return r
     if shaft:
-        end = layer(lg.get(SHAFTS, shaft))
+        end = layer(lg.get(SHAFTS, shaft), shaft, True)
     if right:
-        layer(lambda a: lg.get(PICKS, right)(Side(a, -1)))
+        layer(lambda a: lg.get(PICKS, right)(Side(a, -1)), right)
     if left:
-        b, r = layer(lambda a: lg.get(PICKS, left)(Side(a, 1)))
-        tip = (b, r)
+        tip = layer(lambda a: lg.get(PICKS, left)(Side(a, 1)), left)
     if core:
-        layer(lg.get(CORES, core))
+        layer(lg.get(CORES, core), core)
+    for x, y, colour, k, under in soft:
+        if 0 <= x < W and 0 <= y < H and k > 0.03 and not (under and px[y, x, 3] == 255):
+            old = px[y, x].astype(float)
+            al = old[3] / 255
+            out = k + al * (1 - k)
+            px[y, x] = (*((np.array(rgb(colour)) * k + old[:3] * al * (1 - k)) / out), 255 * out)
     return px, (CX + end - 5 + 0.5, CY + 0.5), (CX + tip[0] + 0.5, CY + tip[1] + 0.5)
 
 
@@ -560,7 +693,13 @@ def swung(pose, px, grip, size=(170, 190), at=(50, 44)):
     el, au, af = sw.two_bone(sf, far)
     sw.place(out, fu, fup, sf, au), sw.place(out, ff, ffp, el, af)
     lf.over(out, body(pose["frame"]), *at)
-    sw.place(out, px, grip, g, math.radians(pose["angle"]))
+    tool = np.zeros_like(out)
+    sw.place(tool, px, grip, g, math.radians(pose["angle"]))
+    k = tool[..., 3:4] / 255.0
+    al = out[..., 3:4] / 255.0
+    full = k + al * (1 - k)
+    out[..., :3] = (tool[..., :3] * k + out[..., :3] * al * (1 - k)) / np.maximum(full, 1e-6)
+    out[..., 3:] = full * 255
     el, au, af = sw.two_bone(sn, g)
     sw.place(out, nu, nup, sn, au), sw.place(out, nf, nfp, el, af)
     row = sw.GROUND + 1 + at[1]
@@ -635,7 +774,107 @@ def check():
     print(f"{len(SHAFTS) * len(PICKS)} mixes tried, {bad} do not work")
 
 
-SHEETS = {"parts": sheet_parts, "mixes": sheet_mixes}
+# ---- the moving ones -------------------------------------------------------------------------------------------------------------------------
+
+def save_gif(frames, path, ms):
+    from PIL import Image
+    pick = [frames[k * (len(frames) - 1) // 5] for k in range(6)]                 # one palette for all frames, or colours would flicker
+    first = Image.new("RGB", (frames[0].width, frames[0].height * 6))
+    for k, f in enumerate(pick):
+        first.paste(f, (0, k * f.height))
+    pal = first.quantize(255)
+    out = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    out[0].save(path, save_all=True, append_images=out[1:], duration=ms, loop=0)
+
+
+def pretend(f):
+    """A lift and a strike in the middle of the loop, for the parts that go with the swing."""
+    return Moment(f=f, hit=max(0.0, 1 - (f - 12) / 8) if f >= 12 else 0.0, fold=min(1.0, max(0.0, (f - 3) / 4)) if f < 11 else 0.0,
+                  jaw=(0.5, 1.0, 1.0)[f - 9] if 9 <= f < 12 else 0.0, spin=1.25 * min(12, max(0, f - 7)))
+
+
+def moving(f):
+    """One picture of the moving parts' sheet."""
+    P = lambda id, name: (name, dict(left=id, right=id), (CY - 30, CY + 31, CX - 16, CX + 25), 3)
+    C = lambda id, name: (name, dict(core=id), (CY - 16, CY + 17, CX - 16, CX + 17), 4)
+    S = lambda id, name: (name, dict(shaft=id), (CY - 20, CY + 10, CX - 8, CX + 52), 4)
+    groups = [("always moving", [P("flame", "Flame"), P("bolt", "Lightning"), P("moon", "Crescent moon"), C("lantern", "Lantern"), C("gear", "Clock wheel"), C("eye", "Dragon eye"), C("moon", "Night sky")]),
+              ("with the swing", [P("drill", "Drill: spins as it bites"), P("wing", "Wing: folds, snaps open"), C("skull", "Skull: jaw claps shut"), C("heart", "Heart: beats"), S("pipe", "Steam pipe: needle and steam")]),
+              ("glints", [P("crystal", "Crystal"), P("ice", "Icicle"), P("cluster", "Amethyst"), C("geode", "Geode"), S("ice", "Ice")])]
+
+    return lg.page([[(n, lg.tile(build(at=pretend(f), **k)[0][y0:y1, x0:x1], z)) for n, k, (y0, y1, x0, x1), z in row] for _, row in groups])
+
+
+def sheet_moving(out):
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(4) as pool:
+        frames = list(pool.map(moving, range(LOOP)))
+    save_gif(frames, os.path.join(out, "pick_moving.gif"), LOOP_MS)
+    from PIL import Image
+    shown = [frames[f] for f in (5, 7, 10, 13)]
+    strip = Image.new("RGB", (frames[0].width * 2, frames[0].height * 2))
+    for i, f in enumerate(shown):
+        strip.paste(f, (i % 2 * f.width, i // 2 * f.height))
+    strip.save(os.path.join(out, "pick_moving_frames.png"))
+
+
+DIGGERS = [("clockwork", "pipe", "gear", "drill", "hammer"), ("dragon", "horn", "eye", "wing", "wing"), ("embers", "wood", "lantern", "flame", "axe"),
+           ("storm", "bamboo", "iron", "bolt", "bolt"), ("bones", "bone", "skull", "saw", "talon"), ("frost", "ice", "geode", "ice", "cluster"),
+           ("candy", "candy", "heart", "candy", "hammer"), ("night sky", "gold", "moon", "moon", "moon")]
+STEP = 0.05                                                                       # seconds per picture; the whole = one loop of the parts
+
+
+def timeline(grip, tip):
+    """(pose, Moment) for every picture: held over her shoulder, three strikes, back."""
+    poses, _ = fitted(grip, tip)
+    ready, keys = poses[0][1], [dict(k) for _, k in poses[1:]]
+    run = [(ready, 0.3, "")]
+    for n in range(3):
+        for i, k in enumerate(keys):
+            run.append((k, k["seconds"] + (0.08 if n == 0 and i == 0 else 0), ("lift", "lift", "top", "down", "strike", "after")[i]))
+    total = LOOP * LOOP_MS / 1000
+    left = total - sum(r[1] for r in run)
+    run += [(keys[-1], max(0.0, left - 0.22), ""), (ready, 0.22, "")]
+    out, spin, hit = [], 0.0, 0.0
+    count = round(total / STEP)
+    for i in range(count):
+        t, prev, part = i * STEP, ready, 0.0
+        for pose, seconds, what in run:
+            if t < part + seconds or (pose, seconds, what) == run[-1]:
+                break
+            part += seconds
+            prev = pose
+        f = min(1.0, (t - part) / max(seconds, 1e-6))
+        ease = {"in": f * f, "out": 1 - (1 - f) ** 2}.get(pose.get("ease"), f)
+        mix = lambda a, b: a + (b - a) * ease
+        p = dict(frame=pose["frame"] if f >= 0.5 else prev["frame"], grip=[mix(prev["grip"][0], pose["grip"][0]), mix(prev["grip"][1], pose["grip"][1])],
+                 angle=mix(prev["angle"], pose["angle"]), slide=mix(prev["slide"], pose["slide"]))
+        if what == "after" and f < STEP / seconds:
+            p, hit = dict(prev), 1.0                                             # (the strike itself always gets a picture)
+        else:
+            hit = max(0.0, hit - 0.13)
+        spin += 1.25 if what in ("down", "strike", "after", "top") else (0.6 if hit else 0)
+        fold = f if what == "lift" and pose is keys[0] else (1.0 if what in ("lift", "top") else (0.5 if what == "down" else 0.0))
+        out.append((p, Moment(f=int(t * 1000 / LOOP_MS) % LOOP, hit=hit, fold=fold, spin=spin, beat=6, jaw=1.0 if what in ("down", "strike") else (0.5 if what == "top" else 0.0))))
+    return out
+
+
+def digging(mix):
+    _, grip, tip = build(*mix[1:])
+    return [swung(p, build(*mix[1:], at=m)[0], grip)[20:180, 8:142] for p, m in timeline(grip, tip)]
+
+
+def sheet_digging(out):
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(4) as pool:
+        done = list(pool.map(digging, DIGGERS))
+    frames = [lg.page(lg.rows_of([(m[0], lg.tile(d[i], 2)) for m, d in zip(DIGGERS, done)], 4)) for i in range(len(done[0]))]
+    save_gif(frames, os.path.join(out, "pick_digging.gif"), int(STEP * 1000))
+    hits = [i for i, (_, m) in enumerate(timeline(*build(*DIGGERS[0][1:])[1:])) if m.hit == 1.0]
+    lg.page([[(f"picture {i}", lg.tile(d[i], 2)) for i in (0, hits[0] - 4, hits[0] - 1, hits[0], hits[0] + 2)] for d in done[:5]], os.path.join(out, "pick_digging_frames.png"))
+
+
+SHEETS = {"parts": sheet_parts, "mixes": sheet_mixes, "moving": sheet_moving, "digging": sheet_digging}
 
 if __name__ == "__main__":
     if sys.argv[1] == "check":
