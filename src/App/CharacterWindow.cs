@@ -13,7 +13,7 @@ namespace Lily.App;
 /// The inventory is laid out like a game's: a tab per category of finds, a grid of slots, and a panel about the slot picked.
 /// A thing she does not have shows as a shadow without a name; a weapon still to be
 /// forged shows its recipe and how much of it she has. It only reads her collection; while open it follows it. It can ask her to
-/// roll a die she has (<see cref="Her"/>). Escape or the cross closes it; the top bar drags it.
+/// roll a die she has (<see cref="Her"/>). Escape or the cross closes it; its edge, top bar and any free space drag it.
 /// </summary>
 public partial class CharacterWindow : Window
 {
@@ -49,9 +49,6 @@ public partial class CharacterWindow : Window
     public FoodData? Food { get; set; }
     public Pantry? Pantry { get; set; }
 
-    /// <summary>Raises the window above her other always-on-top windows (set by the app).</summary>
-    public Action<long>? Raise { get; set; }
-
     /// <summary>Her: rolls a die, has the skills and the wardrobe (null: the inventory alone).</summary>
     public Brain? Her { get; set; }
     /// <summary>The button and what stands beside it, for the self-test.</summary>
@@ -59,6 +56,8 @@ public partial class CharacterWindow : Window
     public bool RollShown => _built && _rollRow.Visible;
     public string RollText => _built ? _rollSays.Text : "";
 
+    /// <summary>How often it was taken hold of to be dragged (for the self-test).</summary>
+    public int Drags { get; private set; }
     /// <summary>The category showing (its id).</summary>
     public string Tab { get; private set; } = "";
     /// <summary>The find picked in the grid (its id; "" = none).</summary>
@@ -78,7 +77,7 @@ public partial class CharacterWindow : Window
         Visible = false;
         Borderless = true;
         Unresizable = true;
-        AlwaysOnTop = true;
+        AlwaysOnTop = false;            // (an ordinary window, unlike her: whatever is clicked covers it)
         Title = "Lily";
         Size = new Vector2I(U(Wide), U(Tall));
         CloseRequested += Close;
@@ -123,14 +122,15 @@ public partial class CharacterWindow : Window
         var frame = new PanelContainer();
         frame.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         frame.AddThemeStyleboxOverride("panel", Box(Back, Gold, 3, 14, 0));
+        // the edge and whatever free space the things on it leave (they pass the click on) drag the window
+        frame.GuiInput += e => { if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) { Drags++; StartDrag(); } };
         AddChild(frame);
         var page = new VBoxContainer();
         page.AddThemeConstantOverride("separation", U(8));
         frame.AddChild(page);
 
-        // the top bar: title and cross; it drags the window
-        var top = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Stop };
-        top.GuiInput += e => { if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) StartDrag(); };
+        // the top bar: title, purse and cross
+        var top = new HBoxContainer();
         var title = Text("Lily", 24, Gold);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         top.AddChild(title);
@@ -568,7 +568,14 @@ public partial class CharacterWindow : Window
     public void Open(Rect2I screen)
     {
         if (!_built) Build();
-        if (Visible) { Refresh(); ShowPage(Page); GrabFocus(); return; }
+        if (Visible)
+        {
+            if (Mode == ModeEnum.Minimized) Mode = ModeEnum.Windowed;
+            Refresh();
+            ShowPage(Page);
+            GrabFocus();                 // (in front again, if other windows covered it)
+            return;
+        }
         Size = new Vector2I(Math.Min(Size.X, screen.Size.X), Math.Min(U(Tall), screen.Size.Y));
         Position = new Vector2I(screen.Position.X + Math.Max(0, (screen.Size.X - Size.X) / 2), screen.Position.Y + Math.Max(0, (screen.Size.Y - Size.Y) / 2));
         _state = "";
@@ -576,7 +583,6 @@ public partial class CharacterWindow : Window
         Refresh();
         ShowPage(Page);
         GrabFocus();
-        Raise?.Invoke(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, GetWindowId()));
     }
 
     public void Close() => Visible = false;

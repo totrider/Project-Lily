@@ -52,6 +52,26 @@ public partial class AppQuietTest
         var gone = inventory.Slots.Single(s => s.Id == "diamond");
         Check(gone.Count == 0 && gone.Button.GetChild<CanvasItem>(0).Modulate == CharacterWindow.Spent && inventory.DetailName == finds.ById("diamond")!.Name
             && new Collection(havePath).Known("diamond"), $"the last one gone, the discovery stays, also after a restart ({inventory.DetailName})");
+        void Click(Vector2 at)
+        {
+            foreach (var down in new[] { true, false })
+                inventory.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, Position = at, GlobalPosition = at });
+        }
+        Check(!inventory.AlwaysOnTop, "the inventory is an ordinary window: others can cover it");
+        var size = (Vector2)inventory.Size;
+        foreach (var edge in new[] { new Vector2(1, size.Y / 2), new Vector2(size.X - 2, size.Y / 2), new Vector2(size.X / 2, 1), new Vector2(size.X / 2, size.Y - 2), new Vector2(size.X / 3, 28) })
+        {
+            var before = inventory.Drags;
+            Click(edge);
+            Check(inventory.Drags == before + 1, $"the inventory can be taken hold of at its edge and top bar ({edge} of {size})");
+        }
+        await Delay(0.2);                            // (the slots were just made anew: let them be laid out)
+        var drags = inventory.Drags;
+        var ruby = inventory.Slots.Single(s => s.Id == "ruby").Button;
+        var presses = 0;                             // (counted as they arrive: a button is only pressed under a real, hovering pointer)
+        ruby.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true }) presses++; };
+        Click(ruby.GetGlobalRect().GetCenter());
+        Check(presses == 1 && inventory.Drags == drags, $"a click on a find goes to the find and drags nothing (presses {presses}, drags {drags} to {inventory.Drags})");
         var asked = 0;
         void Asked() => asked++;
         _tray.InventoryRequested += Asked;

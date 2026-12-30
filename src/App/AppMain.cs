@@ -338,7 +338,7 @@ public partial class AppMain : Node
                 tray.HiddenChanged += _ => presents.Sync();
                 _wrapUpHandled = true;
                 // her character window: inventory, skills, wardrobe (tray 'Character...')
-                var inventory = new CharacterWindow(brain.Finds, brain.Collection, screenHeight) { Raise = h => _sensor!.RaiseOverlay(h), Her = brain, Wearer = sprite };
+                var inventory = new CharacterWindow(brain.Finds, brain.Collection, screenHeight) { Her = brain, Wearer = sprite };
                 AddChild(inventory);
                 tray.InventoryRequested += () => inventory.Open(DisplayServer.ScreenGetUsableRect(_homeScreen));
                 brain.AfterSigned = () => _body?.RoamFreely();                    // the introduction is over after her closing words
