@@ -153,6 +153,9 @@ public partial class DebugWindow : Window
         Button(box, "Say a game line", () => _brain.SayNow("game"));
         Button(box, "Tell a joke or pun", () => _brain.TellJoke());
         Button(box, "Pretend it is 1 April (jokes, lines, glasses)", () => { _season.Select(new System.Collections.Generic.List<string>(_brain.Refs.Seasons).IndexOf("april_fools") + 2); Run(() => _brain.DebugAprilFools(true)); });
+        Button(box, "April Fools: a legendary find that is an old boot", () => Run(_brain.DebugFakeFind));
+        Button(box, "April Fools: she is not in the crystal (click it)", () => Run(PopNothing));
+        Button(box, "April Fools: the shop on its head (pretends it is 1 April)", () => { _season.Select(new System.Collections.Generic.List<string>(_brain.Refs.Seasons).IndexOf("april_fools") + 2); Run(() => { _brain.DebugAprilFools(true); return _brain.DebugShop(); }); });
         Button(box, "1 April is over (today again)", () => { _season.Select(0); Run(() => _brain.DebugAprilFools(false)); });
         Button(box, "\"Hi hungry, I'm Lily!\" (the next telling)", () => Run(_brain.DebugHi));
         Button(box, "Picked up right after a pun", () => Run(() => _brain.DebugGroan(false)));
@@ -767,6 +770,15 @@ public partial class DebugWindow : Window
         if (Body is { Asleep: true }) return "she is hidden already";
         Transit.SuckIn(() => Tray.SetHidden(true));
         return "she is sucked into a crystal and hidden: 'Show Lily' (or Pop out) lets her out";
+    }
+
+    string PopNothing()
+    {
+        if (Transit == null || Tray == null) return "the crystal needs the normal mode";
+        if (Transit.Busy) return "a crystal effect is running";
+        if (Tray.Hidden) return "she is hidden: show her first";
+        Transit.PopNothing(null, _brain.CrystalPrankOver);
+        return "a crystal comes and waits for your click. she is not in it";
     }
 
     string PopOut()

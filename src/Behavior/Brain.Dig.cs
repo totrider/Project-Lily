@@ -235,6 +235,7 @@ public partial class Brain
         if (_body.Asleep || _busy) return false;
         var own = forced == null && category == null && rarity == null;
         if (own && _bubble.Showing) return false;           // not in the middle of saying something
+        if (own && FakeFindDue() && BeginFakeFind(start)) return true;      // (April Fools: Brain.Pranks.cs)
         if (own && _rng.Randf() < Finds.BoxChance * DigLuck && Finds.PickBox(_rng.Randf) is { } box)
             return BeginBox(box, Finds.RollRarity(_rng.Randf, DigLuck), start);
         var find = forced ?? Finds.Pick(_rng.Randf, _digFavours, LastFind?.Id, category, rarity, own ? DigLuck : 1);

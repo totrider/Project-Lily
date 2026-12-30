@@ -294,6 +294,8 @@ public partial class AppMain : Node
             _transit = new CrystalTransit(win, handle, _sensor, _body, sprite, () => _body.UsableRect());
             AddChild(_transit);
             tray.Transit = _transit;
+            _transit.StaysAway = () => tray.Hidden;
+            tray.HiddenChanged += hidden => { if (hidden) _transit.CallOff(); };
             tray.QuitVia = done => { if (_intro is { Done: false }) GetTree().Quit(); else _transit.SuckIn(done); };
         }
         if (!selfTest)
@@ -465,6 +467,7 @@ public partial class AppMain : Node
                 tray.StreamerRequested += brain.SetStreamerMode;
                 if (!args.Contains("--stealdemo")) brain.StartStreamer(settingsPath);      // (the demo's made-up steal may be recorded)
                 brain.StartJokes("user://jokes_told.json");
+                brain.StartPranks("user://pranks.cfg");
                 brain.StartCarols();
                 // what she wears: by the calendar and the sky, or the user's pick on the settings sheet; she is dressed before she appears
                 var wardrobe = Outfits.Load();
@@ -640,7 +643,10 @@ public partial class AppMain : Node
         else if (!idle)
         {
             // she comes out of a crystal (program start), then roams: wanders along the screen bottom, between monitors, and climbs windows now and then
-            if (_transit != null && !args.Contains("--nocrystal")) _transit.PopOut();
+            // (on April Fools the crystal is empty and waits for a click: Brain.Pranks.cs)
+            if (_transit != null && !args.Contains("--nocrystal") && _brain is { CrystalPrankDue: true } prankster)
+                _transit.PopNothing(prankster.CrystalPrankSprung, prankster.CrystalPrankOver);
+            else if (_transit != null && !args.Contains("--nocrystal")) _transit.PopOut();
             else _body.StartOnGround();
         }
         if (fake == null) ShowWhenReady(handle, sprite);

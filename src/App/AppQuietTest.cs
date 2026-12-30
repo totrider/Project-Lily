@@ -159,6 +159,7 @@ public partial class AppQuietTest : Node
         ("games", TestGames),
         ("jokes", TestJokes),
         ("carols", TestCarols),
+        ("pranks", TestPranks),
     };
 
     /// <summary>All of them, or with --only=name,name just those (test.ps1 -List shows the names). Each must pass on its own.</summary>

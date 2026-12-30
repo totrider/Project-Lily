@@ -33,7 +33,11 @@ public sealed partial class Jokes
     /// puns and the day's own lines are <see cref="PunWeight"/> times likelier among them.
     /// </summary>
     public sealed record JokeDay(string Season, (double Min, double Max) EveryMinutes, double Share, double HiChance, double HiRestMinutes,
-        double ReferenceChance, double PunWeight, IReadOnlyList<Joke> Jokes);
+        double ReferenceChance, double PunWeight, IReadOnlyList<Joke> Jokes)
+    {
+        /// <summary>The pranks she plays that day (Jokes.Pranks.cs).</summary>
+        public Pranks Pranks { get; init; } = new(null, null, null);
+    }
 
     public IReadOnlyList<JokeDay> Days { get; private set; } = Array.Empty<JokeDay>();
 
@@ -81,7 +85,7 @@ public sealed partial class Jokes
             {
                 var every = x["every_minutes"].AsGodotArray();
                 return new JokeDay(x["season"].AsString(), (every[0].AsDouble(), every[1].AsDouble()), x["share"].AsDouble(), x["hi_chance"].AsDouble(),
-                    x["hi_rest_minutes"].AsDouble(), x["reference_chance"].AsDouble(), x["pun_weight"].AsDouble(), Deck(x["jokes"]));
+                    x["hi_rest_minutes"].AsDouble(), x["reference_chance"].AsDouble(), x["pun_weight"].AsDouble(), Deck(x["jokes"])) { Pranks = ReadPranks(x) };
             }).ToList();
         j.LoadDad(d);
         return j;

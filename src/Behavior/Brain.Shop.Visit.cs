@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Lily.Body;
@@ -112,8 +113,8 @@ public partial class Brain
     {
         if (ShopWaits.Length > 0 || !PlaceShopFoot()) return false;
         if (!OpenShop()) return false;
-        _shopCalledLast = _shopUnseen = false;
-        _shopSign!.Appear(_shopFoot);
+        _shopCalledLast = _shopUnseen = _shopTurned = false;
+        _shopSign!.Appear(_shopFoot, ShopUpsideDown);
         CallToShop("come");
         return true;
     }
@@ -143,7 +144,7 @@ public partial class Brain
         _shopUnseen = false;
         Shop.StayFor(ShopSeenAgain);
         _shopCalledLast = false;
-        _shopSign.Appear(_shopFoot);
+        _shopSign.Appear(_shopFoot, ShopUpsideDown);
         SetShopClock();
     }
 
@@ -166,7 +167,7 @@ public partial class Brain
 
     void ShopSay(string moment, string face, string name = "")
     {
-        if (_body.Asleep || !Shop.Data.Say.TryGetValue(moment, out var lines) || lines.Length == 0) return;
+        if (_body.Asleep || (PrankShopLines(moment) ?? Shop.Data.Say.GetValueOrDefault(moment)) is not { Length: > 0 } lines) return;
         LastShopLine = lines[_shopDice.RandiRange(0, lines.Length - 1)].Replace("{name}", name);
         SayWithFace(LastShopLine, face);
     }

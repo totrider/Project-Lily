@@ -337,6 +337,7 @@
     { "id": "resource", "name": "odds and ends", "listed_in": "misc", "weight": 22, "appeal": 1, "xp": 0.7 },
     { "id": "junk", "name": "junk", "listed_in": "misc", "weight": 20, "junk": true, "appeal": 0.06, "xp": 0.5 },
     { "id": "weapon", "name": "weapons", "weight": 0, "appeal": 1, "made": true },
+    { "id": "joke", "name": "jokes", "listed_in": "misc", "weight": 0, "appeal": 1, "made": true },
     { "id": "tool", "name": "tools", "weight": 0, "appeal": 1, "made": true }
   ],
 
@@ -772,6 +773,10 @@
       "a skull! it is looking at me with nothing at all. that is polite.",
       "a skull token. somebody magic wants these. I would like to find out what for."
     ], "kept": ["somebody spooky is looking for it. too late. mine.", "a skull, and it does not have anything to say. I like it."], "tossed": ["no. I do not want to make that trade."] },
+    { "id": "invisible_robe", "category": "joke", "rarity": "legendary", "name": "invisible royal robe", "a": "an", "appeal": 1, "say": [
+      "the finest robe in the land. only clever people can see it. I can see it. obviously.", "a robe fit for an emperor. it came with this lovely box and no robe. I mean, WITH a robe." ],
+      "admire": ["my royal robe! look at the stitching. no, closer. closer.", "I should wear this more often. maybe I'm wearing it now. you can't prove anything.", "it never wrinkles. best copper I ever spent.", "the box is empty? no, no. that's how you know it's real."],
+      "toss": ["go on, fly! ...did you see it? neither did I."], "fetched": ["found it! I think. I found the box, anyway."] },
     { "id": "feather_gold", "category": "keepsake", "rarity": "rare", "name": "gold feather", "appeal": 1, "say": [
       "a golden feather! a whole bird's worth of wishes in one quill. it lets you fly. a little.",
       "gold feather. it is almost weightless. I want to wear it in my hair. I will.",

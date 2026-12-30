@@ -16,6 +16,7 @@ public partial class Brain
     public bool OpenShop()
     {
         if (!Shop.Open(Finds, Collection, _shopDice.Randf)) return false;
+        PrankShopStock();
         Changed?.Invoke();
         return true;
     }
@@ -28,7 +29,8 @@ public partial class Brain
         if (sale == Shop.Sale.Sold)
         {
             Changed?.Invoke();
-            if (_shopSign != null && find != null) ShopSay(find.Rarity >= 3 ? "bought_fine" : "bought", "dig_keep", find.Name);
+            if (find is { Joke: true }) JokeBought();
+            else if (_shopSign != null && find != null) ShopSay(find.Rarity >= 3 ? "bought_fine" : "bought", "dig_keep", find.Name);
         }
         else if (sale == Shop.Sale.TooDear && _shopSign != null) ShopSay("poor", "dig_toss");
         return sale;

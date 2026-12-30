@@ -240,7 +240,10 @@ public partial class CharacterWindow : Window
     }
 
     /// <summary>A tab's finds, the everyday ones first; the dice stand together at the end, fewest sides first.</summary>
-    List<Finds.Find> InCategory(string id) => _finds.All.Where(f => f.Tab == id && BodySprite.FindPicture(f.Id) != null)
+    /// <summary>A joke day's joke is no gap in her hoard: it is only there once she has seen or had it.</summary>
+    bool Shown(Finds.Find f) => !f.Joke || _have.Known(f.Id) || _have.Seen(f.Id);
+
+    List<Finds.Find> InCategory(string id) => _finds.All.Where(f => f.Tab == id && Shown(f) && BodySprite.FindPicture(f.Id) != null)
         .OrderBy(f => f.Sides).ThenBy(f => f.Rarity).ToList();
 
     void Roll()
@@ -311,7 +314,7 @@ public partial class CharacterWindow : Window
         Slots.Clear();
         var category = _finds.Categories.First(c => c.Id == Tab);
         var found = finds.Count(f => _have.Known(f.Id));
-        var word = finds.All(f => f.Made) ? " made" : finds.Any(f => f.Made) ? "" : " found";      // (the tools are both)
+        var word = finds.All(f => f.Made) ? " made" : finds.Any(f => f.Made && !f.Joke) ? "" : " found";      // (the tools are both)
         _heading.Text = $"{char.ToUpper(category.Name[0])}{category.Name[1..]}   {found} of {finds.Count}{word}";
         if (Tab == ToolTab) AddCubeSlot();
         if (Tab == WeaponTab) FillWeapons(finds);
@@ -555,7 +558,7 @@ public partial class CharacterWindow : Window
         var count = _have.Count(find.Id);
         var known = _have.Known(find.Id);
         var rarity = _finds.RarityOf(find);
-        var made = _finds.Categories.First(c => c.Id == find.Category).Made;
+        var made = _finds.Categories.First(c => c.Id == find.Category).Made && !find.Joke;
         _big.Texture = BodySprite.FindPicture(find.Id);
         var seen = _have.Seen(find.Id);
         _big.Modulate = known ? Colors.White : seen ? Spent : new Color(0, 0, 0, 0.55f);
@@ -600,7 +603,7 @@ public partial class CharacterWindow : Window
         state += $"|{_finds.All.Count(f => _have.Seen(f.Id))}";
         if (state == _state) return;
         _state = state;
-        _summary.Text = $"{_have.Total} things   ·   {_finds.All.Count(f => _have.Known(f.Id))} of {_finds.All.Count} kinds";
+        _summary.Text = $"{_have.Total} things   ·   {_finds.All.Count(f => _have.Known(f.Id))} of {_finds.All.Count(Shown)} kinds";
         var scrolled = _scroll.ScrollVertical;
         ShowTab(Tab.Length > 0 ? Tab : Tabs.Keys.First());
         _scroll.ScrollVertical = scrolled;

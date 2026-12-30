@@ -26,6 +26,8 @@ public sealed partial class Finds
         string[]? Admire = null, string[]? Toss = null, string[]? Fetched = null)
     {
         public bool Gem => Category == "gem";
+        /// <summary>A joke she can only buy on a joke day: never dug up or made, and the inventory does not show it before she has seen it.</summary>
+        public bool Joke => Category == "joke";
         /// <summary>The inventory tab it is listed under: its category, unless the data says otherwise (the dice are tools there, but are dug up as keepsakes).</summary>
         public string Tab => ListedIn.Length > 0 ? ListedIn : Category;
     }

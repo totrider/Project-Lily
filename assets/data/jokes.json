@@ -11,6 +11,23 @@
       "hi_rest_minutes": 1,
       "reference_chance": 0.5,
       "pun_weight": 5,
+      "pranks": {
+        "find": {
+          "chance": 0.6, "times": 2, "gap_minutes": 45, "present_seconds": 180,
+          "props": ["boot", "tin_can", "sock", "banana_peel", "apple_core", "fish_bone"],
+          "say": ["LEGENDARY!! behold! the {name}!", "oh. OH. the light! the rays! it's... the {name} of destiny!", "a legendary! songs will be sung about this {name}!", "at last! the lost {name} of the ancients!"],
+          "reveal": ["april fools! I brought that one from home. here's the real find.", "april fools! you should see your face. now, what's REALLY in here?", "april fools! nobody sings about those. let me dig out the real one."]
+        },
+        "crystal": {
+          "say": ["looking for somebody?", "april fools! I took the door.", "oh, that crystal? empty. I've been standing over there for ages.", "april fools! nobody checks the side of the screen."]
+        },
+        "shop": {
+          "thing": "invisible_robe", "price": 1,
+          "come": ["the shop is here! ...is that sign the right way up?", "ooh, the shop! they must have planted the sign in a hurry.", "look, the shop! and somebody has been at the sign. it wasn't me. today."],
+          "open": ["hold on. I'll push. ...there, right way up!", "is it me, or is everything upside down? it's not me? good.", "april fools! says the shop. I like this shop."],
+          "bought": ["I'm putting it on right now. ...well? how do I look?", "one copper for a robe fit for an emperor! only clever people can see it. you can see it, right?", "so light! so soft! so... where did I put it?"]
+        }
+      },
       "jokes": [
         ["I've decided to give up gems.", "april fools! can you imagine? I felt ill just saying it."],
         ["big news. I'm moving to another desktop.", "april fools! you're stuck with me."],

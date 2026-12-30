@@ -48,6 +48,12 @@ public partial class CrystalWindow : Window
     /// <summary>False for the crystal that only swallows or releases her: it cannot be cracked.</summary>
     public bool Interactive { get; set; } = true;
 
+    /// <summary>Set: the next click does this instead of cracking it (once).</summary>
+    public Action? Tapped { get; set; }
+
+    /// <summary>It shakes as if something in it wanted out.</summary>
+    public void Rattle() { if (Ready && !Broken) Shake(5f, 0.05f); }
+
     /// <summary>The crystal has sunk back into its portal and the window is hidden again.</summary>
     public event Action? Closed;
 
@@ -252,6 +258,7 @@ public partial class CrystalWindow : Window
     /// <summary>One click on the crystal (the mouse, or a test).</summary>
     public void Click()
     {
+        if (Ready && !Broken && Tapped is { } tapped) { Tapped = null; tapped(); return; }
         if (!Ready || Broken || !Interactive) return;
         Clicks++;
         if (Clicks >= ClicksNeeded) { Shatter(); return; }

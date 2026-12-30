@@ -99,6 +99,90 @@ public partial class CrystalTransit : Node
         _sprite.ReleaseRegion();
     }
 
+    // ---- The empty crystal (a joke day) ----
+
+    /// <summary>Seconds between two rattles while it waits to be clicked.</summary>
+    const double RattleEvery = 9;
+    PopperWindow? _confetti;
+
+    /// <summary>The empty crystal is there and waits for the user's click; nothing of her is on the screen.</summary>
+    public bool Waiting { get; private set; }
+    /// <summary>The confetti has gone off (for the self-test).</summary>
+    public bool Banged { get; private set; }
+    /// <summary>She has been hidden meanwhile: she does not come in.</summary>
+    public Func<bool>? StaysAway { get; set; }
+
+    /// <summary>
+    /// A prank in the place of <see cref="PopOut"/>: the crystal comes and waits for a click, however long it takes, so that nobody
+    /// misses it. Then (<paramref name="clicked"/>) only confetti comes out, the crystal closes, and she walks in from the side of
+    /// the screen; <paramref name="here"/> once she stands there.
+    /// </summary>
+    public void PopNothing(Action? clicked = null, Action? here = null)
+    {
+        if (Busy) return;
+        Busy = Waiting = true;
+        Banged = false;
+        _body.Sleep();
+        _sprite.Pause();
+        _sensor.SetOverlayVisible(_lilyHandle, false);
+        if (_confetti == null)
+        {
+            AddChild(_confetti = new PopperWindow());
+            _confetti.Open(_usable().Position);
+        }
+        var crystal = OpenCrystal();
+        void Rattle()
+        {
+            if (!Waiting || Crystal != crystal) return;
+            crystal.Rattle();
+            After(RattleEvery).Timeout += Rattle;
+        }
+        crystal.Appeared += () => After(RattleEvery / 2).Timeout += Rattle;
+        crystal.Tapped = () =>
+        {
+            Waiting = false;
+            clicked?.Invoke();
+            crystal.Rattle();
+            var screen = _usable();
+            var up = crystal.CentrePoint - new Vector2(0, screen.Size.Y * 0.3f);
+            _confetti.Load(crystal.CentrePoint, up, screen);
+            _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, _confetti.GetWindowId()));
+            After(0.4).Timeout += () =>
+            {
+                Banged = true;
+                crystal.Flash();
+                _confetti.Fire(crystal.CentrePoint);
+            };
+            After(2.2).Timeout += () => CloseCrystal(crystal, () => WalkIn(here));
+        };
+        crystal.Appear();
+    }
+
+    /// <summary>The empty crystal is put away unclicked (she is hidden through the tray, say).</summary>
+    public void CallOff()
+    {
+        if (!Waiting) return;
+        Busy = Waiting = false;
+        Crystal?.QueueFree();
+        Crystal = null;
+    }
+
+    void WalkIn(Action? here)
+    {
+        if (StaysAway?.Invoke() == true) return;
+        var room = _usable();
+        var left = GD.Randf() < 0.5f;
+        _sprite.HoldRegion();
+        // just inside the edge: a window that hangs over the edge of the monitors shows white
+        _lily.Position = new Vector2I(left ? room.Position.X : room.End.X - _lily.Size.X, _lily.Position.Y);
+        _sprite.Resume();
+        _body.Wake();
+        _sensor.SetOverlayVisible(_lilyHandle, true);
+        ReleaseRegionLater();
+        var x = _body.CentreX + (left ? 1 : -1) * (int)(170 * BodySprite.ArtScale);
+        if (!_body.Chase(() => x, 10, 30, null, _ => here?.Invoke(), false, 1.3f)) here?.Invoke();
+    }
+
     // ---- Into the crystal ----
 
     /// <summary>

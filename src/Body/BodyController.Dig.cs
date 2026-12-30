@@ -22,13 +22,14 @@ public partial class BodyController
     public sealed record DigPlan(int Swings, Texture2D? Find, bool Keep, double HoldSeconds, Action? Shown = null, Action<bool>? Ended = null, int Excitement = 0,
         double PonderSeconds = 0, Action? Pondering = null, double VerdictSeconds = 0, Action? Judged = null, Color Glow = default, bool Dust = false,
         IReadOnlyList<DigItem>? Loot = null, Texture2D? Opened = null, Action? Opening = null, Action? Emptied = null,
-        IReadOnlyList<Texture2D>? Feed = null, bool Quiet = false);
+        IReadOnlyList<Texture2D>? Feed = null, bool Quiet = false, double OpeningSeconds = 0);
 
     /// <summary>
     /// One thing out of a loot box (<see cref="DigPlan.Loot"/>: the find is the closed box, <see cref="DigPlan.Opened"/> its open
     /// picture): after she has shown the box it rattles (<see cref="DigPlan.Opening"/>), opens, and the things come out one by
     /// one, each held up for its seconds (<see cref="Shown"/>) and pocketed; <see cref="DigPlan.Emptied"/> after the last.
     /// </summary>
+    /// <see cref="DigPlan.OpeningSeconds"/> = how much longer she holds it between Opening and the rattle, for a line to be read.
     /// With <see cref="DigPlan.Feed"/> (her cube) those things first fly out of her pouch into the box, one after the other.
     /// <see cref="Aloft"/> = a thing too big to float over her hands (a weapon she forged): it is held up behind her raised
     /// hands and head, and afterwards goes down behind her back instead of into the pouch.
@@ -268,6 +269,7 @@ public partial class BodyController
                 }
             }
             _tween.TweenCallback(Callable.From(() => { if (Live()) plan.Opening?.Invoke(); }));
+            if (plan.OpeningSeconds > 0) _tween.TweenInterval(plan.OpeningSeconds / speed);
             _tween.TweenMethod(Callable.From<float>(f => _sprite.MoveFind(show + new Vector2(Mathf.Sin(f * Mathf.Tau * 5f) * 3f, 0))), 0f, 1f, 0.6 / speed);
             _tween.TweenCallback(Callable.From(() =>
             {

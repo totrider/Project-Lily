@@ -195,6 +195,16 @@ public sealed class Shop
         return true;
     }
 
+    /// <summary>One of this at this price in the place of an ordinary thing (a joke day's); never of one kept back or brought for a goal.</summary>
+    public bool Slip(string id, int price)
+    {
+        var at = _offers.FindIndex(o => o.Basket != ShopData.Special && !o.Aside && o.Goal.Length == 0);
+        if (!IsOpen || at < 0 || _offers.Any(o => o.Id == id)) return false;
+        _offers[at] = new Offer(id, _offers[at].Basket, price, 0, 1);
+        Save();
+        return true;
+    }
+
     // ---- the stock ----
 
     /// <summary>Can the shop sell this at all? Not what she makes herself, nor the orbs a wish takes; junk only for a goal.</summary>

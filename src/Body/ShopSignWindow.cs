@@ -20,10 +20,26 @@ public sealed partial class ShopSignWindow : RestingSign
 
     public ShopSignWindow() : base(SignRest.Shop) { }
 
+    /// <summary>It was put up the wrong way round, on its head (a joke day).</summary>
+    public bool UpsideDown { get; private set; }
+
+    static Texture2D? _onItsHead;
+
+    static Texture2D OnItsHead(Texture2D picture)
+    {
+        if (_onItsHead != null) return _onItsHead;
+        var image = (Image)picture.GetImage().Duplicate();
+        if (image.IsCompressed()) image.Decompress();
+        image.FlipY();
+        return _onItsHead = ImageTexture.CreateFromImage(image);
+    }
+
     /// <summary>It drops onto the ground at <paramref name="foot"/> (desktop px). False without its picture.</summary>
-    public bool Appear(Vector2I foot)
+    public bool Appear(Vector2I foot, bool upsideDown = false)
     {
         if (BodySprite.Part("shop_sign_00.png") is not { } picture) return false;
+        UpsideDown = upsideDown;
+        if (upsideDown) picture = OnItsHead(picture);
         Prepare(picture, foot, false, DropHeight);
         Plant();
         Leave();

@@ -563,17 +563,58 @@ public partial class ShopWindow : Window
         _closing = false;
         _fade?.Kill();
         _root.Modulate = new Color(1, 1, 1, 0);
+        StandUp();
+        if (_her.TurnShopOver()) { TurnOver(); StandUpLater(); }
         Visible = true;
         GrabFocus();
         // as with her other windows: the outline only after the window has drawn a few frames, or it flashes white first
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         if (!Visible || _closing) return;
-        MousePassthroughPolygon = _layout["outline"].AsGodotArray().Select(p => At(p) * _s).ToArray();
+        if (!TurnedOver) TakeOutline();
         Raise?.Invoke(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, GetWindowId()));
         _fade = CreateTween();
         _fade.TweenProperty(_root, "modulate:a", 1f, 0.2);
         SetOut();
+    }
+
+    void TakeOutline() => MousePassthroughPolygon = _layout["outline"].AsGodotArray().Select(p => At(p) * _s).ToArray();
+
+    // ---- on its head (a joke day: the first look at each visit) ----
+
+    const double OnItsHeadSeconds = 3, StandUpSeconds = 0.5;
+    Tween? _turn;
+
+    /// <summary>The whole stall is upside down just now.</summary>
+    public bool TurnedOver { get; private set; }
+
+    /// <summary>For the self-test: neither turned nor squeezed.</summary>
+    public bool Upright => _built && Mathf.IsZeroApprox(_root.Rotation) && _root.Scale.IsEqualApprox(Vector2.One);
+
+    void TurnOver()
+    {
+        TurnedOver = true;
+        MousePassthroughPolygon = Array.Empty<Vector2>();                  // (its outline is for the right way up)
+        _root.PivotOffset = (Vector2)Size / 2;
+        _root.Rotation = Mathf.Pi;
+    }
+
+    void StandUpLater()
+    {
+        // it flaps over: flat, and up again the right way
+        _turn = CreateTween();
+        _turn.TweenInterval(OnItsHeadSeconds);
+        _turn.TweenProperty(_root, "scale:y", 0f, StandUpSeconds / 2).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        _turn.TweenCallback(Callable.From(() => _root.Rotation = 0));
+        _turn.TweenProperty(_root, "scale:y", 1f, StandUpSeconds / 2).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        _turn.TweenCallback(Callable.From(() => { StandUp(); TakeOutline(); }));
+    }
+
+    void StandUp()
+    {
+        _turn?.Kill();
+        TurnedOver = false;
+        (_root.Rotation, _root.Scale) = (0, Vector2.One);
     }
 
     /// <summary>The cross: she asks whether to leave. Yes ends the visit (<see cref="Brain.LeaveShop"/>), no goes on shopping.</summary>

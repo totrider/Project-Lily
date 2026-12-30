@@ -49,7 +49,7 @@ public partial class Brain
         var find = forced;
         if (find == null)
         {
-            var kept = Finds.All.Where(f => !f.Made && Collection.Count(f.Id) > 0).ToList();        // not the weapons: far too big for a hand
+            var kept = Finds.All.Where(f => (!f.Made || f.Joke) && Collection.Count(f.Id) > 0).ToList();        // not the weapons: far too big for a hand
             var dice = kept.Where(f => f.Sides > 0).ToList();
             if (dice.Count > 0 && _body.State == BodyController.BodyState.Ground && _rng.Randf() < Finds.DiceChance) kept = dice;   // now and then she wants a number
             if (kept.Count > 1) kept.RemoveAll(f => f.Id == LastProp?.Id);              // not the same one twice running
