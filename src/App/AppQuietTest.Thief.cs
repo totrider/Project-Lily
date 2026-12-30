@@ -53,7 +53,13 @@ public partial class AppQuietTest
         await WaitUntil(() => bird.Now == CritterWindow.Doing.Running, 20);
         var lead = Mathf.Abs(bird.Feet.X - _body.CentreX);
         Check(bird.Now == CritterWindow.Doing.Running && bird.Feet.Y >= Screen.End.Y - 1, $"lands nearby and runs on foot ({lead:0} px from her)");
+        await WaitUntil(() => bird.CatchBox.HasPoint(bird.Feet), 5);
+        var (box, a) = (bird.CatchBox, BodySprite.ArtScale);
+        Check(box.HasPoint(bird.Feet + new Vector2(-38, -12) * a) && box.HasPoint(bird.Feet + new Vector2(38, -12) * a) && box.HasPoint(bird.Feet + new Vector2(0, -50) * a),
+            $"a near miss counts as a hit on it ({box.Size.X:0} x {box.Size.Y:0} px)");
         bird.Click();
+        await Delay(0.1);
+        Check(bird.Now != CritterWindow.Doing.Leaving || bird.CatchBox.Encloses(box), "a second click on the same spot still goes to the bird, not to what is behind it");
         Check(brain.LastThief == "helped" && brain.ThiefLoot == null && have.Count("ruby") == 2 && brain.LastThiefDrop != "" && have.Count(brain.LastThiefDrop) + pantry.Stock(brain.LastThiefDrop) == 1,
             $"a click shoos it: she keeps the thing and gets what it leaves behind, {brain.LastThiefDrop} ({brain.LastThiefLine})");
         await Calm();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using Lily.Platform;
 
@@ -8,7 +9,8 @@ namespace Lily.Body;
 /// A small animal about on her screen: it flies in, lands, pecks, runs along the ground with something in its beak and flies off.
 /// Only how it moves and looks; why is the caller's (the hoard thief, Brain.Thief.cs; a seagull later: other pictures,
 /// critter_&lt;kind&gt;_&lt;stand|peck|fly1|fly2&gt;_00.png, facing left). One wide window along the ground under the rules of
-/// <see cref="OverlayWindow"/>, of which only a box around the animal is let through, so only that catches clicks. It moves from
+/// <see cref="OverlayWindow"/>, of which only a box around the animal is let through, so only that catches clicks. The box is a good
+/// deal bigger than the animal (<see cref="CatchBox"/>): it is quick and small, and a near miss must not land on what is behind it. It moves from
 /// the moment it is called; it is seen once the window has settled.
 /// </summary>
 public partial class CritterWindow : OverlayWindow
@@ -26,6 +28,22 @@ public partial class CritterWindow : OverlayWindow
 
     public Doing Now { get; private set; } = Doing.Away;
     public Vector2 Feet => _pos;
+
+    /// <summary>How far beside the animal a click still counts as one on it, in art pixels.</summary>
+    const float CatchMargin = 24;
+    /// <summary>How far under its feet: less, on the ground the taskbar is there.</summary>
+    const float CatchBelow = 10, CatchBelowInAir = 26;
+    /// <summary>Where it was this long ago still counts: the hand is aimed at where the eye saw it.</summary>
+    const float CatchTrail = 0.25f;
+    /// <summary>Where it was hit stays covered this long, for the second click of a flurry.</summary>
+    const float CatchAfterHit = 0.6f;
+
+    readonly Queue<(float Age, Rect2 Box)> _trail = new();
+    float _clock, _hitAt = -10;
+    Rect2 _hitBox;
+
+    /// <summary>What catches clicks for the animal now (desktop px).</summary>
+    public Rect2 CatchBox { get; private set; }
     public bool Carrying => _painter.Loot != null && _lootAge < 0;
     public event Action? Swooped, Landed, Reached, Gone, Clicked;
 
@@ -51,11 +69,13 @@ public partial class CritterWindow : OverlayWindow
         _painter.Loot = null;
         _lootAge = -1;
         var high = (int)(130 * Art);
-        var box = Fit(new Rect2I(room.Position.X, (int)ground - high, room.Size.X, high + 2));
+        var box = Fit(new Rect2I(room.Position.X, (int)ground - high, room.Size.X, high + (int)((hovers ? CatchBelowInAir : CatchBelow) * Art)));
         Position = box.Position;
         Size = box.Size;
         _ground = ground;
         _pos = from;
+        _trail.Clear();
+        _hitAt = -10;
         Go(Doing.Arriving, new Vector2(x, ground), 1.6f);
         SetProcess(true);
         Reveal(generation);
@@ -138,6 +158,7 @@ public partial class CritterWindow : OverlayWindow
         if (Now == Doing.Away) { SetProcess(false); return; }
         var dt = (float)Math.Clamp(delta, 0.001, 0.1);
         _t += dt;
+        _clock += dt;
         var flap = (int)(_t * 9) % 2 == 0 ? _fly1 : _fly2;
         var picture = Now == Doing.Pecking ? ((int)(_t * 4) % 2 == 0 ? _peck : _stand) : _stand;
         var lift = 0f;
@@ -206,15 +227,22 @@ public partial class CritterWindow : OverlayWindow
         _painter.At = _pos - new Vector2(0, lift) - origin;
         _painter.LootAt = (_lootAge >= 0 ? _lootAt : Beak() - new Vector2(0, lift)) - origin;
         _painter.QueueRedraw();
-        if (_painter.Visible) Region();
+        Region();
     }
 
-    /// <summary>Only a box around the animal (and what it drops) is let through.</summary>
+    /// <summary>Only the animal, what it drops and the room around them that counts as a hit are let through.</summary>
     void Region()
     {
-        var box = new Rect2(_painter.At - new Vector2(20, 30) * Art, new Vector2(40, 32) * Art);
+        var below = _hovers ? CatchBelowInAir : CatchBelow;
+        var box = new Rect2(_painter.At - new Vector2(18 + CatchMargin, 30 + CatchMargin) * Art,
+            new Vector2(36 + 2 * CatchMargin, 30 + CatchMargin + below) * Art);
+        _trail.Enqueue((_clock, box));
+        while (_trail.Peek().Age < _clock - CatchTrail) _trail.Dequeue();
+        foreach (var (_, was) in _trail) box = box.Merge(was);
+        if (_clock - _hitAt < CatchAfterHit) box = box.Merge(_hitBox);
         if (_painter.Loot != null) box = box.Merge(new Rect2(_painter.LootAt - new Vector2(16, 16) * Art, new Vector2(32, 32) * Art));
-        DisplayServer.WindowSetMousePassthrough(new[] { box.Position, new Vector2(box.End.X, box.Position.Y), box.End, new Vector2(box.Position.X, box.End.Y) }, GetWindowId());
+        CatchBox = new Rect2(box.Position + Position, box.Size);
+        if (_painter.Visible) DisplayServer.WindowSetMousePassthrough(new[] { box.Position, new Vector2(box.End.X, box.Position.Y), box.End, new Vector2(box.Position.X, box.End.Y) }, GetWindowId());
     }
 
     public override void _Input(InputEvent e)
@@ -225,7 +253,9 @@ public partial class CritterWindow : OverlayWindow
     /// <summary>One click on it (the mouse, or a test).</summary>
     public void Click()
     {
-        if (Now is not (Doing.Away or Doing.Leaving)) Clicked?.Invoke();
+        if (Now is Doing.Away or Doing.Leaving) return;
+        (_hitAt, _hitBox) = (_clock, new Rect2(CatchBox.Position - Position, CatchBox.Size));
+        Clicked?.Invoke();
     }
 
     sealed partial class Painter : Node2D
