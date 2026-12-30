@@ -110,7 +110,8 @@ public partial class Brain
         var excitement = Finds.Rarities.FirstOrDefault(r => r.Id == fish.Rarity)?.Excitement ?? 0;
         var words = FishLine(fish.Say);
         if (helped && excitement == 0 && _rng.Randf() < 0.5f) words = FishLine("helped");
-        else if (excitement == 0 && forced.Length == 0) words = MomentLine("fish_catch") ?? words;      // an ordinary fish: now and then a nod
+        else if (forced.Length == 0 && fish.Meat >= 2) words = MomentLine("fish_big") ?? words;         // a big one, or an ordinary one: now and then a nod
+        else if (forced.Length == 0 && excitement == 0) words = MomentLine("fish_catch") ?? words;
         Say(words, excitement >= 2 ? "dig_rare" : "dig_keep");
         var thanks = fish.Meat == 0 && fish.Thanks != null ? Thanks(fish.Thanks) : null;
         LastGift = thanks?.Id ?? "";

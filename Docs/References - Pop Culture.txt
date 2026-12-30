@@ -178,6 +178,7 @@ The Oregon Trail, Uncharted, Baldur's Gate (approved 2026-12-30; lines in game)
 - Star Wars: "in a galaxy far, far away" as a tall tale, a folder far, far away (added 2026-12-30; lines in game)
 - The Wizard of Oz (added 2026-12-30; lines in game): the yellow brick road, no place like home, the man behind the curtain
 - Alice in Wonderland (added 2026-12-30; lines in game): down the rabbit hole, being late, tea with a hat, changing size
+- Jaws (approved 2026-12-30; line in game): a bigger bucket, when she lands a big fish
 - Star Trek, Indiana Jones (approved 2026-12-30; lines in game): boldly going, red shirts; the idol and the big rock (running gag)
 
 ## Series and cartoons
@@ -237,7 +238,7 @@ Breaking Bad / Better Call Saul (approved 2026-12-28; lines in game)
 - In game: settlement, dysentery, big_rock, knee, princess, isengard, jar_of_dirt, morning (Baelin)
 
 ## Moments references can hook into (code)
-- Added 2026-12-30: expeditions (trip_leave, trip_resume, trip_back, trip_tale) and fishing (fish_start, fish_slip, fish_catch)
+- Added 2026-12-30: expeditions (trip_leave, trip_resume, trip_back, trip_tale) and fishing (fish_start, fish_slip, fish_catch, fish_big)
 - Added 2026-12-05: starting to dig, what came up (ordinary / rare and better / junk), going into hiding, peeking out, spun or upside down while carried
 - Added 2026-12-10: disturbed in her sleep (nap_woken), waking up by herself (nap_wake)
 - Added 2026-12-30: coins in her blanket when she wakes by herself (nap_coins)
