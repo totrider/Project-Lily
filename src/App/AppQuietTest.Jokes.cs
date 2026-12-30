@@ -55,6 +55,55 @@ public partial class AppQuietTest
         var turn = await director.Ask("tell me a joke");
         Check(turn is { Ok: true } && model.Asked == 0 && brain.Jokes.All.Any(j => j.Whole == turn.Answer) && director.History.Count == 2, $"jokes: the note gets one from her list, not from the model ({turn?.Answer})");
 
+        // "hi hungry, I'm Lily!": only for light words, in front of the real answer, and the model does not remember it
+        Check(new[] { ("I'm hungry", "hungry"), ("i am so tired...", "so tired"), ("I\u2019m back, Lily!", "back"), ("I'm a dragon", "a dragon"), ("I'm Lily", "lily") }.All(c => jokes.HiName(c.Item1) == c.Item2), "dad jokes: the opening is understood");
+        Check(!new[] { "I'm sad", "I'm so scared", "I'm sick", "I'm tired of everything", "I'm not hungry", "I'm hungry, what can I cook?", "hungry", "I'm sorry", "I'm lonely", "I'm a failure" }.Any(q => jokes.HiName(q) != null), "dad jokes: nothing sad or serious is joked about");
+        brain.Refs = References.Load();
+        brain.HiChance = 1;
+        director.Opening = brain.HiFor;
+        var firstShown = "";
+        director.Writing += t => { if (firstShown.Length == 0) firstShown = t; };
+        turn = await director.Ask("I'm sleepy");
+        Check(turn is { Ok: true } && turn.Answer.Contains("hi sleepy") && turn.Answer.EndsWith("\nboxes.") && firstShown.Contains("hi sleepy") && !firstShown.Contains("boxes") && brain.Refs.Told("hi_im") == 1
+            && director.History[^1].Text == "boxes.", $"dad jokes: hi sleepy, I'm Lily, at once and in front of her answer ({turn?.Answer.Replace("\n", " / ")})");
+        var asked = model.Asked;
+        turn = await director.Ask("Ugh.");
+        Check(model.Asked == asked && jokes.Groaned.Contains(turn!.Answer), $"dad jokes: a groan gets its answer ({turn?.Answer})");
+        turn = await director.Ask("I'm thirsty");
+        Check(turn!.Answer == "boxes." && model.Asked == asked + 1, "dad jokes: then she gives it a rest");
+        turn = await director.Ask("ugh");
+        Check(turn!.Answer == "boxes.", "dad jokes: a groan about something else goes to the model");
+        turn = await director.Ask("I'm Lily");
+        Check(jokes.HiSpecial("lily").Any(l => turn!.Answer.StartsWith(l)), $"dad jokes: another Lily is always answered ({turn?.Answer.Replace("\n", " / ")})");
+
+        // a knock-knock joke of the user's
+        asked = model.Asked;
+        var there = (await director.Ask("Knock knock!"))!.Answer;
+        var who = (await director.Ask("Lettuce."))!.Answer;
+        var laugh = (await director.Ask("Lettuce in, it's cold out here!"))!.Answer;
+        Check(jokes.KnockThere.Contains(there) && who == "Lettuce who?" && jokes.KnockLaugh.Contains(laugh) && model.Asked == asked, $"dad jokes: she plays her part in a knock-knock joke ({there} / {who} / {laugh})");
+        await director.Ask("knock knock");
+        turn = await director.Ask("what is the capital of France?");
+        Check(turn!.Answer == "boxes.", "dad jokes: a real question ends the knock-knock joke");
+        turn = await director.Ask("Make me a sandwich!");
+        Check(turn!.Answer.StartsWith("poof!"), $"dad jokes: some things she takes literally ({turn.Answer})");
+        Check(jokes.Literals.All(l => l.Say.Length > 0 && l.Ask.All(a => a == Jokes.Plain(a))) && jokes.Laughs.Concat(jokes.Groans).Concat(jokes.Stops).All(a => a == Jokes.Plain(a)), "dad jokes: what the user may type is written plain in the data");
+
+        // picked up right after a pun, and between setup and punchline
+        state.Signed = true;
+        for (var i = 0; i < 60; i++) if (brain.TellJoke() && brain.Jokes.All.Any(j => j.Setup == bubble.Text && j.Punchline.Length == 0)) break;
+        _body.BeginCarry();
+        await WaitUntil(() => jokes.Groan.Contains(bubble.Text), 5);
+        Check(jokes.Groan.Contains(bubble.Text), $"dad jokes: picked up after a pun, she takes the hint ({bubble.Text})");
+        _body.EndCarry();
+        await WaitUntil(() => _body.State != BodyController.BodyState.Carried && _body.State != BodyController.BodyState.Falling, 10);
+        for (var i = 0; i < 60; i++) if (brain.TellJoke() && brain.Jokes.All.Any(j => j.Setup == bubble.Text && j.Punchline.Length > 0)) break;
+        _body.BeginCarry();
+        await WaitUntil(() => jokes.Unfinished.Contains(bubble.Text), 5);
+        Check(jokes.Unfinished.Contains(bubble.Text), $"dad jokes: picked up before the punchline, she complains ({bubble.Text})");
+        _body.EndCarry();
+        await WaitUntil(() => _body.State != BodyController.BodyState.Carried && _body.State != BodyController.BodyState.Falling, 10);
+
         bubble.QueueFree();
         brain.QueueFree();
         await Delay(0.2);

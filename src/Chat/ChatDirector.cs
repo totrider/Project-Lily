@@ -39,6 +39,11 @@ public sealed class ChatDirector
     public Action<string>? Face { get; set; }
     /// <summary>An answer she has ready for this question (a joke from her list), or null: then the language model is asked.</summary>
     public Func<string, string?>? Ready { get; set; }
+    /// <summary>
+    /// A line she puts in front of her answer to this question ("hi hungry, I'm Lily!"), or null. It shows at once and is not part of
+    /// what the model remembers: a small model would start every answer that way.
+    /// </summary>
+    public Func<string, string?>? Opening { get; set; }
     /// <summary>How many earlier question-and-answer pairs she keeps in mind.</summary>
     public int HistoryTurns { get; set; } = 6;
     /// <summary>Longest question taken (characters); the rest is cut off.</summary>
@@ -140,6 +145,8 @@ public sealed class ChatDirector
         var turn = ++_turn;
         Asked?.Invoke(question);
         Face?.Invoke("chat_thinking");
+        var opening = Opening?.Invoke(question) is { Length: > 0 } first ? first + "\n" : "";
+        if (opening.Length > 0) Writing?.Invoke(opening.TrimEnd());
         var soFar = new StringBuilder();
         ChatAnswer answer;
         LookupFacts? found = null;
@@ -164,7 +171,7 @@ public sealed class ChatDirector
             {
                 if (turn != _turn || cancel.IsCancellationRequested) return;      // a piece of an answer nobody waits for
                 soFar.Append(piece);
-                Writing?.Invoke(soFar.ToString().TrimStart());
+                Writing?.Invoke(opening + soFar.ToString().TrimStart());
             }, cancel.Token);
         }
         catch (OperationCanceledException)
@@ -185,13 +192,13 @@ public sealed class ChatDirector
         {
             var text = Tidy(answer.Text, answer.CutShort);
             Remember(question, text);
-            result = new ChatTurn(question, text) { Source = found != null && Lookup != null ? Lookup.Name + ": " + string.Join("; ", found.Titles) : "" };
+            result = new ChatTurn(question, opening + text) { Source = found != null && Lookup != null ? Lookup.Name + ": " + string.Join("; ", found.Titles) : "" };
             Face?.Invoke("chat_answer");
         }
         else
         {
             var (say, hint) = _persona.Problem(answer.Problem, answer.Detail);
-            result = new ChatTurn(question, say, answer.Problem, hint);
+            result = new ChatTurn(question, opening + say, answer.Problem, hint);
             Face?.Invoke("chat_problem");
         }
         Answered?.Invoke(result);

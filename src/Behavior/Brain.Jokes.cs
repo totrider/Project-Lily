@@ -54,7 +54,7 @@ public partial class Brain
         var read = SpeechBubble.ReadTime(joke.Setup);
         _bubble.Say(joke.Setup, read);
         Face(joke.Punchline.Length > 0 ? "joke_setup" : "joke_punch");
-        if (joke.Punchline.Length == 0) return true;
+        if (joke.Punchline.Length == 0) { AfterJoke(); return true; }
         _pending = joke;
         _setupShown = _bubble.Text;
         if (_punchTimer == null)
@@ -76,8 +76,6 @@ public partial class Brain
         if (_bubble.Text.Length > 0 && _bubble.Text != _setupShown) return;
         _bubble.Say(joke.Punchline);
         Face("joke_punch");
+        AfterJoke();
     }
-
-    /// <summary>The note's question is a request for a joke: the joke (from the list, not made up by the model), else null.</summary>
-    public string? JokeFor(string question) => Jokes.IsAskedFor(question) ? Jokes.Next()?.Whole : null;
 }

@@ -151,6 +151,9 @@ public partial class DebugWindow : Window
         Button(box, "Remark on the last window, without the model", () => _brain.RemarkNow(false));
         Button(box, "Say a game line", () => _brain.SayNow("game"));
         Button(box, "Tell a joke or pun", () => _brain.TellJoke());
+        Button(box, "\"Hi hungry, I'm Lily!\" (the next telling)", () => Run(_brain.DebugHi));
+        Button(box, "Picked up right after a pun", () => Run(() => _brain.DebugGroan(false)));
+        Button(box, "Picked up before the punchline", () => Run(() => _brain.DebugGroan(true)));
         Button(box, "Hum a carol", () => _brain.HumCarol());
         Button(box, "Complain about being ignored", () => _brain.SayNow("ignored"));
         Button(box, "Gremlin complaint", () => _brain.SayNow("gremlin"));

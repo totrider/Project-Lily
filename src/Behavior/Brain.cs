@@ -462,7 +462,7 @@ public partial class Brain : Node
         var asleep = GrabbedAsleep();            // picked up in her sleep: the woken face and line, not the usual protest
         if (!asleep) Face("grabbed");
         GetTree().CreateTimer((asleep ? 1.6 : GrabFaceSeconds) * (Pace > 0 ? Pace : 1)).Timeout += () => { if (_body.State == BodyController.BodyState.Carried) Face("carried"); };
-        if (asleep) return;
+        if (asleep || GroanedAt()) return;
         if (!Pesters || _rng.Randf() >= GrabChance) return;
         // she leaps up to the pointer first: a bubble shown at once would flash at the spot she just left
         GetTree().CreateTimer(GrabSayDelay * (Pace > 0 ? Pace : 1)).Timeout += () => { if (_body.State == Lily.Body.BodyController.BodyState.Carried) Say(_remarks.GrabbedSay, on: "grabbed", turn: Turn.Skip); };

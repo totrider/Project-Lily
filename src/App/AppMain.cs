@@ -562,6 +562,7 @@ public partial class AppMain : Node
                 settings.LookupOn = () => chatSettings.Lookup;
                 settings.SetLookup = on => { chatSettings.Lookup = on; chatSettings.Save(); };
                 chatDirector.Ready = brain.JokeFor;              // asked for a joke, she tells one of her own
+                chatDirector.Opening = brain.HiFor;              // "I'm hungry": "hi hungry, I'm Lily!" and then her answer
                 // what she says about a window, written by the same model (its own, shorter request)
                 var remarkBrain = new Lily.Chat.ChatBrainOpenAi(chatHelper) { MaxTokens = chatConfig.RemarkMaxTokens, Temperature = chatConfig.RemarkTemperature, ReplyTimeoutSeconds = chatConfig.RemarkTimeoutSeconds };
                 brain.Writer = new Lily.Chat.RemarkWriter(remarkBrain, chatConfig, () => chatSettings.Remarks && !chatDirector.Busy && chatHelper.Installed);

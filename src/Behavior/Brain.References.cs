@@ -101,6 +101,7 @@ public partial class Brain
     void Used(References.Entry e, string on, bool counts = true)
     {
         if (counts) Refs.Count(e);
+        if (e.Franchise is "Dad jokes" or "Wordplay") Punned();
         LastReference = e;
         LastMoment = on;
     }
@@ -209,6 +210,7 @@ public partial class Brain
         }
         e = Refs.AsTold(e, time);
         Used(e, on.Length > 0 ? on : e.On[0], counts: false);
+        e = e with { Say = e.Say.Select(l => l.Replace("{x}", "hungry")).ToArray() };
         Say(e.Say, info is { } w ? _remarks.Name(w).Name : "Example", turn: Turn.Now);
         return $"{e.Franchise} ({(time > 0 ? $"gag '{e.Gag}', time {time}, " : "")}{(e.Subtle ? "subtle" : "overt")}, on {string.Join("/", e.On)}{(e.Theme.Length > 0 ? ", theme " + e.Theme : "")}{(e.Season.Length > 0 ? ", " + e.Season : "")}): {_bubble.Text}";
     }

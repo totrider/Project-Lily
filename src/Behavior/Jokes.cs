@@ -18,7 +18,7 @@ public sealed record Joke(string Setup, string Punchline = "")
 /// joke much less likely to come again, but never impossible. With a memory file (<see cref="Remember"/>) she keeps count
 /// between runs.
 /// </summary>
-public sealed class Jokes
+public sealed partial class Jokes
 {
     public const string Path = "res://assets/data/jokes.json";
 
@@ -67,6 +67,7 @@ public sealed class Jokes
             j.All = d["jokes"].AsGodotArray().Select(v => v.VariantType == Variant.Type.Array
                 ? new Joke(v.AsGodotArray()[0].AsString(), v.AsGodotArray()[1].AsString())
                 : new Joke(v.AsString())).ToList();
+        j.LoadDad(d);
         return j;
     }
 
