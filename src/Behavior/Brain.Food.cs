@@ -91,6 +91,7 @@ public partial class Brain
             {
                 if (GullAbout) { GullAbout = false; _gullTimer?.Stop(); _gull?.FlyOff(); }
                 var haul = done ? HaulIngredients() : "";                              // what else was in the bin
+                if (done) haul = $"{haul} {DiveForSaving()}".Trim();
                 if (done && _rng.Randf() < FoodData.CookieChance)                      // an extra: it takes nothing's place
                 {
                     Pantry.Add(FoodData.Cookie);
@@ -111,6 +112,20 @@ public partial class Brain
                 if ($"{tucked} {haul}".Trim() is { Length: > 0 } words) SayAfter(words);
                 Changed?.Invoke();
             });
+    }
+
+    /// <summary>The find the last dive brought up for something she is saving for; null if none.</summary>
+    public Finds.Find? LastDiveFind { get; private set; }
+
+    /// <summary>Now and then something she is saving for is in the bin too: it is added, and this is what she says about it.</summary>
+    string DiveForSaving()
+    {
+        LastDiveFind = null;
+        if (Collection.Saved.Count == 0 || _rng.Randf() >= Finds.SavingDiveChance) return "";
+        if (Finds.Wanted(Finds.RollRarity(_rng.Randf), Collection, _rng.Randf) is not { } find) return "";
+        LastDiveFind = find;
+        Collection.Add(find.Id);
+        return Finds.SavingDiveLine(find, _rng.Randf);
     }
 
     bool BeginDive(FoodData.Food? food)

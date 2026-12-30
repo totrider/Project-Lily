@@ -529,7 +529,7 @@ public partial class CharacterWindow : Window
         // a weapon to make is named (it is something to aim for); anything else she has not got is a mystery
         _name.Text = known || made ? find.Name : "???";
         _name.AddThemeColorOverride("font_color", rarity.Colour);
-        _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : known ? "none left" : made ? "not made yet" : "not found yet")}{(count == 0 && _have.IsSaved(find.Id) ? "   saving up" : "")}";
+        _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : known ? "none left" : made ? "not made yet" : "not found yet")}{(count > 0 ? "" : _have.IsSaved(find.Id) ? "   saving up" : _finds.GoalOf(find.Id, _have) is { } bigger ? $"   for the {bigger.Name}" : "")}";
         var lines = new List<string>();
         if (known && find.Trivia.Concat(find.Say).FirstOrDefault() is { } fact) lines.Add(fact.Replace("[", "[lb]"));
         if (find.Recipe is { Count: > 0 } recipe && count == 0)
@@ -542,6 +542,12 @@ public partial class CharacterWindow : Window
                 return $"[color={Hex(got >= need ? Enough : Lacking)}]{thing?.Name ?? r.Key} {got}/{need}[/color]";
             });
             lines.Add("to forge it: " + string.Join(",  ", parts));
+            if (_finds.Goals(_have).FirstOrDefault(g => g.Id == find.Id) is { First.Count: > 0 } goal)
+            {
+                var lacks = _finds.StillToFind(goal, _have);
+                lines.Add($"she makes first: {string.Join(", ", goal.First.Select(f => f.Name))}"
+                    + (lacks.Count == 0 ? "" : $"\nstill to find for all of it: {string.Join(", ", lacks.Select(m => $"{m.More} {m.Thing.Name}"))}"));
+            }
         }
         var uses = _finds.All.Where(w => w.Recipe != null && w.Recipe.ContainsKey(find.Id)).Select(w => w.Name).ToList();
         if (known && uses.Count > 0) lines.Add($"[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]");

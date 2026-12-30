@@ -10,7 +10,7 @@ namespace Lily.Behavior;
 /// junk) and a rarity (common to legendary). A dig first draws the rarity, then a category that has something of that rarity,
 /// then the find. The rarity also says how excited she is about it; junk is thrown away whatever its rarity.
 /// </summary>
-public sealed class Finds
+public sealed partial class Finds
 {
     public const string Path = "res://assets/data/finds.json";
 
@@ -109,16 +109,12 @@ public sealed class Finds
 
     /// <summary>
     /// How many of an ingredient she must have for <paramref name="goal"/> (a weapon or a cosmetic craft). What the user has
-    /// marked to save up for needs only the recipe and one to keep (a weapon used up in an upgrade: just the weapon).
+    /// marked to save up for, and a weapon that has to be made for it first, needs only the recipe and one to keep (a weapon
+    /// used up in an upgrade: just the weapon).
     /// Anything else must also leave her stockpile (by rarity) and what is being saved for something else.
     /// </summary>
     public int ForgeNeeds(string goal, Find thing, int recipe, Collection has) => recipe + (thing.Made ? 0
-        : has.IsSaved(goal) ? 1 : Math.Max(1, _forgeKeeps.GetValueOrDefault(RarityOf(thing).Id, 1))) + (has.IsSaved(goal) ? 0 : Reserved(thing.Id, has));
-
-    /// <summary>How many of a find are spoken for by the things the user marked to save up for (and she does not have yet).</summary>
-    public int Reserved(string id, Collection has) => has.Saved.Sum(goal =>
-        ById(goal) is { Recipe: { } r } && has.Count(goal) == 0 ? r.GetValueOrDefault(id)
-        : CosmeticById(goal) is { Recipe: { } c } && !has.HasPerk(goal) ? c.GetValueOrDefault(id) : 0);
+        : OnTheList(goal, has) ? 1 : Math.Max(1, _forgeKeeps.GetValueOrDefault(RarityOf(thing).Id, 1))) + (OnTheList(goal, has) ? 0 : Reserved(thing.Id, has));
 
     /// <summary>What a recipe of <paramref name="find"/> still lacks, as (ingredient, how many more she needs); empty = she has it all.</summary>
     public List<(Find Thing, int More)> ForgeMissing(Find find, Collection has) => Missing(find.Id, find.Recipe, has);
@@ -147,7 +143,8 @@ public sealed class Finds
     /// junk included.
     /// </summary>
     public bool WantedForForge(Find find, Collection has) =>
-        All.Any(w => w.Recipe != null && has.Count(w.Id) == 0 && w.Recipe.TryGetValue(find.Id, out var n) && has.Count(find.Id) < ForgeNeeds(w.Id, find, n, has))
+        Reserved(find.Id, has) is > 0 and var spoken && has.Count(find.Id) <= spoken
+        || All.Any(w => w.Recipe != null && has.Count(w.Id) == 0 && w.Recipe.TryGetValue(find.Id, out var n) && has.Count(find.Id) < ForgeNeeds(w.Id, find, n, has))
         || Cosmetics.Any(c => c.Recipe != null && !has.HasPerk(c.Id) && c.Recipe.TryGetValue(find.Id, out var n) && has.Count(find.Id) < n + 1);
 
     // ---- cosmetics she earns (finds.json 'cosmetics'): crafted from a recipe on the user's say, or given by a wish ----
@@ -171,7 +168,7 @@ public sealed class Finds
     {
         var missing = new List<(Find, int)>();
         foreach (var (id, n) in c.Recipe ?? new Dictionary<string, int>())
-            if (ById(id) is { } thing && n + 1 - has.Count(id) is > 0 and var more) missing.Add((thing, more));
+            if (ById(id) is { } thing && n + (thing.Made ? 0 : 1) - has.Count(id) is > 0 and var more) missing.Add((thing, more));
         return missing;
     }
 
@@ -493,6 +490,13 @@ public sealed class Finds
                 e.ContainsKey("how") ? e["how"].AsString() : "", e.ContainsKey("say") ? e["say"].AsString() : "",
                 e.ContainsKey("skill") ? e["skill"].AsString() : "", e.ContainsKey("level") ? (int)e["level"].AsDouble() : 0,
                 e.ContainsKey("with") ? e["with"].AsString() : "")).ToArray();
+        if (d.ContainsKey("saving"))
+        {
+            var g = d["saving"].AsGodotDictionary();
+            f.SavingChance = Num(g, "chance", f.SavingChance);
+            f.SavingDiveChance = Num(g, "dive", f.SavingDiveChance);
+            f._savingDive = Strings(g, "dive_say");
+        }
         if (d.ContainsKey("forge"))
         {
             var g = d["forge"].AsGodotDictionary();
@@ -739,6 +743,9 @@ public sealed class Collection
     readonly Dictionary<string, int> _counts = new();
     readonly HashSet<string> _known = new();
 
+    /// <summary>Goes up with every change, so what is worked out from the collection knows when it is out of date.</summary>
+    public int Version { get; private set; }
+
     /// <summary>Find ids that are no longer finds of their own -> the find they are part of now (the sleeping sword of light
     /// is the sword of light, asleep). A saved collection is brought over when it is read.</summary>
     static readonly Dictionary<string, string> Renamed = new() { ["w_light_off"] = "w_light_on" };
@@ -841,11 +848,13 @@ public sealed class Collection
         _saving.Clear();
         Xp = 0;
         HasXp = false;
+        Version++;
         if (FileAccess.FileExists(_path)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(_path));
     }
 
     void Save()
     {
+        Version++;
         var found = new Godot.Collections.Dictionary();
         foreach (var (k, v) in _counts.OrderBy(c => c.Key)) found[k] = v;
         var perks = new Godot.Collections.Dictionary();

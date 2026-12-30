@@ -217,7 +217,7 @@ public partial class Brain
                 if (picture != null) Pantry.Add("sunflower_seeds");
                 break;
             case "find":
-                var gem = Finds.Pick(() => _rng.Randf(), category: "gem", luck: 4);
+                var gem = Finds.Toward(Finds.Pick(_rng.Randf, category: "gem", luck: 4), Collection, _rng.Randf, new[] { "gem" });
                 picture = gem == null ? null : BodySprite.FindPicture(gem.Id);
                 if (picture != null) { Collection.Add(gem!.Id); name = $"{gem.A} {gem.Name}".Trim(); moment = "golden"; }
                 break;

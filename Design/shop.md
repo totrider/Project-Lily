@@ -1,0 +1,39 @@
+# Shop: a travelling sign where Drack is spent
+
+Status (2026-12-30): design agreed with the user. Built: step 1 (nested saving up, finds that lean toward it). The rest is not started.
+
+## The sign
+- A small signpost appears now and then on the ground or taskbar, stays 10-15 minutes, then packs up. Never over a
+  full-screen program or in the front window's keep-clear middle. Art: a few designs for the user to pick from first.
+- Left click opens the shop sheet (parchment, her purse on it). Right click sends the sign and the shop away.
+- Lily walks over, comments, stays a random 8-12 seconds, then gets on with her day. She calls out once more before it
+  packs up, and comes back when the shop is opened.
+
+## Stock (made when the sign appears, and saved: reopening or restarting does not change it)
+- 6 common / uncommon, 3 rare or better, 1 special (a rare, epic or legendary she has not discovered, if there is one).
+- Of the ordinary slots, two have a 50% chance each to be something missing for ONE goal, picked at random from what she
+  is saving for (only goals that lack something the shop can sell). `Finds.Goals` / `StillToFind` give the lists.
+- One item can be set aside: it is still there at the next visit.
+- Weapons and skill capes stay earned only. Legendary finds may be sold (the user, 2026-12-30; this replaces the earlier rule).
+
+| | Price | Stack | Discount chance | Discount |
+|---|---|---|---|---|
+| common | 60c | 3-8 | 30% | 20-60% |
+| uncommon | 1s 60c | 2-4 | 20% | 15-40% |
+| rare | 4s | 1-2 | 10% | 10-25% |
+| epic | 16s | 1 | 5% | 10-15% |
+| legendary | 60s | 1 | 2% | 10% |
+
+First picks; an average dig pays about 30c. Stacks only for materials (gem, ore, resource); everything else is one of a kind.
+
+## Discovered
+Three states in the inventory: not found (shadow, "???"), seen in the shop (picture and name, marked as such, without her
+notes), and discovered (she has had one). Seeing a thing does not count as discovering it.
+
+## Order
+1. Nested saving up and leaning finds: done.
+2. Shop logic: stock, prices, discounts, set-aside, saved state, tests.
+3. The sign and the shop sheet, her part in it, debug buttons.
+4. A recipe pass: 135 of 206 finds are in no recipe. Many are fine as collectibles; 19 of 33 ores and 7 of 27 gems do nothing yet.
+
+Left out for now: selling her spare finds (it could turn digging into a money machine), a shopkeeper, themed visits.

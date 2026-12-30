@@ -25,7 +25,7 @@ public partial class Brain
     {
         var least = Math.Max(0, Finds.Rarities.ToList().FindIndex(r => r.Id == gift.AtLeast));
         var rarity = Math.Max(least, Finds.RollRarity(_rng.Randf, gift.Luck));
-        var found = Finds.Pick(_rng.Randf, rarity: rarity, among: gift.From);
+        var found = Finds.Toward(Finds.Pick(_rng.Randf, rarity: rarity, among: gift.From), Collection, _rng.Randf, gift.From);
         if (found == null || BodySprite.FindPicture(found.Id) == null) return null;
         Collection.Add(found.Id);
         return found;

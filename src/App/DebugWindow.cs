@@ -487,6 +487,8 @@ public partial class DebugWindow : Window
         var forge = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         box.AddChild(forge);
         Button(forge, "What can she forge?", () => Run(_brain.ForgeSummary));
+        Button(forge, "What is she saving up for, and what is missing?", () => Run(_brain.SavingSummary));
+        Button(forge, "Dig up something she is saving up for", () => Run(_brain.DebugDigWanted));
         Button(forge, "Forge now (what she has the things for)", () => Run(() => _brain.DebugForge()));
         Button(forge, "Forge something she lacks (given the things first)", () => Run(() => _brain.DebugForge("?")));
         Button(forge, "Forge a weapon with something hanging from it", () => Run(() =>

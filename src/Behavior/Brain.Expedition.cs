@@ -142,7 +142,7 @@ public partial class Brain
             var total = pool.Sum(f => Math.Pow(0.4, f.Rarity));
             var roll = _rng.Randf() * total;
             var pick = pool.FirstOrDefault(f => (roll -= Math.Pow(0.4, f.Rarity)) <= 0) ?? pool[^1];
-            haul.Add(pick);
+            haul.Add(Finds.Toward(pick, Collection, _rng.Randf, batch: haul)!);
         }
         return haul.OrderBy(f => f.Rarity).ToList();
     }

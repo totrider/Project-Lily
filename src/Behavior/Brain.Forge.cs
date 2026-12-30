@@ -27,7 +27,7 @@ public partial class Brain
         if (_body.Asleep || _busy) return false;
         if (forced == null && _bubble.Showing) return false;
         var options = Finds.Forgeable(Collection);
-        if (options.Any(w => Collection.IsSaved(w.Id))) options.RemoveAll(w => !Collection.IsSaved(w.Id));      // what she is saving for comes first
+        if (options.Any(w => Finds.OnTheList(w.Id, Collection))) options.RemoveAll(w => !Finds.OnTheList(w.Id, Collection));      // what she is saving for comes first, and what that takes
         var weapon = forced ?? (options.Count == 0 ? null : options[_rng.RandiRange(0, options.Count - 1)]);
         if (weapon?.Recipe == null || Finds.ForgeMissing(weapon, Collection).Count > 0) return false;
         var made = BodySprite.FindPicture(weapon.Id);
@@ -104,6 +104,25 @@ public partial class Brain
 
     static string RecipeText(Finds finds, Finds.Find weapon) => weapon.Recipe == null ? ""
         : string.Join(", ", weapon.Recipe.Select(r => $"{r.Value} {finds.ById(r.Key)?.Name ?? r.Key}"));
+
+    /// <summary>What she is saving for, what she has to make first and what is still to be found; for the debug window.</summary>
+    public string SavingSummary()
+    {
+        var goals = Finds.Goals(Collection);
+        return goals.Count == 0 ? "she is not saving up for anything" : string.Join((char)10, goals.Select(g =>
+        {
+            var lacks = Finds.StillToFind(g, Collection);
+            return $"{g.Name}: " + (g.First.Count > 0 ? $"first makes {string.Join(", ", g.First.Select(f => f.Name))}; " : "")
+                + (lacks.Count == 0 ? "has all the things for it" : $"still to find {string.Join(", ", lacks.Select(m => $"{m.More} {m.Thing.Name}"))}");
+        }));
+    }
+
+    /// <summary>Debug: she digs up something she still lacks for what she is saving for.</summary>
+    public string DebugDigWanted()
+    {
+        var lacks = Finds.Goals(Collection).SelectMany(g => Finds.StillToFind(g, Collection)).ToList();
+        return lacks.Count == 0 ? SavingSummary() : DebugDig(lacks[_rng.RandiRange(0, lacks.Count - 1)].Thing.Id);
+    }
 
     /// <summary>What she could forge right now, how many weapons she has, and what the nearest one still lacks; for the debug window.</summary>
     public string ForgeSummary()

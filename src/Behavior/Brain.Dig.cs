@@ -235,6 +235,7 @@ public partial class Brain
         if (own && _rng.Randf() < Finds.BoxChance * _digLuck && Finds.PickBox(_rng.Randf) is { } box)
             return BeginBox(box, Finds.RollRarity(_rng.Randf, _digLuck), start);
         var find = forced ?? Finds.Pick(_rng.Randf, _digFavours, LastFind?.Id, category, rarity, own ? _digLuck : 1);
+        if (own) find = Finds.Toward(find, Collection, _rng.Randf);
         if (find == null) return false;
         // a piece of the wish set she already has turns into one she is still looking for
         if (forced == null && Finds.WishSet.Contains(find.Id) && Collection.Count(find.Id) > 0 && Finds.WishMissing(Collection) is { Count: > 0 } missing)
@@ -300,7 +301,9 @@ public partial class Brain
         var tier = Finds.Rarities[rarity];
         var closed = BodySprite.FindPicture($"{box.Id}_{tier.Id}");
         if (closed == null) return false;
-        var loot = Finds.Loot(box, rarity, _rng.Randf).Where(f => BodySprite.FindPicture(f.Id) != null).ToList();
+        var loot = Finds.Loot(box, rarity, _rng.Randf);
+        for (var i = 0; i < loot.Count; i++) loot[i] = Finds.Toward(loot[i], Collection, _rng.Randf, box.Categories, loot.Take(i).ToList())!;
+        loot = loot.Where(f => BodySprite.FindPicture(f.Id) != null).ToList();
         if (loot.Count == 0) return false;
         var line = Finds.BoxLine(box, rarity, _rng.Randf);
         var seconds = SpeechBubble.ReadTime(line);

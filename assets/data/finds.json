@@ -169,6 +169,12 @@
     { "id": "wings", "slot": "wings", "rarity": "legendary", "name": "The ancestor's wings", "about": "wings like the old dragons had.", "how": "granted by the wish dragon" },
     { "id": "halo", "slot": "halo", "rarity": "legendary", "name": "A halo", "about": "it floats. she is not dead.", "how": "granted by the wish dragon" }
   ],
+  "saving": {
+    "_about": "What the user marked with 'Save up for this' (a weapon to forge, a cosmetic to craft). A recipe that takes a weapon she does not have counts as that weapon's recipe too, and she forges that one first. 'chance': a find of her own digs, loot boxes, trips, thankful fish and the golden plant turns into one of the SAME rarity that something she is saving for still lacks (so rare things stay as rare). 'dive': a finished dumpster dive also brings up such a thing, of a rarity drawn as for a dig (nothing if none of that rarity is lacking). 'dive_say': {name}, {a}.",
+    "chance": 0.25, "dive": 0.2,
+    "dive_say": ["and {a} {name}! I am saving those up.", "ooh, {a} {name}. that one is for the thing I am making.", "somebody threw away {a} {name}. I NEEDED {a} {name}."]
+  },
+
   "forge": {
     "_about": "Weapons are not dug up: she forges them in her cube. A find of a category with 'made' never comes out of the ground, a loot box or the cube's own exchange. Each has a 'recipe' (find id: how many go in). When she owns none of it yet and has every ingredient with 'keeps' (by rarity) left over (one is enough for a weapon the user marked to save up for), a use of the cube (the cube's 'chance' and 'cooldown') forges it: the ingredients fly in, it rattles, and the weapon comes out, held up behind her raised hands, with one of its own 'say' lines. Each weapon is made once. While a weapon she does not have still needs a thing, she keeps that thing when she digs it up, junk included. 'start' = as she takes the cube out ({name}, {a} = the weapon), 'opening' = as it rattles, 'done' = afterwards. Pictures: find_<id>_00.png, and findhang_<id>_00.png for what hangs from one (where it is fastened: animations.json 'find_hang').",
     "_great": "A weapon with 'great': true is of the great size class (as long as she is tall, or longer): held and swung differently from the small ones.",
