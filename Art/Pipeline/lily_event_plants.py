@@ -490,16 +490,20 @@ def crown(r, x, y, k=1.0, droop=0.0):
         r.tube([(x + dx * k, y + dy * k, 1.5)], "berry", shadow=0)
 
 
-def mandrake(how):
+def mandrake(how, eyes="look", swing=0, gape=1.0):
+    """how: planted (eyes: look, shut, wide), scream (swing: its arms up or down, px; gape: how far its mouth is open), asleep."""
     r = Relief(MW, MH)
     x = 42
     if how == "planted":
         b = MH - 3
         r.tube([(x, b - 9, 9), (x, b - 13, 7.6), (x, b - 17, 5)], "root", wrinkled(2))
         for sx in (-4, 4):                                         # two eyes just over the edge of the soil, looking at her
-            r.tube([(x + sx, b - 10, 2.2)], "tooth", lift=0.2, shadow=0)
-            r.dot("spot", 1, (x + sx - 1, b - 10), (x + sx - 1, b - 9), (x + sx, b - 10), (x + sx, b - 9))
-            r.stroke([(x + sx - 2, b - 13), (x + sx + 2, b - 13)], "root", 1)
+            if eyes == "shut":
+                r.stroke([(x + sx - 2, b - 10), (x + sx - 1, b - 9), (x + sx + 1, b - 9), (x + sx + 2, b - 10)], "root", 0)
+                continue
+            r.tube([(x + sx, b - 10, 2.9 if eyes == "wide" else 2.2)], "tooth", lift=0.2, shadow=0)
+            r.dot("spot", 1, *([(x + sx, b - 10)] if eyes == "wide" else [(x + sx - 1, b - 10), (x + sx - 1, b - 9), (x + sx, b - 10), (x + sx, b - 9)]))
+            r.stroke([(x + sx - 2, b - 13 - (eyes == "wide")), (x + sx + 2, b - 13 - (eyes == "wide"))], "root", 1)
         crown(r, x, b - 20, 0.9)
         soil(r, x - 21, x + 21, b, 8, 4)
         return r.ground(b)
@@ -510,6 +514,8 @@ def mandrake(how):
     if loud:
         arms = (([(35, y + 14, 3.8), (26, y + 11, 3), (19, y + 5, 2.2)], ([(19, y + 6, 1.8), (13, y + 5, 1.2), (8, y + 1, 0.8), (9, y - 3, 0.5)], [(20, y + 5, 1.7), (17, y - 1, 1.1), (18, y - 6, 0.6)], [(22, y + 8, 1.5), (16, y + 11, 0.9), (11, y + 10, 0.5)])),
                 ([(49, y + 14, 3.8), (58, y + 11, 3), (65, y + 5, 2.2)], ([(65, y + 6, 1.8), (71, y + 5, 1.2), (76, y + 1, 0.8), (75, y - 3, 0.5)], [(64, y + 5, 1.7), (67, y - 1, 1.1), (66, y - 6, 0.6)], [(62, y + 8, 1.5), (68, y + 11, 0.9), (73, y + 10, 0.5)])))
+        bent = lambda pts: [(px, py + swing * min(1, abs(px - x) / 24), w) for px, py, w in pts]
+        arms = tuple((bent(pts), [bent(t) for t in tips]) for pts, tips in arms)
     else:
         arms = (([(35, y + 15, 3.8), (28, y + 20, 3), (24, y + 26, 2)], ([(24, y + 25, 1.7), (19, y + 29, 1.1), (15, y + 28, 0.6)], [(25, y + 26, 1.6), (23, y + 32, 0.9), (20, y + 33, 0.5)])),
                 ([(49, y + 15, 3.8), (56, y + 20, 3), (60, y + 26, 2)], ([(60, y + 25, 1.7), (65, y + 29, 1.1), (69, y + 28, 0.6)], [(59, y + 26, 1.6), (61, y + 32, 0.9), (64, y + 33, 0.5)])))
@@ -520,7 +526,7 @@ def mandrake(how):
     crown(r, x, y - 5, 1.0, droop=0 if loud else 1.6)
     fy = y + 6
     if loud:
-        m = ((r.xx - x) / 4.6) ** 2 + ((r.yy - fy - 4) / 5.4) ** 2 <= 1
+        m = ((r.xx - x) / 4.6) ** 2 + ((r.yy - fy - 4) / (5.4 * gape)) ** 2 <= 1
         r.lay(m, "maw", np.where(r.yy < fy + 1, 1, 2), inner=0, shadow=0)
         r.lay(m & (((r.xx - x) / 3.4) ** 2 + ((r.yy - fy - 9) / 3.4) ** 2 <= 1), "pink", np.where(r.yy < fy + 7, 5, 4), line=False, shadow=0)
         r.dot("tooth", 5, (x - 2, fy), (x + 2, fy))

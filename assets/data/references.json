@@ -864,6 +864,8 @@
     {"id": "dk_banana", "franchise": "Donkey Kong", "subtlety": "subtle", "on": "plant_banana", "say": ["one banana for the hoard. if a big ape asks, you saw nothing."]},
     {"id": "sims_cow_bait", "franchise": "The Sims", "subtlety": "subtle", "on": "plant_cow_bait", "say": ["everyone says never take the cake. everyone is not hungry."]},
     {"id": "portal_cow_out", "franchise": "Portal", "subtlety": "subtle", "on": "plant_cow_gift", "say": ["so the cake was a lie. but {crop} is real."]},
+    {"id": "hp_mandrake_scream", "franchise": "Harry Potter", "subtlety": "subtle", "on": "plant_man_scream", "say": ["THE HERBOLOGY BOOK SAID EARMUFFS! IT SAID EARMUFFS FIRST!"]},
+    {"id": "hp_mandrake_muffled", "franchise": "Harry Potter", "subtlety": "subtle", "on": "plant_man_muffled", "say": ["earmuffs on, pull, no fainting. full marks for me."]},
     {"id": "wonka_golden", "franchise": "Willy Wonka", "subtlety": "subtle", "on": "plant_golden", "say": ["a golden one! do I get a tour of the factory?"]},
     {"id": "stardew_patch", "franchise": "Stardew Valley", "subtlety": "subtle", "on": "plant_notice", "say": ["I inherited this farm. it's one square. I'm not giving up."]},
     {"id": "pvz_patch", "franchise": "Plants vs. Zombies", "subtlety": "subtle", "on": "plant_notice", "say": ["good spot. no zombies on the lawn. yet."]},

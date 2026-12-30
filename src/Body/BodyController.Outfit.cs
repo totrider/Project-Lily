@@ -8,6 +8,12 @@ public partial class BodyController
 {
     /// <summary>What she wears ("" = her own clothes).</summary>
     public string Outfit => _sprite.Outfit;
+    /// <summary>Is this item on her?</summary>
+    public bool Wears(string item)
+    {
+        foreach (var worn in _sprite.Worn) if (worn == item) return true;
+        return false;
+    }
 
     /// <summary>A piece of clothing by itself (null: it does not show from the front).</summary>
     public Godot.Texture2D? ItemPicture(string id) => _sprite.ItemPicture(id);

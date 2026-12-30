@@ -24,10 +24,13 @@ public partial class PlantWindow : OverlayWindow
         public float Pour = -1f;                  // below 0 = no water; else how long it has been pouring (s)
         public Vector2 CropAt;
         public float CropScale = 1f;
+        public float Cry = -1f;                   // below 0 = silent; else how long it has been screaming (s)
+        public Vector2 CryAt;                     // its mouth
         public bool Mirrored;                     // she faces right
     }
 
     public static readonly Vector2 CanGrip = new(16, 2), CanSpout = new(2, 4.5f);     // the can picture's (lily_plants.py)
+    static readonly Color Loud = new("fff4c8"), Fading = new("f0b848");
     static readonly Color Light = new("d0f4ff"), Water = new("68c4ec");
 
     readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
@@ -37,6 +40,9 @@ public partial class PlantWindow : OverlayWindow
     public bool InUse => _inUse;
 
     public PlantWindow() => AddChild(_painter);
+
+    /// <summary>How far a scream is seen, art px.</summary>
+    const int CryReach = 72;
 
     static float Art => BodySprite.ArtScale;
 
@@ -82,7 +88,7 @@ public partial class PlantWindow : OverlayWindow
 
     public void EmptyHands()
     {
-        (Show.Can, Show.Fist, Show.Crop, Show.Pour) = (null, null, null, -1f);
+        (Show.Can, Show.Fist, Show.Crop, Show.Pour, Show.Cry) = (null, null, null, -1f, -1f);
         Redraw();
     }
 
@@ -122,6 +128,7 @@ public partial class PlantWindow : OverlayWindow
             var half = crop.GetSize() * Art / 2f;
             Box(Show.CropAt - half, Show.CropAt + half);
         }
+        if (Show.Cry >= 0) Box(Show.CryAt - Vector2.One * CryReach * Art, Show.CryAt + Vector2.One * CryReach * Art);
         if (points.Count < 3) { Hold(); return; }
         DisplayServer.WindowSetMousePassthrough(Geometry2D.ConvexHull(points.ToArray()), GetWindowId());
     }
@@ -150,6 +157,29 @@ public partial class PlantWindow : OverlayWindow
                 if (s.Pour >= 0) Drops(Spout(s.Hand, s.CanTilt, s.Mirrored), side, s.PlantFoot.Y - 3 * Art, s.Pour);
             }
             if (s.Crop is { } crop) Put(crop, s.CropAt, crop.GetSize() / 2f, Vector2.One * s.CropScale);
+            if (s.Cry >= 0) Rings(s.CryAt, s.Cry);
+        }
+
+        /// <summary>The scream: arcs that widen to both sides of its mouth, thinner the farther they are, in whole art pixels.</summary>
+        void Rings(Vector2 mouth, float time)
+        {
+            var n = Effects.Light ? 2 : 4;
+            for (var i = 0; i < n; i++)
+            {
+                var t = (time * 1.5f + i / (float)n) % 1f;
+                var r = 26 + (CryReach - 28) * t;
+                var steps = (int)(r * 1.1f);
+                for (var k = -steps / 2; k <= steps / 2; k++)
+                {
+                    if (t > 0.55f && (k & 3) == 0) continue;                  // it frays
+                    var a = k / r + 0.05f * Mathf.Sin(k * 0.9f + time * 30);
+                    for (var side = -1; side <= 1; side += 2)
+                    {
+                        var at = new Vector2(side * Mathf.Cos(a), Mathf.Sin(a)) * r;
+                        DrawRect(new Rect2((mouth - Corner + at.Round() * Art).Round(), Vector2.One * Art), t < 0.5f ? Loud : Fading);
+                    }
+                }
+            }
         }
 
         /// <summary>Short streaks from the spout, spreading as they fall, in whole art pixels.</summary>

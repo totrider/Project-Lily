@@ -15,7 +15,7 @@ public sealed class PlantData
 
     /// <summary><see cref="Gives"/>: "" = an ingredient, "food" = straight into her stash, "find" = a gem.
     /// An <see cref="Event"/> plant comes up by its own <see cref="Chance"/> per patch, not by weight.</summary>
-    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "", bool Event = false, double Chance = 0, FieldSpec? Field = null, CowSpec? Cow = null);
+    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "", bool Event = false, double Chance = 0, FieldSpec? Field = null, CowSpec? Cow = null, PullSpec? Pull = null);
 
     /// <summary>A crop that spreads (Brain.Tiberium.cs): its colour, whether a blossom tree seeds it, how many pods come besides the first, seconds
     /// between two steps of growth, the Drack it gives in all and the chance of a crystal on top.</summary>
@@ -24,6 +24,9 @@ public sealed class PlantData
     /// <summary>A crop that swallows her (Brain.CowPlant.cs): seconds she is in there, seconds a knock takes off that, the Drack and the categories of
     /// find it gives, how much luck goes into the find, and the chance of the cake on top.</summary>
     public sealed record CowSpec((double Min, double Max) Inside, double Knock, (int Least, int Most) Pays, string[] Gifts, double Luck, double CakeChance);
+
+    /// <summary>A crop that screams when it is pulled (Brain.Mandrake.cs): the find it leaves her, the Drack under it, and the clothes that keep the scream out.</summary>
+    public sealed record PullSpec(string Find, (int Least, int Most) Pays, string[] Muffs);
 
     public readonly List<Crop> Crops = new();
     public readonly Dictionary<string, string[]> Lines = new();
@@ -51,7 +54,8 @@ public sealed class PlantData
                 c.ContainsKey("name") ? c["name"].AsString() : "", c.ContainsKey("gives") ? c["gives"].AsString() : "",
                 c.ContainsKey("event") && c["event"].AsBool(), c.ContainsKey("chance") ? c["chance"].AsDouble() : 0,
                 c.ContainsKey("field") ? ReadField(c["field"].AsGodotDictionary()) : null,
-                c.ContainsKey("cow") ? ReadCow(c["cow"].AsGodotDictionary()) : null));
+                c.ContainsKey("cow") ? ReadCow(c["cow"].AsGodotDictionary()) : null,
+                c.ContainsKey("pull") ? ReadPull(c["pull"].AsGodotDictionary()) : null));
         }
         foreach (var (k, v) in d.ContainsKey("say") ? d["say"].AsGodotDictionary() : new Godot.Collections.Dictionary())
             data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
@@ -63,6 +67,12 @@ public sealed class PlantData
         var (inside, pays) = (c["inside"].AsGodotArray(), c["pays"].AsGodotArray());
         return new CowSpec((inside[0].AsDouble(), inside[1].AsDouble()), c["knock"].AsDouble(), (pays[0].AsInt32(), pays[1].AsInt32()),
             c["gifts"].AsGodotArray().Select(x => x.AsString()).ToArray(), c["luck"].AsDouble(), c["cake_chance"].AsDouble());
+    }
+
+    static PullSpec ReadPull(Godot.Collections.Dictionary p)
+    {
+        var pays = p["pays"].AsGodotArray();
+        return new PullSpec(p["find"].AsString(), (pays[0].AsInt32(), pays[1].AsInt32()), p["muffs"].AsGodotArray().Select(x => x.AsString()).ToArray());
     }
 
     static FieldSpec ReadField(Godot.Collections.Dictionary f)
@@ -198,7 +208,9 @@ public partial class Brain
         if (_plot == null) return;
         PlantFoot = foot;
         var wide = BodySprite.WindowSize.X * 2 + 200;
-        var top = (int)foot.Y - BodySprite.WindowSize.Y - 60;
+        var high = BodySprite.WindowSize.Y + 60;
+        if (PullCrop != null) high = Math.Max(high, BodyController.PullHeight);
+        var top = (int)foot.Y - high;
         var scene = _plot.Show;
         (scene.Plant, scene.PlantFoot, scene.PlantSquash, scene.Out) = (picture, PlantFoot, Vector2.One, true);
         _plot.Begin(new Rect2I((int)foot.X - wide / 2, top, wide, (int)foot.Y - top));
@@ -260,10 +272,10 @@ public partial class Brain
             Owed.Promise(PlantScene, FieldPrize(field));
             return;
         }
-        if (CowCrop is { } cow)
+        if ((CowCrop is { } cow ? CowPrize(cow) : PullCrop is { } pull ? PullPrize(pull) : null) is { } prize)
         {
             HandOverLate(PlantScene);
-            Owed.Promise(PlantScene, CowPrize(cow));
+            Owed.Promise(PlantScene, prize);
             return;
         }
         var gem = Finds.Toward(Finds.Pick(_rng.Randf, category: "gem", luck: 4), Collection, _rng.Randf, new[] { "gem" });
@@ -411,7 +423,7 @@ public partial class Brain
                 WaterPlant,
                 PickPlant,
                 Watering: () => SayPlant("water"),
-                Ended: done => { SyncPlants(); if (done) Changed?.Invoke(); }))) return false;
+                Ended: done => { PullEnded(done); SyncPlants(); if (done) Changed?.Invoke(); }, Pull: PlanPull()))) return false;
         SayPlant(ripe ? "back" : "notice");
         return true;
     }

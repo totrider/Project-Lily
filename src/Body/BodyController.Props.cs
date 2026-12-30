@@ -369,6 +369,7 @@ public partial class BodyController
     /// <summary>The place on the desktop of the thing she is showing (over her head, or held out on her hand), or null: her speech bubble keeps off it.</summary>
     public Rect2I? ShownThing()
     {
+        if (_pullShown != null) return _pullShown;
         if (FindLift > 0 && (_sprite.FindShowing || AloftWide))
         {
             var gap = Math.Min(8, FindLift);                             // (the lift goes this much higher than the thing's top)

@@ -20,7 +20,7 @@ public partial class Brain
         _plushOpen = d["open"].AsGodotArray().Select(x => x.AsString()).ToArray();
     }
 
-    bool IsYearPlush(string id) => Finds.ById(id) is { Gift: true };
+    bool IsYearPlush(string id) => Finds.ById(id) is { Gift: true, Category: "plush" };
 
     /// <summary>May the shop sell this plushie of a year just now?</summary>
     bool PlushForSale(string id) => LunarFestival && id != YearPlush(YearAnimal);

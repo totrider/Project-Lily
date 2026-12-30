@@ -22,7 +22,7 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 |---|---|---|---|
 | Tiberium | spreads along the free taskbar to a set size and stops there; she chops from the outside in, clicks shatter crystals | Drack per crystal, sometimes a crystal | in the game in four kinds (green, blue, each with or without the tree); not seen on screen |
 | Cow plant | cake on its tongue, gulp, spits her into a tumble; a click makes it spit sooner (scene) | something it swallowed earlier | **built 2026-12-30** (below) |
-| Mandrake | screams when pulled, she is dizzy; with earmuffs on, smug | the root, a new find | art redrawn after the user's references, for review |
+| Mandrake | screams when pulled, she is dizzy; with earmuffs on, smug | the root, a new find, and a little Drack | **built 2026-12-30** (below) |
 | Sunflower / pea shooter | drops little suns / shoots at the pointer | Drack / peas | idea |
 | Beanstalk | she climbs off the top and comes back (scene) | treasure, seldom something golden | idea, needs climbing art |
 | Piranha plant in a pipe | snaps at her, she bonks it with a forged weapon | coins from the pipe | idea |
@@ -56,6 +56,13 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - New picture names here must start with `tib` (`BodySprite.Load`, `notFrames`): anything else in her folder ending in `_NN.png` counts as a frame of her body, and her window grows to its size.
 - Debug: Plants > a button per kind, "the field full grown now", "a crystal shatters". Test group `tiberium`.
 - No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
+
+### Mandrake: how it is built (2026-12-30)
+- plants.json crop with a `pull` (`find`, `pays` copper, `muffs` = clothes that keep the scream out); 1.5 % of all patches (events together 10 %). It grows like any crop and then sleeps in the ground until she sees to it.
+- `Body/BodyController.Pull.cs`: it opens its eyes, three tugs, out and over her head ("present" pose), 3.8 s of screaming with a pause for breath, it falls asleep, shrinks to the small root, into the pouch. Then she sways for 5 s with the dizzy face, or is pleased with herself in earmuffs. A scene from the moment it is out until the root is put away; the swaying is not.
+- `Behavior/Brain.Mandrake.cs`: lines, faces, reward. The root (`mandrake_root`) is settled at the watering (`Owed`): cut short before it is out it stays in the ground, after that the root is hers all the same. finds.json `gift` = it is never dug up.
+- The scream is drawn as arcs in the plant window (`PlantWindow.Rings`; fewer in performance mode). There is no sound.
+- Art `Art/Pipeline/lily_mandrake.py` (`--sheet`). Debug: Plants > Mandrake (two buttons). Test group `mandrake`. NOT seen on screen; times, share and lines are first picks.
 
 ## Later: a meteor (the user's idea, 2026-12-30)
 - An event of its own, nothing to do with planting: something comes down from the sky near her. A second way to get tiberium (a green or blue meteor seeds a field where it lands), and room for other meteors with other things in them.

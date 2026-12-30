@@ -499,6 +499,8 @@ public partial class DebugWindow : Window
         Button(garden, "Tiberium: a crystal shatters (as if clicked)", () => Run(_brain.DebugShatter));
         Button(garden, "Cow plant: grown, its cake held out", () => Run(_brain.DebugGrowCow));
         Button(garden, "Cow plant: knock on it (as if clicked)", () => Run(_brain.DebugKnock));
+        Button(garden, "Mandrake: she pulls it, it screams", () => Run(() => _brain.DebugMandrake(false)));
+        Button(garden, "Mandrake: the same with her ears covered", () => Run(() => _brain.DebugMandrake(true)));
         Button(garden, "Fifty rolls of the dice: which event plants?", () => Run(_brain.DebugPlantDice));
         Button(garden, "See to the patch now", () => Run(() => _brain.DebugTend()));
         Button(garden, "What is growing?", () => Run(_brain.PlantSummary));
