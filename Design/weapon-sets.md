@@ -9,7 +9,8 @@ shields. **Nothing of this is in the game yet.** Basic weapons as they are: `bas
 - Magic types are **wand** and **staff**. They also get the five basic materials.
 - Shields become usable gear and must do something sensible.
 - Loose cloth, feathers and charms hang and swing (`lily_finds.HANGING`), never painted stiff on the weapon.
-- A great weapon's head stays about half her height, its haft no thicker than her wrist (the first double axe dwarfed her).
+- A great weapon's head stays about half her height, and **every grip fits inside her fist: 3 px
+  plus outline where she holds it**, great weapons too (the user, twice, on the double axe).
 - The dragon standard is liked.
 
 ## Types (11)

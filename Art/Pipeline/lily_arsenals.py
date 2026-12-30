@@ -153,7 +153,7 @@ def n_sword(a):
                 a.put(x0 + w + k, c + d, "ar_brass", 0 if w == 0 or d == -h else 2 if w == 3 or d > h - 2 else 1)
             if abs(d) < h and d % 2:
                 a.put(x0 + 1 + k + (d % 4 == 1), c + d, "ar_brass", 3)
-    bound(a, 61, 71, c, 2)
+    bound(a, 61, 71, c, 1)
     disc(a, 78, c, 3, "ar_brass", 1)
     for s in (-1, 1):
         disc(a, 77, c + 4 * s, 2, "ar_brass", 1 if s < 0 else 2)
@@ -172,8 +172,8 @@ def n_seax(a):
     for k, x in enumerate(range(12, 34, 2)):                                     # the wave where hard steel meets soft
         a.put(x, c + (1 if k % 2 else 0), "ar_steel", 2), a.put(x + 1, c + (1 if k % 2 else 0), "ar_steel", 2)
     rect(a, [36, c - 4, 38, c + 4], "ar_brass", 1), line(a, [(36, c - 4), (36, c + 4)], "ar_brass", 0), line(a, [(38, c - 3), (38, c + 4)], "ar_brass", 2)
-    a.fill(shape(a, [(39, c - 2), (46, c - 3), (53, c - 2), (57, c - 4), (59, c - 2), (58, c + 3), (52, c + 3), (46, c + 2), (39, c + 3)]), "ar_bone")
-    for x, d in ((42, 0), (45, 1), (48, 0), (51, 1), (54, 0)):
+    a.fill(shape(a, [(39, c - 1), (46, c - 1), (53, c - 1), (57, c - 3), (59, c - 2), (58, c + 2), (52, c + 1), (46, c + 1), (39, c + 1)]), "ar_bone")
+    for x, d in ((41, 1), (45, 0), (49, 1), (53, 0)):
         line(a, [(x, c + d), (x + 1, c + d)], "ar_bone", 2)
     a.put(57, c - 1, "ar_bone", 3), a.put(57, c, "ar_bone", 3)
 
@@ -236,12 +236,12 @@ def n_great_axe(a):
         bound(a, x, x + 2, c, 4, step=2)
     line(a, [(15, c - 3), (27, c + 3)], "ar_strap", 1), line(a, [(15, c + 3), (27, c - 3)], "ar_strap", 0)
     poly(a, [(1, c), (5, c - 2), (11, c - 2), (11, c + 2), (5, c + 2)], "ar_steel", 1), line(a, [(1, c), (5, c - 2), (11, c - 2)], "ar_steel", 0)
-    shaft(a, 54, 103, c, 2, "ar_strap")
-    for x in range(56, 102, 6):
-        line(a, [(x, c - 2), (x + 2, c + 2)], "ar_strap", 3), a.put(x + 3, c, "ar_brass", 0)
-    for x in (52, 103):
-        bound(a, x, x + 2, c, 3, step=2)
-    disc(a, 110, c, 3, "ar_steel", 1), line(a, [(108, c), (113, c)], "ar_steel", 3), line(a, [(109, c - 3), (111, c - 3)], "ar_steel", 0)
+    shaft(a, 54, 105, c, 1, "ar_strap")
+    for x in range(56, 104, 6):
+        line(a, [(x, c - 1), (x + 1, c + 1)], "ar_strap", 3), a.put(x + 3, c, "ar_brass", 0)
+    for x in (52, 105):
+        rect(a, [x, c - 2, x + 1, c + 2], "ar_strap", 1), a.put(x, c - 2, "ar_strap", 0), line(a, [(x, c + 2), (x + 1, c + 2)], "ar_strap", 2)
+    disc(a, 111, c, 2, "ar_steel", 1), line(a, [(110, c), (113, c)], "ar_steel", 3), line(a, [(110, c - 2), (112, c - 2)], "ar_steel", 0)
 
 
 def n_spear(a):
@@ -278,11 +278,9 @@ def n_hammer(a):
     rect(a, [7, c - 9, 18, c + 9], "ar_dark", 2)
     plait(a, c - 9, c + 9, 12, 4, "y", 12, ("ar_steel", 0), ("ar_steel", 1))
     line(a, [(12, c - 1), (13, c + 1)], "ar_rune", 0)
-    shaft(a, 23, 43, c, 2, "ar_strap")
-    for x in range(26, 42, 4):
-        line(a, [(x, c - 2), (x + 2, c + 2)], "ar_strap", 3), line(a, [(x + 2, c - 2), (x, c + 2)], "ar_strap", 3)
-    rect(a, [23, c - 3, 25, c + 3], "ar_brass", 1), rect(a, [42, c - 3, 45, c + 3], "ar_brass", 1)
-    line(a, [(23, c - 3), (25, c - 3)], "ar_brass", 0), line(a, [(42, c - 3), (45, c - 3)], "ar_brass", 0)
+    bound(a, 23, 43, c, 1)
+    rect(a, [23, c - 3, 25, c + 3], "ar_brass", 1), rect(a, [42, c - 2, 45, c + 2], "ar_brass", 1)
+    line(a, [(23, c - 3), (25, c - 3)], "ar_brass", 0), line(a, [(42, c - 2), (45, c - 2)], "ar_brass", 0)
     path(a, curve((46, c), (55, c - 4), (54, c + 3)) + curve((54, c + 3), (52, c + 8), (46, c + 1)), "ar_strap", 1)
     for pts in ([(26, c - 14), (29, c - 16), (28, c - 12), (32, c - 13)], [(26, c + 12), (30, c + 11), (29, c + 15), (33, c + 14)]):
         line(a, pts, "ar_rune", 1)
@@ -315,9 +313,9 @@ def n_wyrm_sword(a):
     for x0, y0, x1, y1 in ((90, -13, 101, -21), (95, -10, 107, -15), (98, -5, 108, -8)):                                            # its crest
         a.fill(shape(a, [(x0, c + y0), (x1, c + y1), (x0 + 4, c + y0 + 5)]), "ar_red", 1)
         path(a, [(x0, c + y0), (x1, c + y1)], "ar_red", 0)
-    bound(a, 101, 126, c, 2)
+    bound(a, 101, 126, c, 1)
     for x in (101, 113, 126):
-        rect(a, [x, c - 3, x + 1, c + 3], "ar_brass", 1), a.put(x, c - 3, "ar_brass", 0)
+        rect(a, [x, c - 2, x + 1, c + 2], "ar_brass", 1), a.put(x, c - 2, "ar_brass", 0)
     path(a, curve((128, c), (138, c - 8), (139, c + 1)) + curve((139, c + 1), (138, c + 7), (133, c + 4)), "ar_wood", 1, 3)       # the ship's curled stern
     path(a, curve((128, c - 1), (137, c - 8), (140, c - 1)), "ar_wood", 0)
     a.put(133, c + 3, "ar_wood", 0)
@@ -368,8 +366,8 @@ def r_gladius(a):
     rect(a, [43, c - 8, 44, c + 8], "ar_gold", 1), line(a, [(43, c - 8), (43, c + 8)], "ar_gold", 0)
     a.fill(shape(a, [(45, c - 8), (47, c - 7), (49, c - 4), (49, c + 4), (47, c + 7), (45, c + 8)]), "ar_strap")
     for x0 in (50, 53, 56, 59):                                                  # the finger ribs
-        rect(a, [x0, c - 2, x0 + 2, c + 2], "ar_bone", 1), line(a, [(x0, c - 2), (x0 + 2, c - 2)], "ar_bone", 0), line(a, [(x0, c + 2), (x0 + 2, c + 2)], "ar_bone", 2)
-        line(a, [(x0 + 2, c - 1), (x0 + 2, c + 1)], "ar_bone", 2)
+        rect(a, [x0, c - 1, x0 + 2, c + 1], "ar_bone", 1), line(a, [(x0, c - 1), (x0 + 1, c - 1)], "ar_bone", 0), line(a, [(x0, c + 1), (x0 + 2, c + 1)], "ar_bone", 2)
+        a.put(x0 + 2, c, "ar_bone", 2)
     disc(a, 66, c, 5, "ar_strap"), a.put(64, c - 3, "ar_bone", 0), a.put(65, c - 3, "ar_strap", 0)
     disc(a, 72, c, 1, "ar_gold", 1), a.put(72, c - 1, "ar_gold", 0)
 
@@ -382,7 +380,7 @@ def r_spatha(a):
         line(a, [(14, c + d), (70, c + d)], "ar_dark", 0 if d > 0 else 1)
     line(a, [(12, c), (71, c)], "ar_edge", 1)
     a.fill(shape(a, [(73, c - 9), (76, c - 8), (77, c - 3), (77, c + 3), (76, c + 8), (73, c + 9), (74, c)]), "ar_gold")
-    bound(a, 78, 92, c, 2, "ar_red")
+    bound(a, 78, 92, c, 1, "ar_red")
     rect(a, [93, c - 2, 94, c + 2], "ar_gold", 1)
     ring = a.mask("ellipse", [95, c - 5, 105, c + 5]) & ~a.mask("ellipse", [97, c - 3, 103, c + 3])
     a.fill(ring, "ar_steel")
@@ -396,7 +394,7 @@ def r_pugio(a):
     a.fill(shape(a, [(34, c - 8), (37, c - 7), (39, c - 3), (39, c + 3), (37, c + 7), (34, c + 8)]), "ar_dark")
     for d in (-5, 5):
         a.put(36, c + d, "ar_gold", 0)
-    shaft(a, 40, 50, c, 2, "ar_dark"), disc(a, 45, c, 3, "ar_dark"), a.put(45, c, "ar_gold", 0), a.put(45, c + 1, "ar_gold", 2)
+    shaft(a, 40, 50, c, 1, "ar_dark"), rect(a, [44, c - 2, 46, c + 2], "ar_dark", 1), a.put(45, c, "ar_gold", 0), a.put(45, c + 1, "ar_gold", 2)
     line(a, [(34, c - 8), (34, c + 8)], "ar_gold", 1)
     rect(a, [41, c, 42, c], "ar_red", 1), rect(a, [48, c, 49, c], "ar_red", 1)
     a.fill(shape(a, [(51, c - 5), (54, c - 5), (55, c - 2), (55, c + 2), (54, c + 5), (51, c + 5), (50, c + 2), (50, c - 2)]), "ar_dark")
@@ -432,9 +430,9 @@ def r_cleaver(a):
     for x in range(8, 35):
         a.put(x, c - 2 + (1 if x % 6 in (0, 1) else -1 if x % 6 in (3, 4) else 0), "ar_gold", 3)
     rect(a, [35, c - 5, 37, c + 5], "ar_gold", 1), line(a, [(35, c - 5), (35, c + 5)], "ar_gold", 0)
-    shaft(a, 38, 50, c, 2, "ar_green")
+    shaft(a, 38, 50, c, 1, "ar_green")
     for x in (41, 45, 49):
-        line(a, [(x, c - 2), (x, c + 2)], "ar_gold", 1), a.put(x, c - 2, "ar_gold", 0)
+        line(a, [(x, c - 1), (x, c + 1)], "ar_gold", 1), a.put(x, c - 1, "ar_gold", 0)
     for k in range(12):                                                          # the mane in tufts, then the face
         t = k * math.pi / 6
         disc(a, round(57 + 5 * math.cos(t)), round(c + 5 * math.sin(t)), 1, "ar_gold", 2)
