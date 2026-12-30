@@ -32,7 +32,11 @@ A festival of its own beside the regular New Year: from the eve to the Lantern F
      busy for five minutes it goes up without her. Signed contract, somebody there, nothing full screen in front (one that comes to the front ends it).
    - `Body/LanternWindow.cs`: one click-through window (a column, or the whole screen for the flock), drawn 30 times a second at most;
      performance mode thins the flock. Art `Art/Pipeline/lily_lantern.py ../../assets/ui`, then `--import`. Hers is the only one with her claw print.
-5. Dumplings (a dish, sometimes with a coin inside).
+5. **Built 2026-12-30: dumplings.** NOT seen on screen; numbers and lines are first picks.
+   - A dish of the frying pan all year (cooking.json: flour, egg, and any vegetable, mushroom or fillet), buff "a nose for treasure". Art in `lily_plants_more.py`.
+   - `Brain.Dumplings.cs`, lunar.json `dumplings`: eating them, from the pan or her stash, she bites on a coin 15 % of the time (8-28 copper), during the
+     festival half the time (58-88). She is six times likelier to pick them when she cooks then.
+6. The three outfits in every view (waits for the head redraw).
 
 ## How step 1 works
 - `assets/data/lunar.json`: cookies and fortunes (festival ones and two per animal), how much likelier the festival's lines are.

@@ -44,6 +44,7 @@ public partial class Brain
         ReadEnvelope(d["envelope"].AsGodotDictionary());
         ReadLunarShop(d["shop"].AsGodotDictionary());
         ReadLanterns(d["lanterns"].AsGodotDictionary());
+        ReadDumplings(d["dumplings"].AsGodotDictionary());
     }
 
     /// <summary>True from the eve of Chinese New Year to the Lantern Festival (unless the settings sheet says no).</summary>

@@ -85,6 +85,64 @@ public partial class AppQuietTest
         await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle", 15);
     }
 
+    /// <summary>Dumplings: a dish of the pan, likelier during the festival, now and then with a coin in one.</summary>
+    async Task TestDumplings(Brain brain, SpeechBubble bubble, DateTime goat, Action<DateTime> setDay)
+    {
+        const string pantryPath = "user://dumplings_selftest_pantry.json", pursePath = "user://dumplings_selftest_purse.json", havePath = "user://dumplings_selftest_have.json";
+        foreach (var f in new[] { pantryPath, pursePath, havePath }) if (FileAccess.FileExists(f)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(f));
+        var pantry = new Pantry(pantryPath);
+        var have = new Collection(havePath);
+        (brain.Pantry, brain.Collection, brain.Drack) = (pantry, have, new Drack(pursePath));
+        var gull = new CritterWindow();
+        AddChild(gull);
+        gull.Open(Screen.Position);
+        brain.StartFood(gull);
+        brain.StartCooking();
+        _body.DiveOnWander = null;
+        _body.CookOnWander = null;
+        var earned = 0;
+        void Earned(int copper, Vector2? at) => earned += brain.LastCoinsFor == "dumpling" ? copper : 0;
+        brain.CoinsEarned += Earned;
+        var speed = _body.CookSpeed;
+        _body.CookSpeed = 3;
+        async Task Free() { bubble.Fade(); await WaitUntil(() => _body.IdleOnGround && _sprite.Current == "idle" && !bubble.Showing, 30); }
+
+        have.Add("frying_pan");
+        foreach (var thing in new[] { "flour", "egg", "milk", "butter", "fillet_river" }) for (var i = 0; i < 3; i++) pantry.AddStock(thing);
+        int Picks() => Enumerable.Range(0, 400).Count(_ => brain.Cookable()?.Id == "dumplings");
+        setDay(goat.AddDays(60).AddHours(14));
+        var (usual, chance) = (Picks(), brain.DumplingCoinChance);
+        setDay(goat.AddDays(3).AddHours(14));
+        var (festive, luck) = (Picks(), brain.DumplingCoinChance);
+        Check(usual > 0 && festive > usual * 1.4 && luck > chance && chance > 0, $"dumplings: she makes them more often during the festival, with more coins in them ({usual} to {festive} of 400, {chance:0.00} to {luck:0.00})");
+        Check(brain.FoodData.BuffOf("dumplings")?.Id == "nose", "dumplings: they give her a nose for treasure");
+
+        foreach (var (day, least, most) in new[] { (3, 58, 88), (60, 8, 28) })
+        {
+            setDay(goat.AddDays(day).AddHours(14));
+            await Free();
+            var (coins, before, flour) = (brain.DumplingCoins, earned, pantry.Stock("flour"));
+            brain.DebugDumplings(true);
+            Check(_body.Cooking, $"dumplings: she cooks them (day {day})");
+            await WaitUntil(() => !_body.Cooking, 60);
+            Check(brain.DumplingCoins == coins + 1 && earned - before >= least && earned - before <= most * 2 && pantry.Count("dumplings") == 0 && pantry.Stock("flour") == flour - 1,
+                $"dumplings: she eats them and bites on a coin (day {day}: {earned - before} copper)");
+            await WaitUntil(() => bubble.Text.Contains("coin") || bubble.Text.Contains("MONEY") || bubble.Text.Contains("lucky one"), 15);
+            Check(bubble.Text.Contains("coin") || bubble.Text.Contains("MONEY") || bubble.Text.Contains("lucky one"), $"dumplings: and says so ({bubble.Text})");
+        }
+        // with her own dice: a coin or none, never a coin without the money or the other way round
+        await Free();
+        var (had, purse) = (brain.DumplingCoins, earned);
+        brain.DebugDumplings(false);
+        await WaitUntil(() => !_body.Cooking, 60);
+        Check(brain.DumplingCoins > had == earned > purse && brain.BuffUses("nose") > 0, $"dumplings: with her own dice {(brain.DumplingCoins > had ? "a coin" : "just a dumpling")}");
+
+        await Free();
+        _body.CookSpeed = speed;
+        brain.CoinsEarned -= Earned;
+        gull.QueueFree();
+    }
+
     /// <summary>The paper lanterns: one now and then, from her hand or drifting by, and the flock on the evening of the Lantern Festival.</summary>
     async Task TestLanterns(Brain brain, SpeechBubble bubble, DateTime goat, Action<DateTime> setDay)
     {
@@ -324,6 +382,7 @@ public partial class AppQuietTest
         await TestEnvelope(brain, bubble, goat, d => today = d);
         TestPlushShop(brain, goat, d => today = d);
         await TestLanterns(brain, bubble, goat, d => today = d);
+        await TestDumplings(brain, bubble, goat, d => today = d);
 
         // pretending (debug)
         today = new DateTime(2027, 3, 1, 14, 0, 0);

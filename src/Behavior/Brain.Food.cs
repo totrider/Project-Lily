@@ -273,8 +273,9 @@ public partial class Brain
             {
                 if (!Pantry.Eat(food.Id)) return;
                 var buffed = Ate(food);
-                Face("dig_keep");
-                SayAfter(buffed);
+                var clink = BiteCoin(food);
+                Face(clink.Length > 0 ? "dumpling_coin" : "dig_keep");
+                SayAfter(clink.Length > 0 ? clink : buffed);
                 if (cookie) ReadFortune();
                 Changed?.Invoke();
             })) return false;

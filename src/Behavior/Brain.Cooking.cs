@@ -47,7 +47,7 @@ public partial class Brain
     public CookingData.Recipe? Cookable()
     {
         var can = CookingData.Recipes.Where(r => Equipped(r) && CookingData.Resolve(r, Pantry.Stock) != null).ToList();
-        return Weighted(can, r => (FoodData.ById(r.Makes) is { } dish ? Appetite(dish) : 1) / (1 + Pantry.Count(r.Makes)));
+        return Weighted(can, r => FestiveDish(r.Makes) * (FoodData.ById(r.Makes) is { } dish ? Appetite(dish) : 1) / (1 + Pantry.Count(r.Makes)));
     }
 
     /// <summary>After a dive: now and then ingredients too. Returns what she says about them ("" = none).</summary>
@@ -132,7 +132,9 @@ public partial class Brain
                 if (eat && Pantry.Eat(dish.Id))
                 {
                     // (only one line can wait its turn: about the taste, or about what it does for her)
-                    if (Ate(dish) is { Length: > 0 } buffed && _rng.Randf() < 0.5f) { SayAfter(buffed); Face("dig_keep"); }
+                    var buffed = Ate(dish);
+                    if (BiteCoin(dish) is { Length: > 0 } clink) { SayAfter(clink); Face("dumpling_coin"); }
+                    else if (buffed.Length > 0 && _rng.Randf() < 0.5f) { SayAfter(buffed); Face("dig_keep"); }
                     else Say(LastMishap == "burnt" && kit != null ? "burnt_eat" : "eat", 2.0, "dig_keep", after: true);
                 }
                 else Say("stash", 2.0, after: true);

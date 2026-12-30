@@ -18,6 +18,7 @@ from lily_plants import BASE, PH, PW, Small, col, cut, dots, mound, stem
 from lily_pixels import MAT, ell, line, poly, rect, rgb
 
 MAT.update({
+    "dough": ("fffaf0", "f2e2c4", "cba878", "6b4a2c"),
     "flower_": ("e8ccff", "b684ec", "8050b8", "3a1c5c"),
     "bud": ("c060a0", "8c3474", "5c1c50", "2e0a28"),
     "paddy": ("c0e4f4", "6cb0d8", "3c7ca8", "143450"),
@@ -639,6 +640,29 @@ def fry_up(cv):
     dots(cv, [(10, 7), (11, 7), (6, 12)], "onion", 1)
 
 
+def dumpling(cv, x, y):
+    """A plump half moon of dough, 8 wide: pleats along the top, the bottom fried golden."""
+    cv.paint(poly((x, y + 4), (x + 1, y + 2), (x + 3, y), (x + 5, y), (x + 7, y + 2), (x + 8, y + 4), (x + 6, y + 5), (x + 2, y + 5)), "dough")
+    dots(cv, [(x + 2, y + 1), (x + 4, y), (x + 6, y + 1), (x + 4, y + 1)], "dough", 2)
+    dots(cv, [(x + 3, y + 1), (x + 5, y + 1), (x + 2, y + 2)], "dough", 0)
+    dots(cv, [(x + i, y + 5) for i in range(2, 7)], "cake", 1)
+
+
+def dumplings(cv):
+    cv.paint(ell(0, 9, 16, 15), "tin")
+    dumpling(cv, 4, 3)
+    dumpling(cv, 0, 7)
+    dumpling(cv, 8, 7)
+
+
+def dumplings_in_pan(cv, frame):
+    for x in (0, 5, 10):
+        cv.paint(ell(x, 1, x + 5, 5), "dough")
+        dots(cv, [(x + 2, 1), (x + 4, 2)], "dough", 2)
+        if frame:
+            dots(cv, [(x + 1, 4), (x + 2, 4), (x + 3, 4), (x + 4, 4)], "cake", 1)
+
+
 def glass_of(fill, straw):
     return lambda cv: cup(cv, fill, straw)
 
@@ -650,6 +674,7 @@ DISHES = {
     "vegetable_stew": bowl_dish("cake", ((4, 6, "carrot"), (9, 7, "spud"), (11, 6, "carrot"), (7, 7, "stem")), "soil"),
     "onion_soup": bowl_dish("cake", ((4, 6, "onion"), (8, 7, "cream_"), (11, 6, "onion"))),
     "fry_up": fry_up,
+    "dumplings": dumplings,
     "pumpkin_soup": bowl_dish("pumpkin", ((6, 7, "cream_"), (8, 6, "cream_"))),
     "pumpkin_pie": pie,
     "porridge": bowl_dish("cream_", ((7, 7, "cake"),), "soil"),
@@ -681,6 +706,7 @@ def in_pan(fill, spots):
 PANS = {
     "acorns": in_pan("cake", ("acorn", "acorncap", "acorn", "acorn")),
     "porridge_acorn": in_pan("cream_", ("acorn", "acorn", "acorn")),
+    "dumplings": dumplings_in_pan,
     "chips": in_pan("petal", ("spud", "spud", "spud")),
     "mash": in_pan("cream_", ("spud", "petal")),
     "veg": in_pan("cake", ("carrot", "spud", "stem", "carrot")),

@@ -1,5 +1,5 @@
 {
-  "_about": "Chinese New Year (Brain.Lunar.cs). The days are reckoned by LunarYear.cs; day 0 is New Year's Day, -1 its eve, 14 the Lantern Festival. 'seasons' = the seasons of references.json that belong to it (their 'lunar' = first and last day), whose lines are 'line_weight' times likelier while they are on. Its party days are in party.json, its switch in seasons.json. 'cookies': during the festival a dumpster has a fortune cookie with this 'chance', sitting down she cracks one with 'crack', and they hold these 'fortunes' and the year's animal's. When the party timer comes round (party.json, every_minutes) she opens one for the user with 'offer_chance' instead of a party popper, and always on the days between the party days: 'offer' as she holds it up, then the fortune, then 'done' (she keeps the cookie). In any line of hers {animal} = whose year it is, {dragon_years} = how long until the year of the dragon ('9 years'). Lines about one animal's year: references.json, 'animal'. 'envelope' (Brain.Envelope.cs): the red envelope she gives the user once a year, first thing on New Year's Day while somebody has touched the mouse or keyboard within 'present_seconds': 'offer' as she holds it up ('late' after the day itself), 'copper' drops out of it into her pouch, she reads one of the 'letters' (one or two bubbles each, never the same as last year), then comes the plushie of the year's animal (finds.json plush_year_*), and 'done' at the end. 'shop' (Brain.Shop.Lunar.cs): during the festival, and only then, each visit of the travelling shop brings 'count' plushies of the other animals she has not got yet, at 'price' copper each; 'open' = what she may say when it is opened. 'lanterns' (Brain.Lanterns.cs): during the festival, while somebody has touched the mouse or keyboard within 'present_seconds', a paper lantern flies up over the screen after 'first_minutes' and then every 'every_minutes': with 'hand_chance' she lets it go herself ('ready' as she holds it up, 'go' as it leaves), else it drifts by. On the evening of the Lantern Festival, from 'night_from' o'clock, a whole flock goes up ('flock' = how many big, middle and small ones; 'flock_ready', 'flock_go'), again every 'flock_minutes'.",
+  "_about": "Chinese New Year (Brain.Lunar.cs). The days are reckoned by LunarYear.cs; day 0 is New Year's Day, -1 its eve, 14 the Lantern Festival. 'seasons' = the seasons of references.json that belong to it (their 'lunar' = first and last day), whose lines are 'line_weight' times likelier while they are on. Its party days are in party.json, its switch in seasons.json. 'cookies': during the festival a dumpster has a fortune cookie with this 'chance', sitting down she cracks one with 'crack', and they hold these 'fortunes' and the year's animal's. When the party timer comes round (party.json, every_minutes) she opens one for the user with 'offer_chance' instead of a party popper, and always on the days between the party days: 'offer' as she holds it up, then the fortune, then 'done' (she keeps the cookie). In any line of hers {animal} = whose year it is, {dragon_years} = how long until the year of the dragon ('9 years'). Lines about one animal's year: references.json, 'animal'. 'envelope' (Brain.Envelope.cs): the red envelope she gives the user once a year, first thing on New Year's Day while somebody has touched the mouse or keyboard within 'present_seconds': 'offer' as she holds it up ('late' after the day itself), 'copper' drops out of it into her pouch, she reads one of the 'letters' (one or two bubbles each, never the same as last year), then comes the plushie of the year's animal (finds.json plush_year_*), and 'done' at the end. 'shop' (Brain.Shop.Lunar.cs): during the festival, and only then, each visit of the travelling shop brings 'count' plushies of the other animals she has not got yet, at 'price' copper each; 'open' = what she may say when it is opened. 'lanterns' (Brain.Lanterns.cs): during the festival, while somebody has touched the mouse or keyboard within 'present_seconds', a paper lantern flies up over the screen after 'first_minutes' and then every 'every_minutes': with 'hand_chance' she lets it go herself ('ready' as she holds it up, 'go' as it leaves), else it drifts by. On the evening of the Lantern Festival, from 'night_from' o'clock, a whole flock goes up ('flock' = how many big, middle and small ones; 'flock_ready', 'flock_go'), again every 'flock_minutes'. 'dumplings' (Brain.Dumplings.cs; the recipe is in cooking.json): when she eats them there is a coin in one with 'coin_chance', worth 'copper' before her scavenging bonus; during the festival with the 'festival_' ones, and she is 'festival_cook_weight' times likelier to pick them when she cooks.",
   "seasons": ["lunar_new_year", "lunar_eve", "lunar_days", "lantern_festival"],
   "line_weight": 8,
   "shop": {
@@ -38,6 +38,23 @@
       "...oh. oh, look at them ALL.",
       "every one of those is somebody's wish. one of them is mine. it's about you.",
       "it's like the stars came down to see what we're up to."
+    ]
+  },
+  "dumplings": {
+    "coin_chance": 0.15,
+    "copper": [8, 28],
+    "festival_coin_chance": 0.5,
+    "festival_copper": [58, 88],
+    "festival_cook_weight": 6,
+    "coin": [
+      "CLINK. ow. ...a coin! there was a coin in my dumpling!",
+      "crunch? dumplings don't go cr- MONEY!",
+      "I bit a coin. my tooth is fine. the coin is mine."
+    ],
+    "festival_coin": [
+      "CLINK! the lucky coin! that's a whole year of luck, {you}! we're sharing it.",
+      "ow. ow! ...oh! I got the lucky one! happy new year to my teeth!",
+      "there's a coin in it! I did put it there. I forgot. that's what makes it lucky."
     ]
   },
   "envelope": {

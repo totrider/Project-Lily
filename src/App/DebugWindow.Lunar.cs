@@ -20,6 +20,8 @@ public partial class DebugWindow
         Button(acts, "Let a paper lantern fly", () => Run(() => _brain.DebugLantern("hand")));
         Button(acts, "A paper lantern drifts by", () => Run(() => _brain.DebugLantern("drift")));
         Button(acts, "The whole flock of lanterns", () => Run(() => _brain.DebugLantern("flock")));
+        Button(acts, "Make dumplings and eat them (pan and ingredients given)", () => Run(() => _brain.DebugDumplings(false)));
+        Button(acts, "Make dumplings, with a coin in one", () => Run(() => _brain.DebugDumplings(true)));
         Button(acts, "Say a line of the festival", () => Run(() => _brain.DebugLunarLine(false)));
         Button(acts, "Say a line about the year's animal", () => Run(() => _brain.DebugLunarLine(true)));
         Button(acts, "Pull a party popper (red and gold on a party day)", () => Run(_brain.DebugPopper));
