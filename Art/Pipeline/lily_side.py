@@ -86,6 +86,7 @@ BACK = [(62, 4.0), (64, 6.5), (68, 7.0), (72, 7.5), (76, 6.5), (80, 6.0), (85, 9
 
 
 NECK_SLIM = 2.5     # pixels the extra neck rows are narrowed at the back (at their middle)
+NOD = 20.0          # columns the drawn head travels per unit of the walk's head tilt (about 2 px over a stride)
 TPL_EXTRA = 0       # extra neck rows inserted into the head template (see VARIANTS U3)
 TORSO_TOP = 62      # row of the neck base; the torso is stretched between it and the hips (row 98), see PROPORTIONS
 
@@ -277,6 +278,8 @@ def head_geometry(dy=0.0, tilt=0.0):
         a = tpl_rgba[..., 3] > 0
         nx, ny = f.p(-21.0, 1.0)
         ox, oy = int(round(nx)) + TEMPLATE_SHIFT[0], int(round(ny - 14.5)) + TEMPLATE_SHIFT[1]
+        if lb.APPROVED:            # her drawn head is never sheared: it nods forward and back as one piece, whole pixels
+            ox, tilt = ox + int(round(tilt * NOD)), 0.0
         tmask = np.zeros((H, W), dtype=bool)
         for y in range(0, 31 + TPL_EXTRA):             # a nod: the rows above the neck shear sideways by `tilt` px per row
             sx = int(round(tilt * (28 - y))) if y < 26 else 0
