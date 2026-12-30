@@ -54,12 +54,13 @@ public partial class AppQuietTest
         var data = brain.PlantData;
         var spec = data.Crops.FirstOrDefault(c => c.Id == "pea_shooter")?.Shoot;
         Check(spec is { Peas: > 5, Flick: > 0, Pays.Least: > 0 } && spec.Leaves.All(id => brain.CookingData.ById(id) is { Haul: false } && brain.CookingData.Recipes.Any(r => brain.CookingData.Uses(r, id)))
-            && new[] { "pea_up", "pea_hit", "pea_miss", "pea_ripe", "pea_done" }.All(data.Lines.ContainsKey) && BodySprite.Part("ingredient_peas_00.png") != null
+            && new[] { "pea_up", "pea_hit", "pea_miss", "pea_disc", "pea_disc_hit", "pea_ripe", "pea_done" }.All(data.Lines.ContainsKey) && BodySprite.Part("ingredient_peas_00.png") != null && BodySprite.Part("peashooter_pea_00.png") != null
+            && Enumerable.Range(0, 4).All(i => new[] { "splat", "disc", "shards" }.All(w => BodySprite.Part($"peashooter_{w}_{i:00}.png") != null))
             && Enumerable.Range(0, 78).All(i => BodySprite.Part($"peashooter_{i:00}.png") != null) && Enumerable.Range(0, 5).All(i => BodySprite.Part($"plant_pea_shooter_{i:00}.png") != null),
             "pea shooter: its numbers, lines and pictures are there, and a dish for its peas");
         if (spec == null) return;
         void With(PlantData.ShootSpec shoot) { var i = data.Crops.FindIndex(c => c.Id == "pea_shooter"); data.Crops[i] = data.Crops[i] with { Shoot = shoot }; }
-        With(spec with { Peas = 60 });                                      // (enough for all that is tried here)
+        With(spec with { Peas = 90 });                                      // (enough for all that is tried here)
 
         int Promised() => brain.Owed.For("plant")?.Copper ?? 0;
         void Point(float x, float y)
@@ -105,15 +106,31 @@ public partial class AppQuietTest
         Check(brain.PeaCount.Hit > early && moved is > 20 and < 200, $"pea shooter: a pea finds the pointer and knocks it a little way ({brain.PeaCount}, {moved:0} px)");
         Check(shares.Count == brain.PeaCount.Hit && shares.All(s => s > 0) && Promised() == promised - shares.Sum(), $"pea shooter: and shakes a share loose ({string.Join(",", shares)})");
 
-        // ---- no mischief: it only bursts there ----
+        // ---- no mischief: it leaves the pointer alone and shoots discs ----
         state.Choices["mischief"] = "angelic";
         await Emptied();
-        await Delay(0.5);
+        await Delay(1);
+        await Emptied();
         Point(at.X, at.Y);
-        var hits = brain.PeaCount.Hit;
-        await WaitUntil(() => brain.PeaCount.Hit > hits, 40);
-        await Delay(0.4);
-        Check(brain.PeaCount.Hit > hits && _desk.Cursor == ((int)at.X, (int)at.Y), $"pea shooter: with an angelic Lily its peas leave the pointer where it is ({_desk.Cursor})");
+        brain.DiscMiss = 0;
+        var (hits, sum, discShot) = (brain.PeaCount.Hit, shares.Sum(), brain.PeaCount.Shot);
+        var highest = 0f;
+        for (var i = 0; i < 4000 && brain.PeaCount.Shot < discShot + 4; i++)
+        {
+            await Delay(0.01);
+            foreach (var d in brain.Discs.Where(d => d.Busy)) highest = Math.Max(highest, foot.Y - d.Where.Y);
+            _desk.MovePointer();
+        }
+        brain.DiscMiss = 1;                                                 // (from here on it shoots past them)
+        await Emptied();
+        Check(brain.PeaPeaceful && highest > 150 && brain.PeaCount.Hit >= hits + 3 && shares.Sum() > sum && _desk.Cursor == ((int)at.X, (int)at.Y),
+            $"pea shooter: with an angelic Lily it shoots discs out of the air for the same pay and leaves the pointer alone ({brain.PeaCount.Hit - hits} of {brain.PeaCount.Shot - discShot}, {highest:0} px up, cursor {_desk.Cursor})");
+        hits = brain.PeaCount.Hit;
+        discShot = brain.PeaCount.Shot;
+        for (var i = 0; i < 3000 && brain.PeaCount.Shot < discShot + 2; i++) { await Delay(0.01); _desk.MovePointer(); }
+        await Emptied();
+        Check(brain.PeaCount.Shot > discShot && brain.PeaCount.Hit == hits, "pea shooter: a disc it misses comes down and pays nothing");
+        await WaitUntil(() => brain.Discs.All(d => !d.Busy), 10);
         state.Choices["mischief"] = "cheeky";
 
         // ---- it holds its fire ----
@@ -188,6 +205,8 @@ public partial class AppQuietTest
         await WaitUntil(() => _body.IdleOnGround, 20);
         var (grown, burst) = (brain.DebugPeaShooter(), brain.DebugPeaBurst());
         await WaitUntil(() => brain.PeaCount.Shot > 0, 10);
+        await WaitUntil(() => brain.DebugPeaDisc().StartsWith("its leaves"), 20);
+        Check(!brain.PeaPeaceful && brain.Discs.Any(d => d.Busy), "pea shooter: the debug button flings a disc up, cheeky or not");
         var ripe = brain.DebugPeaRipe();
         Check(grown.StartsWith("it stands") && burst.StartsWith("it puffs") && brain.PeaCount.Shot > 0 && ripe.StartsWith("its pod"), $"pea shooter: the debug buttons work ({grown} / {burst} / {ripe})");
 

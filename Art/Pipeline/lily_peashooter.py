@@ -1,5 +1,6 @@
 """The pea shooter (an event plant): plant_pea_shooter_00..04 = mound, sprout, bud, full grown, picked and asleep; peashooter_00.. = its
-head in every direction (DIRS) times its looks (LOOKS); peashooter_NN after those = its pod hangs ripe; ingredient_peas_00 = what she picks.
+head in every direction (DIRS) times its looks (LOOKS); peashooter_NN after those = its pod hangs ripe; ingredient_peas_00 = what she picks;
+peashooter_pea / _splat / _disc / _shards_NN = what flies (DartWindow.cs).
 Usage: python -I lily_peashooter.py <out_dir> [--sheet]
 """
 import os
@@ -24,6 +25,7 @@ ramp("pea", "12300c", "1e5414", "2f7a1c", "489e28", "68c03c", "92dc5c", "ccf49c"
 ramp("pea lip", "0e280a", "184810", "276a18", "3c8c22", "58ae32", "80cc50", "b4ec84")
 ramp("pea sleep", "22300e", "38501a", "506c26", "6c8836", "8aa44c", "a8be6c", "ccd89c")
 ramp("peas", "2c5c14", "448420", "68ac34", "8ccc4c", "b0e46c", "d0f494", "f0ffc8")
+ramp("clay", "3c140a", "6c2410", "983816", "c45420", "e47c34", "f8a85c", "ffd89c")
 ramp("mouth", "060a04", "0a1006", "101a0a", "182610", "203216", "2c421e", "3c5628")
 ramp("ink", "140a0a", "1c1010", "281818", "3c2828", "584040", "f4ece0", "ffffff")
 
@@ -145,6 +147,53 @@ def ingredient():
     return np.array(r.picture())
 
 
+def pea(size=4.7):
+    """A round, shaded pea."""
+    r = Relief(15, 15)
+    r.tube([(7, 7, size)], "pea", gain=1.15, inner=0)
+    r.dot("pea", 6, (5, 4), (6, 4), (5, 5))
+    return np.array(r.picture())
+
+
+def bits(step, n, mats, seed, far, drop):
+    """What is left of it, thrown outward and falling: step 0-3."""
+    r = Relief(45, 45)
+    dice = np.random.default_rng(seed)
+    t = (step + 1) / 4
+    for i in range(n):
+        a = 2 * np.pi * (i + dice.uniform(-0.3, 0.3)) / n
+        out = far * dice.uniform(0.55, 1.0) * (t ** 0.6)
+        size = dice.uniform(1.2, 2.7) * (1.15 - 0.75 * t)
+        x, y = 22 + np.cos(a) * out, 22 + np.sin(a) * out * 0.85 + drop * t * t
+        if size < 0.75:
+            r.dot(mats[i % len(mats)], 4, (round(x), round(y)))
+        else:
+            r.tube([(x, y, size), (x + np.cos(a) * size * 0.8, y + np.sin(a) * size * 0.8, size * 0.6)], mats[i % len(mats)], inner=0)
+    if step == 0:                               # the flash in the middle
+        for k in range(8):
+            a = np.pi / 4 * k
+            for d in range(2, 6 if k % 2 else 8):
+                r.dot(mats[0], 6, (round(22 + np.cos(a) * d), round(22 + np.sin(a) * d)))
+    return np.array(r.picture())
+
+
+def disc(k):
+    """A clay disc turning over in the air: broad, slanted, on edge, slanted the other way."""
+    r = Relief(25, 25)
+    a = np.radians((-8, 14, 30, 8)[k])
+    thick = (3.6, 5.2, 2.6, 4.6)[k]
+    u = (r.xx - 12) * np.cos(a) + (r.yy - 12) * np.sin(a)
+    v = -(r.xx - 12) * np.sin(a) + (r.yy - 12) * np.cos(a)
+    edge = (u / 9.6) ** 2 + ((v - 1.2) / thick) ** 2 <= 1
+    top = (u / 9.6) ** 2 + (v / thick) ** 2 <= 1
+    r.lay(edge | top, "clay", 2, inner=0, shadow=0)
+    r.lay(top, "clay", np.clip(4.2 - v * 0.3 - u * 0.08, 3, 5).astype(int), line=False, shadow=0)
+    ring = (u / 6.4) ** 2 + (v / (thick * 0.64)) ** 2
+    r.lay((ring <= 1) & (thick > 3), "clay", 3, line=False, shadow=0)
+    r.lay((u / 4.8) ** 2 + (v / (thick * 0.46)) ** 2 <= 1, "clay", 5, line=False, shadow=0)
+    return np.array(r.picture())
+
+
 def picture(r):
     return np.array(r.picture())[:BASE + 1]
 
@@ -161,6 +210,11 @@ def pictures():
         yield f"peashooter_{n:02d}", picture(plant(1, 0, look, ripe=True))
         n += 1
     yield "ingredient_peas_00", ingredient()
+    yield "peashooter_pea_00", pea()
+    for i in range(4):
+        yield f"peashooter_splat_{i:02d}", bits(i, 9, ("pea", "peas"), 3, 15, 5)
+        yield f"peashooter_disc_{i:02d}", disc(i)
+        yield f"peashooter_shards_{i:02d}", bits(i, 8, ("clay",), 5, 18, 7)
 
 
 def write(out):
@@ -171,7 +225,7 @@ def write(out):
 def sheet(out):
     z, pics = 3, dict(pictures())
     cw, ch = W * z + 4, H * z + 4
-    im = Image.new("RGBA", (7 * cw, 4 * ch + 250), (74, 92, 112, 255))
+    im = Image.new("RGBA", (7 * cw, 4 * ch + 390), (74, 92, 112, 255))
 
     def put(px, x, y, k=z):
         p = Image.fromarray(np.ascontiguousarray(px))
@@ -183,12 +237,23 @@ def sheet(out):
     for j, row in enumerate(rows):
         for i, name in enumerate(row):
             put(pics[name], i * cw, j * ch)
+    for i in range(4):
+        put(pics[f"peashooter_splat_{i:02d}"], 90 + i * 140, 4 * ch)
+        put(pics[f"peashooter_disc_{i:02d}"], 680 + i * 84, 4 * ch + 30)
+        put(pics[f"peashooter_shards_{i:02d}"], 1040 + i * 140, 4 * ch)
+    put(pics["peashooter_pea_00"], 20, 4 * ch + 45)
     ground = im.height - 10
     lily = np.array(ep.lily("idle_00"))
     foot = np.where(lily[..., 3].any(1))[0][-1] + 1
     put(lily, 100, ground - foot * 2, 2)
     put(pics["peashooter_10"], 340, ground - (BASE + 1) * 2, 2)
     put(pics["ingredient_peas_00"], 560, ground - 16 * 4, 4)
+    # at the size of the game: a pea on its way to a disc
+    put(pics["peashooter_12"], 760, ground - (BASE + 1) * 2, 2)
+    put(pics["peashooter_pea_00"], 890, ground - 130, 2)
+    put(pics["peashooter_disc_00"], 980, ground - 200, 2)
+    put(pics["peashooter_shards_01"], 1090, ground - 200, 2)
+    put(pics["peashooter_splat_01"], 1210, ground - 200, 2)
     im.convert("RGB").save(os.path.join(out, "peashooter_game.png"))
 
 

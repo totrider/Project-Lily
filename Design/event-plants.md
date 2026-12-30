@@ -78,8 +78,9 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - `pea_shooter` in plants.json, spec `shoot`: 16 peas in bursts of 1-3 every 2.5-5 s, 140-260 copper, two `peas` (a new ingredient, one of `any_veg`). Share of all patches 0.015; the event plants together are now 0.135.
 - `Behavior/Brain.PeaShooter.cs`. Its head is drawn in 15 directions and follows the pointer (told by the pointer's own move event). A hit bursts and shakes a share loose; it knocks the pointer (0.4 of an arrow's knock) only where practice shots may (`StrayMayHit`: signed, cheeky or gremlin, no streamer mode). What is dodged is in the pod, so nothing is lost.
 - It holds its fire while the pointer has lain still for 45 s, with a full-screen program in front, while the note is open, and while Lily holds the pointer. After 10 minutes it is through all the same.
-- The peas are `DartWindow` with `Ammo.Pea`. She comes for the pod as for any ripe crop. Not a scene.
-- Art `Art/Pipeline/lily_peashooter.py` (`--sheet`). Debug: Plants > Pea shooter (three buttons). Test group `peashooter`. NOT seen on screen; speed, knock, pay and lines are first picks.
+- With a peaceful Lily (angelic, no contract, streamer mode; the user's idea) it leaves the pointer alone: its leaves fling up clay discs and it shoots them out of the air, for the same share per hit; about one in five it misses (`DiscMiss`). Decided anew for each burst (`PeaPeaceful`).
+- Peas and discs are `DartWindow` with `Ammo.Pea` / `Ammo.Disc`, pictures `peashooter_pea / _splat / _disc / _shards`. She comes for the pod as for any ripe crop. Not a scene.
+- Art `Art/Pipeline/lily_peashooter.py` (`--sheet`). Debug: Plants > Pea shooter (four buttons). Test group `peashooter`. NOT seen on screen; speed, knock, pay and lines are first picks.
 
 ### Smiling sunflower: how it is built (2026-12-31)
 
