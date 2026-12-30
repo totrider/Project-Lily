@@ -29,7 +29,8 @@ ARM_U, ARM_F, HAND = ls.ARM_UPPER, ls.ARM_FORE, lbow.HAND
 GROUND = ls.GROUND + 1         # the row under her soles' outline (lily_anim passes the real one)
 
 def tools():
-    """Each tool: picture (haft along a row, head at the left), where the end hand grips it, the point that strikes.
+    """Each tool: picture (haft along a row, head at the left), where the end hand grips it, and its tip: the one marked point
+    that strikes. Never the picture's edge: a funky head may be drawn beyond its tip. The game fits the swing to it (SwingRig.Fitted).
     lily_finds is only imported here: the clothes draws need the body stills alone, and editing a find must not redraw them."""
     import lily_finds as lf
     return {"pickaxe": dict(image=lambda: lf.pickaxe(lf.CHOSEN), grip=(lf.GRIP_NEAR[0] + 0.5, lf.GRIP_NEAR[1] + 0.5),

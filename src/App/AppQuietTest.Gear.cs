@@ -137,10 +137,11 @@ public partial class AppQuietTest
         window.Edit(main);
         window.ShowPart("head");
         var walking = Side();
-        Check(window.GearTabs.Count == 2 && window.GearTabs.Values.All(t => !t.Visible) && window.PartTabs.ContainsKey(CharacterWindow.GearTab), "gear tab: one tab among the others, its parts out of sight");
-        window.ShowPart(CharacterWindow.GearTab);
+        Check(window.SectionTabs.Count == 2 && window.Section == CharacterWindow.OutfitSection && window.PartTabs["halo"].Visible
+            && new[] { "bow", "string", "wings" }.All(p => !window.PartTabs[p].Visible), "gear tab: Outfit and Gear at the top; among the clothes no bow, string or wings");
+        window.SectionTabs[CharacterWindow.GearSection].EmitSignal(BaseButton.SignalName.Pressed);
         var aiming = Side();
-        Check(window.Part == GearArt.BowSlot && window.GearTabs.Values.All(t => t.Visible) && window.CosmeticSlots.Count == 12 && !aiming.SequenceEqual(walking) && !window.AimMoves,
+        Check(window.Part == GearArt.BowSlot && window.PartTabs.Where(t => t.Value.Visible).Select(t => t.Key).SequenceEqual(new[] { "bow", "string", "wings" }) && window.CosmeticSlots.Count == 12 && !aiming.SequenceEqual(walking) && !window.AimMoves,
             $"gear tab: it opens on the bows and shows her aiming ({window.CosmeticSlots.Count} bows)");
         window.PickCosmetic("bow_moon");
         await Delay(0.2);
@@ -154,13 +155,18 @@ public partial class AppQuietTest
         window.ShowPart(GearArt.StringSlot);
         window.PickCosmetic("string_vine");
         Check(window.CosmeticSlots.Count == 12 && window.Trying.SequenceEqual(new[] { "bow_moon", "string_vine" }), "gear tab: a string is tried on together with the bow");
+        var wide = window.UndoButton.GetParent<Control>().GetCombinedMinimumSize().X;
+        var room = window.UndoButton.GetParent<Control>().Size.X;
+        var top = window.AutoTick.GetParent<Control>();
+        Check(wide <= room && top.GetGlobalRect().End.X <= window.Size.X && window.UndoButton.GetGlobalRect().End.X <= window.Size.X, $"gear tab: all the buttons fit (the row is {wide} of {room}, the top ends at {top.GetGlobalRect().End.X} of {window.Size.X})");
         window.ClearTryButton.EmitSignal(BaseButton.SignalName.Pressed);
         window.ShowPart("head");
         Check(!window.AimMoves && Side().SequenceEqual(walking), "gear tab: on another tab she is seen from the side again, and nothing runs");
 
         // made in her cube, it goes to the main outfit; an outfit without its own says so
         brain.Collection.SetPerk("bow_heart", false);
-        window.ShowPart(CharacterWindow.GearTab);
+        window.ShowSection(CharacterWindow.GearSection);
+        Check(window.Part == GearArt.StringSlot, "gear tab: it comes back on the part it was on");
         window.ShowPart(GearArt.BowSlot);
         window.PickCosmetic("bow_heart");
         Check(brain.OutfitCosmetic(main, GearArt.BowSlot) == "bow_heart" && _sprite.Rig!.BowLook == "bow_heart", "gear tab: one she has goes into the outfit and into her hands");
@@ -168,6 +174,29 @@ public partial class AppQuietTest
         var same = window.CosmeticSlots.Count == 12 && brain.OutfitCosmetic("halloween", GearArt.BowSlot) == null && brain.OutfitGear("halloween", GearArt.BowSlot) == "bow_heart";
         window.PickCosmetic(GearArt.OwnBow);
         Check(same && brain.OutfitGear("halloween", GearArt.BowSlot) == GearArt.OwnBow && _sprite.Rig!.BowLook == "bow_heart", "gear tab: another outfit goes along with the main one until it has its own");
+
+        // undo, and emptying one half only
+        window.Edit(main);
+        brain.SetOutfitPiece(main, "head", "santa_hat");
+        window.ShowPart("head");
+        var steps = window.UndoSteps;
+        var before = brain.OutfitItems(main).ToArray();
+        window.ResetButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(before.Length == 2 && brain.OutfitItems(main).SequenceEqual(new[] { "bow_heart" }) && window.ResetButton.Disabled && window.UndoSteps == steps + 1,
+            $"undo: emptying the outfit on the clothes' tab leaves her gear ({string.Join(", ", brain.OutfitItems(main))})");
+        window.Edit("halloween");
+        window.UndoButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(brain.OutfitItems(main).SequenceEqual(before) && window.Editing == main && _body.Outfit.Contains("santa_hat"), $"undo: the emptied outfit is back, on her too ({_body.Outfit})");
+        window.PickCosmetic("bow_heart");                                        // (not on this tab: nothing happens)
+        window.ShowPart(GearArt.BowSlot);
+        window.PickCosmetic("bow_moon");
+        window.ClearTryButton.EmitSignal(BaseButton.SignalName.Pressed);
+        window.Undo();
+        var again = window.Trying.SequenceEqual(new[] { "bow_moon" });
+        window.Undo();
+        Check(again && window.Trying.Count == 0 && window.UndoSteps == steps, $"undo: what was tried on comes back too, one step at a time ({window.UndoSteps} of {steps})");
+        while (window.UndoSteps > 0) window.Undo();
+        Check(window.UndoButton.Disabled && brain.OutfitCosmetic("halloween", GearArt.BowSlot) == null, "undo: all the way back, then the button is off");
 
         if (OS.GetEnvironment("LILY_GEAR_SHOTS") is { Length: > 0 } dir)
         {

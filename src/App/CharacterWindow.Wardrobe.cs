@@ -8,7 +8,8 @@ using Lily.Body;
 namespace Lily.App;
 
 // The Wardrobe page: on the left her own three outfits and the seasonal and event ones, on the right the one being changed as
-// she would stand in it, and under them a tab per body part with a picture of each thing that goes there.
+// she would stand in it, and under them a tab per body part with a picture of each thing that goes there. Two tabs at the top
+// keep what she puts on (Outfit) apart from what she uses (Gear: her bow, its string, her wings); both belong to the outfit.
 public partial class CharacterWindow
 {
     Collection Have => Her!.Collection;
@@ -62,7 +63,12 @@ public partial class CharacterWindow
         {
             her.SetOutfitChoice(on ? Outfits.Auto : Outfits.Own);
         });
-        page.AddChild(AutoTick);
+        var head = new HBoxContainer();
+        head.AddThemeConstantOverride("separation", U(8));
+        page.AddChild(head);
+        AddSection(head, OutfitSection, "Outfit");
+        AddSection(head, GearSection, "Gear");
+        head.AddChild(AutoTick);
 
         var top = new HBoxContainer { CustomMinimumSize = new Vector2(0, U(270)) };
         top.AddThemeConstantOverride("separation", U(8));
@@ -114,10 +120,12 @@ public partial class CharacterWindow
         right.AddChild(buttons);
         WearButton = SmallButton("", Wear);
         buttons.AddChild(WearButton);
-        ResetButton = SmallButton("", () => { her.ResetOutfit(Editing); FillWardrobe(); });
+        ResetButton = SmallButton("", () => Change(() => her.ResetOutfit(Editing, InSection)));
         buttons.AddChild(ResetButton);
-        ClearTryButton = SmallButton("", () => { _trying.Clear(); Cosmetic = ""; _cosRefusal = ""; FillWardrobe(); });
+        ClearTryButton = SmallButton("", () => Change(() => { _trying.Clear(); Cosmetic = ""; _cosRefusal = ""; }));
         buttons.AddChild(ClearTryButton);
+        UndoButton = SmallButton("Undo", Undo);
+        buttons.AddChild(UndoButton);
 
         var tabs = new HFlowContainer();
         tabs.AddThemeConstantOverride("h_separation", U(3));
@@ -131,19 +139,18 @@ public partial class CharacterWindow
             tabs.AddChild(tab);
             PartTabs[id] = tab;
         }
-        foreach (var (slot, name) in new[] { ("wings", "Wings"), ("halo", "Halo") })
+        foreach (var (slot, name) in new[] { ("halo", "Halo"), (GearArt.BowSlot, "Bow"), (GearArt.StringSlot, "String"), ("wings", "Wings") })
         {
             if (!_finds.Cosmetics.Any(c => c.Slot == slot)) continue;
             var tab = SmallButton(name, () => ShowPart(slot), 14);
             tabs.AddChild(tab);
             PartTabs[slot] = tab;
         }
-        AddGearTab(tabs);
         // the name and the crafting buttons share a row, so the panel below leaves the things their room
         var named = new HBoxContainer { CustomMinimumSize = new Vector2(0, U(30)) };
         named.AddThemeConstantOverride("separation", U(8));
         page.AddChild(named);
-        BuildGearRow(named);
+        BuildAim();
         _pieceName = Text("", 15, Ink);
         _pieceName.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _pieceName.ClipText = true;
@@ -176,10 +183,9 @@ public partial class CharacterWindow
 
     public void ShowPart(string id)
     {
-        if (id == GearTab) id = _gearPart;
-        if (!_built || !PartTabs.ContainsKey(id) && !GearTabs.ContainsKey(id)) return;
-        if (GearTabs.ContainsKey(id)) _gearPart = id;
+        if (!_built || !PartTabs.ContainsKey(id)) return;
         Part = id;
+        _lastPart[Section] = id;
         Cosmetic = _trying.FirstOrDefault(InPart) ?? "";
         _cosRefusal = "";
         FillWardrobe();
@@ -234,10 +240,12 @@ public partial class CharacterWindow
         WearButton.Text = mine ? "Make main" : her.OutfitChoice == Editing ? "Take it off" : "Wear now";
         WearButton.Disabled = mine && Editing == main && her.OutfitChoice is Outfits.Auto or Outfits.Own;
         ResetButton.Text = mine ? "Empty it" : "Reset";
-        ResetButton.Disabled = mine ? items.Count == 0 : !her.OutfitEdited(Editing);
+        ResetButton.Disabled = !her.CanResetOutfit(Editing, InSection);
+        ResetButton.TooltipText = $"{(mine ? "takes everything out of" : "puts back")} this outfit's {(Section == GearSection ? "gear" : "clothes")}";
+        ShowUndo();
 
-        foreach (var (id, tab) in PartTabs) MarkTab(tab, id == Part || id == GearTab && GearPart);
-        foreach (var (id, tab) in GearTabs) { MarkTab(tab, id == Part); tab.Visible = GearPart; }
+        foreach (var (id, tab) in SectionTabs) MarkTab(tab, id == Section);
+        foreach (var (id, tab) in PartTabs) { MarkTab(tab, id == Part); tab.Visible = SectionOf(id) == Section; }
         foreach (var child in _pieces.GetChildren()) { _pieces.RemoveChild(child); child.QueueFree(); }
         Pieces.Clear();
         CosmeticSlots.Clear();
@@ -282,7 +290,7 @@ public partial class CharacterWindow
             foreach (var child in button.GetChildren().OfType<Control>()) child.Modulate = Locked;
             if (_trying.Contains(value)) Plain(button, Box(Empty, Ink, 3, 4), Box(Slot.Lightened(0.1f), Ink, 3, 4));
         }
-        button.Pressed += () =>
+        button.Pressed += () => Change(() =>
         {
             _cosRefusal = "";
             if (locked) ToggleTried(value);
@@ -292,8 +300,7 @@ public partial class CharacterWindow
                 Cosmetic = "";
                 Her!.SetOutfitPiece(Editing, Part, value);
             }
-            FillWardrobe();
-        };
+        });
         _pieces.AddChild(button);
         Pieces.Add((value, button));
     }

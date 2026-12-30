@@ -611,5 +611,6 @@ public partial class CharacterWindow : Window
     public override void _Input(InputEvent e)
     {
         if (Visible && e is InputEventKey { Pressed: true, Keycode: Key.Escape }) Close();
+        if (Visible && e is InputEventKey { Pressed: true, Keycode: Key.Z, CtrlPressed: true }) Undo();
     }
 }

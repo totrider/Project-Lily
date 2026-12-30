@@ -663,6 +663,28 @@ public partial class AppQuietTest : Node
         }
         Check(hits == 1 && onGround, $"the point meets the ground on the strike and nowhere else (strike at {strike}, feet row {_sprite.FeetRow})");
         Check(Mathf.IsEqualApprox(rig.GroundRow, _sprite.FeetRow), $"the rig's ground row is the feet row ({rig.GroundRow} / {_sprite.FeetRow})");
+        // other pickaxes: the swing is fitted to the marked tip, whatever the picture's size
+        var own = rig.Fitted(dig, dig.Tool);
+        Check(own.Keys.Zip(dig.Keys).All(k => k.First.Pose.Grip.DistanceTo(k.Second.Pose.Grip) < 0.3f && Mathf.IsEqualApprox(k.First.Pose.Angle, k.Second.Pose.Angle)),
+            "her own pickaxe swings as it was drawn");
+        foreach (var (what, size, tip) in new[]
+        {
+            ("a stubby pick", new Vector2I(62, 24), new Vector2(18.5f, 20.5f)), ("a long drooping pick", new Vector2I(70, 60), new Vector2(8.5f, 38.5f)),
+            ("a straight spike", new Vector2I(70, 20), new Vector2(4.5f, 15.5f)), ("a pick with a blade drawn far beyond its tip", new Vector2I(80, 70), new Vector2(14.5f, 28.5f)),
+        })
+        {
+            rig.AddTool("test", ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgba8)), new Vector2(49.5f, 15.5f), tip);
+            var fitted = rig.Fitted(dig, "test");
+            rig.Hold("test");
+            var (lands, clear) = (0f, true);
+            foreach (var key in fitted.Keys)
+            {
+                _sprite.ShowSwing(key.Pose);
+                if (key.Hit) lands = rig.StrikePoint.Y; else clear &= rig.StrikePoint.Y < _sprite.FeetRow;
+            }
+            Check(Mathf.Abs(lands - (_sprite.FeetRow + 0.5f)) <= 0.6f && clear, $"{what}: its tip meets the ground on the strike and nowhere else ({lands}, feet row {_sprite.FeetRow}, {Mathf.RadToDeg(fitted.Keys.First(k => k.Hit).Pose.Angle):0} degrees)");
+        }
+        rig.Hold(dig.Tool);
         var inside = true;
         var worst = Vector2.Zero;
         foreach (var q in rig.SweepPoints())

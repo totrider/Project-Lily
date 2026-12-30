@@ -8,9 +8,9 @@ namespace Lily.Body;
 /// Her two arms and a two-handed tool, turned at run time (the bow's arm pictures; art and numbers by Art/Pipeline/lily_swing.py,
 /// animations.json "swing_rig"). The body is the "swingbody" still frames without arms (upright to crouched). A pose says which body
 /// frame shows, where the hand at the haft's end is, the tool's angle, and how far along the haft the other hand holds it; both arms are
-/// found by two-bone inverse kinematics. A swing is a list of key poses with times; the strike pose is solved by the art script so the
-/// tool's strike point sits on the ground row. Another tool is another picture with a grip and a strike point: nothing here is about
-/// pickaxes. All positions are frame pixels as drawn facing left; the body sprite mirrors the two layers for facing right.
+/// found by two-bone inverse kinematics. A swing is a list of key poses with times, drawn up for one tool; <see cref="Fitted"/> makes it
+/// right for any other. What strikes is one marked point of the tool, its tip, never the picture's box: whatever is drawn beyond the
+/// tip just goes into the ground. Another tool is another picture with a grip and a tip: nothing here is about pickaxes. All positions are frame pixels as drawn facing left; the body sprite mirrors the two layers for facing right.
 /// </summary>
 public sealed class SwingRig
 {
@@ -142,8 +142,54 @@ public sealed class SwingRig
         _tool.Texture = null;
     }
 
-    /// <summary>A tool that is not in the swing data (the frying pan): its picture and where her fist closes round it (picture px).</summary>
-    public void AddTool(string name, Texture2D picture, Vector2 grip) => _tools[name] = new Tool(picture, grip, grip);
+    /// <summary>A tool that is not in the swing data (the frying pan, another pickaxe): its picture, where her fist closes round it and,
+    /// for one that strikes, its tip (picture px).</summary>
+    public void AddTool(string name, Texture2D picture, Vector2 grip, Vector2? tip = null) => _tools[name] = new Tool(picture, grip, tip ?? grip);
+
+    /// <summary>
+    /// A swing made right for a tool: on a strike her hand goes up or down until the tool's tip is on the ground row; if her arm
+    /// cannot get there, the tool is tilted as little as it takes. What comes right after the strike moves along, and in every
+    /// other pose the tip stays clear of the ground.
+    /// </summary>
+    public Swing Fitted(Swing swing, string tool)
+    {
+        if (!_tools.TryGetValue(tool, out var t)) return swing;
+        const float Clear = 1.5f;                                            // how far above the ground the tip stays between strikes
+        var toTip = t.Strike - t.Grip;
+        var reach = _upper + _fore - 0.8f;
+        var keys = new Key[swing.Keys.Length];
+        var (moved, tilted) = (Vector2.Zero, 0f);                            // what the last strike changed
+        for (var i = 0; i < keys.Length; i++)
+        {
+            var key = swing.Keys[i];
+            var p = key.Pose;
+            if (key.Hit)
+            {
+                var best = p;
+                var least = float.MaxValue;
+                for (var n = 0; n <= 100 && least > 0f; n++)                 // 0, -1, 1, -2, 2 ... degrees
+                {
+                    var angle = p.Angle + Mathf.DegToRad((n + 1) / 2 * (n % 2 == 1 ? -1 : 1));
+                    var tip = toTip.Rotated(angle);
+                    if (tip.X >= 0f) continue;                               // (never turned back under her)
+                    var grip = new Vector2(p.Grip.X, GroundRow + 0.5f - tip.Y);
+                    var short_ = Math.Max(0f, grip.DistanceTo(Shoulder(p.Frame)) - reach);
+                    if (short_ < least) { least = short_; best = p with { Grip = grip, Angle = angle }; }
+                }
+                (moved, tilted) = (best.Grip - p.Grip, best.Angle - p.Angle);
+                p = best;
+            }
+            else
+            {
+                var after = i > 0 && swing.Keys[i - 1].Hit;
+                if (after) p = p with { Grip = p.Grip + moved, Angle = p.Angle + tilted };
+                var under = p.Grip.Y + toTip.Rotated(p.Angle).Y - (GroundRow - Clear);
+                if (under > 0f) p = p with { Grip = p.Grip - new Vector2(0, under) };
+            }
+            keys[i] = key with { Pose = p };
+        }
+        return swing with { Tool = tool, Keys = keys };
+    }
 
     /// <summary>Puts a tool in her hands (by its name in "tools"). False if there is no such tool.</summary>
     public bool Hold(string tool)
@@ -214,8 +260,9 @@ public sealed class SwingRig
     public List<Vector2> SweepPoints()
     {
         var pts = new List<Vector2>();
-        foreach (var s in _swings.Values)
+        foreach (var drawn in _swings.Values)
         {
+            var s = Fitted(drawn, drawn.Tool);
             var t = _tools[s.Tool];
             var size = t.Picture.GetSize();
             void Add(Pose p)

@@ -5,9 +5,11 @@ each). Next: the claw line's four parts, then the pickaxe's four, then seasonal 
 
 ## Slots (the user's wish)
 
-One wardrobe tab, **Gear**, with a small second row for the parts:
+The Wardrobe has two tabs at the top (the user's decision, 2026-12-30): **Outfit** (what she puts on, and the halo) and **Gear**
+(what she uses). Under Gear:
 
 - Bow: **bow**, **string**
+- **Wings** (moved here from the clothes by the user, who may make them do something one day)
 - Claw line: **handle**, **barrel**, **hook**, **cord** (not in the game yet)
 - Pickaxe (the user's idea, 2026-12-30; nothing drawn yet): **shaft**, **core**, **left pick**, **right pick**
 
@@ -43,7 +45,8 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   holds the bow. The clock runs only for things that move, and not in performance mode.
 - The yumi reaches out of her window: `BowWindow` draws only what sticks out of hers, so the two never overlap.
 - Saved as pieces of an outfit (slots `bow`, `string`); the horn bow and linen string are hers from the start.
-- `CharacterWindow.Gear.cs`: the tab, its Bow / String buttons, the preview of her aiming. Test group `gear`.
+- `CharacterWindow.Gear.cs`: the two halves (`SectionOf`: which slot is gear), the preview of her aiming. `CharacterWindow.Undo.cs`:
+  every change goes through `Change`, so it can be undone. "Empty it" / "Reset" only touch the half showing. Test group `gear`.
 - A new bow or string = a drawing in `lily_gear.py`, the export, and a row in finds.json `cosmetics`.
 
 ## What the claw line needs
@@ -53,8 +56,10 @@ While the tab is open the side preview shows her aiming the bow or the claw line
 
 ## What the pickaxe needs
 
-- The swing solves the strike so that one point of the tool lands on the ground row (`lily_swing.py`): the front pick's tip must
-  stay at that point, or each front pick brings its own and the strike is solved in the game. The back pick is free in shape.
+- **What strikes is a marked tip point, never the picture's box (the user's rule):** pixels may be drawn beyond the tip, for funky
+  designs. Built and tested: `SwingRig.AddTool(name, picture, grip, tip)` and `SwingRig.Fitted`: her hand goes up or down
+  until the tip is on the ground row, and the tool is tilted only if her arm cannot reach. So each front pick brings its own tip.
+- The back pick is free in shape.
 - The core sits where shaft and picks meet and brings the joints for both; the shaft keeps the places of both her hands.
 - `SwingRig`'s sweep must still fit her window with the longest picks. The pouch fetches the put-together pickaxe.
 - Preview: her with the pickaxe raised or at the strike.

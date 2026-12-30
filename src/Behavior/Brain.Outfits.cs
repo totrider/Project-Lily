@@ -308,6 +308,27 @@ public partial class Brain
         OutfitsChanged();
     }
 
+    /// <summary>The same for some of its pieces only (the wardrobe's clothes, or its gear); the others stay.</summary>
+    public void ResetOutfit(string id, Func<string, bool> which)
+    {
+        if (CanResetOutfit(id, which)) StoreSet(id, AsReset(id, which));
+    }
+
+    public bool CanResetOutfit(string id, Func<string, bool> which) =>
+        Wardrobe != null && !AsReset(id, which).ToHashSet().SetEquals(OutfitItems(id));
+
+    List<string> AsReset(string id, Func<string, bool> which) =>
+        OutfitItems(id).Where(i => !which(i)).Concat((Wardrobe!.Find(id)?.Items ?? Array.Empty<string>()).Where(i => which(i) && !Locked(i))).ToList();
+
+    /// <summary>What the user made of an outfit (null: it is as it was made), and putting that back.</summary>
+    public IReadOnlyList<string>? OutfitRecord(string id) => _sets.GetValueOrDefault(id);
+    public void RestoreOutfit(string id, IReadOnlyList<string>? record)
+    {
+        if (Wardrobe == null || !IsMain(id) && Wardrobe.Find(id) == null) return;
+        if (record == null) _sets.Remove(id); else _sets[id] = record.ToList();
+        OutfitsChanged();
+    }
+
     void OutfitsChanged()
     {
         SaveOutfits();

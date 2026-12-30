@@ -79,6 +79,7 @@ public partial class BodyController
         if (!IdleOnGround || _digging || _chaseActive || _leapActive || _tumbleActive
             || _sprite.Swinger is not { Loaded: true } swinger || !swinger.Swings.TryGetValue("dig", out var swing)
             || !_sprite.HasAnimation("swingbody_side")) return false;
+        swing = swinger.Fitted(swing, swing.Tool);
         StopTween();
         _wander.Stop();
         _digging = true;

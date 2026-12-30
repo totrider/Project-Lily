@@ -7,16 +7,35 @@ using Lily.Body;
 
 namespace Lily.App;
 
-// The Gear tab of the Wardrobe: one tab for what she uses, with a button per part of it (her bow, its string) in front of the
-// picked thing's name. While it shows, the side view is her aiming with the picked parts; it moves if they do.
+// The two halves of the Wardrobe, and its Gear half: her bow, its string and her wings. On the bow and the string the side view
+// is her aiming with the picked parts; it moves if they do.
 public partial class CharacterWindow
 {
-    public const string GearTab = "gear";
-    string _gearPart = GearArt.BowSlot;
+    public const string OutfitSection = "outfit", GearSection = "gear";
+    readonly Dictionary<string, string> _lastPart = new() { [OutfitSection] = "head", [GearSection] = GearArt.BowSlot };
 
-    /// <summary>The buttons for the parts of her gear, by slot (seen only on the Gear tab).</summary>
-    public Dictionary<string, Button> GearTabs { get; } = new();
+    /// <summary>The two tabs at the top of the Wardrobe, and the one showing.</summary>
+    public Dictionary<string, Button> SectionTabs { get; } = new();
+    public string Section => SectionOf(Part);
+
+    /// <summary>Which half a slot belongs to. (Another thing she uses = its slot here.)</summary>
+    static string SectionOf(string slot) => GearArt.IsSlot(slot) || slot == "wings" ? GearSection : OutfitSection;
+
+    /// <summary>True for a piece of an outfit (an item or a cosmetic) that belongs to the half showing.</summary>
+    bool InSection(string id) => SectionOf(_finds.CosmeticById(id) is { } c && c.Slot != Finds.ClothesSlot ? c.Slot : "") == Section;
+
     bool GearPart => GearArt.IsSlot(Part);
+
+    /// <summary>Shows a half of the Wardrobe, on the part it was last on.</summary>
+    public void ShowSection(string id) => ShowPart(_lastPart[id]);
+
+    void AddSection(Container row, string id, string name)
+    {
+        var tab = SmallButton(name, () => ShowSection(id), 16);
+        tab.CustomMinimumSize = new Vector2(U(96), U(30));
+        row.AddChild(tab);
+        SectionTabs[id] = tab;
+    }
 
     Func<int, Texture2D>? _aim;
     readonly Dictionary<int, Texture2D> _aimShots = new();
@@ -26,24 +45,8 @@ public partial class CharacterWindow
     /// <summary>The preview of her aiming is moving (for the self-test).</summary>
     public bool AimMoves { get; private set; }        // (not the timer's IsStopped: that is also true after a slow frame)
 
-    void AddGearTab(Container tabs)
+    void BuildAim()
     {
-        if (!_finds.Cosmetics.Any(c => GearArt.IsSlot(c.Slot))) return;
-        var tab = SmallButton("Gear", () => ShowPart(GearTab), 14);
-        tabs.AddChild(tab);
-        PartTabs[GearTab] = tab;
-    }
-
-    void BuildGearRow(Container named)
-    {
-        foreach (var (slot, name) in new[] { (GearArt.BowSlot, "Bow"), (GearArt.StringSlot, "String") })
-        {
-            if (!_finds.Cosmetics.Any(c => c.Slot == slot)) continue;
-            var tab = SmallButton(name, () => ShowPart(slot), 14);
-            tab.Visible = false;
-            named.AddChild(tab);
-            GearTabs[slot] = tab;
-        }
         _aimClock = new Timer { WaitTime = GearArt.FrameSeconds };
         AddChild(_aimClock);
         _aimClock.Timeout += () =>

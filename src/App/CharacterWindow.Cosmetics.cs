@@ -7,7 +7,7 @@ using Lily.Body;
 
 namespace Lily.App;
 
-// The things she earns, in the Wardrobe: a tab per kind (wings, halo) beside the body parts, the ones she does not have greyed
+// The things she earns, in the Wardrobe: a tab per kind (halo beside the body parts, wings and the rest on Gear), the ones she does not have greyed
 // out, and under them what the picked one takes, 'Make it' and 'Save up for this'. Clicking one she has puts it in the outfit
 // being changed, a slot of its own like any other piece. The button
 // under a weapon to make, on the inventory page, saves too.
@@ -101,15 +101,17 @@ public partial class CharacterWindow
     public void PickCosmetic(string id)
     {
         if (!_built || _finds.CosmeticById(id) is not { } item || item.Slot != Part) return;
-        _cosRefusal = "";
-        if (_have.HasPerk(id))
+        Change(() =>
         {
-            _trying.RemoveAll(InPart);
-            Cosmetic = id;
-            Her!.SetOutfitPiece(Editing, Part, id);
-        }
-        else ToggleTried(id);
-        FillWardrobe();
+            _cosRefusal = "";
+            if (_have.HasPerk(id))
+            {
+                _trying.RemoveAll(InPart);
+                Cosmetic = id;
+                Her!.SetOutfitPiece(Editing, Part, id);
+            }
+            else ToggleTried(id);
+        });
     }
 
     /// <summary>What a slot's cosmetic is shown as in the preview: the one picked (hers or not), else the outfit's.</summary>
@@ -132,14 +134,13 @@ public partial class CharacterWindow
         var ofMain = GearPart && Editing == Brain.MainId(Her!.MainOutfit);
         var worn = (ofMain ? Her!.OutfitGear(Editing, Part) : Her!.OutfitCosmetic(Editing, Part)) is { } on ? _finds.CosmeticById(on) : null;
         var none = GearPart ? "Same as main outfit" : "Nothing";
-        if (!ofMain) CosmeticSlot("", none, null, Cosmetic.Length == 0 && worn == null && !_trying.Any(InPart), worn == null, true, false).Pressed += () =>
+        if (!ofMain) CosmeticSlot("", none, null, Cosmetic.Length == 0 && worn == null && !_trying.Any(InPart), worn == null, true, false).Pressed += () => Change(() =>
         {
             Her!.SetOutfitPiece(Editing, Part, Outfits.Nothing);
             _trying.RemoveAll(InPart);
             Cosmetic = "";
             _cosRefusal = "";
-            FillWardrobe();
-        };
+        });
         foreach (var item in _finds.Cosmetics.Where(c => c.Slot == Part))
         {
             var id = item.Id;
