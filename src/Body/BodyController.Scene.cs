@@ -67,7 +67,7 @@ public partial class BodyController
         GD.PushWarning($"Lily: the scene '{_scene.Name}' did not end by itself");
         StopTween();
         UpdateAnimation();
-        if (State == BodyState.Ground && _win.Position.Y != GroundY()) Fall();
+        if (State is BodyState.Ground or BodyState.Hopping && _win.Position.Y != GroundY()) Fall();
         else ScheduleWander();
     }
 

@@ -443,6 +443,10 @@ public partial class AppMain : Node
                 tray.HiddenChanged += hidden => { if (hidden) gull.PutAway(); };
                 // expeditions: off she goes while the user is away
                 var sign = new SignWindow();
+                var stalk = new Beanstalk();
+                AddChild(stalk);
+                stalk.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseStalk(stalk);
                 AddChild(sign);
                 sign.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.IdleFor = NativeWindows.SecondsSinceInput;

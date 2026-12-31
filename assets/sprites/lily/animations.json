@@ -19486,4 +19486,11 @@
     "speed": 57.6,
     "turn_frame": 15
   }
-}
+}  "climb": {
+    "fps": 12,
+    "loop": true
+  },
+  "climb_down": {
+    "fps": 8,
+    "loop": true
+  },

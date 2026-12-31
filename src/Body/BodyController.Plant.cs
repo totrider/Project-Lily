@@ -260,5 +260,6 @@ public partial class BodyController
         EndPull();
         EndChop();
         EndGather();
+        EndClimb(false);
     }
 }

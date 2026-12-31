@@ -116,13 +116,13 @@ public static class Clothes
         Load();
         if (file.Contains("_side_")) return Stacked(worn, _orderSide);
         if (!IsBackView(file)) return worn.ToList();
-        if (!file.StartsWith("dive_climb_") && worn.Any(id => _byId[id].Slots.Contains("back")))
+        if (!file.StartsWith("dive_climb_") && !file.StartsWith("climb_") && worn.Any(id => _byId[id].Slots.Contains("back")))
             worn = worn.Where(id => !(_byId[id].Slots is ["tail"])).ToList();
         return Stacked(worn, _orderBack);
     }
 
     static bool IsBackView(string file) =>
-        file.StartsWith("dive_climb_") || (file.StartsWith("dive_") && file.Length > 5 && char.IsDigit(file[5]));
+        file.StartsWith("climb_") || file.StartsWith("dive_climb_") || (file.StartsWith("dive_") && file.Length > 5 && char.IsDigit(file[5]));
 
     /// <summary>The sheets of art to lay on for these worn things, in their order, loose parts with them.</summary>
     public static IEnumerable<(string Sheet, Item Item)> Sheets(IReadOnlyList<string> worn)

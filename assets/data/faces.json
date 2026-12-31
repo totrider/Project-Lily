@@ -11,6 +11,8 @@
   "suck": { "faces": ["scream"], "seconds": 0 },
   "pop": { "faces": ["startled", "scream"], "seconds": 0 },
   "pea_hit": { "faces": ["gotcha", "sly", "proud"], "seconds": 3 },
+  "bean_tall": { "faces": ["gasp", "sparkle", "look_u"], "seconds": 3 },
+  "bean_egg": { "faces": ["sparkle"], "seconds": 5 },
   "mandrake_scream": { "faces": ["flinch", "scream"], "seconds": 0 },
   "mandrake_muffled": { "faces": ["proud", "hum_a", "content"], "seconds": 0 },
   "mandrake_dizzy": { "faces": ["dizzy"], "seconds": 6 },

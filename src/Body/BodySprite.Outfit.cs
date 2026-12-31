@@ -58,10 +58,12 @@ public partial class BodySprite
 
     /// <summary>The silly walk's changes are in sheets of their own (lily_items_build.SEPARATE), so drawing it anew leaves the others alone.</summary>
     const string SillySheets = "res://assets/sprites/items_silly";
+    /// <summary>So are those of her climb up the beanstalk (lily_climb.py).</summary>
+    const string ClimbSheets = "res://assets/sprites/items_climb";
 
-    static bool Silly(string file) => file.StartsWith("silly");
+    static string? OwnSheets(string file) => file.StartsWith("silly") ? SillySheets : file.StartsWith("climb_") ? ClimbSheets : null;
 
-    Sheet ItemSheet(string item, string file) => SheetAt($"{(Silly(file) ? SillySheets : Clothes.ItemRoot)}/{item}");
+    Sheet ItemSheet(string item, string file) => SheetAt($"{OwnSheets(file) ?? Clothes.ItemRoot}/{item}");
 
     /// <summary>What she wears, as <see cref="Clothes.Key"/> writes it ("" = her own clothes).</summary>
     public string Outfit { get; private set; } = "";
@@ -125,7 +127,7 @@ public partial class BodySprite
         }
         var (_, width, height) = was;
         var px = (byte[])was.Pixels.Clone();
-        var bare = SheetAt(Silly(file) ? $"{SillySheets}/_base" : BaseSheet);
+        var bare = SheetAt(OwnSheets(file) is { } apart ? $"{apart}/_base" : BaseSheet);
         bare.Apply(file, px, width, height, erase: true);
         bare.Apply(file, px, width, height, erase: false);
         foreach (var sheet in sheets) sheet.Apply(file, px, width, height, erase: true);       // first all that is taken away

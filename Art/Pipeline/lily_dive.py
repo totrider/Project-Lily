@@ -118,11 +118,12 @@ def arm_pose(reach):
     return out
 
 
-def body_back(reach=0.0, head_dy=0, tail_sway=0.0, lift=0):
+def body_back(reach=0.0, head_dy=0, tail_sway=0.0, lift=0, arms=None, legs=None, tail_pts=None):
     """Her whole figure from behind. It is the front silhouette turned round: the pouch hangs on her right hip, which is now
-    on the viewer's right, and the tail swings out to the viewer's left."""
+    on the viewer's right, and the tail swings out to the viewer's left.
+    arms, legs, tail_pts: poses of their own (lily_climb.py); a leg is (its mask, its foot), the right one's as if it were the left."""
     cv = Canvas()
-    poses = arm_pose(reach)
+    poses = arms or arm_pose(reach)
     arm_l = lb.arm_parts(**poses["L"])
     arm_r = lb.arm_parts(**poses["R"])
     ys = np.arange(80, 105)
@@ -131,14 +132,18 @@ def body_back(reach=0.0, head_dy=0, tail_sway=0.0, lift=0):
     leg = poly(*([(c - w, y) for c, w, y in zip(cx, hw, ys)] + [(c + w, y) for c, w, y in zip(cx[::-1], hw[::-1], ys[::-1])]))
     heel = ell(23, 101, 32, 108) | ell(22, 104, 27, 109) | ell(28, 104, 33, 109)
     u = lb.lift_rows(leg | heel, 98, lift)
+    ul, ur = (legs[0][0], legs[1][0]) if legs else (u, u)
+    feet = [legs[0][1], (71 - legs[1][1][0], legs[1][1][1])] if legs else None
     torso = lb.profile_poly([(43, 5.5), (45, 11), (52, 11.8), (56, 11), (63, 6.6), (70, 12), (75, 15.5), (82, 14.5)])
-    cv.paint(torso | u | mirror(u) | arm_l["mask"] | mirror(arm_r["mask"]), "red", rim=2)
+    cv.paint(torso | ul | mirror(ur) | arm_l["mask"] | mirror(arm_r["mask"]), "red", rim=2)
     for x in (35, 36):                               # the spine, and the crease between her thighs
         cv.px[47:68:4, x] = col("patch", 1)
         cv.px[83:93, x] = col("red", 2 if x == 35 else 3)
     for m in (poly((23, 85), (26, 84), (27, 88), (24, 89)), poly((45, 91), (47, 90), (48, 94), (46, 94))):
         cv.paint(m, "patch", outline=False, shade=False)
-    for x in (25, 28, 31):                           # the tips of her claws show past her heels
+    for fx, fy in feet or ():
+        cv.dots([(int(fx + dx), int(fy + 5)) for dx in (-3, 0, 3)], "claw", 1)
+    for x in () if feet else (25, 28, 31):           # the tips of her claws show past her heels
         cv.dots([(x, 109 - lift), (71 - x, 109 - lift)], "claw", 1)
     # clothes: the bandeau's back with the harness straps, the belt and the back cloth
     if not dw.top(cv, torso) and lily_wear.TOP:
@@ -160,10 +165,11 @@ def body_back(reach=0.0, head_dy=0, tail_sway=0.0, lift=0):
         wx, wy = poses[side]["wrist"]
         near = m & ell(wx - 5, wy - 4, wx + 5, wy + 7)
         hands |= near if side == "L" else mirror(near)
-    dw.body(cv, {"hands": hands, "shins": (u | mirror(u)) & (np.mgrid[0:H, 0:W][0] >= 90 - lift),
-                 "torso": torso, "arms": arm_l["mask"] | mirror(arm_r["mask"]), "legs": u | mirror(u)})
+    yy_ = np.mgrid[0:H, 0:W][0]
+    dw.body(cv, {"hands": hands, "shins": np.logical_or.reduce([m & (yy_ >= top) for m, top in ((ul, feet[0][1] - 13 if feet else 90 - lift), (mirror(ur), feet[1][1] - 13 if feet else 90 - lift))]),
+                 "torso": torso, "arms": arm_l["mask"] | mirror(arm_r["mask"]), "legs": ul | mirror(ur)})
     before = cv.px.copy()
-    tail_back(((35.5, 75), (30, 90), (16 + tail_sway, 100), (10 + tail_sway * 1.5, 88 - abs(tail_sway))), cv)
+    tail_back(tail_pts or ((35.5, 75), (30, 90), (16 + tail_sway, 100), (10 + tail_sway * 1.5, 88 - abs(tail_sway))), cv)
     dw.over_tail(cv, {"tail": (cv.px != before).any(-1)})
     cv.px[:] = np.roll(cv.px, SH, axis=0)
     cv.blit(head_back(head_dy))

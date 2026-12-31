@@ -40,7 +40,7 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 | Mandrake | screams when pulled, she is dizzy; with earmuffs on, smug | the root, a new find, and a little Drack | **built 2026-12-30** (below) |
 | Smiling sunflower | lets little suns go, one by one; the user clicks them or she gathers them | Drack, a share per sun, and its seeds | **built 2026-12-31** (below) |
 | Pea shooter | shoots peas at the pointer, slow enough to dodge | Drack, a share per hit, the rest and peas from its pod | **built 2026-12-31** (below) |
-| Beanstalk | she climbs off the top and comes back (scene) | treasure, seldom something golden | idea, needs climbing art |
+| Beanstalk | she climbs into a cloud and slides down again (scene) | a treasure and Drack, seldom the golden egg | **built 2026-12-31** (below) |
 | Piranha plant in a pipe | snaps at her, she bonks it with a forged weapon | coins from the pipe | idea |
 | Dancing flower | she dances or plays an instrument | Drack | idea |
 | Sleepy poppies | she naps on the spot | coins in the blanket | idea |
@@ -72,6 +72,15 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - New picture names here must start with `tib` (`BodySprite.Load`, `notFrames`): anything else in her folder ending in `_NN.png` counts as a frame of her body, and her window grows to its size.
 - Debug: Plants > a button per kind, "the field full grown now", "a crystal shatters". Test group `tiberium`.
 - No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
+
+### Beanstalk: how it is built (2026-12-31)
+
+- `beanstalk` in plants.json, spec `bean`: 5-9 s up in the cloud, 150-300 copper, one `treasure` find (luck 3) or, with 15 %, `golden_egg` (`"gift": true`: from nowhere else). Share of all patches 0.015; the event plants together are now 0.15.
+- Watered it winds itself up like a spring and waits. She touches it: from there until the find is put away it is a scene. Before the touch a grab leaves it waiting; after it she gets everything whatever happens. Tugged at, she hangs on and the stalk sways.
+- `Body/Beanstalk.cs`: the stalk (one long picture pushed up out of the ground) in a window behind hers, the cloud in one in front. `Body/BodyController.Climb.cs`: her moves. `Behavior/Brain.Beanstalk.cs`: prize, lines, window order.
+- Her window never leaves the screen: over its top she is drawn further up inside it, and what is in the cloud is cut from the window's region (`BodySprite.SetClimb`). Use it for anything else that takes her off an edge of the screen.
+- Her climb is seen from behind (`Art/Pipeline/lily_climb.py`, on `lily_dive.body_back` with arms and legs of its own): `climb` (8 frames) and `climb_down` (2). Clothes: sheets of their own in `assets/sprites/items_climb`. `python Art/Pipeline/lily_climb.py --install [item ...]` draws only these for her and every piece (a minute); the normal build does them too.
+- Other art: `Art/Pipeline/lily_beanstalk.py` (`--sheet`). Debug: Plants > Beanstalk (three buttons). Test group `beanstalk`. No wings or halo while she climbs. NOT seen on screen; speeds, pay, chance and lines are first picks.
 
 ### Pea shooter: how it is built (2026-12-31)
 

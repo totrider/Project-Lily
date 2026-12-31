@@ -61,7 +61,7 @@ public partial class AppQuietTest
         var data = brain.PlantData;
         var crops = data.Crops.Where(c => c.Field != null).ToList();
         var events = data.Crops.Where(c => c.Event).Sum(c => c.Chance);
-        Check(crops.Count == 4 && crops.Select(c => (c.Field!.Kind, c.Field.Tree)).Distinct().Count() == 4 && events < 0.14
+        Check(crops.Count == 4 && crops.Select(c => (c.Field!.Kind, c.Field.Tree)).Distinct().Count() == 4 && events < 0.16
             && crops.All(c => c.Event && c.Chance > 0 && BodySprite.Part($"plant_{c.Id}_00.png") != null && c.Field!.Pays.Least > 0
                 && brain.Finds.ById(c.Field.Crystal) != null && BodySprite.FindPicture(c.Field.Crystal) != null),
             $"four kinds of tiberium field, each with a mound, a crystal and Drack ({crops.Count}, events {events:0.000})");

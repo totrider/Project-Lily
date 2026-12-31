@@ -382,6 +382,10 @@ if __name__ == "__main__":
     import lily_dive as ld
     for n, ims in ld.all_sets().items():
         sets[n] = [drop(Image.fromarray(np.pad(np.array(im), ((0, 0), (PAD, PAD), (0, 0))), "RGBA"), drops["idle"]) for im in ims]
+    # Up the beanstalk (lily_climb.py), also from behind. Its clothes layers are sheets of their own, like the silly walk's.
+    import lily_climb
+    for n, ims in lily_climb.all_sets().items():
+        sets[n] = [drop(im, drops["idle"]) for im in lily_climb.padded(ims)]
     print("ground contact: dropped", drops)
     # Sitting on a window's top edge. The seat row is baked onto the ground row, so the game places her exactly as when
     # standing (the legs just hang below the feet line); "feet_row" in animations.json says where that line is.
@@ -421,7 +425,7 @@ if __name__ == "__main__":
         return out
 
     # (the silly walk has to fit in the box the rest needs: it must not make every other frame wider)
-    others = [im for n, ims in sets.items() if not n.startswith(("grab", "silly")) for im in ims]
+    others = [im for n, ims in sets.items() if not n.startswith(("grab", "silly", "climb")) for im in ims]
     obox = [im.getchannel("A").getbbox() for im in others]
     x0 = min(b[0] for b in obox) - 1 - SWING_ROOM
     x1 = max(b[2] for b in obox) + 1 + SWING_ROOM
@@ -437,7 +441,7 @@ if __name__ == "__main__":
         for st in ("half", "closed"):
             overlays[f"eye-grab{v}-{st}"] = [hmove(im, gshift[v]) for im in overlays[f"eye-grab{v}-{st}"]]
     print("hanging poses centred, shifted by", gshift)
-    boxes = [im.getchannel("A").getbbox() for n, ims in sets.items() if not n.startswith("silly") for im in ims]
+    boxes = [im.getchannel("A").getbbox() for n, ims in sets.items() if not n.startswith(("silly", "climb")) for im in ims]
     # (the hanging frames have no arms any more: the old ones with the arms drawn in keep the box as tall as it was)
     tall = boxes + [im.getchannel("A").getbbox() for v in (1, 2) for part in grab_set(v, rigged=False) for im in part]
     y0 = min(b[1] for b in tall) - 1
@@ -449,7 +453,7 @@ if __name__ == "__main__":
                 b = im.getchannel("A").getbbox()
                 assert x0 <= b[0] and b[2] <= x1 and y0 <= b[1] and b[3] <= y1,                     f"{outfit}: {n}_{i:02d} {b} does not fit her own box {(x0, y0, x1, y1)}: give her own set more room"
     assert all(x0 <= b[0] and b[2] <= x1 for b in boxes), "a frame does not fit the box"
-    for n in ("silly_side", "sillyp_side"):
+    for n in ("silly_side", "sillyp_side", "climb", "climb_down"):
         for b in (im.getchannel("A").getbbox() for im in sets[n]):
             assert x0 <= b[0] and b[2] <= x1 and y0 <= b[1] and b[3] <= y1, f"{n} {b} does not fit the box {(x0, y0, x1, y1)}"
     sheet_frames = []
@@ -510,6 +514,7 @@ if __name__ == "__main__":
             cfg[name]["hands"] = [[round(x + PAD - x0, 1), round(y - y0, 1)] for x, y in hs]
         for name in ("silly_side", "sillyp_side"):
             cfg[name] = {"fps": lily_silly.FPS, "loop": True, "speed": lily_silly.SPEED}
+        cfg.update(lily_climb.CONFIG)
         for t in ("turn_l", "turn_r"):
             cfg[t] = {"fps": 40, "loop": False, "durations": TURN_DURATIONS}
         # The hanging rig (HangRig.cs). Points are frame pixels unless they are a part's own ("pivot": where the part turns).
