@@ -1,4 +1,4 @@
-"""Swords of light drawn again (2026-12-31): the five beam swords, each with a hilt of its own, the two-pronged energy sword, and the second plain
+"""Swords of light drawn again (2026-12-31): the five beam swords, each with a hilt of its own, the two-pronged energy sword (after the user's pictures), and the second plain
 key sword (the first one's drawing in other colours, after the user's picture). A blade of light is worked out, not painted: how far a pixel lies from
 its core says how white, how coloured and how see-through it is; a slow current runs along it (frame n of FRAMES), and out = 0..1 is how far it has
 shot out of the hilt. Drawing only so far: lily_finds and lily_weapons2 still have the old ones.
@@ -23,7 +23,8 @@ lf.M.update({                                                                   
     "lbrown": ("a87a50", "6e4a2c", "442c18", "180e06"),
     "lred": ("ff8a78", "dc2a24", "8c1414", "2c0606"),
     "lgreen": ("a0ff8c", "3cc83c", "1c7820", "0a2c0c"),
-    "lgun": ("8c98b4", "4a5470", "2c3348", "0c0f1a"),
+    "lpod": ("e6e6e0", "aeb0ac", "74787a", "1e2024"),
+    "lgun": ("8a90a0", "4c505e", "2c2f3a", "0c0e16"),
     "lcyan": ("e0ffff", "6cd8ff", "2c90d8", "0c1c40"),
     "dgold": ("fff07c", "e0c41c", "98800c", "3c3004"),
     "dsilver": ("f8f8ff", "c6c6d4", "8a8aa0", "2c2c3c"),
@@ -33,7 +34,7 @@ lf.M.update({                                                                   
 FRAMES, FPS = 24, 12
 COLOURS = {                                                                            # the blade: beside the core, its own colour, the haze round it
     "red": ("ffb4a0", "ff3c30", "e01020"), "green": ("d4ffb4", "4cf04c", "10b838"), "blue": ("b8e8ff", "4ca4ff", "2060f0"),
-    "yellow": ("fff8b0", "ffd428", "f09c10"), "purple": ("f0c8ff", "b858ff", "7c20e0"), "plasma": ("d8faff", "64c8ff", "2c78f4")}
+    "yellow": ("fff8b0", "ffd428", "f09c10"), "purple": ("f0c8ff", "b858ff", "7c20e0")}
 
 
 def rgb(h):
@@ -140,7 +141,32 @@ def saber(colour, n=0, out=1.0):
     return px
 
 
-PRONG = [(3, 2.5), (26, 6), (44, 12), (55, 16.5), (63, 17), (68, 13), (68, 9), (60, 9.5), (52, 7), (40, 3.2), (24, 1.6)]
+# the energy sword, measured on the user's picture: along from the point, out from the middle (its pixels; ESCALE of ours to one of them)
+ESCALE, EMID, EFRAMES = 0.152, 22, 48
+PRONG = [(0, 12), (150, 29), (312, 51), (392, 66), (452, 90), (507, 123), (562, 110), (625, 71), (582, 86), (545, 85), (512, 76), (487, 56), (472, 28), (432, 27), (392, 14), (200, 12)]
+KNOTS = np.random.default_rng(5).uniform(-1, 1, (4, 12))                                 # the lightning's zigzags: a knot every 4 pixels, again after 48
+
+
+def bolts(d, n, side):
+    """0..1: two thin bolts of lightning along a prong (d = its depth), their zigzags creeping toward the point; closes after EFRAMES pictures."""
+    out = np.zeros(d.shape)
+    for b, (wide, bright) in enumerate(((0.75, 1.0), (0.9, 0.6))):
+        row = KNOTS[b * 2 + (side > 0)]
+        last = None
+        for x in range(d.shape[1] - 1, -1, -1):
+            ys = np.nonzero(d[:, x] > 0.9)[0]
+            if len(ys) < 2:
+                last = None
+                continue
+            u = (x + n) / 4
+            i, f = int(u), u % 1
+            y = int(round((ys[0] + ys[-1]) / 2 + (ys[-1] - ys[0]) / 2 * wide * (row[i % 12] * (1 - f) + row[(i + 1) % 12] * f)))
+            glow_ = bright * (0.62 + 0.38 * math.sin((x + n) / 48 * math.tau * 2 + b * 2 + side))
+            for q in range(min(y, last if last is not None else y), max(y, last if last is not None else y) + 1):
+                if last is None or q != last or y == last:
+                    out[q, x] = max(out[q, x], glow_)
+            last = y
+    return out
 
 
 def inside(poly, xx, yy):
@@ -154,31 +180,60 @@ def inside(poly, xx, yy):
     return np.where(within, best, -best)
 
 
+GRIP = (                                                                                # half the grip, from the middle row outward; ahead is left
+    "GGggksssdsk..",                                                                    # the hub with its horn
+    ".GggksbbSsdk.",                                                                    # (a light on either side)
+    "...GgSsbssdk.",
+    "....GgSssdk..",
+    "....Gggsdk...",                                                                    # the neck
+    "....Ggggkk...",
+    "...GGgggkkk..",
+    "..SSssdggkdd.",                                                                    # the pod
+    "..SSsssdssdd.",
+    "..SSssssdsddd",
+    "...SSssssddd.",
+    "....Sssddd...")
+
+
 def energy(n=0, out=1.0):
-    """The two-pronged one: a curved grip held crosswise, a prong of plasma from each of its horns, hot at the edges, clear in the middle."""
-    c = 22
-    a = lf.Art(84, 2 * c + 1)
+    """The two-pronged one: two broad blades of plasma that bulge out beside her hand and hook back past it, deep blue and see-through, lit along
+    their edges and with lightning creeping through them. The grip is a bar of its own between them, held crosswise."""
+    c, k = EMID, ESCALE
+    a = lf.Art(100, 2 * c + 1)
+    gx = 2 + 545 * k                                                                    # the bar: a pod at each end, a small horn ahead of the fist
+    tones = {"S": ("lpod", 0), "s": ("lpod", 1), "d": ("lpod", 2), "G": ("lgun", 0), "g": ("lgun", 1), "k": ("lgun", 2), "b": ("lcyan", 1)}
     for s in (-1, 1):
-        t = 0 if s < 0 else 1
-        W = lambda *p: [(x, c + s * y) for x, y in p]
-        lit(a, W((66, 17), (70, 17), (76, 14), (79, 8), (79, 4), (74, 4), (73, 8), (70, 9), (66, 9)), "lgun")
-        L(a, W((70, 16), (75, 13), (78, 8)), "lgun", t), L(a, W((67, 11), (67, 15)), "lcyan", 1), L(a, W((71, 13), (74, 10)), "lcyan", 1 if s < 0 else 2)
-    for y in range(-5, 6):
-        for x in range(74, 80):
-            a.put(x, c + y, "lblack", 3 if y % 2 else 0 if x == 75 else 1)
+        for y, row in enumerate(GRIP):
+            for x, ch in enumerate(row):
+                if ch != "." and (y or s > 0):
+                    mat, tone = tones[ch]
+                    a.put(int(gx) - 7 + x, c + s * y, mat, min(2, tone + (s > 0 and y > 1 and mat != "lcyan" and tone == 0)))
     px = a.render()
-    if out > 0:
-        yy, xx = np.mgrid[0:px.shape[0], 0:84].astype(float)
-        for s in (-1, 1):
-            poly = [(68 - (68 - x) * out, c + s * y) for x, y in PRONG]
-            d = inside(poly, xx, yy)
-            flow = 0.5 * np.sin(xx / 5 + yy * s / 3 + 2 * n / FRAMES * math.tau) + 0.35 * np.sin(xx / 2.7 - yy * s / 2 + 3 * n / FRAMES * math.tau)
-            free = xx < 67                                                              # edge = the white-hot line just inside the outline
-            c1, a1 = ramp(np.where(d < 1.1, 1.1 - d + 0.5, 0.0) - flow * 0.5, "plasma")
-            c2, a2 = ramp(np.clip(0.9 + (d - 1.6) * 1.1 - flow * 0.6, 0.9, 2.7), "plasma")
-            col, al = np.where((d > 1.1)[..., None], c2, c1), np.where(d > 1.1, a2, a1)
-            over(px, col, np.where(d < 0, np.maximum(0, al - px[..., 3] * 0.6), al), free)     # (one prong's haze never piles up on the other's)
+    if out <= 0:
+        return px
+    yy, xx = np.mgrid[0:px.shape[0], 0:100].astype(float)
+    light = np.zeros(px.shape)
+    root = 2 + 507 * k                                                                  # it grows both ways from the bulge
+    for s in (-1, 1):
+        poly = [(root + (2 + x * k - root) * out, c + s * y * k * (0.4 + 0.6 * out)) for x, y in PRONG]
+        d = inside(poly, xx, yy)
+        v = bolts(d, n, s)
+        white = v
+        d = d - np.clip((9 - xx) / 7, 0, 1) * 0.55                                           # (the points thin out)
+        body = np.interp(d, [-2.2, -1.2, -0.35, 0.3, 1.2, 2.4, 6], [0, 60, 170, 250, 225, 205, 190])
+        tone = np.stack([np.interp(d, [-2, -0.6, 0.4, 1.3, 2.6], [q[i] for q in EBLUE]) for i in range(3)], -1)
+        near = np.clip(1 - xx / 40, 0, 1)[..., None] * 0.75                               # paler toward the points
+        tone = tone + (np.array([190, 236, 255]) - tone) * near * (d > -0.5)[..., None]
+        tone = tone + (np.array([226, 246, 255]) - tone) * (white * 0.9)[..., None]
+        al = np.maximum(body, 255 * white * (d > 0))
+        keep = al > light[..., 3]
+        light[keep] = np.concatenate([tone, al[..., None]], -1)[keep]
+    free = px[..., 3] == 0
+    over(px, light[..., :3], light[..., 3], free)
     return px
+
+
+EBLUE = [(24, 60, 220), (40, 92, 250), (150, 200, 255), (74, 124, 255), (48, 88, 226)]      # haze, rim, the lit edge, inside it, the middle
 
 
 def plain_two(a):
@@ -196,7 +251,7 @@ def done(px):
 
 NEW = {f"w_saber_{c}": (done(lambda c=c: saber(c)), (w, 2 * MID + 1), (m + g, MID)) for c, (_, m, w, g) in HILTS.items()}
 OFF = {f"w_saber_{c}": (done(lambda c=c: saber(c, out=0)), (w, 2 * MID + 1), (m + g, MID)) for c, (_, m, w, g) in HILTS.items()}
-NEW["w_energy_sword"], OFF["w_energy_sword"] = (done(energy), (84, 45), (76, 22)), (done(lambda: energy(out=0)), (84, 45), (76, 22))
+NEW["w_energy_sword"], OFF["w_energy_sword"] = (done(energy), (100, 45), (85, EMID)), (done(lambda: energy(out=0)), (100, 45), (85, EMID))
 NEW["w_key_gold_d"] = (plain_two, (94, 33), (77, 16))
 CHAINS = {"w_key_gold_d": ((91, 18), lf.ch_mouse("dgold"), 8, "gold")}
 

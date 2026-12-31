@@ -45,7 +45,7 @@ public partial class CharacterWindow
         ("Daggers and knives", new[] { "w_forest_sword", "w_glow_dagger", "w_wicked_knife", "w_hidden_blade", "w_angel_blades" }),
         ("Swords", new[] { "w_gunblade" }),
         ("Key swords", System.Array.Empty<string>()),
-        ("Beam swords", new[] { "w_energy_sword" }),
+        ("Energy weapons", new[] { "w_energy_sword" }),
         ("Light and core blades", System.Array.Empty<string>()),
         ("Great weapons", System.Array.Empty<string>()),
         ("Spears and poles", new[] { "w_trident", "w_stretch_pole" }),
@@ -69,7 +69,7 @@ public partial class CharacterWindow
             if (ids.Contains(f.Id)) return shelf;
         return Lily.Body.WandSpells.Of(f.Id) != null ? "Special wands"
             : f.Id.StartsWith("w_key_") ? "Key swords"
-            : f.Id.StartsWith("w_saber_") ? "Beam swords"
+            : f.Id.StartsWith("w_saber_") ? "Energy weapons"
             : f.Id.StartsWith("w_light_") || f.Id.StartsWith("w_core_") ? "Light and core blades"
             : f.Id.StartsWith("w_foam_") ? "Foam guns"
             : f.Great ? "Great weapons"
