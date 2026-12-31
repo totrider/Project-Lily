@@ -11,9 +11,10 @@ get tiberium, with room for other things. Built 2026-12-31. NOT seen on screen; 
 3. The rock lies in its crater glowing and cools for 9 s. She walks up, touches it and jumps back: hot!
 4. Cold, she cracks it with her pickaxe; clicks crack it too. Every blow pays its share of the Drack. Open, what was in it hops out; she
    catches it and shows it over her head, or the user clicks it.
-5. A tiberium one is not cracked: the veins in it light up, roots break out of the stone, creep over the rim and go down into the taskbar;
+5. A tiberium one is not cracked: the veins in it light up, roots come out from under the stone, creep off flat along the ground and go down into the taskbar;
    then it breaks open and flings out spores in high arcs, three and a little later the rest, and a crystal pod grows where each lands. Its
-   own middle grows up out of the shell until that falls to pieces. From the roots on it is a field like any other (`Brain.Tiberium.cs`,
+   own middle grows up out of the shell until that falls to pieces; the roots stay, now the middle pod's own (`FieldWindow.KeepRoots`; the user: low along the ground, and part
+   of the final shape). From the roots on it is a field like any other (`Brain.Tiberium.cs`,
    `_sown`), and its promise has moved over to the plant's.
 6. With more than one monitor, `elsewhere` (0.35) of them come down on another one than hers: she only watches, then runs over to it.
 

@@ -160,7 +160,10 @@ public partial class MeteorWindow : OverlayWindow
         SetProcess(true);
     }
 
-    /// <summary>Roots break out of the stone and dig in on both sides.</summary>
+    /// <summary>Its roots as they are when they have finished growing: what grows out of it keeps them.</summary>
+    public Texture2D? GrownRoots => _roots[^1];
+
+    /// <summary>Roots come out from under the stone and creep off along the ground on both sides.</summary>
     public void TakeRoot()
     {
         if (State != "rock" || _roots[0] == null) return;

@@ -110,6 +110,7 @@ public partial class AppQuietTest
         Check(field.Pods.Count >= 5 && brain.PlantStage == 1, "meteor ways: a second handful");
         await WaitUntil(() => !rock.InUse, 20);
         Check(!rock.InUse && brain.MeteorPhase == "", "meteor ways: the shell has fallen apart round what grew in it");
+        Check(field.Pods[0].Creeps && field.Pods.Skip(1).All(p => !p.Creeps), "meteor ways: its roots stay behind, as those of the middle one");
         await WaitUntil(() => brain.PlantStage == 3, 40);
         Check(brain.PlantStage == 3 && field.Pods.All(p => p.Gone || p.Grown), "meteor ways: all of it is full grown");
         for (var i = 0; i < 20 && brain.PlantStage == 3; i++) brain.DebugShatter();

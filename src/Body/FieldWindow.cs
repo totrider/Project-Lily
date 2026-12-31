@@ -37,7 +37,9 @@ public partial class FieldWindow : OverlayWindow
         public int Half => IsTree ? 30 : FieldArt.Shapes[Shape].Half;
         public bool Grown => !Cut && !Gone && (IsTree ? Rise >= 1 : Step >= FieldArt.Full);
 
-        internal Sprite2D? Picture, Tree, Deep, TreeDeep;
+        internal Sprite2D? Picture, Tree, Deep, TreeDeep, Creep;
+        /// <summary>It has roots that creep far along the ground, those of the stone it came in.</summary>
+        public bool Creeps => Creep != null;
         internal float Shown, Next, Gleam = -1, Strong, Phase, Swell;
     }
 
@@ -179,8 +181,8 @@ public partial class FieldWindow : OverlayWindow
 
     static void Drop(Pod pod)
     {
-        foreach (var part in new[] { pod.Picture, pod.Tree, pod.Deep, pod.TreeDeep }) part?.QueueFree();
-        (pod.Picture, pod.Tree, pod.Deep, pod.TreeDeep) = (null, null, null, null);
+        foreach (var part in new[] { pod.Picture, pod.Tree, pod.Deep, pod.TreeDeep, pod.Creep }) part?.QueueFree();
+        (pod.Picture, pod.Tree, pod.Deep, pod.TreeDeep, pod.Creep) = (null, null, null, null, null);
     }
 
     public Pod Add(int shape, float x, int step)
@@ -194,13 +196,26 @@ public partial class FieldWindow : OverlayWindow
         return pod;
     }
 
+    /// <summary>
+    /// The roots that crept out from under a meteor are this pod's from now on: the same picture in the same place, behind all that grows, so
+    /// nothing is seen to change when the stone falls apart. Its bottom middle = the pod's place on the ground.
+    /// </summary>
+    public void KeepRoots(Pod pod, Texture2D? picture)
+    {
+        if (picture == null || pod.Creep != null) return;
+        pod.Creep = new Sprite2D { Texture = picture, Centered = false, Scale = Vector2.One * Art, TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RegionEnabled = true };
+        _stage.AddChild(pod.Creep);
+        _stage.MoveChild(pod.Creep, 0);
+        Refresh();
+    }
+
     /// <summary>The pod turns out to be a blossom tree: from now on it is the tree that grows.</summary>
     public void MakeTree(Pod pod)
     {
         pod.IsTree = true;
         pod.Tree = FieldArt.Sprite("tree", Kind, 0, FieldArt.Tree[0], false);
         pod.TreeDeep = FieldArt.Sprite("treedeep", Kind, 0, FieldArt.TreeDeep, true);
-        if (pod.Tree != null) { _stage.AddChild(pod.Tree); _stage.MoveChild(pod.Tree, 0); }      // (it comes up behind its heap of earth)
+        if (pod.Tree != null) { _stage.AddChild(pod.Tree); _stage.MoveChild(pod.Tree, pod.Creeps ? 1 : 0); }      // (it comes up behind its heap of earth)
         if (pod.TreeDeep != null) _roots.Stage.AddChild(pod.TreeDeep);
     }
 
@@ -234,6 +249,7 @@ public partial class FieldWindow : OverlayWindow
         var (w, h) = (FieldArt.Cell.X, FieldArt.Base + 1);
         var step = pod.IsTree ? pod.Shown >= 0.98f ? -1 : 0 : pod.Cut ? FieldArt.Cut : pod.Step;
         Put(pod.Picture, shown && step >= 0, new Rect2(Math.Max(0, step) * w, 0, w, h), ground - h * Art);
+        if (pod.Creep is { } creep) Put(creep, shown, new Rect2(Vector2.Zero, creep.Texture.GetSize()), ground - creep.Texture.GetHeight() * Art);
         var tree = FieldArt.Tree;
         var rows = Mathf.RoundToInt((tree[2] + 1) * pod.Shown);
         var draw = pod.Swell < -0.2f ? 0 : 1 + Mathf.RoundToInt(Mathf.Clamp(pod.Swell, 0, 1) * (tree[3] - 2));
@@ -283,6 +299,7 @@ public partial class FieldWindow : OverlayWindow
     {
         foreach (var pod in Pods)
         {
+            if (pod.Creep != null) pod.Creep.Modulate = new Color(1, 1, 1, _fade);
             var since = pod.Gleam < 0 ? 99 : _clock - pod.Gleam;
             var climb = since < Climb ? since / Climb : -1;
             var up = since is >= Climb and < Climb + Sheen ? (since - Climb) / Sheen : -1;
@@ -444,6 +461,7 @@ public partial class FieldWindow : OverlayWindow
         foreach (var p in Pods.Where(p => p is { Out: true, Gone: false } && p.Step >= 0))
         {
             Raise(p.X - (p.Half + 26) * Art, p.X + (p.Half + 26) * Art, 14);
+            if (p.Creep is { } creep) Raise(p.X - creep.Texture.GetWidth() * Art / 2, p.X + creep.Texture.GetWidth() * Art / 2, 14);
             var beside = p.IsTree ? 8 : p.Half * 0.7f + 12;
             Raise(p.X - (p.Half + beside) * Art, p.X + (p.Half + beside) * Art, TallOf(p));
         }

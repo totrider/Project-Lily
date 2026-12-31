@@ -282,36 +282,35 @@ def opened(r, kind, x, y):
 
 
 RW = 148                                        # the roots reach further than the crater
-# each: where it breaks out of the stone (from the rock's middle, up positive), where it goes over the rim, how far out it digs in, how high
-# it arches on the way, how thick it is, when it starts (0..1)
+# each: where it comes out from under the stone (from the rock's middle), how far out it digs in, how thick it is, how far back on the
+# ground it lies (rows above the front edge), how much it rises and falls on its way, when it starts (0..1); the furthest back first
 ROOTS = dict(
-    tib=((-9, -3, -26, -62, 5.5, 2.6, 0.0), (6, -6, 24, 56, 6.5, 2.6, 0.12), (-2, -7, -13, -33, 3.0, 2.0, 0.3), (0, -8, 9, 30, 3.5, 1.8, 0.4), (11, -2, 30, 44, 4.0, 1.6, 0.5)),
-    blue=((-12, 0, -27, -54, 6.5, 2.4, 0.1), (9, 0, 26, 64, 5.0, 2.6, 0.0), (-5, -3, -15, -36, 3.5, 1.9, 0.35), (4, -4, 14, 34, 3.0, 2.0, 0.25), (-15, -2, -32, -45, 4.0, 1.5, 0.5)))
+    tib=((9, 40, 1.4, 4.2, 1.6, 0.35), (-10, -44, 1.4, 4.0, 1.4, 0.3), (12, 57, 2.5, 1.8, 1.8, 0.1), (-13, -63, 2.6, 1.6, 1.7, 0.0), (5, 31, 1.1, 0.2, 1.0, 0.5), (-4, -30, 1.0, 0.2, 1.1, 0.55)),
+    blue=((-9, -37, 1.3, 4.2, 1.5, 0.4), (11, 46, 1.4, 4.0, 1.3, 0.25), (-13, -55, 2.5, 1.7, 1.9, 0.1), (13, 65, 2.6, 1.7, 1.5, 0.0), (-5, -28, 1.0, 0.2, 1.0, 0.5), (4, 34, 1.1, 0.2, 1.2, 0.45)))
 ROOTING = 8
 
 
 def rooted(kind, k):
-    """What is in the stone goes to ground: roots break out where its veins end, creep over the rim and dig in. k: 0..ROOTING-1.
-    Laid over the rock, whole or broken."""
+    """What is in the stone goes to ground: roots come out from under it and creep off along the ground, close to it all the way, until they
+    dig in. k: 0..ROOTING-1. Laid over the foot of the rock; the last one stays, as the roots of what grows there (FieldWindow.KeepRoots)."""
     from lily_relief import curve
     r = Relief(RW, H)
-    mid, y = RW / 2 - 0.5, middle(kind)[1]
-    for i, (sx, up, rim, far, arch, thick, late) in enumerate(ROOTS[kind]):
+    mid = RW / 2 - 0.5
+    for i, (sx, far, thick, back, wave, late) in enumerate(ROOTS[kind]):
         grown = np.clip(((k + 1) / ROOTING - late * 0.7) / (1 - 0.7 * late), 0, 1)
         if grown <= 0.02:
             continue
-        s = np.sign(far)
-        pts = [(mid + sx, y - up, thick * 0.6), (mid + sx + (rim - sx) * 0.42, y - up + (BASE - 8 - y + up) * 0.62, thick), (mid + rim, BASE - 7, thick * 0.95), (mid + rim + (far - rim) * 0.36, BASE - 2.5, thick * 0.85),
-               (mid + rim + (far - rim) * 0.66, BASE - arch, thick * 0.7), (mid + far * 0.95, BASE - 1.5, thick * 0.5), (mid + far, BASE + 2, 0.6)]
+        s, y = np.sign(far), BASE - 1 - back
+        at = lambda q: mid + sx + (far - sx) * q
+        pts = [(at(0), y - 2.2, thick * 0.8), (at(0.16), y - 0.8, thick), (at(0.36), y - wave * 0.9, thick * 0.92), (at(0.56), y + 0.3, thick * 0.8),
+               (at(0.76), y - wave * 0.7, thick * 0.65), (at(0.92), y + 0.4, thick * 0.5), (at(1), BASE + 1.5 - back * 0.5, 0.6)]
         c = curve(pts, 14)
         n = max(3, int(len(c) * grown))
         c = c[:n]
         taper = np.clip((n - 1 - np.arange(n)) / 9.0, 0, 1) if grown < 1 else np.ones(n)
         c[:, 2] = np.maximum(c[:, 2] * (0.35 + 0.65 * taper) * (0.7 + 0.3 * grown), 0.6)
-        wob = (noise(np.arange(n) / 6.0 + i * 7, 0, 4) - 0.5) * 1.2
-        c[:, 1] += np.where((np.arange(n) > 14) & (np.arange(n) < 74), wob, 0)
         m = r.tube([tuple(q) for q in c[::3]] + [tuple(c[-1])], "bark", lambda t, u, xx, yy: (noise(t / 2.4, u * 2, i) - 0.4) * 0.3, lift=0.12, shadow=0)
-        lit = m & (noise(r.xx / 2.3, r.yy / 1.3, i + 30) > 0.64)
+        lit = m & (noise(r.xx / 2.3, r.yy / 1.3, i + 30) > 0.66)
         r.swap(lit, "bark", ep.GLOW[kind])
         r.tone[lit] = np.clip(r.tone[lit] + 1, 3, 5)
         if grown < 1:                                                    # its tip is all light
@@ -612,6 +611,8 @@ def hatching(out, kind, seconds=15.0, ms=60):
             q = ((t - falls) / (lands - falls)) ** 1.25
             put(pics[f"meteor_fall{kind}_03"].crop((f % 4 * FW, 0, f % 4 * FW + FW, FH)), sx + (spot - sx) * q - FALL[0], sy + (ground - 16 - sy) * q - FALL[1])
         else:
+            if t > opens:                                                # the same roots, now the field's: they stay
+                put(pics[f"meteor_root{kind}_{ROOTING - 1:02d}"], spot - RW / 2, ground - H)
             for n, (i, x) in enumerate(places):
                 born = roots_at if n == 0 else opens + (1.6 if n < 3 else 3.6)
                 if t < born:

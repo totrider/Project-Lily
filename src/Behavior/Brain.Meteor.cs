@@ -359,6 +359,7 @@ public partial class Brain
         Later(3.0, () =>
         {
             if (MeteorPhase == "done") { _meteor!.Crack(4); SayMeteor("spores"); }
+            if (_sown && (PlantStage is 1 or 2 or 3) && _field is { InUse: true, Pods.Count: > 0 }) _field.KeepRoots(_field.Pods[0], _meteor!.GrownRoots);
             OpenField(field, _meteorFoot - new Vector2(0, 26 * BodySprite.ArtScale));      // (it opens whether the stone still shows or not)
         });
         Later(3.0 + field.Step * 2.3, () => _meteor!.Burst());
