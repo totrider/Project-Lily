@@ -4109,12 +4109,12 @@ public partial class AppQuietTest : Node
             && _body.WieldClass("w_key_gold") == "one" && _body.WieldClass("w_light_on") == "two" && _body.WieldClass("w_portal_gun") == "gun"
             && weapons.All(w => _body.WieldClass(w.Id) != null || _body.IsShield(w.Id)),
             "every weapon has a class (the hole gun and the junk flinger are guns): the great ones are great, a key sword is for one hand, the sword of light for two");
-        Check(_body.WieldCarry("w_key_gold") == "relaxed" && _body.WieldCarry("w_slab_sword") == "shoulder_one" && _body.WieldStance("w_key_gold") == "forward_one" && _body.WieldStance("w_slab_sword") == "low_guard"
+        Check(_body.WieldCarry("w_key_gold") == "relaxed" && _body.WieldCarry("w_slab_sword") == "shoulder_one" && _body.WieldStance("w_key_gold") == "low_one" && _body.WieldStance("w_slab_sword") == "low_guard"
             && _body.WieldCarry("w_long_katana") == "trail" && _body.WieldStance("w_long_katana") == "level" && _sprite.FrameCount("swingbody_side") == 8
             && _body.WieldAttacks("w_long_katana").Contains("sweep") && !_body.WieldAttacks("w_long_katana").Contains("heavy")
-            && _body.WieldAttacks("w_key_gold").Contains("slash") && _body.WieldAttacks("w_slab_sword").SequenceEqual(new[] { "heavy", "jump_slash", "rising_cut", "jump_circle" })
+            && _body.WieldAttacks("w_key_gold").Contains("front_chop") && !_body.WieldAttacks("w_key_gold").Contains("jump_circle") && _body.WieldAttacks("w_slab_sword").SequenceEqual(new[] { "heavy", "jump_slash", "rising_cut", "jump_circle" })
             && weapons.Where(w => _body.WieldClass(w.Id) != null).All(w => _body.WieldAttacks(w.Id).Count > 0),
-            $"each weapon has a carrying stance, a ready stance and its own attacks: a key sword in a relaxed arm then out ahead in a long guard, the very long sword trailing then level; eight body stills (the last one is the fishing seat) (katana: {_body.WieldCarry("w_long_katana")} / {_body.WieldStance("w_long_katana")}: {string.Join(", ", _body.WieldAttacks("w_long_katana"))})");
+            $"each weapon has a carrying stance, a ready stance and its own attacks: a key sword in a relaxed arm then out ahead in a long guard held low (its wide guard keeps off her face), the very long sword trailing then level; eight body stills (the last one is the fishing seat) (katana: {_body.WieldCarry("w_long_katana")} / {_body.WieldStance("w_long_katana")}: {string.Join(", ", _body.WieldAttacks("w_long_katana"))})");
         Check(finds.ById("w_light_off") == null && _body.WieldAsleep("w_light_on") == "w_light_off" && BodySprite.FindPicture("w_light_off") != null
             && _body.WieldAsleep("w_key_gold") == null,
             "the sleeping sword of light is no weapon of its own: it is the sword of light's sleeping picture");
@@ -4183,7 +4183,7 @@ public partial class AppQuietTest : Node
         // moves that leave the ground
         bubble.Fade();
         var (leapX, leapY) = (_win.Position.X, _win.Position.Y);
-        var leapSaid = brain.DebugWield("w_key_gold", "jump_circle");
+        var leapSaid = brain.DebugWield("w_key_gold", "front_circle");
         var (highest, rolled, trailed, leapFits) = (0f, 0f, 0, true);
         for (var i = 0; i < 900 && _body.Wielding; i++)
         {
@@ -4210,7 +4210,7 @@ public partial class AppQuietTest : Node
         }
         Check(greatHigh > highest + 15 && greatRolled > 2.5f && greatFits && !_body.Wielding,
             $"a great weapon does it too, with a higher leap so the blade clears the ground, inside its window ({greatLeap}; up {greatHigh:0} against {highest:0})");
-        Check(_body.WieldAttacks("w_slab_sword").Contains("rising_cut") && weapons.Where(w => _body.WieldClass(w.Id) is not (null or "gun" or "cast" or "play")).All(w => _body.WieldAttacks(w.Id).Contains("jump_circle")),
+        Check(_body.WieldAttacks("w_slab_sword").Contains("rising_cut") && weapons.Where(w => _body.WieldClass(w.Id) is not (null or "gun" or "cast" or "play")).All(w => _body.WieldAttacks(w.Id).Any(a => a is "jump_circle" or "front_circle")),
             "every weapon she can swing can do the moves that leave the ground (a gun is aimed, it does not leap)");
         // the foam guns: a class of their own, aimed and fired: a dart leaves the muzzle on every shot
         var foam = new[] { "w_foam_pistol", "w_foam_burst", "w_foam_dmr", "w_foam_shotgun" };

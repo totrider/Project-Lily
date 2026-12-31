@@ -558,8 +558,8 @@ public partial class BodyController
             var screen = ScreenAtX(CentreX);                                // her screen: its floor, its walls and its ceiling are hers to use, and so are the windows on it
             var maxUp = Math.Max(0f, DuelMaxUp * scale);
             var clear = Math.Max(0f, (WieldArmReach + weapon.Grip.X - WieldMiddleHeight + 6f) * scale * 1.1f);
-            var canSpin = weapon.Attacks.Contains("jump_circle");
-            var canThrust = weapon.Attacks.Any(a => a is "thrust" or "jab" or "long_thrust" or "spear_thrust" or "stab" or "lunge_stab" or "point_thrust");
+            var canSpin = weapon.Attacks.Any(a => a is "jump_circle" or "front_circle");
+            var canThrust = weapon.Attacks.Any(a => a is "thrust" or "jab" or "long_thrust" or "spear_thrust" or "stab" or "lunge_stab" or "point_thrust" or "front_thrust");
             var bodySize = _win.Size;
             var middle0 = new Vector2(_win.Position.X + bodySize.X / 2f, _win.Position.Y + bodySize.Y / 2f);
             var shoulder0 = WieldShoulder;
@@ -718,7 +718,7 @@ public partial class BodyController
 
     static string? SpecialName(string swing) => swing switch
     {
-        "jump_slash" => "leap", "jump_circle" => "spin", "rising_cut" => "rising", "heavy" => "slam", "plant_wave" => "plant", _ => null,
+        "jump_slash" or "front_leap" => "leap", "jump_circle" or "front_circle" => "spin", "rising_cut" or "front_lift" => "rising", "heavy" => "slam", "plant_wave" => "plant", _ => null,
     };
 
     /// <summary>True for a weapon that is aimed and shoots: a gun, or a staff that casts.</summary>

@@ -963,6 +963,8 @@ public partial class DebugWindow : Window
         ("Move: jump slash", (w, size) => w._brain.DebugWield(size, "jump_slash")),
         ("Move: rising cut", (w, size) => w._brain.DebugWield(size, "rising_cut")),
         ("Move: jump and circle cut", (w, size) => w._brain.DebugWield(size, "jump_circle")),
+        ("Move: low leap (a key sword with a wide guard)", (w, size) => w._brain.DebugWield(size, "front_leap")),
+        ("Move: low circle cut (the same swords)", (w, size) => w._brain.DebugWield(size, "front_circle")),
         ("Forge one and hold it up", (w, size) => w._brain.DebugForge(size)),
         ("Forge one with something hanging from it", (w, size) => w._brain.DebugForge(size, true)),
     };

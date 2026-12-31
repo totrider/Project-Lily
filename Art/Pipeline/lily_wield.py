@@ -701,11 +701,57 @@ ATTACKS = {
         K(5, -10, -17, 94, 0.08, hit=True, name="HEAVE", arc=True),
         K(5, 0, -20, 132, 0.34, "out", name="nearly over backwards", arc=True),
     ],
+    # For a sword whose guard is so wide that it hides her face when the hands go over her head: both hands stay in front of her chest and
+    # the blade never stands steeper than about 66 degrees, or it hides her face itself.
+    "front_chop": [
+        K(3, -18, 12, 66, 0.18, "out", name="lifts it"),
+        K(4, -20, 8, 34, 0.06, "in", name="cut", arc=True),
+        K(4, -17, 14, "through", 0.05, hit=True, name="through", arc=True),
+        K(4, -15, 16, "follow", 0.14, "out", name="held", arc=True),
+    ],
+    "front_rise": [
+        K(3, -8, 17, "low", 0.14, "out", name="low"),
+        K(4, -21, 5, 14, 0.06, "in", name="up", arc=True),
+        K(5, -19, 12, 60, 0.06, hit=True, name="UP", arc=True),
+        K(3, -18, 12, 66, 0.14, "out", name="held", arc=True),
+    ],
+    "front_thrust": [
+        K(5, 5, 12, 4, 0.22, "out", name="draws back"),
+        K(4, -21, 5, 2, 0.05, "in", hit=True, name="THRUST"),
+        K(4, -21, 5, 2, 0.14, name="held"),
+    ],
+    "front_leap": [
+        K(2, -6, 12, 40, 0.16, "out", name="crouches"),
+        K(5, -18, 12, 58, 0.15, "out", up=26, fwd=7, name="leaps"),
+        K(3, -18, 12, 66, 0.13, "out", up=36, fwd=14, name="top"),
+        K(4, -20, 8, 30, 0.07, "in", up=22, fwd=21, name="comes down", arc=True),
+        K(*SLAM_AT, "slam", 0.06, "in", hit=True, fwd=26, name="LANDS", arc=True),
+        K(*SLAM_AT, "slam", 0.26, fwd=26, name="held"),
+    ],
+    "front_lift": [
+        K(2, -8, 16, "coil", 0.14, "out", name="coils"),
+        K(4, -21, 3, 12, 0.05, "in", up=6, fwd=4, name="cuts up", arc=True),
+        K(5, -19, 12, 60, 0.07, hit=True, up=30, fwd=9, name="RISES", arc=True),
+        K(3, -18, 12, 66, 0.16, "out", up=36, fwd=11, name="hangs", arc=True),
+        K(1, -17, 12, 58, 0.16, "in", fwd=13, name="lands"),
+        K(2, -12, 12, 46, 0.1, "out", fwd=13, name="sinks"),
+    ],
+    "front_circle": [
+        K(2, -6, 12, 40, 0.14, "out", name="crouches"),
+        K(5, -17, 12, 48, 0.13, "out", up=26, fwd=6, name="leaps"),
+        K(3, -22, 3, 5, 0.06, up=36, fwd=11, name="blade out"),
+        K(3, -22, 3, 5, 0.14, hit=True, up=40, fwd=22, roll=180, name="ROLLS"),
+        K(3, -22, 3, 5, 0.14, hit=True, up=30, fwd=33, roll=360, name="round"),
+        K(*SLAM_AT, ("slam", 6), 0.08, "in", fwd=40, roll=360, name="lands", arc=True),
+        K(*SLAM_AT, ("slam", 6), 0.24, fwd=40, roll=360, name="held"),
+    ],
 }
 
 # The moves that leave the ground: every weapon can do them (with a long blade the game makes the leap of a rolling move
 # higher, so the blade clears the ground: BodyController.Wield).
 AERIAL = ["jump_slash", "rising_cut", "jump_circle"]
+# the same three and the cuts on the ground for a guard as wide as that (BodyController.Wield knows them by these names too)
+FRONT = ["front_chop", "front_rise", "front_thrust", "front_leap", "front_lift", "front_circle"]
 
 # class -> the stance she carries it in, the one she is ready in, attacks, seconds back to the ready stance afterwards, and
 # how hard the ground is hit (0 = not at all)
@@ -759,6 +805,7 @@ BY_WEAPON = {
     "w_core_fire": dict(stance="low_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
     "w_core_light": dict(stance="low_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
     "w_key_cross": dict(carry="trail", stance="low_one"),                                    # (so wide a guard hides her face over the shoulder)
+    **{w: dict(stance="low_one", attacks=FRONT) for w in ("w_key_gold", "w_key_dawn", "w_key_black", "w_key_ultima")},
     "w_core_true": dict(stance="low_one"),
     "w_core_dark": dict(stance="low_one"),
     "w_light_dark": dict(stance="low_one"),                                                   # (its coral would brush her snout)
@@ -833,7 +880,7 @@ def style_of(weapon):
     cls = class_of(weapon)
     st = dict(BY_CLASS[cls], **BY_TYPE.get(type_of(weapon), {}))
     st.update(BY_WEAPON.get(weapon, {}), cls=cls)
-    if st["cls"] not in ("gun", "cast", "play"):                                                              # (a gun does not leap about with its aim)
+    if st["cls"] not in ("gun", "cast", "play") and "front_leap" not in st["attacks"]:                                                              # (a gun does not leap about with its aim)
         st["attacks"] = st["attacks"] + [a for a in AERIAL if a not in st["attacks"]]      # every other weapon can leave the ground
     return st
 

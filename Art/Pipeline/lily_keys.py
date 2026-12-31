@@ -1,5 +1,5 @@
-"""Four key swords drawn again after the user's own pictures (2026-12-31): the plain one, the dawn, the black and the last one. A review drawing
-only: lily_finds still has the old ones. Tip left, teeth up, as the pictures lie when they are turned level. The three richer ones are measured on
+"""Four key swords drawn again after the user's own pictures (2026-12-31): the plain one, the dawn, the black and the last one. lily_finds
+takes them from here (entry, CHAINS). Tip left, teeth up, as the pictures lie when they are turned level. The three richer ones are measured on
 the enlarged pictures: at() turns a point there into game pixels.
 """
 import math
@@ -393,56 +393,3 @@ CHAINS = {
     "w_key_black": ((103, 26), ch_thorns, 6, "tin", (9, 8), "chain"),
     "w_key_ultima": ((101, 24), lf.ch_heart("gold", "plush"), 6, "gold"),
 }
-
-
-def low_moves():
-    """Swings for a sword whose guard is so wide that it hides her face when the hands go over her head: both hands stay in front of her chest
-    and the blade never stands steeper than about 66 degrees, or it hides her face itself. For lily_wield.ATTACKS; WIELD is the sword's row there."""
-    from lily_wield import K, SLAM_AT
-    return {
-        "front_chop": [
-            K(3, -18, 12, 66, 0.18, "out", name="lifts it"),
-            K(4, -20, 8, 34, 0.06, "in", name="cut", arc=True),
-            K(4, -17, 14, "through", 0.05, hit=True, name="through", arc=True),
-            K(4, -15, 16, "follow", 0.14, "out", name="held", arc=True),
-        ],
-        "front_rise": [
-            K(3, -8, 17, "low", 0.14, "out", name="low"),
-            K(4, -21, 5, 14, 0.06, "in", name="up", arc=True),
-            K(5, -19, 12, 60, 0.06, hit=True, name="UP", arc=True),
-            K(3, -18, 12, 66, 0.14, "out", name="held", arc=True),
-        ],
-        "front_thrust": [
-            K(5, 5, 12, 4, 0.22, "out", name="draws back"),
-            K(4, -21, 5, 2, 0.05, "in", hit=True, name="THRUST"),
-            K(4, -21, 5, 2, 0.14, name="held"),
-        ],
-        "front_leap": [
-            K(2, -6, 12, 40, 0.16, "out", name="crouches"),
-            K(5, -18, 12, 58, 0.15, "out", up=26, fwd=7, name="leaps"),
-            K(3, -18, 12, 66, 0.13, "out", up=36, fwd=14, name="top"),
-            K(4, -20, 8, 30, 0.07, "in", up=22, fwd=21, name="comes down", arc=True),
-            K(*SLAM_AT, "slam", 0.06, "in", hit=True, fwd=26, name="LANDS", arc=True),
-            K(*SLAM_AT, "slam", 0.26, fwd=26, name="held"),
-        ],
-        "front_lift": [
-            K(2, -8, 16, "coil", 0.14, "out", name="coils"),
-            K(4, -21, 3, 12, 0.05, "in", up=6, fwd=4, name="cuts up", arc=True),
-            K(5, -19, 12, 60, 0.07, hit=True, up=30, fwd=9, name="RISES", arc=True),
-            K(3, -18, 12, 66, 0.16, "out", up=36, fwd=11, name="hangs", arc=True),
-            K(1, -17, 12, 58, 0.16, "in", fwd=13, name="lands"),
-            K(2, -12, 12, 46, 0.1, "out", fwd=13, name="sinks"),
-        ],
-        "front_circle": [
-            K(2, -6, 12, 40, 0.14, "out", name="crouches"),
-            K(5, -17, 12, 48, 0.13, "out", up=26, fwd=6, name="leaps"),
-            K(3, -22, 3, 5, 0.06, up=36, fwd=11, name="blade out"),
-            K(3, -22, 3, 5, 0.14, hit=True, up=40, fwd=22, roll=180, name="ROLLS"),
-            K(3, -22, 3, 5, 0.14, hit=True, up=30, fwd=33, roll=360, name="round"),
-            K(*SLAM_AT, ("slam", 6), 0.08, "in", fwd=40, roll=360, name="lands", arc=True),
-            K(*SLAM_AT, ("slam", 6), 0.24, fwd=40, roll=360, name="held"),
-        ],
-    }
-
-
-WIELD = {"w_key_ultima": dict(stance="low_one", attacks=["front_chop", "front_rise", "front_thrust", "front_leap", "front_lift", "front_circle"])}

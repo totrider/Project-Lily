@@ -4081,22 +4081,6 @@ def key_guard(a, c, guard):
         a.mat[y, x] = ""
 
 
-def w_key_gold(a):
-    """The plain one: silver shaft, golden guard, a crown for its teeth."""
-    c = CY
-    hbar(a, 5, 44, c, 1, "iron")
-    R(a, [43, c - 2, 44, c + 2], "blue", 1)
-    a.put(43, c - 2, "blue", 0), a.put(44, c - 2, "blue", 0)
-    key_guard(a, c, "gold")
-    hbar(a, 47, 54, c, 1, "black")
-    R(a, [5, c + 2, 12, c + 7], "iron", 1)                                             # the teeth: a block with a crown cut into it
-    for x in (7, 10):
-        clear(a, [x, c + 6, x, c + 7])
-    a.put(8, c + 4, "iron", 2), a.put(9, c + 4, "iron", 2)
-    for y in range(c + 2, c + 8):
-        a.put(5, y, "iron", 0)
-
-
 def w_key_white(a):
     """The white one: wings for a guard, a star at the tip."""
     c = CY
@@ -4114,50 +4098,6 @@ def w_key_white(a):
     P(a, [(3, c), (7, c - 2), (8, c - 6), (10, c - 2), (14, c), (10, c + 2), (8, c + 6), (7, c + 2)], "gold")       # the star
     a.put(8, c, "white", 0), a.put(8, c - 1, "white", 0)
     P(a, [(9, c + 3), (13, c + 3), (13, c + 8), (11, c + 6), (9, c + 8)], "ice", 1)                                 # its tooth
-
-
-def w_key_black(a):
-    """The black one: a broad flat blade with a chain running down a slot in it, a spiked finial, a square frame with a
-    crown in it for teeth, a purple stone set in gold above the grip, a guard of two bat's wings."""
-    c = a.h // 2
-    R(a, [6, c + 3, 22, c + 19], "black", 1)                                           # the teeth: a square frame,
-    for cx, cy, dx, dy in ((6, c + 19, -1, 1), (22, c + 19, 1, 1), (6, c + 4, -1, -0.4), (22, c + 6, 1, -0.2)):
-        P(a, [(cx - dx * 3, cy), (cx + dx * 5, cy + dy * 5), (cx, cy - dy * 3 if dy > 0 else cy + 3)], "black", 1)      # a long thorn on each corner,
-        a.put(int(cx + dx * 5), int(cy + dy * 5), "dgrey", 0)
-    for pts in ([(12, c + 19), (14, c + 22), (16, c + 19)], [(6, c + 9), (2, c + 11), (6, c + 13)], [(22, c + 10), (26, c + 12), (22, c + 14)]):
-        P(a, pts, "black", 2)                                                          # a short one on each side,
-    clear(a, [9, c + 11, 19, c + 16])                                                  # and a crown cut right through it
-    for x0, top in ((9, c + 7), (13, c + 6), (17, c + 7)):
-        clear(a, [x0, top, x0 + 2, c + 11])
-    for x in range(6, 23):
-        a.put(x, c + 3, "dgrey", 0)
-    P(a, [(1, c), (6, c - 4), (10, c - 3), (10, c + 3), (6, c + 4)], "dgrey", 1)       # the finial
-    a.put(2, c, "tin", 0), a.put(5, c - 5, "tin", 0), a.put(5, c + 5, "tin", 1), a.put(6, c - 2, "tin", 0)
-    P(a, [(9, c - 3), (50, c - 5), (50, c + 5), (9, c + 3)], "black", 1)               # the blade
-    for x in range(9, 51):
-        ys = column(a, x, "black")
-        ys = [y for y in ys if abs(y - c) <= 5]
-        a.put(x, ys[0], "dgrey", 0), a.put(x, ys[-1], "black", 2)
-    for x in range(13, 48):
-        a.put(x, c - 1, "black", 2), a.put(x, c + 1, "black", 2)                       # the slot
-        k = (x - 13) % 5
-        a.put(x, c, "tin" if k in (1, 2, 3) else "dgrey", 0 if k == 2 else 1)          # and the chain in it
-        if k in (1, 3):
-            a.put(x, c - 1, "dgrey", 0), a.put(x, c + 1, "dgrey", 1)
-    P(a, [(48, c), (53, c - 5), (58, c), (53, c + 5)], "gold")                         # the stone in its setting
-    P(a, [(50, c), (53, c - 3), (56, c), (53, c + 3)], "amethyst")
-    a.put(52, c - 1, "white", 0)
-    arc = [(57, c - 3), (60, c - 9), (66, c - 10), (72, c - 7), (75, c - 2)]
-    for s in (1, -1):
-        pts = arc if s > 0 else vflip(arc, c)
-        L(a, pts, "black", 1, 2)                                                       # the guard: a wing's arm,
-        for base, tip in (((60, 9), (57, 14)), ((68, 9), (73, 14))):
-            P(a, [(base[0] - 1, c - s * base[1]), (tip[0], c - s * tip[1]), (base[0] + 3, c - s * base[1])], "black", 1)   # its claws outward
-        for x0 in (63, 69):
-            P(a, [(x0 - 2, c - s * 8), (x0, c - s * 5), (x0 + 2, c - s * 8)], "black", 2)        # and its skin's points inward
-        L(a, [(61, c - s * 10), (66, c - s * 11)], "dgrey", 0)
-    hbar(a, 58, 75, c, 1, "dgrey", "tin", 3)
-    R(a, [76, c - 1, 77, c + 1], "black", 1)
 
 
 def w_forest_sword(a):
@@ -4589,89 +4529,6 @@ def w_key_twin(a):
     a.put(10, c, "white", 0)
 
 
-def w_key_ultima(a):
-    """The last and best one: a long pale blue blade under a lattice of gold, a gold crown with a heart cut in it at the
-    point, pale feathers sweeping off its back for teeth, a gold heart above the grip, a guard of gold lattice that turns
-    sea green below."""
-    c = a.h // 2
-    for i, x0 in enumerate((15, 21, 27, 33, 39, 45)):
-        n = 7 - i
-        L(a, [(x0 + 3, c - 3), (x0, c - 4 - n // 2), (x0 - 4, c - 4 - n)], "citrine", 0 if i % 2 else 1)     # the feathers on its back
-    P(a, [(2, c + 3), (10, c - 2), (56, c - 3), (56, c + 3), (12, c + 5)], "ice", 1)   # the blade
-    for x in range(3, 57):
-        ys = [y for y in column(a, x, "ice") if abs(y - c) <= 6]
-        if ys:
-            a.put(x, ys[0], "white", 0), a.put(x, ys[-1], "teal", 2)
-    for x in range(13, 56):
-        w = int(round(2.4 * math.sin(x * 0.55)))
-        a.put(x, c + w, "gold", 0), a.put(x, c - w, "gold", 1)                         # the lattice
-        if x % 6 == 0:
-            a.put(x, c, "citrine", 0)
-    P(a, [(4, c - 1), (1, c - 8), (6, c - 5), (8, c - 12), (10, c - 5), (15, c - 8), (12, c - 1)], "gold")       # the crown at the point
-    for x, y in ((7, c - 6), (9, c - 6), (7, c - 5), (8, c - 5), (9, c - 5), (8, c - 4)):
-        a.put(x, y, "plush", 0)                                                        # the heart cut in it
-    P(a, [(54, c), (57, c - 5), (60, c - 4), (62, c), (60, c + 4), (57, c + 5)], "gold")        # the heart above the grip
-    a.put(57, c - 1, "orange", 0), a.put(58, c, "orange", 0), a.put(57, c + 1, "orange", 1)
-    arc = [(61, c - 3), (64, c - 9), (70, c - 10), (76, c - 7), (79, c - 2)]
-    before = a.mat.copy()
-    for s, mat in ((1, "gold"), (-1, "gold")):
-        pts = arc if s > 0 else vflip(arc, c)
-        L(a, pts, mat, 1, 2)                                                           # the guard,
-        L(a, pts, mat, 0)
-        for base, tip in ((64, 61), (72, 77)):
-            P(a, [(base - 1, c - s * 9), (tip, c - s * 14), (base + 3, c - s * 9)], mat, 0 if s > 0 else 1)     # its spikes
-        for x0 in (65, 68, 71, 74):
-            a.put(x0, c - s * 6, mat, 0), a.put(x0 + 1, c - s * 7, mat, 1)             # and its lattice
-    for y in range(a.h):                                                               # both wings run from gold at the blade to sea green at the far end
-        for x in range(66, a.w):
-            if a.mat[y, x] == "gold" and before[y, x] != "gold" and (x > 72 or (x + y) % 2 == 0 or x > 69 and (x + y) % 4 != 1):
-                a.put(x, y, "teal", 0 if abs(y - c) > 8 else 1)
-    hbar(a, 62, 79, c, 1, "sapphire", "indigo", 3)
-    R(a, [80, c - 1, 81, c + 1], "gold", 1)
-
-
-def w_key_dawn(a):
-    """Halfway between dark and light: a blade like a bat's wing (a dark blue spine, red skin, the wing's fingers standing
-    out of it as spikes), a pale feathered wing near the point for teeth, a blue cat's eye at the hub, and a guard that is
-    a bat's wing on one side and a bird's wing on the other."""
-    c = a.h // 2
-    P(a, [(9, c - 5), (11, c - 15), (26, c - 17), (21, c - 13), (24, c - 12), (18, c - 10), (20, c - 8), (13, c - 6)], "ice", 1)     # the feathered wing
-    for pts in ([(12, c - 13), (23, c - 16)], [(13, c - 10), (21, c - 12)], [(13, c - 8), (18, c - 9)]):
-        L(a, pts, "tin", 1)
-    L(a, [(10, c - 6), (11, c - 15), (26, c - 17)], "white", 0)
-    P(a, [(3, c - 3), (16, c - 8), (22, c - 4), (30, c - 12), (36, c - 5), (43, c - 11), (47, c - 4), (52, c - 2), (52, c + 2), (25, c + 3)], "garnet", 1)   # the skin
-    for end in ((23, c - 3), (36, c - 4), (10, c - 3), (46, c - 3)):
-        L(a, [(50, c + 1), end], "garnet", 2)                                          # its folds
-    for x in range(5, 50):
-        ys = column(a, x, "garnet")
-        if ys:
-            a.put(x, ys[0], "ruby", 0)
-    for tip in ((30, c - 14), (43, c - 13), (16, c - 10)):
-        L(a, [(51, c), tip], "sapphire", 2)                                            # the fingers
-        a.put(tip[0], tip[1], "indigo", 0)
-    L(a, [(52, c + 2), (25, c + 3), (2, c - 3)], "sapphire", 2, 2)                     # the spine
-    L(a, [(50, c + 1), (25, c + 2), (4, c - 3)], "indigo", 1)
-    P(a, [(48, c - 6), (52, c - 3), (57, c - 3), (57, c + 3), (53, c + 3), (48, c + 8), (50, c + 1), (46, c)], "sapphire", 2)     # the hub
-    a.put(48, c - 5, "indigo", 0), a.put(48, c + 7, "indigo", 0), a.put(47, c, "indigo", 0)
-    E(a, [52, c - 2, 56, c + 2], "topaz")                                              # the eye
-    for y in (c - 1, c, c + 1):
-        a.put(54, y, "black", 1)
-    a.put(53, c - 1, "white", 0)
-    arc = [(57, c - 3), (60, c - 8), (66, c - 9), (71, c - 7), (74, c - 2)]
-    L(a, arc, "amethyst", 1, 2)                                                        # the guard above: a bat's wing, its arm and three points
-    L(a, arc, "ice", 0)
-    for x0 in (61, 66, 71):
-        P(a, [(x0 - 2, c - 8), (x0, c - 5), (x0 + 2, c - 8)], "amethyst", 2)
-    low = vflip(arc, c)
-    L(a, low, "shell", 1, 2)                                                           # and below: a bird's wing, feathers hanging from its arm
-    for x0, n in ((59, 3), (62, 4), (65, 5), (68, 4), (71, 3)):
-        yy = max(y for x, y in low if abs(x - x0) <= 4)
-        L(a, [(x0, yy), (x0 - 1, yy + n)], "shell", 0 if x0 % 2 else 2)
-    hbar(a, 57, 73, c, 1, "ruby", "black", 3)
-    for x, y in ((75, c), (74, c - 1), (74, c + 1), (76, c), (75, c - 2), (75, c + 2), (74, c)):
-        a.put(x, y, "tin", 0 if y <= c else 1)                                         # a small star at the end
-
-
 def w_key_honey(a):
     """A stick, a honey pot and something small and yellow that likes it."""
     c = CY
@@ -4736,13 +4593,6 @@ def ch_mouse(mat):
 def ch_star(a):
     P(a, [(4, 0), (5, 3), (8, 4), (5, 5), (4, 8), (3, 5), (0, 4), (3, 3)], "gold")
     a.put(4, 4, "white", 0)
-
-
-def ch_crown(a):
-    R(a, [1, 4, 7, 7], "black", 1)
-    for x, y0 in ((1, 2), (4, 1), (7, 2)):
-        R(a, [x, y0, x, 3], "black", 0)
-    a.put(4, 5, "violet", 0), a.put(4, 6, "violet", 2)
 
 
 def ch_cross(a):
@@ -4822,15 +4672,11 @@ def ch_eye(a):
 
 # sword id -> where the chain is fastened (in the sword's picture), its charm, how many links, the links' colour
 KEYCHAINS = {
-    "w_key_gold": ((56, CY + 4), ch_mouse("gold"), 5, "tin"),
     "w_key_white": ((56, CY + 3), ch_star, 5, "tin"),
-    "w_key_black": ((77, 23 + 2), ch_crown, 5, "dgrey"),
     "w_key_cross": ((155, 32), ch_cross, 8, "tin"),
     "w_key_flame": ((57, CY + 2), ch_wheel, 5, "tin"),
     "w_key_pumpkin": ((57, CY + 2), ch_pumpkin, 5, "dgrey"),
     "w_key_twin": ((57, CY + 2), ch_twin, 5, "tin"),
-    "w_key_ultima": ((81, 20 + 2), ch_heart("gold", "plush"), 6, "gold"),
-    "w_key_dawn": ((76, 20 + 1), ch_dark_heart, 5, "tin", (11, 16), "chain"),
     "w_key_honey": ((57, CY + 2), ch_pot, 5, "tin"),
     "w_key_eye": ((73, 20 + 2), ch_eye, 5, "tin"),
     "w_key_gold_d": ((56, CY + 4), ch_mouse("iron"), 5, "tin"),
@@ -4858,6 +4704,8 @@ import lily_redraws2
 import lily_light_swords                                         # the first two swords of light: they fold open, with a beam and signs
 import lily_lit                                                   # the core blades and the crossed key sword: their light runs all the while
 import lily_gilded
+import lily_keys                                                 # four key swords
+HANGING.update(lily_keys.CHAINS)
 import lily_light_third                                          # and the third: an open frame of light round the same beam
 SHIFT = {}                                                      # id -> (columns cut off at the left, columns added at column 50) by weapon()
 
@@ -4927,9 +4775,9 @@ WEAPONS = [
     ("w_foam_burst", "Foam burst rifle", w_foam_burst, (86, 34), (62, 13 + 10), 0),
     ("w_foam_dmr", "Foam marksman rifle", w_foam_dmr, (114, 36), (82, 15 + 10), 0),
     ("w_foam_shotgun", "Foam pump shotgun", w_foam_shotgun, (94, 32), (74, 14 + 10), 0),
-    ("w_key_gold", "Key sword, the plain one", w_key_gold, (PW, PH), (50, CY), 35),
+    lily_keys.entry("w_key_gold", "Key sword, the plain one", 35),
     ("w_key_white", "Key sword, white", w_key_white, (PW, PH), (50, CY), 35),
-    ("w_key_black", "Key sword, black", w_key_black, (80, 47), (67, 23), 35),
+    lily_keys.entry("w_key_black", "Key sword, black", 35),
     lily_lit.entry("w_key_cross", "Crossed key sword", 35),
     ("w_slab_sword", "Slab sword", w_slab_sword, (134, 41), (120, 20), 35),
     lily_redraws2.entry("w_hero_sword", "Hero's sword", 35),
@@ -4950,8 +4798,8 @@ WEAPONS = [
     ("w_key_pumpkin", "Key sword, pumpkin", w_key_pumpkin, (PW, PH), (50, CY), 35),
     ("w_key_twin", "Key sword, black and white", w_key_twin, (PW, PH), (50, CY), 35),
     ("w_key_eye", "Key sword, the watching eye", w_key_eye, (80, 41), (62, 20), 35),
-    ("w_key_ultima", "Key sword, the finest", w_key_ultima, (86, 41), (71, 20), 35),
-    ("w_key_dawn", "Key sword, toward the dawn", w_key_dawn, (80, 41), (65, 20), 35),
+    lily_keys.entry("w_key_ultima", "Key sword, the finest", 35),
+    lily_keys.entry("w_key_dawn", "Key sword, toward the dawn", 35),
     ("w_key_honey", "Key sword, honey", w_key_honey, (PW, PH), (50, CY), 35),
     ("w_key_gold_d", "Key sword, the golden twin", w_key_gold_d, (PW, PH), (50, CY), 35),
     lily_light_swords.entry("two", False, "w_light_two_off", "Sword of light, second stage, asleep", 35),
