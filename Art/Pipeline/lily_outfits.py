@@ -1733,6 +1733,11 @@ def _draw_arm(pose, side="L", front=False):
         if side == "R":
             p[:, 0] = W - 1 - p[:, 0]
         _spike(cv, p[18] + (0, SH), p[21] - p[15], -1 if side == "L" else 1)
+    if "bell" in spec:                           # a wide sleeve: its own painter, given the arm's curve on the canvas
+        p = np.array(lb.cubic((26.0, 47.0), pose["c1"], pose["c2"], pose["wrist"], 26)) + (0, SH)
+        if side == "R":
+            p[:, 0] = W - 1 - p[:, 0]
+        spec["bell"](cv, p, side)
     if "paw" in spec:
         hand = lb.arm_parts(**pose, deltoid=False)["hand"]
         hand = np.roll(mirror(hand) if side == "R" else hand, SH, axis=0)

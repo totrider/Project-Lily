@@ -51,7 +51,7 @@ sheet are neutral. Pictures are kept privately (Soldier outfit; Feena; Tomb expl
 | tomb_survivor | Lara Croft, 2013 game | worn grey tank over a light undershirt, jade pendant, quiver strap, bandaged arms, cargo trousers with a torn knee, red climbing axe, loose tail of hair |
 | tomb_jungle | Lara Croft, Shadow of the Tomb Raider | the same with a blue tank, one bandaged upper arm, coil of rope at the hip, dark arrows, black boots |
 
-In the game as pieces (2026-12-31, `Art/Pipeline/lily_merc.py`): blue = `yellow_spikes`, `merc_knit`, `merc_trousers`, `merc_guard`, `merc_bracer`, `merc_boots`, `merc_plate`; black = `swept_quills`, `elite_knit`, `elite_trousers`, `merc_guard`, `elite_gloves`, `elite_boots`, `elite_plates`. Names in the game stay neutral. The other themed sets are still front views only.
+In the game as pieces (2026-12-31, `Art/Pipeline/lily_merc.py`): blue = `yellow_spikes`, `merc_knit`, `merc_trousers`, `merc_guard`, `merc_bracer`, `merc_boots`, `merc_plate`; black = `swept_quills`, `elite_knit`, `elite_trousers`, `merc_guard`, `elite_gloves`, `elite_boots`, `elite_plates`. Names in the game stay neutral. Village adventurer (`Art/Pipeline/lily_village.py`): `bound_hair` (crown, bound locks, painted cones), `long_tresses` (back slot), `village_band`, `spirit_stone`, `sun_sleeves`, `woven_belt`, `village_wrap`, `torn_red_stockings`, `cuffed_shoes`. The three tomb explorers are still front views only.
 
 First review (2026-12-31), redrawn after it:
 - Shoulder plates start at the neck and hang down the OUTSIDE of the arm, never folding in over the chest; the bolts stand out
@@ -68,3 +68,38 @@ First review (2026-12-31), redrawn after it:
 - Lily's own pouch stays on with every outfit and is drawn on the sheet.
 
 The holsters hold only grips. Not drawn: the long black coat with silver hair, and the trooper and recruit.
+
+## Wanted later (noted 2026-12-31)
+
+Nothing drawn yet. Pictures are kept privately (Twin-tail singer, 1-3; Key bearer, 1-4; Battle armour and scouter, 1-4). Original pixel
+art, neutral names in the game. For all of them: eyes visible, claws out of the shoes, her own pouch stays on.
+
+**Twin-tail singer (Hatsune Miku).** Three versions of one outfit.
+- Teal twin tails, very long (past the knees) and wide, thin at the tie, fullest near the bottom, ending in points; fringe with a
+  long lock between the eyes. Square open hair ties, black with a magenta edge, standing up from the head. Headset with a thin microphone.
+- Sleeveless collared top (white, or silver grey in the first version) with teal edges, flaring over the hips and open in a point in front;
+  long teal tie with two dark clips.
+- Black pleated skirt with a broad teal hem and small panel lights; a loose belt on her left hip.
+- Separate black sleeves from the upper arm, flaring to a wide bell, teal edges, a keyboard panel with little lights on the forearm;
+  a small red number on the left upper arm (a mark of our own for Lily).
+- Black thigh-high stockings with a teal top edge, boots with teal soles.
+
+**Key bearer (Sora, Kingdom Hearts 1 and 2).** The user would also like, instead or besides, an ORIGINAL Lily outfit in this
+style: "with all the zippers and clown shoes stuff going on".
+- First: red jumpsuit with short puffed legs and rolled hems, zip down the front; short hooded jacket, black and white, with big zip teeth
+  and blue lining; blue belt worn askew; silver crown on a chain, a second chain of little crowns from the belt; white
+  fingerless gloves with a round plate; huge yellow shoes with black tongues, straps, a zip and thick soles.
+- Second: black and navy; hooded short jacket with silver shoulder pads and light bands; navy top with red; baggy black
+  shorts to below the knee with zips; two big red pouches at the hips, crossed yellow straps; black fingerless gloves; huge
+  black shoes with yellow cuffs and a front zip.
+- What the style is made of: oversized zips and teeth, crossed straps, chains and a crown pendant, puffed or baggy short
+  legs, strong primary colours, enormous rounded shoes. Brown swept spikes for hair. She already has key swords to go with it.
+
+**Battle armour (Saiyan armour, Dragon Ball).** Goes with the golden spikes and mane she already has.
+- White chest armour with a rounded plate over the chest, ochre ribbed panel over the belly and at the sides, thick rolled white rims; ochre
+  ribbed shoulder straps, or big pointed ribbed shoulder guards standing out sideways; the older cut also has ribbed flaps at hips and front.
+- Blue high-necked bodysuit (long sleeves and legs), white gloves and white boots with ochre ribbed toes.
+- Other colours shown: dark chest with green straps and flaps, dark red wrist and leg wraps, red headband.
+- **Scouter, a piece of its own, its glass dyeable (the user's wish):** a white rounded earpiece with a dark rim and a slot, a short white
+  arm to a clear pane before ONE eye; green in two pictures, pink in one, with small yellow signs on the pane. The eye shows through it.
+  The dye system takes a main and a trim colour (`Design/basic-clothes.md`), so the pane can be the main dye.

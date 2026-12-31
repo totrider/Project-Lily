@@ -6,6 +6,7 @@ import lily_hats as ht
 import lily_work as wk
 import lily_ragcoat_items as rc
 import lily_merc as mc
+import lily_village as vl
 import lily_royal as ry
 import lily_lunar_items as lu
 import lily_capes as cp
@@ -206,6 +207,12 @@ item("black_mane", "head", **rc.hair_views())
 for id, slot, front, masks, arm in mc.PIECES:
     piece(id, slot, front, masks, arm=arm, arms_front=id in mc.HANDS_IN_FRONT)
 item("swept_quills", "head", **mc.hair_views())
+
+# ---- the village adventurer (lily_village)
+for id, slot, front, masks, arm in vl.PIECES:
+    piece(id, slot, front, masks, arm=arm, arms_front=id in vl.HANDS_IN_FRONT)
+item(vl.HAIR, "head", **vl.hair_views())
+item(vl.FALL, "back", behind=vl.hair_behind, side=dict(body=vl.fall_masks))
 
 # ---- Chinese New Year (lily_lunar_items)
 for id, slots, front, masks, arm, in_front in lu.PIECES:
