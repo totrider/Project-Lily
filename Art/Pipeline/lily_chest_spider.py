@@ -11,8 +11,11 @@ sys.path.insert(0, HERE)
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+import lily_walker
+
+lily_walker.W = 164                      # room behind for the tail; set before the others take it over
 import lily_strongbox as sb
-from lily_strongbox import CX, GLINT, GR, H, UP, W, XX, YY, arm, blank, c, ear, eye, flip, form, grow, paint, put, snout, tail
+from lily_strongbox import CX, GLINT, GR, H, UP, W, XX, YY, arm, blank, c, ear, eye, flip, form, grow, paint, put, snout
 
 
 def leg(cv, hip, knee, ankle, foot, far=False, k=0.8, both=True):
@@ -81,7 +84,24 @@ def chest(cv, x0, x1, rim, bottom, height, opened=False, rider=None, slope=0.0, 
     form(cv, [(mid, rim + 3, 1.7)], "sb_gem", outline=False)
 
 
-KEEL = [(47, 70, 4), (58, 71, 5.4), (71, 69, 5.6), (84, 62, 5.2), (96, 51, 4.5), (106, 41, 3.7), (114, 34, 2.8), (120, 30, 1.8)]
+# the gentle S (the user's pick); up to REST_FROM it is the frame under the chest and never moves, beyond it is the tail
+KEEL = [(47, 70, 4), (58, 71, 5.6), (71, 69, 6), (84, 62, 5.6), (96, 53, 5), (107, 47, 4.4), (118, 46, 3.7), (129, 45, 3), (137, 39, 2.3),
+        (140, 31, 1.5)]
+FRONT_TAIL = [(82, 50, 5), (93, 41, 4.6), (103, 36, 4), (112, 35, 3.3), (120, 31, 2.6), (123, 23, 1.7)]   # clear of the far knee
+KEEL_FROM, FRONT_FROM = 6, 2              # the smoothing reaches one point back: any earlier and the clamp on the chest moves too
+
+
+def sway(points, first, phase, amount=0.0, lift=0.0, lag=0.75):
+    """The tail in motion: a wave that runs from point `first` out to the tip, wider toward the tip. phase = radians through the
+    beat, amount / lift = radians at the tip (lift holds it higher). The parts keep their lengths, so it bends and never stretches."""
+    out, n = [tuple(p) for p in points[:first]], len(points) - first
+    for i in range(first, len(points)):
+        dx, dy = points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]
+        k = i - first
+        a = (0.35 + 0.65 * k / max(1, n - 1)) * (amount * np.sin(phase - lag * k) - lift)
+        x, y, _ = out[-1]
+        out.append((x + dx * np.cos(a) - dy * np.sin(a), y + dx * np.sin(a) + dy * np.cos(a), points[i][2]))
+    return out
 
 
 def keel_line(points=None):
@@ -91,7 +111,7 @@ def keel_line(points=None):
     return np.interp(XX, k[:turn, 0], k[:turn, 1])
 
 
-def keel(cv, clamps, points=None):
+def keel(cv, clamps, points=None, first=16):
     """The backbone: from under the head, beneath the chest and out behind as the tail, in one curve that may bend any way. Tan
     plates on its underside, an emerald at the end; brass clamps where the chest's straps are fastened to it."""
     points = points or KEEL
@@ -107,7 +127,7 @@ def keel(cv, clamps, points=None):
     cv.px[low] = c("sb_tan", 1)
     cv.px[low & (off > k[near, 2] * 0.75)] = c("sb_tan", 2)
     cv.px[low & grow(m & ~low)] = c("sb_red", 3)
-    for i in range(16, len(k) - 6, 8):                                               # its plates
+    for i in range(first, len(k) - 6, 8):                                               # its plates
         (x, y, rad), (tx, ty) = k[i], t[i]
         for q in np.linspace(-rad, rad, 14):
             put(cv, x - ty * q, y + tx * q, c("sb_red" if q < rad * 0.3 else "sb_tan", 2))
@@ -135,10 +155,10 @@ def head(cv, x, y, rx, ry):
     cv.px[m & (YY == seam + 2)] = c("sb_teal", 2)
 
 
-def front(mood):
+def front(mood, tail_points=None):
     cv, sink = blank(), 11 if mood == "shy" else 0
     hy, rim = 57 + sink, 24 + sink + (11 if mood == "shy" else 0)
-    tail(cv, [(88, 50 + sink, 4.4), (101, 45 + sink, 3.8), (111, 36 + sink, 3), (117, 26 + sink, 1.8)])
+    keel(cv, (), [(x, y + sink, r) for x, y, r in tail_points or FRONT_TAIL], first=6)
     if mood == "shy":
         leg(cv, (46, 68), (19, 58), (9, 78), (6, GR - 4), far=True)
     else:
@@ -183,12 +203,13 @@ def small_ear(cv, x, y, up, f=list):
     form(cv, f([(x, y, 1.6)]), "sb_dark")
 
 
-def side(points=None):
-    """Facing left: the chest sits right against the back of the head; the legs share one hub where the two meet."""
+def side(points=None, rest=None):
+    """Facing left: the chest sits right against the back of the head; the legs share one hub where the two meet.
+    rest: the keel the chest is shaped to, when points is that keel in motion."""
     cv = blank()
     leg(cv, (50, 64), (40, 52), (33, 74), (31, GR - 4), far=True, both=False)
     leg(cv, (62, 66), (84, 60), (98, 75), (102, GR - 4), far=True, both=False)
-    chest(cv, 50, 105, 24, 78, 23, slope=0.2, cut=keel_line(points))
+    chest(cv, 50, 105, 24, 78, 23, slope=0.2, cut=keel_line(rest or points))
     keel(cv, (64, 92), points)
     x, y = 39, 57
     collar = (((XX - x - 3) / 21) ** 2 + ((YY - y) / 19) ** 2 <= 1) & (XX > x + 10)   # a thin dark joint, no tube

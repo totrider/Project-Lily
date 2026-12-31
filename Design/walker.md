@@ -6,7 +6,7 @@ is here. The user sees it as a **spider / crab, not a beetle** (the first propos
 in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
 
 ## Look: a machine of our own, made after her
-**Now: the chest spider** (2026-12-31, tenth round, awaiting the user's review): `python -I Art\Pipeline\lily_chest_spider.py
+**Now: the chest spider** (2026-12-31, eleventh round, awaiting the user's review): `python -I Art\Pipeline\lily_chest_spider.py
 Art\Work\walker` -> `chest_spider_sheet.png`, stills only. The user: the one-block body read as "crab bot"; a front head and a
 rear body like a spider's are wanted back.
 - **Head** in front, small: the one great eye on the outside, moving ears, snout, both arms (hands must meet). **No tube or long waist between the parts
@@ -18,9 +18,12 @@ rear body like a spider's are wanted back.
 - **The tail is the backbone (the user's idea, tenth round):** one keel in a smooth curve from the hub under the head, beneath the chest
   and out behind (`KEEL`, tan plates underneath, brass clamp on the strap, emerald at the end). The chest's lower back corner is cut to lie on
   it and its lid slopes to the back, so it is no even capsule. Shy: the chest sinks behind the head.
-- **Tail shapes, awaiting the user's pick** (they want it more organic, S-curved): `python -I Art\Pipeline\lily_chest_tails.py
-  Art\Work\walker` -> `chest_tails_sheet.png`: A sweep (now), B gentle S, C tall S, D low S, E curl. A tail is only a list of points
-  (`side(points)`), so the shapes can also be its moods and blend into each other when it moves.
+- **Tail: the gentle S is the default (the user's pick, 2026-12-31)**, in both views (`KEEL`, `FRONT_TAIL`). The other shapes (sweep, tall S,
+  low S, curl) are in `lily_chest_tails.py` -> `chest_tails_sheet.png`; they could become moods.
+- **Tail in motion, awaiting the user's look:** they want it animated if it also works from the front. `python -I
+  Art\Pipeline\lily_chest_motion.py Art\Work\walker` -> `chest_tail_motion.gif`: side and front on the same beat, calm and happy
+  (`sway()`: a wave running out to the tip; the part under the chest never moves). From the front it sways beside the chest, above the
+  far knee, and does not cross behind the chest to the other side. The front views' chest is still the old even one.
 - Side view: the head overlaps the front of the chest; the machine stays short.
 
 **Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py

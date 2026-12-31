@@ -6,16 +6,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import lily_walker
-
-lily_walker.W = 164                      # room behind for the longer tails; set before the others take it over
 import lily_chest_spider as cs
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = [(47, 70, 4), (58, 71, 5.6), (71, 69, 6)]
 TAILS = (
-    ("A  Sweep (now)", None),
-    ("B  Gentle S", ROOT + [(84, 62, 5.6), (96, 53, 5), (107, 47, 4.4), (118, 46, 3.7), (129, 45, 3), (137, 39, 2.3), (140, 31, 1.5)]),
+    ("A  Sweep", [(47, 70, 4), (58, 71, 5.4), (71, 69, 5.6), (84, 62, 5.2), (96, 51, 4.5), (106, 41, 3.7), (114, 34, 2.8), (120, 30, 1.8)]),
+    ("B  Gentle S (chosen)", None),
     ("C  Tall S", ROOT + [(84, 62, 5.6), (97, 54, 5), (109, 48, 4.4), (118, 39, 3.8), (119, 28, 3.2), (115, 18, 2.6), (118, 9, 2), (126, 5, 1.4)]),
     ("D  Low S", ROOT + [(84, 66, 5.8), (97, 61, 5.2), (109, 61, 4.5), (121, 65, 3.8), (132, 63, 3.1), (139, 55, 2.4), (140, 46, 1.6)]),
     ("E  Curl", ROOT + [(84, 62, 5.6), (97, 53, 5), (110, 48, 4.3), (123, 45, 3.6), (133, 37, 3), (133, 26, 2.5), (125, 20, 2), (118, 25, 1.5)]),
