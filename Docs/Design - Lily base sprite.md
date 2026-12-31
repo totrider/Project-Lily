@@ -36,3 +36,16 @@ thighs, tapering thighs, slim hands (gripping, propped, open palm). `Art/Pipelin
 front-facing frame, from `Art/Base/Lily_Front_Body_Approved.png` and `Lily_Hang_Arms_Approved.png`. It is behind a switch,
 off by default: `LILY_BODY=2` in the environment turns it on for a run. It stays off until the side and turn views match and
 the clothes fit it; then `ON` in that file is set for good. With it off every frame is as before.
+
+### Tail, hip scales and rear view (approved on stills, 2026-12-31; not in the generators yet)
+
+- Front tail: the author's own drawing (`Art/Base/Lily_Front_Tail_Edit.png`, 19x19, top left at frame pixel (66,92)), on the
+  whole figure in `Lily_Front_Body_2.png`. It is the rear tail seen from the other side; the pale underside thins out almost
+  to the tip. The front tail wag has to follow this shape.
+- Rear view: `Art/Base/Lily_Rear_Body_Approved.png`. The original rear tail with its tip shaped like the front one's and no
+  dark marks down it, the original darkened spots on the back of the head, no thumbs. From behind her hips and thighs lie in
+  front of her hands; belts and waistbands pass above the root of the tail.
+- Hip scales, in front, side and rear: one large plate against the outer hip that wraps round it, smaller slanted chips
+  breaking away from it, a one-pixel line of skin between them. No round dots or plus shapes. Alike on both hips. The
+  shoulder scales stay as they were.
+- Still open: the side view's tail hangs straight, without the upturned tip.
