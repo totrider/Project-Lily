@@ -111,20 +111,30 @@ def arm(cv, shoulder, elbow, wrist, point, spread=38, right=False):
     form(cv, f([(*wrist, 2.9)]), "sb_teal")
 
 
-def box(cv, top, bottom):
-    """The lower half: a red tub that narrows downward, a tan front plate, an emerald for a lock."""
-    half = 29 - (YY - top) * 0.22
-    tub = (np.abs(XX - CX) <= half) & (YY >= top) & (YY <= bottom) & ~((np.abs(XX - CX) > half - 3) & (YY > bottom - 2))
-    paint(cv, tub, np.where(XX < CX - 17, 0, np.where((XX > CX + 19) | (YY > bottom - 4), 2, 1)), "sb_red")
-    rim = tub & (YY <= top + 3)
+def box(cv, top, deep=29):
+    """The lower half: a round-bellied hull of red plates, tan underneath like hers, a teal rim along the top."""
+    nx, ny = (XX - CX) / 31, (YY - top) / deep
+    tub = (np.abs(nx) ** 2.1 + np.clip(ny, 0, 9) ** 1.9 <= 1) & (YY >= top)
+    tub &= np.roll(tub, 1, 1) | np.roll(tub, -1, 1)              # no lone pixel at the bottom
+    lit = np.hypot(nx + 0.45, ny - 0.25)
+    paint(cv, tub, np.where(lit < 0.42, 0, np.where((lit > 1.05) | (ny > 0.86), 2, 1)), "sb_red")
+    inner = tub & ~grow(~tub)
+    for s in (-1, 1):                                             # side plates, their seams bending with the belly
+        seam = CX + s * 21 * np.sqrt(np.clip(1 - (ny * 0.93) ** 2, 0, 1))
+        cv.px[inner & (np.abs(XX - seam) < 0.6)] = c("sb_red", 3)
+    keel = tub & (((XX - CX) / 15) ** 2 + ((YY - top - deep) / 15) ** 2 <= 1)
+    ring = keel & grow(~keel)
+    cv.px[keel] = c("sb_tan", 1)
+    cv.px[keel & (XX < CX - 5)] = c("sb_tan", 0)
+    cv.px[keel & ((XX > CX + 7) | (YY > top + deep - 3))] = c("sb_tan", 2)
+    for k in (5, 9.5):                                            # belly plates, sagging in the middle
+        cv.px[keel & (np.abs(YY - (top + deep - k + 2 - ((XX - CX) / 9) ** 2)) < 0.6)] = c("sb_tan", 2)
+    cv.px[ring] = c("sb_red", 3)
     for i, t in ((0, 0), (1, 1), (2, 1), (3, 2)):
-        cv.px[rim & (YY == top + i)] = c("sb_teal", t)
-    front = (np.abs(XX - CX) <= 11 - np.clip(YY - top - 17, 0, 9) * 0.8) & (YY >= top + 13) & (YY <= bottom - 1)
-    paint(cv, front, np.where(XX > CX + 5, 2, 1), "sb_tan")
-    cv.px[front & (YY == top + 19)] = c("sb_tan", 2)              # belly plates, as on her
+        cv.px[tub & (YY == top + i)] = c("sb_teal", t)
     for s in (-1, 1):
         for dx, dy in ((0, 0), (3, 2), (0, 4)):                   # her freckles
-            put(cv, CX + s * (18 + dx), top + 8 + dy, c("sb_tan", 0))
+            put(cv, CX + s * (13 + dx), top + 7 + dy, c("sb_tan", 0))
 
 
 def lid(cv, low):
@@ -156,17 +166,21 @@ def lid(cv, low):
                 put(cv, CX + s * 22 + dx, low + 1 + i, c("sb_tan", 0 if dx <= 0 else 1))
 
 
-def horns(cv, y):
-    """Hers: thick at the root, swept outward and back."""
-    for f in (list, flip):
-        form(cv, f([(44, y, 4), (36, y - 7, 3.2), (27, y - 10, 2.1), (20, y - 9, 0.5)]), "sb_far")
-        form(cv, f([(45, y + 1, 4)]), "sb_gold")
+def ear(cv, y, up, right=False):
+    """A small plated ear, teal inside, on a dark hinge; up = degrees above level: pricked, cocked or drooping."""
+    f, a = (flip if right else list), np.radians(up)
+    dx, dy = -np.cos(a), -np.sin(a)
+    x = CX - 27
+    form(cv, f([(x, y, 2.4), (x + dx * 6, y + dy * 6, 4), (x + dx * 11, y + dy * 11, 2.6), (x + dx * 16, y + dy * 16, 0.5)]), "sb_red")
+    form(cv, f([(x + dx * 5, y + dy * 5 + 0.6, 1.7), (x + dx * 9, y + dy * 9 + 0.4, 1.3), (x + dx * 12, y + dy * 12, 0.5)]), "sb_teal", outline=False)
+    form(cv, f([(x + 0.5, y, 2)]), "sb_dark")
 
 
 def strongbox(mood="curious"):
     gap, sink = {"curious": (1, 0), "excited": (14, 0), "shy": (1, 9)}[mood]
     cv, top = blank(), 53 + sink
-    bottom, low = top + 23, top - gap
+    low = top - gap
+    ears = {"curious": (62, 18), "excited": (66, 66), "shy": (-22, -22)}[mood]
     if mood == "shy":
         tail(cv, [(92, 72, 4), (103, 70, 3.6), (113, 72, 2.8), (119, 68, 1.9)])
         leg(cv, (42, 74), (27, 74), (21, 81), (17, GR - 2), far=True, k=0.9)
@@ -181,9 +195,10 @@ def strongbox(mood="curious"):
             form(cv, [(x, top - 2 + y, r)], "sb_gold")
         for x, h, lean in ((46, 9, -2), (62, 7, -1), (86, 9, 2)):
             form(cv, [(x, top - 3, 2.2), (x + lean * 0.5, top - h * 0.7, 1.8), (x + lean, top - h - 1, 0.5)], "sb_gem")
-    box(cv, top, bottom)
+    box(cv, top, 26 if mood == "shy" else 29)
     lid(cv, low)
-    horns(cv, low - 12)
+    for right, up in zip((False, True), ears):
+        ear(cv, low - 11, up, right)
     if mood == "curious":
         eye(cv, low - 10, look=(-2, 0), upper=0.2)
     elif mood == "excited":

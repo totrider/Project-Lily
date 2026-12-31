@@ -6,7 +6,7 @@ is here. The user sees it as a **spider / crab, not a beetle** (the first propos
 in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
 
 ## Look: a machine of our own, made after her
-**Now: the walking strongbox** (2026-12-31, fourth round, awaiting the user's review): `python -I Art\Pipeline\lily_strongbox.py
+**Now: the walking strongbox** (2026-12-31, fifth round, awaiting the user's review): `python -I Art\Pipeline\lily_strongbox.py
 Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the game yet. Suggested name: **Latch** (not confirmed).
 - The user's review of the crabs: Hoarder was closest but too crab-like; metal plates in her orange red as the main colour, with
   her teal, emerald, dark claws and tan as accents.
@@ -22,6 +22,8 @@ Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the ga
   from the front of the lid like a chameleon's, in a plated socket with armoured eyelids of its own (`eye(look, upper, lower)`: it
   can look about, blink, squint). The chest lid now only opens to show the hoard. This replaces "looks out from under its own
   lid" above. The snout is narrower.
+- Fifth round (the user: no to the horns, and the underside looked flat): **no horns**; two small plated ears, teal inside, on hinges
+  that move with its mood (pricked, one cocked, drooping). The lower half is a round-bellied hull with tan belly plates.
 - Dropped: the three crabs in brass and copper (`lily_walker.py`, `walker_sheet.png`).
 
 ## Moving about
@@ -49,4 +51,4 @@ Rare: a few times a month at most. In her agent outfit it salutes her.
 - Window edges and their moves are known (`IDesktopSensor`); walking up a side is new. The seated pose exists (`sitA` / `sitB`).
 
 ## Steps, each needing the user's go-ahead
-1. A static sheet (fourth round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
+1. A static sheet (fifth round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
