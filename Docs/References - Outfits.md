@@ -51,5 +51,15 @@ sheet are neutral. Pictures are kept privately (Soldier outfit; Feena; Tomb expl
 | tomb_survivor | Lara Croft, 2013 game | worn grey tank over a light undershirt, jade pendant, quiver strap, bandaged arms, cargo trousers with a torn knee, red climbing axe, loose tail of hair |
 | tomb_jungle | Lara Croft, Shadow of the Tomb Raider | the same with a blue tank, one bandaged upper arm, coil of rope at the hip, dark arrows, black boots |
 
-For Lily: red cloth next to her scales disappears, so Feena's stockings are wine red and the leg ribbon orange. The holsters
-hold only grips. Not drawn: the long black coat with silver hair, and the trooper and recruit.
+First review (2026-12-31), redrawn after it:
+- Shoulder plates start at the neck and hang down the OUTSIDE of the arm, never folding in over the chest; the bolts stand out
+  of the plate as shafts with heads.
+- The black hair is thick locks combed back, all leaning one way, dark lines only round the outside; no sunburst.
+- Plaits: plump strands bulging left and right in turn, slanting under each other; no stacked blocks.
+- The climbing axe hangs head down, its toothed pick curving back UP (curving down it could not be read).
+- Feena's sleeves are cones: narrow under the red shoulder cloth, a wide open bell at the wrist, tied with a red string. The
+  stockings are red (a deep crimson, darker than her scales). Her wrap is a small square on the slant over short trousers of the
+  same cloth, so it always covers her. Her bag is soft, round and stitched, hanging off the hip.
+- Lily's own pouch stays on with every outfit and is drawn on the sheet.
+
+The holsters hold only grips. Not drawn: the long black coat with silver hair, and the trooper and recruit.
