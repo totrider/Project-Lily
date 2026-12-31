@@ -870,6 +870,8 @@
     {"id": "portal_cow_out", "franchise": "Portal", "subtlety": "subtle", "on": "plant_cow_gift", "say": ["so the cake was a lie. but {crop} is real."]},
     {"id": "oz_poppy_sway", "franchise": "The Wizard of Oz", "subtlety": "overt", "on": "plant_poppy_sway", "say": ["poppies... poppies will put her to... hey. the emerald city can wait..."]},
     {"id": "pkmn_poppy_sway", "franchise": "Pokemon", "subtlety": "overt", "on": "plant_poppy_sway", "say": ["the wild poppies used Sleep Powder... it is super... effec..."]},
+    {"id": "zelda_bomb_proud", "franchise": "The Legend of Zelda", "subtlety": "subtle", "on": "plant_bomb_proud", "say": ["these always grow right beside a cracked wall. funny, that. where is the wall?"]},
+    {"id": "python_bomb_notice", "franchise": "Monty Python", "subtlety": "subtle", "on": "plant_bomb_notice", "say": ["one, two, five! THREE! I mean THREE!"]},
     {"id": "mario_dandy_watch", "franchise": "Super Mario", "subtlety": "subtle", "on": "plant_dandy_watch", "say": ["in some galaxies a plumber grabs hold of one of those and floats away with it. I weigh more. treasure."]},
     {"id": "mario_groove_up", "franchise": "Super Mario", "subtlety": "subtle", "on": "plant_groove_up", "say": ["in some kingdoms the hills have eyes and the bushes sway to the beat. looks like one of them moved in."]},
     {"id": "mario_pipe_up", "franchise": "Super Mario", "subtlety": "subtle", "on": "plant_pipe_up", "say": ["a green pipe. the trick is to stand right next to it. then it stays in. everybody knows that.", "do I hear an underground tune? ba-dum ba-dum ba-dum."]},

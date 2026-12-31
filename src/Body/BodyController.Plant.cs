@@ -15,7 +15,7 @@ public partial class BodyController
     /// (null = it is gone). <see cref="Ended"/> when she is through (true) or was cut short (false).
     /// </summary>
     public sealed record TendPlan(Vector2 Foot, Func<bool> Ripe, Func<bool> There, Action Water, Func<Texture2D?> Pick,
-        Action? Watering = null, Action<bool>? Ended = null, PullPlan? Pull = null);
+        Action? Watering = null, Action<bool>? Ended = null, PullPlan? Pull = null, BombPlan? Bomb = null);
 
     bool _planting;                 // all of it, the walk there too
     bool _tending;                  // at the patch: her poses are this file's
@@ -183,6 +183,7 @@ public partial class BodyController
 
         void Harvest()
         {
+            if (plan.Bomb is { } bomb) { PickBomb(plan, bomb, right, swinger, Apply); return; }
             if (plan.Pull is { } pull) { Uproot(plan, pull, right, swinger, Apply); return; }
             var up = Pose(0, ArmDown);
             var down = Pose(2, Picking);
@@ -258,6 +259,7 @@ public partial class BodyController
         plan?.Ended?.Invoke(false);
         EndSwallow(false);
         EndPull();
+        EndBomb();
         EndChop();
         EndGather();
         EndClimb(false);

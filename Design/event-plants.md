@@ -45,7 +45,7 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 | Dancing flower | she dances with it, or plays for it on an instrument she forged | Drack, a share a verse | **built 2026-12-31** (below) |
 | Sleepy poppies | she smells them, sways and naps beside them, dreaming | Drack in her blanket | **built 2026-12-31** (below) |
 | Dandelion | she blows it bare; seeds ride the wind and cling to the pointer until it is shaken | Drack, a share a seed, and a wish: the next patch is an event plant | **built 2026-12-31** (below) |
-| Bomb flower | she notices the fuse and throws it | gems from the ground | idea |
+| Bomb flower | she plucks it, is proud of it, notices the fuse and throws it (scene until it has left her hands) | gems from the ground and Drack | **built 2026-12-31** (below) |
 | Little carrot people (Pikmin nod) | she pulls up a row of sprouts, they follow her and carry things home | what they carry | idea (the user's, for later) |
 
 Art: `Art/Pipeline/lily_event_plants.py Art/Work/plants` draws `event_plants_sheet.png`. Own designs that nod to the originals.
@@ -72,6 +72,13 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - New picture names here must start with `tib` (`BodySprite.Load`, `notFrames`): anything else in her folder ending in `_NN.png` counts as a frame of her body, and her window grows to its size.
 - Debug: Plants > a button per kind, "the field full grown now", "a crystal shatters". Test group `tiberium`.
 - No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
+
+### Bomb flower: how it is built (2026-12-31; test group `bomb`; not seen on screen)
+- Art `Art/Pipeline/lily_bomb.py` (`--sheet`): `plant_bomb_flower_*`, `bombbit_*` (ripe = nodding, bomb and hot in eight turns, blast, crater, clods, bits of gem). Preview: `Art/Work/plants/bomb_flower.gif`.
+- `BodyController.Bomb.cs` (`TendPlan.Bomb`): she tugs, it is out (the scene starts), over her head in the `present` pose, the wick catches, a moment later she sees it, panics, throws (the scene ends), ducks, is rocked by the blast. `BombWindow.cs`: the bomb from her hands on, blast, crater, the gems lying about; only a lying gem takes a click.
+- `Brain.Bomb.cs`, spec `bomb` in plants.json: 2 gems for her collection and 5 bits of gem that share 100-200 copper, settled at the watering. She gathers them, or the user clicks them. It lands 112-190 art px from her, where nothing is in the way if there is such a place.
+- Disturbed: before it is out it waits in the ground; let go of in mid-scene (the settings tick) it drops and goes off by itself; after the throw it needs nobody and she comes back for the gems. Hidden, or something full-screen in front: everything is hers at once.
+- The blast knocks a pointer within 76 art px away, only where a practice blow may (`StrayMayHit`). Share of all patches 0.0083; the others were scaled down for it. First picks.
 
 ### Dandelion: how it is built (2026-12-31; test group `dandelion`; not seen on screen)
 - Art `Art/Pipeline/lily_dandelion.py` (`--sheet`): `plant_dandelion_*`, `clock_<puffs it has had><lean>`, `clockbit_*` (seed, golden wish seed, far ones, puff of air). Preview: `Art/Work/plants/dandelion_blow.gif`.

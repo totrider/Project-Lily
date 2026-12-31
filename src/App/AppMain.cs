@@ -452,6 +452,10 @@ public partial class AppMain : Node
                 AddChild(seeds);
                 seeds.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseSeeds(seeds);
+                var bombs = new BombWindow();
+                AddChild(bombs);
+                bombs.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseBombs(bombs);
                 brain.StartScenes(new Owed(), settingsPath);
                 brain.StartPlants(plot, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncPlants();
