@@ -51,6 +51,11 @@ References (private, Weapon ideas): 28-29 Norse, 30-32 Roman, 33 Japanese, 34-35
 Outside the sets, forged one by one, each with its own spell colour and effect: a knobbly elder one, a holly one with a feather
 core, a vine one, a plain one mended with tape that misfires.
 
+Sheet drawn (2026-12-31, `Art/Pipeline/lily_wands.py`), waiting for the user's review: the four above and four proposals (claw,
+star, peppermint, conjurer's). Nothing is in the game. Spell ideas, none decided: elder = cold white light that always flies true;
+feather core = a small fiery bird; vine = a tangle that holds the pointer a moment; mended = something random, sometimes backwards;
+claw = sickly green light; star = stars and hearts, its ribbon hangs; peppermint = sweets; conjurer's = flowers and cards.
+
 ## What shields do (1 and 2 are built, 3 to 5 are proposals)
 
 1. **Block the pointer.** In a spar a pointer that rushes at her bounces off (same limits as spar).
