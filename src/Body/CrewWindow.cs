@@ -21,7 +21,7 @@ public partial class CrewWindow : OverlayWindow
     static readonly string[] Tips = { "leaf", "bud", "flower" };
     /// <summary>Where they stand in the row, art px from its middle.</summary>
     public static readonly int[] Row = { -28, -14, 0, 14, 28 };
-    static readonly int[] Hands = { 27, 23, 23, 23, 26 };      // how high each holds a load, art px
+    static readonly int[] Hands = { 26, 24, 25, 20, 25 };      // how high each holds a load, art px
     const int Cell = 34, Tall = 50, Frames = 12;               // lily_rootlings.py
     const float High = 92;                                     // art px of room above the ground
     static readonly bool Headless = DisplayServer.GetName() == "headless";
@@ -36,7 +36,7 @@ public partial class CrewWindow : OverlayWindow
         public Doing Doing;
         public float X, Up;                      // desktop px; art px above the ground
         public bool Right;                       // the way it looks
-        public float Clock, Walked, Wait;
+        public float Clock, Walked, Wait, Ripe;  // Ripe: how long it has had this tip in the ground
         public Haul? Haul;
         internal float From, To;                 // a jump
         public bool Out => Doing is not (Doing.Planted or Doing.Gone);
@@ -69,7 +69,7 @@ public partial class CrewWindow : OverlayWindow
     readonly List<Bit> _bits = new();
     readonly List<Haul> _hauls = new();
     readonly List<Kin> _line = new();            // in the order they were plucked
-    readonly Texture2D?[,] _walks = new Texture2D?[5, 3], _sprigs = new Texture2D?[5, 3];
+    readonly Texture2D?[,] _walks = new Texture2D?[5, 3], _sprigs = new Texture2D?[5, 9];      // (by kind, then tip; three pictures a sprig)
     int[] _skyline = Array.Empty<int>();
     float _ground, _clock;
     bool _inUse, _shown, _rowOut = true;
@@ -80,6 +80,8 @@ public partial class CrewWindow : OverlayWindow
     public bool InUse => _inUse;
     /// <summary>1 = as designed; the self-test speeds it up.</summary>
     public float Speed { get; set; } = 1;
+    /// <summary>Seconds in the ground from leaf to bud, and again from bud to flower; 0 = they stay as they are.</summary>
+    public float Ripen { get; set; }
     /// <summary>Who they follow (desktop px); null = they stay where they are.</summary>
     public Func<float?>? Leader { get; set; }
     public event Action<Load>? Delivered, Clicked;
@@ -97,7 +99,10 @@ public partial class CrewWindow : OverlayWindow
         _dice.Randomize();
         for (var k = 0; k < 5; k++)
             for (var i = 0; i < 3; i++)
-                (_walks[k, i], _sprigs[k, i]) = (BodySprite.Part($"rootkin_{Kinds[k]}_{Tips[i]}_00.png"), BodySprite.Part($"rootkin_sprig_{Kinds[k]}_{i:00}.png"));
+            {
+                _walks[k, i] = BodySprite.Part($"rootkin_{Kinds[k]}_{Tips[i]}_00.png");
+                for (var n = 0; n < 3; n++) _sprigs[k, i * 3 + n] = BodySprite.Part($"rootkin_sprig_{Kinds[k]}_{Tips[i]}_{n:00}.png");
+            }
     }
 
     /// <summary>All their pictures are there.</summary>
@@ -225,9 +230,25 @@ public partial class CrewWindow : OverlayWindow
     {
         if (IsProcessing()) return;
         _clock += (float)_tick.WaitTime * Speed;
+        Grow((float)_tick.WaitTime * Speed);
         if (Wanted()) { SetProcess(true); return; }
         Refresh();
     }
+
+    /// <summary>Left in the ground they ripen, each in its own time: leaf, bud, flower.</summary>
+    void Grow(float dt)
+    {
+        if (Ripen <= 0 || !_shown) return;
+        foreach (var kin in Crew)
+        {
+            if (kin.Doing != Doing.Planted || kin.Tip >= 2 || (kin.Ripe += dt) < Ripen * (1 + 0.13f * (kin.Kind * 3 % 5))) continue;
+            (kin.Tip, kin.Ripe) = (kin.Tip + 1, 0);
+            if (_rowOut) { Sparkle(new Vector2(kin.X, _ground - 30 * Art), 5); SetProcess(true); }
+        }
+    }
+
+    /// <summary>The riper, the faster: a bud a tenth, a flower a fifth.</summary>
+    static float Quick(Kin kin) => 1 + 0.1f * kin.Tip;
 
     /// <summary>Does the one they follow want them somewhere else?</summary>
     bool Wanted() => Follow(0);
@@ -269,6 +290,7 @@ public partial class CrewWindow : OverlayWindow
     {
         var dt = (float)Math.Clamp(delta, 0.001, 0.05) * Speed;
         _clock += dt;
+        Grow(dt);
         var busy = false;
         foreach (var kin in Crew)
         {
@@ -327,7 +349,7 @@ public partial class CrewWindow : OverlayWindow
             foreach (var kin in haul.Crew)
             {
                 if (kin.Doing is Doing.Air or Doing.Cheer or Doing.Away || (kin.Wait -= dt) > 0) continue;
-                if (Go(kin, beyond, haul.Run + kin.Kind * 3, dt)) kin.Doing = Doing.Away;
+                if (Go(kin, beyond, (haul.Run + kin.Kind * 3) * Quick(kin), dt)) kin.Doing = Doing.Away;
             }
             if (haul.Crew.All(k => k.Doing == Doing.Away)) haul.Step = 1;
             return;
@@ -342,7 +364,7 @@ public partial class CrewWindow : OverlayWindow
             foreach (var kin in haul.Crew) kin.Doing = Doing.Carry;
         }
         var load = haul.Load;
-        var step = Math.Min(Math.Abs(haul.To - load.X), haul.Bear * Art * dt);
+        var step = Math.Min(Math.Abs(haul.To - load.X), haul.Bear * haul.Crew.Average(Quick) * Art * dt);
         var right = haul.To > load.X;
         load.X += right ? step : -step;
         var apart = haul.Crew.Length > 3 ? 9f : 14f;
@@ -405,7 +427,7 @@ public partial class CrewWindow : OverlayWindow
         }
         foreach (var k in Crew)
         {
-            if (k.Doing == Doing.Planted) { if (_rowOut) Raise(k.X, 15, 30); }
+            if (k.Doing == Doing.Planted) { if (_rowOut) Raise(k.X, 15, 40); }
             else if (k.Doing is not (Doing.Away or Doing.Gone)) Raise(k.X, k.Doing == Doing.Stand ? 17 : 21, Tall + Math.Max(0, k.Up) + (k.Doing == Doing.Air ? 6 : 0));
         }
         foreach (var l in Loads.Where(l => l.Out)) Raise(l.X, l.Picture.GetWidth() / 2f + 6, l.Up + l.Picture.GetHeight() + (l.Lies ? 14 : 12));
@@ -465,7 +487,7 @@ public partial class CrewWindow : OverlayWindow
                 {
                     if (!Of._rowOut) continue;
                     var sway = Mathf.RoundToInt(1.2f * Mathf.Sin(Of._clock * 1.7f + k.Kind * 1.9f)) + 1;
-                    if (Of._sprigs[k.Kind, Math.Clamp(sway, 0, 2)] is { } sprig) Put(sprig, new Rect2(0, 0, sprig.GetWidth(), sprig.GetHeight()), k.X, 3, false);
+                    if (Of._sprigs[k.Kind, k.Tip * 3 + Math.Clamp(sway, 0, 2)] is { } sprig) Put(sprig, new Rect2(0, 0, sprig.GetWidth(), sprig.GetHeight()), k.X, 2, false);
                     continue;
                 }
                 if (k.Doing is Doing.Away or Doing.Gone || Of._walks[k.Kind, k.Tip] is not { } strip) continue;

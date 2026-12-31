@@ -84,7 +84,7 @@ public partial class AppQuietTest
         await WaitUntil(() => crew.Crew.Any(k => k.Doing == CrewWindow.Doing.Carry), 20);
         Check(crew.Loads.Count > 0 && crew.Loads.All(l => !l.Lies && l.Up > 15), "rootlings: over their heads they carry it home");
         await WaitUntil(() => crew.Loads.Count(l => l.Here) == 2, 30);
-        Check(crew.Loads.All(l => l.X > Screen.Position.X && l.X < Screen.End.X) && crew.Crew.All(k => k.Tip == 1), "rootlings: both finds are home, and their leaves have become buds");
+        Check(crew.Loads.All(l => l.X > Screen.Position.X && l.X < Screen.End.X) && crew.Crew.All(k => k.Tip >= 1), "rootlings: both finds are home, and their leaves have become buds");
         await WaitUntil(() => crew.Hauls.Any(h => h.Crew.Length == 5), 20);
         Check(crew.Hauls.Any(h => h.Crew.Length == 5 && h.Load.Find == "") && brain.PlantStage == 3, "rootlings: all five go for the big coin");
         await WaitUntil(() => brain.PlantStage == 4, 60);
@@ -93,6 +93,24 @@ public partial class AppQuietTest
         Check(crew.Crew.All(k => k.Doing == CrewWindow.Doing.Gone && k.Tip == 2), "rootlings: in flower they dig themselves in again");
         await WaitUntil(() => brain.PlantStage < 0, 20);
         Check(!plot.InUse && !crew.InUse, "rootlings: the ground is clear again");
+
+        // ---- left in the ground: leaf, bud, flower ----
+        await Start(500);
+        Check(crew.Crew.All(k => k.Tip == 0) && spec.Ripen > 0, "rootlings: they start with a leaf");
+        crew.Ripen = 0.5f;
+        await WaitUntil(() => crew.Crew.Any(k => k.Tip == 1), 10);
+        Check(crew.Crew.Any(k => k.Tip == 1) && Planted() == 5, "rootlings: left in the ground, a leaf becomes a bud");
+        await WaitUntil(() => crew.Crew.All(k => k.Tip == 2), 10);
+        Check(crew.Crew.All(k => k.Tip == 2) && Planted() == 5, "rootlings: and the buds become flowers");
+        _body.Sleep();
+        brain.SyncPlants();
+        Check(brain.PlantStage == 3 && Owes(), "rootlings: hidden before she has plucked one, they wait");
+        _body.Wake();
+        await WaitUntil(() => _body.IdleOnGround, 30);
+        brain.DebugTend();
+        await WaitUntil(() => brain.PlantStage == 4, 120);
+        Check(AllHers(before) && crew.Crew.All(k => k.Tip == 2), "rootlings: plucked in flower, they bring it all the same");
+        await WaitUntil(() => brain.PlantStage < 0, 30);
 
         // ---- picked up among them: the rest wait; at her heels they wait too; after they are sent they manage alone; the user clicks what they bring ----
         await Start(500);

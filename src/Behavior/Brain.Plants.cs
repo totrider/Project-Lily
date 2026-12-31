@@ -58,8 +58,8 @@ public sealed class PlantData
     public sealed record BombSpec(int Gems, double Luck, int Shards, (int Least, int Most) Pays, float Flick);
 
     /// <summary>A crop that gets up and works (Brain.Rootlings.cs): the categories of the two finds they bring and how much luck goes into them,
-    /// and the Drack the big coin is worth.</summary>
-    public sealed record CrewSpec(string[] Gifts, double Luck, (int Least, int Most) Pays);
+    /// the Drack the big coin is worth, and the seconds in the ground from leaf to bud and from bud to flower.</summary>
+    public sealed record CrewSpec(string[] Gifts, double Luck, (int Least, int Most) Pays, double Ripen);
 
     public readonly List<Crop> Crops = new();
     public readonly Dictionary<string, string[]> Lines = new();
@@ -153,7 +153,7 @@ public sealed class PlantData
     static CrewSpec ReadCrew(Godot.Collections.Dictionary c)
     {
         var pays = c["pays"].AsGodotArray();
-        return new CrewSpec(c["gifts"].AsGodotArray().Select(g => g.AsString()).ToArray(), c["luck"].AsDouble(), (pays[0].AsInt32(), pays[1].AsInt32()));
+        return new CrewSpec(c["gifts"].AsGodotArray().Select(g => g.AsString()).ToArray(), c["luck"].AsDouble(), (pays[0].AsInt32(), pays[1].AsInt32()), c["ripen"].AsDouble());
     }
 
     static BombSpec ReadBomb(Godot.Collections.Dictionary b)

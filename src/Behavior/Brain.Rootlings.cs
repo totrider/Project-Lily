@@ -80,6 +80,7 @@ public partial class Brain
         _plot.Show.Plant = PlantPicture(4);
         _plot.Redraw();
         _crew!.Speed = Math.Max(0.1f, _body.PlantSpeed);
+        _crew.Ripen = (float)CrewCrop!.Ripen;
         _crew.Begin(PlantFoot, screen.Position.X, screen.End.X);
         _crew.Leader = () => _body.Asleep || _body.CentreX < screen.Position.X || _body.CentreX >= screen.End.X ? null : _body.CentreX;
         SyncCrew();
