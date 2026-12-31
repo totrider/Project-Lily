@@ -36,3 +36,20 @@ Pictures are kept privately (Ragged coat, 1-3). Art `Art/Pipeline/lily_ragcoat.p
   black shorts, red tabard with a silver motif; torn black stockings, buckled straps round her right thigh; silver greaves.
 - **For Lily:** eyes stay visible, horns hidden by the hair from the front, the bodice closed under its lacing (public
   repo), claws out of the boots. Neutral names in the game.
+
+## Themed sets: first sheet drawn (2026-12-31), awaiting the user's review
+
+Front view only, `Art/Pipeline/lily_themed.py` -> `Art/Work/themed/sheet_h_themed.png`. Nothing in the game yet. Names on the
+sheet are neutral. Pictures are kept privately (Soldier outfit; Feena; Tomb explorer).
+
+| Set | Original | What makes it recognisable |
+|---|---|---|
+| merc_hero | Cloud, SOLDIER outfit (Final Fantasy VII), see above | dark blue ribbed high-neck, harness, waist guard, two belts, ONE bolted pauldron (her left), banded bracer, baggy trousers; worn with the yellow spikes she already has. The guard's emblem is three claw marks, our own |
+| merc_first | Zack, first class (same game) | all black, two broad pauldrons, black hair swept back in spikes |
+| feena | Feena (Grandia), which the user calls iconic | long green hair gathered at the ends, two temple locks bound in yellow and red, cream cones with a red zigzag at the temples, blue spirit stone, orange band with a ring, loose cream sleeves with a red sun and red shoulder caps, woven belt with points, magenta skirt cut on the slant, belt bag, red stockings (one torn, a ribbon round it), brown shoes with pointed yellow cuffs |
+| tomb_classic | Lara Croft, classic games | teal tank top, brown shorts, black belt with a big brass buckle, two thigh holsters, fingerless gloves, small pack, long plait, rolled socks, laced boots |
+| tomb_survivor | Lara Croft, 2013 game | worn grey tank over a light undershirt, jade pendant, quiver strap, bandaged arms, cargo trousers with a torn knee, red climbing axe, loose tail of hair |
+| tomb_jungle | Lara Croft, Shadow of the Tomb Raider | the same with a blue tank, one bandaged upper arm, coil of rope at the hip, dark arrows, black boots |
+
+For Lily: red cloth next to her scales disappears, so Feena's stockings are wine red and the leg ribbon orange. The holsters
+hold only grips. Not drawn: the long black coat with silver hair, and the trooper and recruit.
