@@ -17486,18 +17486,18 @@
         "recover": 0.36,
         "weight": 0.3,
         "grip": [
-          80.5,
-          13.5
+          95.5,
+          15.5
         ],
         "angles": {
-          "slam": -31.0,
-          "trail": 209.5,
-          "rest": -30.0,
+          "slam": -25.5,
+          "trail": 204.5,
+          "rest": -24.5,
           "ease": -22.0,
-          "through": -32.5,
-          "follow": -30.5,
-          "low": -31.5,
-          "coil": -26.0
+          "through": -26.5,
+          "follow": -25.0,
+          "low": -25.5,
+          "coil": -21.5
         },
         "beside": 6.0
       },
@@ -17516,18 +17516,18 @@
         "recover": 0.36,
         "weight": 0.3,
         "grip": [
-          85.5,
-          15.5
+          99.5,
+          17.5
         ],
         "angles": {
-          "slam": -29.0,
-          "trail": 208.0,
-          "rest": -28.5,
+          "slam": -24.5,
+          "trail": 203.5,
+          "rest": -24.0,
           "ease": -22.0,
-          "through": -30.5,
-          "follow": -28.5,
-          "low": -29.5,
-          "coil": -25.0
+          "through": -25.5,
+          "follow": -24.0,
+          "low": -25.0,
+          "coil": -21.0
         },
         "beside": 6.0
       },
@@ -17546,18 +17546,18 @@
         "recover": 0.36,
         "weight": 0.3,
         "grip": [
-          87.5,
+          104.5,
           14.5
         ],
         "angles": {
-          "slam": -28.5,
-          "trail": 207.5,
-          "rest": -27.5,
+          "slam": -23.5,
+          "trail": 202.5,
+          "rest": -22.5,
           "ease": -22.0,
-          "through": -29.5,
-          "follow": -28.0,
-          "low": -28.5,
-          "coil": -24.0
+          "through": -24.0,
+          "follow": -23.0,
+          "low": -23.5,
+          "coil": -20.0
         },
         "beside": 6.0
       },
@@ -17576,25 +17576,25 @@
         "recover": 0.16,
         "weight": 0.0,
         "grip": [
-          47.5,
+          58.5,
           12.5
         ],
         "angles": {
-          "slam": -62.5,
-          "trail": 238.5,
-          "rest": -52.0,
+          "slam": -44.0,
+          "trail": 221.5,
+          "rest": -42.5,
           "ease": -22.0,
           "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "follow": -43.5,
+          "low": -45.0,
+          "coil": -36.0
         },
         "shield": true,
         "glows": true,
         "asleep": {
           "id": "w_glow_dagger_off",
           "grip": [
-            47.5,
+            56.5,
             12.5
           ]
         }

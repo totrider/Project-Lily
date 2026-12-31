@@ -4366,6 +4366,7 @@ import lily_keys2                                                # and the other
 HANGING.update(lily_keys2.CHAINS)
 import lily_beams                                                # the energy weapons, and the plain key sword's twin
 HANGING.update(lily_beams.CHAINS)
+import lily_storied                                              # the king's, the reforged and the wizard's sword, the little elven blade
 import lily_redraws3                                             # slab sword, bone blade, hunter's hammer, twin-bladed and forest sword, very long katana
 HANGING.update(lily_redraws3.CHAINS)
 import lily_light_third                                          # and the third: an open frame of light round the same beam
@@ -4467,6 +4468,11 @@ WEAPONS = [
     *(lily_lit.entry(f"w_saber_{c}", f"Beam sword, {c}" + (", switched off" if off else ""), 35, asleep=off) for c in lily_beams.HILTS for off in (True, False)),
     lily_lit.entry("w_energy_sword", "Energy sword, switched off", 10, asleep=True),
     lily_lit.entry("w_energy_sword", "Energy sword", 10),
+    lily_storied.entry("w_king_sword", "King's sword", 35),
+    lily_storied.entry("w_reforged_sword", "Reforged sword", 35),
+    lily_storied.entry("w_wizard_sword", "Wizard's sword", 35),
+    lily_storied.entry("w_glow_dagger", "Little elven blade, shining", 35),
+    lily_storied.entry("w_glow_dagger_off", "Little elven blade", 35),
     lily_light_swords.entry("two", False, "w_light_two_off", "Sword of light, second stage, asleep", 35),
     lily_light_swords.entry("two", True, "w_light_two", "Sword of light, second stage", 35),
     lily_lit.entry("w_light_dark", "Sword of light, a god's", 35),

@@ -76,28 +76,6 @@ def drawn(fn, w, h):
 
 
 # ---- swords ------------------------------------------------------------------------------------------------------------------------
-def king_sword(a):
-    """The king's sword: a long, clean, slowly tapering blade with a groove, a straight gold guard with flared ends, a long
-    blue-grey grip and a round pommel with a lattice boss."""
-    c = a.h // 2
-    bevel(a, [(1, 0), (5, 2), (12, 3), (68, 4)], "w2_blade", ridge=False)
-    line(a, [(12, c), (68, c)], "w2_blade", 3)                                # the groove, lit along its upper lip
-    line(a, [(13, c - 1), (68, c - 1)], "w2_blade", 0)
-    for s in (-1, 1):
-        rect(a, [69, c + 1 if s > 0 else c - 11, 71, c + 11 if s > 0 else c - 1], "w2_brass", 1)
-        line(a, [(69, c + 1 * s), (69, c + 11 * s)], "w2_brass", 0)
-        rect(a, [68, c + 11 if s > 0 else c - 12, 72, c + 12 if s > 0 else c - 11], "w2_brass", 0 if s < 0 else 2)
-    rect(a, [69, c - 3, 72, c + 3], "w2_brass", 1)
-    shaft(a, 73, 80, c, 2, "w2_wire"), shaft(a, 81, 88, c, 1, "w2_wire")
-    for x in range(74, 89, 2):
-        a.put(x, c, "w2_wire", 2), a.put(x, c + 1, "w2_wire", 3)
-    disc(a, 93, c, 5, "w2_brass", 1), disc(a, 93, c, 3, "w2_brass", 3)
-    for x in range(91, 96):
-        for y in range(c - 2, c + 3):
-            if (x + y) % 2 == 0 and (x - 93) ** 2 + (y - c) ** 2 <= 6:
-                a.put(x, y, "w2_brass", 0)
-
-
 def bevel(a, profile, mat, ridge=True):
     """A level blade from its outline [(x, half width), ...], point first: lit above the midline, shaded below, so it reads
     as two ground faces of steel."""
@@ -110,74 +88,6 @@ def bevel(a, profile, mat, ridge=True):
             a.put(x, c - h, mat, 0)
             if h >= 2 and ridge:
                 a.put(x, c, mat, 0)
-
-
-def reforged_sword(a):
-    """The reforged king's blade: very long, slim and tapering, lettering down the middle, a straight guard with fanned
-    ends, a black grip and a long silver pommel that opens like a tree."""
-    c = a.h // 2
-    bevel(a, [(1, 0), (14, 2), (40, 3), (75, 4)], "w2_blade")
-    for x in range(16, 72):                                               # the lettering, in the groove
-        if x % 9 < 6:
-            a.put(x, c, "w2_blade", 3 if x % 2 else 2)
-    for s in (-1, 1):                                                      # the straight guard and its fanned ends
-        rect(a, [76, c + 1 if s > 0 else c - 11, 77, c + 11 if s > 0 else c - 1], "w2_hilt", 1)
-        line(a, [(76, c + 1 * s), (76, c + 11 * s)], "w2_hilt", 0)
-        poly(a, [(76, c + 11 * s), (73, c + 14 * s), (80, c + 14 * s), (77, c + 11 * s)], "w2_hilt", 1)
-        a.put(76, c + 13 * s, "w2_hilt", 3), a.put(78, c + 13 * s, "w2_hilt", 0)
-    poly(a, [(70, c), (75, c - 3), (78, c - 3), (78, c + 3), (75, c + 3)], "w2_hilt", 0)     # the chevron onto the blade
-    wrapped(a, 79, 90, c, 2, "w2_black")
-    rect(a, [91, c - 2, 92, c + 2], "w2_hilt", 0)
-    poly(a, [(93, c - 1), (99, c - 2), (103, c - 5), (106, c - 3), (107, c), (106, c + 3), (103, c + 5), (99, c + 2), (93, c + 1)], "w2_hilt", 1)
-    line(a, [(93, c - 1), (99, c - 2), (103, c - 5)], "w2_hilt", 0)
-    line(a, [(96, c), (104, c)], "w2_hilt", 3)                                # the tree
-    for x, y in ((102, -2), (103, -3), (102, 2), (103, 3), (105, -1), (105, 1), (100, -1), (100, 1)):
-        a.put(x, c + y, "w2_hilt", 3)
-
-
-def elf_blade(glow):
-    def fn(a):
-        """The small elven blade: a leaf that pinches in and swells again, a curl engraved on it, thin horns reaching
-        forward, a dark grip wound with silver vine."""
-        c = a.h // 2
-        m = "w2_glowblade" if glow else "w2_blade"
-        bevel(a, [(1, 0), (6, 2), (14, 4), (19, 4), (27, 3), (33, 4), (36, 5)], m)
-        for x in range(17, 34):                                            # the engraving and its curl
-            a.put(x, c + (1 if x < 25 else 0), m, 3 if not glow else 2)
-        for x, y in ((16, 0), (15, -1), (16, -2), (17, -2), (18, -1)):
-            a.put(x, c + y, m, 3 if not glow else 2)
-        for s in (-1, 1):                                                  # the horns, sweeping toward the point
-            for x, y in ((38, 4), (38, 5), (37, 6), (36, 7), (35, 8), (34, 9), (32, 10), (31, 10)):
-                a.put(x, c + y * s, "w2_hilt", 0 if s < 0 else 1)
-                if y < 9:
-                    a.put(x + 1, c + y * s, "w2_hilt", 1 if s < 0 else 2)
-        rect(a, [36, c - 4, 40, c + 4], "w2_hilt", 1), line(a, [(36, c - 4), (36, c + 4)], "w2_hilt", 0)
-        shaft(a, 41, 52, c, 2, "leather")
-        for x in range(41, 52, 4):                                         # the silver vine
-            for dx, dy in ((0, 1), (1, 0), (2, -1), (3, -2), (1, 2)):
-                if x + dx <= 52:
-                    a.put(x + dx, c + dy, "w2_hilt", 0)
-        poly(a, [(53, c - 2), (55, c - 3), (58, c - 3), (59, c), (58, c + 3), (55, c + 3), (53, c + 2)], "w2_hilt", 1)
-        line(a, [(53, c - 2), (55, c - 3), (58, c - 3)], "w2_hilt", 0)
-    return fn
-
-
-def wizard_sword(a):
-    """The wizard's sword: long, with two small barbs below a guard that curves forward, a blue grip and gem, a long
-    silver drop for a pommel."""
-    c = a.h // 2
-    bevel(a, [(1, 0), (15, 2), (55, 3), (72, 4)], "w2_blade")
-    for s in (-1, 1):
-        poly(a, [(62, c + 4 * s), (68, c + 7 * s), (69, c + 4 * s)], "w2_blade", 1 if s < 0 else 2)      # the barbs
-        for x, y in ((77, 4), (77, 5), (77, 6), (76, 7), (76, 8), (75, 9), (74, 10), (73, 11), (71, 12), (70, 12)):
-            a.put(x, c + y * s, "w2_hilt", 0 if s < 0 else 1)
-            a.put(x + 1, c + y * s, "w2_hilt", 1 if s < 0 else 2)
-    poly(a, [(69, c), (74, c - 3), (80, c - 3), (80, c + 3), (74, c + 3)], "w2_hilt", 1)
-    disc(a, 76, c, 1.5, "w2_royal", 1), a.put(75, c - 1, "w2_royal", 0)
-    wrapped(a, 81, 93, c, 2, "w2_royal")
-    rect(a, [94, c - 2, 95, c + 2], "w2_hilt", 0)
-    poly(a, [(96, c - 1), (101, c - 3), (105, c - 3), (107, c), (105, c + 3), (101, c + 3), (96, c + 1)], "w2_hilt", 1)
-    line(a, [(96, c - 1), (101, c - 3), (105, c - 3)], "w2_hilt", 0)
 
 
 # ---- staffs and rods (the casting kind: she casts from the point on the grip's row) ----------------------------------------------
@@ -555,11 +465,6 @@ def metal_guitar(a):
 # what the game takes, as lily_finds.WEAPONS: id, label, drawing, canvas, where her fist closes, how far it is tipped up on the
 # sheet. The "_off" ones are not weapons of their own: the picture one has before it wakes in her hands (lily_wield.ASLEEP).
 WEAPONS = [                    # (the beam swords and the energy sword: lily_beams.py)
-    ("w_king_sword", "King's sword", king_sword, (101, 27), (80, 13), 35),
-    ("w_reforged_sword", "Reforged sword", reforged_sword, (110, 31), (85, 15), 35),
-    ("w_wizard_sword", "Wizard's sword", wizard_sword, (110, 29), (87, 14), 35),
-    ("w_glow_dagger", "Little elven blade, shining", elf_blade(True), (61, 25), (47, 12), 35),
-    ("w_glow_dagger_off", "Little elven blade", elf_blade(False), (61, 25), (47, 12), 35),
     ("w_battle_pan", "Battle frying pan", frying_pan, (48, 25), (36, 12), 35),
     ("w_trident", "Sea trident", trident, (100, 25), (66, 12), 25),
     ("w_stretch_pole", "Stretching pole", pole(96), (98, 9), (62, 4), 25),
@@ -588,14 +493,9 @@ CASTERS = {"w_white_staff": ("fff2b0", "ffffff"), "w_grey_staff": ("8ac8ff", "ea
 
 # title, picture, where her fist closes, tip up on the sheet (None = no hand view), note
 ROWS = [
-    [("king's sword  (two hands)", drawn(king_sword, 101, 27), (80, 13), 35, ""),
-     ("reforged sword  (two hands)", drawn(reforged_sword, 110, 31), (85, 15), 35, "")],
-    [("wizard's sword  (two hands)", drawn(wizard_sword, 110, 29), (87, 14), 35, "")],
     [("sun sword  (great)", drawn(sun_sword, 147, 47), (127, 23), 35, ""),
      ("thunder hammer  (great)", drawn(thunder_hammer, 99, 45), (78, 22), 30, "")],
     [("wicked knife  (one hand)", drawn(wicked_knife, 69, 25), (47, 12), 35, "")],
-    [("elven blade", drawn(elf_blade(False), 61, 25), (47, 12), 35, ""),
-     ("elven blade, shining", drawn(elf_blade(True), 61, 25), (47, 12), 35, "")],
     [("frying pan  (one hand)", drawn(frying_pan, 48, 25), (36, 12), 35, ""),
      ("trident  (two hands)", drawn(trident, 100, 25), (66, 12), 25, "")],
     [("extending pole  (two hands)", drawn(pole(96), 98, 9), (62, 4), 25, ""),

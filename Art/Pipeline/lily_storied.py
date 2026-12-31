@@ -1,6 +1,6 @@
 """Four storied swords drawn again (2026-12-31), traced on the user's pictures turned level (their widths measured along the blade; both halves are mirror images): the king's sword, the reforged one, the wizard's and the
 little elven blade (plain, and shining). Point left; one of our pixels is about a hundredth of the long ones. The blades are drawn half as broad again as
-the real ones, which would be too thin at her size. Drawing only so far: lily_finds takes the old ones from lily_weapons2.
+the real ones, which would be too thin at her size. In the game: lily_finds takes them from here.
 """
 import os
 import sys
