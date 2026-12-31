@@ -1,6 +1,6 @@
 """The walking strongbox, second round of the machine that may visit her (Design/walker.md), after the user's review of the crabs:
 less crab, metal plates in her orange red, with her teal, emerald, dark claws and tan as accents. Original design: the chest IS
-the body; one great eye looks out from under its own lid. Lid and hands show what it
+the body; one great eye bulges from the outside of its lid. Eyelids, chest lid and hands show what it
 feels; the snout between the arms sniffs, puffs smoke and spits out coins.
 Usage: python -I lily_strongbox.py <out_dir>   -> strongbox_sheet.png. Nothing here goes into the game yet.
 """
@@ -55,32 +55,41 @@ def rivet(cv, x, y, mat="sb_dark"):
     put(cv, x, y, c(mat, 1)); put(cv, x - 1, y - 1, GLINT)
 
 
-def eye(cv, y, r, look=(0, 0)):
-    """One great dragon's eye, emerald with a slit: it fills the gap under the lid."""
-    d = np.hypot((XX - CX) / 1.25, YY - y)
+def eye(cv, y, r=9.5, look=(0, 0), upper=0.3, lower=0.12):
+    """One great dragon's eye on the OUTSIDE of the lid, bulging like a chameleon's: a ball in a plated socket, with armoured lids
+    of its own. upper / lower = how far each lid is closed (0-1 of the ball's height); look moves the pupil."""
+    form(cv, [(CX, y, r + 3)], "sb_red", hi=0.45, lo=-0.35)
+    d = np.hypot(XX - CX, YY - y)
+    cv.px[(d <= r + 1.2)] = c("sb_dark", 2)
     on = d <= r
-    cv.px[grow(on) & ~on] = c("sb_teal", 2)
     cv.px[on] = c("sb_gem", 2)
-    cv.px[on & (d <= r - 1.4)] = c("sb_gem", 1)
-    cv.px[on & (np.hypot((XX - CX) / 1.25, YY - y - r * 0.5) <= r * 0.42)] = (138, 226, 170, 255)
+    cv.px[on & (d <= r - 1.5)] = c("sb_gem", 1)
+    cv.px[on & (np.hypot(XX - CX, YY - y - r * 0.55) <= r * 0.4)] = (138, 226, 170, 255)
     x, yp = CX + look[0], y + look[1]
-    cv.px[on & (np.abs(XX - x) / 2.2 + np.abs(YY - yp) / (r * 0.85) <= 1)] = c("sb_in", 2)
-    for dx, dy in ((-4, -3), (-3, -3), (-4, -2), (-3, -2), (3, 2)):
-        if on[int(y + dy), int(CX + dx)]:
-            put(cv, CX + dx, y + dy, (255, 255, 255, 255))
+    cv.px[on & (np.abs(XX - x) / 2.6 + np.abs(YY - yp) / (r * 0.85) <= 1)] = c("sb_in", 2)
+    for dx, dy in ((-5, -3), (-4, -3), (-3, -3), (-5, -2), (-4, -2), (-3, -2), (-4, -4), (4, 3), (4, 4)):
+        put(cv, CX + dx, y + dy, (255, 255, 255, 255))
+    bow = ((XX - CX) / r) ** 2 * 2.5                              # the lids' edges are curved
+    top = on & (YY <= y - r + 2 * r * upper + bow)
+    low = on & (YY >= y + r - 2 * r * lower - bow)
+    for m, tone in ((top, 1), (low, 2)):
+        cv.px[m] = c("sb_red", tone)
+        cv.px[m & grow(on & ~top & ~low)] = c("sb_red", 3)
+    cv.px[top & (np.hypot(XX - CX + 3, YY - y + r - 1) <= 3.4)] = c("sb_red", 0)
 
 
 def snout(cv, y, puff=False):
-    """A stubby dragon's muzzle between the arms: it sniffs, puffs smoke and spits out coins."""
-    form(cv, [(CX - 5, y + 5, 4), (CX + 5, y + 5, 4)], "sb_tan")                       # chin
-    form(cv, [(CX - 5.5, y, 5), (CX, y - 1, 5.4), (CX + 5.5, y, 5)], "sb_red")
+    """A narrow dragon's muzzle that sticks out between the arms: it sniffs, puffs smoke and spits out coins."""
+    form(cv, [(CX - 2.5, y + 8, 3.4), (CX + 2.5, y + 8, 3.4)], "sb_tan")               # chin
+    form(cv, [(CX, y - 4, 4.4), (CX, y, 5)], "sb_red")                                 # bridge
+    form(cv, [(CX - 3, y + 3, 4.4), (CX + 3, y + 3, 4.4)], "sb_red")                   # nose, nearest to us
     for s in (-1, 1):
-        for dx, dy in ((2, 1), (3, 1), (3, 0)):
+        for dx, dy in ((3, 2), (4, 2), (3, 3)):
             put(cv, CX + s * dx, y + dy, c("sb_in", 2))
-        put(cv, CX + s * 9, y + 5, c("sb_tan", 0))
-        put(cv, CX + s * 9, y + 6, c("sb_tan", 0))
+        put(cv, CX + s * 5, y + 8, c("sb_tan", 0))
+        put(cv, CX + s * 5, y + 9, c("sb_tan", 0))
     if puff:
-        for x, yy, r in ((CX - 13, y + 1, 2.3), (CX - 18, y - 1, 3.4), (CX - 23, y - 5, 4.3), (CX + 13, y + 1, 2.3), (CX + 18, y - 1, 3.4), (CX + 23, y - 5, 4.3)):
+        for x, yy, r in ((CX - 11, y + 3, 2.3), (CX - 16, y + 1, 3.3), (CX - 21, y - 3, 4), (CX + 11, y + 3, 2.3), (CX + 16, y + 1, 3.3), (CX + 21, y - 3, 4)):
             d = np.hypot(XX - x, YY - yy)
             cv.px[d <= r] = (176, 164, 166, 255)
             cv.px[np.hypot(XX - x + 0.6, YY - yy + 0.8) <= r - 0.9] = (232, 224, 220, 255)
@@ -155,7 +164,7 @@ def horns(cv, y):
 
 
 def strongbox(mood="curious"):
-    gap, sink = {"curious": (15, 0), "excited": (24, 0), "shy": (6, 9)}[mood]
+    gap, sink = {"curious": (1, 0), "excited": (14, 0), "shy": (1, 9)}[mood]
     cv, top = blank(), 53 + sink
     bottom, low = top + 23, top - gap
     if mood == "shy":
@@ -168,23 +177,24 @@ def strongbox(mood="curious"):
     inside = (np.abs(XX - CX) <= 28) & (YY >= low - 1) & (YY <= top)
     paint(cv, inside, np.where(YY < low + 3, 2, 1), "sb_in")
     if mood == "excited":                                         # what it has been saving
-        eye(cv, low + 10, 8)
-        for x, y, r in ((42, 0, 2.6), (90, 0, 2.6), (49, 1, 2.8), (83, 1, 2.8)):
+        for x, y, r in ((42, 0, 2.8), (50, 1, 3), (58, 0, 2.8), (66, 1, 3), (74, 0, 2.8), (82, 1, 3), (90, 0, 2.8)):
             form(cv, [(x, top - 2 + y, r)], "sb_gold")
-        for x, h, lean in ((45, 10, -2), (87, 10, 2)):
+        for x, h, lean in ((46, 9, -2), (62, 7, -1), (86, 9, 2)):
             form(cv, [(x, top - 3, 2.2), (x + lean * 0.5, top - h * 0.7, 1.8), (x + lean, top - h - 1, 0.5)], "sb_gem")
-    elif mood == "curious":
-        eye(cv, low + 8, 6.4, look=(-2, 0))
-    else:
-        eye(cv, low + 4, 3.2)
     box(cv, top, bottom)
     lid(cv, low)
     horns(cv, low - 12)
+    if mood == "curious":
+        eye(cv, low - 10, look=(-2, 0), upper=0.2)
+    elif mood == "excited":
+        eye(cv, low - 10, r=10, upper=0.03, lower=0)
+    else:
+        eye(cv, low - 10, upper=0.5, lower=0.2)
     if mood == "shy":
         leg(cv, (44, 82), (33, 81), (30, 85), (27, GR - 1), k=0.8)
     else:
         leg(cv, (44, 73), (31, 72), (29, 81), (26, GR - 1))
-    snout(cv, top + 8, puff=mood == "excited")
+    snout(cv, top + 9, puff=mood == "excited")
     y = top + 7
     if mood == "curious":                                         # a wave, and a claw at its chin
         arm(cv, (39, y), (25, y - 3), (19, y - 14), 100)
@@ -194,7 +204,7 @@ def strongbox(mood="curious"):
             arm(cv, (39, y), (24, y - 5), (20, y - 19), 108, spread=48, right=right)
     else:                                                         # hands before its eye, peeping between the fingers
         for right in (False, True):
-            arm(cv, (39, y), (38, y + 9), (50, y + 1), 48, spread=30, right=right)
+            arm(cv, (39, y), (35, y + 4), (47, y - 7), 42, spread=30, right=right)
     return cv
 
 
