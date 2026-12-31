@@ -1655,6 +1655,10 @@ def _draw_body(*args, **kw):
     if "R" in a["hide_arms"]:
         hr = np.zeros_like(hr)
     info.hands = np.roll(grow(grow(hl | hr)), SH, axis=0)
+    if info.sit and not a["hands_front"]:   # her flat hands beside her hips are drawn with her legs: gloves cover them too
+        sitting = a["legs_override"]()
+        flat = np.roll(sitting["hands"], SH, axis=0)
+        info.hands |= flat | (grow(flat) & ~np.roll(sitting["mask"], SH, axis=0))       # with their outline, but none of her thighs
     ml = lb.arm_parts(**poses["L"])["mask"] & ~hl           # her arms in this pose, without the hands, and the tail
     mr = mirror(lb.arm_parts(**poses["R"])["mask"]) & ~hr
     ml = np.zeros_like(ml) if "L" in a["hide_arms"] else ml
@@ -1674,7 +1678,7 @@ def _draw_body(*args, **kw):
             seat = np.roll(sitting["mask"] & ~sitting["hands"], SH, axis=0)
             if a["arms_front_from"] is not None:        # her arms are in front of her thighs
                 seat &= ~(info.arms | info.hands)
-            sit_cover(cv, body, seat)
+            sit_cover(cv, body, seat, grow(info.arms | info.hands))
     return cv
 
 
@@ -1684,7 +1688,8 @@ COVERS_LEGS = {"ripped_shorts", "running_shorts", "ranger_trousers", "plate_faul
                "explorer_shorts", "smith_trousers", "belted_shorts", "brawler_trousers", "angler_waders", "scrounger_shorts"}
 
 
-def sit_cover(cv, body, seat):
+def sit_cover(cv, body, seat, arms):
+    edges = {}
     cloth = seat & (cv.px != body.px).any(-1)
     solid = body.px[..., 3] > 0
     for y in np.nonzero(cloth.any(1))[0]:
@@ -1696,7 +1701,7 @@ def sit_cover(cv, body, seat):
             outer = xs[:8] if half[0] else xs[-8:]                      # the trouser's own colour, not an apron's
             colours, count = np.unique(cv.px[y, outer], axis=0, return_counts=True)
             fill = colours[count.argmax()]
-            edge = np.array([*(fill[:3] * 0.6).astype(int), 255], np.uint8)
+            edge = edges[y, bool(half[0])] = np.array([*(fill[:3] * 0.6).astype(int), 255], np.uint8)
             for x in bare:
                 if half[0] and x > xs.max() or not half[0] and x < xs.min():
                     continue                                            # between her legs: the body's own gap
@@ -1705,6 +1710,13 @@ def sit_cover(cv, body, seat):
             for x in xs:                                                # the old outline, now inside the cloth
                 if (cv.px[y, x, :3] < fill[:3] * 0.7).all() and x > 0 and x < W - 1 and seat[y, x - 1] and seat[y, x + 1]:
                     cv.px[y, x] = fill
+    now = seat & (cv.px != body.px).any(-1)                             # her red outline round what is cloth now
+    red = (body.px[..., 0] < 125) & (body.px[..., 0] > 2 * body.px[..., 1].astype(int)) & solid
+    beside = np.roll(now, 1, 1) | np.roll(now, -1, 1) | np.roll(now, 1, 0) | np.roll(now, -1, 0)
+    for y, x in zip(*np.nonzero(red & beside & ~seat & ~arms & (cv.px == body.px).all(-1))):
+        near = next((edges[k, x < 36] for k in (y, y - 1, y + 1) if (k, x < 36) in edges), None)
+        if near is not None:
+            cv.px[y, x] = near
 
 
 ARM_MITTENS = {"frost": "ice"}      # outfits whose mittens also go on the separate arm parts of the hanging rig
