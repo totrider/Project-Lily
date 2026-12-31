@@ -325,44 +325,43 @@ def energy(b, t, power, u, yy):
     return hot
 
 
-GLASS = ("94e0d8", "b4f2e8", "8cf4b0", "dafff6", "ffffff")                                  # its deep side, its body, the green of its edge, a light plane, a glint
+GLEAM = ("44dc84", "7cf4a8", "b0ffce", "e4fff0", "ffffff")                                  # from its green breath of a rim to white
 
 
-def glass(b, t, power, u, yy):
-    """The light round the open blade, as levels of GLASS: a clear blade with straight edges, from behind the panels to a needle point as far again past
-    the sword's own. Two planes meet in a ridge; sheens glide to the point. A shard of the same stands on each front wing."""
-    v = np.abs(yy - b.c).astype(float)
-    sv = (yy - b.c).astype(float)
+def gleam(b, t, power, u, yy):
+    """The light round the open blade, as levels of GLEAM: pure light, no edge and no surface. It pours out from behind the panels and out of the mouth in
+    long fine streams that draw together to a point as far again past the sword's own; its rim frays and fades. A smaller flare on each front wing."""
+    v = (yy - b.c).astype(float)
     hot = np.zeros(u.shape)
-    tip = -76 + 1.5 * math.sin(t * math.tau)
-    w = np.interp(u, (tip, -2, 54, 63), (0, 12.4, 16.4, 0)) * power
-    inside = (w > 0) & (v <= w)
-    hot[inside] = np.where(sv > 0, 1, 2)[inside]
-    plane = inside & (v < w * 0.42) & (v > w * 0.42 - 1.6 - 1.4 * (sv < 0))              # where the inner facet turns
-    hot[plane] = 4
-    for k, (lam, wide) in enumerate(((62, 9), (62, 3))):                                # the sheens: slanted bands, a broad and a fine one
-        d = (u + 1.6 * sv + lam * t + 22 * k) % lam
-        hot[inside & (d < wide)] = 4
-    hot[inside & (v < np.interp(u, (-46, -10, 6, 20), (0.6, 0.6, 2.6, 4)))] = 5                            # the ridge
-    hot[inside & (v > w - 1.1)] = 3
-    spark = (u + 62 * t) % 62 < 7
-    hot[inside & (v > w - 1.1) & spark] = 5
-    for s in (-1, 1):                                                                   # the shards
-        (x0, y0), (x1, y1) = (64, 7), (52.6, 30 + 1.2 * math.sin((t + 0.25 * s) * math.tau))
+
+    def flare(along, across, long, width, seed, bright):
+        """along = from its root (0) to its point (long); the streams keep their place in the narrowing width, so they run together."""
+        w = np.maximum(width * power, 0.01)
+        r = np.abs(across) / w
+        lane = across / w * 7
+        thread = noise(seed, -along, lane, t, 16, 0.9, 112, 1)
+        fine = noise(seed + 1, -along, lane, t, 7, 0.6, 112, 1, 6)
+        fray = noise(seed + 2, -along, across, t, 5, 1.3, 90, 1, 6)
+        i = 1.12 - r + 0.95 * (thread - 0.5) + 0.45 * (fine - 0.5) + 0.5 * (fray - 0.5) * np.clip(r, 0.3, 1)
+        k = np.floor(np.clip(i * bright, 0, 1) * 4.99) + (i > 0.05)
+        np.maximum(hot, np.where((along > -1) & (along < long) & (r < 1.5) & (i > 0.05), np.clip(k, 1, 5), 0), out=hot)
+
+    tip = -76 + 2.5 * math.sin(t * math.tau) + 1.5 * math.sin(2 * t * math.tau + 1)
+    x = u
+    bright = np.interp(x, (-76, -45, -14, 4, 30, 60), (0.5, 0.66, 0.9, 1.12, 0.78, 0.6))         # whitest in the mouth
+    flare(62 - x, v, 62 - tip, np.interp(x, (tip, -2, 50, 62), (0.5, 11.4, 15.6, 3)), 0, bright)
+    for s in (-1, 1):                                                                   # the flares on the wings
+        (x0, y0), (x1, y1) = (65, 6), (52.4, 30 + 1.5 * math.sin((t + 0.2 * s) * math.tau))
         n = math.hypot(x1 - x0, y1 - y0)
         dx, dy = (x1 - x0) / n, (y1 - y0) / n
-        a = (u - x0) * dx + (sv * s - y0) * dy
-        c = -(u - x0) * dy + (sv * s - y0) * dx
-        half = 7.4 * np.clip(1 - a / n, 0, 1) * np.clip(a / 4, 0, 1) * power
-        m = (a > 0) & (np.abs(c) <= half)
-        hot[m] = np.where(np.abs(c) > half - 1, 3, np.where(c > 0, 1, 4))[m]
-        hot[m & ((a + 24 * t) % 24 < 4)] = 4
+        a = (u - x0) * dx + (v * s - y0) * dy
+        flare(a, -(u - x0) * dy + (v * s - y0) * dx, n, 6.4 * np.clip(1 - a / n, 0, 1) ** 0.8 * np.clip((a + 2) / 6, 0, 1), 3, 0.95)
     return hot
 
 
 def light(open_):
     """White panels between gold rails, a gold wedge with a teal star, a dark joint, two pairs of wings. Open, the two halves part, the front wings swing
-    forward, the orange core shows and a long blade of pale glass stands round it all (glass())."""
+    forward, the orange core shows and a long blade of light pours out round it all (gleam())."""
     b = Blade(113, 32, True, pad=78)
     o = 3.0 if open_ else 0
     out = lambda pts, k=1.0: [(x, y + o * k) for x, y in pts]
@@ -577,11 +576,11 @@ def aura(id_, b, t, power, u, yy, lay):
             lay(hot == k + 1, rgb(c), (215, 240, 255, 255, 255, 255, 255, 255)[k])
         return hot, over
     elif id_ == "w_core_light":
-        hot = glass(b, t, power, u, yy)
+        hot = gleam(b, t, power, u, yy)
         near = np.clip(soft(hot > 0, 4) * 1.2, 0, 1)
-        lay((hot == 0) & (near > 0.05), rgb("8cf0c0"), 75 * near * power)
-        for k, c in enumerate(GLASS):
-            lay(hot == k + 1, rgb(c), (165, 190, 225, 225, 250)[k])
+        lay((hot == 0) & (near > 0.05), rgb("6cf0a8"), 95 * near * power)
+        for k, c in enumerate(GLEAM):
+            lay(hot == k + 1, rgb(c), (115, 170, 210, 235, 252)[k])
     elif id_ == "w_core_true":
         hot = energy(b, t, power, u, yy)
         near = np.clip(soft((hot > 0) | b.on & (u < 84), 4) * 1.25, 0, 1)
