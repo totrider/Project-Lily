@@ -53,7 +53,8 @@ likely (`saving`), since digs cannot turn into it.
   stone's near lip closes over their feet and veins run on through it (the user: not "plastered on"). The stone uses the bomb flower's blast, the others have their own.
 - Debug section 'Meteors' (each kind, hit the rock, dice, status). Test groups `meteor`, `meteorways`.
 
-## Ideas (2026-12-31; none built, none drawn)
+## Ideas (2026-12-31; none built)
+Review sheet of the first three: `python -I Art/Pipeline/lily_meteor_ideas.py <out>` (stills only; the user has not picked yet).
 Liked by the user:
 - **Dinosaur egg:** the shell cracks open on a warm speckled egg. She sits on it until it hatches (clicks help keep it warm); the baby
   follows her for a few minutes, fetches one find and wanders off. She keeps the shell.
