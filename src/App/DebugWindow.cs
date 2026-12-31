@@ -605,6 +605,7 @@ public partial class DebugWindow : Window
         Button(shop, "Last call: it packs up in 30 seconds", () => Run(_brain.DebugShopLastCall));
         Button(shop, "What does it sell?", () => Run(_brain.ShopSummary));
         Button(shop, "Buy something she can afford", () => Run(_brain.DebugBuy));
+        Button(shop, "Look over the next thing bought (first time only)", () => Run(_brain.DebugLook));
         Button(shop, "Set something aside for the next visit", () => Run(_brain.DebugSetAside));
         Button(shop, "The shop leaves", () => Run(_brain.DebugShopLeaves));
         var digging = Section("digging", "Digging (on the ground)");

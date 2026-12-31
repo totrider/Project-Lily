@@ -138,6 +138,7 @@ public partial class AppQuietTest : Node
         ("dig", TestDig),
         ("saving", TestSaving),
         ("shop", TestShop),
+        ("shoplooks", TestShopLooks),
         ("presents", TestPresents),
         ("inventory", TestInventory),
         ("traps", TestTraps),

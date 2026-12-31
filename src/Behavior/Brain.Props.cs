@@ -37,9 +37,13 @@ public partial class Brain
         return started ? null : busy;
     }
 
-    void InitProps() => _body.PropOnWander = () => BeginProp(null, _body.ShowProp);
+    void InitProps()
+    {
+        _body.PropOnWander = () => BeginProp(null, _body.ShowProp);
+        _body.PropFirst = LookOnPause;
+    }
 
-    void ExitProps() => _body.PropOnWander = null;
+    void ExitProps() => _body.PropOnWander = _body.PropFirst = null;
 
     /// <summary>Picks a kept thing (or takes <paramref name="forced"/>), works out her line, and hands the look to <paramref name="start"/>.</summary>
     bool BeginProp(Finds.Find? forced, Func<BodyController.PropPlan, bool> start, bool? toss = null)
@@ -53,6 +57,7 @@ public partial class Brain
             var dice = kept.Where(f => f.Sides > 0).ToList();
             if (dice.Count > 0 && _body.State == BodyController.BodyState.Ground && _rng.Randf() < Finds.DiceChance) kept = dice;   // now and then she wants a number
             if (kept.Count > 1) kept.RemoveAll(f => f.Id == LastProp?.Id);              // not the same one twice running
+            kept.RemoveAll(f => Shop.Looks.ContainsKey(f.Id));                          // bought and not looked over yet: that comes first
             if (kept.Count == 0) return false;                                         // nothing in her pouch yet
             find = kept[_rng.RandiRange(0, kept.Count - 1)];
         }

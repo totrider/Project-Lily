@@ -72,13 +72,15 @@ public partial class BodyController
     public double PropCooldown { get; set; } = 240;
     /// <summary>Asked when the dice say so: the Brain picks the thing and calls <see cref="ShowProp"/>; true if she started.</summary>
     public Func<bool>? PropOnWander { get; set; }
+    /// <summary>Asked at every pause, before the dice: something that waits for her to take it out now; true if she started.</summary>
+    public Func<bool>? PropFirst { get; set; }
     /// <summary>Playback speed of the whole thing (1 = as designed; the self-test speeds it up).</summary>
     public float PropSpeed { get; set; } = 1f;
 
     bool PropDue => PropOnWander != null && Time.GetTicksMsec() / 1000.0 - _lastProp >= PropCooldown;
 
     /// <summary>A pause in her roaming: now and then she takes something out to look at. True if she started.</summary>
-    bool PropOnPause() => PropDue && GD.Randf() < PropChance && PropOnWander!();
+    bool PropOnPause() => PropFirst?.Invoke() == true || PropDue && GD.Randf() < PropChance && PropOnWander!();
 
     /// <summary>She takes the thing out of her pouch where she stands, holds it up, and puts it back. False if she cannot right now or has no pouch art.</summary>
     public bool ShowProp(PropPlan plan)

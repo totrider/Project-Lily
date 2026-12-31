@@ -28,9 +28,11 @@ public partial class Brain
     {
         ClearPlushies();
         var find = index >= 0 && index < Shop.Offers.Count ? Finds.ById(Shop.Offers[index].Id) : null;
+        var known = find != null && Collection.Known(find.Id);
         var sale = Shop.Buy(index, n, Drack, Collection);
         if (sale == Shop.Sale.Sold)
         {
+            if (find != null) Bought(find, known);
             Changed?.Invoke();
             if (find is { Joke: true }) JokeBought();
             else if (_shopSign != null && find is { Gift: true, Say.Length: > 0 }) SayWithFace(LastShopLine = find.Say[_shopDice.RandiRange(0, find.Say.Length - 1)], "dig_keep");
@@ -90,7 +92,7 @@ public partial class Brain
     public string DebugShopLeaves()
     {
         if (ShopHere) EndShop("gone");
-        else Shop.Leave();
+        else { Shop.Leave(); PlanLooks(); }
         return ShopSummary();
     }
 }

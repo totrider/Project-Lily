@@ -25,6 +25,14 @@ public sealed class ShopData
     public double PresentSeconds { get; private set; } = 120;
     public double LastCall { get; private set; } = 90;
     public (int Least, int Most) Stay { get; private set; } = (8, 12);
+    /// <summary>Her first looks at what was bought: how many a visit, minutes before the first and between two, how often one has an opener,
+    /// and the words a line about it must not have (it did not come out of the ground).</summary>
+    public int LooksMost { get; private set; }
+    public (int Least, int Most) LookFirst { get; private set; } = (2, 5);
+    public (int Least, int Most) LookEvery { get; private set; } = (5, 10);
+    public double LookOpenerChance { get; private set; }
+    public string[] LookOpeners { get; private set; } = Array.Empty<string>();
+    public string[] LookNot { get; private set; } = Array.Empty<string>();
     public IReadOnlyDictionary<string, string[]> Say => _say;
     readonly Dictionary<string, string[]> _say = new();
     public IReadOnlyList<Basket> Baskets { get; private set; } = Array.Empty<Basket>();
@@ -51,6 +59,13 @@ public sealed class ShopData
         data.LastCall = d["last_call"].AsDouble();
         data.Stay = Range(d["stay"]);
         foreach (var (moment, lines) in d["say"].AsGodotDictionary()) data._say[moment.AsString()] = Words(lines);
+        var looks = d["looks"].AsGodotDictionary();
+        data.LooksMost = looks["most"].AsInt32();
+        data.LookFirst = Range(looks["first"]);
+        data.LookEvery = Range(looks["every"]);
+        data.LookOpenerChance = looks["opener_chance"].AsDouble();
+        data.LookOpeners = Words(looks["openers"]);
+        data.LookNot = Words(looks["not"]);
         data.Baskets = d["baskets"].AsGodotDictionary().Select(b =>
         {
             var e = b.Value.AsGodotDictionary();
@@ -102,6 +117,10 @@ public sealed class Shop
     /// <summary>What is on offer; between visits only the thing set aside.</summary>
     public IReadOnlyList<Offer> Offers => _offers;
     readonly List<Offer> _offers = new();
+    /// <summary>What was bought and she has yet to look over -> how many of it she had then.</summary>
+    public IReadOnlyDictionary<string, int> Looks => _looks;
+    readonly Dictionary<string, int> _looks = new();
+    double _nextLook;
     readonly string _path;
 
     public Shop(string path = "user://shop.json", ShopData? data = null, Func<double>? now = null)
@@ -119,6 +138,9 @@ public sealed class Shop
         foreach (var e in d["offers"].AsGodotArray().Select(x => x.AsGodotDictionary()))
             _offers.Add(new Offer(e["id"].AsString(), e["basket"].AsString(), e["price"].AsInt32(), e["off"].AsInt32(), e["left"].AsInt32(),
                 e["goal"].AsString(), e["aside"].AsBool()));
+        if (d.ContainsKey("looks"))
+            foreach (var (id, count) in d["looks"].AsGodotDictionary()) _looks[id.AsString()] = count.AsInt32();
+        if (d.ContainsKey("next_look")) _nextLook = d["next_look"].AsDouble();
         // over while she was not running, or the clock was set back
         if (Until > 0 && (!IsOpen || Until > Now() + Data.Minutes.Most * 60)) Leave();
     }
@@ -183,6 +205,17 @@ public sealed class Shop
         Save();
         for (var i = 0; i < n; i++) into.Add(offer.Id);
         return Sale.Sold;
+    }
+
+    /// <summary>It is time for the next look (also when the clock was set back).</summary>
+    public bool LookDue => _nextLook <= Now() || _nextLook > Now() + 60 * Math.Max(Data.LookFirst.Most, Data.LookEvery.Most);
+    public void QueueLook(string id, int count) { _looks[id] = count; Save(); }
+    public void DropLook(string id) { if (_looks.Remove(id)) Save(); }
+    /// <summary>The next look is this many minutes off.</summary>
+    public void PlanLook((int Least, int Most) minutes, Func<float> roll)
+    {
+        _nextLook = Now() + 60 * (minutes.Least + roll() * (minutes.Most - minutes.Least));
+        Save();
     }
 
     /// <summary>Keeps an offer for the next visit (only one: another lets go of the first), or lets go of it again.</summary>
@@ -298,7 +331,9 @@ public sealed class Shop
         var offers = new Godot.Collections.Array();
         foreach (var o in _offers)
             offers.Add(new Godot.Collections.Dictionary { ["id"] = o.Id, ["basket"] = o.Basket, ["price"] = o.Price, ["off"] = o.Off, ["left"] = o.Left, ["goal"] = o.Goal, ["aside"] = o.Aside });
+        var looks = new Godot.Collections.Dictionary();
+        foreach (var (id, count) in _looks) looks[id] = count;
         using var f = FileAccess.Open(_path, FileAccess.ModeFlags.Write);
-        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["until"] = Until, ["next"] = Next, ["offers"] = offers }, "  "));
+        f?.StoreString(Json.Stringify(new Godot.Collections.Dictionary { ["until"] = Until, ["next"] = Next, ["offers"] = offers, ["looks"] = looks, ["next_look"] = _nextLook }, "  "));
     }
 }

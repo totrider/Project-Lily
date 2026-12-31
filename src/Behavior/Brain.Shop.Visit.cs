@@ -55,6 +55,7 @@ public partial class Brain
         _sensor.ForegroundChanged += ShopForeground;
         TreeExiting += () => _sensor.ForegroundChanged -= ShopForeground;
         if (!Shop.Visiting && Shop.Next <= 0) Shop.PlanNext(_shopDice.Randf, first: true);
+        if (!Shop.Visiting && Shop.Looks.Count > Shop.Data.LooksMost) PlanLooks();      // (the visit ended while she was closed)
         _shopUnseen = Shop.Visiting;             // left standing when she was closed: it is put up again
         _shopClock.Start(ShopRetry);             // (she has only just arrived herself)
     }
@@ -156,6 +157,7 @@ public partial class Brain
     {
         if (!Shop.Visiting) return;
         Shop.Leave();
+        PlanLooks();
         Shop.PlanNext(_shopDice.Randf);
         _shopSign?.PackUp();
         _shopUnseen = false;

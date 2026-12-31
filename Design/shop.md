@@ -44,6 +44,15 @@ First picks; an average dig pays about 30c. Stacks only for materials (gem, ore,
 Three states in the inventory: not found (shadow, "???"), seen in the shop (picture and name, marked as such, without her
 notes), and discovered (she has had one). Seeing a thing does not count as discovering it.
 
+## First looks at what was bought
+Buying skips the words she has for a thing when she digs it up, so they come later (the user's idea, 2026-12-31). In a quiet
+moment after the shop has gone she takes it out of her pouch, says her piece and puts it back.
+- Only kinds she never had before, once each however many were bought; a second diamond gets nothing (the user's decision).
+- At most five per visit, the rarest first; the first after 2-5 minutes, then one every 5-10. First picks (shop.json `looks`).
+- It waits while the user is away or something is full screen, and keeps its place if she is picked up before she has spoken.
+- Dropped if the thing is used up meanwhile, or if she gets another one some other way (she has had her say then).
+- Joke and festival things are left out: they have their line at the counter.
+
 ## Order
 1. Nested saving up and leaning finds: done.
 2. Shop logic: done. `assets/data/shop.json` (every number), `Behavior/Shop.cs` (stock, buying, set aside, saved in
