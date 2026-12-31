@@ -417,8 +417,12 @@ def plush_back():
             bent(r, [(12 + s * x, y) for x, y in pts], 0.06 if s < 0 else -0.08, 0.62)
         r.tube([(12 + s * 2.6, 16, 1.6), (12 + s * 4.6, 19, 1.9)], "plushsac", lift=-0.06 if s < 0 else -0.14)
     r.tube([(12, 8.4, 2.9), (12, 12, 3.4), (12, 17, 2.2)], "plush")
-    plates(r, 12, 9, 18, 2)
-    r.dot("rubber", 0, (10, 7), (14, 7)), r.dot("white", 6, (10, 6), (14, 6))                      # two small beads
+    plates(r, 12, 12, 19, 2)
+    r.tube([(9.6, 8.6, 2.7)], "plush", lift=0.34, shadow=0), r.tube([(15.4, 8.6, 2.7)], "plush", lift=0.28, shadow=0)    # two big shiny buttons on pale bumps
+    r.dot("plush", 4, *[(x, y) for x in (11, 12, 13) for y in (7, 8, 9, 10, 11)])
+    for x in (7, 14):                                                                           # the glint sits inside, dark all round it
+        r.dot("rubber", 0, *[(x + i, 7 + j) for i in range(4) for j in range(4) if not (i in (0, 3) and j in (0, 3))])
+        r.dot("white", 6, (x + 1, 8)), r.dot("rubber", 4, (x + 2, 9))
     return ground(r, 25)
 
 
