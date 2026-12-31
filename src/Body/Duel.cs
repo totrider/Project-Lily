@@ -29,7 +29,7 @@ public readonly record struct Surf(Vector2 A, Vector2 B, Vector2 N)
 /// No Godot types: the numbers can be simulated on their own (the body, <see cref="BodyController"/>, turns the answers into poses).
 /// All lengths are desktop px (y grows downward), angles degrees: for the blade 0 = ahead of her, 90 = straight up, ±180 = behind.
 /// </summary>
-public sealed class Duel
+public sealed partial class Duel
 {
     public enum Phase { Ready, Crouch, Windup, Strike, Follow, Cling, Fall }
     public enum Kind { Cut, Thrust, Spin }
@@ -194,6 +194,8 @@ public sealed class Duel
     {
         var above = Shoulder.Y - pointer.Y;
         Kind k;
+        if (Uses("cyclone") && _s.CanSpin) return Kind.Spin;
+        if (Uses("buster")) return Kind.Cut;
         if (_wantSpin) k = Kind.Spin;
         else if (above > 0.55f * R && _s.CanSpin && _leapSpin) k = Kind.Spin;           // far up: a spin where she gets to
         else if (MathF.Abs(Bearing) > 110f && _s.CanSpin && dist < R) k = Kind.Spin;      // behind her: round she goes
@@ -216,6 +218,8 @@ public sealed class Duel
     {
         dt = Math.Clamp(dt, 0.001f, 0.05f);
         Elapsed += dt;
+        WatchPointer(dt, pointer);
+        if (Quick > 1f) dt = Math.Min(dt * Quick, 0.05f);
         _t += dt;
         _stepCool = Math.Max(0f, _stepCool - dt);
         _kickCool = Math.Max(0f, _kickCool - dt);
@@ -247,6 +251,7 @@ public sealed class Duel
                     V = new Vector2(V.X * 0.2f, V.Y);
                     _flipAt = Elapsed;
                     Turned = true;
+                    _turns.Enqueue(Elapsed);
                     break;
                 }
                 var over = Elapsed > _s.Seconds || Swings >= _s.Attacks;
@@ -263,10 +268,10 @@ public sealed class Duel
                 {
                     Kind.Cut => dist <= 0.92f * R && dist >= 0.2f * R && dxf > -0.1f * R,
                     Kind.Thrust => dist <= 0.97f * R && dist >= 0.3f * R && MathF.Abs(Bearing) < 35f,
-                    _ => dist <= 0.8f * R && Math.Abs(C.Y - pointer.Y) < 0.3f * R && (!Grounded || _s.SpinClear <= 2f),
+                    _ => dist <= 0.8f * R * (Art?.Reach ?? 1f) && Math.Abs(C.Y - pointer.Y) < 0.3f * R * (Art?.Reach ?? 1f) && (!Grounded || _s.SpinClear <= 2f),
                 };
                 Locomote(dt, goal, kind, pointer);
-                if (Now != Phase.Ready || _t < _gap) break;
+                if (Now != Phase.Ready || _t < _gap || Art != null && _charge > 0f) break;
                 if (!go && !(_t > _gap + 1.6f && dist < 1.3f * R && Elapsed - _flipAt > 0.3f)) break;
                 Move = kind;
                 // one cut runs on into the next: from a blade that is high, a cut down; from a low one, a cut up (else they alternate)
@@ -335,6 +340,7 @@ public sealed class Duel
                 Track(dt, AttackPos(Move == Kind.Spin ? Kind.Spin : Kind.Cut, pointer), 1f);
                 if (_t >= 0.04f + 0.07f * Heavy)
                 {
+                    AttackOver();
                     Trail = false;
                     _lastMove = Move;
                     _lastSweep = Move is Kind.Cut ? _sweep : 0f;
@@ -500,7 +506,7 @@ public sealed class Duel
         else if (_prep == Prep.Jump)
         {
             var rise = Math.Max(C.Y - goal.Y, 0f);
-            var h = Math.Clamp(rise * 1.05f, 0.3f * R, _s.JumpMax);
+            var h = Math.Clamp(rise * 1.05f, 0.3f * R, _s.JumpMax * Leap);
             V = new Vector2(Math.Clamp((goal.X - C.X) * 2.5f, -1.6f * _s.RunSpeed, 1.6f * _s.RunSpeed), -MathF.Sqrt(2f * _s.Gravity * h));
             Support = null;
             Jumps++;

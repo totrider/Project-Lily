@@ -4198,58 +4198,6 @@ def w_hero_sword(a):
     P(a, [(60, c - 2), (63, c), (60, c + 2)], "indigo")
 
 
-def sword_of_light(a, on):
-    """A red frame with a ring of glass in it, its grip in line with its back. Asleep it is a blunt red slab; awake the frame
-    opens and a blade of light stands out of it."""
-    c, o = a.h // 2 - 4, 50
-    q = c + 4                                                                          # the frame's middle row; the grip is above it
-    d = 2 if on else 0
-    P(a, [(o + 9, q - 6 - d), (o + 36, q - 6 - d), (o + 36, q - d), (o + 5, q - d)], "red", 1)
-    P(a, [(o + 5, q + 1 + d), (o + 36, q + 1 + d), (o + 36, q + 6 + d), (o + 2, q + 6 + d)], "red", 1)
-    for x in range(o + 9, o + 37):
-        a.put(x, q - 6 - d, "red", 0), a.put(x, q - 5 - d, "ice", 0)                    # the pale trim
-        a.put(x, q + 5 + d, "ice", 0), a.put(x, q + 6 + d, "red", 2)
-    for x0 in (o + 13, o + 23):
-        R(a, [x0, q - 3 - d, x0 + 5, q - 2 - d], "dgrey", 2)                           # the slits
-        a.put(x0, q - 3 - d, "dgrey", 0)
-    L(a, [(o + 20, q + 1 + d), (o + 22, q + 4 + d)], "red", 2)
-    if on:
-        P(a, [(1, q), (8, q - 3), (22, q - 5), (o - 8, q - 6), (o + 2, q - 4), (o + 6, q - 1), (o + 36, q - 1), (o + 36, q + 2), (o + 6, q + 2), (o + 2, q + 5), (o - 8, q + 7), (22, q + 6), (8, q + 4)], "light", 1)
-        for x in range(1, o + 37):
-            ys = [y for y in range(a.h) if a.mat[y, x] == "light"]
-            a.put(x, min(ys), "light", 2), a.put(x, max(ys), "light", 2)
-            if len(ys) > 6:
-                a.put(x, ys[1], "light", 2), a.put(x, ys[-2], "light", 2)             # the flame's blue rim
-            for y in ys[1:-1]:
-                if abs(y - (q + 0.5)) < (1 if x > o else max(1, len(ys) / 2 - 3)):
-                    a.put(x, y, "white", 0)
-    E(a, [o + 34, q - 8, o + 50, q + 8], "red")                                        # the ring
-    E(a, [o + 37, q - 5, o + 47, q + 5], "light" if on else "black", 1)
-    for i in range(36):
-        t = i / 36 * 2 * math.pi
-        a.put(int(round(o + 42 + 5.6 * math.cos(t))), int(round(q + 5.6 * math.sin(t))), "white" if on else "ice", 0)
-    if on:
-        for x, y in ((o + 41, q - 1), (o + 43, q - 1), (o + 42, q), (o + 41, q + 1), (o + 43, q + 1)):
-            a.put(x, y, "light", 2)                                                    # the sign in the glass
-    else:
-        a.put(o + 39, q - 2, "dgrey", 0), a.put(o + 40, q - 3, "dgrey", 0), a.put(o + 41, q - 3, "dgrey", 1)
-    P(a, [(o + 46, q + 4), (o + 58, q + 4), (o + 62, q), (o + 63, q + 1), (o + 59, q + 6), (o + 46, q + 6)], "red", 1)      # the bar below the grip
-    for x in range(o + 50, o + 59):
-        a.put(x, q + 4, "ice", 0)
-    hbar(a, o + 48, o + 65, c, 1, "red")
-    for x in range(o + 52, o + 64, 3):
-        a.put(x, c, "red", 2)
-    E(a, [o + 63, c - 3, o + 69, c + 3], "red")                                        # the ring at the end
-    clear(a, [o + 65, c - 1, o + 67, c + 1])
-
-
-def w_light_off(a):
-    sword_of_light(a, False)
-
-
-def w_light_on(a):
-    sword_of_light(a, True)
-
 
 def w_forest_sword(a):
     """A child's first sword: a short pale blade, a broad curved guard with a red stone, a thick woven grip."""
@@ -4921,47 +4869,6 @@ def light_hilt(a, hx, c, mat, trim, glass, r=6):
     loop(a, hx + r + 20, c, 3, 3, mat, 2)
 
 
-def light_stage(a, body, edge, trim, slit, glass, grip, last=False):
-    """The sword of light in its second and third stage: the same sword as the first (the ring of glass, the long grip in line
-    with its back, the small ring at the end), grown broader, pointed, with a horn on its back and a fin below."""
-    c, o = a.h // 2 - 4, 26
-    q = c + 4
-    for pts in ([(o + 30, q - 8), (o + 41, q - 16), (o + 45, q - 8)], [(o + 28, q + 9), (o + 39, q + 15), (o + 45, q + 8)]):
-        P(a, pts, body, 1)
-        L(a, [pts[0], pts[1]], trim, 0)
-    P(a, [(o - 22, q + 3), (o - 6, q - 4), (o + 8, q - 7), (o + 36, q - 8), (o + 36, q + 9), (o + 8, q + 10), (o - 8, q + 8)], body, 1)
-    for x in range(o - 21, o + 37):
-        ys = column(a, x, body)
-        a.put(x, ys[0], edge, 0), a.put(x, ys[-1], edge, 2)
-        if len(ys) > 8:
-            a.put(x, ys[0] + 1, trim, 0), a.put(x, ys[-1] - 1, trim, 0)
-    P(a, [(o - 14, q + 3), (o + 2, q), (o + 32, q - 1), (o + 32, q + 2), (o + 2, q + 4)], slit, 1)       # the long opening
-    for x in range(o - 10, o + 32):
-        a.put(x, q + 1, "white", 0)
-    for x0 in (o + 8, o + 20):
-        R(a, [x0, q - 5, x0 + 6, q - 4], slit, 2), R(a, [x0 + 2, q + 6, x0 + 8, q + 7], slit, 2)
-    E(a, [o + 34, q - 8, o + 50, q + 8], body)                                         # the ring
-    E(a, [o + 37, q - 5, o + 47, q + 5], glass, 1)
-    for i in range(36):
-        t = i / 36 * 2 * math.pi
-        a.put(int(round(o + 42 + 5.6 * math.cos(t))), int(round(q + 5.6 * math.sin(t))), trim, 0)
-    a.put(o + 42, q, "white", 0), a.put(o + 41, q - 1, "white", 0)
-    P(a, [(o + 46, q + 4), (o + 58, q + 4), (o + 62, q), (o + 63, q + 1), (o + 59, q + 6), (o + 46, q + 6)], body, 1)       # the bar below the grip
-    for x in range(o + 50, o + 59):
-        a.put(x, q + 4, trim, 0)
-    hbar(a, o + 48, o + 65, c, 1, grip)
-    for x in range(o + 52, o + 64, 3):
-        a.put(x, c, trim, 0)
-    E(a, [o + 63, c - 3, o + 69, c + 3], grip)
-    clear(a, [o + 65, c - 1, o + 67, c + 1])
-    if last:
-        clear(a, [o + 68, c - 1, o + 69, c + 1])                                       # in the last stage the end ring has opened
-
-
-def w_light_two(a):
-    """The second stage: the red has darkened, the openings glow blue."""
-    light_stage(a, "garnet", "ruby", "ice", "topaz", "topaz", "garnet")
-
 
 def w_light_dark(a):
     """A god's: black iron, a ring that burns pale blue, red thorns growing out of it on every side."""
@@ -5329,6 +5236,7 @@ HANGING.update({
 })
 import lily_redraws                                              # four swords drawn again after the user's pictures (needs the helpers above)
 HANGING.update(lily_redraws.HANGING)
+import lily_light_swords                                         # the first two swords of light: they fold open, with a beam and signs
 SHIFT = {}                                                      # id -> (columns cut off at the left, columns added at column 50) by weapon()
 
 
@@ -5410,8 +5318,8 @@ WEAPONS = [
     ("w_evil_sword", "Living sword", w_evil_sword, (148, 51), (130, 25), 35),
     lily_redraws.entry("w_spirit_sword", "Crystal sword", 35),
     lily_redraws.entry("w_water_sword", "Water sword", 35),
-    ("w_light_off", "Sword of light, asleep", w_light_off, (122, 35), (50 + 57, 13), 35),
-    ("w_light_on", "Sword of light, awake", w_light_on, (122, 35), (50 + 57, 13), 35),
+    lily_light_swords.entry("one", False, "w_light_off", "Sword of light, asleep", 35),
+    lily_light_swords.entry("one", True, "w_light_on", "Sword of light, awake", 35),
     ("w_bone_blade", "Hunter's bone blade", w_bone_blade, (122, 53), (102, 26), 35),
     ("w_hunter_hammer", "Hunter's hammer", w_hunter_hammer, (106, 45), (79, 22), 25),
     ("w_deity_sword", "Twin-bladed sword", w_deity_sword, (98, 33), (83, 16), 35),
@@ -5424,7 +5332,8 @@ WEAPONS = [
     ("w_key_dawn", "Key sword, toward the dawn", w_key_dawn, (80, 41), (65, 20), 35),
     ("w_key_honey", "Key sword, honey", w_key_honey, (PW, PH), (50, CY), 35),
     ("w_key_gold_d", "Key sword, the golden twin", w_key_gold_d, (PW, PH), (50, CY), 35),
-    ("w_light_two", "Sword of light, second stage", w_light_two, (98, 41), (26 + 57, 16), 35),
+    lily_light_swords.entry("two", False, "w_light_two_off", "Sword of light, second stage, asleep", 35),
+    lily_light_swords.entry("two", True, "w_light_two", "Sword of light, second stage", 35),
     ("w_light_dark", "Sword of light, a god's", w_light_dark, (92, 41), (74, 20), 35),
     ("w_light_true", "Sword of light, third stage", w_light_true, (112, 41), (40 + 57, 20), 35),
     ("w_light_twin", "Sword of light, the twins joined", w_light_twin, (88, 35), (71, 17), 35),
@@ -5458,7 +5367,9 @@ def weapon(entry):
     fn, (w, h), at = entry[2], entry[3], entry[4]
     a = Art(w, h)
     fn(a)
-    px = a.render()
+    px = getattr(a, "done", None)                   # (a painter may leave finished pixels: a blade of light is see-through at its edges)
+    if px is None:
+        px = a.render()
     if len(entry) > 6:                              # an older drawing with a grip only a fist long: two of its columns are repeated
         px = px[:, list(range(0, 50)) + [50, 51] * (entry[6] // 2) + list(range(50, w))]
     left = int(np.nonzero(px[..., 3].any(axis=0))[0].min())

@@ -19,6 +19,7 @@ import lily_basic_magic as lbm
 import lily_bow as lbow
 import lily_finds as lf
 import lily_instruments as lili
+import lily_light_swords
 import lily_sets
 import lily_arsenals as lar
 import lily_sled
@@ -28,7 +29,7 @@ import lily_swing as lsw
 
 GUNS = set()                                                   # (the hole gun and the junk flinger are guns now: see lily_finds.GUN_BORE)
 FOAM = set(lf.GUN_BORE)                                         # the guns (foam, hole, junk): the "gun" class, aimed along the bore and fired, never swung
-TWO = {"w_gunblade", "w_spirit_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
+TWO = {"w_gunblade", "w_spirit_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_two_off", "w_light_dark", "w_light_true", "w_light_twin",
        "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima",
        "w_king_sword", "w_reforged_sword", "w_wizard_sword", "w_trident", "w_stretch_pole", "w_angel_joined"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) in ("spear", "longsword")} | lily_sets.TWO
 SHIELDS = lbm.SHIELDS + lily_sets.SHIELDS
@@ -36,7 +37,7 @@ SHIELDS = lbm.SHIELDS + lily_sets.SHIELDS
 
 # Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
 # not a weapon of its own (the user's rule: on and off are the same weapon).
-ASLEEP = {"w_light_on": "w_light_off", "w_hidden_blade": "w_hidden_blade_off", "w_energy_sword": "w_energy_off", "w_glow_dagger": "w_glow_dagger_off",
+ASLEEP = {"w_light_on": "w_light_off", "w_light_two": "w_light_two_off", "w_hidden_blade": "w_hidden_blade_off", "w_energy_sword": "w_energy_off", "w_glow_dagger": "w_glow_dagger_off",
           **{f"w_saber_{c}": "w_saber_off" for c in ("red", "green", "blue", "yellow", "purple")}, **lily_sets.OFF}
 
 
@@ -751,7 +752,6 @@ BY_WEAPON = {
     "w_deity_sword": dict(stance="guard", attacks=["heavy", "thrust", "jump_slash"], recover=0.6),
     "w_hero_sword": dict(stance="upright", attacks=["slash", "backslash", "thrust", "chop", "jump_slash", "rising_cut", "jump_circle"]),
     "w_gunblade": dict(carry="shoulder_one", stance="fool", attacks=["slash", "chop", "thrust", "jump_slash", "rising_cut"]),
-    "w_light_two": dict(stance="roof"),
     "w_light_true": dict(stance="ox", attacks=["thrust", "chop", "jump_slash"]),
     "w_spirit_sword": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut", "jump_circle"]),
     "w_core_fire": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
@@ -946,6 +946,8 @@ def rig(ground=lsw.GROUND):
         if w == "w_evil_sword":                                         # it is alive: its eye looks about and blinks
             _, eye_at, eye_cell = lf.evil_eyes()
             d["eye"] = dict(file="wieldpart_evil_eye_00.png", at=list(eye_at), cell=list(eye_cell))
+        if w in lily_light_swords.IDS:                                  # it folds open, its beam runs, its ring shows signs (LightBlade.cs)
+            d["light"] = lily_light_swords.info(lily_light_swords.IDS[w])
         if "held" in st:
             _, g2, _ = weapon_parts(st["held"])
             d["held"] = {"id": st["held"], "grip": [g2[0], g2[1]]}
@@ -984,6 +986,7 @@ def write_parts(out_dir):
     Image.fromarray(lar.standard_waves(), "RGBA").save(os.path.join(out_dir, "wieldpart_roman_standard_wave_00.png"))
     Image.fromarray(lily_sets.burns(), "RGBA").save(os.path.join(out_dir, "wieldpart_scifi_hammer_burn_00.png"))
     Image.fromarray(lf.evil_eyes()[0], "RGBA").save(os.path.join(out_dir, "wieldpart_evil_eye_00.png"))
+    lily_light_swords.write(out_dir)
     lily_sled.write(out_dir, SHIELDS)                           # and lying flat: her sled, and her cover from above
     for part in sorted(lili.PARTS):
         Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))

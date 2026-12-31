@@ -104,7 +104,9 @@ public partial class Brain
         // A blade is a fight, not practice: no long carrying while she talks, and the line is said as she fights. How many attacks: a great weapon
         // fewer, a light one more; the seconds are only the limit.
         var great = _body.WieldClass(weapon.Id) == "great";
-        var fight = BodyController.Ranged(cls) ? null : new BodyController.DuelPlan(great ? _rng.RandiRange(3, 5) : _rng.RandiRange(5, 8), 14.0);
+        var fight = BodyController.Ranged(cls) ? null : new BodyController.DuelPlan(great ? _rng.RandiRange(3, 5) : _rng.RandiRange(5, 8), 14.0,
+            _body.WieldFolds(weapon.Id) ? Arts : null, _onlyArt, away => ArtRepels(away));
+        _onlyArt = "";
         var asleep = _body.WieldAsleep(weapon.Id) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
         _meleeHitNo = -1;
         _meleeLanded = 0;
@@ -149,6 +151,7 @@ public partial class Brain
         var p = _body.Pointer();
         var pointer = new Vector2(p.X, p.Y);
         var touched = false;
+        var art = _body.DuelArt;                                         // (a sword of light: what the sign in its ring does for this attack)
         for (var i = 0; i <= 4 && !touched; i++)                         // the fast swing is a few frames' jump: look in between as well
         {
             var t = i / 4f;
@@ -156,7 +159,7 @@ public partial class Brain
             var b = before.Tip.Lerp(now.Tip, t);
             var near = Geometry2D.GetClosestPointToSegment(pointer, a, b);
             MeleeClosest = Math.Min(MeleeClosest, near.DistanceTo(pointer));
-            touched = near.DistanceTo(pointer) <= MeleeRadius * Lily.Body.BodySprite.UiFactor;
+            touched = near.DistanceTo(pointer) <= MeleeRadius * Lily.Body.BodySprite.UiFactor * (art?.Near ?? 1f);
         }
         if (!touched) return;
         _meleeHitNo = _body.WieldSwingNo;
@@ -173,7 +176,8 @@ public partial class Brain
         var sideways = away.X != 0f ? Math.Sign(away.X) : (_body.FacingRight ? 1 : -1);
         dir = new Vector2(Math.Abs(dir.X) < 0.25f ? sideways * 0.8f : dir.X, Math.Min(dir.Y, 0.15f));
         dir = dir.Normalized();
-        Flick(dir, MeleeFlick + MeleeFlickWeight * _body.WieldWeight(weapon.Id), _body.DuelCeiling(weapon.Id, pointer.Y));
+        _body.DuelHit();
+        Flick(dir, (MeleeFlick + MeleeFlickWeight * _body.WieldWeight(weapon.Id)) * (art?.Knock ?? 1f), _body.DuelCeiling(weapon.Id, pointer.Y));
         LastMeleeEvent = "hit";
         var hit = Finds.HitLine(weapon, _meleeClass, _rng.Randf);
         if (hit.Length > 0) { LastMeleeLine = hit; SayAfter(hit, 2); }

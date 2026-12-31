@@ -40,6 +40,7 @@ public partial class WeaponWindow : OverlayWindow
         _shaft = Piece();                          // a stretched end: the shaft drawn out, and the cap at its new end
         _cap = Piece();
         _weapon.AddChild(Eye);                     // (a living weapon's: over its picture)
+        _weapon.AddChild(Light);                   // (a folding sword of light: instead of its picture)
         Eye.Swung = () => TrailOn;
         Eye.Out = () => Active && _hasPose && Alpha > 0.99f;
         _chain = new HangChain { Pixel = pixel, Visible = false };
@@ -77,6 +78,27 @@ public partial class WeaponWindow : OverlayWindow
     {
         if (sheet == null) Eye.Rest();
         else Eye.Wake(sheet, cell, at - _grip, hunting);
+    }
+
+    /// <summary>The moving parts of a sword of light that folds open: while they show, the weapon's own picture does not.</summary>
+    public LightBlade Light { get; } = new();
+    /// <summary>How much further than the weapon its light reaches now (an art): what is hit, and the smear it leaves.</summary>
+    public float BladeReach { get; set; } = 1f;
+
+    /// <summary>It wakes: from now on <paramref name="picture"/> is the weapon, drawn piece by piece.</summary>
+    public void WakeLight(Texture2D picture, Vector2 grip, Texture2D sheet, Vector2 cell, Vector2 at, float fps, string[] arts, float speed)
+    {
+        if (!Active) return;
+        Swap(picture, grip, flash: false);
+        Light.Wake(sheet, cell, at, fps, arts, speed);
+        _weapon.SelfModulate = Colors.Transparent;                         // (its children still show)
+    }
+
+    /// <summary>It has folded shut: the sleeping picture again.</summary>
+    public void RestLight(Texture2D asleep, Vector2 grip)
+    {
+        Light.Rest();
+        Swap(asleep, grip, flash: false);
     }
 
     readonly Node2D _armFrame;
@@ -442,7 +464,7 @@ public partial class WeaponWindow : OverlayWindow
             _chain.Follow(anchor, size, alpha);
         }
         {
-            var along = new Vector2(-_grip.X - _stretch, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
+            var along = new Vector2(-_grip.X * BladeReach - _stretch, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
             var now = new Blade((Vector2)Position + _frame.Transform * pose.Grip, (Vector2)Position + _frame.Transform * (pose.Grip + along));
             if (Flail && _hangs)
             {
@@ -461,7 +483,7 @@ public partial class WeaponWindow : OverlayWindow
             _trail.Add(Edge.Tip - (Vector2)Position, Edge.Fist - (Vector2)Position);                   // (the smear is the beads')
         else if (TrailOn && !Flail && alpha > 0.99f)
         {
-            var along = new Vector2(-_grip.X, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
+            var along = new Vector2(-_grip.X * BladeReach, 0).Rotated(pose.Angle) * size;      // from her fist to the weapon's point
             _trail.Add(_frame.Transform * (pose.Grip + along), _frame.Transform * (pose.Grip + along * 0.45f));
         }
         else _trail.Break();
@@ -577,6 +599,8 @@ public partial class WeaponWindow : OverlayWindow
         _waving = null;
         _burns = false;
         Eye.Rest();
+        Light.Rest();
+        BladeReach = 1f;
         (Wave, WaveFrame) = (0, -1);
         _plant = 0f;
         _held.Texture = null;

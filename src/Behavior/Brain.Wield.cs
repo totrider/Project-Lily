@@ -114,7 +114,7 @@ public partial class Brain
                 if (!done || after.Length == 0 || StrayHits != strayed) return;     // (not 'nothing was harmed' after that)
                 SayAfter(after);
                 Face("dig_keep");
-            }), shield, spar: false, move));
+            }) { LastArt = _body.WieldFolds(shape) ? PracticeArt(swings) : null, ArtPause = _artPause }, shield, spar: false, move));
     }
 
     /// <summary>The words the debug buttons use for a kind of weapon: "gun" (the foam guns only), "hole" (the hole gun), "flinger" (the junk flinger), "great" or "small".</summary>

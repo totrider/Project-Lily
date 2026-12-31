@@ -1,0 +1,382 @@
+"""The second batch of swords drawn again after the user's own pictures (2026-12-31): the great fairy sword, the hero's sword and the swords
+of light. A review sheet only so far: lily_finds still has the old drawings. All were measured on the pictures, turned level (tip left).
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lily_finds as lf
+import lily_redraws                                                                    # (its colours)
+from lily_finds import E, L, P, R
+
+lf.M.update({                                                                           # light, base, shade, line
+    "hblade": ("ffffff", "c9d8e6", "8fa3ba", "2c3850"),
+    "hblue": ("6d86e0", "3a49a8", "262c74", "12143c"),
+    "hwrap": ("7fb27a", "4a7a4c", "2c4e34", "12143c"),
+    "hgold": ("ffe58a", "eda92c", "a9681a", "4a2a0c"),
+    "fpurp": ("d79bff", "8c45d6", "4f2390", "220c48"),
+    "fpink": ("f6c0ff", "d884f0", "a552c8", "3a1458"),
+    "fred": ("f0643a", "cf3418", "8e2412", "3e0c0a"),
+    "fgreen": ("b4ffc8", "46dc7c", "1f9a4c", "0a3c20"),
+    "frose": ("1c5a34", "0c2c1c", "06160e", "06160e"),
+    "fleaf": ("9ac23c", "557c1c", "2f4a12", "142208"),
+    "mred": ("ff7a7a", "d42c40", "8c1a2c", "3c0812"),
+    "mdark": ("9a5a50", "6a3830", "46231f", "240e10"),
+    "mline": ("ffffff", "bdeef2", "7fc0cc", "3c0812"),
+    "mgear": ("8a8e98", "4a4c56", "2a2b34", "14141c"),
+    "mbeam": ("ffffff", "8fe0ff", "3f9cf0", "2458c8"),
+    "mwine": ("d86a68", "a03038", "661c26", "2c0a12"),
+    "tice": ("ffffff", "c4eefa", "8cc6e2", "3c78a8"),
+    "tedge": ("e2f6ff", "9cc6e8", "6694c4", "2c5488"),
+    "zsteel": ("b8bccc", "6c7086", "42445a", "14141e"),
+    "zdark": ("5c5a74", "34324a", "201e30", "0c0a14"),
+    "zred": ("b04458", "701e34", "46101f", "1c060e"),
+    "zcyan": ("e8ffff", "7fe4e4", "3aa0a8", "123c48"),
+    "nblade": ("dcd6da", "a49ea6", "726c78", "2a2630"),
+    "nred": ("e08aa0", "b0506c", "7c3048", "2a2630"),
+    "nteal": ("8fd0c4", "4c8c86", "2c5a5a", "0e2628"),
+})
+
+
+def lit(a, pts, mat, top=0, base=1, low=2):
+    """A flat facet with a lit upper edge and a shaded lower one."""
+    m = a.mask("poly", pts)
+    a.fill(m, mat, base)
+    ys, xs = np.nonzero(m)
+    for x in np.unique(xs):
+        col = ys[xs == x]
+        if top is not None:
+            a.tone[col.min(), x] = top
+        if low is not None and len(col) > 2:
+            a.tone[col.max(), x] = low
+
+
+def sides(c, pts):
+    """The points as they are and mirrored about the grip row."""
+    return [(s, [(x, c + s * y) for x, y in pts]) for s in (-1, 1)]
+
+
+def hero_sword(a):
+    """The hero's sword: a long bright blade with a flat down its middle that widens before the guard, spread wings, a gold stone, a wound grip."""
+    c = 9
+    P(a, [(1, c), (4, c), (8, c - 1), (14, c - 2), (50, c - 2), (53, c - 3), (57, c - 3), (57, c + 3), (53, c + 3), (50, c + 2), (14, c + 2), (8, c + 1), (4, c)], "hblade", 1)
+    L(a, [(5, c - 1), (8, c - 1), (14, c - 2), (50, c - 2), (53, c - 3), (57, c - 3)], "hblade", 0)
+    L(a, [(5, c + 1), (8, c + 1), (14, c + 2), (50, c + 2), (53, c + 3), (57, c + 3)], "hblade", 2)
+    L(a, [(3, c), (51, c)], "hblade", 0), L(a, [(8, c + 1), (51, c + 1)], "hblade", 1), L(a, [(8, c - 1), (51, c - 1)], "hblade", 1)
+    for x, y in ((54, -1), (53, 1), (55, 1)):                                          # the three small triangles
+        a.put(x, c + y, "hblade", 2)
+    a.put(54, c, "hblade", 0)
+    R(a, [58, c - 1, 61, c + 1], "hblade", 1), L(a, [(58, c), (61, c)], "hblade", 0)     # the blade runs on into the guard
+    for s in (-1, 1):
+        L(a, [(58, c + s * 2), (64, c + s * 2)], "hblue", 0 if s < 0 else 1)
+        a.put(60, c + s * 2, "hgold", 0 if s < 0 else 1)
+        # a wing: out from the hilt and swept forward, three feathers
+        P(a, [(64, c + s * 2), (68, c + s * 3), (67, c + s * 5), (64, c + s * 8), (61, c + s * 8), (60, c + s * 6), (62, c + s * 4)], "hblue", 1)
+        L(a, [(67, c + s * 4), (64, c + s * 7), (61, c + s * 8)], "hblue", 0 if s < 0 else 2)
+        L(a, [(65, c + s * 4), (62, c + s * 6)], "hblue", 2), L(a, [(64, c + s * 3), (61, c + s * 5)], "hblue", 0)
+        a.put(69, c + s * 4, "hblue", 0)                                               # its thorn
+    R(a, [62, c - 1, 67, c + 1], "hblue", 1)
+    P(a, [(62, c), (64, c - 1), (66, c), (64, c + 1)], "hgold", 1), a.put(63, c, "hgold", 0), a.put(64, c - 1, "hgold", 0), a.put(65, c, "hgold", 2)
+    R(a, [68, c - 2, 68, c + 2], "hblue", 1), a.put(68, c - 2, "hblue", 0), a.put(68, c + 2, "hblue", 2)
+    for x in range(69, 80):                                                            # the grip, a band wound round it
+        for y in (-1, 0, 1):
+            a.put(x, c + y, "hwrap" if (x + y) % 3 == 0 else "hblue", 0 if y < 0 else 1 if y == 0 else 2)
+    P(a, [(80, c - 1), (82, c - 2), (84, c - 1), (84, c + 1), (82, c + 2), (80, c + 1)], "hblue", 1), a.put(82, c - 2, "hblue", 0), a.put(81, c - 1, "hblue", 0), a.put(83, c + 1, "hblue", 2)
+
+
+def cut(a, pts, kind="line"):
+    """An opening: one sees through the drawing here."""
+    a.mat[a.mask(kind, pts)] = ""
+
+
+def rose(a, x, y):
+    """A black rose, seen from above."""
+    for row, s in enumerate((".###.", "#o#o#", "##o##", "#o##.", ".##..")):
+        for k, ch in enumerate(s):
+            if ch != ".":
+                a.put(x + k - 2, y + row - 2, "frose", 0 if ch == "o" else 1)
+
+
+def fairy_sword(a):
+    """A great blade cut like a jewel: a violet point, red flanks broadest before the middle, a green pane with black roses, violet running
+    down into a waist, petals and leaves for a guard, a square stalk for a grip."""
+    c = 14
+    out = [(1, 0), (10, 5), (36, 7), (66, 5.4), (72, 3), (82, 4)]
+    top = [(x, c - y) for x, y in out]
+    low = [(x, c + y) for x, y in reversed(out)]
+    P(a, top + low, "fpurp", 1)
+    for x in range(16, 60):                                                            # the red flanks, lit before the ridge and darker behind it
+        h = int(round(float(np.interp(x, [10, 36, 66], [5, 7, 5]))))
+        for y in range(-h - 1, h + 2):
+            if abs(y) > h:
+                a.mat[c + y, x] = ""
+            elif abs(y) > 3:
+                a.put(x, c + y, "fred", (0 if x < 37 or y == -h else 1) if y < 0 else (1 if x < 37 and y < h else 2))
+    P(a, [(1, c), (10, c - 5), (17, c - 5), (15, c)], "fpurp", 1), P(a, [(1, c), (10, c + 5), (17, c + 5), (15, c)], "fpink", 2)
+    P(a, [(1, c), (10, c - 5), (12, c - 1)], "fpurp", 2), P(a, [(1, c), (10, c + 5), (12, c + 1)], "fpurp", 1)
+    L(a, [(3, c - 1), (10, c - 5), (17, c - 5)], "fpurp", 0), L(a, [(8, c), (15, c)], "fpink", 0)
+    P(a, [(15, c), (18, c - 3), (57, c - 3), (60, c), (57, c + 3), (18, c + 3)], "fgreen", 1)          # the pane
+    L(a, [(18, c - 3), (57, c - 3)], "fgreen", 0), L(a, [(18, c + 3), (57, c + 3)], "fgreen", 2), L(a, [(15, c), (18, c - 3)], "fgreen", 0), L(a, [(57, c - 3), (60, c)], "fgreen", 0)
+    for x in range(28, 48):                                                            # it is dark in the middle, with a ring of thorns
+        for y in range(-3, 4):
+            if abs(x - 38) + abs(y) * 0.8 < 9 and (abs(x - 38) < 5 or (x + y) % 2):
+                a.put(x, c + y, "fgreen", 2)
+    for pts in ([(35, c - 2), (37, c - 3), (40, c - 3), (42, c - 2)], [(35, c + 2), (37, c + 3), (40, c + 3), (42, c + 2)]):
+        L(a, pts, "frose", 1)
+    R(a, [37, c - 1, 40, c + 1], "frose", 0), a.put(37, c, "frose", 1), a.put(40, c, "frose", 1)
+    for x, y in ((28, -2), (30, 1), (32, -1), (45, 1), (47, -1), (49, 2)):               # tendrils
+        a.put(x, c + y, "frose", 0)
+    rose(a, 23, c), rose(a, 53, c)
+    P(a, [(58, c - 5), (66, c - 5), (71, c - 3), (71, c), (62, c), (59, c - 3)], "fpink", 1), P(a, [(58, c + 5), (66, c + 5), (71, c + 3), (71, c), (62, c), (59, c + 3)], "fpurp", 1)
+    L(a, [(58, c - 5), (66, c - 5), (71, c - 3)], "fpink", 0), L(a, [(62, c), (70, c)], "fpink", 0), L(a, [(60, c + 4), (66, c + 5), (71, c + 3)], "fpurp", 2)
+    P(a, [(71, c - 2), (82, c - 4), (85, c), (82, c + 4), (71, c + 2)], "fpurp", 1), L(a, [(71, c - 2), (82, c - 4)], "fpurp", 0), L(a, [(73, c), (83, c)], "fpink", 0), L(a, [(71, c + 2), (82, c + 4)], "fpurp", 2)
+    for s in (-1, 1):
+        t = 0 if s < 0 else 1
+        P(a, [(84, c + s), (89, c + s), (87, c + s * 4), (87, c + s * 7), (85, c + s * 6), (84, c + s * 3)], "fleaf", 1)       # a leaf, its end turned red
+        L(a, [(85, c + s * 6), (85, c + s * 8), (91, c + s * 10)], "fleaf", t), L(a, [(87, c + s * 7), (89, c + s * 9)], "fleaf", 1), a.put(91, c + s * 10, "fred", 1), a.put(90, c + s * 10, "fred", 0), L(a, [(83, c + s * 5), (83, c + s * 12)], "fpurp", 3)
+        P(a, [(79, c + s * 3), (76, c + s * 8), (78, c + s * 8), (82, c + s * 13), (82, c + s * 3)], "fpurp", 1)                   # a petal
+        L(a, [(78, c + s * 4), (76, c + s * 8)], "fpink", t), L(a, [(79, c + s * 9), (82, c + s * 13)], "fpurp", 0), L(a, [(82, c + s * 4), (82, c + s * 11)], "fpurp", 2)
+    P(a, [(82, c), (86, c - 2), (88, c), (86, c + 2)], "fleaf", 2)
+    R(a, [88, c - 1, 107, c + 1], "fleaf", 1), L(a, [(88, c - 1), (107, c - 1)], "fleaf", 0), L(a, [(88, c + 1), (107, c + 1)], "fleaf", 2)
+    for x in (91, 96, 101, 105):
+        a.put(x, c, "fleaf", 2), a.put(x + 1, c - 1, "fleaf", 1)
+    P(a, [(107, c - 2), (109, c - 2), (112, c), (109, c + 2), (107, c + 2)], "fleaf", 2), L(a, [(107, c - 2), (109, c - 2), (111, c)], "fleaf", 1)
+
+
+def ring(a, x, y, r, w, mat, light="mline", hole=True):
+    """The ring of glass: a band of the sword's own colour with a bright line inside it. hole = one looks through it."""
+    E(a, [x - r, y - r, x + r, y + r], mat, 1)
+    for k in range(80):
+        t = k / 80 * math.tau
+        px, py = x + math.cos(t) * r, y + math.sin(t) * r
+        a.put(int(round(px)), int(round(py)), mat, 0 if math.sin(t) < -0.3 else 2 if math.sin(t) > 0.4 else 1)
+    E(a, [x - r + 1, y - r + 1, x + r - 1, y + r - 1], light, 1)
+    for k in range(60):
+        t = k / 60 * math.tau
+        if math.cos(t + 2.4) > 0.3:
+            a.put(int(round(x + math.cos(t) * (r - 1))), int(round(y + math.sin(t) * (r - 1))), light, 0)
+    E(a, [x - r + w, y - r + w, x + r - w, y + r - w], mat, 2)
+    m = a.mask("ellipse", [x - r + w + 1, y - r + w + 1, x + r - w - 1, y + r - w - 1])
+    a.mat[m] = ""
+    if not hole:
+        a.fill(m, "mbeam", 1)
+        ys, xs = np.nonzero(m)
+        for yy, xx in zip(ys, xs):
+            a.tone[yy, xx] = 0 if (xx - x) + (yy - y) < -2 else 1
+
+
+def light_grip(a, x0, x1, c):
+    """The long bar of the grip with its bright line, a trigger under it, a small ring at its end."""
+    R(a, [x0, c - 1, x1, c + 1], "mred", 1)
+    L(a, [(x0, c - 1), (x1, c - 1)], "mred", 0), L(a, [(x0, c), (x1, c)], "mline", 1), L(a, [(x0, c + 1), (x1, c + 1)], "mred", 2)
+    P(a, [(x0 + 1, c + 2), (x0 + 3, c + 2), (x0 + 3, c + 4)], "mred", 2)
+    P(a, [(x1 - 1, c - 1), (x1 + 2, c - 1), (x1 + 4, c + 2), (x1 + 2, c + 5), (x1, c + 5), (x1 - 1, c + 3)], "mred", 1)
+    L(a, [(x1 - 1, c - 1), (x1 + 2, c - 1), (x1 + 4, c + 2)], "mred", 0), L(a, [(x1, c + 5), (x1 + 2, c + 5)], "mred", 2)
+    for x, y in ((0, 1), (1, 0), (2, 1), (2, 2), (2, 3), (1, 4), (0, 3)):
+        a.put(x1 + x, c + y, "mline", 1)
+    a.mat[c + 1:c + 4, x1 + 1] = ""
+
+
+def light_off(a):
+    """Shut: a long curved keel closed over the slim back of the sword, dark gear showing in two gaps, bright lines, the ring, the grip off the
+    blade's own line."""
+    c = 9                                                                              # the row of the reference's level line
+    P(a, [(1, c), (4, c - 1), (32, c - 1), (34, c - 2), (46, c - 2), (50, c - 4), (54, c - 6), (59, c - 6), (64, c - 5), (64, c + 5), (50, c + 5), (46, c + 4), (8, c + 4), (3, c + 3)], "mred", 1)
+    L(a, [(4, c - 1), (32, c - 1), (34, c - 2), (46, c - 2), (50, c - 4)], "mred", 0)
+    L(a, [(6, c + 1), (32, c + 1)], "mred", 2), L(a, [(34, c), (46, c)], "mred", 2)
+    P(a, [(1, c), (4, c), (7, c + 4), (12, c + 5), (43, c + 5), (49, c + 8), (54, c + 10), (58, c + 10), (62, c + 7), (64, c + 9), (61, c + 12), (55, c + 13), (50, c + 11), (43, c + 7), (10, c + 7), (5, c + 5)], "mdark", 1)     # the keel
+    L(a, [(4, c + 3), (8, c + 5), (12, c + 6), (43, c + 6), (49, c + 9), (54, c + 11), (59, c + 11)], "mred", 1)
+    L(a, [(10, c + 7), (43, c + 7), (50, c + 11), (55, c + 13)], "mdark", 2)
+    L(a, [(1, c), (3, c + 2)], "mgear", 1), a.put(2, c, "mgear", 2)
+    L(a, [(5, c), (6, c + 2), (9, c + 4), (43, c + 4), (48, c + 7), (52, c + 9)], "mline", 1), L(a, [(12, c + 4), (30, c + 4)], "mline", 0)      # the long bright line over the keel
+    L(a, [(12, c - 1), (13, c + 1), (16, c + 2), (19, c + 2)], "mline", 1), L(a, [(29, c), (33, c), (34, c - 1)], "mline", 1), L(a, [(42, c - 1), (48, c - 1)], "mline", 0)
+    for x0, x1 in ((20, 26), (39, 45)):                                                # the gaps with the gear in them
+        P(a, [(x0, c + 2), (x0 + 2, c + 1), (x1 - 1, c + 1), (x1, c + 2), (x1 - 2, c + 3), (x0 + 1, c + 3)], "mgear", 2)
+        for x in range(x0 + 2, x1 - 1, 2):
+            a.put(x, c + 2, "mgear", 0), a.put(x, c + 1, "mgear", 1)
+    ring(a, 55, c + 2, 7, 2, "mred")
+    P(a, [(61, c - 5), (66, c - 5), (68, c - 4), (66, c + 1), (64, c + 4), (62, c + 3), (63, c - 1)], "mred", 1), L(a, [(61, c - 5), (66, c - 5)], "mred", 0), L(a, [(66, c), (64, c + 4)], "mred", 2)
+    L(a, [(62, c - 3), (68, c - 3)], "mline", 1)
+    light_grip(a, 67, 81, c - 3)
+
+
+def light_on(a):
+    """Awake: keel and back sprung apart like jaws, a beam of light between them."""
+    c = 16
+    top = lambda x: 4.5 * min(1.0, math.sqrt(max(0.0, (x - 1) / 22)))
+    for x in range(1, 88):                                                             # the beam, brightest along its middle
+        h = top(x)
+        for y in range(-int(round(h)), int(round(h)) + 1):
+            v = abs(y) / max(1.0, h)
+            a.put(x, c + y, "mbeam", 2 if v > 0.78 else 1 if v > 0.34 or x < 6 else 0)
+    # the back, below... above the beam lies the slim half with the grip's side, under it the heavy keel
+    P(a, [(56, c - 5), (59, c - 7), (73, c - 7), (75, c - 8), (86, c - 8), (90, c - 6), (90, c - 4), (86, c - 4), (80, c - 5), (74, c - 4), (69, c - 5), (60, c - 5)], "mred", 1)
+    L(a, [(59, c - 7), (73, c - 7), (75, c - 8), (86, c - 8)], "mred", 0), L(a, [(60, c - 5), (69, c - 5)], "mline", 1), L(a, [(76, c - 6), (86, c - 6)], "mline", 1)
+    P(a, [(60, c + 5), (62, c + 8), (66, c + 10), (71, c + 11), (90, c + 11), (96, c + 14), (101, c + 16), (106, c + 15), (109, c + 12), (107, c + 11), (103, c + 12), (99, c + 11), (94, c + 8), (90, c + 7), (74, c + 7), (68, c + 5)], "mred", 1)
+    L(a, [(62, c + 8), (66, c + 10), (71, c + 11), (90, c + 11), (96, c + 14), (101, c + 16), (105, c + 15)], "mdark", 1), L(a, [(63, c + 7), (67, c + 9), (90, c + 9), (96, c + 12), (102, c + 14)], "mline", 1)
+    L(a, [(60, c + 5), (68, c + 5)], "mred", 0)
+    for x in (64, 70, 79, 84):                                                         # the gear that held them
+        R(a, [x, c - 4, x + 1, c - 4], "mgear", 1)
+    for x in (73, 78, 84):
+        R(a, [x, c + 6, x + 2, c + 6], "mgear", 1), a.put(x, c + 6, "mgear", 0)
+    P(a, [(88, c - 6), (92, c - 8), (98, c - 8), (104, c - 7), (106, c - 6), (103, c), (99, c + 6), (90, c + 6)], "mred", 1), L(a, [(92, c - 8), (98, c - 8), (105, c - 7)], "mred", 0)
+    P(a, [(84, c - 8), (88, c - 10), (92, c - 11), (97, c - 11), (97, c - 10), (92, c - 9), (88, c - 7)], "mred", 1), L(a, [(84, c - 8), (88, c - 10), (92, c - 11), (97, c - 11)], "mred", 0)
+    ring(a, 94, c, 7, 2, "mred", hole=False)
+    P(a, [(101, c - 5), (106, c - 6), (104, c), (102, c + 4), (101, c + 2)], "mred", 1), L(a, [(104, c), (102, c + 4)], "mred", 2), L(a, [(100, c - 5), (106, c - 5)], "mline", 1)
+    light_grip(a, 105, 119, c - 5)
+
+
+def light_two(a):
+    """The second stage: a deep red leaf split along its length, the keel a hooked sickle that ends in a fin under the grip, another fin over
+    the ring, panes of light down the middle."""
+    c = 11
+    P(a, [(11, c - 1), (16, c - 3), (45, c - 3), (54, c - 5), (62, c - 9), (72, c - 9), (74, c + 6), (60, c + 6), (50, c + 3), (32, c + 3), (18, c + 2)], "mwine", 1)
+    P(a, [(1, c), (9, c), (12, c + 2), (18, c + 4), (32, c + 4), (36, c + 3), (46, c + 5), (56, c + 9), (66, c + 10), (76, c + 10), (81, c + 8), (86, c + 10), (76, c + 14), (67, c + 15), (58, c + 13), (48, c + 9), (38, c + 7), (14, c + 6), (6, c + 4)], "mwine", 1)      # the keel
+    L(a, [(1, c), (9, c), (12, c + 2), (18, c + 4), (32, c + 4)], "mwine", 0), L(a, [(6, c + 4), (14, c + 6), (38, c + 7), (48, c + 9), (58, c + 13), (67, c + 15), (76, c + 14), (85, c + 10)], "mwine", 2)
+    L(a, [(16, c - 3), (45, c - 3), (54, c - 5)], "mwine", 0), L(a, [(16, c + 1), (30, c + 2)], "mwine", 2)
+    P(a, [(45, c - 4), (56, c - 7), (66, c - 9), (74, c - 9), (71, c - 5), (62, c - 5), (52, c - 2), (47, c - 2)], "mwine", 1)      # the fin over the ring
+    L(a, [(45, c - 4), (56, c - 7), (66, c - 9), (74, c - 9)], "mwine", 0), L(a, [(47, c - 2), (52, c - 2), (60, c - 5)], "mwine", 2)
+    cut(a, [(9, c - 1), (12, c + 1), (17, c + 3), (31, c + 3)]), cut(a, [(4, c - 1), (10, c - 1)])
+    L(a, [(17, c), (56, c)], "mgear", 1)                                               # the dark slot, three panes of light in it
+    for x0, x1 in ((22, 28), (36, 41), (49, 55)):
+        P(a, [(x0, c), (x0 + 1, c - 1), (x1 - 1, c - 1), (x1, c), (x1 - 1, c + 1), (x0 + 1, c + 1)], "mline", 1), L(a, [(x0 + 1, c - 1), (x1 - 2, c - 1)], "mline", 0)
+    L(a, [(40, c + 4), (48, c + 5), (56, c + 8), (62, c + 9), (67, c + 9)], "mline", 1), L(a, [(56, c + 1), (58, c + 5), (61, c + 9)], "mline", 2)
+    ring(a, 66, c + 1, 7, 2, "mwine")
+    P(a, [(71, c - 6), (76, c - 6), (78, c - 4), (76, c), (75, c + 4), (73, c + 3), (74, c - 1)], "mwine", 1), L(a, [(71, c - 6), (76, c - 6)], "mwine", 0), L(a, [(76, c), (75, c + 4)], "mwine", 2)
+    lf.hbar(a, 77, 99, c - 3, 1, "mwine")
+    P(a, [(78, c - 1), (80, c - 1), (79, c + 1)], "mwine", 2)
+    E(a, [99, c - 4, 105, c + 2], "mwine", 1), L(a, [(100, c - 4), (103, c - 4)], "mwine", 0), L(a, [(101, c + 2), (103, c + 2)], "mwine", 2)
+    for x, y in ((101, -2), (102, -2), (103, -1), (102, 0), (101, 0), (101, -1)):
+        a.put(x, c + y, "mline", 1)
+    a.put(102, c - 1, "mgear", 2)
+
+
+def light_true(a):
+    """The third stage: all light. A long leaf with barbs down both sides, a hollow point, a clear ring between two great swept fins, an
+    anchor of light at the grip's end. The same on both sides of its line."""
+    c = 14
+    out = [(1, 0), (6, 3), (13, 5), (16, 5), (17, 4), (28, 4), (40, 4), (50, 6), (56, 5), (66, 6), (70, 7), (80, 6), (84, 3), (92, 1)]
+    P(a, [(x, c - y) for x, y in out] + [(x, c + y) for x, y in reversed(out)], "tice", 1)
+    for s in (-1, 1):
+        t = 0 if s < 0 else 2
+        L(a, [(x, c + s * y) for x, y in out[:7]], "tedge", 1 if s < 0 else 2), L(a, [(2, c + s), (6, c + s * 3), (13, c + s * 5)], "tedge", 0 if s < 0 else 1)
+        P(a, [(22, c + s * 4), (30, c + s * 7), (30, c + s * 5), (28, c + s * 3)], "tedge", 1), L(a, [(22, c + s * 4), (30, c + s * 7)], "tedge", 0 if s < 0 else 2)      # the small barb
+        P(a, [(36, c + s * 4), (46, c + s * 7), (54, c + s * 10), (54, c + s * 8), (51, c + s * 7), (54, c + s * 6), (44, c + s * 4)], "tedge", 1)      # the long one
+        L(a, [(36, c + s * 4), (46, c + s * 7), (54, c + s * 10)], "tedge", 0 if s < 0 else 2)
+        P(a, [(56, c + s * 6), (66, c + s * 10), (66, c + s * 6), (62, c + s * 5)], "tedge", 1), L(a, [(56, c + s * 6), (66, c + s * 10)], "tedge", 0 if s < 0 else 2)
+        # the great fin: over the ring and back along the grip
+        P(a, [(67, c + s * 11), (74, c + s * 12), (75, c + s * 13), (81, c + s * 12), (87, c + s * 9), (92, c + s * 8), (97, c + s * 10), (97, c + s * 6), (90, c + s * 6), (84, c + s * 7), (79, c + s * 8), (72, c + s * 8)], "tedge", 1)
+        L(a, [(67, c + s * 11), (74, c + s * 12), (75, c + s * 13), (81, c + s * 12), (87, c + s * 9), (92, c + s * 8), (97, c + s * 10)], "tedge", 0 if s < 0 else 1)
+        L(a, [(72, c + s * 8), (79, c + s * 8), (84, c + s * 7), (90, c + s * 6), (97, c + s * 6)], "tedge", 2)
+        L(a, [(20, c + s * 2), (36, c + s * 2), (50, c + s * 4), (62, c + s * 4)], "tice", 0), L(a, [(40, c + s), (58, c + s * 2)], "tedge", 0)
+    L(a, [(10, c), (66, c)], "tice", 0)
+    P(a, [(5, c), (7, c - 1), (9, c), (7, c + 1)], "tedge", 2)                         # the hollow in the point
+    ring(a, 77, c, 7, 1, "tedge", light="tice")
+    for s in (-1, 1):
+        cut(a, [(84, c + s * 6), (86, c + s * 6), (86, c + s * 4), (84, c + s * 4)], "poly"), cut(a, [(67, c + s * 7), (69, c + s * 7), (67, c + s * 10)], "poly")
+        for x in (72, 77, 82):
+            cut(a, [(x, c + s * 8), (x + 1, c + s * 8)])
+        cut(a, [(52, c + s * 7), (54, c + s * 7)]), cut(a, [(29, c + s * 5), (30, c + s * 5)])
+    cut(a, [(6, c), (8, c)])
+    m = a.mask("ellipse", [73, c - 4, 81, c + 4])
+    a.fill(m, "tice", 0)
+    for x, y in ((74, 2), (75, 3), (76, 3), (80, 1), (79, 2)):
+        a.put(x, c + y, "tice", 1)
+    P(a, [(84, c - 3), (94, c - 1), (94, c + 1), (84, c + 3)], "tedge", 1), L(a, [(84, c - 3), (94, c - 1)], "tedge", 0), L(a, [(84, c + 3), (94, c + 1)], "tedge", 2), L(a, [(85, c), (93, c)], "tedge", 2)
+    R(a, [94, c - 2, 95, c + 2], "tedge", 2), a.put(94, c - 2, "tedge", 0)
+    R(a, [96, c - 2, 99, c + 2], "tedge", 1), L(a, [(96, c - 2), (99, c - 2)], "tedge", 0)
+    lf.hbar(a, 99, 113, c, 1, "tedge")
+    P(a, [(112, c - 5), (114, c - 6), (120, c - 3), (123, c), (120, c + 3), (114, c + 6), (112, c + 5), (114, c + 2), (112, c), (114, c - 2)], "tedge", 1)
+    L(a, [(112, c - 5), (114, c - 6), (120, c - 3), (122, c)], "tedge", 0), L(a, [(112, c + 5), (114, c + 6), (120, c + 3)], "tedge", 2)
+    a.put(116, c, "tice", 0), a.put(117, c, "tice", 0), a.put(116, c - 1, "tice", 1), a.put(116, c + 1, "tice", 1)
+
+
+def light_dark(a):
+    """A god's copy: black steel with a dark red core, a barbed spearhead set with sea-green light, a cage of ribs and two hooked wings in the
+    middle, steel wings and red coral round the ring, red thorns, a crown at the grip's end."""
+    c = 27
+    for s in (-1, 1):
+        lt = 0 if s < 0 else 1
+        # the ribs and the hooked wings half way (behind the blade)
+        for pts in ([(41, c + s * 12), (47, c + s * 11), (51, c + s * 8), (53, c + s * 4)], [(43, c + s * 5), (49, c + s * 9), (56, c + s * 14)], [(47, c + s * 11), (50, c + s * 16)]):
+            L(a, pts, "zsteel", 0 if s < 0 else 1)
+        L(a, [(41, c + s * 3), (39, c + s * 9)], "zdark", 0, 2)
+        P(a, [(36, c + s * 11), (38, c + s * 9), (40, c + s * 13), (44, c + s * 16), (49, c + s * 25), (45, c + s * 24), (42, c + s * 18), (39, c + s * 14)], "zdark", 1), L(a, [(38, c + s * 10), (41, c + s * 15), (45, c + s * 18), (49, c + s * 25)], "zsteel", lt)
+        for pts in ([(37, c + s * 13), (29, c + s * 24)], [(40, c + s * 16), (37, c + s * 24)]):
+            L(a, pts, "zred", 1)
+        a.put(28, c + s * 24, "zred", 0), a.put(28, c + s * 25, "zred", 0), a.put(37, c + s * 25, "zred", 0)
+        # coral
+        L(a, [(65, c + s * 8), (70, c + s * 11), (77, c + s * 15), (82, c + s * 17)], "zred", 1, 2)
+        for pts in ([(68, c + s * 11), (65, c + s * 13), (61, c + s * 16)], [(73, c + s * 14), (71, c + s * 18)], [(78, c + s * 16), (79, c + s * 23)]):
+            L(a, pts, "zred", 1)
+        a.put(61, c + s * 16, "zred", 0), a.put(71, c + s * 18, "zred", 0), a.put(79, c + s * 23, "zred", 0), a.put(82, c + s * 17, "zred", 0)
+        # the steel wing at the ring
+        P(a, [(63, c + s * 4), (69, c + s * 6), (75, c + s * 10), (88, c + s * 16), (87, c + s * 13), (83, c + s * 10), (77, c + s * 6), (70, c + s * 3)], "zsteel", 1)
+        L(a, [(64, c + s * 5), (69, c + s * 7), (75, c + s * 11), (88, c + s * 16)], "zsteel", 0 if s < 0 else 2), L(a, [(78, c + s * 9), (84, c + s * 12)], "zsteel", 2 if s < 0 else 1)
+        L(a, [(76, c + s * 8), (81, c + s * 8)], "sapphire", 1), a.put(81, c + s * 7, "sapphire", 0)
+    P(a, [(24, c - 3), (59, c - 4), (70, c - 4), (70, c + 4), (59, c + 4), (24, c + 3)], "zdark", 1), L(a, [(24, c - 3), (59, c - 4), (70, c - 4)], "zsteel", 1), L(a, [(24, c + 3), (59, c + 4), (70, c + 4)], "zdark", 2)
+    R(a, [26, c - 1, 70, c + 1], "zred", 1), L(a, [(26, c - 1), (70, c - 1)], "zred", 0), L(a, [(26, c + 1), (70, c + 1)], "zred", 2)
+    for x in range(41, 60, 2):
+        a.put(x, c, "zcyan", 0)
+    for x in (28, 57):
+        for s in (-1, 1):
+            P(a, [(x, c + s * 3), (x + 2, c + s * (5 if x == 28 else 7)), (x + 4, c + s * 3)], "zdark", 0 if s < 0 else 1)       # spikes
+            a.put(x + 2, c + s * 2, "zsteel", 0)
+    P(a, [(1, c), (7, c - 4), (18, c - 7), (27, c - 11), (25, c - 7), (21, c - 6), (23, c - 3), (25, c), (23, c + 3), (21, c + 6), (25, c + 7), (27, c + 11), (18, c + 7), (7, c + 4)], "zdark", 1)       # the head
+    L(a, [(1, c), (7, c - 4), (18, c - 7), (27, c - 11)], "zsteel", 0), L(a, [(7, c + 4), (18, c + 7), (27, c + 11)], "zsteel", 2)
+    P(a, [(7, c), (11, c - 3), (18, c - 4), (21, c), (18, c + 4), (11, c + 3)], "zred", 1)
+    for s in (-1, 1):
+        P(a, [(9, c + s), (14, c + s * 3), (17, c + s * 3), (14, c + s)], "zcyan", 1), L(a, [(10, c + s), (14, c + s * 2)], "zcyan", 0 if s < 0 else 2)
+    L(a, [(3, c), (19, c)], "zsteel", 1), E(a, [20, c - 1, 22, c + 1], "zsteel", 1), a.put(21, c - 1, "zsteel", 0)
+    ring(a, 77, c, 7, 2, "zdark", light="zcyan")
+    for s in (-1, 1):
+        P(a, [(83, c + s * 5), (86, c + s * 5), (90, c + s * 9), (87, c + s * 3), (86, c + s)], "zred", 1), L(a, [(84, c + s * 5), (90, c + s * 9)], "zred", 0)      # thorns
+    P(a, [(84, c - 2), (88, c - 1), (88, c + 1), (84, c + 2)], "zred", 1)
+    lf.hbar(a, 87, 104, c, 1, "zred")
+    for s in (-1, 1):
+        L(a, [(103, c + s * 3), (106, c + s * 3), (109, c + s)], "zsteel", 0 if s < 0 else 1), L(a, [(106, c + s * 3), (106, c + s * 6)], "zsteel", 1), L(a, [(108, c + s * 3), (110, c + s * 5)], "zsteel", 1)
+    L(a, [(105, c), (112, c)], "zsteel", 0)
+
+
+def light_twin(a):
+    """The two swords joined: a fork of two grey blades with a red vein, their backs grown out in long barbs, a bronze-green guard like folded
+    wings round a hollow triangle, a trident at the grip's end."""
+    c = 17
+    P(a, [(38, c), (42, c - 2), (54, c - 2), (54, c + 2), (42, c + 2)], "nteal", 1), L(a, [(39, c), (54, c)], "nteal", 0), L(a, [(42, c + 2), (54, c + 2)], "nteal", 2)
+    for s in (-1, 1):
+        t = 0 if s < 0 else 1
+        for x0 in (13, 28, 45):                                                        # the barbs, swept to the point
+            P(a, [(x0, c + s * 14), (x0 + 5, c + s * 13), (x0 + 9, c + s * 12), (x0 + 12, c + s * 10), (x0 + 15, c + s * 7), (x0 + 9, c + s * 7), (x0 + 8, c + s * 9), (x0 + 3, c + s * 10)], "nblade", 1)
+            L(a, [(x0, c + s * 14), (x0 + 5, c + s * 13), (x0 + 9, c + s * 12), (x0 + 12, c + s * 10), (x0 + 14, c + s * 8)], "nblade", 0 if s < 0 else 2), L(a, [(x0 + 4, c + s * 11), (x0 + 9, c + s * 10), (x0 + 11, c + s * 8), (x0 + 11, c + s * 6)], "nred", 1)
+        P(a, [(1, c + s), (6, c + s * 4), (10, c + s * 7), (14, c + s * 8), (57, c + s * 8), (57, c + s * 4), (44, c + s * 4), (38, c + s * 3), (27, c + s * 4), (25, c + s * 5), (23, c + s * 4), (15, c + s * 4), (9, c + s)], "nblade", 1)
+        L(a, [(1, c + s), (6, c + s * 4), (10, c + s * 7), (14, c + s * 8), (57, c + s * 8)], "nblade", 0 if s < 0 else 2), L(a, [(9, c + s), (15, c + s * 4), (23, c + s * 4), (44, c + s * 4)], "nblade", 2 if s < 0 else 0)
+        L(a, [(5, c + s * 2), (12, c + s * 6), (56, c + s * 6)], "nred", 1), L(a, [(18, c + s * 6), (22, c + s * 6)], "nred", 0), L(a, [(34, c + s * 6), (38, c + s * 6)], "nred", 0)
+        # the folded wing
+        P(a, [(56, c + s * 6), (62, c + s * 8), (59, c + s * 14), (67, c + s * 12), (71, c + s * 9), (69, c + s * 5), (65, c + s * 5), (62, c + s * 2), (57, c + s * 2)], "nteal", 1)
+        L(a, [(59, c + s * 14), (67, c + s * 12), (71, c + s * 9)], "nteal", t), L(a, [(63, c + s * 9), (67, c + s * 7)], "nteal", 2), L(a, [(62, c + s * 11), (67, c + s * 10)], "nteal", 2 if s < 0 else 0)
+        E(a, [67, c + s * 6 - 1, 69, c + s * 6 + 1], "nteal", 0), a.put(68, c + s * 6, "nteal", 2), a.put(72, c + s * 9, "nblade", 0), a.put(72, c + s * 7, "nblade", 1)
+    P(a, [(53, c - 6), (61, c), (53, c + 6)], "mgear", 1), L(a, [(53, c - 6), (61, c)], "nblade", 1), L(a, [(53, c + 6), (61, c)], "mgear", 0), L(a, [(53, c - 6), (53, c + 6)], "nblade", 2)
+    a.mat[c - 1:c + 2, 55:57] = ""; a.mat[c, 57] = ""
+    P(a, [(61, c - 2), (73, c - 1), (73, c + 1), (61, c + 2)], "nteal", 1), L(a, [(61, c - 2), (73, c - 1)], "nteal", 0), L(a, [(61, c + 2), (73, c + 1)], "nteal", 2)
+    for x in (67, 71):
+        a.put(x, c - 2, "nteal", 0), a.put(x, c + 2, "nteal", 2)
+    lf.hbar(a, 73, 88, c, 1, "nteal")
+    R(a, [84, c - 2, 86, c + 2], "nteal", 1), L(a, [(84, c - 2), (86, c - 2)], "nteal", 0), L(a, [(84, c + 2), (86, c + 2)], "nteal", 2)
+    for s in (-1, 1):
+        L(a, [(88, c + s), (91, c + s * 4), (96, c + s * 4)], "nblade", 0 if s < 0 else 1), a.put(92, c + s * 5, "nblade", 1)
+    L(a, [(88, c), (98, c)], "nblade", 0), L(a, [(91, c + 1), (95, c + 1)], "nblade", 1)
+
+
+NEW = {                                                                                # id -> painter, canvas, the point her fist closes round
+    "w_fairy_sword": (fairy_sword, (114, 29), (96, 14)),
+    "w_hero_sword": (hero_sword, (86, 19), (74, 9)),
+    "w_light_off": (light_off, (87, 24), (74, 6)),
+    "w_light_on": (light_on, (125, 34), (112, 11)),
+    "w_light_two": (light_two, (107, 28), (87, 8)),
+    "w_light_true": (light_true, (125, 29), (105, 14)),
+    "w_light_dark": (light_dark, (114, 55), (95, 27)),
+    "w_light_twin": (light_twin, (100, 34), (79, 17)),
+}

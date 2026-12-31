@@ -225,6 +225,12 @@ public partial class DebugWindow : Window
                 Button(box, label, () => Run(() => run(this)));
             }
         }
+        box = Group(mischief, "Folding swords of light (a random one of the two each press)");
+        foreach (var (label, doIt) in LightActs)
+        {
+            var run = doIt;
+            Button(box, label, () => Run(() => run(this)));
+        }
         box = Group(mischief, "Staffs and rods (a random one each press)");
         foreach (var (label, doIt) in CastActs)
         {
@@ -975,6 +981,20 @@ public partial class DebugWindow : Window
         ("Mended wand: always a puff of smoke", w => w._brain.DebugMisfire("puff")),
         ("Peppermint wand: she eats the sweet", w => w._brain.DebugMisfire("eats")),
         ("Mended wand: its own dice again", w => w._brain.DebugMisfire("")),
+    };
+
+    /// <summary>What she can do with the two swords of light that fold open (Brain.Arts.cs).</summary>
+    static readonly (string Title, System.Func<DebugWindow, string> Do)[] LightActs =
+    {
+        ("Take one out: it folds open, the beam comes on, she practises", w => w._brain.DebugArt("", false)),
+        ("Practise with a sign: Buster, then a chop", w => w._brain.DebugArt("buster", false)),
+        ("Spar: she picks her arts by what the pointer does", w => w._brain.DebugArt()),
+        ("Art: Buster (one hard hit)", w => w._brain.DebugArt("buster")),
+        ("Art: Speed (three quick attacks)", w => w._brain.DebugArt("speed")),
+        ("Art: Jump (a higher leap; hold the pointer high)", w => w._brain.DebugArt("jump")),
+        ("Art: Cyclone (a wide spin)", w => w._brain.DebugArt("cyclone")),
+        ("Art: Shield (rush the pointer at her)", w => w._brain.DebugArt("shield")),
+        ("Art: Enchant (near misses count)", w => w._brain.DebugArt("enchant")),
     };
 
     /// <summary>What she can do with a shield (it goes on her other arm beside a one-handed weapon or a wand).</summary>

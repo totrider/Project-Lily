@@ -162,3 +162,14 @@ parts in `Art/Pipeline/lily_redraws.py` (`python Art/Pipeline/lily_redraws.py <o
 (no shield beside it). The low ends of cuts are worked out per weapon (`FLOORED` in `lily_wield.py`): a long blade stops on the ground.
 The water and wave swords are ONE-handed and a matching pair (the user, 2026-12-31): about 0.8 of her height, measured on the user's
 pictures (`measured` brings the large drawings to that length); a shield goes with them, and both are on the "Swords" shelf. Test group `longblades`. NOT seen on screen.
+
+**The first two swords of light fold open (2026-12-31):** `w_light_on` and `w_light_two`, redrawn from the user's reference pictures as
+moving parts: `Art/Pipeline/lily_light_swords.py` (one sheet per sword, `wieldpart_light_<one|two>_00.png`; the find pictures come from
+it too; the second stage has a shut picture of its own, `w_light_two_off`, no find). In the game `src/Body/LightBlade.cs`: the ring lights
+up, the halves spring apart, the beam bursts out and then runs (8 pictures), and all of it backwards before it is put away. The user's
+rules: both beams are blue; the ring is EMPTY and only glows, a sign shows only when it means something, never as a cycle.
+Six arts, each called for by what the pointer does in a spar (`assets/data/arts.json` explains every number; the choice is
+`src/Body/Duel.Arts.cs`): Buster (it rests: a much harder knock), Speed (it dodges: three quick attacks), Jump (high above: a higher leap),
+Cyclone (behind her: a wide spin), Shield (it rushes at her: it bounces off), Enchant (misses: near ones count). At most one every three
+attacks. In practice at most one, before her last move. Four more signs are drawn and unused (Smash, Armor, Purge, Eater).
+The second stage is held low like the first. Test group `arts`; debug: Mischief and weapons > Folding swords of light. NOT seen on screen.

@@ -32,12 +32,16 @@ public partial class BodyController
         public IReadOnlyList<string> ShieldShow { get; init; } = Array.Empty<string>();
         public Action<Vector2>? Blocked { get; init; }
         public Action<Vector2>? Bashed { get; init; }
+        /// <summary>A folding sword of light: the art whose sign lights up before the last swing of practice (null = none), and for how long before it.</summary>
+        public string? LastArt { get; init; }
+        public double ArtPause { get; init; } = 0.45;
     }
     /// <summary>
     /// A fight instead of the practice swings: for as many attacks (or seconds) as given she chases the place <see cref="WieldPlan.Toward"/> gives,
     /// live (<see cref="Lily.Body.Duel"/>): she runs, lunges, turns round, leaps and cuts, thrusts or spins at it, and aims every one at where it is now.
     /// </summary>
-    public sealed record DuelPlan(int Attacks, double Seconds);
+    /// <remarks>Arts = the sword's arts, OnlyArt = the one she uses whatever the pointer does (debug), Repelled = told when a pointer that rushed at her is thrown back (the way it should go).</remarks>
+    public sealed record DuelPlan(int Attacks, double Seconds, SwordArts? Arts = null, string OnlyArt = "", Action<Vector2>? Repelled = null);
     // Toward = a place on the desktop she turns to face (else a random side); a gun is also aimed at it, up or down; Swept = told every frame the blade
     // is swung fast: where it is now and where it was a frame before (for a hit on something in its way); Shot = told when a gun fires: where the dart
     // leaves it and the way it flies. The dart flies on until it meets something and bounces off it and fades; DartTarget (a place on the desktop,
@@ -91,6 +95,14 @@ public partial class BodyController
     }
     /// <summary>The fight going on: the kind of attack she is doing now ("" = between them), how many she has begun, and whether she is in the air (for the self-test).</summary>
     public string DuelMove { get; private set; } = "";
+    /// <summary>The art of a sword of light she is using in the fight (null = none), and those she has used in it, in order.</summary>
+    public SwordArts.Art? DuelArt => _duel?.Art;
+    public List<string> DuelArts { get; } = new();
+    /// <summary>The blade has met the pointer (told by whoever tests it).</summary>
+    public void DuelHit() => _duel?.Hit();
+    Duel? _duel;
+    /// <summary>True for a sword of light that folds open and has arts.</summary>
+    public bool WieldFolds(string weapon) => _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) && w.Light != null;
     public int DuelSwings { get; private set; }
     public int DuelLeaps { get; private set; }
     public int DuelSpins { get; private set; }
@@ -202,6 +214,8 @@ public partial class BodyController
         window.FlashColour = DartWindow.Spells.TryGetValue(plan.Weapon, out var spell) ? spell.Glow : new Color(1f, 0.86f, 0.4f);
         var offAngle = float.NaN;                                        // (a pair's second blade follows the first a moment behind)
         var sleeps = plan.Asleep != null && weapon.Asleep != null;
+        var foldSheet = sleeps && weapon.Light is { } parts ? BodySprite.Part(parts.File) : null;        // a sword of light that folds open
+        var folds = foldSheet != null;
         double thumpAt = -1e9;
         var thump = 0f;                                                  // how hard the last landing was (0-1)
         // A gun is aimed: while she is ready with it, it is turned up or down toward the place she faces (<see cref="WieldPlan.Toward"/>), eased in
@@ -384,10 +398,12 @@ public partial class BodyController
                 _tween.TweenCallback(Callable.From(() =>                 // in her hands it wakes
                 {
                     if (!Live()) return;
-                    window.Swap(plan.Picture, weapon.Grip);
+                    if (folds) window.WakeLight(plan.Picture, weapon.Grip, foldSheet!, weapon.Light!.Value.Cell, weapon.Light.Value.At, weapon.Light.Value.Fps, weapon.Light.Value.Arts, speed);
+                    else window.Swap(plan.Picture, weapon.Grip);
                     WieldAwake = true;
                     plan.Woke?.Invoke();
                 }));
+                if (folds) Rest(LightBlade.WakeSeconds);                  // (she watches it open)
             }
             Rest(Math.Max(0.1, plan.HoldSeconds));
             var shift = fight ? 0.14 + 0.1 * weapon.Weight : 0.26 + 0.3 * weapon.Weight;    // from carrying it to ready, and back afterwards
@@ -402,10 +418,17 @@ public partial class BodyController
                     Rest(0.65);
                 }
             var strikes = 0;
+            var begun = plan.Swings.Count(n => !data.Attacks.ContainsKey(n));
             foreach (var name in fight ? (IEnumerable<string>)Array.Empty<string>() : plan.Swings)
             {
                 if (!data.Attacks.TryGetValue(name, out var keys)) continue;
                 var swing = name;
+                var showsArt = folds && plan.LastArt != null && ++begun == plan.Swings.Count;      // (its last move: with an art)
+                if (showsArt)
+                {
+                    _tween.TweenCallback(Callable.From(() => { if (Live()) window.Light.StartArt(plan.LastArt!); }));
+                    Rest(plan.ArtPause);
+                }
                 _tween.TweenCallback(Callable.From(() =>
                 {
                     if (!Live()) return;
@@ -492,7 +515,7 @@ public partial class BodyController
                     _wieldHome = home;
                 }));
                 Move(stance, weapon.Recover, "out");                     // back to how she stands with it
-                _tween.TweenCallback(Callable.From(() => { if (Live()) WieldSwing = ""; }));
+                _tween.TweenCallback(Callable.From(() => { if (Live()) { WieldSwing = ""; window.Light.EndArt(); } }));
                 Rest(GD.RandRange(0.25, 0.5) + 0.3 * weapon.Weight);
             }
 
@@ -504,13 +527,19 @@ public partial class BodyController
                 Rest(0.3);
                 if (sleeps && !weapon.Glows)
                 {
+                    if (folds)                                               // the beam goes in and the halves close
+                    {
+                        _tween.TweenCallback(Callable.From(() => { if (Live()) window.Light.Shut(); }));
+                        Rest(LightBlade.WakeSeconds);
+                    }
                     _tween.TweenCallback(Callable.From(() =>                 // and goes dark again before it is put away
                     {
                         if (!Live()) return;
-                        window.Swap(plan.Asleep!, weapon.AsleepGrip);
+                        if (folds) window.RestLight(plan.Asleep!, weapon.AsleepGrip);
+                        else window.Swap(plan.Asleep!, weapon.AsleepGrip);
                         WieldAwake = false;
                     }));
-                    Rest(0.35);
+                    Rest(folds ? 0.1 : 0.35);
                 }
                 _tween.TweenCallback(Callable.From(() => { if (Live()) { WieldHeld = false; window.Eye.Closing = true; } }));
                 Move(sheath, 0.3 + 0.2 * weapon.Weight, "in", 1f, 1f, 1f, 0.4f);   // back behind her
@@ -538,6 +567,10 @@ public partial class BodyController
                 BodySprite.FeetY - bodySize.Y / 2f, (shoulder0.X - middle0.X) * (right ? 1f : -1f), middle0.Y - shoulder0.Y,
                 Math.Max(screen.Position.X, duelArena.Position.X), screen.Position.Y, Math.Min(screen.End.X, duelArena.End.X), home.Y + BodySprite.FeetY),
                 new System.Numerics.Vector2(middle0.X, middle0.Y), right);
+            duel.Arts = folds ? cfg.Arts : null;
+            duel.OnlyArt = cfg.OnlyArt;
+            _duel = duel;
+            DuelArts.Clear();
             DuelMove = "";
             DuelSwings = DuelLeaps = DuelSpins = DuelTurns = 0;
             DuelPeakUp = 0f;
@@ -580,6 +613,9 @@ public partial class BodyController
                     _tween!.Kill();
                     _tween = CreateTween();
                     window.TrailOn = false;
+                    window.Light.EndArt();
+                    window.BladeReach = 1f;
+                    _duel = null;
                     home = new Vector2I(_win.Position.X - (int)Math.Round(stepNow * scale) * (right ? 1 : -1), floorWinY);       // down on the floor, where she came to a stop
                     _wieldHome = home;
                     duelAt = null;
@@ -598,6 +634,18 @@ public partial class BodyController
                 var at = plan.Toward?.Invoke() ?? new Vector2I(CentreX, (int)WieldShoulder.Y);
                 LookAround(now);
                 duel.Step(dt, new System.Numerics.Vector2(at.X, at.Y));
+                if (duel.ArtBegan)
+                {
+                    DuelArts.Add(duel.Art!.Id);
+                    window.Light.StartArt(duel.Art.Id);
+                }
+                else if (duel.Art == null) window.Light.EndArt();
+                window.BladeReach = duel.Art?.Reach ?? 1f;
+                if (duel.Repelled)
+                {
+                    var off = new Vector2(at.X, at.Y) - WieldShoulder;
+                    cfg.Repelled?.Invoke(off.LengthSquared() > 1f ? off.Normalized() : new Vector2(right ? 1f : -1f, 0f));
+                }
                 if (duel.Turned)
                 {
                     right = duel.Right;
@@ -790,6 +838,7 @@ public partial class BodyController
         WieldReady = false;
         WieldSwing = "";
         DuelMove = "";
+        _duel = null;
         _weaponWin?.End();
         if (_sprite.Swinger != null) _sprite.Swinger.NearArmShown = true;
         _sprite.SetSquash(1f, 1f);

@@ -14548,24 +14548,44 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          107.5,
+          110.5,
           13.5
         ],
         "angles": {
-          "slam": -19.5,
-          "trail": 204.0,
-          "rest": -19.0,
-          "ease": -19.0,
-          "through": -20.5,
-          "follow": -19.0,
-          "low": -20.0,
-          "coil": -16.0
+          "slam": -18.5,
+          "trail": 203.0,
+          "rest": -18.0,
+          "ease": -18.0,
+          "through": -19.0,
+          "follow": -18.0,
+          "low": -18.5,
+          "coil": -15.0
         },
         "asleep": {
           "id": "w_light_off",
           "grip": [
-            56.5,
+            72.5,
             13.5
+          ]
+        },
+        "light": {
+          "file": "wieldpart_light_one_00.png",
+          "cell": [
+            127,
+            38
+          ],
+          "at": [
+            -112.5,
+            -13.5
+          ],
+          "fps": 14,
+          "arts": [
+            "buster",
+            "speed",
+            "jump",
+            "cyclone",
+            "shield",
+            "enchant"
           ]
         }
       },
@@ -14922,7 +14942,7 @@
       "w_light_two": {
         "class": "two",
         "carry": "side_low",
-        "stance": "roof",
+        "stance": "low_guard",
         "attacks": [
           "chop",
           "thrust",
@@ -14933,18 +14953,45 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          80.5,
+          116.5,
           16.5
         ],
         "angles": {
-          "slam": -26.0,
-          "trail": 215.0,
-          "rest": -25.0,
-          "ease": -22.0,
-          "through": -27.0,
-          "follow": -25.5,
-          "low": -26.5,
-          "coil": -21.5
+          "slam": -18.5,
+          "trail": 200.5,
+          "rest": -17.5,
+          "ease": -17.5,
+          "through": -19.0,
+          "follow": -18.0,
+          "low": -18.5,
+          "coil": -15.0
+        },
+        "light": {
+          "file": "wieldpart_light_two_00.png",
+          "cell": [
+            142,
+            42
+          ],
+          "at": [
+            -118.5,
+            -16.5
+          ],
+          "fps": 14,
+          "arts": [
+            "buster",
+            "speed",
+            "jump",
+            "cyclone",
+            "shield",
+            "enchant"
+          ]
+        },
+        "asleep": {
+          "id": "w_light_two_off",
+          "grip": [
+            87.5,
+            16.5
+          ]
         }
       },
       "w_light_dark": {
