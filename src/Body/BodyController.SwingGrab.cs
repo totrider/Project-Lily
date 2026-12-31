@@ -79,7 +79,7 @@ public partial class BodyController
         for (var i = 0; i <= 10; i++)
         {
             var height = hand.Y - UsableRect().Position.Y;
-            var x = hand.X + side * height * Mathf.Lerp(HookSwingArc.Min * 0.7f, HookSwingArc.Max, i / 10f);
+            var x = hand.X + side * height * Mathf.Lerp(HookAimsLanding ? HookSwingSteepest : HookSwingArc.Min * 0.7f, HookSwingArc.Max, i / 10f);
             var screen = ScreenAtX((int)x);
             if (x < screen.Position.X + 4 || x > screen.End.X - 4) continue;
             var anchor = new Vector2(x, screen.Position.Y);
@@ -89,7 +89,10 @@ public partial class BodyController
         return best;
     }
 
-    /// <summary>For one bite point: the cord length whose swing passes nearest to the pointer; null if it stays out of her arm's reach.</summary>
+    /// <summary>
+    /// For one bite point: the cord length whose swing passes the pointer best (well within her arm's reach, and not so fast that she
+    /// would fly far past it if it is gone by then); null if it stays out of her reach. <paramref name="miss"/> = how bad it is.
+    /// </summary>
     float? PlanLength(Vector2 anchor, Vector2 hand, string hang, Vector2I pointer, out float miss)
     {
         miss = float.MaxValue;
@@ -105,16 +108,29 @@ public partial class BodyController
             var theta = theta0;
             var omega = 0f;
             var last = Vector2.Inf;
+            var near = float.MaxValue;
+            var side = -Math.Sign(theta0);
+            var past = float.MaxValue;                                   // how far beyond the pointer she would come down
             const float dt = 1f / 60f;
             for (var t = 0f; t < 4f && !SwingOver(theta0, theta, omega); t += dt)
             {
-                SwingStep(anchor, _hookPlanGripY, to, dt, ref theta, ref omega, ref length);
+                var reel = SwingStep(anchor, _hookPlanGripY, to, dt, ref theta, ref omega, ref length);
+                var held = anchor + new Vector2(Mathf.Sin(theta), Mathf.Cos(theta)) * length;
+                if (Math.Abs(held.X - pointer.X) > 450f * K && (held.X - pointer.X) * side < 0f) { last = Vector2.Inf; continue; }     // nowhere near it yet
                 if (!_sprite.TryFreeReach(hang, -theta, out var shoulder, out var arm)) return null;
-                var at = anchor + new Vector2(Mathf.Sin(theta), Mathf.Cos(theta)) * length + shoulder;
+                var at = held + shoulder;
                 var d = Away(pointer, last == Vector2.Inf ? at : last, at);
                 last = at;
-                if (d <= arm * 0.9f && d < miss) { miss = d; best = to; }
+                if (d <= arm * 0.9f) near = Math.Min(near, Math.Max(0f, d - arm * 0.6f));
+                if (HookAimsLanding && theta * side >= 0.05f && (at.X - pointer.X) * side > arm)
+                {
+                    past = (ComesDown(at, SwingVelocity(theta, omega, length, reel), pointer.X).X - pointer.X) * side;
+                    break;                                               // (she lets go there: see LetGoNow)
+                }
             }
+            if (near == float.MaxValue) continue;
+            var cost = near * 4f + (HookAimsLanding ? Math.Clamp(past, 0f, 2000f) * 0.2f : 0f);
+            if (cost < miss) { miss = cost; best = to; }
         }
         return best;
     }

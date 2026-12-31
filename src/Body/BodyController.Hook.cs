@@ -169,9 +169,11 @@ public partial class BodyController
         var trip = Math.Abs(targetCentreX - CentreX);
         var plan = grab is not { Snatch: true } ? null : PlanGrab(hand, hang.Replace("_start", ""), grab.Pointer());
         if (plan == null && (onlyIfReached || trip < HookSwingMinTrip)) return false;
+        var passes = plan != null;                                       // the swing is laid to pass the pointer
         var side = Math.Sign(targetCentreX - CentreX);
         var height = hand.Y - UsableRect().Position.Y;
         var fling = State == BodyState.Perched && height < 300f;         // no room to swing under the ceiling
+        if (plan == null && !fling && HookAimsLanding) plan = PlanLanding(hand, grip, targetCentreX);
         var ax = hand.X;
         var top = 0;
         if (plan is { } p) { fling = false; ax = p.Anchor.X; top = (int)p.Anchor.Y; }
@@ -195,7 +197,9 @@ public partial class BodyController
         _hookPhase = HookPhase.Draw;
         _hookT = 0;
         _hookTarget = WindowId.None; _hookAnchor = new Vector2(ax, top); _hookGrip = grip; _hookDone = done;
-        _swingGrab = grab; _grabPlanned = plan != null; _grabCaught = false; _grabReach = 0f;
+        _swingGrab = grab; _grabPlanned = passes; _grabCaught = false; _grabReach = 0f;
+        _swTarget = targetCentreX;
+        if (passes) _grabPlannedAt = grab!.Pointer();
         _swL1 = plan?.Length ?? (fling ? height : Mathf.Clamp(height * HookSwingLength, 200f, Math.Max(200f, height - 80f)));
         OpenHookLine();
         SetProcess(true);
@@ -373,6 +377,7 @@ public partial class BodyController
                 if (_hookT < HookBiteSeconds) return;
                 // the reel pulls: she throws her arm up and hangs from the device by one hand
                 rig.HookMode = false;
+                _swungOff = !Perch.IsNone && _sensor.TryGetBounds(Perch, out var off0) ? off0 : null;
                 Perch = WindowId.None;
                 SetState(BodyState.Hopping);
                 _sprite.Play(_sprite.HasAnimation("grab2_start") ? "grab2_start" : "grab1_start");
@@ -381,7 +386,7 @@ public partial class BodyController
                 ResetDangle();
                 _hookHandV = 0f; _hookLastHandX = _hookHand.X; _hookLastAngle = 0f;
                 _hookPhase = HookPhase.Reel;
-                if (_hookFling) _flingStop = (_hookAnchor - _hookHand).Length() * (1f - HookFlingPull);
+                if (_hookFling) { _flingFull = (_hookAnchor - _hookHand).Length(); _flingStop = _flingFull * (1f - HookFlingPull); _flingSpeed = FlingSpeed(); }
                 else if (_hookCeiling)
                 {
                     var off = _hookHand - _hookAnchor;                   // she hangs at (sin, cos) * length from the bite point
@@ -399,9 +404,9 @@ public partial class BodyController
             {
                 var d = _hookAnchor - _hookHand;
                 var dist = d.Length();
-                _reelV = Math.Min(_hookFling ? HookFlingSpeed : ReelSpeed, _reelV + ReelAccel * dt);
+                _reelV = Math.Min(_hookFling ? _flingSpeed : ReelSpeed, _reelV + ReelAccel * dt);
                 var dir = d / dist;
-                if (_hookFling && dist <= _flingStop)
+                if (_hookFling && (dist <= _flingStop || dist < _flingFull * 0.92f && LetGoNow(Math.Sign(_hookAnchor.X - _hookHand.X), dir * _reelV, 1f)))
                 {
                     // flung: she lets go partway along the cord and flies on with the reel's speed
                     _flyVel = dir * _reelV;
@@ -423,15 +428,20 @@ public partial class BodyController
             {
                 // a pendulum whose cord gets shorter: reeling in lifts her off the ground and speeds the swing up
                 _swT += dt;
-                var reel = SwingStep(_hookAnchor, _hookGrip.Y, _swL1, dt, ref _swTheta, ref _swOmega, ref _swL);
+                // (in small steps of one size, so that a slow frame does not make it another swing than the one she planned)
+                var reel = 0f;
+                var steps = Math.Max(1, Mathf.CeilToInt(dt * 120f));
+                for (var i = 0; i < steps && (i == 0 || !SwingOver(_swTheta0, _swTheta, _swOmega)); i++) reel = SwingStep(_hookAnchor, _hookGrip.Y, _swL1, dt / steps, ref _swTheta, ref _swOmega, ref _swL);
                 var along = new Vector2(Mathf.Sin(_swTheta), Mathf.Cos(_swTheta));
                 _hookHand = _hookAnchor + along * _swL;
                 PlaceHanging(-along, dt);
                 GrabStep();
                 ShowLine(dt, _hookHand, _hookAnchor, -along, true, _hookHand);
-                if (!SwingOver(_swTheta0, _swTheta, _swOmega) && _swT < 4.0) return;
+                var side = -Math.Sign(_swTheta0);
+                var due = LetGoNow(side, SwingVelocity(_swTheta, _swOmega, _swL, reel), _swTheta * side);
+                if (!due && !SwingOver(_swTheta0, _swTheta, _swOmega) && _swT < 4.0) return;
                 // she lets go: the claw comes loose, and she flies on with the speed of the swing
-                _flyVel = new Vector2(Mathf.Cos(_swTheta), -Mathf.Sin(_swTheta)) * (_swL * _swOmega) + along * reel;
+                _flyVel = SwingVelocity(_swTheta, _swOmega, _swL, reel);
                 _flyPos = (Vector2)_win.Position + _sprite.TumbleShift;      // (near the ceiling the window was slid back: she is where she is drawn)
                 _hookWin?.End();
                 _hookAngle = Mathf.Wrap(_sprite.HangBodyAngle, -Mathf.Pi, Mathf.Pi);
@@ -443,8 +453,8 @@ public partial class BodyController
             {
                 _hookAngle = Mathf.MoveToward(_hookAngle, 0f, HookTurnRate * 0.7f * dt);     // she rights herself in the air
                 var prevFeet = _flyPos.Y + BodySprite.FeetY;
+                _flyPos += _flyVel * dt + new Vector2(0f, HookGravity * dt * dt / 2f);
                 _flyVel.Y += HookGravity * dt;
-                _flyPos += _flyVel * dt;
                 var screens = Screens();
                 if (screens.Count > 0)                                   // the outer edge of the monitors stops her sideways
                 {

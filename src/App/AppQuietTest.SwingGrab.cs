@@ -201,7 +201,7 @@ public partial class AppQuietTest
         await Ready(100, new Vector2I(1100, 480));
         brain.DebugSwingGrab();
         await WaitUntil(() => _body.State == BodyController.BodyState.Hopping, 10);
-        _desk.MoveCursor(500, 900);
+        _desk.MoveCursor(60, 1000);                                      // (behind her: anywhere ahead she might still pick it up in passing)
         await WaitUntil(() => !_body.Hooking, 15);
         var missed = !_body.SwingCaught;
         await WaitUntil(() => _desk.CursorGrab, 25);

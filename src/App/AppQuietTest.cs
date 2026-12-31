@@ -127,6 +127,7 @@ public partial class AppQuietTest : Node
         ("livingeye", TestLivingEye),
         ("longblades", TestLongBlades),
         ("swinggrab", TestSwingGrab),
+        ("swingaim", TestSwingAim),
         ("arrowkinds", TestArrowKinds),
         ("chasespeed", TestChaseSpeed),
         ("crossalone", TestCrossAlone),
@@ -3442,6 +3443,7 @@ public partial class AppQuietTest : Node
         Lily.Platform.OverlayWindow.DesktopBounds = () => new Rect2I(0, 0, 1920, 1080);     // as on a real desktop
         var hard = _body.HookSwingLength;
         _body.HookSwingLength = 0.25f;                                       // a short cord: she lets go high up
+        _body.HookAimsLanding = false;                                       // (and not where it would be sensible)
         _win.Position = new Vector2I(200, GroundY);
         _body.StartOnGround();
         await Delay(0.2);
@@ -3449,14 +3451,16 @@ public partial class AppQuietTest : Node
         var above = 0f;
         var jump = 0f;
         Vector2? was = null;
+        var took = 0f;                                                       // the frame that moved her from there (this signal comes before the frame's own move)
         void Fly()
         {
             if (!_body.Hooking) { was = null; return; }
             top = Math.Min(top, _win.Position.Y);
             above = Math.Min(above, _win.Position.Y + _sprite.TumbleShift.Y);
             var mid = (Vector2)_win.Position + _sprite.TumbleShift;
-            if (was is { } b && _sprite.Current == "fall") jump = Math.Max(jump, mid.DistanceTo(b) / Math.Max(0.004f, (float)GetProcessDeltaTime()));
+            if (was is { } b && _sprite.Current == "fall") jump = Math.Max(jump, mid.DistanceTo(b) / Math.Max(0.004f, took));
             was = mid;
+            took = (float)GetProcessDeltaTime();
         }
         GetTree().ProcessFrame += Fly;
         var thrown = _body.DebugHookSwing();
@@ -3468,6 +3472,7 @@ public partial class AppQuietTest : Node
             $"thrown out past the top of the screen her window stays on it and she comes back down (window at most {-top} px over the edge, she {-above:F0} px; {thrown})");
         Check(jump < 9000f, $"she does not jump to another place when she lets go (fastest {jump:F0} px/s)");
         _body.HookSwingLength = hard;
+        _body.HookAimsLanding = true;
         Lily.Platform.OverlayWindow.DesktopBounds = bounds;
 
         // the getaway (she has stolen the pointer): by the line, far away, and the caller hears when she has arrived
