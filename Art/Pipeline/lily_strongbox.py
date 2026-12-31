@@ -236,15 +236,15 @@ def lily_seated():
 
 
 def strongbox(mood="curious"):
-    gap, sink = {"curious": (1, 0), "open": (27, 0), "aboard": (43, 0), "shy": (1, 9)}[mood]
+    gap, sink = {"curious": (1, 0), "holding": (1, 0), "open": (27, 0), "aboard": (43, 0), "shy": (1, 9)}[mood]
     cv, top = blank(), 53 + sink
     low = top - gap
-    ears = {"curious": (62, 18), "open": (66, 66), "aboard": (60, 60), "shy": (-22, -22)}[mood]
+    ears = {"curious": (62, 18), "holding": (48, 48), "open": (66, 66), "aboard": (60, 60), "shy": (-22, -22)}[mood]
     if mood == "shy":
         tail(cv, [(92, 72, 4), (103, 70, 3.6), (113, 72, 2.8), (119, 68, 1.9)])
         leg(cv, (42, 74), (27, 74), (21, 81), (17, GR - 2), far=True, k=0.9)
     else:
-        tail(cv, [(90, 68, 4.6), (103, 68, 4.2), (114, 62, 3.4), (120, 53, 2.5), (119, 45, 1.8)] if mood == "curious" else
+        tail(cv, [(90, 68, 4.6), (103, 68, 4.2), (114, 62, 3.4), (120, 53, 2.5), (119, 45, 1.8)] if gap <= 1 else
              [(90, 70, 4.6), (106, 71, 4.2), (117, 68, 3.4), (124, 61, 2.5), (125, 53, 1.8)])
         leg(cv, (42, 66), (23, 64), (16, 75), (11, GR - 4), far=True, k=0.95)
     if gap > 1:
@@ -255,6 +255,8 @@ def strongbox(mood="curious"):
         ear(cv, low - 11, up, right)
     if mood == "curious":
         eye(cv, low - 10, look=(-2, 0), upper=0.2)
+    elif mood == "holding":
+        eye(cv, low - 10, look=(0, 3), upper=0.22)
     elif mood == "shy":
         eye(cv, low - 10, upper=0.5, lower=0.2)
     else:
@@ -263,24 +265,34 @@ def strongbox(mood="curious"):
         leg(cv, (42, 82), (31, 81), (28, 85), (25, GR - 1), k=0.8)
     else:
         leg(cv, (40, 73), (27, 72), (26, 81), (23, GR - 1), k=0.92)
-    snout(cv, top + 9, puff=mood == "aboard")
-    y = top + 7
+    snout(cv, top + 9)
+    y, sh = top + 8, 47                                           # shoulders on the hull's front, near enough for both hands to meet
+    for f in (list, flip):
+        form(cv, f([(sh, y, 4.4)]), "sb_dark")                    # their sockets
     if mood == "curious":                                         # a wave, and a claw at its chin
-        arm(cv, (37, y), (24, y - 3), (18, y - 14), 100)
-        arm(cv, (37, y), (35, y + 11), (46, y + 9), 25, spread=26, right=True)
-    elif mood == "open":                                          # "after you": one hand holds the rim, the other invites
-        arm(cv, (37, y), (24, y + 1), (14, y - 6), 165, spread=30)
-        arm(cv, (37, y), (24, y - 5), (20, y - 19), 108, spread=48, right=True)
+        arm(cv, (sh, y), (32, y + 1), (23, y - 11), 105)
+        arm(cv, (sh, y), (41, y + 12), (52, y + 11), 30, spread=26, right=True)
+    elif mood == "holding":                                       # something big, in both hands
+        x, gy = CX, y + 15
+        form(cv, [(x, gy + 5, 3), (x, gy, 7), (x, gy - 5, 3.4)], "sb_gem")
+        for k in range(-4, 5):
+            put(cv, x + k, gy - 2, c("sb_gem", 2))
+            put(cv, x + k * 0.5, gy + 3 - abs(k) * 0.8, c("sb_gem", 0))
+        for right in (False, True):
+            arm(cv, (sh, y), (39, y + 11), (50, y + 17), 12, spread=34, right=right)
+    elif mood == "open":                                          # "after you": one hand invites, the other is raised
+        arm(cv, (sh, y), (32, y + 5), (18, y - 1), 165, spread=30)
+        arm(cv, (sh, y), (32, y + 1), (25, y - 13), 105, spread=48, right=True)
     elif mood == "aboard":
         for right in (False, True):
-            arm(cv, (37, y), (24, y - 5), (20, y - 19), 108, spread=48, right=right)
+            arm(cv, (sh, y), (32, y + 1), (25, y - 13), 105, spread=48, right=right)
     else:                                                         # hands before its eye, peeping between the fingers
         for right in (False, True):
-            arm(cv, (37, y), (34, y + 4), (47, y - 7), 42, spread=30, right=right)
+            arm(cv, (sh, y), (38, y + 1), (48, y - 9), 42, spread=30, right=right)
     return cv
 
 
-SHOWN = (("Curious", "curious"), ("Open: the cockpit", "open"), ("Lily aboard", "aboard"), ("Shy", "shy"))
+SHOWN = (("Curious", "curious"), ("Holding with both hands", "holding"), ("Open: the cockpit", "open"), ("Lily aboard", "aboard"), ("Shy", "shy"))
 
 
 def sheet(out):

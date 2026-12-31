@@ -6,7 +6,7 @@ is here. The user sees it as a **spider / crab, not a beetle** (the first propos
 in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
 
 ## Look: a machine of our own, made after her
-**Now: the walking strongbox** (2026-12-31, sixth round, awaiting the user's review): `python -I Art\Pipeline\lily_strongbox.py
+**Now: the walking strongbox** (2026-12-31, seventh round, awaiting the user's review): `python -I Art\Pipeline\lily_strongbox.py
 Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the game yet. Suggested name: **Latch** (not confirmed).
 - The user's review of the crabs: Hoarder was closest but too crab-like; metal plates in her orange red as the main colour, with
   her teal, emerald, dark claws and tan as accents.
@@ -28,6 +28,9 @@ Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the ga
   tan padding, a quilted teal seat, brass gauges, two levers with emerald knobs, a cabin of our own. Lily sits in it at her own size
   (`lily_seated`, her standing frame's head and shoulders). This replaces the hoard above; gifts come from the snout.
   The front legs stand further out, so the belly shows.
+- Seventh round (the user: the arms stood too wide apart to hold something with both hands): the shoulders sit on the hull's front in
+  dark sockets, 38 px apart instead of 58; new pose `holding`, a big gem in both hands. Any later view must let the hands meet.
+- Open: whether the lid stays up as a roof during the ride or tips back like a hood.
 - Dropped: the three crabs in brass and copper (`lily_walker.py`, `walker_sheet.png`).
 
 ## Moving about
@@ -55,4 +58,4 @@ Rare: a few times a month at most. In her agent outfit it salutes her.
 - Window edges and their moves are known (`IDesktopSensor`); walking up a side is new. The seated pose exists (`sitA` / `sitB`).
 
 ## Steps, each needing the user's go-ahead
-1. A static sheet (sixth round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
+1. A static sheet (seventh round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
