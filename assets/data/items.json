@@ -1,5 +1,5 @@
 {
-  "about": "The single things she can wear. 'slots': where an item sits (several: it takes all of them). 'order': the slots back to front, as the layers are stacked (an item of several goes at its first). 'order_side': the same for side views ('*_side_*' frames), where a cape hangs over her clothes. 'order_back': for the frames that show her from behind (dive_*, dive_climb_*), where a cape covers her top, belt, pouch and tail. 'always': slots that are never empty, and what fills them when nothing else does. 'loose': one more sheet of art the item shows while the thing 'unless' is not worn (the cloak's hood lying down her back). The art of an item is assets/sprites/items/<id>/ (Art/Pipeline/lily_items.py draws it under the same id); which items make up an outfit is in outfits.json.",
+  "about": "The single things she can wear. 'slots': where an item sits (several: it takes all of them). 'order': the slots back to front, as the layers are stacked (an item of several goes at its first). 'order_side': the same for side views ('*_side_*' frames), where a cape hangs over her clothes. 'order_back': for the frames that show her from behind (dive_*, dive_climb_*), where a cape covers her top, belt, pouch and tail. 'always': slots that are never empty, and what fills them when nothing else does. 'loose': one more sheet of art the item shows while the thing 'unless' is not worn (the cloak's hood lying down her back). 'dye': its main and trim colour (swatches.json); its art is drawn in the two marker colours. The art of an item is assets/sprites/items/<id>/ (Art/Pipeline/lily_items.py draws it under the same id); which items make up an outfit is in outfits.json.",
   "slots": [
     {"id": "head", "name": "Head"},
     {"id": "face", "name": "Face"},
@@ -195,6 +195,23 @@
     {"id": "scrounger_shorts", "name": "Scrounger shorts", "slots": ["bottom"], "over": "top"},
     {"id": "scrounger_glove", "name": "Odd glove", "slots": ["arms"]},
     {"id": "scrounger_boots", "name": "Scrounger boots", "slots": ["feet"]},
-    {"id": "finds_sack", "name": "Sack of finds", "slots": ["back"]}
+    {"id": "finds_sack", "name": "Sack of finds", "slots": ["back"]},
+    {"id": "basic_ringer", "name": "Ringer tee", "slots": ["top"], "dye": ["white", "teal"]},
+    {"id": "basic_stripes", "name": "Striped shirt", "slots": ["top"], "dye": ["cream", "navy"]},
+    {"id": "basic_hoodie", "name": "Hoodie", "slots": ["top"], "dye": ["sage", "cream"]},
+    {"id": "basic_shirt", "name": "Button-up shirt", "slots": ["top"], "dye": ["sky", "white"]},
+    {"id": "basic_cami", "name": "Camisole", "slots": ["top"], "dye": ["lilac", "white"]},
+    {"id": "basic_sweater", "name": "Knitted sweater", "slots": ["top"], "dye": ["mustard", "cream"]},
+    {"id": "basic_jeans", "name": "Jeans", "slots": ["bottom"], "dye": ["denim", "sky"]},
+    {"id": "basic_shorts", "name": "Shorts", "slots": ["bottom"], "dye": ["sand", "cream"]},
+    {"id": "basic_pleats", "name": "Pleated skirt", "slots": ["bottom"], "dye": ["navy", "white"]},
+    {"id": "basic_long_skirt", "name": "Long skirt", "slots": ["bottom"], "dye": ["forest", "mustard"]},
+    {"id": "basic_sundress", "name": "Sundress", "slots": ["top", "bottom"], "dye": ["lemon", "white"]},
+    {"id": "basic_leggings", "name": "Leggings", "slots": ["legs"], "dye": ["charcoal", "grey"]},
+    {"id": "basic_socks", "name": "Knee socks", "slots": ["legs"], "dye": ["white", "berry"]},
+    {"id": "basic_canvas", "name": "Canvas shoes", "slots": ["feet"], "dye": ["teal", "white"]},
+    {"id": "basic_ankle", "name": "Ankle boots", "slots": ["feet"], "dye": ["brown", "sand"]},
+    {"id": "basic_belt", "name": "Belt", "slots": ["waist"], "dye": ["brown", "mustard"]},
+    {"id": "basic_bandana", "name": "Bandana", "slots": ["neck"], "dye": ["teal", "white"]}
   ]
 }

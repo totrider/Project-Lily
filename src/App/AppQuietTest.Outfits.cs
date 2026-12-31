@@ -150,9 +150,26 @@ public partial class AppQuietTest
 
         // ---- the slots: single things, mixed ----
         Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || Clothes.Installed(i.Id)), "slots: the layers of every item are installed");
-        var starters = new[] { "plain_tee", "loose_tee" };      // hers from the start
+        var plain = Clothes.Items.Where(i => i.Dye != null).ToList();
+        var starters = plain.Select(i => i.Id).Append("plain_tee").Append("loose_tee").ToHashSet();      // hers from the start
         Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || starters.Contains(i.Id) || Finds.Load().CosmeticById(i.Id) != null || wardrobe.All.Any(o => o.Items.Contains(i.Id))),
-            "slots: every item is part of an outfit, one she crafts, or a tee she starts with");
+            "slots: every item is part of an outfit, one she crafts, or one she starts with");
+        {
+            Check(plain.Count >= 17 && plain.All(i => i.Dye!.Length == 2 && i.Dye.All(Dyes.Names.Contains)) && plain.All(i => Finds.Load().CosmeticById(i.Id) == null),
+                $"plain clothes: {plain.Count} pieces, each in two known colours, none of them locked");
+            var wrong = new List<string>();
+            foreach (var i in plain)
+            {
+                if (!_sprite.SetOutfit($"{i.Slots[0]}={i.Id}") || Idle().SequenceEqual(ownIdle)) wrong.Add($"{i.Id}: does not go on");
+                else if (Dyes.Undyed(Idle()) > 0) wrong.Add($"{i.Id}: not dyed");
+                else if (_sprite.SidePreview(new[] { i.Id }) is not { } side || Dyes.Undyed(side.GetImage().GetData()) > 0) wrong.Add($"{i.Id}: from the side");
+                else if (_sprite.ItemPicture(i.Id) is not { } picture || Dyes.Undyed(picture.GetImage().GetData()) > 0) wrong.Add($"{i.Id}: its picture");
+                foreach (var folder in new[] { "", "_silly", "_climb" })
+                    if (!FileAccess.FileExists($"{Clothes.ItemRoot}{folder}/{i.Id}.json")) wrong.Add($"{i.Id}: no sheet in items{folder}");
+            }
+            _sprite.SetOutfit("own");
+            Check(wrong.Count == 0, $"plain clothes: each goes on in its own colours, from the front, the side and in the wardrobe ({(wrong.Count == 0 ? "all" : string.Join("; ", wrong))})");
+        }
         {
             var bare = Clothes.Dress(Array.Empty<string>());
             Check(bare.Contains("own_top") && bare.Contains("own_bottom") && bare.Contains("own_pouch") && Clothes.Key(bare) == "", "slots: with nothing chosen she has her own top, bottom and pouch on");
@@ -481,7 +498,7 @@ public partial class AppQuietTest
             "skill clothes: level 50 in cooking gives the chef's things, not the miner's and not the cape");
         Check(brain.SetOutfitPiece("main1", "head", "chef_toque") && _body.Outfit.Contains("chef_toque"), $"skill clothes: and she can wear them ({_body.Outfit})");
         brain.SetOutfitPiece("main1", "head", Outfits.Nothing);
-        Check(brain.Locked("ranger_belt") && !brain.Locked("plain_tee"), "waist: no belt without its trousers; the starter tee is hers");
+        Check(brain.Locked("ranger_belt") && !brain.Locked("plain_tee") && !brain.Locked("basic_hoodie"), "waist: no belt without its trousers; the starter tee and the plain hoodie are hers");
         brain.Collection.SetPerk("ranger_trousers", false);
         brain.GrantCompanions();
         Check(!brain.Locked("ranger_belt") && brain.SetOutfitPiece("main1", "waist", "ranger_belt") && _body.Outfit.Contains("ranger_belt"),

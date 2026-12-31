@@ -1,6 +1,7 @@
 """Her wardrobe as single items: one piece per slot, cut out of the outfits of lily_outfits.py. An item is drawn with nothing
 else on (lily_wear), so that lily_items_build.py can keep just what it changes. The same ids, with their names and slots, are
 in assets/data/items.json for the game."""
+import lily_basics as bs
 import lily_hats as ht
 import lily_work as wk
 import lily_ragcoat_items as rc
@@ -205,6 +206,10 @@ for id, slots, front, masks, arm, in_front in lu.PIECES:
     piece(id, slots, front, masks, arm=arm, arms_front=in_front)
 for id, views in lu.HEADS.items():
     item(id, "head", **views)
+
+# ---- plain clothes in two dyes, hers from the start (lily_basics)
+for id, (_, slots, front, masks, kw, _dyes) in bs.PIECES.items():
+    piece(id, slots, bs.finish(front, slots == "feet"), bs.finish(masks, slots == "feet"), **kw)
 
 # ---- neck and back
 item("witch_collar", "neck", body=lambda cv, info: lo.cape_collar(cv, "purple", "orange"),

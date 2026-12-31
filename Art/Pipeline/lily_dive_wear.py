@@ -7,6 +7,7 @@ rows round the rim, head painters on the canvas as the front view's hats do."""
 import numpy as np
 
 import lily_base2 as lb
+import lily_basics as bs
 import lily_royal as ry
 import lily_lunar_items as lu
 import lily_ragcoat_items as rc
@@ -305,6 +306,8 @@ BENT.update(wk.BACK_BENT)
 HEADS.update(wk.BACK_HEADS)
 BENT_OVER_TAIL.update(night_cape=_cloak_bent("r_violet"), crimson_train=_cloak_bent("r_crimson"),
                       tattered_coat=_cloak_bent("rc_black"))
+BODY.update(bs.BACK_BODY)
+BENT.update(bs.BACK_BENT)
 BODY.update(rc.BACK_BODY)
 OVER_TAIL.update(rc.BACK_OVER_TAIL)
 BENT.update(rc.BACK_BENT)

@@ -1,0 +1,32 @@
+{
+  "about": "Colours for the clothes that can be dyed (items.json 'dye': main and trim). A swatch is four tones: highlight, base, shade, line. Those clothes are drawn in the two 'markers' (main, trim), colours nothing else has, and the game puts a swatch's tones in their place. Read by src/Body/Dyes.cs and Art/Pipeline/lily_basics.py.",
+  "markers": [
+    ["f0a0f0", "c060c0", "804080", "401840"],
+    ["a0f0e8", "60c0b8", "408078", "184038"]
+  ],
+  "swatches": {
+    "white": ["ffffff", "eef1f6", "bcc3d0", "5c6374"],
+    "cream": ["fffaf0", "f4e9d2", "d4c3a2", "87765a"],
+    "sand": ["ecd8ae", "cfb380", "a08556", "54421f"],
+    "grey": ["c3c8d2", "959cab", "6b7182", "343846"],
+    "charcoal": ["6a6d7c", "474a58", "30323e", "15161e"],
+    "black": ["4c4a55", "2e2c35", "1f1d25", "0c0b10"],
+    "brown": ["a8794f", "7c5333", "573721", "28170c"],
+    "rust": ["e89a5c", "c36a30", "8e4820", "44200c"],
+    "mustard": ["f6cf72", "e0a93b", "b8802a", "6e4a14"],
+    "lemon": ["fff6b0", "f5dc68", "cbab3c", "6e5714"],
+    "olive": ["a9b06a", "7c8444", "575e2e", "282c12"],
+    "sage": ["b5cf9c", "8cae74", "668552", "354a2a"],
+    "forest": ["5fa468", "367a45", "24562f", "0f2a16"],
+    "mint": ["cdf5e0", "98dfc0", "6bb395", "2f6350"],
+    "teal": ["59b8b0", "2c8a8a", "1f6168", "113d44"],
+    "sky": ["c6e6fb", "92c6ec", "6698c2", "2d5273"],
+    "denim": ["7ea6d8", "4f78b4", "365786", "1c2e4c"],
+    "navy": ["5670ac", "33498a", "223263", "0e1730"],
+    "lilac": ["e2cff6", "bfa2e2", "9176b6", "4a376b"],
+    "plum": ["a678d0", "7c4cae", "58327f", "2a1545"],
+    "pink": ["ffd6e4", "f6a8c4", "cb7898", "743a54"],
+    "berry": ["e0609a", "b43472", "822050", "400c26"],
+    "cherry": ["e8505c", "b81e34", "841226", "3e0610"]
+  }
+}

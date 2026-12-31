@@ -1,6 +1,7 @@
 # Basic clothes and swatches: plan
 
-Status (2026-12-30): step 1, review sheets only. Nothing here is in the game yet.
+Status (2026-12-31): steps 1 and 2 done. The 17 pieces are in her wardrobe in their default colours, hers from the start (an item
+with no entry among the crafts in finds.json is never locked). Next: step 3. NOT seen on screen.
 
 ## Goal
 
@@ -20,15 +21,16 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
 
 - Every piece has two dyes: main and trim. It is drawn in two marker materials (`dye_a`, `dye_b`) nothing else uses.
 - A swatch is four tones (highlight, base, shade, line). The game puts them in place of the marker's four, colour for
-  colour, while it stacks the item sheets. One drawing serves every swatch in every view; no art per colour.
-- 23 swatches so far (`SWATCHES`).
+  colour, when it reads a piece's sheet (`src/Body/Dyes.cs`, `BodySprite.SheetAt`). One drawing serves every swatch in every view.
+- 23 swatches and the two markers: `assets/data/swatches.json`. A piece's default main and trim: `dye` in items.json (and in
+  `PIECES`, for the review sheets).
 - Clothes that exist already can be made dyeable by saying which of their materials is main and which is trim.
 
 ## Steps
 
-1. Review sheets (now).
-2. Into the game in default colours: items.json, lily_items.py, back views for the dive, sitting, a self-test.
-3. Dyes in the game: colours in the saved outfit (per piece, per outfit), recolouring in `BodySprite.Compose`, undo.
+1. Done: review sheets.
+2. Done: into the game in default colours, with back views for the bin and the climb (`BACK_BODY`, `BACK_BENT`).
+3. Dyes in the game: colours in the saved outfit (per piece, per outfit), a sheet per piece and dye in `BodySprite`, undo.
 4. Swatch rows in the wardrobe: main and trim under the preview, shown on her at once.
 5. Make the plain clothes that exist already dyeable (white tee, loose tee, cap, sneakers, running shorts, kerchief).
 6. Basic headgear.

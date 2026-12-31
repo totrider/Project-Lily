@@ -1,7 +1,9 @@
-"""Everyday basics: plain clothes she has from the start, each in two dyes the user picks (main and trim). NOT in the game yet.
+"""Everyday basics: plain clothes she has from the start, each in two dyes the user picks (main and trim).
+PIECES is read by lily_items.py; names, slots and default dyes are in assets/data/items.json as well, the colours in swatches.json.
 Every piece is drawn in the marker materials "dye_a" / "dye_b"; a swatch is four tones (highlight, base, shade, line) put in
 their place, colour for colour, so one drawing serves every swatch in every view.
 Usage: python -I lily_basics.py <out_dir> [pieces|outfits|swatches ...]   -> basics_<sheet>.png (review sheets)"""
+import json
 import os
 import sys
 
@@ -22,36 +24,10 @@ W, H = lb.W, lb.H
 A, B = "dye_a", "dye_b"
 col, put, box = lo.col, lo.put, lo.box
 
-MAT.update({   # markers: colours nothing else of hers has
-    A: ("f0a0f0", "c060c0", "804080", "401840"),
-    B: ("a0f0e8", "60c0b8", "408078", "184038"),
-})
-
-SWATCHES = {   # (highlight, base, shade, line)
-    "white": ("ffffff", "eef1f6", "bcc3d0", "5c6374"),
-    "cream": ("fffaf0", "f4e9d2", "d4c3a2", "87765a"),
-    "sand": ("ecd8ae", "cfb380", "a08556", "54421f"),
-    "grey": ("c3c8d2", "959cab", "6b7182", "343846"),
-    "charcoal": ("6a6d7c", "474a58", "30323e", "15161e"),
-    "black": ("4c4a55", "2e2c35", "1f1d25", "0c0b10"),
-    "brown": ("a8794f", "7c5333", "573721", "28170c"),
-    "rust": ("e89a5c", "c36a30", "8e4820", "44200c"),
-    "mustard": ("f6cf72", "e0a93b", "b8802a", "6e4a14"),
-    "lemon": ("fff6b0", "f5dc68", "cbab3c", "6e5714"),
-    "olive": ("a9b06a", "7c8444", "575e2e", "282c12"),
-    "sage": ("b5cf9c", "8cae74", "668552", "354a2a"),
-    "forest": ("5fa468", "367a45", "24562f", "0f2a16"),
-    "mint": ("cdf5e0", "98dfc0", "6bb395", "2f6350"),
-    "teal": ("59b8b0", "2c8a8a", "1f6168", "113d44"),
-    "sky": ("c6e6fb", "92c6ec", "6698c2", "2d5273"),
-    "denim": ("7ea6d8", "4f78b4", "365786", "1c2e4c"),
-    "navy": ("5670ac", "33498a", "223263", "0e1730"),
-    "lilac": ("e2cff6", "bfa2e2", "9176b6", "4a376b"),
-    "plum": ("a678d0", "7c4cae", "58327f", "2a1545"),
-    "pink": ("ffd6e4", "f6a8c4", "cb7898", "743a54"),
-    "berry": ("e0609a", "b43472", "822050", "400c26"),
-    "cherry": ("e8505c", "b81e34", "841226", "3e0610"),
-}
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "data", "swatches.json"), encoding="utf8") as _f:
+    _data = json.load(_f)
+MAT.update(zip((A, B), map(tuple, _data["markers"])))                       # colours nothing else of hers has
+SWATCHES = {k: tuple(v) for k, v in _data["swatches"].items()}              # (highlight, base, shade, line)
 
 
 # ------------------------------------------------------------------------------- shared
@@ -706,11 +682,232 @@ PIECES = {
 LEGWEAR = {"basic_jeans", "basic_shorts", "basic_leggings"}        # trousers that spread over her sitting legs
 
 
+lo.COVERS_LEGS |= LEGWEAR
+
+
+# ------------------------------------------------------------------------------- from behind (the bin, the climb)
+# Rows of the climbing figure: her waist is at 63, a belt 66-69, the hips widest at 75, knees at about 92 (lily_dive.body_back).
+def back_top(end, sleeve, cuff=0, hem=0, after=None):
+    def go(cv, info):
+        body, arms = info["torso"] & md.rows(md.SHOULDERS, end), info["arms"] & md.rows(md.SHOULDERS, sleeve)
+        cloth(cv, body | arms, A)
+        if after:
+            after(cv, body, arms)
+        for m, last, trim in ((arms, sleeve, cuff), (body, end, hem)):
+            if trim:
+                recolour(cv, m & md.rows(last - trim + 1, last), A, B)
+                cv.px[m & md.rows(last - trim, last - trim) & lo.is_mat(cv.px, A)] = col(A, 3)
+            cv.px[m & md.rows(last, last) & (lo.is_mat(cv.px, A) | lo.is_mat(cv.px, B))] = col(B if trim else A, 3)
+    return go
+
+
+def _back_ring(cv, body, arms):
+    cv.px[body & box(31, 44, 40, 45)] = col(B, 1)
+    cv.px[body & box(31, 46, 40, 46)] = col(A, 2)
+
+
+def _back_stripes(cv, body, arms):
+    for y in range(49, 66, 4):
+        recolour(cv, body & ~arms & md.rows(y, y + 1), A, B)
+        recolour(cv, arms & ~body & md.rows(y + 2, y + 3), A, B)
+
+
+def _back_hood(cv, body, arms):
+    m = poly((28, 43), (43, 43), (45, 48), (41, 55), (35.5, 58), (30, 55), (26, 48))
+    cv.paint(m, A)
+    cv.px[line([(29, 45), (35.5, 47), (42, 45)], 2)] = col(A, 3)
+    cv.px[line([(35.5, 50), (35.5, 55)])] = col(A, 2)
+
+
+def _back_collar(cv, body, arms):
+    cv.paint(poly((29.5, 42), (41.5, 42), (43, 46), (35.5, 48), (28, 46)), A, rim=1)
+    cv.px[body & box(26, 51, 45, 51)] = col(A, 2)                                               # the yoke
+
+
+def _back_knit(cv, body, arms):
+    for x in (30, 41):
+        for y in range(50, 66):
+            put(cv, [(x + (0, 1, 1, 0)[y % 4], y), (x + (1, 0, 0, 1)[y % 4] + 1, y)], A, 2 if y % 4 < 2 else 0)
+    for x in range(29, 43):                                                                     # the rolled collar
+        for y in range(41, 46):
+            end = x in (29, 42)
+            cv.px[y, x] = col(B, 3 if end or y == 45 else 2 if x % 3 == 0 or x > 39 else 0 if x < 32 else 1)
+
+
+def back_cami(cv, info):
+    m = info["torso"] & md.rows(50, 66)
+    cloth(cv, m, A)
+    cv.px[m & md.rows(50, 50)] = col(B, 1)
+    cv.px[m & md.rows(66, 66)] = col(A, 3)
+    for x0, x1 in ((28, 31), (43, 40)):
+        cv.px[line([(x0, 45), (x1, 50)]) & info["torso"]] = col(B, 1)
+
+
+def back_trousers(low, hem=0, belt=None, pockets=False):
+    def go(cv, info):
+        ends = np.full((H, W), low)      # the last row of each leg: a lifted foot stays bare
+        yy, xx = np.mgrid[0:H, 0:W]
+        for half in (xx < 36, xx >= 36):
+            ys = np.nonzero((info["legs"] & half).any(1))[0]
+            if len(ys):
+                ends[half] = min(low, int(ys[-1]) - 7)
+        bare = yy > ends
+        m = md._shorts(cv, dict(info, legs=info["legs"] & ~bare, torso=info["torso"] & ~bare), A, low)
+        cv.px[m & (yy == ends)] = col(A, 3)
+        if pockets:
+            for x in (27, 40):
+                cv.px[line([(x, 72), (x + 4, 72), (x + 4, 77), (x + 2, 79), (x, 77), (x, 72)]) & m] = col(A, 3)
+        if hem:
+            recolour(cv, m & (yy > ends - hem), A, B)
+            cv.px[m & (yy == ends - hem)] = col(A, 3)
+        cv.px[m & md.rows(66, 66)] = col(belt or A, 0)
+        cv.px[m & md.rows(69, 69)] = col(belt or A, 3)
+    return go
+
+
+def back_skirt(low, wide, trim, folds, belt=A, light=False, top=66, dots=False):
+    """trim: (first, last row above the hem) in the second dye; folds: how far out each crease starts, -1 to 1."""
+    def go(cv, info):
+        m = poly((24.5, top), (46.5, top), (35.5 + wide, low), (35.5 - wide, low))
+        cv.paint(m, A)
+        for f in folds:
+            for dx, tone in ((0, 2), (1, 0)) if light else ((0, 2),):
+                cv.px[line([(35.5 + dx + f * 9, top + 5), (35.5 + dx + f * (wide - 2), low - 1)]) & m] = col(A, tone)
+        if dots:
+            for j, y in enumerate(range(top + 5, low - 2, 5)):
+                put(cv, [(x, y) for x in range(20 + (j % 2) * 3, 52, 6) if m[y, x] and lo.is_mat(cv.px, A)[y, x]], B, 1)
+        recolour(cv, m & md.rows(low - trim[0], low - trim[1]), A, B)
+        cv.paint(poly((24.5, top - 0.5), (46.5, top - 0.5), (47.4, top + 3), (23.6, top + 3)), belt, rim=1)
+    return go
+
+
+def back_sundress(cv, info):
+    back_skirt(89, 17, (1, 0), (-0.5, 0, 0.5), B, top=64, dots=True)(cv, info)
+    m = info["torso"] & md.rows(50, 63)
+    cloth(cv, m, A)
+    cv.px[m & md.rows(50, 50)] = col(A, 3)
+    for j, y in enumerate(range(53, 63, 5)):
+        put(cv, [(x, y) for x in range(26 + (j % 2) * 3, 46, 6) if m[y, x]], B, 1)
+    for x0, x1 in ((28, 31), (43, 40)):
+        cv.px[line([(x0, 44), (x1, 50)], 2) & info["torso"]] = col(A, 1)
+
+
+def back_socks(cv, info):
+    m = info["legs"] & md.rows(88, H - 1)
+    yy, xx = np.mgrid[0:H, 0:W]
+    for half in (xx < 36, xx >= 36):                                # a lifted leg carries its sock up with it
+        ys = np.nonzero((info["legs"] & half).any(1))[0]
+        if len(ys):
+            y0 = max(int(ys[-1]) - 21, 76)
+            leg = info["legs"] & half & (yy >= y0)
+            cloth(cv, leg, A)
+            recolour(cv, leg & ((yy < y0 + 2) | (yy == y0 + 4)), A, B)
+
+
+def back_belt(cv, info):
+    cv.paint(info["torso"] & md.rows(66, 69), A, rim=1)
+
+
+def back_bandana(cv, info):
+    cv.paint(poly((28, 41), (43, 41), (43.5, 45), (27.5, 45)), A, rim=1)
+    cv.paint(poly((33, 45), (35.5, 45), (34, 51), (31, 50)), A, rim=1)                          # its two ends
+    cv.paint(poly((35.5, 45), (38, 45), (40, 50), (37, 51)), A, rim=1)
+    cv.paint(box(34, 43, 37, 46), A, rim=1)                                                     # the knot
+    put(cv, [(30, 43), (41, 43)], B, 1)
+
+
+def back_shoes(depth):
+    return lambda cv, info: md._back_shoes(cv, info["legs"], A, B, B, depth)
+
+
+def bent_shoes(depth):
+    return lambda cv, info: md._back_shoes(cv, info["hips"] | info["shins"], A, B, B, depth)
+
+
+def _bent_feet(info):
+    """Each half of her as she hangs over the rim, with the lowest row of its foot."""
+    xx = np.mgrid[0:H, 0:W][1]
+    for half in (xx < 36, xx >= 36):
+        ys = np.nonzero(((info["hips"] | info["shins"]) & half).any(1))[0]
+        if len(ys):
+            yield half, int(ys[-1])
+
+
+def bent_legs(low, hem=0):
+    """Trousers while she hangs over the rim of the bin; low: how far below it they reach."""
+    def go(cv, info):
+        rim = info["rim"]
+        for half, foot in _bent_feet(info):
+            last = min(rim + low, foot - 8)                         # a kicked-up foot is bare too
+            m = info["hips"] & half & md.rows(rim - 9, last)
+            cloth(cv, m, A)
+            cv.px[m & md.rows(rim - 7, rim - 7)] = col(A, 3)
+            cv.px[line([(35.5, rim - 2), (35.5, last)]) & m] = col(A, 3)
+            if hem:
+                recolour(cv, m & md.rows(last - hem + 1, last), A, B)
+            cv.px[m & md.rows(last, last)] = col(B if hem else A, 3)
+    return go
+
+
+def bent_skirt(low, trim, folds, belt=A, light=False, dots=False):
+    def go(cv, info):
+        rim = info["rim"]
+        m = poly((24.5, rim - 9), (46.5, rim - 9), (51, rim - 4), (52.5, rim), (54, rim + low), (17, rim + low), (18.5, rim), (20, rim - 4))
+        cv.paint(m, A)
+        for f in folds:
+            for dx, tone in ((0, 2), (1, 0)) if light else ((0, 2),):
+                cv.px[line([(35.5 + dx + f * 10, rim - 5), (35.5 + dx + f * 16, rim + low - 1)]) & m] = col(A, tone)
+        if dots:
+            for j, y in enumerate(range(rim - 3, rim + low - 2, 5)):
+                put(cv, [(x, y) for x in range(20 + (j % 2) * 3, 52, 6) if m[y, x]], B, 1)
+        recolour(cv, m & md.rows(rim + low - trim[0], rim + low - trim[1]), A, B)
+        cv.paint(poly((23.5, rim - 9), (47.5, rim - 9), (48.5, rim - 6), (22.5, rim - 6)), belt, rim=1)
+    return go
+
+
+def bent_socks(cv, info):
+    for half, foot in _bent_feet(info):
+        top = max(foot - 17, info["rim"] + 9)
+        leg = (info["hips"] | info["shins"]) & half & md.rows(top, H - 1)
+        cloth(cv, leg, A)
+        recolour(cv, leg & md.rows(top, top + 1), A, B)
+
+
+PLEATS = (-0.86, -0.57, -0.29, 0.0, 0.29, 0.57, 0.86)
+BACK_BODY = {
+    "basic_ringer": back_top(66, 57, cuff=2, after=_back_ring), "basic_stripes": back_top(66, 63, after=_back_stripes),
+    "basic_hoodie": back_top(69, 65, cuff=2, hem=2, after=_back_hood), "basic_shirt": back_top(66, 60, cuff=2, after=_back_collar),
+    "basic_cami": back_cami, "basic_sweater": back_top(69, 65, cuff=2, hem=2, after=_back_knit),
+    "basic_jeans": back_trousers(102, 3, pockets=True), "basic_shorts": back_trousers(86, 2, pockets=True),
+    "basic_pleats": back_skirt(85, 17, (4, 3), PLEATS, light=True), "basic_long_skirt": back_skirt(97, 17, (3, 0), (-0.6, -0.2, 0.2, 0.6), B),
+    "basic_sundress": back_sundress, "basic_leggings": back_trousers(98, 2), "basic_socks": back_socks,
+    "basic_canvas": back_shoes(8), "basic_ankle": back_shoes(12), "basic_belt": back_belt, "basic_bandana": back_bandana,
+}
+BACK_BENT = {
+    "basic_jeans": bent_legs(20, 2), "basic_shorts": bent_legs(9, 2), "basic_leggings": bent_legs(17, 1),
+    "basic_pleats": bent_skirt(10, (4, 3), PLEATS, light=True), "basic_long_skirt": bent_skirt(17, (3, 0), (-0.6, -0.2, 0.2, 0.6), B),
+    "basic_sundress": bent_skirt(12, (1, 0), (-0.5, 0, 0.5), B, dots=True), "basic_socks": bent_socks,
+    "basic_canvas": bent_shoes(6), "basic_ankle": bent_shoes(8), "basic_belt": ad.bent_belt(A),
+}
+
+
+def _seamed(fn):
+    """From behind her own dark line also runs inside the cloth, where a sleeve or the other leg meets it."""
+    def go(cv, info):
+        fn(cv, info)
+        dye = lo.is_mat(cv.px, A) | lo.is_mat(cv.px, B)
+        hers = (cv.px[..., :3] == lo.rgb(MAT["red"][3])).all(-1) & (cv.px[..., 3] > 0)
+        n = sum(lo.moved(dye, d).astype(int) for d in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        cv.px[hers & (n >= 2)] = col(A, 3)
+    return finish(go)
+
+
+BACK_BODY = {id: _seamed(f) for id, f in BACK_BODY.items()}
+BACK_BENT = {id: _seamed(f) for id, f in BACK_BENT.items()}
+
+
 def register():
     import lily_items as li
-    for id, (name, slots, front, masks, kw, _) in PIECES.items():
-        li.piece(id, slots, finish(front, slots == "feet"), finish(masks, slots == "feet"), **kw)
-    lo.COVERS_LEGS |= LEGWEAR
     return li
 
 

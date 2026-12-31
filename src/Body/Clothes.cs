@@ -18,8 +18,9 @@ public static class Clothes
 
     /// <summary><paramref name="Loose"/>: one more sheet the item shows while <paramref name="Unless"/> is not worn.
     /// <paramref name="Hung"/>: the sheet it shows instead while something is worn round the waist (a loincloth without its own
-    /// belt and buckle: it hangs from that belt).</summary>
-    public sealed record Item(string Id, string Name, string[] Slots, string? Loose = null, string? Unless = null, string? Over = null, string? Hung = null);
+    /// belt and buckle: it hangs from that belt). <paramref name="Dye"/>: the main and trim colour of a piece that can be dyed
+    /// (<see cref="Dyes"/>).</summary>
+    public sealed record Item(string Id, string Name, string[] Slots, string? Loose = null, string? Unless = null, string? Over = null, string? Hung = null, string[]? Dye = null);
     public sealed record Slot(string Id, string Name);
 
     public static IReadOnlyList<Slot> Slots { get { Load(); return _slots; } }
@@ -57,6 +58,7 @@ public static class Clothes
             }
             if (d.ContainsKey("over")) item = item with { Over = d["over"].AsString() };
             if (d.ContainsKey("hung")) item = item with { Hung = d["hung"].AsString() };
+            if (d.ContainsKey("dye")) item = item with { Dye = d["dye"].AsGodotArray().Select(s => s.AsString()).ToArray() };
             _items.Add(item);
             _byId[item.Id] = item;
         }
