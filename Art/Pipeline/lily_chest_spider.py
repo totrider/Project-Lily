@@ -48,7 +48,7 @@ def wheel(cv, x, floor, size, turn, fast, far):
 def leg(cv, hip, knee, ankle, foot, far=False, k=0.8, both=True, roll=None):
     """A spider's arch: up from the hip to a high knee, then a long shin down to three dark claws.
     roll = (size, turn, fast): the wheel is out by size (0-1) and the claws fold up over it as a mudguard."""
-    plate = "sb_far" if far else "sb_red"
+    plate = far if isinstance(far, str) else "sb_far" if far else "sb_red"            # (far may name the plates' material itself)
     for f in ((list, flip) if both else (list,)):
         out = roll[0] if roll else 0
         for dx in (-3.8, 3.4, -0.2):
@@ -301,11 +301,12 @@ def side_leg(cv, name, move=(0, 0), bob=0, roll=None):
     leg(cv, *leg_pose(name, move, bob), far=name.startswith("far"), both=False, roll=roll)
 
 
-def side(points=None, rest=None, feet=None, bob=0, ear_up=118, reach=0, blink=0.0, roll=None, pitch=0.0, hand_up=0):
+def side(points=None, rest=None, feet=None, bob=0, ear_up=118, reach=0, blink=0.0, roll=None, pitch=0.0, hand_up=0, hand=True):
     """Facing left: the chest sits right against the back of the head; the legs share one hub where the two meet.
     rest: the keel the chest is shaped to, when points is that keel in motion. feet: how far each foot is moved from where it stands;
     bob: the body lower by whole pixels; reach: the hand further ahead; blink: how far the eye's upper lid is down (0-1);
-    roll: the wheels, see leg(); pitch: the nose higher (+) or lower (-), as a slope about the hub; hand_up: the hand higher."""
+    roll: the wheels, see leg(); pitch: the nose higher (+) or lower (-), as a slope about the hub; hand_up: the hand higher;
+    hand: False = the arm is left out, to be drawn by whoever asks."""
     feet = feet or {}
     cv, body = blank(), blank()
     tip = lambda x: bob + int(round(pitch * (x - 59)))
@@ -320,7 +321,8 @@ def side(points=None, rest=None, feet=None, bob=0, ear_up=118, reach=0, blink=0.
     form(cv, [(59, 69 + bob, 2.4)], "sb_dark")
     y = tip(30)
     form(cv, [(30, 69 + y, 3.8)], "sb_dark")
-    arm(cv, (30, 69 + y), (23 - reach * 0.4, 77 + y - hand_up * 0.4), (12 - reach, 76 + y - abs(reach) * 0.3 - hand_up), 168 - hand_up, spread=34)
+    if hand:
+        arm(cv, (30, 69 + y), (23 - reach * 0.4, 77 + y - hand_up * 0.4), (12 - reach, 76 + y - abs(reach) * 0.3 - hand_up), 168 - hand_up, spread=34)
     return cv
 
 

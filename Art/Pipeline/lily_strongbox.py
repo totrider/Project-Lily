@@ -92,7 +92,7 @@ def rivet(cv, x, y, mat="sb_dark"):
     put(cv, x, y, c(mat, 1)); put(cv, x - 1, y - 1, GLINT)
 
 
-def eye(cv, y, r=9.5, look=(0, 0), upper=0.3, lower=0.12):
+def eye(cv, y, r=9.5, look=(0, 0), upper=0.3, lower=0.12, pupil=2.6):
     """One great dragon's eye on the OUTSIDE of the lid, bulging like a chameleon's: a ball in a plated socket, with armoured lids
     of its own. upper / lower = how far each lid is closed (0-1 of the ball's height); look moves the pupil."""
     form(cv, [(CX, y, r + 3)], "sb_red", hi=0.45, lo=-0.35)
@@ -103,7 +103,7 @@ def eye(cv, y, r=9.5, look=(0, 0), upper=0.3, lower=0.12):
     cv.px[on & (d <= r - 1.5)] = c("sb_gem", 1)
     cv.px[on & (np.hypot(XX - CX, YY - y - r * 0.55) <= r * 0.4)] = (138, 226, 170, 255)
     x, yp = CX + look[0], y + look[1]
-    cv.px[on & (np.abs(XX - x) / 2.6 + np.abs(YY - yp) / (r * 0.85) <= 1)] = c("sb_in", 2)
+    cv.px[on & (np.abs(XX - x) / pupil + np.abs(YY - yp) / (r * 0.85) <= 1)] = c("sb_in", 2)
     for dx, dy in ((-5, -3), (-4, -3), (-3, -3), (-5, -2), (-4, -2), (-3, -2), (-4, -4), (4, 3), (4, 4)):
         put(cv, CX + dx, y + dy, (255, 255, 255, 255))
     bow = ((XX - CX) / r) ** 2 * 2.5                              # the lids' edges are curved

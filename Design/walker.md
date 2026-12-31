@@ -48,6 +48,15 @@ rear body like a spider's are wanted back.
   foot grips its own spot and only leaves it to step (`plan`), at least two always hold. The step settings (`STEP`) were found by trying
   many: after changing the path or the legs run it with `--search` (45 s) and put the result in; `--plan` prints the checks only. The
   tail curls up by itself near the ground. Not drawn: climbing down, wheels on a wall, crossing to the window's other side.
+- **Drawings for the short visit (2026-12-31, awaiting the user's look)**, all from one calm pose from the front (hands under the chin), so
+  they follow each other; each `python -I Art\Pipeline\<script> Art\Work\walker`:
+  `lily_chest_turn.py` -> `chest_turn.gif`: front to side in 11 frames at 50 ms, the machine as a solid whose joints go round between the
+  two drawings (`goes`), feet stepping in crossed pairs, never sliding. The other way round = mirrored, the tail swinging across behind
+  the chest (`other`). It ends in the walk's pose.
+  `lily_chest_faces.py` -> `chest_faces.gif`: calm, startled, hides and peeks, waves, giggles, puzzled, offended, sad goodbye. A face = rows
+  of keys in `FACES`.
+  `lily_chest_gift.py` -> `chest_gift.gif`: lifts its lid, rummages with both hands, shows the find, turns to her with it, stretches its arm,
+  she takes it over her head, coins hop from its snout into her pouch. The finds and coins are the game's own pictures.
 - Side view: the head overlaps the front of the chest; the machine stays short.
 
 **Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py
