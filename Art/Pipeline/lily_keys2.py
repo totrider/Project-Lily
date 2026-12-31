@@ -245,19 +245,33 @@ def twin(a):
     lit(a, G((92, -2), (100, -1), (100, 1), (92, 2)), "tblack"), lit(a, G((101, -1), (103, -2), (106, 0), (103, 2), (101, 1)), "tblack")
 
 
-# a bee
-BEE = ("..##.##.",
-       ".#ww#wW#",
-       ".#wW#WW#",
-       ".#######",
-       "#yy#y#o#",
-       "#YY#Y#o#",
-       ".######.")
+# a bee, flying left: wings up, wings out, and as small as it is in the hole's mouth
+BEES = (("..##.##.", ".#ww#wW#", ".#wW#WW#", ".#######", "#yy#y#o#", "#YY#Y#o#", ".######."),
+        ("........", "..#####.", ".#wwwWW#", ".#######", "#yy#y#o#", "#YY#Y#o#", ".######."),
+        ("........", "........", "..####..", "..#wW#..", "..#y#o#.", "...###..", "........"))
+BEE_FRAMES, BEE_FPS = 36, 12                                                            # one round of all three: three seconds
 
 
-def honey(a):
-    """The bear's: a splintered bough for a shaft, a hive with three bees hung from its twig for teeth, a knot of honey poured over a round red guard."""
-    ox, oy = 3, 30
+def bees(n):
+    """Where the three are in picture n: (x, y of the middle, how it looks, flying right, behind the hive), from the point end on the shaft's line."""
+    u = n / BEE_FRAMES * math.tau
+    out = []
+    x, y = 22 + 14 * math.cos(u), -17 + 5 * math.sin(u) - 3 * math.cos(u)                 # one goes round the hive, behind it on the way back
+    out.append((x, y + math.sin(3 * u), n % 2, math.sin(u) < 0, math.sin(u) < 0))
+    x, y = 23 + 9 * math.cos(u + 0.3), -29.5 + 1.4 * math.sin(2 * u + 2)                      # one sways to and fro above
+    out.append((x, y, (n + 1) % 2, math.sin(u + 0.3) < 0, False))
+    k = (n - 11) % BEE_FRAMES                                                             # one lives in the hole: out, a loop to the right, in again
+    if k < 24:
+        v = k / 24
+        x, y = 22 + 13 * math.sin(v * math.pi) ** 0.8, -18.5 - 6 * math.sin(v * math.tau)
+        out.append((x, y, 2 if k in (0, 1, 23) else n % 2, v < 0.5, False))
+    return out
+
+
+def honey(a, n=8):
+    """The bear's: a splintered bough for a shaft, a hive with three bees hung from its twig for teeth, a knot of honey poured over a round red guard. n = which
+    picture of the bees' round."""
+    ox, oy = 3, 37
     G = lambda *p: [(x + ox, y + oy) for x, y in p]
     lit(a, G((-1, -5), (2, -8), (1, -12), (5, -13), (12, -10), (18, -7), (53, -5), (53, 1), (15, 1), (12, 3), (8, 3), (1, 7), (2, 3), (-2, 2), (1, -1)), "hbark")
     L(a, G((6, -11), (17, -7), (52, -4)), "hbark", 0)
@@ -292,8 +306,14 @@ def honey(a):
     a.put(55 + ox, oy - 2, "white", 0), a.put(56 + ox, oy - 10, "white", 0)
     L(a, G((98, -2), (101, -1), (101, 1), (98, 2)), "hred", 1)
     a.done = a.render()
-    for x, y in ((13, -30), (23, -29), (28, -21)):
-        stamp(a.done, x + ox, y + oy, BEE, {"#": ("tblack", 3), "w": ("tpale", 0), "W": ("tpale", 1), "y": ("hhoney", 0), "Y": ("hhoney", 1), "o": ("hhoney", 2)})
+    sword = a.done[..., 3] > 0
+    for x, y, look, right, behind in bees(n):
+        rows = BEES[look]
+        px = np.zeros_like(a.done)
+        stamp(px, int(round(x)) - 4 + ox, int(round(y)) - 3 + oy, [r[::-1] for r in rows] if right else rows,
+              {"#": ("tblack", 3), "w": ("tpale", 0), "W": ("tpale", 1), "y": ("hhoney", 0), "Y": ("hhoney", 1), "o": ("hhoney", 2)})
+        show = (px[..., 3] > 0) & ~(sword & behind)
+        a.done[show] = px[show]
 
 
 def eye(a):
@@ -345,7 +365,7 @@ NEW = {                                                                         
     "w_key_flame": (flame, (116, 45), (92, 25)),
     "w_key_pumpkin": (pumpkin, (108, 45), (91, 27)),
     "w_key_twin": (twin, (110, 42), (90, 23)),
-    "w_key_honey": (honey, (107, 45), (87, 30)),
+    "w_key_honey": (honey, (107, 52), (87, 37)),
     "w_key_eye": (eye, (105, 41), (85, 24)),
 }
 def ch_shell():
@@ -375,7 +395,7 @@ CHAINS = {                                                                      
     "w_key_flame": ((112, 27), ch_spikes, 6, "tin"),
     "w_key_pumpkin": ((104, 30), lf.ch_pumpkin, 6, "tin"),
     "w_key_twin": ((106, 25), ch_four, 6, "tin"),
-    "w_key_honey": ((104, 31), lf.ch_pot, 6, "gold"),
+    "w_key_honey": ((104, 38), lf.ch_pot, 6, "gold"),
     "w_key_eye": ((101, 26), lf.ch_eye, 6, "tin"),
 }
 
