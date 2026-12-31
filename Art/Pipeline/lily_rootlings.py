@@ -131,6 +131,7 @@ def rootling(kind, tip, pose, sway=0.0):
             fx, fy = x + s * lx * 0.4 + 3.6 * np.cos(a), g_ - max(0, 2.6 * np.sin(a))
         r.tube([(x + s * lx, g - lh - 1.5 - bob, b["leg"] + 0.2), ((x + s * lx + fx) / 2, (g - lh + fy) / 2 - bob, b["leg"]), (fx, fy - 0.6, b["leg"])], mat, lift=-0.3 if s < 0 else -0.22, shadow=0)
         r.tube([(fx + 0.3, fy - 0.2, b["leg"] + 0.25), (fx - 1.5, fy - 0.1, b["leg"] + 0.05)], mat, lift=-0.16, shadow=0)
+    bent = 1 if pose >= 8 else 0
     ax, ah = b["arms"]
     head = b["body"][0]
     hy, hr = g - head[1] - bob, max(w for _, _, w in b["body"])
@@ -138,8 +139,15 @@ def rootling(kind, tip, pose, sway=0.0):
     def arm(s):
         px, py = x + s * (ax - 0.4) + lean * 0.5, g - ah - bob
         if up:
-            out = hr + 2.0 + (1.2 if pose == 7 else 0)
-            pts = [(px, py, 0.9), (x + s * out, py - 2.5, 0.75), (x + s * out, g - TOP[kind] - 1.0 - bob + (1 if pose == 6 else 0), 0.95)]
+            # one curve from the shoulder to a small round hand, thinnest at the wrist: no elbow, no straight piece
+            out, high = hr + 2.2, g - TOP[kind] - bob
+            if bent:                             # bowed round the head, the hands leaning in under the load
+                pts = [(px, py, 1.0), (x + s * (out - 0.6), py - 2.6, 0.9), (x + s * (out + 0.7), (py + high) / 2 - 0.5, 0.75), (x + s * (out - 0.6), high + 1.4, 0.75), (x + s * (out - 1.8), high - 0.8, 1.35)]
+            else:                                # flung up and out, one a little higher
+                far = 3.4 if pose == 7 else 2.6
+                if b["odd"] == "ears":           # out wide under its ears, or arm and ear run together
+                    far, high = far + 3.4, hy - 1.6
+                pts = [(px, py, 1.0), (x + s * (out - 0.4), py - 2.2, 0.9), (x + s * (out + far * 0.55), (py + high) / 2, 0.75), (x + s * (out + far), high + 1.5 - s * 0.8, 1.35)]
         elif step is not None:
             sw = 3.2 * np.cos(step * np.pi / 2 + (np.pi if s > 0 else 0))
             pts = [(px, py, 0.9), (px + s * 2.2 + sw * 0.4, py + 2, 0.75), (px + s * 2.0 + sw, py + 4.2, 0.95)]
@@ -156,7 +164,6 @@ def rootling(kind, tip, pose, sway=0.0):
             for dx, dy, ex_, ey_ in ((4.6, -5, 7.6, -9.2), (6.0, -3.4, 10.4, -6), (6.8, -1.4, 11.2, -2.4)):
                 r.stroke([(x + s * dx + lean, hy + dy), (x + s * ex_ + lean, hy + ey_)], mat, 1)
     arm(1)
-    bent = 1 if pose >= 8 else 0
     stem = stalk(x + lean, g - TOP[kind] - bob, sway, bent, 1.0, min(3.4, head[2] * 0.52))
     top = g - TOP[kind] - bob
     ring = lambda t, u, py: np.where((py > top + 1) & (np.floor(t) % 4 == 3) & (np.abs(u) > 0.5 + 0.4 * noise(t / 3, u * 0 + 3, 4)), -0.17, 0) if kind in ("carrot", "parsnip") else 0
