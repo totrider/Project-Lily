@@ -255,13 +255,16 @@ def last(a):
     L(a, T((40, 1200), (250, 1190), (690, 1165)), "ublade", 0)
     for x in range(8, 62, 7):                                                          # light caught inside it
         a.put(x, c + 1, "ublade", 2), a.put(x + 1, c + 1, "ublade", 2)
-    # the lace: a low loop, strands raked back from feather tips, two long strands across them
-    L(a, T((225, 1150), (250, 1240), (285, 1283), (340, 1262), (440, 1205), (600, 1130)), "ulace", 1)
-    for tip, foot in (((300, 1105), (350, 1250)), ((352, 1082), (425, 1215)), ((404, 1050), (505, 1205)), ((468, 1068), (580, 1205)), ((532, 1066), (650, 1195)), ((592, 1068), (715, 1170))):
-        (x0, y0), (x1, y1) = T(tip, foot)
-        x0, y0, x1, y1 = map(round, (x0, y0, x1, y1))
-        L(a, [(x0 + 2, y0 + 4), (x1, y1 + 1)], "ulace", 2), L(a, [(x0, y0), (x0 + 1, y0 + 3), (x1, y1)], "ulace", 1), L(a, [(x0, y0), (x0 + 1, y0 + 2)], "ulace", 0), a.put(x0 - 1, y0, "ulace", 0)
-    L(a, T((690, 1025), (655, 1075), (560, 1130), (430, 1180), (330, 1220)), "ulace", 0), L(a, T((850, 1150), (735, 1135), (620, 1100)), "ulace", 1)
+    # the lace, kept calm: one band laid once round the blade, and along its upper edge five feathers that curve down into it, each lying over
+    # the foot of the next, longer toward the hilt
+    for k, (x0, y0) in enumerate(((29, 13), (35, 11), (42, 9), (49, 8), (57, 7))):
+        n = 18 - y0
+        way = [(x0 + (3 + n) * t ** 1.7, y0 + n * math.sin(t * math.pi / 2) ** 0.9) for t in np.linspace(0, 1, 16)]
+        way = [(x0 - 1, y0 - 1)] + way
+        P(a, way + [(x - 3, y + 1) for x, y in reversed(way[7:])], "ulace", 2)
+        L(a, way, "ulace", 1), L(a, way[:8], "ulace", 0)
+    band = [(19, 17), (21, 23), (25, 27), (30, 26), (38, 21), (47, 19), (58, 18), (68, 18), (76, 20)]
+    L(a, [(x, y + 1) for x, y in band], "ulace", 2), L(a, band, "ulace", 1), L(a, band[3:7], "ulace", 0)
     # beside the crown: two small wings
     for pts in ([(10, 1065), (30, 1115), (75, 1155)], [(8, 1120), (40, 1140), (80, 1175)], [(270, 1055), (245, 1105), (190, 1150)], [(262, 1110), (230, 1130), (190, 1172)]):
         L(a, T(*pts), "ulace", 1), a.put(*[int(round(v)) for v in T(pts[0])[0]], "ulace", 0)
@@ -306,3 +309,56 @@ CHAINS = {
     "w_key_black": ((103, 26), lf.ch_crown, 6, "dgrey"),
     "w_key_ultima": ((101, 24), lf.ch_heart("gold", "plush"), 6, "gold"),
 }
+
+
+def low_moves():
+    """Swings for a sword whose guard is so wide that it hides her face when the hands go over her head: both hands stay in front of her chest
+    and the blade never stands steeper than about 66 degrees, or it hides her face itself. For lily_wield.ATTACKS; WIELD is the sword's row there."""
+    from lily_wield import K, SLAM_AT
+    return {
+        "front_chop": [
+            K(3, -18, 12, 66, 0.18, "out", name="lifts it"),
+            K(4, -20, 8, 34, 0.06, "in", name="cut", arc=True),
+            K(4, -17, 14, "through", 0.05, hit=True, name="through", arc=True),
+            K(4, -15, 16, "follow", 0.14, "out", name="held", arc=True),
+        ],
+        "front_rise": [
+            K(3, -8, 17, "low", 0.14, "out", name="low"),
+            K(4, -21, 5, 14, 0.06, "in", name="up", arc=True),
+            K(5, -19, 12, 60, 0.06, hit=True, name="UP", arc=True),
+            K(3, -18, 12, 66, 0.14, "out", name="held", arc=True),
+        ],
+        "front_thrust": [
+            K(5, 5, 12, 4, 0.22, "out", name="draws back"),
+            K(4, -21, 5, 2, 0.05, "in", hit=True, name="THRUST"),
+            K(4, -21, 5, 2, 0.14, name="held"),
+        ],
+        "front_leap": [
+            K(2, -6, 12, 40, 0.16, "out", name="crouches"),
+            K(5, -18, 12, 58, 0.15, "out", up=26, fwd=7, name="leaps"),
+            K(3, -18, 12, 66, 0.13, "out", up=36, fwd=14, name="top"),
+            K(4, -20, 8, 30, 0.07, "in", up=22, fwd=21, name="comes down", arc=True),
+            K(*SLAM_AT, "slam", 0.06, "in", hit=True, fwd=26, name="LANDS", arc=True),
+            K(*SLAM_AT, "slam", 0.26, fwd=26, name="held"),
+        ],
+        "front_lift": [
+            K(2, -8, 16, "coil", 0.14, "out", name="coils"),
+            K(4, -21, 3, 12, 0.05, "in", up=6, fwd=4, name="cuts up", arc=True),
+            K(5, -19, 12, 60, 0.07, hit=True, up=30, fwd=9, name="RISES", arc=True),
+            K(3, -18, 12, 66, 0.16, "out", up=36, fwd=11, name="hangs", arc=True),
+            K(1, -17, 12, 58, 0.16, "in", fwd=13, name="lands"),
+            K(2, -12, 12, 46, 0.1, "out", fwd=13, name="sinks"),
+        ],
+        "front_circle": [
+            K(2, -6, 12, 40, 0.14, "out", name="crouches"),
+            K(5, -17, 12, 48, 0.13, "out", up=26, fwd=6, name="leaps"),
+            K(3, -22, 3, 5, 0.06, up=36, fwd=11, name="blade out"),
+            K(3, -22, 3, 5, 0.14, hit=True, up=40, fwd=22, roll=180, name="ROLLS"),
+            K(3, -22, 3, 5, 0.14, hit=True, up=30, fwd=33, roll=360, name="round"),
+            K(*SLAM_AT, ("slam", 6), 0.08, "in", fwd=40, roll=360, name="lands", arc=True),
+            K(*SLAM_AT, ("slam", 6), 0.24, fwd=40, roll=360, name="held"),
+        ],
+    }
+
+
+WIELD = {"w_key_ultima": dict(stance="low_one", attacks=["front_chop", "front_rise", "front_thrust", "front_leap", "front_lift", "front_circle"])}

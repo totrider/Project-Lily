@@ -190,3 +190,6 @@ flames and guards clear of her face; the key sword is carried trailing. Compiled
 
 **Four key swords redrawn (2026-12-31), drawings only:** plain, dawn, black and last, after the user's pictures (`Art/Pipeline/lily_keys.py`: `NEW`, `CHAINS`).
 Not in the game: `lily_finds.py` still has the old ones. To put them in: `entry()` rows in `WEAPONS`, `CHAINS` into `HANGING`.
+The last one has swings of its own (`low_moves()`, `WIELD`): the hands stay at her chest, so guard and blade keep off her face. Putting it in
+also needs `front_leap` / `front_lift` / `front_circle` to stand in for `jump_slash` / `rising_cut` / `jump_circle` where those names are used
+(`AERIAL`, `BodyController.Wield.cs`, the debug rows, the self-test). In a spar her arm follows the pointer, not these poses.
