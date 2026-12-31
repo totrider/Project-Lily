@@ -97,7 +97,7 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   `LILY_GEAR_SHOTS=<dir>` it saves the previews, slots and flying bits as pictures).
 - Not seen on screen. Recipes, rarities and lines are first picks. Left for later: swaying leaves, falling petals.
 
-## Fishing rod (the user's wish, 2026-12-31): art drawn for review, NOT in the game
+## Fishing rod (the user's wish, 2026-12-31): all 36 looks in the game
 
 - A fourth thing under Gear, "Fishing rod", with three slots: **rod**, **line**, **bobber**; 12 looks each, the first of each hers from the start.
   Art `Art/Pipeline/lily_rod_gear.py <out> [rods] [bobbers] [lines] [sets] [moving]` (sheets in `Art/Work/rod`).
@@ -106,8 +106,16 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   and it reacts: the duck and the frog stare, the lily shuts, the bomb glows red).
 - What sits behind her fist is hidden by her arm: put a rod's face at the tip or on top.
 - Looks only: bites, luck and timing stay as they are. She still forges the rod itself first (`fishing_rod`); the looks are cube crafts.
-- To build once the art is approved: export into `assets/sprites/gear` and `gear.json`; `GearArt.Rod.cs`; `FishingWindow` draws the
-  parts in place of its fixed rod, thread and float (its region must cover thick rods, bobbers and glows); a change waits until she has packed up;
-  the wardrobe preview shows her seated with the line out; recipes and lines in finds.json; debug buttons; test groups `gear` and `fishing`.
+- How it is built: `lily_gear_export.py` (`fishing()`) writes the parts and gear.json `fishing`; `GearArt.Rod.cs` (`Rods`, `Lines`, `Bobbers`,
+  `Tackle` = one of each), `FishingWindow` draws them, `BodyController.WearRod` (a change waits until she has packed up), wardrobe preview
+  `SwingRig.Fish.cs` (seated, the bobber hanging free), recipes and lines in finds.json, debug: Fishing > Her fishing rod.
+- **The catch (reworked the same day, the user found it simple and rough):** she pulls and it pulls back (a shadow and the bobber run to and fro,
+  the rod bends, splashes follow), then it is flung out of the water over the rod's tip, the line catches it, it swings and wriggles until it hangs
+  still, and goes into her pouch or dives back in. `FishLine.cs` is the physics (line end, fish, bend of the rod; no drawn frames);
+  the stages are in `BodyController.Fish.cs` (`FishStage`). Rarer and bigger fish fight longer; junk is a dead weight. Her line, face and
+  coins come once it is out of the water (`FishCatch.Landed`), so nothing gives the catch away. Debug: Fishing > The catch.
+- Test groups `gear`, `fishing`. To see the real motion without a visible window: `LILY_FISH_SHOTS=<dir>` and `LILY_FISH_WHAT="rod,line,bobber,catch;..."`
+  with `--selftest --only=fishing --fixed-fps 25`, real graphics on a hidden desktop (`FilmFishing` in the test saves every frame).
+- Looked at that way; NOT seen on screen. Recipes, rarities, lines and the numbers of the fight are first picks.
 
 Step 3: seasonal sets for the outfits and skill rewards, in batches.

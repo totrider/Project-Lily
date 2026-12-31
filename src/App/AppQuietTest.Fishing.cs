@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,6 +11,93 @@ namespace Lily.App;
 
 public partial class AppQuietTest
 {
+    /// <summary>What a catch did from the first pull until she casts again or packs up (art px).</summary>
+    sealed record CatchSeen(string Stages, float Bend, float Ran, float Above, float Swung, float Stretch, bool Inside);
+
+    async Task<CatchSeen> WatchCatch(FishingWindow pond)
+    {
+        var stages = new List<string>();
+        float bend = 0, ranLow = 0, ranHigh = 0, above = -99, left = 0, right = 0, stretch = 0, start = pond.Show.BobAt.X;
+        var inside = true;
+        for (var end = Time.GetTicksMsec() + 40000; Time.GetTicksMsec() < end && _body.Fishing && _body.FishStage is "fight" or "fling" or "keep" or "release" or "gift";)
+        {
+            var stage = _body.FishStage;
+            if (stages.LastOrDefault() != stage) stages.Add(stage);
+            var (line, show) = (_body.FishLine, pond.Show);
+            var tip = pond.Tip / BodySprite.ArtScale;
+            if (stage == "fight" && show.Bob == GearArt.BobLook.Bite)
+            {
+                bend = Math.Max(bend, show.Bend);
+                var x = (show.BobAt.X - start) / BodySprite.ArtScale;
+                (ranLow, ranHigh) = (Math.Min(ranLow, x), Math.Max(ranHigh, x));
+            }
+            if (stage == "fling" && show.Fish is { } fish)
+            {
+                above = Math.Max(above, tip.Y - line.Mouth.Y);
+                if (line.Caught) (left, right) = (Math.Min(left, line.Mouth.X - tip.X), Math.Max(right, line.Mouth.X - tip.X));
+                stretch = Math.Max(stretch, line.Mouth.DistanceTo(tip) - line.Rope);
+                inside &= show.FishAt.Y - Math.Max(fish.GetWidth(), fish.GetHeight()) * BodySprite.ArtScale / 2f > 0f;
+            }
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        return new CatchSeen(string.Join(",", stages), bend, ranHigh - ranLow, above, right - left, stretch, inside);
+    }
+
+    /// <summary>
+    /// Every frame of her fishing as a picture, both windows laid over each other (for looking at the motion: real graphics, run with
+    /// --fixed-fps 25 on a desktop nobody sees). LILY_FISH_SHOTS = folder; LILY_FISH_WHAT = "rod,line,bobber,catch;..." (names without their slot).
+    /// </summary>
+    async Task FilmFishing(Brain brain, FishingWindow pond, string dir)
+    {
+        var (scale, pace) = (Engine.TimeScale, _body.FishSpeed);
+        (Engine.TimeScale, _body.FishSpeed) = (1, 1);
+        foreach (var what in OS.GetEnvironment("LILY_FISH_WHAT").Split(';'))
+        {
+            var p = what.Split(',');
+            _body.WearRod("rod_" + p[0], "line_" + p[1], "bobber_" + p[2]);
+            brain.DebugFish(p[3]);
+            var n = 0;
+            while (_body.Fishing)
+            {
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                if (_body.FishBiting && _body.FishStage == "bite" && GD.Randf() < 0.03f) _body.HelpFish();
+                if (!pond.InUse || pond.Size.X < 50) continue;
+                Image her = _win.GetTexture().GetImage(), water = pond.GetTexture().GetImage();
+                her.Convert(Image.Format.Rgba8);
+                water.Convert(Image.Format.Rgba8);
+                var all = Image.CreateEmpty(water.GetWidth(), water.GetHeight(), false, Image.Format.Rgba8);
+                all.Fill(new Color("3b4354"));
+                all.BlendRect(her, new Rect2I(Vector2I.Zero, her.GetSize()), _win.Position - pond.Position);
+                all.BlendRect(water, new Rect2I(Vector2I.Zero, water.GetSize()), Vector2I.Zero);
+                all.SavePng($"{dir}/{p[0]}_{p[3]}_{n++:000}_{_body.FishStage}.png");
+            }
+        }
+        (Engine.TimeScale, _body.FishSpeed) = (scale, pace);
+    }
+
+    // the line by itself: whatever is thrown up on it ends hanging still under the tip, and the rod comes to rest
+    void TestFishLine()
+    {
+        var bad = new List<string>();
+        foreach (var length in new[] { 8f, 16f, 24f, 40f })
+            foreach (var step in new[] { 1f / 144f, 1f / 60f, 1f / 15f })
+            {
+                var line = new FishLine();
+                var tip = new Vector2(100, 60);
+                Vector2 At(float bend) => tip + new Vector2(-bend * 0.8f, bend * 0.5f);
+                line.Pin(new Vector2(40, 130));
+                line.Load = 10f;
+                for (var t = 0f; t < 1f; t += step) line.Step(step, At);
+                var bent = line.Bend;
+                line.Fling(new Vector2(110, -270), length, 2f);
+                for (var t = 0f; t < 8f; t += step) { if (t > 0.7f) line.Rope = 22f; line.Step(step, At); }
+                var rest = At(line.Bend);
+                if (Math.Abs(bent - 10f) > 1f || line.Mouth.DistanceTo(rest + new Vector2(0, 22)) > 1.5f || Math.Abs(line.Mouth.DistanceTo(line.Tail) - length) > 0.6f || line.Bend is < 0.5f or > 6f)
+                    bad.Add($"{length} at {1f / step:0} fps: bent {bent:0.0}, hangs {line.Mouth - rest}, bend {line.Bend:0.0}");
+            }
+        Check(bad.Count == 0, $"fishing line: every weight comes to hang still under the tip, at any frame rate ({string.Join("; ", bad)})");
+    }
+
     // fishing: the forged rod, the pond, a bite helped and a bite left alone, the fish counted and into the larder
     async Task TestFishing()
     {
@@ -44,6 +132,12 @@ public partial class AppQuietTest
         _body.FishOnWander = null;
 
         var data = brain.FishingData;
+        if (OS.GetEnvironment("LILY_FISH_SHOTS") is { Length: > 0 } shots)
+        {
+            await FilmFishing(brain, pond, shots);
+            pond.QueueFree(); brain.QueueFree(); bubble.QueueFree();
+            return;
+        }
         Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 50 && data.Waters.Count == 16
             && data.Kinds.All(f => (f.Meat == 0) == (f.Thanks != null))
             && data.Waters.All(w => data.Kinds.Any(f => f.Water == w.Id) && BodySprite.Part($"fish_pond_{w.Id}_02.png") != null
@@ -58,7 +152,7 @@ public partial class AppQuietTest
 
         var nods = References.Load();
         var mute = new[] { "fish_shy_shark", "fish_acorn", "fish_fossil", "fish_mammoth_tusk", "fish_raptor_claw", "fish_dino_egg", "fish_dunkleosteus", "fish_lantern_ray", "fish_spirit_koi", "fish_coelacanth", "fish_fern_print", "fish_bone", "fish_crab" }
-            .Where(m => nods.Pick(m, new System.DateTime(2026, 7, 1), () => 0.5f, "angelic") == null).ToList();
+            .Where(m => nods.Pick(m, new DateTime(2026, 7, 1), () => 0.5f, "angelic") == null).ToList();
         Check(mute.Count == 0, $"the shark, the acorn, the old bones and the new fish have nods of their own ({string.Join(", ", mute)})");
 
         brain.DebugFish("perch");
@@ -68,11 +162,18 @@ public partial class AppQuietTest
         pond.Click();
         Check(!_body.FishBiting && brain.LastCatch == "perch" && pantry.Caught("perch") == 1 && pantry.Stock("fillet_lake") == 1 && brain.LastWater == "lake",
             $"a click helps: a perch, counted and into the larder ({brain.LastCatch}, {pantry.Stock("fillet_lake")} fillets)");
-        Check(brain.SkillXp(Skills.Fishing) > 0, "and she gets better at fishing");
+        Check(brain.SkillXp(Skills.Fishing) == 0 && _body.FishStage == "fight", "what it is she does not know yet: it pulls");
+        var small = await WatchCatch(pond);
+        Check(brain.SkillXp(Skills.Fishing) > 0, "it is out: she says what it is and gets better at fishing");
+        Check(small.Stages == "fight,fling,keep,gift" && small.Bend > 6f && small.Ran > 8f, $"it pulls to and fro under the water and the rod bends ({small})");
+        Check(small.Above > 4f && small.Swung > 6f && small.Stretch < 1f && small.Inside, $"it is flung up over the rod's tip, swings on the line and never leaves it, all of it in view ({small})");
         await WaitUntil(() => !_body.Fishing, 30);
         Check(!_body.Fishing && !pond.InUse && !_sprite.SeatShowing && _body.IdleOnGround, "then she packs up");
 
         brain.DebugFish("golden_carp");
+        await WaitUntil(() => _body.FishStage == "fight", 30);
+        var bent = await WatchCatch(pond);
+        Check(bent.Stages == "fight,fling,release,gift" && bent.Inside, $"one she lets go dives back in ({bent})");
         await WaitUntil(() => !_body.Fishing, 40);                              // nobody clicks: a fish asked for still comes
         Check(brain.LastCatch == "golden_carp" && pantry.Caught("golden_carp") == 1 && pantry.Stocked == 1,
             "left alone she reels it in herself; the golden one goes back");
@@ -84,7 +185,19 @@ public partial class AppQuietTest
         await WaitUntil(() => _body.FishBiting, 30);
         brain.DebugHelpFish();
         Check(have.Count("boot") == 1 && brain.LastCatch == "boot", "a boot is a boot: it goes to her finds");
+        var boot = await WatchCatch(pond);
+        Check(boot.Stages == "fight,fling,keep,gift" && boot.Ran < 0.1f && boot.Bend > 6f && boot.Above > 4f, $"a dead weight only hangs heavy ({boot})");
         await WaitUntil(() => !_body.Fishing, 30);
+
+        brain.DebugFish("slipped");
+        await WaitUntil(() => _body.FishStage == "fight", 30);
+        _body.WearRod("rod_dragon", "line_fire", "bobber_duck");
+        var kept = _body.FishingRod!.Rod.Id;
+        var lost = await WatchCatch(pond);
+        Check(lost.Stages == "fight" && brain.LastCatch == "slipped" && pond.Show.Fish == null, $"one that gets away pulls too, then the line is empty ({lost})");
+        await WaitUntil(() => !_body.Fishing, 30);
+        Check(kept == "rod_nail" && _body.FishingRod is { Rod.Id: "rod_dragon", Line.Id: "line_fire", Bobber.Id: "bobber_duck" }, $"another rod waits until she has packed up ({kept}, then {_body.FishingRod.Rod.Id})");
+        TestFishLine();
 
         brain.DebugFish("dino_egg");
         await WaitUntil(() => _body.FishBiting, 30);

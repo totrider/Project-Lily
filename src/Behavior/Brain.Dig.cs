@@ -99,6 +99,7 @@ public partial class Brain
         _body.WearGear(WornGear(GearArt.BowSlot), WornGear(GearArt.StringSlot));
         _body.WearPick(WornGear(GearArt.ShaftSlot), WornGear(GearArt.CoreSlot), WornGear(GearArt.LeftSlot), WornGear(GearArt.RightSlot));
         _body.WearClaw(WornGear(GearArt.HandleSlot), WornGear(GearArt.BarrelSlot), WornGear(GearArt.HookSlot), WornGear(GearArt.CordSlot));
+        _body.WearRod(WornGear(GearArt.RodSlot), WornGear(GearArt.LineSlot), WornGear(GearArt.BobberSlot));
     }
 
 

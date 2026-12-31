@@ -6,7 +6,7 @@ using Godot;
 namespace Lily.Body;
 
 /// <summary>
-/// The looks of her bow and its string, of her pickaxe (GearArt.Pick.cs) and of her claw line (GearArt.Claw.cs) (assets/sprites/gear, drawn by Art/Pipeline/lily_gear.py, written by lily_gear_export.py).
+/// The looks of her bow and its string, of her pickaxe (GearArt.Pick.cs) of her claw line (GearArt.Claw.cs) and of her fishing rod (GearArt.Rod.cs) (assets/sprites/gear, drawn by Art/Pipeline/lily_gear.py, written by lily_gear_export.py).
 /// A bow brings its own size, where her hand holds it and where its string is tied; some move by themselves or follow the draw.
 /// A string is a strip that repeats along its length, so any string fits any bow. Looks only: nothing here changes how she shoots.
 /// </summary>
@@ -16,14 +16,15 @@ public static partial class GearArt
 
     /// <summary>The slots of the wardrobe's Gear tab, which are also the beginnings of the cosmetics' ids (bow_moon, string_vine).</summary>
     public const string BowSlot = "bow", StringSlot = "string";
-    public static readonly string[] Slots = { BowSlot, StringSlot, ShaftSlot, CoreSlot, LeftSlot, RightSlot, HandleSlot, BarrelSlot, HookSlot, CordSlot };
+    public static readonly string[] Slots = { BowSlot, StringSlot, ShaftSlot, CoreSlot, LeftSlot, RightSlot, HandleSlot, BarrelSlot, HookSlot, CordSlot, RodSlot, LineSlot, BobberSlot };
 
     /// <summary>What she has from the start.</summary>
     public const string OwnBow = "bow_horn", OwnString = "string_linen";
     public static string Own(string slot) => slot switch
     {
         StringSlot => OwnString, ShaftSlot => "shaft_teal", CoreSlot => "core_bronze", LeftSlot or RightSlot => slot + "_crystal",
-        HandleSlot => "handle_horn", BarrelSlot => "barrel_scale", HookSlot => "hook_shard", CordSlot => "cord_braid", _ => OwnBow,
+        HandleSlot => "handle_horn", BarrelSlot => "barrel_scale", HookSlot => "hook_shard", CordSlot => "cord_braid",
+        RodSlot => "rod_nail", LineSlot => "line_twine", BobberSlot => "bobber_classic", _ => OwnBow,
     };
     public static bool IsSlot(string slot) => Slots.Contains(slot);
 
@@ -70,6 +71,7 @@ public static partial class GearArt
         LoadStrips(StringSlot, root["strings"].AsGodotDictionary(), _strings);
         LoadPick(root["pickaxe"].AsGodotDictionary());
         LoadClaw(root["claw"].AsGodotDictionary());
+        LoadRod(root["fishing"].AsGodotDictionary());
     }
 
     static void LoadStrips(string slot, Godot.Collections.Dictionary from, Dictionary<string, Strip> to)
@@ -179,7 +181,8 @@ public static partial class GearArt
         if (Bows.TryGetValue(id, out var bow)) return _made[id] = Fitted(Strung(bow, Strings[OwnString]), 24);
         if (Parts.TryGetValue(id, out var part)) return _made[id] = PartIcon(part);
         if (ClawParts.TryGetValue(id, out var claw)) return _made[id] = Fitted(One(claw), 26);
-        return Strings.TryGetValue(id, out var strip) || Cords.TryGetValue(id, out strip) ? _made[id] = Piece(strip) : null;
+        if (OneOfRod(id) is { } fishing) return _made[id] = Fitted(fishing, 24);
+        return Strings.TryGetValue(id, out var strip) || Cords.TryGetValue(id, out strip) || Lines.TryGetValue(id, out strip) ? _made[id] = Piece(strip) : null;
     }
 
     /// <summary>The thing held up over her head when it comes out of the cube: a bow lying across her hands.</summary>
@@ -187,6 +190,7 @@ public static partial class GearArt
     {
         if (Parts.TryGetValue(id, out var part)) return One(part);
         if (ClawParts.TryGetValue(id, out var claw)) return One(claw);
+        if (OneOfRod(id) is { } fishing) return fishing;
         if (!Bows.TryGetValue(id, out var bow)) return Icon(id);
         var img = (Image)Strung(bow, Strings[OwnString]).GetImage().Duplicate();
         img.Rotate90(ClockDirection.Clockwise);

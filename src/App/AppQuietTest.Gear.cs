@@ -35,15 +35,19 @@ public partial class AppQuietTest
 
         // ---- the data and its pictures ----
         var looks = brain.Finds.Cosmetics.Where(c => GearArt.IsSlot(c.Slot)).ToList();
-        Check(GearArt.Bows.Count == 12 && GearArt.Strings.Count == 12 && looks.Count == 24 + GearArt.Parts.Count + GearArt.ClawParts.Count + GearArt.Cords.Count && GearArt.Parts.Count == 52 && GearArt.ClawParts.Count == 30 && GearArt.Cords.Count == 11
+        Check(GearArt.Bows.Count == 12 && GearArt.Strings.Count == 12 && looks.Count == 24 + GearArt.Parts.Count + GearArt.ClawParts.Count + GearArt.Cords.Count + 36 && GearArt.Rods.Count == 12 && GearArt.Lines.Count == 12 && GearArt.Bobbers.Count == 12 && GearArt.Parts.Count == 52 && GearArt.ClawParts.Count == 30 && GearArt.Cords.Count == 11
             && looks.All(c => (c.Slot == GearArt.BowSlot ? GearArt.Bows.ContainsKey(c.Id) : c.Slot == GearArt.StringSlot ? GearArt.Strings.ContainsKey(c.Id)
+                    : c.Slot == GearArt.RodSlot ? GearArt.Rods.ContainsKey(c.Id) : c.Slot == GearArt.LineSlot ? GearArt.Lines.ContainsKey(c.Id) : c.Slot == GearArt.BobberSlot ? GearArt.Bobbers.ContainsKey(c.Id)
                     : c.Slot == GearArt.CordSlot ? GearArt.Cords.ContainsKey(c.Id) : GearArt.IsClaw(c.Slot) ? GearArt.ClawParts.ContainsKey(c.Id) : GearArt.Parts.ContainsKey(c.Id))
                 && GearArt.Held(c.Id) != null && GearArt.Icon(c.Id) != null),
-            $"gear: twelve bows, twelve strings and the parts of the pickaxe and the claw line, each with its picture ({looks.Count}, {GearArt.Parts.Count} parts)");
+            $"gear: twelve bows, twelve strings and the parts of the pickaxe, the claw line and the fishing rod, each with its picture ({looks.Count}, {GearArt.Parts.Count} parts)");
         Check(looks.All(c => c.Id == GearArt.Own(c.Slot) ? c.Recipe == null && brain.Collection.HasPerk(c.Id) : c.Recipe is { Count: > 0 } && !brain.Collection.HasPerk(c.Id)),
             "gear: the first of each slot is hers, the others have a recipe");
         Check(GearArt.Bows.Values.All(b => b.Sheet.GetWidth() == b.Size.X * b.Frames && b.Sheet.GetHeight() == b.Size.Y * b.Steps)
             && GearArt.Strings.Values.All(s => s.Sheet.GetWidth() == s.Period && s.Sheet.GetHeight() == s.Rows * s.Frames), "gear: every sheet has the size its data says");
+        Check(GearArt.Rods.Values.All(r => r.Sheet.GetWidth() == r.Size.X * r.Frames && r.Sheet.GetHeight() == r.Size.Y && r.Sag(r.Tip.X, 12f) == 12f && r.Sag(r.Grip.X + 4f, 12f) == 0f)
+            && GearArt.Bobbers.Values.All(b => b.Sheet.GetWidth() == b.Size.X * b.Frames && b.Sheet.GetHeight() == b.Size.Y * 3 && b.Ties.Length == 3)
+            && GearArt.Lines.Values.All(s => s.Sheet.GetWidth() == s.Period && s.Sheet.GetHeight() == s.Rows * s.Frames), "fishing rod: rods, lines and bobbers have the sizes their data says, and a rod bends at its tip, not at her hand");
         Check(rig.BowLook == GearArt.OwnBow && rig.StringLook == GearArt.OwnString, $"gear: she starts with the horn bow and a linen string ({rig.BowLook}, {rig.StringLook})");
 
         // ---- an outfit's own gear, else the main one's ----
@@ -337,7 +341,7 @@ public partial class AppQuietTest
         window.SectionTabs[CharacterWindow.GearSection].EmitSignal(BaseButton.SignalName.Pressed);
         var aiming = Side();
         Check(window.Part == GearArt.BowSlot && window.PartTabs.Where(t => t.Value.Visible).Select(t => t.Key).SequenceEqual(new[] { "bow", "string" })
-            && window.ThingTabs.Keys.SequenceEqual(new[] { "bow", "pickaxe", "claw", "wings" }) && window.ThingTabs.Values.All(t => t.IsVisibleInTree()) && window.CosmeticSlots.Count == 12 && !aiming.SequenceEqual(walking) && !window.AimMoves,
+            && window.ThingTabs.Keys.SequenceEqual(new[] { "bow", "pickaxe", "claw", "rod", "wings" }) && window.ThingTabs.Values.All(t => t.IsVisibleInTree()) && window.CosmeticSlots.Count == 12 && !aiming.SequenceEqual(walking) && !window.AimMoves,
             $"gear tab: it opens on the bows and shows her aiming ({window.CosmeticSlots.Count} bows)");
         window.PickCosmetic("bow_moon");
         await Delay(0.2);
@@ -367,6 +371,17 @@ public partial class AppQuietTest
         window.PickCosmetic("cord_star");
         Check(handles == 9 && window.CosmeticSlots.Count == 11 && window.AimMoves && !shooting.SequenceEqual(aiming) && window.PartTabs.Where(t => t.Value.IsVisibleInTree()).Select(t => t.Key).SequenceEqual(GearArt.ClawSlots)
             && window.Trying.Contains("cord_star") && window.CosmeticText.Contains("to make it:"), $"gear tab: the claw line's four parts, and she shoots it ({handles} handles, {window.CosmeticSlots.Count} cords)");
+        window.ThingTabs["rod"].EmitSignal(BaseButton.SignalName.Pressed);
+        await Delay(0.1);
+        var fishes = Side();
+        var tabs = window.PartTabs.Where(t => t.Value.IsVisibleInTree()).Select(t => t.Key).ToArray();
+        window.PickCosmetic("rod_dragon");
+        window.PartTabs[GearArt.BobberSlot].EmitSignal(BaseButton.SignalName.Pressed);
+        window.PickCosmetic("bobber_duck");
+        await Delay(0.1);
+        Check(tabs.SequenceEqual(GearArt.RodSlots) && window.CosmeticSlots.Count == 12 && window.AimMoves && !fishes.SequenceEqual(shooting) && !Side().SequenceEqual(fishes)
+            && window.Trying.Contains("rod_dragon") && window.Trying.Contains("bobber_duck") && window.CosmeticText.Contains("to make it:")
+            && window.ThingTabs.Values.All(t => t.GetGlobalRect().End.X <= window.Size.X), $"gear tab: the fishing rod's three parts, and she sits with it ({window.CosmeticSlots.Count} bobbers; {window.CosmeticText.Replace("\n", " ")})");
         window.ThingTabs["bow"].EmitSignal(BaseButton.SignalName.Pressed);
         var back = window.Part;
         window.ThingTabs["pickaxe"].EmitSignal(BaseButton.SignalName.Pressed);
@@ -457,6 +472,9 @@ public partial class AppQuietTest
                 var p = parts.Split(',');
                 _sprite.ClawPreview(Array.Empty<string>(), null, false, GearArt.Rigged(p[0], p[1], p[2], p[3]))!(frame).GetImage().SavePng($"{dir}/claw_{name}.png");
             }
+            foreach (var (rod, k) in GearArt.Rods.Keys.Select((r, k) => (r, k)))
+                _sprite.RodPreview(Array.Empty<string>(), null, false, GearArt.Tackled(rod, GearArt.Lines.Keys.ElementAt(k), GearArt.Bobbers.Keys.ElementAt(k)))!(5).GetImage().SavePng($"{dir}/{rod}.png");
+            foreach (var part in GearArt.Rods.Keys.Concat(GearArt.Lines.Keys).Concat(GearArt.Bobbers.Keys)) GearArt.Icon(part)!.GetImage().SavePng($"{dir}/icon_{part}.png");
             foreach (var part in GearArt.ClawParts.Keys.Concat(GearArt.Cords.Keys)) GearArt.Icon(part)!.GetImage().SavePng($"{dir}/icon_{part}.png");
             foreach (var part in GearArt.Parts.Keys) GearArt.Icon(part)!.GetImage().SavePng($"{dir}/icon_{part}.png");
             foreach (var (name, frame, parts) in new[] { ("own", 0, ",,,"), ("wing", 8, "shaft_horn,core_eye,pickl_talon,pickr_wing"), ("embers", 5, "shaft_wood,core_lantern,pickl_flame,pickr_axe"),

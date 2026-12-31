@@ -2,7 +2,7 @@ using Godot;
 
 namespace Lily.Body;
 
-// How her bow, her pickaxe and her claw line look. A bow too long for her window has a second window for what sticks out of hers; it is there from the
+// How her bow, her pickaxe, her claw line and her fishing rod look. A bow too long for her window has a second window for what sticks out of hers; it is there from the
 // moment the bow leaves the pouch until it is back in.
 public partial class BodyController
 {
@@ -52,6 +52,20 @@ public partial class BodyController
         _nextClaw = null;
         if (_sprite.Rig is { } rig && rig.Claw != claw) rig.SetClaw(claw);
     }
+
+    GearArt.Tackle? _tackle, _nextTackle;
+
+    /// <summary>The fishing rod she has now (null: none given yet).</summary>
+    public GearArt.Tackle? FishingRod => _tackle;
+
+    /// <summary>The rod, line and bobber she fishes with from now on (GearArt ids); while she sits at the pond the change waits for the next time.</summary>
+    public void WearRod(string rod, string line, string bobber)
+    {
+        _nextTackle = GearArt.Tackled(rod, line, bobber);
+        if (!_fishing) TakeRod();
+    }
+
+    void TakeRod() => (_tackle, _nextTackle) = (_nextTackle ?? _tackle ?? GearArt.Tackled("", "", ""), null);
 
     /// <summary>The window of hook and cord (null until she has used the claw line; for the self-test).</summary>
     public HookWindow? ClawWindow => _hookWin;

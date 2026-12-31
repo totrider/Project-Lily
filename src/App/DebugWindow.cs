@@ -480,6 +480,15 @@ public partial class DebugWindow : Window
         var fishing = Section("fishing", "Fishing (on the ground)");
         Button(fishing, "Fish now (rod given; one cast)", () => Run(() => _brain.DebugFish()));
         Button(fishing, "Help with the bite (as a click on the pond)", () => Run(() => _brain.DebugHelpFish()));
+        var tackle = Group(fishing, "Her fishing rod");
+        Button(tackle, "Any rod, line and bobber", () => Run(() => _brain.DebugRandomGear("fishing rod", GearArt.RodSlots)));
+        foreach (var slot in GearArt.RodSlots) Button(tackle, $"The next {slot}", () => Run(() => _brain.DebugNextGear(slot)));
+        var catches = Group(fishing, "The catch");
+        Button(catches, "A small one", () => Run(() => _brain.DebugFish("perch")));
+        Button(catches, "A big one that fights", () => Run(() => _brain.DebugFish("dunkleosteus")));
+        Button(catches, "One she lets go", () => Run(() => _brain.DebugFish("golden_carp")));
+        Button(catches, "A dead weight", () => Run(() => _brain.DebugFish("boot")));
+        Button(catches, "It gets away", () => Run(() => _brain.DebugFish("slipped")));
         foreach (var water in _brain.FishingData.Waters)
         {
             var there = Group(fishing, $"At the {water.Name}");

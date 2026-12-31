@@ -6,7 +6,7 @@ namespace Lily.Body;
 
 /// <summary>
 /// What a bite stirs up at the float: rings on the surface and bits thrown from it, again and again while the float is under,
-/// and one bigger burst as she yanks. Each water has its own look (fishing.json 'splash'). Everything is in art pixels around
+/// and one bigger burst as it comes out. A pull on the line moves it about (<see cref="X"/>), and what comes out drips. Each water has its own look (fishing.json 'splash'). Everything is in art pixels around
 /// the float, drawn as blocks by <see cref="FishingWindow"/>.
 /// </summary>
 public sealed class FishSplash
@@ -30,12 +30,15 @@ public sealed class FishSplash
     const float Every = 0.45f, RingLife = 0.7f;
 
     readonly List<Bit> _bits = new();
-    readonly List<float> _rings = new();                // each ring's age; below 0 = not begun
+    readonly List<(float Age, float X)> _rings = new();     // below 0 = not begun
     Style _style = Style.Water;
     float _next;
     bool _going;
 
     public bool Alive => _going || _bits.Count > 0 || _rings.Count > 0;
+
+    /// <summary>How far beside the float's place the next bits come up.</summary>
+    public float X { get; set; }
 
     public void Begin(Style style)
     {
@@ -46,17 +49,32 @@ public sealed class FishSplash
         Burst(1f);
     }
 
-    /// <summary>The float comes out: no more after this one.</summary>
-    public void Yank()
+    /// <summary>It comes out: no more after this one.</summary>
+    public void Yank(float strength = 1.5f)
     {
         if (!_going) return;
         _going = false;
-        Burst(1.5f);
+        Burst(strength);
+    }
+
+    /// <summary>One small or big splash by itself.</summary>
+    public void Plop(Style style, float strength)
+    {
+        _style = style;
+        Burst(strength);
+    }
+
+    /// <summary>A drop falls off what has come out (art px from the float's place).</summary>
+    public void Drip(Vector2 at)
+    {
+        if (Effects.Light) return;
+        _bits.Add(new Bit { At = at + new Vector2(Between(-3, 3), Between(-3, 3)), Speed = new Vector2(Between(-14, 14), Between(-10, 20)), Life = 0.9f, Size = GD.Randf() < 0.3f ? 3 : 2 });
     }
 
     public void Clear()
     {
         _going = false;
+        X = 0f;
         _bits.Clear();
         _rings.Clear();
     }
@@ -65,8 +83,8 @@ public sealed class FishSplash
 
     void Burst(float strength)
     {
-        _rings.Add(0f);
-        if (!Effects.Light) _rings.Add(-0.18f);
+        _rings.Add((0f, X));
+        if (!Effects.Light) _rings.Add((-0.18f, X));
         // how many, how far to the sides, how high, how long, how big
         var (count, side, low, high, life, size) = _style.Kind switch
         {
@@ -81,7 +99,7 @@ public sealed class FishSplash
         for (var i = 0; i < Effects.Few((int)Math.Round(count * strength)); i++)
             _bits.Add(new Bit
             {
-                At = new Vector2(Between(-7, 7), Between(-2, 1)),
+                At = new Vector2(X + Between(-7, 7), Between(-2, 1)),
                 Speed = new Vector2(Between(-side, side), -Between(low, high) * (0.8f + 0.2f * strength)),
                 Life = life * Between(0.7f, 1.15f),
                 Size = GD.Randf() < 0.3f ? size : Math.Max(1, size - 1),
@@ -108,8 +126,8 @@ public sealed class FishSplash
         }
         for (var i = _rings.Count - 1; i >= 0; i--)
         {
-            _rings[i] += delta;
-            if (_rings[i] >= RingLife) _rings.RemoveAt(i);
+            _rings[i] = (_rings[i].Age + delta, _rings[i].X);
+            if (_rings[i].Age >= RingLife) _rings.RemoveAt(i);
         }
     }
 
@@ -119,7 +137,7 @@ public sealed class FishSplash
         var (light, mid, dark) = (_style.Tones[0], _style.Tones[1], _style.Tones[2]);
         void Px(float x, float y, Color c, int w = 1, int h = 1) => block(new Vector2(MathF.Round(x), MathF.Round(y)), new Vector2(w, h), c);
 
-        foreach (var age in _rings)
+        foreach (var (age, middle) in _rings)
         {
             if (age < 0f) continue;
             var f = age / RingLife;
@@ -129,7 +147,7 @@ public sealed class FishSplash
             {
                 if (f > 0.6f && i % 3 == 0) continue;           // it breaks up as it dies
                 var a = i * MathF.Tau / steps;
-                var (x, y) = (MathF.Cos(a) * rx, 1f + MathF.Sin(a) * rx * 0.28f);
+                var (x, y) = (middle + MathF.Cos(a) * rx, 1f + MathF.Sin(a) * rx * 0.28f);
                 Px(x, y + 1, dark);                             // a shadow under it, or pale water swallows it
                 Px(x, y, f < 0.6f ? light : mid);
             }

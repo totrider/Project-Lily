@@ -7,7 +7,7 @@ using Lily.Body;
 
 namespace Lily.App;
 
-// The two halves of the Wardrobe, and its Gear half: her bow, its string, the parts of her pickaxe and her claw line, and her
+// The two halves of the Wardrobe, and its Gear half: her bow, its string, the parts of her pickaxe, her claw line and her fishing rod, and her
 // wings. On all but the wings the side view is her holding it with the picked parts; it moves if they do.
 public partial class CharacterWindow
 {
@@ -21,6 +21,7 @@ public partial class CharacterWindow
         new("bow", "Bow", new[] { (GearArt.BowSlot, "Frame"), (GearArt.StringSlot, "String") }),
         new("pickaxe", "Pickaxe", new[] { (GearArt.ShaftSlot, "Shaft"), (GearArt.CoreSlot, "Core"), (GearArt.LeftSlot, "Left pick"), (GearArt.RightSlot, "Right pick") }),
         new("claw", "Claw line", new[] { (GearArt.HandleSlot, "Handle"), (GearArt.BarrelSlot, "Barrel"), (GearArt.HookSlot, "Hook"), (GearArt.CordSlot, "Cord") }),
+        new("rod", "Fishing rod", new[] { (GearArt.RodSlot, "Rod"), (GearArt.LineSlot, "Line"), (GearArt.BobberSlot, "Bobber") }),
         new("wings", "Wings", new[] { ("wings", "Wings") }),
     };
     readonly Dictionary<string, string> _lastOfThing = new();
@@ -118,6 +119,13 @@ public partial class CharacterWindow
         {
             _aim = Wearer!.ClawPreview(items, wings, halo, GearArt.Rigged(Of(GearArt.HandleSlot), Of(GearArt.BarrelSlot), Of(GearArt.HookSlot), Of(GearArt.CordSlot)));
             Start(BowRig.PreviewFrames);
+            return;
+        }
+        if (GearArt.IsRod(Part))
+        {
+            var tackle = GearArt.Tackled(Of(GearArt.RodSlot), Of(GearArt.LineSlot), Of(GearArt.BobberSlot));
+            _aim = Wearer!.RodPreview(items, wings, halo, tackle);
+            Start(24);
             return;
         }
         if (GearArt.IsPick(Part))

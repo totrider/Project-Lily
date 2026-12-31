@@ -4143,7 +4143,9 @@ public partial class AppQuietTest : Node
         Check(brain.DebugWield().StartsWith("she has not made") && !_body.Wielding,
             "with no weapon made she has nothing to practise with");
         collection.Add("w_key_gold");
-        var wieldSaid = brain.DebugWield("", "slash");
+        var wieldHomeX = _win.Position.X;                                         // (before she starts: held, she may already be on a step)
+        _body.WieldSpeed = 2;                                                    // (slow enough to see all of the swing)
+        var wieldSaid = brain.DebugWield("", "front_chop");                      // (a move that stays where she stands; the others may travel)
         Check(_body.Wielding && !_body.CanAct && !_body.IdleOnGround, $"with a key sword of her own she takes it out ({wieldSaid})");
         await WaitUntil(() => _body.WieldHeld, 20);
         var blade = _body.WeaponLine!;
@@ -4158,7 +4160,7 @@ public partial class AppQuietTest : Node
             && weapons.Where(w => _body.WieldClass(w.Id) != null).All(w => w.Spar is { Length: > 0 } && w.SparAfter is { Length: > 0 } && !w.Spar.Concat(w.SparAfter).Any(l => l.Contains("{name}"))),
             $"what she says while practising is the weapon's own line, and every weapon she can swing has its own ('{brain.LastWieldLine}')");
         var (carried, readied) = (!_body.WieldReady, false);
-        var (stepped, wieldHomeX) = (0f, _win.Position.X);
+        var stepped = 0f;
         for (var i = 0; i < 400 && _body.WieldHeld; i++)
         {
             await Delay(0.01);
@@ -4177,7 +4179,8 @@ public partial class AppQuietTest : Node
         await WaitUntil(() => !_body.Wielding, 30);
         Check(!_body.Wielding && !blade.Active && blade.Size == new Vector2I(8, 8) && !blade.Chain.Hanging && _sprite.Current == "idle" && _body.CanAct,
             $"then it goes back behind her, its window is small and held again, and she stands as usual ({_sprite.Current})");
-        Check(stepped > 6 && _win.Position.X == wieldHomeX, $"she steps forward into the cut and is back where she stood afterwards (stepped {stepped:0.0} art px)");
+        Check(stepped > 6 && _win.Position.X == wieldHomeX, $"she steps forward into the cut and is back where she stood afterwards (stepped {stepped:0.0} art px, from {wieldHomeX} to {_win.Position.X})");
+        _body.WieldSpeed = 5;
         bubble.Fade();
         var lightSaid = brain.DebugWield("w_light_on");
         await WaitUntil(() => _body.WieldHeld, 20);

@@ -1,10 +1,12 @@
-"""Writes the bows, strings and claw line parts drawn by lily_gear.py and the pickaxe parts of lily_pick_gear.py for the game (read by src/Body/GearArt.cs).
+"""Writes the bows, strings and claw line parts drawn by lily_gear.py, the pickaxe parts of lily_pick_gear.py and the fishing rod's of lily_rod_gear.py for the game (read by src/Body/GearArt.cs).
   bow_<id>.png     one sheet: a column per frame, a row per step of the draw (only for bows that move or follow the draw)
   string_<id>.png  one period of the strip, its frames under each other; it repeats sideways
   shaft_ / core_ / pickl_ / pickr_<id>.png  a part of the pickaxe: a column per frame of the loop, a row per step of what it does with the
                    swing (lily_pick_gear.Moment); <id>_under.png = light that lies behind the whole pickaxe
   handle_ / barrel_ / hook_<id>.png  a part of the claw line, pointing left: its different pictures side by side, for the spool barrel
                    a row per cord;  cord_<id>.png  like a string
+  rod_<id>.png     a fishing rod, pointing left: a column per frame;  line_<id>.png  like a string
+  bobber_<id>.png  a column per frame; three rows: in the air, on the water, a bite (the last two cut off at the water)
   gear.json        sizes, where her hand holds each bow, and where its string is tied (behind the grip, up from it)
 Usage: python -I lily_gear_export.py <assets/sprites/gear>"""
 import json
@@ -160,11 +162,38 @@ def picks(out):
     return {"parts": info, "shapes": lp.SHAPES, "hits": lp.HITS}
 
 
+def fishing(out):
+    """Her fishing rod's parts (lily_rod_gear.py). A rod: where her fist holds it and where the line leaves it. A bobber: where the line is
+    tied to it in each of its looks, and the point of it that is on the water."""
+    import lily_rod_gear as lr                  # (only here: what it imports changes shared colours, so this runs in a process of its own)
+    rods, bobs = {}, {}
+    for id, _, _ in lr.RODS:
+        shots = [lr.rod(id, f) for f in (range(lr.RF) if id in lr.MOVING else (0,))]
+        ys, xs = np.nonzero(np.max([s[0][..., 3] for s in shots], axis=0))
+        (gx, gy), (tx, ty) = shots[0][1:]
+        assert all(s[2] == (tx, ty) for s in shots), f"rod_{id}: its tip moves"
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        save(np.concatenate([s[0][y0:y1, x0:x1] for s in shots], axis=1), os.path.join(out, f"rod_{id}.png"))
+        rods[id] = {"size": [int(x1 - x0), int(y1 - y0)], "grip": [float(gx - x0), float(gy - y0)], "tip": [float(tx - x0), float(ty - y0)], "frames": len(shots)}
+    for id, _, _ in lr.BOBBERS:
+        rows = [[lr.bobber(id, look, f) for f in range(lr.RF)] for look in ("air", "sit", "bite")]
+        if all(same([s[0] for s in r]) for r in rows):
+            rows = [r[:1] for r in rows]
+        save(np.concatenate([np.concatenate([s[0] for s in r], axis=1) for r in rows], axis=0), os.path.join(out, f"bobber_{id}.png"))
+        bobs[id] = {"size": [lr.BW, lr.BH], "water": list(rows[0][0][2]), "ties": [list(r[0][1]) for r in rows], "frames": len(rows[0])}
+    return {"rod": rods, "line": strips(out, "line", lr.LINES), "bobber": bobs}
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    data = {"frame_seconds": 0.11, "bows": bows(out), "strings": strips(out, "string", lg.STRINGS), "pickaxe": picks(out), "claw": claw(out)}
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(1) as one, ProcessPoolExecutor(1) as other:
+        line, rod = one.submit(claw, out), other.submit(fishing, out)
+        data = {"frame_seconds": 0.11, "bows": bows(out), "strings": strips(out, "string", lg.STRINGS), "pickaxe": picks(out),
+                "claw": line.result(), "fishing": rod.result()}
     with open(os.path.join(out, "gear.json"), "w", newline="\n") as f:
         json.dump(data, f, indent=1)
     print(f"wrote {len(data['bows'])} bows and {len(data['strings'])} strings, {sum(len(p) for p in data['pickaxe']['parts'].values())} parts of the pickaxe, "
-          f"{sum(len(data['claw'][s]) for s in ('handle', 'barrel', 'hook', 'cord'))} of the claw line")
+          f"{sum(len(data['claw'][s]) for s in ('handle', 'barrel', 'hook', 'cord'))} of the claw line, "
+          f"{sum(len(p) for p in data['fishing'].values())} of the fishing rod")

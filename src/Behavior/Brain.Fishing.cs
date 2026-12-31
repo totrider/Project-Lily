@@ -90,11 +90,11 @@ public partial class Brain
         var (luck, slip) = (FishLuck(helped), FishSlip);
         if (forced.Length == 0) Spend("bite");
         var junk = FishingData.JunkFinds.Contains(forced) ? forced : "";
-        if (forced.Length == 0 && !helped && _rng.Randf() < slip)
+        if (forced == "slipped" || forced.Length == 0 && !helped && _rng.Randf() < slip)
         {
             LastCatch = "slipped";
-            Say(MomentLine("fish_slip", SlipNodChance) ?? FishLine("slipped"), "dig_toss");
-            return new BodyController.FishCatch(null, false, 0);
+            var lost = MomentLine("fish_slip", SlipNodChance) ?? FishLine("slipped");
+            return new BodyController.FishCatch(null, false, 0, Fight: _rng.RandfRange(0.8f, 1.5f), Landed: () => Say(lost, "dig_toss"));
         }
         if (forced.Length == 0 && junk.Length == 0 && FishingData.JunkFinds.Length > 0 && _rng.Randf() < FishingData.Junk)
             junk = FishingData.JunkFinds[_rng.RandiRange(0, FishingData.JunkFinds.Length - 1)];
@@ -103,9 +103,8 @@ public partial class Brain
             LastCatch = junk;
             Collection.Add(junk);
             var about = FishLine("junk", thing.Name);
-            Say(about, "dig_junk");
             Changed?.Invoke();
-            return new BodyController.FishCatch(BodySprite.FindPicture(junk), false, Math.Max(1.8, SpeechBubble.ReadTime(about) + 0.2), true);
+            return new BodyController.FishCatch(BodySprite.FindPicture(junk), false, Math.Max(1.8, SpeechBubble.ReadTime(about) + 0.2), true, Landed: () => Say(about, "dig_junk"));
         }
         if (OtherCatch(luck, forced) is { } other) return other;
         var fish = FishingData.ById(forced) ?? RollFish(luck);
@@ -113,14 +112,12 @@ public partial class Brain
         LastCatch = fish.Id;
         LastGift = "";
         Pantry.Catch(fish.Id, fish.Meat, fish.Water);
-        Practise(Skills.Fishing, "fish", rarity: fish.Rarity);
         var excitement = Finds.Rarities.FirstOrDefault(r => r.Id == fish.Rarity)?.Excitement ?? 0;
         var words = FishLine(fish.Say);
         if (helped && excitement == 0 && _rng.Randf() < 0.5f) words = FishLine("helped");
         else if (forced.Length == 0 && MomentLine("fish_" + fish.Id, FishNodChance) is { } own) words = own;          // this very fish has a nod of its own
         else if (forced.Length == 0 && fish.Meat >= 2) words = MomentLine("fish_big") ?? words;         // a big one, or an ordinary one: now and then a nod
         else if (forced.Length == 0 && excitement == 0) words = MomentLine("fish_catch") ?? words;
-        Say(words, excitement >= 2 ? "dig_rare" : "dig_keep");
         var thanks = fish.Meat == 0 && fish.Thanks != null ? Thanks(fish.Thanks) : null;
         LastGift = thanks?.Id ?? "";
         Changed?.Invoke();
@@ -128,7 +125,13 @@ public partial class Brain
             Math.Max(2.0 + excitement * 0.6, SpeechBubble.ReadTime(words) + 0.2),      // she holds it up until her words about it are read
             fish.Upright,
             thanks == null ? null : BodySprite.FindPicture(thanks.Id),
-            thanks == null ? null : () => Say(((forced.Length == 0 ? MomentLine("fish_gift") : null) ?? FishLine("gift")).Replace("{a}", $"{thanks.A} {thanks.Name}".Trim()), "dig_rare"));
+            thanks == null ? null : () => Say(((forced.Length == 0 ? MomentLine("fish_gift") : null) ?? FishLine("gift")).Replace("{a}", $"{thanks.A} {thanks.Name}".Trim()), "dig_rare"),
+            Fight: 0.9 + excitement * 0.35 + fish.Meat * 0.12,              // the rarer and the bigger, the harder it pulls
+            Landed: () =>
+            {
+                Practise(Skills.Fishing, "fish", rarity: fish.Rarity);
+                Say(words, excitement >= 2 ? "dig_rare" : "dig_keep");
+            });
     }
 
     /// <summary>
@@ -141,32 +144,33 @@ public partial class Brain
         bool Bites(FishingData.Drop? drop) => drop is { Of.Length: > 0 }
             && (drop.Of.Contains(forced) || (forced.Length == 0 && _rng.Randf() < drop.Chance));
 
-        BodyController.FishCatch Up(string id, Godot.Texture2D? picture, string line, string face)
+        BodyController.FishCatch Up(string id, Godot.Texture2D? picture, string line, string face, string rarity)
         {
             LastCatch = id;
             LastGift = "";
             LastDropLine = line;
-            if (line.Length > 0) _bubble.Say(line);
-            Face(face);
             Changed?.Invoke();
-            return new BodyController.FishCatch(picture, false, Math.Max(2.2, SpeechBubble.ReadTime(line) + 0.2), true);
+            return new BodyController.FishCatch(picture, false, Math.Max(2.2, SpeechBubble.ReadTime(line) + 0.2), true, Landed: () =>
+            {
+                Practise(Skills.Fishing, "fish", rarity: rarity);
+                if (line.Length > 0) _bubble.Say(line);
+                Face(face);
+            });
         }
 
         if (Bites(water.Finds) && RollDrop(water.Finds!.Of, luck, forced) is { } find)
         {
             Collection.Add(find.Id);
             var tier = Finds.Rarities[find.Rarity];
-            Practise(Skills.Fishing, "fish", rarity: tier.Id);
             var line = ((forced.Length == 0 ? MomentLine("fish_" + find.Id, FishNodChance) ?? MomentLine("fish_fossil", FishNodChance) : null) ?? FishLine("fossil")).Replace("{a}", $"{find.A} {find.Name}".Trim());
-            return Up(find.Id, BodySprite.FindPicture(find.Id), line, tier.Excitement >= 2 ? "dig_rare" : "dig_keep");
+            return Up(find.Id, BodySprite.FindPicture(find.Id), line, tier.Excitement >= 2 ? "dig_rare" : "dig_keep", tier.Id);
         }
         if (Bites(water.Larder))
         {
             var id = water.Larder!.Of.Contains(forced) ? forced : water.Larder.Of[_rng.RandiRange(0, water.Larder.Of.Length - 1)];
             Pantry.AddStock(id);
-            Practise(Skills.Fishing, "fish", rarity: "common");
             return Up(id, BodySprite.Part($"ingredient_{id}_00.png"),
-                (forced.Length == 0 ? MomentLine("fish_" + id, FishNodChance) : null) ?? FishLine("larder_" + id), "dig_keep");
+                (forced.Length == 0 ? MomentLine("fish_" + id, FishNodChance) : null) ?? FishLine("larder_" + id), "dig_keep", "common");
         }
         return null;
     }

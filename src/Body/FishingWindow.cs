@@ -17,20 +17,27 @@ public partial class FishingWindow : OverlayWindow
     /// <summary>What to show now (her window's pixels, facing left). Null pictures and points are left out.</summary>
     public sealed class Scene
     {
-        public Texture2D? Pond, Float, Rod, Fist, Fish;
+        public Texture2D? Pond, Fist, Fish, Shadow;
+        public GearArt.Tackle? Tackle;           // her rod, line and bobber
+        public int Frame;                        // of those that move
         public Vector2 PondFoot;                 // the middle of the pond's bottom edge
-        public Vector2 FloatAt;                  // where the line meets the float
+        public GearArt.BobLook? Bob;             // null = not shown
+        public Vector2 BobAt;                    // in the air: its knot; else its point on the water
         public Vector2 Hand;                     // her fist, on the rod's grip
-        public float Tilt;                       // the rod's angle, clockwise
+        public float Tilt, Bend;                 // the rod's angle, clockwise, and how far its tip is bent down (art px)
         public Vector2? LineEnd;                 // null = no line
+        public float Slack;                      // how far the line hangs through (art px)
         public Vector2 FishAt;                   // the fish's middle
         public float FishTurn, FishScale = 1f;
+        public float FishWag;                    // its tail, to one side (art px)
+        public bool FishUpright;                 // drawn upright: its length is the picture's height
+        public float? WaterAt;                   // what of the fish is below this is still in the water
+        public Vector2 ShadowAt;                 // the dark shape that pulls under the water
+        public bool ShadowRight;                 // which way it swims
+        public Rect2? Room;                      // let through as a whole while things fly about in it
     }
 
-    public static readonly Vector2 RodGrip = new(52, 12), RodTip = new(1.5f, 2.5f);     // the rod picture's (lily_fishing.py)
-    static readonly Color Thread = new("f2e2b4");
-
-    readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
+    readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled, Visible = false };
     bool _inUse;
     readonly FishSplash _splash = new();
     float _splashSpeed = 1f;
@@ -66,7 +73,30 @@ public partial class FishingWindow : OverlayWindow
         _painter.QueueRedraw();
     }
 
-    public void EndSplash() => _splash.Yank();
+    /// <summary>It comes out of the water: one bigger splash, and then no more.</summary>
+    public void EndSplash(float strength = 1.5f) => _splash.Yank(strength);
+
+    /// <summary>The bite's splashes follow what pulls on the line (art px beside the float's place).</summary>
+    public void MoveSplash(float x) => _splash.X = x;
+
+    /// <summary>One splash by itself: something falls into the water at <paramref name="at"/>.</summary>
+    public void Plop(Vector2 at, FishSplash.Style style, float strength, float speed)
+    {
+        if (!_inUse) return;
+        if (!_splash.Alive) _painter.SplashAt = at;
+        _splash.X = (at.X - _painter.SplashAt.X) / Art;
+        _splashSpeed = speed;
+        _splash.Plop(style, strength);
+        SetProcess(true);
+    }
+
+    /// <summary>A drop falls off the catch.</summary>
+    public void Drip(Vector2 at)
+    {
+        if (!_inUse) return;
+        _splash.Drip((at - _painter.SplashAt) / Art);
+        SetProcess(true);
+    }
 
     // only while something is in the air; all of it stays inside the pond's box, so the region need not follow
     public override void _Process(double delta)
@@ -79,7 +109,8 @@ public partial class FishingWindow : OverlayWindow
     static float Art => BodySprite.ArtScale;
 
     /// <summary>Where the line leaves the rod (her window's pixels, facing left).</summary>
-    public Vector2 Tip => Show.Hand + ((RodTip - RodGrip) * Art).Rotated(Show.Tilt);
+    public Vector2 Tip => TipOf(Show);
+    static Vector2 TipOf(Scene s) => s.Tackle is { } t ? t.TipFrom(s.Hand / Art, s.Tilt, s.Bend) * Art : s.Hand;
 
     /// <summary>Opens over <paramref name="box"/> (desktop px); her window is at <paramref name="her"/>.</summary>
     public void Begin(Rect2I box, Vector2I her, int herWidth, bool facingRight)
@@ -115,7 +146,7 @@ public partial class FishingWindow : OverlayWindow
         SetProcess(false);
         MousePassthrough = true;
         _painter.Visible = false;
-        (Show.Fish, Show.LineEnd) = (null, null);
+        (Show.Fish, Show.LineEnd, Show.Bob, Show.Shadow, Show.Room, Show.WaterAt) = (null, null, null, null, null, null);
         Size = IdleSize;
     }
 
@@ -145,7 +176,19 @@ public partial class FishingWindow : OverlayWindow
             var size = pond.GetSize() * Art;
             Box(Show.PondFoot - new Vector2(size.X / 2, size.Y), Show.PondFoot + new Vector2(size.X / 2, 0));
         }
-        if (Show.Rod != null) { Box(Show.Hand, Tip); }
+        if (Show.Tackle is { } tackle)
+        {
+            // every corner of the rod's picture, with room for its bend
+            var rod = tackle.Rod;
+            foreach (var corner in new[] { Vector2.Zero, new Vector2(rod.Size.X, 0), rod.Size, new Vector2(0, rod.Size.Y) })
+            {
+                var at = Show.Hand + ((corner - rod.Grip) * Art).Rotated(Show.Tilt);
+                Box(at, at);
+            }
+            Box(Tip, Tip);
+            if (Show.Bob is { } look) Box(Show.BobAt - BobPivot(tackle.Bobber, look) * Art, Show.BobAt + (tackle.Bobber.Size - BobPivot(tackle.Bobber, look)) * Art);
+        }
+        if (Show.Room is { } free) Box(free.Position, free.End);
         if (Show.LineEnd is { } end) Box(end, end);
         if (Show.Fish is { } fish)
         {
@@ -155,6 +198,11 @@ public partial class FishingWindow : OverlayWindow
         if (points.Count < 3) return;
         DisplayServer.WindowSetMousePassthrough(Geometry2D.ConvexHull(points.ToArray()), GetWindowId());
     }
+
+    /// <summary>A place on the line, 0 = its far end .. 1 = the rod's tip, hanging through by <paramref name="slack"/> in the middle (art px).</summary>
+    public static Vector2 OnLine(Vector2 end, Vector2 tip, float slack, float f) => end.Lerp(tip, f) + new Vector2(0, slack * 4f * f * (1f - f));
+
+    static Vector2 BobPivot(GearArt.Bobber bob, GearArt.BobLook look) => look == GearArt.BobLook.Air ? bob.Ties[0] : bob.Water;
 
     public override void _Input(InputEvent e)
     {
@@ -188,16 +236,70 @@ public partial class FishingWindow : OverlayWindow
             DrawSetTransform(Vector2.Zero);
         }
 
-        /// <summary>A line one art pixel thick, in blocks, so it looks like the rest of her art.</summary>
-        void Thin(Vector2 from, Vector2 to)
+        /// <summary>The fish: in slices while its tail wags or part of it is still under water.</summary>
+        void Catch(Texture2D fish, Scene s)
         {
-            var a = At(from);
-            var b = At(to);
-            var steps = (int)Math.Max(1, Math.Max(Math.Abs(b.X - a.X), Math.Abs(b.Y - a.Y)) / Art);
+            var size = fish.GetSize();
+            if (s.FishWag == 0f && s.WaterAt == null) { Put(fish, s.FishAt, size / 2f, s.FishTurn, s.FishScale); return; }
+            var scale = Art * s.FishScale;
+            var turn = Mirrored ? -s.FishTurn : s.FishTurn;
+            DrawSetTransform(At(s.FishAt).Round(), turn, new Vector2(Mirrored ? -scale : scale, scale));
+            var slices = (int)(s.FishUpright ? size.Y : size.X);
+            for (var i = 0; i < slices; i++)
+            {
+                var along = i / (float)slices;
+                var aside = Mathf.Round(s.FishWag * along * along);
+                var part = s.FishUpright ? new Rect2(0, i, size.X, 1) : new Rect2(i, 0, 1, size.Y);
+                var at = new Rect2(part.Position - size / 2f + (s.FishUpright ? new Vector2(aside, 0) : new Vector2(0, aside)), part.Size);
+                if (s.WaterAt is { } water && s.FishAt.Y + (at.GetCenter() * scale).Rotated(s.FishTurn).Y > water) continue;
+                DrawTextureRectRegion(fish, at, part);
+            }
+            DrawSetTransform(Vector2.Zero);
+        }
+
+        /// <summary>Her rod, bent column by column toward the pull.</summary>
+        void Rod(GearArt.Rod rod, Scene s)
+        {
+            DrawSetTransform(At(s.Hand).Round(), Mirrored ? -s.Tilt : s.Tilt, new Vector2(Mirrored ? -Art : Art, Art));
+            var from = rod.Region(s.Frame);
+            for (int x = 0, next; x < rod.Size.X; x = next)
+            {
+                var sag = rod.Sag(x + 0.5f, s.Bend);
+                for (next = x + 1; next < rod.Size.X && rod.Sag(next + 0.5f, s.Bend) == sag;) next++;
+                var size = new Vector2(next - x, rod.Size.Y);
+                DrawTextureRectRegion(rod.Sheet, new Rect2(new Vector2(x, sag) - rod.Grip, size), new Rect2(from.Position + new Vector2(x, 0), size));
+            }
+            DrawSetTransform(Vector2.Zero);
+        }
+
+        readonly Vector2[] _path = new Vector2[13], _quad = new Vector2[4], _uv = new Vector2[4];
+        static readonly Color[] _white = { Colors.White, Colors.White, Colors.White, Colors.White };
+
+        /// <summary>The line: a ribbon of its strip, hanging through if it is slack. The pattern starts at its far end, so it is wound in at the rod.</summary>
+        void Line(GearArt.Strip strip, Vector2 end, Vector2 tip, float slack, int frame)
+        {
+            var steps = slack > 0.5f ? _path.Length - 1 : 1;
             for (var i = 0; i <= steps; i++)
             {
-                var p = a.Lerp(b, i / (float)steps);
-                DrawRect(new Rect2((p - Vector2.One * (Art / 2)).Round(), Vector2.One * Art), Thread);
+                _path[i] = At(OnLine(end / Art, tip / Art, slack, i / (float)steps) * Art);
+            }
+            Vector2 Side(int i)
+            {
+                var along = _path[Math.Min(i + 1, steps)] - _path[Math.Max(i - 1, 0)];
+                return along.LengthSquared() < 0.01f ? new Vector2(0, 1) : along.Normalized().Orthogonal();
+            }
+            var half = strip.Rows * Art / 2f;
+            float v0 = frame % strip.Frames / (float)strip.Frames, v1 = v0 + 1f / strip.Frames, gone = 0f;
+            for (var i = 0; i < steps; i++)
+            {
+                var length = _path[i].DistanceTo(_path[i + 1]);
+                if (length < 0.01f) continue;
+                float u0 = gone / (strip.Period * Art), u1 = (gone + length) / (strip.Period * Art);
+                Vector2 a = Side(i) * half, b = Side(i + 1) * half;
+                (_quad[0], _quad[1], _quad[2], _quad[3]) = (_path[i] + a, _path[i + 1] + b, _path[i + 1] - b, _path[i] - a);
+                (_uv[0], _uv[1], _uv[2], _uv[3]) = (new(u0, v0), new(u1, v0), new(u1, v1), new(u0, v1));
+                DrawPrimitive(_quad, _white, _uv, strip.Sheet);
+                gone += length;
             }
         }
 
@@ -205,17 +307,32 @@ public partial class FishingWindow : OverlayWindow
         {
             if (Scene is not { } s) return;
             if (s.Pond is { } pond) Put(pond, s.PondFoot, new Vector2(pond.GetWidth() / 2f, pond.GetHeight()));
-            var tip = s.Hand + ((RodTip - RodGrip) * Art).Rotated(s.Tilt);
-            if (s.LineEnd is { } end) Thin(tip, end);
-            if (s.Float is { } bob) Put(bob, s.FloatAt, new Vector2(bob.GetWidth() / 2f, bob.GetHeight() / 2f));
+            if (s.Shadow is { } shadow)
+            {
+                // the pictures face left
+                DrawSetTransform(At(s.ShadowAt).Round(), 0f, new Vector2(Mirrored != s.ShadowRight ? -Art : Art, Art * 0.5f));
+                DrawTexture(shadow, -shadow.GetSize() / 2f, new Color(0.02f, 0.05f, 0.12f, 0.42f));
+                DrawSetTransform(Vector2.Zero);
+            }
+            if (s.Tackle is { } tackle)
+            {
+                if (s.LineEnd is { } end) Line(tackle.Line, end, TipOf(s), s.Slack, s.Frame);
+                if (s.Bob is { } look)
+                {
+                    var from = tackle.Bobber.Region(look, s.Frame);
+                    DrawSetTransform(At(s.BobAt).Round(), 0f, new Vector2(Mirrored ? -Art : Art, Art));
+                    DrawTextureRectRegion(tackle.Bobber.Sheet, new Rect2(-BobPivot(tackle.Bobber, look), from.Size), from);
+                    DrawSetTransform(Vector2.Zero);
+                }
+            }
             Splash?.Draw((corner, size, colour) =>
             {
                 var a = At(SplashAt + corner * Art);
                 var b = At(SplashAt + (corner + size) * Art);
                 DrawRect(new Rect2(a, b - a).Abs(), colour);
             });
-            if (s.Fish is { } fish) Put(fish, s.FishAt, fish.GetSize() / 2f, s.FishTurn, s.FishScale);
-            if (s.Rod is { } rod) Put(rod, s.Hand, RodGrip, s.Tilt);
+            if (s.Fish is { } fish) Catch(fish, s);
+            if (s.Tackle is { } held) Rod(held.Rod, s);
             if (s.Fist is { } fist) Put(fist, s.Hand, fist.GetSize() / 2f);
         }
     }
