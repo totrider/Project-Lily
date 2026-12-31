@@ -460,6 +460,13 @@ public partial class AppMain : Node
                 AddChild(crew);
                 crew.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseCrew(crew);
+                var moon = new HarvestMoonWindow();
+                AddChild(moon);
+                moon.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                var row = new CropRowWindow();
+                AddChild(row);
+                row.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseMoon(moon, row);
                 brain.StartScenes(new Owed(), settingsPath);
                 brain.StartPlants(plot, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncPlants();

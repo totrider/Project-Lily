@@ -83,6 +83,13 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - Not a scene. Settled at the watering, each thing paid as it is taken. Picked up: those in the ground wait, those at her heels wait, those sent off carry on alone. Hidden or full-screen once one is out: all of it is hers at once. Nobody comes: after a while they climb out / set off by themselves, and what lies under something is hers.
 - Data: plants.json `crew`; lines `crew_*`; debug: Plants > 'Rootlings: ...'.
 
+### Harvest moon: how it is built (2026-12-31; test group `moon`; not seen on screen)
+- plants.json crop with a `moon`: its seeds shine. Watered, a big moon climbs from behind the taskbar for 8 s (deep orange, then pale gold) from the side she is not on, and up to 8 ordinary crops grow under it wherever the taskbar is free, each another kind, what she has little of first. 1 or 2 of each; where only a few fit, each bears more, so it is always at least 8.
+- Not a scene. She goes along the row (`Gather`) and what she picks flies to her pouch; a click picks one too. Picked up, the rest waits. The moon stays until all of it is in (at most 120 s); the crops wait as long as it takes.
+- The harvest is settled at the watering (`Owed`, stock) and taken off plant by plant. Hidden or something full-screen in front = all of it hers at once. A plant whose place stays taken is simply hers after a minute.
+- 0.94 % of all patches (the others were scaled down); in the nights of a real full moon (18 to 6, within a day of it, reckoned offline: `Brain.FullMoonNight`) 8 times as likely, with a line of its own.
+- `Body/HarvestMoonWindow.cs` (behind her, clicks go through), `Body/CropRowWindow.cs` (the row), `Behavior/Brain.HarvestMoon.cs`. Art `Art/Pipeline/lily_harvest_moon.py` (`--sheet`). Debug: Plants > Harvest moon (two buttons). Times, share and lines are first picks.
+
 ### Bomb flower: how it is built (2026-12-31; test group `bomb`; not seen on screen)
 - Art `Art/Pipeline/lily_bomb.py` (`--sheet`): `plant_bomb_flower_*`, `bombbit_*` (ripe = nodding; bomb, warm, hot and white in eight turns; the fire on the wick; blast, crater, clods, bits of gem). Preview: `Art/Work/plants/bomb_flower.gif`.
 - `BodyController.Bomb.cs` (`TendPlan.Bomb`): she tugs, it is out (the scene starts), over her head in the `present` pose, the wick catches, a moment later she sees it, panics, throws (the scene ends), ducks, is rocked by the blast. `BombWindow.cs`: the bomb from her hands on, blast, crater, the gems lying about; only a lying gem takes a click.
