@@ -4100,25 +4100,6 @@ def w_key_white(a):
     P(a, [(9, c + 3), (13, c + 3), (13, c + 8), (11, c + 6), (9, c + 8)], "ice", 1)                                 # its tooth
 
 
-def w_forest_sword(a):
-    """A child's first sword: a short pale blade, a broad curved guard with a red stone, a thick woven grip."""
-    c = a.h // 2
-    P(a, [(2, c), (6, c - 3), (22, c - 3), (22, c + 3), (6, c + 3)], "ice", 1)
-    for x in range(6, 23):
-        a.put(x, c - 3, "white", 0), a.put(x, c - 2, "ice", 0), a.put(x, c + 2, "ice", 2), a.put(x, c + 3, "ice", 2)
-    L(a, [(3, c), (21, c)], "white", 0)
-    guard = [(22, c - 8), (26, c - 7), (28, c - 3), (28, c + 3), (26, c + 7), (22, c + 8), (24, c + 3), (24, c - 3)]
-    P(a, guard, "olive")
-    for x, y in ((23, c - 6), (25, c - 4), (23, c + 6), (25, c + 4)):
-        a.put(x, y, "olive", 2)                                                        # studs
-    a.put(26, c - 1, "gold", 0), a.put(26, c + 1, "gold", 1), a.put(25, c, "gold", 1), a.put(27, c, "gold", 1), a.put(26, c, "ruby", 0)
-    R(a, [29, c - 2, 38, c + 2], "olive", 1)
-    for x in range(29, 39):
-        for y in range(c - 2, c + 3):
-            a.put(x, y, "olive", 0 if (x + y) % 2 == 0 and y < c + 1 else (2 if (x + y) % 2 else 1))     # woven
-    P(a, [(38, c - 2), (42, c - 4), (43, c), (42, c + 4), (38, c + 2)], "olive")
-
-
 # ---- great weapons: a size class of their own, about one and a half times the others (as long as she is tall) ------------------
 
 def grown(hx0, c0, hx, c, k=1.5, kx=None):
@@ -4129,46 +4110,6 @@ def grown(hx0, c0, hx, c, k=1.5, kx=None):
 
 def column(a, x, mat):
     return [y for y in range(a.h) if a.mat[y, x] == mat]
-
-
-def w_slab_sword(a):
-    """A sword as wide as a door: a dark flat, a broad ground edge that runs round the slanted point, two orbs by the guard."""
-    c, H, x1 = a.h // 2, 10, 104
-    d = x1 - 74                                                                        # everything by the guard moves with it
-    P(a, [(2, c - H), (x1, c - H), (x1, c + H), (20, c + H)], "slate", 1)
-    for x in range(3, x1 + 1):
-        a.put(x, c - H, "slate", 2), a.put(x, c - H + 1, "slate", 2)                   # the thick back
-    for y in range(c - H, c + H + 1):                                                  # the bevel round the point
-        xl = int(round(2 + (y - c + H) * 18 / (2 * H)))
-        for k in range(8):
-            if a.mat[y, xl + k]:
-                a.put(xl + k, y, "iron", 0 if k < 3 else 1)
-    for x in range(14, x1 + 1):                                                        # and along the edge
-        for i, (mat, tone) in enumerate((("iron", 2), ("iron", 1), ("iron", 1), ("iron", 1), ("iron", 0), ("white", 0))):
-            if a.mat[c + H - 5 + i, x]:
-                a.put(x, c + H - 5 + i, mat, tone)
-    R(a, [52 + d, c - 8, x1, c + 2], "dgrey", 2)                                           # the plate let into the flat
-    for x in range(52 + d, x1 + 1):
-        a.put(x, c - 8, "slate", 3), a.put(x, c + 2, "slate", 3)
-    for y in range(c - 8, c + 3):
-        a.put(52 + d, y, "slate", 3)
-    for x0, mat in ((60 + d, "green"), (66 + d, "blue")):                                      # the two orbs
-        E(a, [x0, c - 6, x0 + 2, c - 4], mat, 1)
-        a.put(x0, c - 6, mat, 0), a.put(x0 + 1, c - 6, "white", 0), a.put(x0 + 2, c - 4, mat, 2)
-    L(a, [(55 + d, c - 1), (70 + d, c - 1)], "slate", 0)
-    for pts in ([(52, c - 5), (38, c - 5), (35, c - 2), (14, c - 2)], [(52, c - 1), (44, c - 1), (41, c + 2), (20, c + 2)], [(40, c - 8), (30, c - 8), (28, c - 6)]):
-        L(a, [(x + d, y) for x, y in pts], "slate", 2)                                                          # engraved steps toward the point
-    for x, y in ((18, c - 6), (19, c - 6), (30, c - 7), (45, c + 3), (24, c + 2), (25, c + 2), (52, c - 7), (53, c - 7), (60, c + 3)):
-        a.put(x, y, "slate", 0)                                                        # scuffs
-    R(a, [75 + d, c - 13, 79 + d, c + 13], "dgrey", 1)                                         # the guard: a riveted block
-    for y in range(c - 13, c + 14):
-        a.put(75 + d, y, "dgrey", 0), a.put(79 + d, y, "dgrey", 2)
-    for y in range(c - 12, c + 13, 6):
-        a.put(77 + d, y, "white", 0)
-    R(a, [80 + d, c - 2, 81 + d, c + 2], "dgrey", 2)
-    hbar(a, 82 + d, 99 + d, c, 1, "brown", "rust", 2)
-    R(a, [100 + d, c - 2, 102 + d, c + 2], "dgrey", 1)
-    a.put(100 + d, c - 2, "dgrey", 0), a.put(101 + d, c - 2, "dgrey", 0)
 
 
 # the living sword's eye in her hands: which ways it looks (the pupil's shift; the first is straight ahead, then round from the point's
@@ -4354,73 +4295,6 @@ def w_long_katana(a):
         a.put(x, c, "gold", 0)
 
 
-def w_bone_blade(a):
-    """A hunter's great sword: a blade of layered bone plates that flares wide at the end, an iron collar, fins at the base."""
-    c = a.h // 2
-    P(a, [(84, c - 8), (40, c - 11), (20, c - 14), (9, c - 19), (4, c - 11), (2, c), (4, c + 11), (9, c + 19), (20, c + 14), (40, c + 11), (84, c + 8)], "shell", 1)
-    for x in range(2, 85):
-        ys = column(a, x, "shell")
-        a.put(x, ys[0], "shell", 0), a.put(x, ys[0] + 1, "shell", 0), a.put(x, ys[-1], "shell", 2), a.put(x, ys[-1] - 1, "shell", 2)
-    for x0 in range(12, 80, 8):                                                        # the plates, lapped like scales
-        for y in range(c - 20, c + 21):
-            x = x0 + 6 - int(round(abs(y - c) * 0.55))
-            if 0 <= x < a.w - 1 and a.mat[y, x] == "shell" and a.mat[y, x + 1] == "shell":
-                a.put(x, y, "shell", 3 if abs(y - c) > 2 else 2), a.put(x + 1, y, "shell", 0)
-    for x in range(6, 80):
-        if a.mat[c, x] == "shell" and a.tone[c, x] == 1:
-            a.put(x, c, "shell", 0 if x % 8 > 2 else 2)                                # the ridge down the middle
-    for x, y in ((3, c - 6), (3, c + 5), (5, c - 13), (5, c + 14)):
-        a.put(x, y, "white", 0)                                                        # the ground edge of the flare
-    for i, (tx, ty) in enumerate(((66, c + 22), (75, c + 24), (84, c + 23), (92, c + 19))):      # fins at the base
-        P(a, [(78 + i * 3, c + 8), (tx, ty), (82 + i * 3, c + 8)], "rust", 1 if i % 2 else 2)
-        L(a, [(79 + i * 3, c + 8), (tx, ty)], "shell", 1)
-        a.put(tx, ty, "shell", 0)
-    P(a, [(78, c - 10), (90, c - 8), (90, c + 8), (78, c + 10)], "dgrey", 1)           # the iron collar
-    for y in range(c - 10, c + 11):
-        if a.mat[y, 78] == "dgrey":
-            a.put(78, y, "dgrey", 0), a.put(79, y, "dgrey", 0)
-    for x, y in ((82, c - 6), (87, c - 5), (82, c + 6), (87, c + 5), (84, c)):
-        a.put(x, y, "white", 0), a.put(x + 1, y + 1, "black", 1)
-    L(a, [(91, c + 3), (96, c + 7), (93, c + 11)], "dgrey", 1, 2)                      # a hook for a guard
-    hbar(a, 91, 112, c, 1, "black", "dgrey", 3)
-    R(a, [112, c - 2, 113, c + 2], "dgrey", 1)
-    P(a, [(114, c - 3), (119, c), (114, c + 3)], "dgrey", 0)
-
-
-def w_hunter_hammer(a):
-    """A hunter's hammer: a drum of dark iron in gilded plates, three bone prongs in front, crests behind, a red cord at the end."""
-    c = a.h // 2
-    hbar(a, 34, 96, c, 1, "black")                                                     # the haft
-    for x0 in (44, 58, 72, 96):
-        R(a, [x0, c - 2, x0 + 1, c + 2], "gold", 1)
-        a.put(x0, c - 2, "gold", 0)
-    for pts in ([(16, c - 13), (2, c - 12), (16, c - 8)], [(16, c - 3), (0, c), (16, c + 3)], [(16, c + 8), (2, c + 12), (16, c + 13)]):
-        P(a, pts, "shell")                                                             # the prongs
-        a.put(pts[1][0], pts[1][1], "white", 0)
-    for pts in ([(28, c - 14), (36, c - 21), (46, c - 19), (40, c - 15), (36, c - 9)],):
-        P(a, pts, "shell", 1)                                                          # the crests
-        P(a, vflip(pts, c), "shell", 2)
-        L(a, [pts[0], pts[2]], "shell", 0)
-    P(a, [(14, c - 13), (17, c - 16), (31, c - 16), (34, c - 13), (34, c + 13), (31, c + 16), (17, c + 16), (14, c + 13)], "dgrey", 1)     # the drum
-    for y in range(c - 16, c + 17):
-        for x in range(14, 35):
-            if a.mat[y, x] == "dgrey":
-                a.put(x, y, "dgrey", 0 if x < 17 else (2 if x > 31 or y > c + 11 else 1))
-    for y0 in (c - 15, c - 8, c + 7, c + 14):
-        for x in range(15, 34):
-            if a.mat[y0, x] == "dgrey":
-                a.put(x, y0, "gold", 0 if y0 < c else 1), a.put(x, y0 + 1, "gold", 1 if y0 < c else 2)        # gilded bands
-    for k in range(-5, 6):                                                             # the cross bracing between them
-        a.put(24 + k, c + k, "rust", 1), a.put(24 + k, c - k, "rust", 1)
-    a.put(24, c, "gold", 0), a.put(18, c - 4, "white", 0), a.put(30, c - 4, "white", 0), a.put(18, c + 4, "white", 0), a.put(30, c + 4, "white", 0)
-    for i in range(24):
-        t = i / 24 * 2 * math.pi
-        a.put(int(round(38 + 3 * math.cos(t))), int(round(c + 4 * math.sin(t))), "gold", 0 if math.sin(t) < 0 else 2)      # the ring
-    for x in range(84, 95, 2):
-        R(a, [x, c - 2, x, c + 2], "red", 1)                                           # the cord
-    # (its tail and tassel hang from the end: HANGING)
-
-
 # ---- third batch: more swords after the user's reference pictures -----------------------------------------------------------
 
 def ribbon(a, x0, x1, mid, half, mat, edge=None):
@@ -4438,31 +4312,6 @@ def loop(a, cx, cy, rx, ry, mat, hole=2):
     E(a, [cx - rx, cy - ry, cx + rx, cy + ry], mat)
     m = a.mask("ellipse", [cx - rx + hole, cy - ry + hole, cx + rx - hole, cy + ry - hole])
     a.mat[m] = ""
-
-
-def w_deity_sword(a):
-    """Two blades wound round each other like a rope, pale green and sea green."""
-    c = a.h // 2
-    for x in range(4, 70):
-        t = x * 0.17
-        grow = min(1.0, (x - 2) / 14)
-        for k, mat in ((0, "glass"), (1, "turquoise")):
-            y = c + (1 if k else -1) * 5.5 * math.sin(t) * grow
-            front = (math.cos(t) > 0) == bool(k)
-            if not front:
-                for d in range(-2, 3):
-                    a.put(x, int(round(y)) + d, mat, 0 if d == -2 else (2 if d > 0 else 1))
-        for k, mat in ((0, "glass"), (1, "turquoise")):
-            y = c + (1 if k else -1) * 5.5 * math.sin(t) * grow
-            if (math.cos(t) > 0) == bool(k):
-                for d in range(-2, 3):
-                    a.put(x, int(round(y)) + d, mat, 0 if d == -2 else (2 if d > 0 else 1))
-    P(a, [(1, c), (5, c - 2), (5, c + 2)], "glass", 0)
-    R(a, [70, c - 5, 73, c + 5], "glass", 1)                                           # the knot that binds them
-    for y in range(c - 5, c + 6):
-        a.put(70, y, "glass", 0), a.put(73, y, "turquoise", 2)
-    hbar(a, 74, 92, c, 1, "emerald", "glass", 3)
-    P(a, [(93, c - 2), (96, c), (93, c + 2)], "turquoise")
 
 
 # ---- more key swords: the same frame (shaft along the grip row, the guard round her hand at columns 44-57), other shapes -----
@@ -4695,9 +4544,6 @@ def ch_tassel(a):
 # The same for other weapons with something dangling: id -> fastening point, the thing, how many links, their colour, the thing's
 # size, and "cord" for an unbroken string instead of chain links.
 HANGING = dict(KEYCHAINS)
-HANGING.update({
-    "w_hunter_hammer": ((98, 22 + 2), ch_tassel, 4, "red", (7, 12), "cord"),
-})
 import lily_redraws                                              # four swords drawn again after the user's pictures (needs the helpers above)
 HANGING.update(lily_redraws.HANGING)
 import lily_redraws2
@@ -4706,6 +4552,8 @@ import lily_lit                                                   # the core bla
 import lily_gilded
 import lily_keys                                                 # four key swords
 HANGING.update(lily_keys.CHAINS)
+import lily_redraws3                                             # slab sword, bone blade, hunter's hammer, twin-bladed and forest sword
+HANGING.update(lily_redraws3.CHAINS)
 import lily_light_third                                          # and the third: an open frame of light round the same beam
 SHIFT = {}                                                      # id -> (columns cut off at the left, columns added at column 50) by weapon()
 
@@ -4779,9 +4627,9 @@ WEAPONS = [
     ("w_key_white", "Key sword, white", w_key_white, (PW, PH), (50, CY), 35),
     lily_keys.entry("w_key_black", "Key sword, black", 35),
     lily_lit.entry("w_key_cross", "Crossed key sword", 35),
-    ("w_slab_sword", "Slab sword", w_slab_sword, (134, 41), (120, 20), 35),
+    lily_redraws3.entry("w_slab_sword", "Slab sword", 35),
     lily_redraws2.entry("w_hero_sword", "Hero's sword", 35),
-    ("w_forest_sword", "Forest sword", w_forest_sword, (45, 27), (33, 13), 35),
+    lily_redraws3.entry("w_forest_sword", "Forest sword", 35),
     lily_gilded.entry("w_gilded_sword", "Gilded sword", 35),
     lily_redraws2.entry("w_fairy_sword", "Great fairy sword", 35),
     ("w_long_katana", "Very long katana", w_long_katana, (108, 31), (96, 15), 35),
@@ -4790,9 +4638,9 @@ WEAPONS = [
     lily_redraws.entry("w_water_sword", "Water sword", 35),
     lily_light_swords.entry("one", False, "w_light_off", "Sword of light, asleep", 35),
     lily_light_swords.entry("one", True, "w_light_on", "Sword of light, awake", 35),
-    ("w_bone_blade", "Hunter's bone blade", w_bone_blade, (122, 53), (102, 26), 35),
-    ("w_hunter_hammer", "Hunter's hammer", w_hunter_hammer, (106, 45), (79, 22), 25),
-    ("w_deity_sword", "Twin-bladed sword", w_deity_sword, (98, 33), (83, 16), 35),
+    lily_redraws3.entry("w_bone_blade", "Hunter's bone blade", 35),
+    lily_redraws3.entry("w_hunter_hammer", "Hunter's hammer", 25),
+    lily_redraws3.entry("w_deity_sword", "Twin-bladed sword", 35),
     lily_redraws.entry("w_wave_sword", "Wave sword", 35),
     ("w_key_flame", "Key sword, flame", w_key_flame, (PW, PH), (50, CY), 35),
     ("w_key_pumpkin", "Key sword, pumpkin", w_key_pumpkin, (PW, PH), (50, CY), 35),

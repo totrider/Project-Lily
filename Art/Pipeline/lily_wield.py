@@ -806,6 +806,8 @@ BY_WEAPON = {
     "w_core_light": dict(stance="low_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
     "w_key_cross": dict(carry="trail", stance="low_one"),                                    # (so wide a guard hides her face over the shoulder)
     **{w: dict(stance="low_one", attacks=FRONT) for w in ("w_key_gold", "w_key_dawn", "w_key_black", "w_key_ultima")},
+    "w_bone_blade": dict(carry="trail"),                                                      # (over the shoulder the fin and the claws would hide her face)
+    "w_hunter_hammer": dict(carry="trail"),
     "w_core_true": dict(stance="low_one"),
     "w_core_dark": dict(stance="low_one"),
     "w_light_dark": dict(stance="low_one"),                                                   # (its coral would brush her snout)

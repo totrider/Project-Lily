@@ -1,5 +1,6 @@
 """Weapons drawn again after the user's own pictures, third lot (2026-12-31): the slab sword, the hunter's bone blade and hammer, the forest sword and
-the twin-bladed sword. A review drawing only: lily_finds still has the old ones. Point left, grip row in the canvas's middle unless said otherwise.
+the twin-bladed sword. lily_finds takes them from here (entry,
+CHAINS). Point left, grip row in the canvas's middle unless said otherwise.
 """
 import math
 import os
@@ -274,8 +275,6 @@ NEW = {                                                                         
     "w_deity_sword": (twin, (110, 27), (97, 13)),
     "w_forest_sword": (forest, (51, 23), (39, 11)),
 }
-# carried low: over the shoulder the fin and the claws would hide her face. For lily_wield.BY_WEAPON
-WIELD = {"w_bone_blade": dict(carry="trail"), "w_hunter_hammer": dict(carry="trail")}
 CHAINS = {
     "w_hunter_hammer": ((104, 23 + 5), lf.ch_tassel, 4, "red", (7, 12), "cord"),
 }
