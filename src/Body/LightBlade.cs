@@ -10,6 +10,7 @@ namespace Lily.Body;
 /// is out, and it folds shut again before it is put away. The ring is empty and only glows; when she uses an art its sign flares up in it, stays
 /// while the art lasts and goes out. Its pictures are one sheet (Art/Pipeline/lily_light_swords.py): a row for the sword as it opens, two for the
 /// beam's loop (plain, and thicker while an art is on), one for the beam bursting out, two for the signs (calm, flaring).
+/// The third stage does not fold: the first row is it brightening, and its lit pictures are the whole sword (<c>whole</c>).
 /// It has a frame step only while such a weapon is awake.
 /// </summary>
 public partial class LightBlade : Node2D
@@ -29,7 +30,7 @@ public partial class LightBlade : Node2D
     string[] _arts = Array.Empty<string>();
     float _fps = 14f, _at, _run, _artAt, _fade;
     int _art = -1;
-    bool _closing;
+    bool _closing, _whole;
 
     /// <summary>True from waking until it is shut again: the sword is drawn by this, not by the weapon's own picture.</summary>
     public bool On => Visible;
@@ -52,8 +53,9 @@ public partial class LightBlade : Node2D
     }
 
     /// <summary>It wakes: its sheet, and where a cell's corner lies from the middle of her fist.</summary>
-    public void Wake(Texture2D sheet, Vector2 cell, Vector2 at, float fps, string[] arts, float speed)
+    public void Wake(Texture2D sheet, Vector2 cell, Vector2 at, float fps, string[] arts, bool whole, float speed)
     {
+        _whole = whole;
         _beam.Texture = _body.Texture = _sign.Texture = sheet;
         (_cell, Position, _fps, _arts, Speed) = (cell, at, fps, arts, speed);
         (_at, _run, _art, _fade, _closing, Signs) = (0f, 0f, -1, 0f, false, 0);
@@ -119,6 +121,7 @@ public partial class LightBlade : Node2D
         var beam = (int)(_run * _fps) % Loop;
         BeamFrame = lit ? beam : burst;
         _beam.Visible = BeamFrame >= 0;
+        _body.Visible = !(_whole && _beam.Visible);
         if (_beam.Visible) Cell(_beam, lit ? _art >= 0 && _fade <= 0f ? 2 : 1 : 3, BeamFrame);
         _sign.Visible = _art >= 0;
         if (_art < 0) return;

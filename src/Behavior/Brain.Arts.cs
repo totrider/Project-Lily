@@ -6,7 +6,7 @@ using Lily.Body;
 namespace Lily.Behavior;
 
 /// <summary>
-/// The arts of the two folding swords of light (assets/data/arts.json): in a spar she picks one by what the pointer is doing and it changes her
+/// The arts of the three stages of the sword of light (assets/data/arts.json): in a spar she picks one by what the pointer is doing and it changes her
 /// next attack (<see cref="Duel"/>); in practice at most one shows, before her last move. The same limits as spar and practice hold.
 /// </summary>
 public partial class Brain
@@ -73,11 +73,11 @@ public partial class Brain
         Flick(way, _artRepel * MeleeFlick);
     }
 
-    /// <summary>Debug: one of the two folding swords, at random (lent if she has not made it), with one art ("" = she picks): at the pointer, or just shown.</summary>
+    /// <summary>Debug: one of the three swords of light, at random (lent if she has not made it), with one art ("" = she picks): at the pointer, or just shown.</summary>
     public string DebugArt(string art = "", bool spar = true)
     {
         var swords = Finds.All.Where(f => _body.WieldFolds(f.Id)).ToList();
-        if (swords.Count == 0) return "there is no sword of light that folds open";
+        if (swords.Count == 0) return "there is no sword of light with arts";
         var sword = swords[_rng.RandiRange(0, swords.Count - 1)].Id;
         _onlyArt = art;
         var said = spar ? DebugMelee(sword) : DebugWield(sword, _artMoves.FirstOrDefault(m => m.Value == art).Key ?? "");

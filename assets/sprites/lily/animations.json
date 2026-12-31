@@ -15025,10 +15025,10 @@
       "w_light_true": {
         "class": "two",
         "carry": "side_low",
-        "stance": "ox",
+        "stance": "low_guard",
         "attacks": [
-          "thrust",
           "chop",
+          "thrust",
           "jump_slash",
           "rising_cut",
           "jump_circle"
@@ -15036,18 +15036,46 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          96.5,
-          20.5
+          108.5,
+          23.5
         ],
         "angles": {
-          "slam": -24.5,
-          "trail": 203.5,
-          "rest": -23.5,
-          "ease": -22.0,
-          "through": -25.5,
-          "follow": -24.0,
-          "low": -25.0,
-          "coil": -20.0
+          "slam": -19.5,
+          "trail": 198.5,
+          "rest": -18.5,
+          "ease": -18.5,
+          "through": -20.5,
+          "follow": -19.0,
+          "low": -19.5,
+          "coil": -16.0
+        },
+        "light": {
+          "file": "wieldpart_light_three_00.png",
+          "cell": [
+            134,
+            47
+          ],
+          "at": [
+            -110.5,
+            -23.5
+          ],
+          "fps": 14,
+          "arts": [
+            "buster",
+            "speed",
+            "jump",
+            "cyclone",
+            "shield",
+            "enchant"
+          ],
+          "whole": true
+        },
+        "asleep": {
+          "id": "w_light_true_off",
+          "grip": [
+            106.5,
+            23.5
+          ]
         }
       },
       "w_light_twin": {
@@ -15064,18 +15092,18 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          70.5,
-          17.5
+          79.5,
+          19.5
         ],
         "angles": {
-          "slam": -33.0,
-          "trail": 211.5,
-          "rest": -32.0,
-          "ease": -22.0,
-          "through": -35.0,
-          "follow": -32.5,
-          "low": -34.0,
-          "coil": -26.5
+          "slam": -22.5,
+          "trail": 201.0,
+          "rest": -21.5,
+          "ease": -21.5,
+          "through": -24.5,
+          "follow": -22.0,
+          "low": -23.5,
+          "coil": -17.0
         }
       },
       "w_core_fire": {

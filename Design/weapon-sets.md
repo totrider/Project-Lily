@@ -163,6 +163,13 @@ parts in `Art/Pipeline/lily_redraws.py` (`python Art/Pipeline/lily_redraws.py <o
 The water and wave swords are ONE-handed and a matching pair (the user, 2026-12-31): about 0.8 of her height, measured on the user's
 pictures (`measured` brings the large drawings to that length); a shield goes with them, and both are on the "Swords" shelf. Test group `longblades`. NOT seen on screen.
 
+**The third stage and the joined twins (2026-12-31):** `w_light_true` is an open, see-through fishbone frame round the same beam
+(`Art/Pipeline/lily_light_third.py`; no shine or white edges of its own, the user's rule: energy, not glass). It does not fold: it comes out
+dull, the ring lights, the frame brightens and the beam runs out. Same `LightBlade`, with `whole` in its rig data (its lit pictures are the
+whole sword), same six arts and low stance. `w_light_twin` has its new middle (`lily_redraws2.light_twin`). Compiled and imported only: the
+self-test has NOT been run for these (the user's choice), and nothing was seen on screen. Idea, not built: a seventh, rare art of the third
+stage's own with a gold sign. Still waiting for a verdict: the redrawn fairy sword, hero's sword and god's copy.
+
 **The first two swords of light fold open (2026-12-31):** `w_light_on` and `w_light_two`, redrawn from the user's reference pictures as
 moving parts: `Art/Pipeline/lily_light_swords.py` (one sheet per sword, `wieldpart_light_<one|two>_00.png`; the find pictures come from
 it too; the second stage has a shut picture of its own, `w_light_two_off`, no find). In the game `src/Body/LightBlade.cs`: the ring lights

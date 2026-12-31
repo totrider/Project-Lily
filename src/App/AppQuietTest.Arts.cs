@@ -12,7 +12,7 @@ namespace Lily.App;
 
 public partial class AppQuietTest
 {
-    // the two folding swords of light: they open in her hands, their beam runs, and an art's sign means something
+    // the three stages of the sword of light: they open (the third lights up) in her hands, their beam runs, and an art's sign means something
     async Task TestArts()
     {
         _body.WanderEnabled = false;
@@ -25,13 +25,13 @@ public partial class AppQuietTest
         AddChild(brain);
         var arts = brain.Arts;
         var ids = new[] { "buster", "speed", "jump", "cyclone", "shield", "enchant" };
-        var swords = new[] { "w_light_on", "w_light_two" };
+        var swords = new[] { "w_light_on", "w_light_two", "w_light_true" };
 
-        Check(ids.All(arts.All.ContainsKey) && arts.All.Count == 6 && swords.All(_body.WieldFolds) && !_body.WieldFolds("w_light_true") && !_body.WieldFolds("w_key_gold")
+        Check(ids.All(arts.All.ContainsKey) && arts.All.Count == 6 && swords.All(_body.WieldFolds) && !_body.WieldFolds("w_light_twin") && !_body.WieldFolds("w_key_gold")
             && swords.All(id => _sprite.Wielder!.Weapons[id].Light!.Value.Arts.SequenceEqual(ids) && BodySprite.Part(_sprite.Wielder.Weapons[id].Light!.Value.File) != null),
-            "arts: the two folding swords have six arts, each with a sign");
+            "arts: the three stages of the sword of light have six arts, each with a sign");
         Check(_body.WieldAsleep("w_light_two") == "w_light_two_off" && BodySprite.FindPicture("w_light_two_off") != null && brain.Finds.ById("w_light_two_off") == null
-            && _body.WieldStance("w_light_two") == _body.WieldStance("w_light_on"), "arts: the second stage comes out shut too, and is held low like the first");
+            && swords.All(s => _body.WieldStance(s) == "low_guard" && _body.WieldAsleep(s) == s.Replace("_on", "") + "_off" && brain.Finds.ById(_body.WieldAsleep(s)!) == null), "arts: every stage comes out asleep, and is held low");
         DuelArtsAlone(arts);
 
         void Reset()

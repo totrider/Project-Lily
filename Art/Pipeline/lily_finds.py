@@ -4891,72 +4891,6 @@ def w_light_dark(a):
     light_hilt(a, 58, c, "black", "topaz", "light", 7)
 
 
-def w_light_true(a):
-    """The third stage, the true one: no red left, only pale light. A long, straight, two-edged blade, open down its middle
-    where the light runs, a broad point, the ring of glass at its base with a wing swept back on either side."""
-    c, o = a.h // 2, 40                                                                # symmetric: the grip is on the blade's own line
-    q = c
-    for pts in ([(o + 36, q - 7), (o + 50, q - 15), (o + 56, q - 14), (o + 46, q - 6)],):
-        P(a, pts, "light", 1), P(a, vflip(pts, q), "light", 1)                         # the wings behind the ring
-        L(a, [pts[0], pts[1]], "white", 0), L(a, vflip([pts[0], pts[1]], q), "ice", 1)
-    P(a, [(o - 38, q), (o - 24, q - 8), (o + 36, q - 8), (o + 36, q + 8), (o - 24, q + 8)], "light", 1)
-    for x in range(o - 37, o + 37):
-        ys = column(a, x, "light")
-        a.put(x, ys[0], "ice", 0), a.put(x, ys[-1], "ice", 2)
-        if len(ys) > 8:
-            a.put(x, ys[0] + 1, "white", 0), a.put(x, ys[-1] - 1, "white", 0)
-    P(a, [(o - 28, q), (o - 20, q - 3), (o + 33, q - 3), (o + 33, q + 3), (o - 20, q + 3)], "topaz", 1)   # the open middle
-    for x in range(o - 26, o + 33):
-        a.put(x, q, "white", 0)
-        if x > o - 20:
-            a.put(x, q - 3, "ice", 2), a.put(x, q + 3, "ice", 2)
-    for x0 in (o - 12, o + 4, o + 20):
-        R(a, [x0, q - 6, x0 + 7, q - 6], "topaz", 1), R(a, [x0, q + 6, x0 + 7, q + 6], "topaz", 1)
-        R(a, [x0 + 3, q - 2, x0 + 4, q + 2], "light", 1)                               # bridges across the opening
-    E(a, [o + 33, q - 9, o + 51, q + 9], "light")                                      # the ring
-    E(a, [o + 36, q - 6, o + 48, q + 6], "topaz", 1)
-    for i in range(40):
-        t = i / 40 * 2 * math.pi
-        a.put(int(round(o + 42 + 6.6 * math.cos(t))), int(round(q + 6.6 * math.sin(t))), "white", 0)
-    a.put(o + 42, q, "white", 0), a.put(o + 41, q - 1, "white", 0), a.put(o + 43, q + 1, "ice", 0)
-    hbar(a, o + 50, o + 65, c, 1, "ice")
-    for x in range(o + 53, o + 64, 3):
-        a.put(x, c, "white", 0)
-    E(a, [o + 63, c - 3, o + 69, c + 3], "ice")
-    clear(a, [o + 65, c - 1, o + 67, c + 1])
-    clear(a, [o + 68, c - 1, o + 69, c + 1])                                           # the end ring has opened
-
-
-def w_light_twin(a):
-    """The twin swords locked together: two straight prongs of grey-green metal side by side, saw teeth along the outer edge
-    of each, a red vein down each, under a winged hilt with a three-cornered sign."""
-    c = a.h // 2
-    for s in (-1, 1):
-        for x0 in range(13, 52, 7):
-            P(a, [(x0, c + s * 6), (x0 - 3, c + s * 9), (x0 + 4, c + s * 6)], "turquoise", 0 if s < 0 else 2)      # the teeth, raked toward the point
-        P(a, [(2, c + s * 3), (9, c + s * 2), (54, c + s * 2), (54, c + s * 6), (10, c + s * 6)], "slate", 1)
-        for x in range(3, 55):
-            ys = column(a, x, "slate")
-            ys = [y for y in ys if (y - c) * s > 0]
-            if ys:
-                a.put(x, ys[0] if s < 0 else ys[-1], "turquoise", 0 if s < 0 else 2)   # the outer edge
-                a.put(x, ys[-1] if s < 0 else ys[0], "turquoise", 1)                   # the inner one
-        for x in range(10, 54):
-            a.put(x, c + s * 4, "garnet", 0 if x % 3 else 1)                           # the vein
-    for pts in ([(52, c - 11), (56, c - 15), (66, c - 12), (63, c - 4), (52, c - 3)],):
-        P(a, pts, "turquoise", 1), P(a, vflip(pts, c), "turquoise", 2)                 # the wings of the hilt
-        L(a, [pts[1], pts[2]], "turquoise", 0)
-    for x, y in ((56, c - 10), (60, c - 9), (58, c - 6)):
-        a.put(x, y, "slate", 2), a.put(x, 2 * c - y, "slate", 2)
-    R(a, [52, c - 3, 63, c + 3], "slate", 1)
-    P(a, [(55, c + 2), (58, c - 3), (61, c + 2)], "black", 1)                          # the sign
-    a.put(58, c, "garnet", 0), a.put(57, c + 1, "garnet", 0), a.put(59, c + 1, "garnet", 0)
-    hbar(a, 64, 78, c, 1, "slate", "turquoise", 3)
-    for pts in ([(79, c - 1), (84, c - 4), (82, c)],):
-        P(a, pts, "turquoise", 0), P(a, vflip(pts, c), "turquoise", 2)
-    a.put(83, c, "turquoise", 1), a.put(84, c, "turquoise", 0)
-
-
 def core_gem(a, x, y, mat):
     """The crystal at the heart of a core blade: a small cross."""
     R(a, [x - 3, y - 1, x + 3, y + 1], mat, 1)
@@ -5236,7 +5170,9 @@ HANGING.update({
 })
 import lily_redraws                                              # four swords drawn again after the user's pictures (needs the helpers above)
 HANGING.update(lily_redraws.HANGING)
+import lily_redraws2
 import lily_light_swords                                         # the first two swords of light: they fold open, with a beam and signs
+import lily_light_third                                          # and the third: an open frame of light round the same beam
 SHIFT = {}                                                      # id -> (columns cut off at the left, columns added at column 50) by weapon()
 
 
@@ -5335,8 +5271,9 @@ WEAPONS = [
     lily_light_swords.entry("two", False, "w_light_two_off", "Sword of light, second stage, asleep", 35),
     lily_light_swords.entry("two", True, "w_light_two", "Sword of light, second stage", 35),
     ("w_light_dark", "Sword of light, a god's", w_light_dark, (92, 41), (74, 20), 35),
-    ("w_light_true", "Sword of light, third stage", w_light_true, (112, 41), (40 + 57, 20), 35),
-    ("w_light_twin", "Sword of light, the twins joined", w_light_twin, (88, 35), (71, 17), 35),
+    lily_light_third.entry(False, "w_light_true_off", "Sword of light, third stage, asleep", 35),
+    lily_light_third.entry(True, "w_light_true", "Sword of light, third stage", 35),
+    lily_redraws2.entry("w_light_twin", "Sword of light, the twins joined", 35),
     ("w_core_fire", "Core blade, fire", w_core_fire, (96, 45), (76, 22), 35),
     ("w_core_light", "Core blade, light", w_core_light, (100, 47), (76, 23), 35),
     ("w_core_true", "Core blade, the two as one", w_core_true, (98, 51), (75, 25), 35),

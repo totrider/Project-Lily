@@ -398,7 +398,7 @@ public partial class BodyController
                 _tween.TweenCallback(Callable.From(() =>                 // in her hands it wakes
                 {
                     if (!Live()) return;
-                    if (folds) window.WakeLight(plan.Picture, weapon.Grip, foldSheet!, weapon.Light!.Value.Cell, weapon.Light.Value.At, weapon.Light.Value.Fps, weapon.Light.Value.Arts, speed);
+                    if (folds) window.WakeLight(plan.Picture, weapon.Grip, foldSheet!, weapon.Light!.Value.Cell, weapon.Light.Value.At, weapon.Light.Value.Fps, weapon.Light.Value.Arts, weapon.Light.Value.Whole, speed);
                     else window.Swap(plan.Picture, weapon.Grip);
                     WieldAwake = true;
                     plan.Woke?.Invoke();

@@ -342,32 +342,57 @@ def light_dark(a):
 
 
 def light_twin(a):
-    """The two swords joined: a fork of two grey blades with a red vein, their backs grown out in long barbs, a bronze-green guard like folded
-    wings round a hollow triangle, a trident at the grip's end."""
-    c = 17
-    P(a, [(38, c), (42, c - 2), (54, c - 2), (54, c + 2), (42, c + 2)], "nteal", 1), L(a, [(39, c), (54, c)], "nteal", 0), L(a, [(42, c + 2), (54, c + 2)], "nteal", 2)
+    """The two swords joined: two grey prongs with a red vein, apart right up to their points, three long barbs hooked forward off the back of
+    each, a bronze-green guard like folded wings, an open bright triangle where they are locked together, a trident at the grip's end."""
+    c = 19
     for s in (-1, 1):
-        t = 0 if s < 0 else 1
-        for x0 in (13, 28, 45):                                                        # the barbs, swept to the point
-            P(a, [(x0, c + s * 14), (x0 + 5, c + s * 13), (x0 + 9, c + s * 12), (x0 + 12, c + s * 10), (x0 + 15, c + s * 7), (x0 + 9, c + s * 7), (x0 + 8, c + s * 9), (x0 + 3, c + s * 10)], "nblade", 1)
-            L(a, [(x0, c + s * 14), (x0 + 5, c + s * 13), (x0 + 9, c + s * 12), (x0 + 12, c + s * 10), (x0 + 14, c + s * 8)], "nblade", 0 if s < 0 else 2), L(a, [(x0 + 4, c + s * 11), (x0 + 9, c + s * 10), (x0 + 11, c + s * 8), (x0 + 11, c + s * 6)], "nred", 1)
-        P(a, [(1, c + s), (6, c + s * 4), (10, c + s * 7), (14, c + s * 8), (57, c + s * 8), (57, c + s * 4), (44, c + s * 4), (38, c + s * 3), (27, c + s * 4), (25, c + s * 5), (23, c + s * 4), (15, c + s * 4), (9, c + s)], "nblade", 1)
-        L(a, [(1, c + s), (6, c + s * 4), (10, c + s * 7), (14, c + s * 8), (57, c + s * 8)], "nblade", 0 if s < 0 else 2), L(a, [(9, c + s), (15, c + s * 4), (23, c + s * 4), (44, c + s * 4)], "nblade", 2 if s < 0 else 0)
-        L(a, [(5, c + s * 2), (12, c + s * 6), (56, c + s * 6)], "nred", 1), L(a, [(18, c + s * 6), (22, c + s * 6)], "nred", 0), L(a, [(34, c + s * 6), (38, c + s * 6)], "nred", 0)
-        # the folded wing
-        P(a, [(56, c + s * 6), (62, c + s * 8), (59, c + s * 14), (67, c + s * 12), (71, c + s * 9), (69, c + s * 5), (65, c + s * 5), (62, c + s * 2), (57, c + s * 2)], "nteal", 1)
-        L(a, [(59, c + s * 14), (67, c + s * 12), (71, c + s * 9)], "nteal", t), L(a, [(63, c + s * 9), (67, c + s * 7)], "nteal", 2), L(a, [(62, c + s * 11), (67, c + s * 10)], "nteal", 2 if s < 0 else 0)
-        E(a, [67, c + s * 6 - 1, 69, c + s * 6 + 1], "nteal", 0), a.put(68, c + s * 6, "nteal", 2), a.put(72, c + s * 9, "nblade", 0), a.put(72, c + s * 7, "nblade", 1)
-    P(a, [(53, c - 6), (61, c), (53, c + 6)], "mgear", 1), L(a, [(53, c - 6), (61, c)], "nblade", 1), L(a, [(53, c + 6), (61, c)], "mgear", 0), L(a, [(53, c - 6), (53, c + 6)], "nblade", 2)
-    a.mat[c - 1:c + 2, 55:57] = ""; a.mat[c, 57] = ""
-    P(a, [(61, c - 2), (73, c - 1), (73, c + 1), (61, c + 2)], "nteal", 1), L(a, [(61, c - 2), (73, c - 1)], "nteal", 0), L(a, [(61, c + 2), (73, c + 1)], "nteal", 2)
-    for x in (67, 71):
-        a.put(x, c - 2, "nteal", 0), a.put(x, c + 2, "nteal", 2)
+        t, u = (0, 2) if s < 0 else (2, 0)                                             # (lit from above)
+        Y = lambda pts: [(x, c + s * y) for x, y in pts]
+        for x0 in (14, 29, 44):                                                        # a barb: out of the back, then forward to a hooked point
+            P(a, Y([(x0, 17), (x0 + 3, 16), (x0 + 8, 15), (x0 + 11, 13), (x0 + 14, 9), (x0 + 10, 9), (x0 + 8, 12), (x0 + 2, 13)]), "nblade", 1)
+            L(a, Y([(x0, 17), (x0 + 3, 16), (x0 + 8, 15), (x0 + 11, 13), (x0 + 13, 10)]), "nblade", t)
+            L(a, Y([(x0 + 2, 13), (x0 + 7, 13)]), "nblade", u), L(a, Y([(x0 + 4, 14), (x0 + 8, 14), (x0 + 11, 11), (x0 + 11, 8)]), "nred", 1)
+        P(a, Y([(1, 2), (5, 6), (10, 9), (60, 9), (60, 6), (41, 6), (37, 5), (28, 5), (26, 4), (24, 5), (14, 5), (9, 3), (4, 3)]), "nblade", 1)
+        L(a, Y([(1, 2), (5, 6), (10, 9), (60, 9)]), "nblade", t)
+        L(a, Y([(2, 3), (9, 3), (14, 5), (24, 5), (26, 4), (28, 5), (33, 5)]), "nblade", u), L(a, Y([(43, 6), (50, 6)]), "nblade", u)
+        L(a, Y([(5, 4), (11, 7), (57, 7)]), "nred", 1), L(a, Y([(32, 6), (35, 5), (39, 4), (42, 3)]), "nred", 2)
+        P(a, Y([(32, 5), (36, 4), (39, 3), (45, 3), (41, 4), (37, 5)]), "nblade", 1), L(a, Y([(33, 5), (36, 4), (39, 3), (43, 3)]), "nblade", u)      # a branch leaves the prong and closes on the spike
+        for x in (18, 33, 48):
+            L(a, Y([(x, 7), (x + 3, 7)]), "nred", 0)
+        P(a, Y([(61, 1), (64, 1), (70, 7), (66, 10), (59, 4)]), "nteal", 2), L(a, Y([(61, 3), (66, 8)]), "nteal", 0), L(a, Y([(63, 2), (68, 7)]), "nteal", 1)      # the arm
+        P(a, Y([(62, 9), (59, 17), (67, 15), (72, 11), (70, 7), (66, 7)]), "nteal", 1)                                  # and the folded wing on it
+        L(a, Y([(59, 17), (67, 15), (72, 11)]), "nteal", t), L(a, Y([(63, 11), (68, 8)]), "nteal", 2), L(a, Y([(62, 13), (68, 11)]), "nteal", u), L(a, Y([(61, 15), (64, 14)]), "nteal", 2)
+        E(a, [67, c + s * 8 - 1, 69, c + s * 8 + 1], "mgear", 1), a.put(68, c + s * 8, "nteal", 0), a.put(73, c + s * 11, "nblade", 0), a.put(73, c + s * 9, "nblade", 1)
+    P(a, [(36, c), (39, c - 2), (51, c - 2), (51, c + 2), (39, c + 2)], "nteal", 1)    # the spike between them
+    L(a, [(37, c), (50, c)], "nteal", 0), L(a, [(39, c - 2), (42, c - 2)], "nteal", 0), L(a, [(39, c + 2), (50, c + 2)], "nteal", 2), L(a, [(43, c - 2), (50, c - 2)], "nteal", 2)
+    P(a, [(50, c - 8), (53, c - 8), (62, c), (53, c + 8), (50, c + 8)], "mgear", 2)    # the triangle: a dark frame, bright bars inside it
+    P(a, [(53, c - 5), (58, c), (53, c + 5)], "nteal", 2)
+    L(a, [(51, c - 6), (51, c + 6)], "nblade", 0), L(a, [(52, c - 5), (52, c + 5)], "mgear", 2)
+    L(a, [(53, c - 6), (59, c)], "nblade", 0), L(a, [(53, c + 6), (59, c)], "nblade", 1), a.put(59, c, "nblade", 0)
+    for x, h in ((54, 2), (55, 2), (56, 1), (57, 0)):
+        a.mat[c - h:c + h + 1, x] = ""                                                 # (one looks through the middle)
+    for s in (-1, 1):
+        E(a, [50, c + s * 7 - 1, 52, c + s * 7 + 1], "mgear", 1), a.put(51, c + s * 7, "nblade", 0 if s < 0 else 1)      # the pins at its corners
+    R(a, [61, c - 1, 62, c + 1], "nred", 2), a.put(61, c, "nred", 1)
+    P(a, [(63, c - 1), (65, c - 2), (67, c - 1), (69, c - 3), (71, c - 1), (73, c - 1), (73, c + 1), (71, c + 1), (69, c + 3), (67, c + 1), (65, c + 2), (63, c + 1)], "nteal", 1)      # the turned collar
+    L(a, [(63, c - 1), (65, c - 2), (67, c - 1), (69, c - 3), (71, c - 1), (73, c - 1)], "nteal", 0), L(a, [(63, c + 1), (65, c + 2), (67, c + 1), (69, c + 3), (71, c + 1), (73, c + 1)], "nteal", 2)
     lf.hbar(a, 73, 88, c, 1, "nteal")
     R(a, [84, c - 2, 86, c + 2], "nteal", 1), L(a, [(84, c - 2), (86, c - 2)], "nteal", 0), L(a, [(84, c + 2), (86, c + 2)], "nteal", 2)
     for s in (-1, 1):
         L(a, [(88, c + s), (91, c + s * 4), (96, c + s * 4)], "nblade", 0 if s < 0 else 1), a.put(92, c + s * 5, "nblade", 1)
     L(a, [(88, c), (98, c)], "nblade", 0), L(a, [(91, c + 1), (95, c + 1)], "nblade", 1)
+    px = a.render()                                                                    # the openings stay open: no outline inside them
+    for s in (-1, 1):
+        px[[c + s * 4, c + s * 5], 45:49] = 0
+    px[c - 1:c + 2, 54:57] = 0
+    px[c, 57] = 0
+    a.done = px
+
+
+def entry(id_, label, tilt):
+    """A row for lily_finds.WEAPONS."""
+    fn, size, grip = NEW[id_]
+    return (id_, label, fn, size, grip, tilt)
 
 
 NEW = {                                                                                # id -> painter, canvas, the point her fist closes round
@@ -378,5 +403,5 @@ NEW = {                                                                         
     "w_light_two": (light_two, (107, 28), (87, 8)),
     "w_light_true": (light_true, (125, 29), (105, 14)),
     "w_light_dark": (light_dark, (114, 55), (95, 27)),
-    "w_light_twin": (light_twin, (100, 34), (79, 17)),
+    "w_light_twin": (light_twin, (100, 39), (79, 19)),
 }

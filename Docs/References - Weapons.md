@@ -53,7 +53,7 @@ When a weapon is added or its lines change, update its row here.
 |---|---|---|---|---|
 | w_light_on (asleep: w_light_off) | sword of light | Monado, asleep and awake (XC1, Shulk) | yes | "really feeling it", "now it's my time", seeing the future, "a good result" |
 | w_light_two (asleep: w_light_two_off) | sword of light, second shape | Monado II | yes | it grew, cuts what it could not before |
-| w_light_true | true sword of light | Monado III | yes | choosing your own future, a world with no gods |
+| w_light_true (asleep: w_light_true_off) | true sword of light | Monado III | yes | choosing your own future, a world with no gods |
 | w_light_dark | sword of light, the copy | Zanza's Monado | yes | a god's sword that wants to decide everything |
 | w_light_twin | joined twin swords | Meyneth's Monado | yes | made by a machine, the two come apart |
 | w_core_fire | fire core blade | Pyra's Monado (her Aegis sword, XC2) | yes | "burning sword", cooking, warm and kind |

@@ -36,7 +36,7 @@ public sealed class WieldRig
         bool Pair = false, string? Other = null, int Stretch = 0, bool Glows = false,
         Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default, bool TakesShield = false, bool Flail = false,
         (string File, int Frames, float Fps)? Wave = null, (string File, int Frames, float Fps)? Burn = null,
-        (string File, Vector2 At, Vector2 Cell)? Eye = null, (string File, Vector2 Cell, Vector2 At, float Fps, string[] Arts)? Light = null);
+        (string File, Vector2 At, Vector2 Cell)? Eye = null, (string File, Vector2 Cell, Vector2 At, float Fps, string[] Arts, bool Whole)? Light = null);
     // Light = it folds open round a beam of light and its ring shows the signs of its arts: the sheet, a cell and where its corner lies from her fist (LightBlade).
     // Eye = it is alive: the sheet of its eye, and where a cell of it lies on the weapon's picture (WeaponEye).
     // Wave = its picture with the banner in the wind: a sheet, one wave from left to right, a row per strength.
@@ -84,11 +84,11 @@ public sealed class WieldRig
             var s = d[k].AsGodotDictionary();
             return (s["file"].AsString(), (int)s["frames"].AsDouble(), (float)s["fps"].AsDouble());
         }
-        static (string, Vector2, Vector2, float, string[])? LightOf(Godot.Collections.Dictionary w)
+        static (string, Vector2, Vector2, float, string[], bool)? LightOf(Godot.Collections.Dictionary w)
         {
             if (Nil(w, "light")) return null;
             var l = w["light"].AsGodotDictionary();
-            return (l["file"].AsString(), V(l["cell"]), V(l["at"]), (float)l["fps"].AsDouble(), l["arts"].AsGodotArray().Select(a => a.AsString()).ToArray());
+            return (l["file"].AsString(), V(l["cell"]), V(l["at"]), (float)l["fps"].AsDouble(), l["arts"].AsGodotArray().Select(a => a.AsString()).ToArray(), !Nil(l, "whole"));
         }
         static bool Nil(Godot.Collections.Dictionary d, string k) => !d.ContainsKey(k) || d[k].VariantType == Variant.Type.Nil;
         FreeHand = V(cfg["free"]);

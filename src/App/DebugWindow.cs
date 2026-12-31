@@ -225,7 +225,7 @@ public partial class DebugWindow : Window
                 Button(box, label, () => Run(() => run(this)));
             }
         }
-        box = Group(mischief, "Folding swords of light (a random one of the two each press)");
+        box = Group(mischief, "Swords of light with arts (a random one of the three stages each press)");
         foreach (var (label, doIt) in LightActs)
         {
             var run = doIt;
@@ -983,10 +983,13 @@ public partial class DebugWindow : Window
         ("Mended wand: its own dice again", w => w._brain.DebugMisfire("")),
     };
 
-    /// <summary>What she can do with the two swords of light that fold open (Brain.Arts.cs).</summary>
+    /// <summary>What she can do with the three stages of the sword of light (Brain.Arts.cs).</summary>
     static readonly (string Title, System.Func<DebugWindow, string> Do)[] LightActs =
     {
-        ("Take one out: it folds open, the beam comes on, she practises", w => w._brain.DebugArt("", false)),
+        ("Take one out: it opens, the beam comes on, she practises", w => w._brain.DebugArt("", false)),
+        ("The third stage: it lights up, she practises", w => w._brain.DebugWield("w_light_true")),
+        ("The third stage: spar with it", w => w._brain.DebugMelee("w_light_true")),
+        ("The joined twin swords: she practises", w => w._brain.DebugWield("w_light_twin")),
         ("Practise with a sign: Buster, then a chop", w => w._brain.DebugArt("buster", false)),
         ("Spar: she picks her arts by what the pointer does", w => w._brain.DebugArt()),
         ("Art: Buster (one hard hit)", w => w._brain.DebugArt("buster")),
