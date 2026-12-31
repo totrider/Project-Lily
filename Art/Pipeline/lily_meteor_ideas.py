@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import lily_event_plants as ep
 import lily_meteor as lm
-from lily_relief import RAMPS, Relief, noise, ramp
+from lily_relief import Relief, curve, noise, ramp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPRITES = os.path.join(HERE, "..", "..", "assets", "sprites", "lily")
@@ -28,10 +28,15 @@ ramp("quill", "0c3030", "14504e", "1c7470", "2c9c90", "50c4b0", "8ce4cc", "d4fce
 ramp("horn", "3c2c20", "78604a", "a89070", "ccb894", "e8dabc", "f8f0dc", "ffffff")
 ramp("eggshell", "4c3c34", "8c7868", "b8a490", "dccab2", "f0e4cc", "fcf6e4", "ffffff")
 ramp("speck", "4c3c34", "3c6460", "4c8078", "5c9c90", "74b4a4", "94ccba", "b8e4d0")
-ramp("leather", "14140e", "28281a", "423e28", "605838", "80744c", "a89a6c", "dcd4a8")
+ramp("hide", "0e1614", "1e2c28", "32443c", "4a6054", "688070", "98ac98", "e4f0e0")
+ramp("rust", "1c100c", "38241a", "583a28", "7c543a", "a07452", "c8a07c", "f8e4cc")
+ramp("lip", "2c1008", "642810", "984018", "c86428", "e88c48", "f8b880", "fff0d8")
+ramp("root", "08080a", "121416", "1e2022", "302e2a", "4a4434", "7c7048", "d8cc94")
+ramp("sac", "38200e", "5c3820", "845430", "a87444", "c49460", "deb888", "fcecc8")
+ramp("plushsac", "4c3024", "8c5c48", "b07c64", "cc9c84", "e0b8a0", "f0d4c0", "fff4ea")
 ramp("flesh", "380c18", "601c2c", "903446", "c05868", "e08890", "f6b8b4", "ffe8e0")
 ramp("slime", "2c4418", "54782c", "80a844", "a8d068", "c8ec90", "e4fcc0", "ffffff")
-ramp("crawler", "40281c", "74503a", "a47c58", "c8a47c", "e4c8a0", "f6e4c4", "fffaec")
+ramp("crawler", "38200e", "6c4420", "9c6a34", "c4924e", "e0b674", "f4d8a0", "fff8e0")
 ramp("plush", "4c3024", "9c7454", "c49c74", "dcbc94", "ecd4b0", "f8e8cc", "fff8ea")
 ramp("steel", "14161e", "2c323e", "4a5262", "6e7888", "98a2b0", "c4ccd4", "f6fafc")
 ramp("foil", "4c2c08", "80500c", "b47c18", "dca82c", "f4d050", "fcec94", "fffce0")
@@ -230,109 +235,175 @@ def egg(stage, who=None):
 
 # ---- the other egg ---------------------------------------------------------------------------------------------------------------
 
-def hide(r, m, seed=4):
-    """Wet leather: folds that run up it, veins, a sheen."""
-    v = noise(r.xx / 2.4, r.yy / 7.0, seed)
-    r.tone[m & (v > 0.72)] = np.minimum(r.tone[m & (v > 0.72)] + 1, 6)
-    r.tone[m & (v < 0.26)] = np.maximum(r.tone[m & (v < 0.26)] - 1, 1)
+def cells(r, seed=4, cw=5.6, ch=5.0):
+    """Pebbles: how far each pixel is from a crease, and where it sits on its own pebble."""
+    best = np.full((2, r.h, r.w), 99.0)
+    off = np.zeros((r.h, r.w))
+    rng = np.random.default_rng(seed)
+    for j in range(-1, int(r.h / ch) + 2):
+        for i in range(-1, int(r.w / cw) + 2):
+            x = (i + 0.5 * (j % 2) + rng.uniform(-0.38, 0.38)) * cw
+            y = (j + rng.uniform(-0.38, 0.38)) * ch
+            d = np.hypot((r.xx - x) / cw, (r.yy - y) / ch)
+            near = d < best[0]
+            best[1] = np.where(near, best[0], np.minimum(best[1], d))
+            off = np.where(near, (r.xx - x) / cw * 0.6 + (r.yy - y) / ch, off)
+            best[0] = np.where(near, d, best[0])
+    return best[1] - best[0], off
+
+
+def pebbled(r, rows, keep=None, seed=4):
+    """A form in wet, pebbled hide with rusty patches."""
+    probe = Relief(r.w, r.h)
+    crease, off = cells(r, seed)
+    m = probe.tube(rows, "hide", lambda t, u, x, y: np.where(crease < 0.12, -0.20, 0.07 - off * 0.26), gain=0.72, lift=-0.15)
+    keep = m if keep is None else m & keep
+    r.lay(keep, "hide", probe.tone)
+    r.swap(keep & (noise(r.xx / 8.0 + 3, r.yy / 6.0, 12) > 0.60), "hide", "rust")
+    return m
+
+
+def seam(r, pts, wide=1.7):
+    """Two thick lips and the dark slit between them."""
+    r.tube([(x, y, wide * k) for (x, y), k in zip(pts, (0.9, 1.2, 1.1, 0.4))], "lip", lift=0.05)
+    c = curve([(x, y, 0) for x, y in pts], 40)
+    for x, y, _ in c[4:int(len(c) * 0.84)]:
+        i, j = int(x), int(y)
+        if r.mat[j, i] == r.id("lip"):
+            r.tone[j, i] = 1
+
+
+def petal(r, pts, mat="flesh", lift=0.0, wide=8.0, peak=0.3):
+    m = r.leaf(pts, wide, mat, vein=2.6, lift=lift, peak=peak)
+    r.tone[m & (r.tone == 6)] = 5
+    return m
 
 
 def leathery(stage):
-    r = Relief(52, 56)
-    x, b = 26, 54
-    for q, (dx, s) in enumerate(((-12, 2.6), (12, 2.4), (-7, 2.8), (6, 2.8), (0, 2.6))):         # it holds on to the ground
-        r.tube([(x + dx * 0.4, b - 7, s), (x + dx * 0.9, b - 2.4, s * 0.8), (x + dx * 1.5, b - 1, 0.8)], "leather", lift=-0.1)
+    r = Relief(60, 66)
+    x, b = 30, 64
+    rows = [(x, b - 40, 7.6), (x, b - 32, 12.2), (x, b - 20, 15.6), (x, b - 13, 13.4)]
+    for pts in ([(16, b - 6, 1.9), (9, b - 5, 1.8), (5, b - 1.6, 1.5), (1.6, b - 3, 0.8)], [(44, b - 6, 1.9), (51, b - 6, 1.8), (55, b - 1.8, 1.5), (58, b - 2, 0.8)]):
+        r.tube(pts, "root", lambda t, u, xx, yy: np.where(np.floor(t) % 3 == 0, -0.2, 0.06))
     if stage == 0:
-        m = r.tube([(x, b - 38, 5.4), (x, b - 30, 9.4), (x, b - 17, 12.4), (x, b - 8, 9.6)], "leather")
-        hide(r, m)
-        for side in (-1, 1):                                              # the closed lips, crossing at the top
-            r.stroke([(x, b - 44), (x + side * 2, b - 38), (x + side * 6, b - 33)], "leather", 0)
-            r.stroke([(x, b - 43), (x + side * 2, b - 37), (x + side * 6, b - 32)], "flesh", 3)
-        r.stroke([(x, b - 43), (x, b - 34), (x - 1, b - 30)], "leather", 0), r.stroke([(x + 1, b - 42), (x + 1, b - 34), (x, b - 30)], "flesh", 3)
+        pebbled(r, rows)
+        top = b - 47.5
+        seam(r, [(x, top + 1), (x - 5, top + 4), (x - 8.6, top + 11), (x - 10, top + 18)])
+        seam(r, [(x, top + 1), (x + 5.4, top + 4), (x + 9.4, top + 11), (x + 11, top + 17)], 1.4)
+        seam(r, [(x, top + 1), (x, top + 7), (x - 0.6, top + 13), (x - 1, top + 20)], 2.1)
     else:
-        top = b - 30
-        for side in (-1, 1):                                              # the far petals
-            r.tube([(x + side * 5, top + 3, 4), (x + side * 7, top - 7, 3.6), (x + side * 11, top - 12, 1.6)], "flesh", lift=-0.12)
-        r.lay(oval(r, x, top + 1, 10, 4.6) < 1, "flesh", np.where(oval(r, x, top + 2.4, 7.6, 3) < 1, 1, 3))
-        if stage == 1:
-            for q in range(-2, 3):                                        # something in it has too many fingers
-                r.tube([(x + q * 3.0, top + 4, 1.4), (x + q * 3.6, top - 3 + abs(q), 1.3), (x + q * 3.0 - 1, top - 7 + abs(q) * 1.6, 1.0)], "crawler")
-        else:                                                             # what was stuck inside
-            r.crystal(x + 1, top + 5, 14, 20, 9, "cell", seed=2)
-            r.stroke([(x - 2, top + 1), (x, top - 7), (x + 3, top - 9)], "slime", 5), r.stroke([(x + 6, top + 1), (x + 7, top - 5), (x + 5, top - 7)], "slime", 4)
-        body = Relief(r.w, r.h)
-        m = body.tube([(x, top + 6, 10.4), (x, b - 17, 12.4), (x, b - 8, 9.6)], "leather") & (r.yy > top + 1 + 4.2 * np.sqrt(np.clip(1 - ((r.xx - x) / 10.4) ** 2, 0, 1)))
-        r.lay(m, "leather", body.tone)
-        hide(r, m)
-        for side in (-1, 1):                                              # the near ones have folded down outside
-            p = r.tube([(x + side * 4, top + 5, 4.2), (x + side * 11, top + 3, 4.2), (x + side * 17, top + 9, 3.0), (x + side * 18, top + 14, 1.2)], "flesh", shadow=2)
-            r.swap(p & (r.yy > top + 7 + np.abs(r.xx - x) * 0.1), "flesh", "leather")
-        for sx, y0, n in ((x - 14, top + 14, 5), (x + 3, top + 6, 7), (x + 15, top + 15, 6), (x - 5, top + 6, 4)):    # it drips
+        rim = b - 36
+        petal(r, [(x, rim + 5), (x - 1, rim - 7), (x + 1, rim - 21)], wide=11.5, lift=-0.04)                          # the far one stands
+        for s in (-1, 1):
+            petal(r, [(x + s * 7, rim + 5), (x + s * 14, rim - 4), (x + s * 21, rim - 17)], wide=7.0, lift=0.02 if s < 0 else -0.08)
+        r.lay(oval(r, x, rim + 2, 12.4, 5) < 1, "flesh", np.where(oval(r, x, rim + 3.4, 9.6, 3.4) < 1, 1, 2), line=False)
+        if stage == 1:                                                    # fingers feel for the edge
+            for q, (dx, up, out) in enumerate(((-8, 9, -5), (-4, 14, -3), (1, 15, 1), (5, 13, 3), (9, 8, 5))):
+                finger(r, [(x + dx * 0.7, rim + 5), (x + dx, rim - up * 0.55), (x + dx + out, rim - up)], 1.0, -0.04 * (q % 2))
+        elif stage == 2:
+            r.crystal(x + 1, rim + 6, 12, 19, 9, "cell", seed=2)
+            r.stroke([(x - 3, rim + 2), (x - 1, rim - 5), (x + 3, rim - 7)], "slime", 5), r.stroke([(x + 5, rim + 2), (x + 6, rim - 4), (x + 4, rim - 6)], "slime", 4)
+        lip = rim + 2 + 5.0 * np.sqrt(np.clip(1 - ((r.xx - x) / 13.0) ** 2, 0, 1))
+        pebbled(r, rows, r.yy > lip)
+        edge = (np.abs(r.yy - lip - 0.6) < 0.9) & (np.abs(r.xx - x) < 13.4)
+        r.lay(edge, "flesh", 5, line=False, shadow=1)
+        petal(r, [(x + 1, rim + 4), (x - 1, rim + 11), (x + 2, rim + 21)], wide=11.0, lift=0.05, peak=0.14)              # the near one has folded down
+        for sx, y0, n in ((x + 2, rim + 20, 5), (x + 9, rim + 7, 7), (x - 12, rim + 6, 4)):
             r.stroke([(sx, y0), (sx, y0 + n)], "slime", 5), r.dot("slime", 6, (sx, y0 + n)), r.dot("slime", 3, (sx + 1, y0 + n))
-    r.dot("leather", 6, (x - 6, b - 22), (x - 6, b - 21), (x - 7, b - 20), (x - 7, b - 19), (x - 4, b - 25))
+    for q in (-12, -6, 3, 10):
+        r.tube([(x + q * 0.9, b - 4, 1.7), (x + q * 1.25, b - 2, 1.6), (x + q * 1.5 + 2, b - 1.4, 0.9)], "root", lambda t, u, xx, yy: np.where(np.floor(t) % 3 == 0, -0.2, 0.06))
     return ground(r, b)
 
 
-def leg(r, pts, lift=0.0, mat="crawler"):
-    r.tube(pts, mat, lift=lift)
-    r.dot(mat, 5, pts[1][:2])
+def finger(r, pts, s=1.0, lift=0.0, mat="crawler"):
+    """Bone between thick knuckles; the bends of pts are the knuckles."""
+    out = []
+    for k, (p, q) in enumerate(zip(pts, pts[1:])):
+        out += [(p[0], p[1], (1.75 if k else 1.9) * s), (p[0] * 0.5 + q[0] * 0.5, p[1] * 0.5 + q[1] * 0.5, 1.05 * s)]
+    r.tube(out + [(pts[-1][0], pts[-1][1], 1.35 * s)], mat, lift=lift)
+    for p in pts[1:-1]:
+        r.dot(mat, 6, (p[0] - 0.5, p[1] - 0.7))
+
+
+def tail(r, pts, lift=0.0):
+    r.tube(pts, "crawler", lambda t, u, x, y: np.where(t % 3.2 < 1.0, -0.24, 0.05), lift=lift)
+
+
+def sac(r, pts, lift=0.0):
+    r.tube(pts, "sac", lambda t, u, x, y: (noise(x / 1.8, y / 2.6, 8) - 0.5) * 0.3, lift=lift)
+
+
+def back(r, pts, lift=0.0):
+    """The ribbed plates down its middle."""
+    return r.tube(pts, "crawler", lambda t, u, x, y: np.where((t + 1.6 * np.abs(u)) % 3.4 < 1.0, -0.22, 0.06) - 0.10 * (np.abs(np.abs(u) - 0.55) < 0.13), lift=lift)
 
 
 def crawler(pose):
-    r = Relief(62, 40)
-    b = 38
-    if pose == "leap":                                                    # straight at you, all fingers out
-        r.tube([(38, 20, 2.6), (46, 24, 2.0), (52, 18, 1.6), (58, 22, 1.0)], "crawler", lift=-0.1)
-        for y0, y1, y2, x1, x2 in ((12, 6, 3, 20, 10), (16, 13, 10, 15, 4), (22, 25, 24, 15, 4), (26, 32, 34, 20, 10)):
-            leg(r, [(26, y0 + 3 if y0 < 19 else y0 - 3, 2.2), (x1, y1, 1.8), (x2, y2, 1.1)])
-        for y1, y2, x2 in ((7, 2, 40), (32, 36, 40)):
-            leg(r, [(32, 19, 2), (34, y1, 1.8), (x2, y2, 1.1)], -0.15)
-        m = r.tube([(24, 19.5, 6.4), (32, 19.5, 7.4), (37, 20, 5)], "crawler")
-        ex, ey = 21, 18
-    elif pose == "splat":
-        puddle = (r.yy > b - 2.4 - 1.4 * np.sin(r.xx / 4.0)) & (np.abs(r.xx - 30) < 27)
+    if pose == "leap":                                                    # seen from above as it comes, every finger out
+        r, b = Relief(92, 64), 62
+        tail(r, [(48, 33, 3.6), (58, 37, 3.0), (69, 37, 2.5), (79, 30, 2.0), (80, 20, 1.6), (72, 16, 1.2), (68, 21, 0.7)])
+        for pts in ([(37, 22), (39, 11), (31, 3)], [(32, 22), (27, 11), (17, 5)], [(28, 25), (17, 18), (6, 16)], [(27, 28), (15, 27), (4, 30)],
+                    [(27, 32), (16, 36), (7, 43)], [(29, 35), (21, 44), (14, 54)], [(33, 37), (30, 49), (24, 60)], [(38, 37), (41, 49), (37, 60)]):
+            finger(r, pts, 1.1)
+        sac(r, [(43, 27, 4.2), (49, 24.6, 5.4), (55, 25.4, 4.4)]), sac(r, [(42, 37, 4.2), (48, 41.4, 5.4), (55, 43, 4.4)], -0.1)
+        r.tube([(28, 29, 6.6), (36, 29.5, 8.0), (44, 31, 5.8)], "crawler", lift=-0.12)
+        back(r, [(25, 28.6, 3.8), (35, 29.4, 5.0), (44, 31, 4.6), (50, 34, 3.4)], 0.04)
+        ex, ey = 24, 27
+        eyes = ((ex, ey - 2), (ex, ey + 3))
+    elif pose == "splat":                                                 # flat on the ground, fingers still in the air
+        r, b = Relief(84, 46), 44
+        puddle = (oval(r, 40, b, 37, 3.8) < 1 + 0.08 * np.sin(r.xx / 2.7)) & (r.yy < b)
         r.lay(puddle, "slime", np.where(r.yy < b - 1, 5, 3))
-        r.tube([(40, b - 5, 2.6), (47, b - 12, 2.0), (52, b - 18, 1.7), (49, b - 23, 1.0)], "crawler", lift=-0.1)
-        for x1, y1, x2, y2 in ((20, 16, 11, 22), (29, 19, 26, 27), (38, 15, 40, 23)):                # some of them still up in the air
-            leg(r, [(30, b - 6, 2), (x1, b - y1 * 0.7, 1.7), (x2, b - y2, 1.1)], -0.15)
-        m = r.tube([(18, b - 4, 4.0), (29, b - 5.4, 6.4), (40, b - 4, 4.4)], "crawler")
-        for x0, x1, x2 in ((18, 9, 3), (40, 50, 57), (33, 38, 45)):
-            leg(r, [(x0, b - 3, 2), (x1, b - 4.6, 1.8), (x2, b - 1, 1.2)])
-        ex, ey = 18, b - 6
-        for x, y in ((6, 14), (3, 9), (57, 10), (54, 6)):
-            r.lay(oval(r, x, b - y, 1.3, 1.6) < 1, "slime", 5)
+        tail(r, [(48, b - 6, 3.4), (58, b - 7, 2.8), (67, b - 14, 2.3), (67, b - 25, 1.8), (59, b - 30, 1.4), (54, b - 25, 0.8)])
+        for pts in ([(26, b - 9), (19, b - 22), (10, b - 31)], [(32, b - 10), (29, b - 25), (22, b - 37)], [(37, b - 10), (39, b - 25), (36, b - 38)], [(42, b - 9), (47, b - 21), (47, b - 32)]):
+            finger(r, pts, 1.0, -0.12)
+        sac(r, [(42, b - 7, 3.6), (49, b - 6, 4.8), (56, b - 4.4, 3.4)])
+        r.tube([(24, b - 5, 5.0), (34, b - 6.4, 7.0), (43, b - 5.4, 5.2)], "crawler", lift=-0.1)
+        back(r, [(22, b - 7.4, 3.4), (33, b - 9.4, 4.0), (43, b - 7.6, 3.4)], 0.05)
+        for pts in ([(24, b - 4), (13, b - 7), (3, b - 1.4)], [(29, b - 3), (21, b - 5), (13, b - 1.2)], [(35, b - 3), (32, b - 5), (26, b - 1.2)], [(40, b - 3), (47, b - 6), (56, b - 1.2)]):
+            finger(r, pts)
+        for x, y in ((7, 15), (3, 10), (74, 11), (79, 6), (71, 5)):
+            r.lay(oval(r, x, b - y, 1.4, 1.7) < 1, "slime", 5)
+        ex, ey = 20, b - 8
+        eyes = ((ex, ey), (ex + 5, ey))
     else:                                                                 # off, on its fingertips
-        r.tube([(40, 22, 2.8), (48, 18, 2.2), (55, 20, 1.7), (60, 14, 0.9)], "crawler", lift=-0.1)
-        for x0, x1, x2 in ((24, 20, 24), (30, 33, 29), (37, 43, 39)):
-            leg(r, [(x0, 24, 2), (x1, 26, 1.7), (x2, b - 1, 1.1)], -0.2)
-        m = r.tube([(20, 21, 5.2), (29, 19, 7.4), (37, 21, 5.6)], "crawler")
-        for x0, x1, x2 in ((22, 13, 9), (28, 24, 18), (34, 38, 34), (38, 46, 49)):
-            leg(r, [(x0, 25, 2.2), (x1, 23 if x1 < 40 else 26, 1.9), (x2, b - 1, 1.2)])
-        ex, ey = 18, 20
-    r.swap(m & (np.abs(r.yy - (19 if pose != "splat" else b - 7)) < 0.6) & (r.xx > ex + 6), "crawler", "crawler", 5)
-    for dx in (0, 4):
-        eye(r, ex + dx, ey, big=False)
-    if pose == "splat":
-        for dx in (0, 4):                                                 # it hurt
-            r.dot("crawler", 4, *[(ex + dx + i, ey + j) for i in (0, 1) for j in (0, 1)]), r.stroke([(ex + dx, ey), (ex + dx + 1, ey + 1)], "rubber", 0), r.dot("rubber", 0, (ex + dx + 1, ey - 1))
+        r, b = Relief(88, 50), 48
+        tail(r, [(50, 25, 3.6), (59, 22, 3.0), (68, 25, 2.5), (77, 24, 2.0), (81, 16, 1.6), (76, 10, 1.2), (71, 13, 0.7)])
+        for pts in ([(27, 24), (19, 13), (13, b - 12)], [(32, 24), (27, 12), (21, b - 9)], [(39, 24), (47, 12), (46, b - 8)], [(43, 25), (57, 17), (62, b - 9)]):
+            finger(r, pts, 0.95, -0.2)
+        r.tube([(24, 26, 5.0), (34, 24, 7.6), (45, 25, 5.4)], "crawler", lift=-0.1)
+        back(r, [(23, 23, 3.4), (33, 19.6, 4.2), (43, 21, 4.0), (50, 24.6, 3.2)], 0.05)
+        sac(r, [(42, 27, 4.0), (47, 30, 4.8), (52, 31, 3.6)])
+        for pts in ([(24, 27), (11, 19), (3, b - 1.6)], [(29, 28), (20, 25), (15, b - 1.6)], [(36, 28), (40, 26), (33, b - 1.6)], [(41, 27), (52, 25), (55, b - 1.6)]):
+            finger(r, pts, 1.05)
+        ex, ey = 20, 24
+        eyes = ((ex, ey), (ex + 4, ey))
+    for x, y in eyes:                                                     # small and offended
+        if pose == "splat":
+            r.dot("crawler", 5, *[(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+            r.dot("rubber", 0, (x - 1, y - 1), (x, y), (x + 1, y + 1), (x + 1, y - 1), (x - 1, y + 1))
+        else:
+            r.lay(oval(r, x + 0.5, y + 0.5, 1.9, 1.9) < 1, "crawler", 5, line=False, shadow=0)
+            r.dot("rubber", 0, (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)), r.dot("white", 6, (x, y))
     return ground(r, b)
 
 
 def plushie():
-    r = Relief(34, 32)
-    b = 30
-    r.tube([(24, 20, 2.4), (29, 17, 2.2), (30, 11, 2), (26, 9, 1.6)], "plush", lift=-0.08)
-    for side in (-1, 1):
-        for q, (dx, dy) in enumerate(((11, 3), (9, 9))):
-            r.tube([(15 + side * 5, 19 + q * 3, 2.8), (15 + side * dx, 18 + dy, 2.8)], "plush", lift=-0.06)
-            r.dot("pink", 4, (15 + side * dx, 18 + dy), (15 + side * dx, 17 + dy))
-    r.tube([(15, 14, 7.6), (15, 20, 8.4)], "plush")
-    for y in range(8, 28, 3):
-        r.dot("plush", 1, (20, y), (21, y))
-    for ex in (10, 16):
-        r.lay(oval(r, ex + 0.5, 15.5, 2, 2) < 1, "rubber", 2, line=False, shadow=0), r.dot("white", 6, (ex, 15))
-    r.stroke([(12, 20), (13, 21), (14, 21), (15, 20)], "plush", 0)
-    r.dot("pink", 4, (8, 19), (9, 19), (18, 19), (19, 19))
+    r = Relief(44, 40)
+    b, x = 38, 20
+    r.tube([(27, 30, 3), (35, 33, 2.8), (40, 27, 2.6), (37, 20, 2.2), (33, 22, 1.8)], "plush", lambda t, u, xx, yy: np.where(t % 4 < 1, -0.2, 0.04), lift=-0.06)
+    for s in (-1, 1):
+        for x1, y1 in ((5, 4), (11, 7), (15, 14), (14, 22)):                                     # eight stubby ones
+            r.tube([(x + s * 4, 16 + (y1 - 4) * 0.4, 2.4), (x + s * x1, y1, 2.6)], "plush", lift=-0.04)
+            r.dot("pink", 4, (x + s * x1, y1), (x + s * x1, y1 + 1))
+        r.tube([(x + s * 5, 28, 4.4), (x + s * 9, 33, 4.4)], "plushsac")
+    r.tube([(x, 17, 8.6), (x, 26, 7.8), (x, 32, 5)], "plush")
+    for y in (26, 29, 32):                                                                      # its ribs are stitches
+        r.dot("plush", 1, *[(x + d, y - (abs(d) > 2)) for d in (-4, -3, -1, 0, 1, 3, 4)])
+    for ex in (x - 4, x + 3):
+        r.lay(oval(r, ex + 0.5, 17.5, 2.2, 2.2) < 1, "rubber", 2, line=False, shadow=0), r.dot("white", 6, (ex, 17), (ex, 16))
+    r.stroke([(x - 2, 21), (x - 1, 22), (x, 22), (x + 1, 21)], "plush", 0)
+    r.dot("pink", 4, (x - 7, 20), (x - 6, 20), (x + 6, 20), (x + 7, 20))
     return ground(r, b)
 
 
