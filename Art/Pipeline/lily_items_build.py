@@ -89,6 +89,15 @@ def layer(bare, worn):
     return out if d.any() else None
 
 
+def tidy_pouch(l):
+    """Her pouch lies over whatever she wears: a skin pixel or a lone speck left in its layer would show on her shirt."""
+    on = l[..., 3] > 0
+    p = np.pad(on, 1).astype(int)
+    near = sum(p[1 + a:p.shape[0] - 1 + a, 1 + b:p.shape[1] - 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b)
+    l[(on & (near == 0)) | (_hers(l) & (l[..., 3] > 1))] = 0
+    return l
+
+
 def compose(bare, layers):
     """As the game does it: take away what any layer takes away, then paint them in order."""
     out = bare.copy()
@@ -238,6 +247,8 @@ def main():
         for f in own:
             same_light(lit[f].copy(), own[f], [drawn[f]])
         layers[n] = {f: l for f in bare if (l := layer(bare[f], drawn[f])) is not None}
+        if n == "own_pouch":
+            layers[n] = {f: tidy_pouch(l) for f, l in layers[n].items()}
 
     def whole(ids, f):
         return compose(bare[f], [layers[i][f] for i in for_frame(loadout(ids), f) if f in layers[i]])

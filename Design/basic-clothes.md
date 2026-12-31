@@ -50,6 +50,11 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
   front are carried round too.
 - A plain top needs a shape of its own from the side and the back: light on the chest, shade under it, a fold at the armpit, a hem
   (`lily_modern.tee_form`, `back_form`). Its back ends at the waist, where the front does.
+  The front gets the same (`front_form`; carried round to the turned views), or it looks flat beside the side view. Light = slanted
+  patches off the shoulder, never round spots; under the chest one soft shadow right across, the cloth hangs and does not cling.
+- Briefs (`brief_masks`) narrow evenly toward where her legs meet, not toward her belly's middle; from the side they go in between her
+  legs and never lie on the far leg.
+- Her pouch lies over everything: its layer may hold no skin and no lone specks (`tidy_pouch`).
 - The bandana lets her whole near horn out, as the caps do; its knot is tied under the horn, on a strip that joins it to the cloth.
 - A skirt hangs over her tail: nothing of the tail shows inside the skirt's outline (`skirt()`, and `wrap(loose=True)`).
 - Lines of the front design (pockets, fly, creases) are carried round when she turns: `lily_modern.carried`.

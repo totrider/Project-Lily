@@ -18,7 +18,7 @@ import lily_modern as md
 import lily_outfits as lo
 import lily_work as wk
 from lily_modern import arms_of, band, cloth, on_body, part, wrap
-from lily_pixels import MAT, ell, grow, line, mirror, poly, rect
+from lily_pixels import Canvas, MAT, ell, grow, line, mirror, poly, rect
 
 W, H = lb.W, lb.H
 A, B = "dye_a", "dye_b"
@@ -194,6 +194,7 @@ def nape(cv, info, y0=62):
 def ringer_front(cv, info):
     cv.paint(on_body(poly(*TEE), info), A)
     long_or_short(cv, info, 71, cuff=2)
+    md.front_form(cv, info, A)
     neckline(cv, info, SCOOP)
 
 
@@ -778,8 +779,72 @@ def bikini_brief(cv, info):
     cv.px[on_body(line([(36, 89), (43, 88), (50, 86)]), info) & m] = col(B, 1)
 
 
+def brief_masks(cv, info, front, behind, panel):
+    """Side and turn views of a pair of briefs: they narrow evenly to where her legs meet, and tuck in there. panel: how
+    much of the way to her hip the cloth reaches in front (the rest is a string)."""
+    import lily_tq as tq
+    dy, arms = info.sd[1], md.arms_of(info)
+    if info.joints is not None:
+        body = (part(info, "torso") | part(info, "near_leg") & ~md.kicked(info)) & ~(part(info, "tail") & ~part(info, "torso", "near_leg"))
+        row = np.nonzero(body[88 + dy])[0]
+        x0, x1 = row[0], row[-1]
+        hip = x0 + 0.5 * (x1 - x0)
+        front_end = x0 + (hip - x0) * (1 if panel == 1 else 0.5)
+        whole, string = np.zeros((H, W), bool), np.zeros((H, W), bool)
+        for x in range(x0 - 1, x1 + 3):
+            if x <= front_end:                                  # the leg opening, from between her legs up to the hip
+                low = 90 + 5 * (1 - np.clip((x - x0) / max(1.0, front_end - x0), 0, 1) ** 0.8)
+                whole[86 + dy:int(round(low)) + 1 + dy, x] = True
+            elif x >= hip:
+                y0, y1 = behind(np.clip((x - hip) / max(1.0, x1 - hip), 0, 1) * 0.8 - (0 if panel == 1 else 0.1))
+                (whole if y1 - y0 > 4 or panel == 1 else string)[int(y0) - 1 + dy:int(y1) + 1 + dy if y1 - y0 > 4 or panel == 1 else 88 + dy, x] = True
+            else:
+                string[86 + dy:88 + dy, x] = True
+        whole &= body                                           # (not on the far leg: it goes in between them)
+        t = Canvas()
+        t.paint(whole, A)
+        t.px[string & body] = col(B, 1)
+        t.px[whole & ~lo.moved(whole, (0, 1))] = col(B, 1)
+        m = (t.px[..., 3] > 0) & ~arms
+        cv.px[m] = t.px[m]
+        return
+    body = part(info, "torso", "near_leg", "far_leg") & ~(part(info, "tail") & ~part(info, "torso", "near_leg"))
+    inner = np.nonzero(part(info, "near_leg")[101 + dy])[0]
+    row = np.nonzero(body[88 + dy])[0]
+    if not len(inner) or not len(row):
+        return laid(cv, info, front, HIPS, behind, legs=True)
+    cx, turn = inner[0] - 0.5, np.radians(tq.TURN)
+    left, right = row[0], row[0] + (np.sin(np.pi / 2 - turn) + 1) / 2 * (row[-1] - row[0])   # her far side, her near hip
+    middle = row[0] + (np.sin(-turn) + 1) / 2 * (row[-1] - row[0])
+    cloth_, string, back = (np.zeros((H, W), bool) for _ in range(3))
+    for x in range(row[0], row[-1] + 1):
+        if x > right:                                                                           # round her hip, to her back
+            n = np.clip(2 * (x + 0.5 - row[0]) / (row[-1] - row[0] + 1) - 1, -1, 1)
+            y0, y1 = behind(max(0.0, (np.arcsin(n) + turn) / (np.pi / 2) - 1))
+            back[int(y0) + dy:int(y1) + 1 + dy, x] = True
+            continue
+        reach = max(4.0, (cx - left if x < cx else right - cx)) * panel
+        t = max(0.0, abs(x - cx) - 2.5) / max(1.0, reach - 2.5)
+        top = 86 + int(round(2 * max(0.0, 1 - ((x - middle) / max(4.0, middle - left if x < middle else right - middle)) ** 2)))
+        if t <= 1:
+            cloth_[top + dy:int(round(98 - (98 - 90) * t ** 0.75)) + 1 + dy, x] = True
+        else:
+            string[86 + dy:88 + dy, x] = True
+    on = body & ~arms
+    t = Canvas()                                                                                # (whole, then her arm over it)
+    whole = cloth_ | back if panel == 1 else cloth_
+    t.paint(whole & body, A)
+    if panel < 1:
+        t.px[back] = col(A, 2)
+        t.px[back & ~lo.moved(back, (0, -1))] = col(A, 3)
+        t.px[string] = col(B, 1)
+    t.px[whole & body & ~lo.moved(whole, (0, 1))] = col(B, 1)
+    m = on & (t.px[..., 3] > 0)
+    cv.px[m] = t.px[m]
+
+
 def bikini_bottom_masks(cv, info):
-    laid(cv, info, bikini_brief, HIPS, lambda t: (86, 90 + 9 * t), legs=True)
+    brief_masks(cv, info, bikini_brief, lambda t: (86, 90 + 9 * t), 1.0)
 
 
 def gold_cups(cv, info):
@@ -827,12 +892,20 @@ def gold_bottom_front(cv, info):
 
 
 def gold_bottom_masks(cv, info):
-    laid(cv, info, gold_brief, HIPS, lambda t: (86, 87 + 11 * t), legs=True)
-    x, y = int(round(md.carried_x(info, 47, 87, HIPS))), 87 + info.sd[1]
-    if x < W - 6 and not md.arms_of(info)[y, x]:
-        for pts in ([(x, y), (x - 2, y + 4), (x, y + 6), (x + 1, y + 1)], [(x + 1, y), (x + 3, y + 4), (x + 1, y + 5)], [(x, y), (x + 1, y + 9)]):
-            cv.px[line(pts) & ~md.arms_of(info)] = col(B, 1)
-        put(cv, [(x, y), (x + 1, y)], B, 0)
+    brief_masks(cv, info, gold_brief, lambda t: (86, 87 + 11 * t), 0.7)
+    if not _sideways(info):
+        return                                                      # (her arm hangs over the bow)
+    arms, dy = md.arms_of(info), info.sd[1]
+    if info.joints is None:
+        x = int(round(md.carried_x(info, 47, 87, HIPS)))
+    else:
+        row = np.nonzero(part(info, "torso")[88 + dy])[0]
+        x = int(round(row[0] + 0.45 * (row[-1] - row[0])))
+    y = 87 + dy
+    for pts, tone in (([(x, y + 1), (x - 1, y + 7)], 1), ([(x + 1, y + 1), (x + 3, y + 6)], 2)):    # the two ends, and the knot
+        cv.px[line(pts) & ~arms] = col(B, tone)
+    cv.px[box(x, y - 1, x + 2, y + 1) & ~arms] = col(B, 2)
+    cv.px[box(x, y - 1, x + 1, y) & ~arms] = col(B, 0)
 
 
 PIECES = {
