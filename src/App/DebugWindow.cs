@@ -543,6 +543,17 @@ public partial class DebugWindow : Window
         Button(garden, "Fifty rolls of the dice: which event plants?", () => Run(_brain.DebugPlantDice));
         Button(garden, "See to the patch now", () => Run(() => _brain.DebugTend()));
         Button(garden, "What is growing?", () => Run(_brain.PlantSummary));
+        var space = Section("meteor", "Meteors");
+        Sub(space, "By itself one comes every one and a half to three hours, on a pause of hers, while you are there. A star only between 20 and 6.");
+        Button(space, "One comes down now (her own dice)", () => Run(() => _brain.DebugMeteor()));
+        foreach (var kind in _brain.MeteorData.Kinds)
+        {
+            var id = kind.Id;
+            Button(space, $"This kind: {id}", () => Run(() => _brain.DebugMeteor(id)));
+        }
+        Button(space, "Hit the rock (as if clicked)", () => Run(_brain.DebugHitMeteor));
+        Button(space, "A hundred rolls of the dice: which kinds?", () => Run(_brain.DebugMeteorDice));
+        Button(space, "What is here, when is the next?", () => Run(_brain.MeteorSummary));
         var purse = Section("drack", "Drack (her purse and the coin pop)");
         Button(purse, "Earn 37c", () => Run(() => _brain.DebugPay(37)));
         Button(purse, "Earn 2s 15c", () => Run(() => _brain.DebugPay(215)));

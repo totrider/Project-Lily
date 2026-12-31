@@ -108,6 +108,7 @@ public partial class Brain
         : Trip != Expedition.Home ? "she is not home; it waits until she is back"
         : _body.Digging ? "she is busy; it waits"
         : _body.StayingNear && !_shopNear ? "she is being introduced; it waits"
+        : MeteorHere ? "a meteor has come down; it waits"
         : !ShopCanShow ? "she is hidden, or something full screen is in front; it waits" : "";
 
     bool ShopComes()

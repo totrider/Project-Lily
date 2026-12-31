@@ -1,0 +1,43 @@
+# Meteors
+
+The user's idea (2026-12-30): an event of its own, nothing to do with planting. Something comes down from the sky near her; a second way to
+get tiberium, with room for other things. Built 2026-12-31. NOT seen on screen; all times, shares, pay and lines are first picks.
+
+## What happens
+1. A light in the meteor's colour twinkles and grows high up, off to the side. She looks up. A soft glow shows where it will land.
+2. It falls at a slant with a burning tail and leaves smoke; she ducks. The strike: a blast in its colour, earth thrown up, and she is rocked.
+   A pointer close by is knocked away only where practice shots may (`StrayMayHit`: signed, cheeky or gremlin, no streamer mode).
+3. The rock lies in its crater glowing and cools for 9 s. She walks up, touches it and jumps back: hot!
+4. Cold, she cracks it with her pickaxe; clicks crack it too. Every blow pays its share of the Drack. Open, what was in it hops out; she
+   catches it and shows it over her head, or the user clicks it.
+5. A tiberium one is not cracked: it hatches by itself and seeds a field where it lies. From there on it is a field like any other
+   (`Brain.Tiberium.cs`), and its promise moves over to the plant's.
+
+## Kinds (`assets/data/meteors.json`, which explains every number)
+| id | weight | gives |
+|---|---|---|
+| stone | 40 | meteorite, 120-240 copper |
+| geode | 24 | two gems (luck 2), 60-140 copper |
+| tib | 18 | a green tiberium field |
+| star | 10 | a star fragment, 200-400 copper; only between 20 and 6 |
+| blue | 8 | a blue tiberium field |
+
+A new kind = a row there, its pictures in `lily_meteor.py`, its fire colours in `MeteorSky.Tones`.
+
+## Rules
+- Every 90-180 minutes, on a pause of hers on the ground, while the user has been there in the last 5 minutes. Not with a plant in the ground,
+  the shop here, her away, the introduction running or something full-screen in front. While one is here: no new patch, no shop, no trip.
+- It lands 100-190 art px from her where the taskbar is free. No room = tried again after 2 minutes.
+- What it gives is settled when the light appears (`Owed`, scene `meteor`) and always paid. Every share comes off the promise first.
+- NOT a scene: she can be picked up at any time. It comes down without her, waits, and on a pause she goes back to it (from another monitor or
+  a window too). A find in the air drops back to where it lay.
+- She is hidden, or something full-screen comes: all of it is hers at once (a tiberium one then leaves no field). Its place is taken by a
+  button: out of sight, and after a minute simply hers.
+- Switched off on the settings sheet (settings.cfg [meteors] on), beside the plants.
+
+## Code
+- `Behavior/Brain.Meteor.cs` (+ `MeteorData`), `Body/MeteorSky.cs` (light, fall, smoke, blast; clicks go through),
+  `Body/MeteorWindow.cs` (glow, rock, cracks, loot; can be clicked once cold), `Body/BodyController.Meteor.cs` (`Watch`, `Haul`).
+- Shared: `ChopField` for the pickaxe, and `Reach` / `Caught` of the rootlings, which now serve whoever is `CatchOwner`.
+- Art `Art/Pipeline/lily_meteor.py` (`<out> --sheet`, `--gif`). The stone uses the bomb flower's blast, the others have their own.
+- Debug section 'Meteors' (each kind, hit the rock, dice, status). Test group `meteor`.

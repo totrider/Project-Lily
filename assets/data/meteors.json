@@ -1,0 +1,31 @@
+{
+  "_about": "Meteors (src/Behavior/Brain.Meteor.cs). every_minutes: how long until the next one is due; it then waits for a pause of hers, and for the user to have been there within present_seconds. retry_seconds: tried again when there is no room. fetch / move: how often she looks after one that lies there, and how long its place may be taken before all of it is simply hers. cool: seconds until the rock can be touched. kinds: weight = how likely among those that can come; pays = copper in all, settled when the light appears; finds = always in it; gems / luck = that many gems of her own kind of luck; strikes = blows until it is open; crop = it seeds this tiberium field instead (plants.json, which then says what it pays); night = [from, to] only between these hours.",
+  "every_minutes": [90, 180],
+  "retry_seconds": 120,
+  "present_seconds": 300,
+  "fetch": 10,
+  "move": 60,
+  "cool": 9,
+  "kinds": [
+    {"id": "stone", "weight": 40, "pays": [120, 240], "finds": ["meteorite"], "strikes": 5},
+    {"id": "geode", "weight": 24, "pays": [60, 140], "gems": 2, "luck": 2, "strikes": 4},
+    {"id": "tib", "weight": 18, "crop": "tiberium"},
+    {"id": "blue", "weight": 8, "crop": "tiberium_blue"},
+    {"id": "star", "weight": 10, "pays": [200, 400], "finds": ["star_shard"], "strikes": 3, "night": [20, 6]}
+  ],
+  "say": {
+    "see": ["ooh, a new star! ...it is getting bigger.", "hey, look up! something shiny is coming.", "that light was not there before. and it is not staying there either.", "is that... is that coming HERE?"],
+    "see_star": ["a falling star! quick, wish for something! ...not too close, please.", "one of the stars has come loose!"],
+    "land": ["WOW. the sky threw a rock at me!", "did you SEE that?! right there! boom!", "my ears! my taskbar! my... ooh, what is it?"],
+    "land_tib": ["it is glowing green. rocks should not do that. I want it.", "a green one! something is growing on it already!"],
+    "land_blue": ["blue! it is BLUE! that is the good stuff!", "a blue one! do you know how rare those are?!"],
+    "land_star": ["it really is a star. it has POINTS!", "I always knew they were star-shaped up close."],
+    "hot": ["ow ow ow! hot! still hot!", "tssss! ...nobody saw that.", "HOT! okay. we wait. I am good at waiting."],
+    "crack": ["cooled down. time to see what is inside!", "right. hold still, space rock.", "if it came all this way, it has brought something."],
+    "back": ["my space rock! I am not done with you.", "there you are. where were we?"],
+    "seed": ["it is cracking by itself... I did not do that!", "uh-oh. it is hatching.", "something in there wants out!"],
+    "click": ["ooh, you are helping! hit it again!", "good hit! right on the crack.", "that is the way. rocks respect a firm hand."],
+    "caught": ["hey, good catch! into the pouch with it.", "you were quicker! thank you."],
+    "done": ["{thing}. straight from the sky, no postage.", "{thing}! space is generous today.", "all mine: {thing}. thank you, sky."]
+  }
+}

@@ -110,10 +110,10 @@ public partial class BodyController
     /// <summary>She has it, holds it up for as long as <paramref name="caught"/> says (seconds) and puts it into her pouch.</summary>
     public void Caught(Texture2D find, Color glow, int level, Func<double> caught)
     {
-        if (_lead is not { } plan || Catching != "reach") return;
+        if (CatchOwner is not { } plan || Catching != "reach") return;
         Catching = "show";
         var speed = Math.Max(0.1f, PlantSpeed);
-        bool Live() => _lead == plan && Catching is "show" or "lower";
+        bool Live() => CatchOwner == plan && Catching is "show" or "lower";
         var show = OverHead(find);
         FindLift = Math.Max(0, Mathf.CeilToInt(BodySprite.FeetY - BodySprite.Headroom - (show.Y - find.GetHeight() * BodySprite.ArtScale / 2f)) + 8);
         _sprite.SetFindFx(glow, level);
@@ -130,11 +130,11 @@ public partial class BodyController
     {
         _sprite.HideFind();
         FindLift = 0;
-        var plan = _lead;
+        var plan = CatchOwner;
         Catching = "lower";
         void Down()
         {
-            if (_lead != plan || Catching != "lower") return;
+            if (CatchOwner != plan || Catching != "lower") return;
             (Catching, _tending) = ("", false);
             _sprite.Play("idle");
         }

@@ -31,7 +31,10 @@ public partial class BodyController
 
     public void UsePlot(PlantWindow plot) => Plot = plot;
 
-    bool PlantOnPause() => PlantOnWander != null && State == BodyState.Ground && PlantOnWander();
+    bool PlantOnPause() => State == BodyState.Ground && (MeteorOnWander?.Invoke() == true || PlantOnWander?.Invoke() == true);
+
+    /// <summary>Tried on every pause on the ground, before the plants: a meteor that is due, or one that lies there (Brain.Meteor.cs).</summary>
+    public Func<bool>? MeteorOnWander { get; set; }
 
     /// <summary>
     /// A free spot for a patch <paramref name="width"/> px wide on the taskbar of her screen: nothing on it, not in the middle of
@@ -263,6 +266,7 @@ public partial class BodyController
         EndChop();
         EndGather();
         EndLead();
+        EndMeteor();
         EndClimb(false);
         EndBonk(false);
         EndDance(false);

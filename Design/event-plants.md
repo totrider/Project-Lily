@@ -153,10 +153,8 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - The scream is drawn as arcs in the plant window (`PlantWindow.Rings`; fewer in performance mode). There is no sound.
 - Art `Art/Pipeline/lily_mandrake.py` (`--sheet`). Debug: Plants > Mandrake (two buttons). Test group `mandrake`. NOT seen on screen; times, share and lines are first picks.
 
-## Later: a meteor (the user's idea, 2026-12-30)
-- An event of its own, nothing to do with planting: something comes down from the sky near her. A second way to get tiberium (a green or blue meteor seeds a field where it lands), and room for other meteors with other things in them.
-- Same promise as every event: it always gives something. Not designed yet.
-
+## Meteors (built 2026-12-31)
+- An event of their own, not a plant; a green or blue one seeds a tiberium field where it lands. See `Design/meteors.md`.
 
 ## The cow plant as built (2026-12-30)
 - Watered it grows (bud, plant) and holds its cake out to the side she stands on (the other one if there is no room there). It waits as long as it takes and moves if its place stays taken.

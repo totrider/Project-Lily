@@ -99,7 +99,7 @@ public partial class Brain
         return lines[_rng.RandiRange(0, lines.Length - 1)].Replace("{place}", _place);
     }
 
-    bool FreeToLeave => !ShopHere && !_body.Asleep && !_busy && !_bubble.Showing && !Unwrapping && ThiefLoot == null && _body.IdleOnGround && !_body.Digging && !_body.Wielding
+    bool FreeToLeave => !ShopHere && !MeteorHere && !_body.Asleep && !_busy && !_bubble.Showing && !Unwrapping && ThiefLoot == null && _body.IdleOnGround && !_body.Digging && !_body.Wielding
         && !StreamerOn && !_sensor.IsFullscreen(_sensor.GetForeground());
 
     void OnExpeditionCheck()

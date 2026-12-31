@@ -463,6 +463,15 @@ public partial class AppMain : Node
                 brain.StartScenes(new Owed(), settingsPath);
                 brain.StartPlants(plot, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncPlants();
+                // meteors: the rock on the ground, and over it the way down
+                var meteor = new MeteorWindow();
+                AddChild(meteor);
+                meteor.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                var sky = new MeteorSky();
+                AddChild(sky);
+                sky.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseMeteors(meteor, sky, settingsPath);
+                tray.HiddenChanged += _ => brain.SyncMeteor();
                 tray.HiddenChanged += hidden => { if (hidden) gull.PutAway(); };
                 // expeditions: off she goes while the user is away
                 var sign = new SignWindow();
@@ -529,6 +538,8 @@ public partial class AppMain : Node
                 settings.PlantsOn = () => brain.PlantsOn;
                 settings.Seasons = brain;
                 settings.SetPlants = brain.SetPlantsOn;
+                settings.MeteorsOn = () => brain.MeteorsOn;
+                settings.SetMeteors = brain.SetMeteorsOn;
                 settings.GrabInScenes = () => _body!.GrabInScenes;
                 settings.SetGrabInScenes = brain.SetGrabInScenes;
                 settings.GameLookupOn = () => gameSettings.Lookup;

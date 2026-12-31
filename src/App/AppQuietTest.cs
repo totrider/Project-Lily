@@ -163,6 +163,7 @@ public partial class AppQuietTest : Node
         ("poppies", TestPoppies),
         ("dandelion", TestDandelion),
         ("bomb", TestBomb),
+        ("meteor", TestMeteor),
         ("rootlings", TestRootlings),
         ("scene", TestScene),
         ("locks", TestLocks),
