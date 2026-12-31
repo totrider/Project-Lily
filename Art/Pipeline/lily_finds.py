@@ -4008,6 +4008,11 @@ def w_foam_shotgun(a):
 
 M.update({
     "indigo": ("a99cf4", "5f50c4", "3b3090", "1a144a"),
+    "esteel": ("d8cdbb", "a09280", "5e5344", "2e2620"),               # the living sword: steel a half step darker, sinew, what is between it, horn, eye
+    "gore": ("f28a78", "c6463e", "8c2432", "420c1e"),
+    "hollow": ("6a3560", "46203f", "2e142e", "1a0a1c"),
+    "hornplate": ("cdb894", "8c745a", "5a463a", "281c18"),
+    "eyeball": ("fff4d0", "d8b488", "a87858", "420c1e"),
     "wsteel": ("f4ecdc", "bcae98", "80735f", "3a3228"),
     "bsteel": ("dcefff", "7fa2d8", "46639c", "1c2a52"),
     "olive": ("c4ae64", "8f7a3a", "5e4e22", "2e2610"),
@@ -4397,48 +4402,128 @@ def w_slab_sword(a):
 
 
 def w_evil_sword(a):
-    """A sword that is alive: two great plates of steel, a core of red sinew between them, and an eye that follows you."""
-    c, hx, kx = a.h // 2, 120, 2.05
-    g = grown(58, 0, hx, c, kx=kx)
-    G = lambda pts: [g(x, y) for x, y in pts]
-    s = "wsteel"
-    P(a, G([(2, 1), (14, 6), (34, 10), (54, 11), (58, 8), (58, 0), (30, 0), (10, 0)]), s, 1)          # the edge plate
-    P(a, G([(24, -2), (28, -7), (40, -8), (44, -11), (56, -11), (58, -7), (58, -1)]), s, 1)           # the back plate
-    for x in range(a.w):
-        ys = column(a, x, s)
-        if ys:
-            a.put(x, min(ys), s, 0)
-            if max(ys) > c + 2:
-                a.put(x, max(ys), "white", 0), a.put(x, max(ys) - 1, s, 0), a.put(x, max(ys) - 2, s, 0)     # the ground edge
-    for x in range(g(30, 0)[0], g(57, 0)[0]):
-        a.put(x, c + 8 + (x - g(30, 0)[0]) // 12, s, 2)                                 # where the bevel starts
-    for x in range(g(42, 0)[0], g(56, 0)[0], 5):
-        a.put(x, c - 14, s, 2), a.put(x + 1, c - 13, s, 2)                             # pitting on the back plate
-    P(a, G([(5, 0), (22, -2), (34, -4), (58, -4), (58, 3), (34, 3), (20, 2)]), "flesh", 1)            # the sinew
-    for x in range(g(8, 0)[0], hx):
-        o = (hx - x) / kx
-        up = 2 if o < 24 else 0
-        a.put(x, c - 2 - up + int(round(2.2 * math.sin(x * 0.45))), "flesh", 2)
-        if o < 38:
-            a.put(x, c + 1 + int(round(1.8 * math.sin(x * 0.33 + 2))), "flesh", 0)
-            a.put(x, c + 3 + int(round(1.2 * math.sin(x * 0.5 + 1))), "flesh", 2)
-    for pts in ([(30, -4), (27, -6)], [(47, -4), (49, -8), (52, -9)], [(41, 3), (38, 7)], [(51, 3), (53, 8)], [(26, 2), (22, 5)], [(15, 1), (12, 3)],
-                [(36, -4), (37, -7)], [(46, 3), (45, 6)]):
-        L(a, G(pts), "flesh", 1, 2)                                                    # it creeps out over the steel
-        a.put(*g(*pts[-1]), "flesh", 2)
-    ex = g(38, 0)[0]
-    (x0, y0), (x1, y1) = (ex - 7, c - 7), (ex + 7, c + 6)
-    E(a, [x0, y0, x1, y1], "flesh", 3)                                                 # the eye
-    E(a, [x0 + 1, y0 + 1, x1 - 1, y1 - 1], "gold", 0)
-    E(a, [x0 + 4, y0 + 2, x1 - 4, y1 - 2], "orange", 1)
-    mx = (x0 + x1) // 2
-    R(a, [mx, y0 + 2, mx + 1, y1 - 2], "ink", 1)
-    a.put(x0 + 4, y0 + 3, "white", 0), a.put(x0 + 5, y0 + 2, "white", 0), a.put(x0 + 3, y0 + 4, "white", 0)
-    for pts in ([(55, -10), (59, -13), (58, -7)],):
-        P(a, G(pts), s, 1)                                                             # spikes where the plates end
-        P(a, G([(x, -y) for x, y in pts]), s, 2)
-    hbar(a, hx + 1, hx + 19, c, 1, "flesh", "dgrey", 3)
-    P(a, [(hx + 20, c - 3), (hx + 25, c), (hx + 20, c + 3)], "bone")
+    """A sword that is alive (redrawn 2026-12-31 after the user's picture): a cleaver of worn steel that sweeps down to a broad heel hanging
+    free under the grip, a mass of red sinew along its back with dark hollows between the strands, a lidded eye in the middle of it, a
+    shard and a torn horn plate standing out of the back, and the same sinew wound into the grip."""
+    c = a.h // 2                                                                       # 25: the row of the grip and of the point
+    at = lambda x, keys: float(np.interp(x, [k[0] for k in keys], [k[1] for k in keys]))
+    # light to dark: two steels a half step apart
+    STEEL = [("white", 0), ("wsteel", 0), ("esteel", 0), ("wsteel", 1), ("esteel", 1), ("wsteel", 2), ("esteel", 2), ("esteel", 3)]
+    step = lambda x, y, n: a.put(x, y, *STEEL[max(0, min(len(STEEL) - 1, int(n)))])
+    edge = [(2, 26), (12, 32), (26, 37.5), (42, 41.5), (60, 44), (78, 44.3), (92, 44.3), (104, 45.6), (113, 47.6), (118, 49)]
+    back = [(2, 25), (12, 20.5), (26, 16), (38, 13)]
+    top = [(27, 21), (36, 16), (46, 14), (58, 13), (70, 11), (80, 10), (92, 11), (102, 14), (110, 18), (116, 22), (121, 24)]
+    low = [(27, 23), (36, 27), (48, 29), (62, 29.5), (76, 30), (90, 30), (100, 29.5), (108, 28.5), (114, 27), (121, 26)]
+
+    # the steel: dark and sooty by the sinew, a broad sheen, the bevel, a bright ground edge
+    for x in range(2, 122):
+        lo = at(x, edge) if x <= 118 else 49 - (x - 118) * 5.0
+        hi = c if x < 28 else (at(x, low) - 2 if x < 101 else 31.6 - (x - 101) * 0.05)
+        y0, y1 = int(round(hi)), int(round(lo))
+        for y in range(y0, y1 + 1):
+            up = y1 - y
+            v = (y - y0) / max(1, y1 - y0)
+            n = 6 if v < 0.18 else 5 if v < 0.34 else 4 if v < 0.52 else 3
+            if 0.5 < v < 0.5 + (x - 40) * 0.004 and x > 60:
+                n = 2                                                 # the light lies on the hollow of the heel
+            if up <= 5:
+                n = [0, 1, 1, 2, 2, 5][up]                                                # the edge, and the line where the grinding starts
+            step(x, y, n)
+    for x, y in ((120, 31), (119, 31), (118, 31), (117, 31), (116, 31), (120, 32), (121, 32), (120, 33)):
+        step(x, y, 2)                                                                  # the heel's upper corner catches the light
+    for pts in ([(116, 33), (112, 36), (113, 38), (110, 40)], [(108, 34), (105, 35)], [(70, 34), (66, 36), (62, 36)], [(52, 33), (47, 35)], [(97, 35), (93, 37), (93, 39)]):
+        L(a, pts, "esteel", 2)                                                         # cracks and old nicks
+    for x in (24, 57, 58, 87):
+        y = int(round(at(x, edge)))
+        a.mat[y, x] = ""                                                               # notches in the edge
+        a.put(x, y - 1, "wsteel", 1)
+
+    # the point's back plate, ending in a shard that stands up out of it
+    for x in range(3, 42):
+        y0 = int(round(at(x, back)))
+        for y in range(y0, c + 1):
+            step(x, y, 1 if y == y0 else 2 if y == y0 + 1 else 3 if y < c - 1 else 5)
+    P(a, [(24, 17), (34, 13), (42, 9), (49, 4), (48, 9), (44, 15), (34, 20)], "wsteel", 2)
+    L(a, [(24, 17), (34, 13), (42, 9), (48, 5)], "wsteel", 0)
+    L(a, [(28, 18), (36, 15), (43, 10)], "esteel", 1)
+    L(a, [(33, 20), (41, 15), (46, 10)], "esteel", 2)
+
+    # the torn horn plate over the sinew's shoulder
+    P(a, [(80, 12), (88, 8), (96, 6), (103, 2), (107, 4), (106, 8), (111, 11), (112, 17), (104, 17), (90, 15)], "hornplate", 1)
+    L(a, [(82, 11), (88, 8), (96, 6), (103, 2)], "hornplate", 0)
+    for pts in ([(88, 11), (96, 9), (104, 6)], [(93, 14), (101, 11), (107, 11)], [(103, 15), (110, 14)]):
+        L(a, pts, "hornplate", 2)
+    for x, y in ((104, 3), (106, 4), (106, 6), (105, 8), (108, 9), (110, 11), (111, 13), (111, 15)):
+        a.put(x, y, "hornplate", 0)                                                    # its broken end
+        a.put(x - 1, y + 1, "hornplate", 2)
+
+    # the sinew: hollows first, then the strands winding over each other
+    for x in range(27, 122):
+        y0, y1 = int(round(at(x, top) + (3.5 if 80 < x < 106 else 0))), int(round(at(x, low)))
+        for y in range(y0, y1 + 1):
+            a.put(x, y, "hollow", 1 if y > y0 + (y1 - y0) * 0.6 else 2)
+    def strand(x0, x1, base, swing, wave, phase, thick=2, shift=0):
+        for x in range(x0, x1 + 1):
+            u = base + swing * math.sin(x * wave + phase)
+            hi, lo = at(x, top) + (2 if 80 < x < 106 else 0), at(x, low)
+            y = int(round(hi + max(0.0, min(1.0, u)) * (lo - hi - thick + 1)))
+            for k in range(thick):
+                a.put(x, y + k, "gore", 1)
+            a.put(x, y, "gore", 0 if math.cos(x * wave * 1.7 + phase) > -0.2 else 1)
+            a.put(x, y + thick, "gore", 2 if y + thick <= lo else 1)
+    strand(28, 121, 0.50, 0.42, 0.105, 0.4)
+    strand(30, 121, 0.50, 0.46, 0.105, 3.5)
+    strand(34, 121, 0.52, 0.44, 0.160, 1.9, 1)
+    strand(38, 118, 0.45, 0.40, 0.130, 5.2, 1)
+    strand(27, 121, 0.96, 0.05, 0.300, 0.0)
+    strand(30, 121, 0.03, 0.06, 0.260, 1.0)
+    strand(46, 116, 0.50, 0.34, 0.210, 4.2, 1)
+
+    # it creeps out over the steel and the horn, and into the air
+    for pts in ([(38, 27), (36, 30), (31, 32)], [(48, 29), (49, 32), (45, 35), (44, 37)], [(60, 29), (62, 33), (60, 36)], [(71, 30), (69, 34), (71, 37)],
+                [(90, 29), (94, 32), (93, 36), (95, 39)], [(100, 29), (105, 32), (110, 33)], [(88, 13), (93, 10), (98, 9)], [(98, 14), (102, 9), (103, 7)],
+                [(30, 22), (24, 24), (18, 24)], [(38, 18), (42, 14), (44, 10)]):
+        L(a, pts, "gore", 1)
+        a.put(*pts[0], "gore", 0)
+        a.put(*pts[-1], "gore", 2)
+    for pts in ([(60, 13), (58, 10), (55, 9)], [(75, 11), (71, 8)]):
+        L(a, pts, "gore", 1)
+
+    # the eye: a swollen lid, the eye itself a little tilted, a slit pupil
+    ex, ey = 82, 22
+    P(a, [(ex - 15, ey + 5), (ex - 9, ey - 4), (ex - 2, ey - 7), (ex + 6, ey - 7), (ex + 14, ey - 4), (ex + 10, ey + 3), (ex + 3, ey + 7), (ex - 7, ey + 8)], "gore", 1)
+    L(a, [(ex - 13, ey + 2), (ex - 9, ey - 4), (ex - 2, ey - 7), (ex + 6, ey - 7), (ex + 13, ey - 4)], "gore", 0)
+    L(a, [(ex - 10, ey + 1), (ex - 6, ey - 4), (ex, ey - 6), (ex + 7, ey - 5)], "gore", 2)
+    L(a, [(ex - 13, ey + 6), (ex - 7, ey + 8), (ex + 3, ey + 7), (ex + 10, ey + 3)], "gore", 2)
+    for x in range(-8, 10):
+        h = 4.0 * (1 - (abs(x - 0.5) / 8.8) ** 1.7)
+        mid = ey + 0.5 - x * 0.2
+        y0, y1 = int(round(mid - h)), int(round(mid + h))
+        for y in range(y0, y1 + 1):
+            a.put(ex + x, y, "eyeball", 1 if y == y0 or abs(x) > 6 else 0)
+        a.put(ex + x, y0 - 1, "gore", 3), a.put(ex + x, y1 + 1, "gore", 3 if x % 5 else 2)
+    for y in range(-4, 5):
+        for x in range(-4, 5):
+            r = math.hypot(x, y)
+            if r < 3.5 and a.mat[ey + y, ex + x] == "eyeball":
+                a.put(ex + x, ey + y, *(("gold", 3) if r > 2.7 else ("orange", 1) if y > 0 else ("gold", 1)))
+    for y in range(-2, 3):
+        a.put(ex, ey + y, "ink", 2)
+        if abs(y) < 2:
+            a.put(ex + 1, ey + y, "ink", 2)
+    a.put(ex - 2, ey - 2, "white", 0), a.put(ex - 1, ey - 2, "white", 0), a.put(ex - 2, ey - 1, "white", 0)
+    for pts in ([(ex - 7, ey + 2), (ex - 5, ey + 1)], [(ex + 6, ey - 1), (ex + 7, ey - 1)]):
+        L(a, pts, "gore", 0)                                                          # bloodshot
+
+    # the grip: the same sinew wound tight, and a torn metal flare for a pommel
+    for x in range(121, 141):
+        for y in (c - 1, c, c + 1):
+            k = (x + (y - c) * 2) % 6
+            a.put(x, y, *(("hollow", 1) if k == 0 else ("gore", 2 if y > c or k == 1 else 0 if y < c else 1)))
+    P(a, [(139, c - 2), (143, c - 3), (145, c - 4), (144, c - 1), (145, c + 1), (144, c + 3), (139, c + 2)], "hornplate", 1)
+    L(a, [(139, c - 2), (143, c - 3), (145, c - 4)], "hornplate", 0)
+    L(a, [(140, c + 2), (144, c + 3)], "hornplate", 2)
+    a.put(141, c, "gore", 1), a.put(142, c - 1, "gore", 0), a.put(140, c, "gore", 1)
 
 
 def w_fairy_sword(a):
