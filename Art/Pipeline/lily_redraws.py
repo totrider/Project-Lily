@@ -25,6 +25,8 @@ lf.M.update({                                                                   
     "rfoam": ("e4ffff", "9fe0e6", "56a9bc", "12405a"),
     "rpale": ("ffffff", "d3e2e6", "93a9b4", "33434f"),
     "razure": ("4fd0e6", "1f93c4", "14609c", "0b2c50"),
+    "rcloth": ("e8623c", "c03a22", "8c2418", "44100c"),
+    "rhem": ("f0dc62", "bf9f2e", "866a1a", "40320a"),
     "rgold": ("fff0a0", "ecc02e", "b07a16", "4e300a"),
 })
 
@@ -124,19 +126,20 @@ def gun_sword(a):
             a.put(x, y, "rsteel", t)
     for x in range(17, 60):                                                            # a soft sheen slanting over the flat
         for y in range(int(round(at(x, top))) + 2, int(round(at(x, low))) - 2):
-            if (x + y) % 22 in (0, 1, 2, 3, 6) and not 44 < x < 60:
+            if (x + y) % 22 in (0, 1, 2, 3, 6) and not 40 < x < 63:
                 a.put(x, y, "rsteel", 0)
-    beast = ["..##....#...#.",
-             ".####.###..#..",
-             "#.#######..#..",
-             "...#########..",
-             ".#.########...",
-             "#.##..#..##...",
-             "...#...#...#.."]
+    beast = ["...##.........###...",                                                # a winged lion striding, one paw raised, its tail curling up
+             "..#+###....###.....#",
+             ".######...###+....#.",
+             "...#+###+###+....#..",
+             "#..#############.#..",
+             ".####+##########+...",
+             "..#..##.+###..###...",
+             "....##.......#..##.."]
     for j, row in enumerate(beast):
         for i, ch in enumerate(row):
-            if ch == "#":
-                a.put(46 + i, o - 2 + j, "rgun", 1 if (i, j) in ((3, 1), (7, 2), (8, 2), (9, 3), (5, 3)) else 2)
+            if ch != ".":
+                a.put(42 + i, o - 3 + j, "rgun", 2 if ch == "#" else 0)
     # the revolver
     R(a, [72, o - 5, 81, o + 3], "rgun", 1)
     L(a, [(72, o - 5), (80, o - 5)], "rgun", 0), L(a, [(72, o + 3), (81, o + 3)], "rgun", 2)
@@ -159,7 +162,8 @@ def gun_sword(a):
         y0, y1 = int(round(at(x, gt))), int(round(at(x, gb)))
         for y in range(y0, y1 + 1):
             a.put(x, y, "rnavy", 0 if y <= y0 + 1 and x < 96 else 2 if y >= y1 - 1 else 1)
-    L(a, [(98, o + 8), (97, o + 11), (95, o + 13)], "rgun", 0), L(a, [(99, o + 9), (98, o + 12), (96, o + 14)], "rgun", 1)
+    P(a, [(97, o + 8), (99, o + 10), (98, o + 14), (95, o + 13), (96, o + 11)], "rgun", 1)            # the butt cap, a lug for the chain
+    L(a, [(97, o + 8), (96, o + 11), (95, o + 13)], "rgun", 0), L(a, [(99, o + 10), (98, o + 14)], "rgun", 2)
     a.put(81, o, "rgun", 0), a.put(81, o + 2, "rgun", 1)
 
 
@@ -207,8 +211,10 @@ def water_sword(a):
     P(a, [(61, c - 4), (67, c - 8), (75, c - 11), (77, c - 9), (73, c - 6), (66, c - 4)], "razure", 0)
     L(a, [(63, c - 5), (68, c - 8), (75, c - 11)], "rfoam", 0)
     L(a, [(67, c - 4), (73, c - 6)], "razure", 1)
-    L(a, [(86, c - 10), (91, c - 12), (92, c - 15)], "rgun", 1, 2), L(a, [(91, c - 12), (95, c - 11)], "rgun", 1)       # the antlers
-    L(a, [(79, c - 12), (78, c - 15), (80, c - 17)], "rgun", 1)
+    P(a, [(87, c - 9), (90, c - 9), (92, c - 11), (97, c - 13), (92, c - 14), (90, c - 13), (88, c - 12)], "rgun", 2)          # the antlers
+    P(a, [(88, c - 13), (91, c - 15), (91, c - 18), (93, c - 20), (97, c - 21), (93, c - 22), (90, c - 21), (88, c - 18)], "rgun", 2)
+    L(a, [(88, c - 10), (90, c - 13), (92, c - 13), (96, c - 13)], "rgun", 1), L(a, [(89, c - 15), (90, c - 19), (92, c - 21), (96, c - 21)], "rgun", 1)
+    a.put(94, c - 21, "rgun", 0), a.put(95, c - 13, "rgun", 0), a.put(89, c - 12, "rgun", 0)
     P(a, [(75, c - 11), (83, c - 13), (88, c - 21), (88, c - 14), (84, c - 9), (77, c - 8)], "rsea", 0)                # brow and horn
     L(a, [(76, c - 11), (83, c - 13), (86, c - 17), (88, c - 21)], "rpale", 0)
     L(a, [(78, c - 8), (84, c - 9), (87, c - 13)], "rsea", 1)
@@ -217,6 +223,7 @@ def water_sword(a):
     L(a, [(83, c - 4), (86, c - 7), (91, c - 7)], "rpale", 0), L(a, [(84, c - 2), (87, c - 3)], "rsea", 2)
     for x in (69, 73, 77):
         L(a, [(x + 2, c - 4), (x, c - 2), (x - 2, c - 1)], "rgold", 1), a.put(x + 2, c - 4, "rgold", 0), a.put(x + 1, c - 3, "rgold", 0)       # the teeth
+        L(a, [(x + 3, c - 4), (x + 1, c - 2), (x, c - 1)], "rnavy", 1)                 # and the dark claws between them
     R(a, [88, c - 2, 91, c + 2], "rnavy", 1), L(a, [(88, c - 2), (91, c - 2)], "rnavy", 0)
     R(a, [88, c, 89, c + 1], "rgold", 1), a.put(88, c, "rgold", 0)
     lf.hbar(a, 92, 105, c, 1, "cord", "rgold", 2)
@@ -296,19 +303,59 @@ def wave_sword(a):
     L(a, [(116, c - 2), (118, c - 4), (120, c - 2), (123, c)], "rgold", 0), L(a, [(116, c + 2), (118, c + 4), (120, c + 2)], "rgold", 2), a.put(119, c, "rgold", 2)
 
 
+def ch_spike_beast(a):
+    """The beast's head on the gun sword's chain: a long spike of a snout, a jagged mane, claws under the jaw, in dark silver."""
+    P(a, [(1, 3), (6, 4), (8, 2), (13, 2), (15, 6), (13, 9), (9, 9), (6, 7)], "rgun", 1)
+    L(a, [(1, 3), (6, 4), (8, 2), (9, 1)], "rgun", 0), L(a, [(3, 4), (7, 6)], "rgun", 2)      # the spike runs on into the brow
+    for x in (10, 12, 14):
+        L(a, [(x, 3), (x + 1, 1)], "rgun", 0)                                          # the mane's points along the skull
+    P(a, [(5, 7), (8, 7), (6, 11)], "rgun", 1), P(a, [(9, 9), (11, 9), (10, 12)], "rgun", 1), P(a, [(13, 8), (15, 8), (14, 11)], "rgun", 1)
+    for pts in ([(5, 7), (6, 11)], [(9, 9), (10, 12)], [(13, 9), (14, 11)]):
+        L(a, pts, "rgun", 0)                                                           # claws under the jaw
+    L(a, [(8, 7), (12, 7)], "rgun", 2), L(a, [(11, 5), (14, 6)], "rgun", 2), L(a, [(7, 6), (7, 8)], "rnavy", 1)        # the open mouth, the cheek
+    a.put(9, 4, "ruby", 0), a.put(10, 4, "rnavy", 1)
+
+
+def ch_red_cloth(a):
+    """The water sword's cloth: knotted at the ring, folds of red widening to a gold hem, a green cord down it, two little spear tips."""
+    P(a, [(5, 0), (7, 0), (8, 3), (12, 17), (0, 17), (4, 3)], "rcloth", 1)
+    L(a, [(5, 3), (2, 16)], "rcloth", 0), L(a, [(4, 6), (1, 16)], "rcloth", 1), L(a, [(5, 6), (4, 16)], "rcloth", 2)
+    L(a, [(7, 4), (9, 16)], "rcloth", 0), L(a, [(8, 5), (11, 16)], "rcloth", 2)
+    L(a, [(6, 2), (6, 15)], "emerald", 2)
+    for y in (4, 7, 10, 13):
+        a.put(6, y, "emerald", 1)
+    R(a, [5, 0, 7, 1], "rcloth", 0), a.put(7, 1, "rcloth", 2), a.put(5, 2, "rcloth", 2)
+    for x in range(13):
+        a.put(x, 16, "rhem", 0 if x % 4 else 1), a.put(x, 17, "rhem", 1 if x % 4 else 2)
+    for x in (4, 8):
+        a.put(x, 18, "sapphire" if x == 8 else "rhem", 1), a.put(x, 19, "tin", 0), a.put(x, 20, "tin", 1), a.put(x, 21, "tin", 2)
+
+
 NEW = {                                                                                # id -> painter, canvas, the point her fist closes round, what hangs
     "w_spirit_sword": (crystal_sword, (94, 41), (73, 20), None),
-    "w_gunblade": (gun_sword, (102, 26), (87, 13), (97, 22)),
-    "w_water_sword": (water_sword, (118, 40), (98, 23), (111, 26)),
+    "w_gunblade": (gun_sword, (102, 26), (87, 13), ((97, 22), ch_spike_beast, 6, "rgun", (17, 14), "chain")),
+    "w_water_sword": (water_sword, (118, 40), (98, 23), ((111, 26), ch_red_cloth, 0, "rcloth", (13, 22), "cord")),
     "w_wave_sword": (wave_sword, (128, 36), (106, 16), None),
 }
 
 
-def pictures(name):
-    old = next(w for w in lf.WEAPONS if w[0] == name)
-    was, _ = lf.weapon(old)
+def use(name):
+    """The new sword (and what hangs from it) takes the old one's place, for the drawing scripts run after this."""
+    k = next(i for i, w in enumerate(lf.WEAPONS) if w[0] == name)
     fn, size, at_, hang = NEW[name]
-    now, _ = lf.weapon((name, old[1], fn, size, at_, old[5]))
+    lf.WEAPONS[k] = (name, lf.WEAPONS[k][1], fn, size, at_, lf.WEAPONS[k][5])
+    if hang:
+        lf.HANGING[name] = hang
+    return lf.WEAPONS[k]
+
+
+def pictures(name):
+    entry, hang = next(w for w in lf.WEAPONS if w[0] == name), lf.HANGING.get(name)
+    was = lf.with_chain(lf.weapon(entry)[0], name)
+    now = lf.with_chain(lf.weapon(use(name))[0], name)
+    lf.WEAPONS[next(i for i, w in enumerate(lf.WEAPONS) if w[0] == name)] = entry
+    if hang:
+        lf.HANGING[name] = hang
     return was, now
 
 
