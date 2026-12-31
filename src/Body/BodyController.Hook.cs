@@ -405,7 +405,7 @@ public partial class BodyController
                 {
                     // flung: she lets go partway along the cord and flies on with the reel's speed
                     _flyVel = dir * _reelV;
-                    _flyPos = _win.Position;
+                    _flyPos = (Vector2)_win.Position + _sprite.TumbleShift;      // (near the ceiling the window was slid back: she is where she is drawn)
                     _hookWin?.End();
                     _hookAngle = Mathf.Wrap(_sprite.HangBodyAngle, -Mathf.Pi, Mathf.Pi);     // the falling body starts as the hanging one was turned
                     _sprite.Play("fall");
@@ -432,7 +432,7 @@ public partial class BodyController
                 if (!SwingOver(_swTheta0, _swTheta, _swOmega) && _swT < 4.0) return;
                 // she lets go: the claw comes loose, and she flies on with the speed of the swing
                 _flyVel = new Vector2(Mathf.Cos(_swTheta), -Mathf.Sin(_swTheta)) * (_swL * _swOmega) + along * reel;
-                _flyPos = _win.Position;
+                _flyPos = (Vector2)_win.Position + _sprite.TumbleShift;      // (near the ceiling the window was slid back: she is where she is drawn)
                 _hookWin?.End();
                 _hookAngle = Mathf.Wrap(_sprite.HangBodyAngle, -Mathf.Pi, Mathf.Pi);
                 _sprite.Play("fall");                                   // (Play straightens her and changes the region only once the new picture is drawn)
@@ -441,11 +441,7 @@ public partial class BodyController
             }
             case HookPhase.Flight:
             {
-                if (_hookAngle != 0f)                                    // she rights herself in the air
-                {
-                    _hookAngle = Mathf.MoveToward(_hookAngle, 0f, HookTurnRate * 0.7f * dt);
-                    _sprite.SetTumble(_hookAngle, 1f, 0f);
-                }
+                _hookAngle = Mathf.MoveToward(_hookAngle, 0f, HookTurnRate * 0.7f * dt);     // she rights herself in the air
                 var prevFeet = _flyPos.Y + BodySprite.FeetY;
                 _flyVel.Y += HookGravity * dt;
                 _flyPos += _flyVel * dt;
@@ -470,7 +466,7 @@ public partial class BodyController
                 var onGround = onto.IsNone && _flyPos.Y >= groundY && _flyVel.Y > 0;
                 if (onto.IsNone && !onGround)
                 {
-                    _win.Position = new Vector2I(Mathf.RoundToInt(_flyPos.X), Mathf.RoundToInt(_flyPos.Y));
+                    PlaceFlying();
                     GrabStep();
                     return;
                 }
@@ -517,6 +513,20 @@ public partial class BodyController
         var hand = _sprite.HangGrip;
         var at = new Vector2I(Mathf.RoundToInt(_hookHand.X - hand.X), Mathf.RoundToInt(_hookHand.Y - hand.Y));
         _win.Position = SlideOntoMonitors(at, shift => _sprite.SetHang(_hookAngle, _dangle, limp, shift));
+    }
+
+    /// <summary>
+    /// Flying after she let go. A hard swing throws her out past the top of the screen and she drops back in; her window stays on the
+    /// monitors meanwhile (the part outside is not composed and came back as a white box) and only her picture goes up out of it.
+    /// Downward it is not slid: a window that stands on the ground may reach below the screen, and she must not jump as she lands.
+    /// </summary>
+    void PlaceFlying()
+    {
+        var want = new Vector2I(Mathf.RoundToInt(_flyPos.X), Mathf.RoundToInt(_flyPos.Y));
+        var actual = OverlayWindow.Keep(new Rect2I(want, _win.Size));
+        actual.Y = Math.Max(actual.Y, want.Y);
+        _win.Position = actual;
+        _sprite.SetTumble(_hookAngle, 1f, 0f, want - actual);
     }
 
     float _hookHandV, _hookLastHandX, _hookLastAngle;

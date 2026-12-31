@@ -232,6 +232,7 @@ void fragment() {
 
     /// <summary>How far the window had to be slid back onto the monitors while she tumbles: the body is drawn that far from the window's middle.</summary>
     Vector2 _tumbleShift;
+    public Vector2 TumbleShift => _tumbleShift;
     Vector2 _shiftSeen;                                     // the shift the click-through circle was last made for
 
     void TurnBody(float angle, float scale, float glow)

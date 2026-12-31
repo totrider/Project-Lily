@@ -114,7 +114,7 @@ public partial class BodyController
         bool got;
         if (_hookPhase == HookPhase.Flight)                              // she has let go and flies, arms up
         {
-            got = Away(p, (Vector2)_win.Position + (Vector2)_win.Size / 2f, HandPoint) <= SwingGrabSlack * 1.5f * K;
+            got = Away(p, (Vector2)_win.Position + (Vector2)_win.Size / 2f + _sprite.TumbleShift, HandPoint) <= SwingGrabSlack * 1.5f * K;
         }
         else
         {
