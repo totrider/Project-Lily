@@ -3,7 +3,7 @@
 The user's idea (2026-12-31), from pictures of the spider-like tanks of Ghost in the Shell (kept privately: Cyber agent and
 walker, walker 1-5): a rare event with a sentient little machine, Lily-themed, that takes over some of her personality while it
 is here. The user sees it as a **spider / crab, not a beetle** (the first proposal, dropped), that climbs walls and rolls on wheels
-in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
+in its feet. NOTHING IN THE GAME; only drawings, and a plan for the event (last section).
 
 ## Look: a machine of our own, made after her
 **Now: the chest spider** (2026-12-31, twelfth round, awaiting the user's review): `python -I Art\Pipeline\lily_chest_spider.py
@@ -43,7 +43,7 @@ rear body like a spider's are wanted back.
   fold up over it as a mudguard (`leg(roll=)`), it crouches, launches nose up with dust, rolls low with tail and ears streaming, brakes
   nose down, wheels in. Full speed 9 art px a frame at 40 ms = 450 px a second in the game (the walk: 60). A knee always bends to the
   side it bends at rest (`leg_pose`), so it cannot flip. The user: "looks good".
-- **Climbing (awaiting the user's look):** `python -I Art\Pipeline\lily_chest_climb.py Art\Work\walker` -> `chest_climb.gif`: up to a
+- **Climbing (seen by the user, no changes asked):** `python -I Art\Pipeline\lily_chest_climb.py Art\Work\walker` -> `chest_climb.gif`: up to a
   window, front feet on its side, up, over the edge, stands on top. The body is the side drawing turned as one piece about its hub; each
   foot grips its own spot and only leaves it to step (`plan`), at least two always hold. The step settings (`STEP`) were found by trying
   many: after changing the path or the legs run it with `--search` (45 s) and put the result in; `--plan` prints the checks only. The
@@ -76,29 +76,7 @@ Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the ga
   dark sockets, 38 px apart instead of 58; new pose `holding`, a big gem in both hands. Any later view must let the hands meet.
 - Dropped: the three crabs in brass and copper (`lily_walker.py`, `walker_sheet.png`).
 
-## Moving about
-- Trots on its four legs; in a hurry it shuts the lid, tucks its legs in and slides along the taskbar on its belly plate.
-- **Climbs** the screen's side edges and the sides of windows with its claws, hangs from a top edge, lets itself down on a cord.
-- Lily rides inside, in the cockpit, and steers with the levers; what it gives her comes out of its snout.
-
-## A mind of its own, borrowed from her
-- On arrival it plugs its tail into her pouch or touches her horns and "syncs": from then on it has her traits, a little wrong.
-- It follows the contract's mischief choice, which stays the ceiling: angelic = helpful and polite; cheeky = teases, races the
-  pointer; gremlin = wants to steal it too and is bad at it.
-- It takes over her mood of the moment (bored, tired, naughty), her love of shiny things and her latest finds.
-- It is new to the world: asks her naive questions, repeats her words a beat late, is proud of learning a thing. Short
-  written lines in a bubble of its own; Lily answers as the big sister.
-
-## What could happen
-1. It climbs in over the screen's edge, looks round, spots her. The sync.
-2. They play: a race along the taskbar, copying her moves, hide and seek behind a window, fetching a coin.
-3. She rides it, along the ground and up a window's side.
-4. It hands her what it dug up and leaves the way it came. Next time it remembers one thing from this visit.
-Rare: a few times a month at most. In her agent outfit it salutes her.
-
-## Fits what is there
-- What it gives is promised at the start (`Owed.cs`), as with the meteors. Only the ride would be a scene.
-- Window edges and their moves are known (`IDesktopSensor`); walking up a side is new. The seated pose exists (`sitA` / `sitB`).
-
-## Steps, each needing the user's go-ahead
-1. A static sheet (tenth round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
+## The visit
+How it arrives, plays with her and leaves: `Design/walker-visit.md` (plan of 2026-12-31, awaiting the user's review). It replaces the first
+sketch of the event that stood here. Left out of the plan for now: sliding on its belly plate, letting itself down on a cord, and a salute
+when she wears her agent outfit (that outfit is not drawn yet).
