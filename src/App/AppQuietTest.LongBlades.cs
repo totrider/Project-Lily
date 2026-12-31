@@ -27,7 +27,10 @@ public partial class AppQuietTest
         var missing = rig.Weapons.SelectMany(w => _body.WieldAttacks(w.Key).SelectMany(a => rig.Attacks[a]).Where(k => k.Of != null && !w.Value.Angles.ContainsKey(k.Of)).Select(k => $"{w.Key} {k.Of}")).Distinct().ToList();
         Check(missing.Count == 0, $"long blades: every weapon knows the angles its attacks ask for ({string.Join(", ", missing.Take(5))})");
 
-        foreach (var (id, move) in new[] { ("w_water_sword", "slash"), ("w_water_sword", "rising_cut"), ("w_spirit_sword", "backslash"), ("w_gunblade", "slash"), ("w_wave_sword", "heavy_back") })
+        foreach (var id in new[] { "w_water_sword", "w_wave_sword" })
+            Check(_body.WieldClass(id) == "one" && rig.Weapons[id].TakesShield && !brain.Finds.All.First(f => f.Id == id).Great, $"long blades: {id} is a one-handed sword, however long, and a shield goes with it");
+
+        foreach (var (id, move) in new[] { ("w_water_sword", "slash"), ("w_water_sword", "rising_cut"), ("w_spirit_sword", "backslash"), ("w_gunblade", "slash"), ("w_wave_sword", "slash") })
         {
             _body.AbortWalk();
             await WaitUntil(() => _body.State == BodyController.BodyState.Ground, 5);

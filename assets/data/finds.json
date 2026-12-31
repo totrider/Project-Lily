@@ -2049,7 +2049,7 @@
       "a terrible fate, met. by the air.",
       "mask off. it was never on."
     ] },
-    { "id": "w_wave_sword", "category": "weapon", "great": true, "rarity": "epic", "name": "wave sword", "a": "a", "recipe": {"topaz": 1, "ammonite": 1, "turquoise": 1, "gold_coin": 1, "fish_bone": 1}, "say": [
+    { "id": "w_wave_sword", "category": "weapon", "rarity": "epic", "name": "wave sword", "a": "a", "recipe": {"topaz": 1, "ammonite": 1, "turquoise": 1, "gold_coin": 1, "fish_bone": 1}, "say": [
       "the blade bends like a wave. the best one there is, if you win enough races first.",
       "a wave sword! it only works when you are at your very best. so, always."
     ], "spar": [

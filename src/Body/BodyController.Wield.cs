@@ -668,7 +668,7 @@ public partial class BodyController
 
     static string? SpecialName(string swing) => swing switch
     {
-        "jump_slash" => "leap", "jump_circle" => "spin", "rising_cut" => "rising", "heavy" or "heavy_back" => "slam", "plant_wave" => "plant", _ => null,
+        "jump_slash" => "leap", "jump_circle" => "spin", "rising_cut" => "rising", "heavy" => "slam", "plant_wave" => "plant", _ => null,
     };
 
     /// <summary>True for a weapon that is aimed and shoots: a gun, or a staff that casts.</summary>

@@ -5382,7 +5382,7 @@ def with_chain(px, sword):
 
 # Weapons on the sheet that the game does not get (none now).
 NOT_IN_GAME = set()
-GREAT = {"w_deity_sword", "w_wave_sword", "w_hunter_hammer", "w_key_cross", "w_slab_sword", "w_evil_sword", "w_fairy_sword", "w_bone_blade", "w_long_katana"}      # the great size class
+GREAT = {"w_deity_sword", "w_hunter_hammer", "w_key_cross", "w_slab_sword", "w_evil_sword", "w_fairy_sword", "w_bone_blade", "w_long_katana"}      # the great size class
 
 
 # id, label on the sheet, drawing, canvas (width, height), where her fist closes round it, how far it is tipped up in her hand on the sheet
