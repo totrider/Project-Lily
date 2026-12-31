@@ -203,14 +203,15 @@ def noise(which, a, c, t, la, lc, period, turns, steps=4):
     return out
 
 
-FIRE = ("b8300a", "ec5a10", "ff8a1c", "ffc030", "ffee6c", "e2ffa0")                        # smoky red, red, orange, amber, yellow, and yellow-green at its heart
+FIRE = ("b8300a", "ec5a10", "ff8a1c", "ffc030", "fff060", "b8f448", "5ce45c", "98fc84")      # red, orange-red, orange, amber, yellow, lime, and the green at its heart
 
 
 def flames(b, t, power, u, yy):
-    """The fire itself: how hot every pixel is (0 = none, else 1 to 6 = a tone of FIRE). Three streams of the same torn, running noise: out of the mouth far
+    """The fire itself: how hot every pixel is (0 = none, else 1 to 8 = a tone of FIRE), and the same for what
+    licks over the metal. Three streams of the same torn, running noise: out of the mouth far
     past the point, along both edges, and back out between the fins."""
     v = (yy - b.c).astype(float)
-    hot = np.zeros(u.shape)
+    hot, over = np.zeros(u.shape), np.zeros(u.shape)
 
     def stream(along, across, width, tear, heat, seed, la=12, lc=2.6):
         """across = away from its middle, width = half of it there, tear = how ragged, heat = how hot its middle is."""
@@ -222,15 +223,15 @@ def flames(b, t, power, u, yy):
             i = 1 - np.abs(across) / np.maximum(width, 0.01) + tear * (n - 0.52) * 3.4
         i = np.where(width > 0.3, i, -1)
         k = np.where(i > 0, 1 + np.floor(np.clip(i * 1.15, 0, 1) * heat + 0.8 * (n - 0.45)), 0)
-        np.maximum(hot, np.where(i > 0, np.clip(k, 1, 6), 0), out=hot)
+        np.maximum(hot, np.where(i > 0, np.clip(k, 1, 8), 0), out=hot)
 
     # out of the mouth: 38 = deep in the jaws, it ends about 72 px before the point
     a = 38 - u
     far = np.clip(-u / 72, 0, 1)                                                        # 0 at the point, 1 at the fire's end
     bend = far * (3.4 * np.sin((a / 62 - t) * math.tau) + 1.2 * np.sin((a / 31 - 2 * t + 0.3) * math.tau)) - 3 * far ** 2
     reach = 1 + 0.10 * math.sin(t * math.tau) + 0.05 * math.sin(2 * t * math.tau + 1)
-    w = np.where(u > 0, 9.0, 13.5 * np.clip(1 - far / min(1, 0.92 * reach), 0, 1) ** 0.9) * np.clip(a / 8, 0, 1) * power
-    stream(a, v - bend, w, 0.42 + 0.62 * far, 6.2 - 3.6 * far, 0, 14, 2.3)
+    w = np.where(u > 4, 9.0, (9 + 4.5 * np.clip((4 - u) / 16, 0, 1)) * np.clip(1 - far / min(1, 0.92 * reach), 0, 1) ** 0.9) * np.clip(a / 8, 0, 1) * power
+    stream(a, v - bend, w, 0.42 + 0.62 * far, np.interp(far, (0, 0.3, 0.55, 1), (8.6, 7.6, 5.4, 2.6)), 0, 14, 2.3)
 
     # along the edges, toward the point: the bare blade's outline is the middle, so half of it shows
     for side, seed in ((-1, 3), (1, 4)):
@@ -244,8 +245,26 @@ def flames(b, t, power, u, yy):
         last = b.w - 1 - int(np.argmax(some[::-1]))
         rim[:first], rim[last:] = rim[first], rim[last]
         d = (yy - rim) * side
-        w = np.where((u > -10) & (u < (54 if side < 0 else 73)), 7.4, 0) * np.clip((u + 10) / 10, 0, 1) * np.clip(((54 if side < 0 else 73) - u) / 14, 0, 1) ** 0.6 * power
-        stream(a, np.where(d > -2, d, 99), w, 0.62, 3.9, seed, 10, 2.2)
+        end = 54 if side < 0 else 73
+        w = np.where((u > -10) & (u < end), 3.4, 0) * np.clip((u + 10) / 10, 0, 1) * np.clip((end - u) / 14, 0, 1) ** 0.6 * power
+        stream(a, np.where(d > -1, d, 99), w, 0.5, 3.4, seed, 10, 2.2)                  # a low bed of fire, and out of it
+        rnd = np.random.default_rng(20 + seed)
+        count = 11
+        for k in range(count):                                                          # the tongues: each is born on the edge, rears up, curls over and tears off
+            life = (t + (k * 0.618) % 1) % 1
+            root = (k + rnd.uniform(0.1, 0.9)) / count * (end + 4) + 6 - rnd.uniform(16, 26) * life
+            tall = rnd.choice((8, 10, 12, 15)) * math.sin(math.pi * min(1, life * 1.1 + 0.05)) ** 0.8 * min(1, (end + 4 - root) / 12) * min(1, (root + 14) / 14) * power
+            fat, lean, curl = rnd.uniform(4.5, 7.5), rnd.uniform(0.9, 1.5), rnd.uniform(2, 5) * math.sin((life + rnd.random()) * math.tau)
+            if tall < 1.5:
+                continue
+            e = np.clip(d / tall, 0, 1)
+            mid = root - lean * np.maximum(d, 0) - curl * np.sin(e * math.pi) - 5 * e ** 3
+            half = fat * (1 - e ** 1.3) ** 0.9 * (1 + 0.25 * np.sin((e * 1.3 - 2 * t + k * 0.3) * math.tau)) * (1 - 0.35 * life)
+            half = np.where(d < 0, half * 0.7 * np.clip(1 + d / 3.0, 0, 1), half)              # below the edge it wraps round the metal
+            i = np.where((d > -3.4) & (d <= tall), 1 - np.abs(u - mid) / np.maximum(half, 0.01), -1)
+            tone = np.where(i > 0, np.clip(1 + np.floor(np.clip(i * 1.5, 0, 1) * 2.2 + 2.4 * (1 - e) - 1.0 * life + 0.8 * (noise(5, u, v, t, 6, 3, 96, 1) - 0.5)), 1, 5), 0)
+            np.maximum(hot, np.where(d > 0, tone, 0), out=hot)
+            np.maximum(over, np.where(d <= 1.5, tone, 0), out=over)
 
     # back between the fins: narrow at the root, fanning up and back
     for k, (x0, y0, long, lean) in enumerate(((50, -7, 38, 0.46), (59, -6.4, 34, 0.38), (68, -6.4, 25, 0.3))):
@@ -253,7 +272,7 @@ def flames(b, t, power, u, yy):
         f = np.clip(a2 / long, 0, 1)
         mid = y0 - lean * a2 + 0.9 * f * np.sin((a2 / 24 - t + k / 3) * math.tau)
         w = 4.6 * np.clip(a2 / 5, 0, 1) * np.clip(1 - f, 0, 1) ** 0.6 * (a2 > 0) * power
-        stream(a2 + 17 * k, v - mid, w, 0.3 + 0.55 * f, 6.4 - 3.4 * f, 1 + k, 9, 2.0)
+        stream(a2 + 17 * k, v - mid, w, 0.3 + 0.55 * f, 7.6 - 5.0 * f, 1 + k, 9, 2.0)
 
     # scraps torn off, flying on and burning out
     rnd = np.random.default_rng(5)
@@ -265,7 +284,7 @@ def flames(b, t, power, u, yy):
             px, py = int(round(X + b.pad + j)), int(round(Y + b.c + side * -0.22 * j))
             if 0.08 < life < 0.9 and 0 <= px < b.w and 0 <= py < b.h and power > 0.6:
                 hot[py, px] = max(hot[py, px], 3 if life < 0.5 else 2)
-    return hot
+    return hot, over
 
 
 ENERGY = ("14d890", "22e8cc", "5cf8ea", "a4fff6", "ffffff")                                 # green at its feathered rim, turquoise, white down the middle
@@ -468,8 +487,12 @@ def frame(id_, n=0, power=1.0):
     lay(b.on, b.px, 255)
     if power <= 0:
         return np.round(out).astype(np.uint8)
+    if hot is not None:
+        hot, over = hot
     if hot is not None:                                                                 # the fire lights the metal beside it
         lay(b.on | around(b.on), rgb("ff7a20"), 95 * np.clip(soft((hot > 2) & ~b.on, 2) * 1.3 - 0.15, 0, 1) * power)
+        for k, c in enumerate(FIRE):
+            lay((over == k + 1) & (b.on | around(b.on)), rgb(c), (150, 200, 235, 250, 250, 255, 255, 255)[k] * power)
     # the light runs from the crystal outward: a slow wave along the energy lines, and it falls on what is beside them
     wave = 0.5 + 0.5 * np.sin((np.abs(u - b.heart) / 26 - t) * math.tau)
     for name in set(b.glow[b.glow != ""]):
@@ -512,12 +535,12 @@ def aura(id_, b, t, power, u, yy, lay):
                 lay(outside & (w >= (0 if side > 0 else 0.5)) & (w <= h * grow) & (h > 0.4), rgb(tones[tone]), al * power)
 
     if id_ == "w_core_fire":
-        hot = flames(b, t, power, u, yy)
+        hot, over = flames(b, t, power, u, yy)
         near = np.clip(soft(hot > 0, 4) * 1.2, 0, 1)
         lay((hot == 0) & (near > 0.06), rgb("ff5a14"), 90 * near * power)
         for k, c in enumerate(FIRE):
-            lay(hot == k + 1, rgb(c), (215, 240, 255, 255, 255, 255)[k])
-        return hot
+            lay(hot == k + 1, rgb(c), (215, 240, 255, 255, 255, 255, 255, 255)[k])
+        return hot, over
     elif id_ == "w_core_light":
         lay(halo > 0.05, rgb("9cf060"), 70 * halo * power)
         pulse = 0.5 + 0.5 * s(-x, 20, 1)
