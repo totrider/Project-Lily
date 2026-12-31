@@ -1,8 +1,10 @@
-"""The chest spider dances (Design/walker.md): a stress test for its legs, arms, ears and tail. After the real dance: it rears up on
-stretched legs and throws both claws in the air (one straight up, one up and out), then crashes almost to the floor and both claws come
-down on it, one reaching out to the side; the next time it does so on the other side. Up and down fit in one beat, each pose is snapped to
-and held. Alone and with Lily aboard.
-Usage: python -I lily_chest_rave.py <out_dir>   -> chest_rave.gif and chest_rave_strip.png. Nothing here goes into the game yet.
+"""The chest spider dances (Design/walker.md): two dances after two shots of the crab rave, both kept (the user's wish), and a stress test
+for its legs, arms, ears and tail. Each pose is snapped to and held, the feet stay planted. Alone and with Lily aboard.
+rave: it rears up on stretched legs and throws both claws in the air (one straight up, one up and out), then crashes almost to the floor
+and both claws come down on it, one reaching out to the side; the next time on the other side. Up and down fit in one beat.
+shuffle: one arm folds up beside the body, claw in the air, while the other punches straight out sideways, then they swap; the body leans
+toward the raised claw. Left and right fit in one beat.
+Usage: python -I lily_chest_rave.py <out_dir>   -> chest_rave.gif, chest_shuffle.gif and a strip of each. Nothing here goes into the game yet.
 """
 import os
 import sys
@@ -24,6 +26,8 @@ FAR, NEAR = ((46, 60), (21, 54), (12, 74), (9, GR - 4)), ((47, 67), (30, 62), (2
 UP_STRAIGHT, UP_OUT = np.array((116, 97, 92)), np.array((142, 128, 150))
 DOWN_OUT, DOWN_NEAR = np.array((165, 206, 245)), np.array((132, 252, 268))
 UPPER, FORE, HAND = 17, 18, 11
+# the shuffle's left arm: elbow, wrist, where the claw points, folded up / punched out
+FOLD, PUNCH = ((33, 58), (32, 41), 92), ((33, 53), (15, 46), 174)
 FLOOR = GR + 1                                                                        # where the claws' tips come down
 
 
@@ -54,7 +58,44 @@ def step(cv, rest, side, dx, dy, lift, far):
     return pts[3][:2]
 
 
-def dance(frame, aboard):
+def shuffle(frame, aboard):
+    """The quick one: left and right fit in one beat."""
+    b = 2 * frame / PER_BEAT                                                          # one step to a side = 1
+    swing = -np.tanh(2.4 * np.cos(np.pi * b)) / np.tanh(2.4)                          # -1 left, 1 right: snaps over, then holds
+    dx, dy = round(8 * swing), round(5 * abs(np.cos(np.pi * b)) - 4)                 # low as it lands, high in between
+    lifts = max(0, np.sin(np.pi * b)), max(0, -np.sin(np.pi * b))                    # the two crossed pairs of legs take turns
+    cv, feet = cs.blank(), []
+    layer = cs.blank()
+    cs.keel(layer, (), cs.sway(cs.FRONT_TAIL, cs.FRONT_FROM, np.pi * b, amount=0.6, lift=0.35), first=6)
+    lay(cv, layer, dx, dy)
+    for s in (0, 1):
+        feet.append(step(cv, FAR, s, dx, dy, lifts[1 - s], True))
+    layer = cs.blank()
+    sink = round(1 + np.cos(2 * np.pi * b - 0.9))                                    # she bounces in her seat a moment later
+    cs.chest(layer, CX - 29, CX + 29, 24, 58, 44 if aboard else 24, opened=aboard,
+             rider=sb.lily_seated()[:35 - sink] if aboard else None)
+    lay(cv, layer, dx, dy)
+    for s in (0, 1):
+        feet.append(step(cv, NEAR, s, dx, dy, lifts[s], False))
+    layer, hy = cs.blank(), 57
+    cs.head(layer, CX, hy, 23, 19)
+    flop = 26 * np.sin(np.pi * b)
+    cs.small_ear(layer, CX - 19, hy - 11, 42 + flop, list)
+    cs.small_ear(layer, CX - 19, hy - 11, 42 - flop, cs.flip)
+    cs.eye(layer, hy - 8, r=8.5, look=(round(2 * swing), 0), upper=0.12 + 0.2 * abs(np.cos(np.pi * b)), lower=0.12)
+    cs.snout(layer, hy + 8)
+    sy = hy + 5
+    for q, f in enumerate((list, cs.flip)):
+        up = 0.5 + 0.5 * swing * (1 if q else -1)                                     # 1 = this claw is the raised one
+        elbow, wrist = (tuple(np.array(FOLD[k]) * up + np.array(PUNCH[k]) * (1 - up)) for k in (0, 1))
+        cs.form(layer, f([(48, sy, 4)]), "sb_dark")
+        cs.arm(layer, (48, sy), elbow, wrist, FOLD[2] * up + PUNCH[2] * (1 - up), spread=26 + 22 * abs(swing), right=bool(q))
+    lay(cv, layer, dx + round(2 * swing), dy)
+    return cv.px, feet, None
+
+
+def rave(frame, aboard):
+    """The big one: from the air down to the floor and up again in one beat."""
     t = frame / PER_BEAT                                                              # up on 0 and 1, down on 0.5 and 1.5
     k = 0.5 + 0.5 * np.tanh(2.2 * np.cos(2 * np.pi * t)) / np.tanh(2.2)               # 1 = reared up, 0 = down on the floor
     speed = np.sin(2 * np.pi * t)                                                     # 1 = falling, -1 = rising
@@ -98,34 +139,33 @@ def dance(frame, aboard):
     return cv.px, feet, tips
 
 
-def check(rows):
-    """Nothing leaves the canvas, a foot that carries the machine does not slide, and both claws go from the air to the floor."""
+DANCES = (("rave", "Crab rave", rave, 2), ("shuffle", "Side shuffle", shuffle, 1))        # file, title, how, beats in a loop
+
+
+def check(name, rows):
+    """Nothing leaves the canvas, a foot that carries the machine does not slide, and the rave's claws go from the air to the floor."""
     for row in rows:
         px = np.array([r[0] for r in row])[..., 3]
-        assert not (px[:, 0].any() or px[:, :, 0].any() or px[:, :, 138:].any()), "something leaves the canvas"
+        assert not (px[:, 0].any() or px[:, :, 0].any() or px[:, :, 139:].any()), f"{name}: something leaves the canvas"
         feet = np.array([[tuple(map(float, f)) for f in r[1]] for r in row])
         for i in range(4):
             floor = feet[:, i, 1].max()
             down = feet[feet[:, i, 1] > floor - 0.01, i, 0]
-            assert len(down) >= len(row) // 2 and np.ptp(down) < 0.01, f"foot {i} slides"
-        tips = np.array([r[2] for r in row])
-        for at in (PER_BEAT // 2, PER_BEAT * 3 // 2):
-            assert (tips[at] > FLOOR - 3).all(), f"a claw stays off the floor: {tips[at]}"
-        print("claw tips, rows from the floor:", (FLOOR - tips.T).round().astype(int).tolist())
+            assert len(down) >= len(row) // 2 and np.ptp(down) < 0.01, f"{name}: foot {i} slides"
+        if row[0][2] is not None:
+            tips = np.array([r[2] for r in row])
+            for at in (PER_BEAT // 2, PER_BEAT * 3 // 2):
+                assert (tips[at] > FLOOR - 3).all(), f"{name}: a claw stays off the floor: {tips[at]}"
 
 
-def main(out):
-    with ProcessPoolExecutor(4) as pool:                                              # two beats, which loop
-        jobs = [[pool.submit(dance, i, aboard) for i in range(2 * PER_BEAT)] for aboard in (False, True)]
-        rows = [[j.result() for j in row] for row in jobs]
-    check(rows)
+def save(out, file, title, rows):
     font = ImageFont.truetype("arial.ttf", 20)
     z, w, h, top = 4, 140, cs.H, 34
     gif = []
-    for i in range(2 * PER_BEAT):
+    for i in range(len(rows[0])):
         im = Image.new("RGBA", (2 * w * z + 40, h * z + top + 10), (236, 232, 224, 255))
         d = ImageDraw.Draw(im)
-        for q, name in enumerate(("Crab rave", "With Lily aboard")):
+        for q, name in enumerate((title, "With Lily aboard")):
             x = 10 + q * (w * z + 20)
             d.text((x, 8), name, fill=(60, 44, 40), font=font)
             ground = top + (GR + cs.UP + 2) * z
@@ -133,15 +173,24 @@ def main(out):
             p = Image.fromarray(rows[q][i][0], "RGBA").crop((0, 0, w, h))
             im.alpha_composite(p.resize((w * z, h * z), 0), (x, top))
         gif.append(im.convert("RGB"))
-    pal = gif[0].quantize(255, dither=0)
-    strip = Image.new("RGB", (4 * (gif[0].width // 2), 2 * (gif[0].height // 2)))
-    for k in range(8):
-        g = gif[k * 3]
+    few = gif[::3]
+    strip = Image.new("RGB", (4 * (gif[0].width // 2), -(-len(few) // 4) * (gif[0].height // 2)))
+    for k, g in enumerate(few):
         strip.paste(g.resize((g.width // 2, g.height // 2), 0), (k % 4 * (g.width // 2), k // 4 * (g.height // 2)))
+    pal = gif[0].quantize(255, dither=0)
     gif = [g.quantize(palette=pal, dither=0) for g in gif]
+    gif[0].save(os.path.join(out, f"chest_{file}.gif"), save_all=True, append_images=gif[1:], duration=MS, loop=0)
+    strip.save(os.path.join(out, f"chest_{file}_strip.png"))
+
+
+def main(out):
     os.makedirs(out, exist_ok=True)
-    gif[0].save(os.path.join(out, "chest_rave.gif"), save_all=True, append_images=gif[1:], duration=MS, loop=0)
-    strip.save(os.path.join(out, "chest_rave_strip.png"))
+    with ProcessPoolExecutor(6) as pool:
+        jobs = [[[pool.submit(how, i, aboard) for i in range(beats * PER_BEAT)] for aboard in (False, True)] for _, _, how, beats in DANCES]
+        for (file, title, _, _), pair in zip(DANCES, jobs):
+            rows = [[j.result() for j in row] for row in pair]
+            check(title, rows)
+            save(out, file, title, rows)
 
 
 if __name__ == "__main__":
