@@ -1000,6 +1000,9 @@ def rig(ground=lsw.GROUND):
             d["wave"] = dict(file=f"wieldpart_{st['wave']}_wave_00.png", frames=lar.WAVE_FRAMES, fps=lar.WAVE_FPS)
         if w == "w_scifi_hammer":                                       # its rockets, lit while it is swung fast
             d["burn"] = dict(file="wieldpart_scifi_hammer_burn_00.png", frames=len(lily_sets.ar7.BURNS[0]), fps=lily_sets.ar7.BURN_FPS)
+        if w in lf.lily_foam.ACTS:                                      # its drum or pump, moving once with each shot
+            steps, fps = lf.lily_foam.ACTS[w]
+            d["act"] = dict(file=lf.lily_foam.act_file(w), frames=len(steps), fps=fps)
         if w == "w_evil_sword":                                         # it is alive: its eye looks about and blinks
             _, eye_at, eye_cell = lf.evil_eyes()
             d["eye"] = dict(file="wieldpart_evil_eye_00.png", at=list(eye_at), cell=list(eye_cell))
@@ -1050,6 +1053,7 @@ def write_parts(out_dir):
     lily_light_swords.write(out_dir)
     lily_light_third.write(out_dir)
     lily_lit.write(out_dir)
+    lf.lily_foam.write(out_dir)
     lily_sled.write(out_dir, SHIELDS)                           # and lying flat: her sled, and her cover from above
     for part in sorted(lili.PARTS):
         Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))

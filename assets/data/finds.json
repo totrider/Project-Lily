@@ -1458,7 +1458,7 @@
     {"id": "pear_fruit", "category": "keepsake", "rarity": "epic", "name": "pear fruit", "a": "a", "appeal": 1, "say": ["a pale pear, all curls, with a purple stalk. it looks like it is up to something.", "pear fruit! I feel like I could pull a lot of strings with this.", "so curly. so pale. a very suspicious pear."]},
     {"id": "flower_fruit", "category": "keepsake", "rarity": "epic", "name": "flower fruit", "a": "a", "appeal": 1, "say": ["a fruit that is a flower. somebody was showing off.", "a flower fruit! I could sprout extra hands. think of all the gems.", "pretty. pink. curly. I will not eat it, I will look at it."]},
     { "id": "w_foam_pistol", "category": "weapon", "rarity": "uncommon", "name": "foam revolver", "a": "a", "recipe": {"gear": 1, "tin_can": 1, "topaz": 1, "amber": 1, "nail": 1}, "say": [
-      "a big orange drum and a short blue barrel. it shoots foam. I checked, and it is real foam.",
+      "a big orange drum in a blue frame, and it turns! it shoots foam. I checked, and it is real foam.",
       "a foam revolver! six darts, one hand, no real danger."
     ], "spar": [
       "six darts. no reloading until the drum is empty. count them with me.",
@@ -1470,7 +1470,7 @@
     ] },
     { "id": "w_foam_burst", "category": "weapon", "rarity": "rare", "name": "foam burst rifle", "a": "a", "recipe": {"gear": 2, "tin_can": 2, "topaz": 1, "amber": 1, "wire": 1}, "say": [
       "pull once and three darts come out. a dart each time would be too slow for me.",
-      "a foam burst rifle. it has a stock, a clear magazine and a very long list of rules I made up."
+      "a foam burst rifle. it has a stock, a big orange magazine and a very long list of rules I made up."
     ], "spar": [
       "three at a time. that is how you win an argument.",
       "I keep a safe distance and a long stock. in that order.",
@@ -1480,7 +1480,7 @@
       "all my darts went away somewhere. I will find them under the sofa."
     ] },
     { "id": "w_foam_dmr", "category": "weapon", "rarity": "epic", "name": "foam marksman rifle", "a": "a", "recipe": {"gear": 1, "fork": 1, "lapis": 1, "citrine": 1, "quartz": 1, "wire": 1}, "say": [
-      "a long, long barrel and a little peep sight on top. I could hit a gem from across the cave.",
+      "a long, long barrel and a scope on top. I could hit a gem from across the cave.",
       "a foam marksman rifle. one dart at a time. you have to be patient. I am not, but I will try."
     ], "spar": [
       "breathe in. breathe out. squeeze. do not blink. ...I blinked.",

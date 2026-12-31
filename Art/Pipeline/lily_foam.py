@@ -3,10 +3,14 @@ shotgun. No maker's marks.
 All four wear the burst rifle's colours (the user's wish): blue body, white panels, black grips with a grey inset, orange only on working parts,
 as bright as the muzzle: no dark stripes across it, they mix into a dull orange at game size. Muzzle left (the pictures mirrored); the game fires along the bore row (BORE). Sized from her fist (7 px): every grip is 4 px wide and
 about a fist tall, the trigger opening a finger, the butt no more than
-13 px behind her fist, where her shoulder begins, and no lower than her forearm; the lengths follow from that as on the real ones (the marksman's rifle three revolvers long). Drawing only so far: lily_finds has its own older ones.
+13 px behind her fist, where her shoulder begins, and no lower than her forearm; the lengths follow from that as on the real ones (the marksman's rifle three revolvers long). lily_finds takes them from here. Two
+of them move when a shot leaves (ACTS): the drum turns on by one chamber, the pump slides back and home again.
 """
 import os
 import sys
+
+import numpy as np
+from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lily_finds as lf
@@ -72,16 +76,17 @@ def trigger(a, x, y):
     L(a, [(x, y), (x, y + 2), (x + 1, y + 3), (x + 5, y + 3)], "fgrip", 0), L(a, [(x + 3, y), (x + 3, y + 1)], "forange", 1)
 
 
-def pistol(a):
-    """The drum sits in a window of a long boxy frame; a white band runs along the top and down across the side, a grey slide on the back."""
+def pistol(a, turn=0):
+    """turn = how far the drum is between two chambers, 0-2 thirds. The drum sits in a window of a long boxy frame; a white band runs along the top and down across the side, a grey slide on the back."""
     R(a, [2, 4, 3, 7], "forange", 1), a.put(2, 4, "forange", 0), a.put(3, 4, "forange", 0), a.put(3, 11, "forange", 1)
     body(a, [(4, 3), (20, 3), (29, 6), (29, 8), (23, 10), (19, 12), (4, 12)], low=2)
     R(a, [5, 4, 13, 10], "fgrip", 3)                                                    # the window
     for y in range(4, 11):                                                              # the drum, darts looking out of its front
         for x in range(7, 13):
-            a.put(x, y, "forange", 3 if x < 9 and y in (6, 8) else 0 if y in (5, 7) else 2 if x == 12 else 1)
-    for y in (5, 7, 9):
-        a.put(6, y, "fdart", 0)
+            k = (y - 4 - turn) % 3                                                      # a chamber: its lit back, its side, the groove to the next
+            a.put(x, y, "forange", 3 if x < 9 and k == 2 else 2 if x == 12 else 0 if k == 0 else 1)
+        if (y - 4 - turn) % 3 < 2:
+            a.put(6, y, "fdart", (y - 4 - turn) % 3)
     L(a, [(5, 4), (5, 10)], "fslide", 1)
     L(a, [(5, 3), (16, 3)], "fwhite", 0), P(a, [(15, 3), (18, 3), (22, 9), (19, 9)], "fwhite", 1), L(a, [(15, 3), (19, 9)], "fwhite", 0)
     L(a, [(15, 7), (16, 7)], "forange", 0), L(a, [(15, 8), (16, 8)], "forange", 1)      # the latch
@@ -143,8 +148,8 @@ def dmr(a):
     trigger(a, 72, 16), grip(a, 77, 15)
 
 
-def shotgun(a):
-    """A toothed rail, a white tube under the barrel with an orange pump on it, white collars, a silver port. (The real one is mostly orange.)"""
+def shotgun(a, back=0):
+    """back = how far the pump is racked, 0-5. A toothed rail, a white tube under the barrel with an orange pump on it, white collars, a silver port. (The real one is mostly orange.)"""
     for x in range(5, 20):
         a.put(x, 2, "fblue", 1)
         if x % 2:
@@ -153,9 +158,10 @@ def shotgun(a):
     tube(a, 5, 28, 8, 10, "fwhite")                                                     # the tube
     body(a, [(5, 3), (30, 3), (30, 7), (5, 7)], low=1)
     R(a, [5, 3, 6, 11], "fblue", 1), L(a, [(5, 4), (5, 11)], "fblue", 0)                 # the front post
-    P(a, [(10, 7), (20, 7), (21, 8), (21, 11), (10, 11)], "forange", 1), L(a, [(10, 7), (20, 7)], "forange", 0), L(a, [(21, 8), (21, 11)], "forange", 2)      # the pump
+    q = back
+    P(a, [(10 + q, 7), (20 + q, 7), (21 + q, 8), (21 + q, 11), (10 + q, 11)], "forange", 1), L(a, [(10 + q, 7), (20 + q, 7)], "forange", 0), L(a, [(21 + q, 8), (21 + q, 11)], "forange", 2)      # the pump
     for x in (12, 15, 18):                                                              # three white chevrons
-        a.put(x + 1, 8, "fwhite", 0), a.put(x, 9, "fwhite", 0), a.put(x + 1, 10, "fwhite", 0)
+        a.put(x + q + 1, 8, "fwhite", 0), a.put(x + q, 9, "fwhite", 0), a.put(x + q + 1, 10, "fwhite", 0)
     body(a, [(30, 3), (46, 3), (46, 11), (30, 11)], low=2)                                # the receiver
     P(a, [(25, 3), (30, 3), (30, 11), (28, 11), (28, 8), (25, 7)], "fwhite", 1), L(a, [(25, 3), (30, 3)], "fwhite", 0), L(a, [(30, 4), (30, 11)], "fwhite", 2)      # the collar
     R(a, [33, 5, 40, 8], "fgrip", 3), L(a, [(34, 6), (39, 6)], "fslide", 0), L(a, [(34, 7), (39, 7)], "fslide", 1), L(a, [(33, 6), (33, 7)], "forange", 1)      # the port
@@ -174,3 +180,22 @@ def entry(id_, label, tilt):
     """A row for lily_finds.WEAPONS."""
     fn, size, fist = NEW[id_]
     return (id_, label, fn, size, fist, tilt)
+
+
+# What moves when a shot leaves: the steps of its drawing, one after the other, once, and how fast. After the last it rests as drawn.
+ACTS = {"w_foam_pistol": ([1, 1, 2, 2], 24), "w_foam_shotgun": ([0, 2, 4, 5, 5, 5, 3, 1], 30)}
+
+
+def act_file(id_):
+    return f"wieldpart_{id_[2:]}_act_00.png"
+
+
+def acts(id_):
+    """The sheet of its moving part: whole pictures of the gun, each the size of its own, from left to right."""
+    fn, size, fist = NEW[id_]
+    return np.concatenate([lf.weapon((id_, "", lambda a, n=n: fn(a, n), size, fist, 0))[0] for n in ACTS[id_][0]], axis=1)
+
+
+def write(out_dir):
+    for id_ in ACTS:
+        Image.fromarray(acts(id_), "RGBA").save(os.path.join(out_dir, act_file(id_)))

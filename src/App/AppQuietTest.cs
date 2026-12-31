@@ -2636,7 +2636,7 @@ public partial class AppQuietTest : Node
         _desk.MoveCursor(_pointer.X, _pointer.Y);
         before = _desk.Cursor;
         var hitsBefore = brain.MeleeHits;
-        var sparSaid = brain.DebugMelee("w_key_gold", "slash");
+        var sparSaid = brain.DebugMelee("w_key_gold", "front_chop");
         Check(sparSaid.Contains("goes up to the pointer"), $"spar: she walks up to the pointer with a sword ({sparSaid})");
         await WaitUntil(() => brain.LastMeleeEvent != "" && !_body.Wielding, 40);
         await Delay(0.6);
@@ -2670,7 +2670,7 @@ public partial class AppQuietTest : Node
         _desk.MoveCursor(_pointer.X, _pointer.Y);
         before = _desk.Cursor;
         hitsBefore = brain.MeleeHits;
-        var leapSaid = brain.DebugMelee("w_key_gold", "slash");
+        var leapSaid = brain.DebugMelee("w_key_gold", "front_chop");
         var peak = 0f;
         var wasAirborne = false;
         for (var i = 0; i < 4000 && !(wasAirborne && !_body.Wielding); i++)
@@ -2689,7 +2689,7 @@ public partial class AppQuietTest : Node
         _win.Position = new Vector2I(100, GroundY);
         _body.StartOnGround();
         _pointer = new Vector2I(380, -200);      // off the top of her screen: not even the air walk gets her there
-        Check(brain.DebugMelee("w_key_gold", "slash").Contains("out of reach"), "spar: a pointer off her screen is out of reach of a sword");
+        Check(brain.DebugMelee("w_key_gold", "front_chop").Contains("out of reach"), "spar: a pointer off her screen is out of reach of a sword");
         _pointer = new Vector2I(380, 20);
         var farGun = brain.DebugMelee("w_foam_pistol", "shoot");
         Check(farGun.Contains("goes up to the pointer"), $"spar with a gun: a pointer high above her is no problem, she stands further back ({farGun})");
@@ -4271,6 +4271,23 @@ public partial class AppQuietTest : Node
         Check(gunDarts == 3 && gunShots == 3 && gunFits && !_body.Wielding,
             $"a burst is three shots, a dart leaves the muzzle each time and stays inside the window ({gunSaid}; shots {gunShots}, most darts in the air {gunDarts})");
         await Delay(0.3);
+        // the revolver's drum turns on and the shotgun's pump is racked, once with each shot, and both rest again afterwards
+        foreach (var (id, move, shots) in new[] { ("w_foam_pistol", "double", 2), ("w_foam_shotgun", "pump", 1) })
+        {
+            bubble.Fade();
+            brain.DebugWield(id, move);
+            var (acts, seen, rested) = (0, new HashSet<int>(), false);
+            for (var i = 0; i < 1500 && _body.Wielding; i++)
+            {
+                await Delay(0.005);
+                if (!blade.Active) continue;
+                acts = Math.Max(acts, blade.Acts);
+                if (blade.WaveFrame >= 0) seen.Add(blade.WaveFrame);
+                rested = blade.WaveFrame < 0 && blade.Picture == BodySprite.FindPicture(id);
+            }
+            Check(acts == shots && seen.Count >= 2 && rested, $"{id}: its moving part moves with each shot and comes to rest ({acts} of {shots}, {seen.Count} pictures, at rest {rested})");
+            await Delay(0.3);
+        }
         // the staffs and rods: aimed like a gun, a spell flies
         var casters = DartWindow.Spells.Keys.Where(id => !DartWindow.IsLightning(id)).ToArray();
         Check(casters.Length == 39 && casters.All(id => _body.WieldClass(id) == "cast" && (DartWindow.IsWand(id) || _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" }))

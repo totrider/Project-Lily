@@ -3887,112 +3887,9 @@ def w_gravity_gun(a):
             a.put(x, y, "gold", 1)                                                     # with its brass tip
 
 
-# ---- the foam guns: blue shells, orange tips, the grip below and the bore along the row GUN_BORE (the game fires along it) ----
+# ---- the guns: the game fires along the bore, the row GUN_BORE of the picture ----
 
-GUN_BORE = {"w_portal_gun": CY, "w_gravity_gun": CY, "w_foam_pistol": 11, "w_foam_burst": 13, "w_foam_dmr": 15, "w_foam_shotgun": 14}
-
-
-def w_foam_pistol(a):
-    B = GUN_BORE["w_foam_pistol"]
-    R(a, [2, B - 3, 5, B + 2], "orange")                                               # the muzzle tip
-    R(a, [6, B - 3, 15, B + 2], "blue")                                                # the short barrel
-    R(a, [8, B + 3, 15, B + 4], "blue")                                                # and the lug under it
-    R(a, [15, B - 7, 28, B + 6], "orange")                                             # the drum
-    for x in (18, 22, 26):
-        for y in range(B - 6, B + 6):
-            a.put(x, y, "orange", 2)
-    for y in (B - 4, B - 1, B + 2):
-        a.put(16, y, "plush", 0), a.put(17, y, "orange", 3)                            # darts waiting in the chambers
-    R(a, [28, B - 5, 42, B + 4], "blue")                                               # the body
-    for x in range(29, 41):
-        a.put(x, B - 1, "plush", 1)                                                    # the white stripe
-    R(a, [40, B - 7, 44, B - 5], "blue")                                               # the hammer
-    L(a, [(30, B + 5), (33, B + 9), (37, B + 9), (37, B + 5)], "dgrey", 1, 1)          # trigger guard
-    P(a, [(36, B + 4), (44, B + 4), (46, B + 13), (38, B + 13)], "black", 1)           # the grip
-    for y in range(B + 6, B + 12):
-        a.put(41, y, "dgrey", 1), a.put(42, y, "dgrey", 1)
-    a.put(41, B + 5, "plush", 0), a.put(42, B + 5, "plush", 0)                         # the little crest on the grip
-
-
-def w_foam_burst(a):
-    B = GUN_BORE["w_foam_burst"]
-    R(a, [2, B - 5, 7, B + 3], "orange")                                               # the muzzle cap
-    R(a, [7, B - 4, 40, B + 3], "blue")                                                # the shroud
-    for x in range(12, 38, 5):
-        R(a, [x, B - 3, x + 2, B - 2], "blue", 3)                                      # vents
-    for x in range(9, 39):
-        a.put(x, B + 1, "plush", 1)                                                    # the white lower stripe
-    R(a, [27, B + 4, 31, B + 12], "orange")                                            # the foregrip
-    for y in range(B + 6, B + 12, 2):
-        for x in (28, 29, 30):
-            a.put(x, y, "orange", 2)
-    R(a, [40, B - 6, 64, B + 5], "blue")                                               # the body
-    R(a, [40, B - 8, 58, B - 7], "dgrey")                                              # the top rail
-    P(a, [(52, B - 3), (60, B - 3), (60, B + 2), (55, B + 2)], "plush", 1)             # the white panel
-    R(a, [45, B - 10, 48, B - 8], "orange")                                            # the charging knob
-    R(a, [46, B + 5, 53, B + 17], "orange", 0)                                         # the clear magazine
-    for y in range(B + 7, B + 16, 3):
-        R(a, [47, y, 52, y + 1], "plush", 1)                                           # darts stacked in it
-    L(a, [(55, B + 6), (57, B + 10), (60, B + 10), (60, B + 6)], "dgrey", 1, 1)        # trigger guard
-    P(a, [(58, B + 5), (65, B + 5), (68, B + 16), (60, B + 16)], "black", 1)           # the pistol grip
-    a.put(63, B + 6, "plush", 0), a.put(64, B + 6, "plush", 0)
-    R(a, [64, B - 4, 82, B - 2], "blue")                                               # the stock: a bar over
-    L(a, [(65, B + 4), (81, B + 11)], "orange", 1, 1)                                  # and a strut under
-    R(a, [81, B - 4, 83, B + 12], "dgrey")                                             # the butt pad
-
-
-def w_foam_dmr(a):
-    B = GUN_BORE["w_foam_dmr"]
-    R(a, [2, B - 4, 12, B + 3], "orange")                                              # the muzzle cap
-    for y in (B - 2, B + 1):
-        a.put(5, y, "orange", 3), a.put(8, y, "orange", 3)                             # its slots
-    R(a, [12, B - 3, 58, B + 2], "blue")                                               # the long barrel shroud
-    R(a, [20, B - 5, 34, B - 4], "orange")                                             # rail pieces
-    R(a, [40, B + 3, 52, B + 4], "orange")
-    for x in range(14, 56):
-        if x % 6 < 3:
-            a.put(x, B, "plush", 1)                                                    # a dashed white line
-    R(a, [56, B - 5, 86, B + 5], "blue")                                               # the receiver
-    P(a, [(60, B - 3), (68, B - 3), (72, B + 1), (64, B + 1)], "citrine", 1)           # the yellow chevron panel
-    R(a, [62, B - 9, 67, B - 6], "orange")                                             # the cocking knob
-    L(a, [(75, B - 6), (75, B - 10)], "orange", 1, 1)                                  # the peep sight
-    R(a, [73, B - 12, 77, B - 10], "orange")
-    R(a, [64, B + 5, 72, B + 13], "orange")                                            # the magazine
-    for y in range(B + 7, B + 13, 3):
-        R(a, [65, y, 71, y], "orange", 3)
-    L(a, [(77, B + 6), (79, B + 10), (83, B + 10), (83, B + 6)], "dgrey", 1, 1)        # trigger guard
-    P(a, [(78, B + 5), (85, B + 5), (88, B + 16), (80, B + 16)], "black", 1)           # the grip
-    P(a, [(86, B - 4), (112, B - 4), (112, B + 9), (104, B + 9), (94, B + 4), (86, B + 4)], "blue", 1)   # the thumbhole stock
-    for x in range(87, 112):
-        a.put(x, B - 4, "blue", 0)
-    clear(a, [92, B - 1, 100, B + 2])                                                  # the thumbhole
-    R(a, [110, B - 5, 112, B + 10], "dgrey")                                           # the butt pad
-
-
-def w_foam_shotgun(a):
-    B = GUN_BORE["w_foam_shotgun"]
-    R(a, [2, B - 4, 6, B + 2], "orange")                                               # the muzzle ring
-    a.put(7, B - 5, "orange", 0), a.put(8, B - 5, "orange", 1)                         # the bead sight
-    R(a, [6, B - 3, 60, B + 1], "blue")                                                # the barrel
-    R(a, [6, B + 2, 56, B + 4], "dgrey")                                               # the tube under it
-    R(a, [26, B + 2, 46, B + 8], "orange")                                             # the pump slide
-    for x in range(28, 46, 3):
-        for y in range(B + 3, B + 8):
-            a.put(x, y, "orange", 2)
-    R(a, [58, B - 5, 76, B + 5], "blue")                                               # the receiver
-    for x in range(59, 75):
-        if x % 4:
-            a.put(x, B - 1, "plush", 1)                                                # a white dashed stripe
-    R(a, [64, B - 4, 70, B - 3], "black", 1)                                           # the ejection port
-    R(a, [60, B + 6, 74, B + 9], "orange")                                             # the shell carrier
-    for x in (62, 66, 70):
-        a.put(x, B + 7, "garnet", 1), a.put(x + 1, B + 7, "plush", 0)                  # three red shells
-    L(a, [(66, B + 6), (68, B + 10), (71, B + 10), (71, B + 6)], "dgrey", 1, 1)        # trigger guard
-    P(a, [(70, B + 5), (77, B + 5), (79, B + 15), (72, B + 15)], "black", 1)           # the pistol grip
-    P(a, [(76, B - 4), (92, B - 3), (92, B + 9), (76, B + 3)], "blue", 1)              # the stock
-    for x in range(77, 92):
-        a.put(x, B - 3, "blue", 0)
-    R(a, [90, B - 4, 92, B + 10], "dgrey")                                             # the butt pad
+GUN_BORE = {"w_portal_gun": CY, "w_gravity_gun": CY}                 # (and the foam ones: lily_foam.BORE)
 
 
 M.update({
@@ -4366,6 +4263,8 @@ import lily_keys2                                                # and the other
 HANGING.update(lily_keys2.CHAINS)
 import lily_beams                                                # the energy weapons, and the plain key sword's twin
 HANGING.update(lily_beams.CHAINS)
+import lily_foam                                                 # the four foam blasters
+GUN_BORE.update(lily_foam.BORE)
 import lily_storied                                              # the king's, the reforged and the wizard's sword, the little elven blade
 import lily_redraws3                                             # slab sword, bone blade, hunter's hammer, twin-bladed and forest sword, very long katana
 HANGING.update(lily_redraws3.CHAINS)
@@ -4434,10 +4333,10 @@ WEAPONS = [
     ("w_portal_gun", "Portal gun", w_portal_gun, (PW, PH), (48, CY + 6), 0),
     ("w_gravity_gun", "Gravity gun", w_gravity_gun, (PW, PH), (48, CY + 6), 0),
     lily_redraws.entry("w_gunblade", "Gun sword", 0),
-    ("w_foam_pistol", "Foam revolver", w_foam_pistol, (48, 27), (41, 11 + 9), 0),
-    ("w_foam_burst", "Foam burst rifle", w_foam_burst, (86, 34), (62, 13 + 10), 0),
-    ("w_foam_dmr", "Foam marksman rifle", w_foam_dmr, (114, 36), (82, 15 + 10), 0),
-    ("w_foam_shotgun", "Foam pump shotgun", w_foam_shotgun, (94, 32), (74, 14 + 10), 0),
+    lily_foam.entry("w_foam_pistol", "Foam revolver", 0),
+    lily_foam.entry("w_foam_burst", "Foam burst rifle", 0),
+    lily_foam.entry("w_foam_dmr", "Foam marksman rifle", 0),
+    lily_foam.entry("w_foam_shotgun", "Foam pump shotgun", 0),
     lily_keys.entry("w_key_gold", "Key sword, the plain one", 35),
     lily_keys2.entry("w_key_white", "Key sword, white", 35),
     lily_keys.entry("w_key_black", "Key sword, black", 35),

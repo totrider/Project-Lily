@@ -183,11 +183,24 @@ public partial class WeaponWindow : OverlayWindow
     public float BurnOn { get; set; } = 0.2f;
     public float BurnOut { get; set; } = 0.3f;
 
+    bool _acts;
+    ulong _acted;
+    /// <summary>How often its moving part has moved (a drum turned, a pump racked): once with each shot.</summary>
+    public int Acts { get; private set; }
+
+    /// <summary>The pictures of a gun's moving part: they play once from the start with each <see cref="Fire"/>, then it rests in its own picture.</summary>
+    public void SetAct(Texture2D? sheet, int frames, float fps)
+    {
+        SetWave(sheet, frames, fps);
+        (_acts, _acted, Acts) = (sheet != null, 0, 0);
+    }
+
     /// <summary>The pictures of its banner in the wind (null = it has none). burns = they are its rockets instead: lit by a fast swing, by themselves.</summary>
     public void SetWave(Texture2D? sheet, int frames, float fps, bool burns = false)
     {
         _calm = _weapon.Texture;
         (_burns, _burnt) = (burns && sheet != null, 0);
+        _acts = false;
         (Wave, WaveFrame, _waves, _waveFps) = (0, -1, Math.Max(1, frames), fps);
         _waving = sheet == null || _calm == null ? null : new AtlasTexture { Atlas = sheet, Region = new Rect2(Vector2.Zero, _calm.GetSize()) };
     }
@@ -203,6 +216,8 @@ public partial class WeaponWindow : OverlayWindow
             var since = (at - _burnt) / 1000f;
             Wave = _burnt == 0 || since >= BurnOn + BurnOut ? 0 : since < BurnOn ? 1 : 2;
         }
+        var fps = _acts ? _waveFps * (float)Engine.TimeScale : _waveFps;       // (a shot's moving part keeps step with her arms)
+        if (_acts) Wave = _acted != 0 && (Time.GetTicksMsec() - _acted) / 1000f * fps < _waves ? 1 : 0;
         if (Wave <= 0)
         {
             if (WaveFrame >= 0) _weapon.Texture = _calm;
@@ -211,7 +226,7 @@ public partial class WeaponWindow : OverlayWindow
         }
         var now = Time.GetTicksMsec();
         if (WaveFrame < 0) _waveFrom = now;
-        WaveFrame = (int)((now - _waveFrom) / 1000f * _waveFps) % _waves;
+        WaveFrame = (int)((now - _waveFrom) / 1000f * fps) % _waves;
         var size = _calm!.GetSize();
         _waving.Region = new Rect2(new Vector2(WaveFrame * size.X, (Wave - 1) * size.Y), size);
         _weapon.Texture = _waving;
@@ -244,6 +259,7 @@ public partial class WeaponWindow : OverlayWindow
     {
         var shot = MuzzleNow(muzzle);
         if (!Active) return shot;
+        if (_acts) (_acted, WaveFrame, Acts) = (Time.GetTicksMsec(), -1, Acts + 1);
         var o = (Vector2)Position;
         _shots.Fire(shot.At - o, shot.Dir, pixel);
         ApplyRegion();
@@ -597,7 +613,7 @@ public partial class WeaponWindow : OverlayWindow
         Planted = null;
         Stuck = null;
         _waving = null;
-        _burns = false;
+        _burns = _acts = false;
         Eye.Rest();
         Light.Rest();
         BladeReach = 1f;

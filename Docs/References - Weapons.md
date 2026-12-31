@@ -33,6 +33,10 @@ When a weapon is added or its lines change, update its row here.
 |---|---|---|---|---|
 | w_slab_sword | slab sword | Buster Sword (FF7, Cloud / Zack; Zack quotes welcome) | yes | mercenary, spiky hair, carried as a promise, "not interested"; Zack: honour, "embrace your dreams", squats, wanting to be a hero; Angeal: wear, tear and rust |
 | w_long_katana | very long sword | Masamune (FF7, Sephiroth) | yes (the user called it Sephiroth's) | one wing, walking out of flames, the choir, "I will never be a memory", the hair |
+| w_foam_pistol | foam revolver | Nerf Strongarm | yes | six darts, the drum that turns |
+| w_foam_burst | foam burst rifle | Nerf Retaliator | yes | three at a time, the big orange magazine |
+| w_foam_dmr | foam marksman rifle | Nerf Longshot | yes | the long barrel, the scope, patience |
+| w_foam_shotgun | foam pump shotgun | Spring Thunder (a home-built foam blaster) | yes | chk-chk |
 | w_gunblade | gun sword | Gunblade, Revolver (FF8, Squall) | yes | trigger on the hit, the scar, "...whatever", "go talk to a wall" |
 | w_water_sword | water sword | Brotherhood (FF10, Tidus; Wakka's gift, his brother's sword) | yes | the big man with the ball and "ya?", his brother's sword, the underwater ball game, growing stronger over the journey, the island |
 | w_wave_sword | wave sword | Caladbolg (FF10, Tidus) | yes | the chocobo race in zero seconds, "this is my story", strongest at full health |

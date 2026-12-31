@@ -361,6 +361,7 @@ public partial class BodyController
             window.FistShown = !weapon.Bare;
             var sheet = weapon.Wave ?? weapon.Burn;
             window.SetWave(sheet is { } blows ? BodySprite.Part(blows.File) : null, sheet?.Frames ?? 1, sheet?.Fps ?? 1f, burns: weapon.Burn != null);
+            if (weapon.Act is { } moves) window.SetAct(BodySprite.Part(moves.File), moves.Frames, moves.Fps);
             GiveEye(window, weapon, hunting: plan.Duel != null);
             window.Flail = weapon.Flail;
             window.Chain.Floor = weapon.Flail ? home.Y + BodySprite.FeetY - window.Position.Y : float.PositiveInfinity;     // (an anvil does not sink into the ground)

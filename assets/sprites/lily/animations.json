@@ -14677,12 +14677,12 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          40.5,
-          20.5
+          24.5,
+          12.5
         ],
         "angles": {
           "slam": -75.0,
-          "trail": 237.0,
+          "trail": 255.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -14692,8 +14692,13 @@
         },
         "muzzle": [
           0.0,
-          11.5
-        ]
+          6.5
+        ],
+        "act": {
+          "file": "wieldpart_foam_pistol_act_00.png",
+          "frames": 4,
+          "fps": 24
+        }
       },
       "w_foam_burst": {
         "class": "gun",
@@ -14706,22 +14711,22 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          61.5,
-          23.5
+          36.5,
+          11.5
         ],
         "angles": {
-          "slam": -49.5,
-          "trail": 205.5,
-          "rest": -48.0,
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
           "follow": -48.0,
-          "low": -50.0,
+          "low": -52.0,
           "coil": -40.0
         },
         "muzzle": [
           0.0,
-          13.5
+          6.5
         ]
       },
       "w_foam_dmr": {
@@ -14735,22 +14740,22 @@
         "recover": 0.3,
         "weight": 0.0,
         "grip": [
-          81.5,
-          25.5
+          78.5,
+          18.5
         ],
         "angles": {
-          "slam": -35.5,
-          "trail": 199.0,
-          "rest": -35.0,
+          "slam": -34.5,
+          "trail": 204.0,
+          "rest": -33.5,
           "ease": -22.0,
-          "through": -37.0,
-          "follow": -35.0,
-          "low": -36.0,
-          "coil": -31.0
+          "through": -36.0,
+          "follow": -34.0,
+          "low": -35.0,
+          "coil": -29.5
         },
         "muzzle": [
           0.0,
-          15.5
+          11.5
         ]
       },
       "w_foam_shotgun": {
@@ -14764,23 +14769,28 @@
         "recover": 0.3,
         "weight": 0.0,
         "grip": [
-          73.5,
-          24.5
+          43.5,
+          14.5
         ],
         "angles": {
-          "slam": -41.0,
-          "trail": 201.5,
-          "rest": -40.0,
+          "slam": -75.0,
+          "trail": 228.5,
+          "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
-          "follow": -40.5,
-          "low": -41.5,
-          "coil": -35.5
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           0.0,
-          14.5
-        ]
+          5.5
+        ],
+        "act": {
+          "file": "wieldpart_foam_shotgun_act_00.png",
+          "frames": 8,
+          "fps": 30
+        }
       },
       "w_key_gold": {
         "class": "one",

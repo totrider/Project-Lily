@@ -115,10 +115,10 @@ public partial class AppQuietTest
             WandSpells.Always = null;
         }
 
-        var hits = await Practise("w_key_gold", "slash", true);
+        var hits = await Practise("w_key_gold", "front_chop", true);
         Check(hits == 1 && _desk.Cursor != (_pointer.X, _pointer.Y) && brain.LastStrayLine.Length > 0,
             $"practice: a pointer in the way of a cut is caught once and knocked aside ({hits}; \"{brain.LastStrayLine}\"; cursor {_pointer} -> {_desk.Cursor})");
-        hits = await Practise("w_key_gold", "slash", false);
+        hits = await Practise("w_key_gold", "front_chop", false);
         Check(hits == 0, $"practice: a pointer out of the way is left alone ({hits})");
         // the flail: what hits is its beads, not the rod: the line that is tested starts at the rod's end and is as long as they are
         var (rodless, longest) = (true, 0f);
@@ -182,7 +182,7 @@ public partial class AppQuietTest
         hits = await Practise("w_foam_pistol", "shoot", false);
         Check(hits == 0, $"practice: a dart is not aimed at a pointer elsewhere ({hits})");
         state.Choices["mischief"] = "angelic";
-        hits = await Practise("w_key_gold", "slash", true);
+        hits = await Practise("w_key_gold", "front_chop", true);
         hits += await Practise("w_foam_pistol", "shoot", true);
         Check(hits == 0 && _desk.Cursor == (_pointer.X, _pointer.Y), $"practice: angelic never touches the pointer ({hits})");
 
