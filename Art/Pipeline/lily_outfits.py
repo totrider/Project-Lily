@@ -1786,6 +1786,7 @@ def _draw_arm(pose, side="L", front=False):
             mat = spec[key][0]
             cloth = retint(cv.px, (along >= start) & (along < end), mat, spec.get("net") and _net)
             cv.px[cloth & (along >= end - 0.05) & ~is_mat(cv.px, mat, (3,))] = col(mat, 3)       # its hem
+            _finish_sleeve(cv, cloth, (along - end) * 40, spec)
     if "hand" in spec:
         hand = lb.arm_parts(**pose, deltoid=False, dy=SH)["hand"]
         hand = grow(grow(mirror(hand) if side == "R" else hand))
@@ -1869,6 +1870,19 @@ def _along_arm(pose, side):
     return t[:, ::-1] if side == "R" else t
 
 
+def _finish_sleeve(cv, cloth, from_end, spec):
+    """What a shirt's sleeve has on it on an arm part. from_end: pixels past its end (so above it they are negative).
+    'checks': a painter of (cv, where, lines across, lines down); 'cuff': the material of a rolled cuff."""
+    if "checks" in spec:
+        yy, xx = np.mgrid[0:cv.px.shape[0], 0:cv.px.shape[1]]
+        spec["checks"](cv, cloth, yy % 5 == 1, xx % 5 == 2)
+    if "cuff" in spec:
+        on = cloth & (from_end >= -5)
+        cv.px[on] = col(spec["cuff"], 1)
+        cv.px[on & (from_end >= -4) & (from_end < -3)] = col(spec["cuff"], 0)
+        cv.px[on & ((from_end < -4) | (from_end >= -1))] = col(spec["cuff"], 3)
+
+
 def _dress_bow_arm(cv, part, mask, shoulder_y, elbow_y, wrist_y, near=True):
     """One piece of the bow rig's arm (also the claw line's and the swing's), drawn hanging straight down."""
     spec = arm_spec(ACTIVE)
@@ -1884,6 +1898,7 @@ def _dress_bow_arm(cv, part, mask, shoulder_y, elbow_y, wrist_y, near=True):
             top -= 2 if spec[part][1] <= 0 else 0
         cloth = retint(cv.px, mask & (rows >= top) & (rows < bottom), mat, spec.get("net") and _net)
         cv.px[cloth & (rows >= bottom - 1)] = col(mat, 3)
+        _finish_sleeve(cv, cloth, rows - bottom, spec)
     if "hand" in spec and part == "fore":
         retint(cv.px, mask & (rows >= wrist_y - 1), spec["hand"], spec.get("net") and _net)
 

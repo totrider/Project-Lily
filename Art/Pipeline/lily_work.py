@@ -310,8 +310,177 @@ def head_views(front, side, clear=36):
     return dict(head=front, side=dict(head=side), tq_head=nods.turn(front, side, clear=clear))
 
 
+# ------------------------------------------------------------------------------- the miner's and the smith's shirts
+# Both are work shirts of their own cut, not the plain tee: a collar, sleeves rolled up to a thick cuff, and a cloth of
+# their own (the miner's is checked, the smith's has charcoal sleeves and a laced neck).
+WORK_CUT = poly((26.5, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44.5, 59), (47.2, 65), (45, 78), (46, 84), (25, 84), (26, 78), (23.8, 65))
+CUFF_END = 76                                       # front view: the sleeve row the rolled sleeve ends at
+CUFF_AT = 0.5                                       # side and turn views: how far down her arm
+
+
+def retone(cv, mask, a, b):
+    """Cloth a becomes cloth b, light and shade kept."""
+    was = [mask & lo.is_mat(cv.px, a, (i,)) for i in range(4)]
+    for i, m in enumerate(was):
+        cv.px[m] = col(b, i)
+
+
+def _work_shirt(cv, info, mat, sleeve, cuff):
+    shirt(cv, info, WORK_CUT, mat, CUFF_END)
+    md.front_form(cv, info, mat)
+    arm, rows = md.sleeve_part(info), md.sleeve_rows()
+    retone(cv, arm & (rows <= CUFF_END), mat, sleeve)
+    on = arm & (rows >= CUFF_END - 4) & (rows <= CUFF_END) & lo.is_mat(cv.px, sleeve)
+    cv.px[on] = col(cuff, 1)
+    cv.px[on & (rows == CUFF_END - 3)] = col(cuff, 0)
+    cv.px[on & ((rows == CUFF_END) | (rows == CUFF_END - 4))] = col(cuff, 3)
+
+
+def _collar(cv, info, mat):
+    for side in BOTH:
+        cv.paint(on_body(side(poly((30, 57), (33.5, 57.5), (35.5, 61.5), (33, 64.5), (29.5, 60.5))), info), mat, rim=1)
+
+
+def _side_collar(cv, info, mat):
+    """The collar in profile and on the last turn poses (as the basic button shirt's): it goes right round her throat.
+    Before that it has come round with the front."""
+    import lily_tq as tq
+    if info.joints is None and tq.TURN < 60:
+        return
+    dy = info.sd[1]
+    row = np.nonzero((cv.px[59 + dy, :, 3] > 0) & ~arms_of(info)[59 + dy])[0]
+    if len(row):
+        l, r = int(np.split(row, np.nonzero(np.diff(row) > 1)[0] + 1)[-1][0]), int(row[-1])
+        l = max(l, r - 14)                          # (turned, the row runs on over her far shoulder)
+        cv.paint(poly((l, 59 + dy), (r, 58 + dy), (r + 1.5, 62 + dy), (l + 5, 62 + dy), (l + 1.5, 65 + dy), (l - 1, 62 + dy)), mat, rim=1)
+
+
+def _work_sleeves(cv, info, mat, sleeve):
+    """Side and turn views, after wrap(): the sleeves, the shirt's shading, and the cuffs last."""
+    ad.sleeve(cv, info, sleeve, 0.0, CUFF_AT)
+    md.tee_form(cv, info, mat)
+    if sleeve != mat:                               # no rim of the body's cloth left round the sleeves
+        yy = np.mgrid[0:H, 0:W][0] - info.sd[1]
+        arm = arms_of(info)
+        retone(cv, grow(arm) & (arm | (yy < 62)) & (yy < 72), mat, sleeve)
+
+
+def _cuffs(cv, info, cuff):
+    cv.px[ad.along_arm(info, CUFF_AT - 0.14, CUFF_AT)] = col(cuff, 1)
+    cv.px[ad.along_arm(info, CUFF_AT - 0.10, CUFF_AT - 0.06)] = col(cuff, 0)
+    cv.px[ad.along_arm(info, CUFF_AT - 0.17, CUFF_AT - 0.13) | ad.along_arm(info, CUFF_AT - 0.035, CUFF_AT)] = col(cuff, 3)
+
+
+def _checks(cv, on, across, down):
+    """Checks on navy cloth (on: where; across, down: pixels that lie on a line). They take the cloth's own light and
+    shade, and are pale where they cross."""
+    was = [on & lo.is_mat(cv.px, "c_navy", (i,)) for i in range(3)]
+    for i, m in enumerate(was):
+        cv.px[m & (across | down)] = col("c_sea", max(i, 1))
+        cv.px[m & across & down] = col("c_cream", max(i, 1))
+
+
+CHECK = 5                                           # from line to line
+
+
+def _lines_down(info):
+    """Side and turn views: the checks' lines down her body, evenly spaced round it, so they close up toward her outline
+    as they do on something round (never nearer than three pixels)."""
+    import lily_tq as tq
+    turn = np.radians(md.SIDE_ANGLE if info.joints is not None else tq.TURN)
+    torso, out = part(info, "torso", "bust"), np.zeros((H, W), bool)
+    for y in range(H):
+        row = np.nonzero(torso[y])[0]
+        if len(row) < 4:
+            continue
+        a, b = row[0], row[-1]
+        u = (np.arange(a, b + 2) - a) / (b - a + 1)
+        at = np.floor((11.0 * (np.arcsin(np.clip(2 * u - 1, -1, 1)) + turn) / (np.pi / 2) - 2.0) / CHECK)
+        last = a - 1
+        for x in range(a + 1, b):
+            if at[x + 1 - a] != at[x - a] and x - last >= 3:
+                out[y, x] = True
+                last = x
+    return out
+
+
+def _checked_sleeves(cv, info):
+    """Side and turn views: the sleeves' checks run along and across the upper arm, however it swings."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    for name in ("far_arm", "near_arm"):
+        arm = part(info, name)
+        ys, xs = np.nonzero(arm)
+        if not len(ys):
+            continue
+        sx, sy = float(np.median(xs[ys <= ys.min() + 5])), float(ys.min() + 3)
+        d = np.hypot(xs - sx, ys - sy)
+        upper = (d > 5) & (d < 18)
+        dx, dy = float(xs[upper].mean() - sx), float(ys[upper].mean() - sy)
+        long = np.hypot(dx, dy)
+        dx, dy = dx / long, dy / long
+        down = np.floor((xx - sx) * dx + (yy - sy) * dy + 20.5)
+        side = np.floor((xx - sx) * dy - (yy - sy) * dx + 20.5)
+        _checks(cv, arm & arms_of(info), down % CHECK == 2, side % CHECK == 1)
+
+
+def _dig_plain(cv, info):
+    _work_shirt(cv, info, "c_navy", "c_navy", "c_cream")
+
+
+def _dig_neck(cv, info):
+    _collar(cv, info, "c_navy")
+    cv.px[line([(35.5, 61), (35.5, 70)])] = col("c_navy", 3)
+    put(cv, [(36, 64), (36, 67), (36, 70)], "c_cream", 0)
+
+
+def dig_shirt(cv, info):
+    _dig_plain(cv, info)
+    yy, xx = np.mgrid[0:H, 0:W]
+    rows = np.where(md.sleeve_part(info), md.sleeve_rows() + 2, yy)
+    _checks(cv, np.ones((H, W), bool), rows % CHECK == 1, (xx - 35) % CHECK == 3)
+    _dig_neck(cv, info)
+
+
+def _dig_shirt_flat(cv, info):
+    _dig_plain(cv, info)
+    _dig_neck(cv, info)
+
+
+def dig_shirt_masks(cv, info):
+    wrap(cv, info, _dig_shirt_flat)
+    _work_sleeves(cv, info, "c_navy", "c_navy")
+    yy = np.mgrid[0:H, 0:W][0] - info.sd[1]
+    neck = yy < 66                                  # the collar is one plain piece of cloth
+    t = Canvas()
+    wrap(t, info, lambda c, i: _collar(c, i, "c_navy"))
+    collar = neck & (t.px[..., 3] > 0)
+    _checks(cv, part(info, "torso", "bust") & ~arms_of(info) & ~collar, yy % CHECK == 1, _lines_down(info))
+    _checked_sleeves(cv, info)
+    _cuffs(cv, info, "c_cream")
+    _side_collar(cv, info, "c_navy")
+
+
+def craft_shirt(cv, info):
+    _work_shirt(cv, info, "c_teal", "tee", "c_copper")
+    xx = np.mgrid[0:H, 0:W][1]
+    if info.arms.any():                             # no rim of the body's cloth left round the sleeves
+        retone(cv, (np.abs(xx - 35.5) > 5) & band(56, 62) | (np.abs(xx - 35.5) > 12) & band(62, 80), "c_teal", "tee")
+    _collar(cv, info, "tee")
+    cv.px[on_body(poly((34, 62), (37.5, 62), (37, 72), (35, 72)), info)] = col("tee", 2)
+    for y in (64, 67, 70):
+        cv.px[line([(33, y), (38, y)])] = col("c_copper", 1)
+        put(cv, [(33, y), (38, y)], "c_copper", 0)
+
+
+def craft_shirt_masks(cv, info):
+    wrap(cv, info, craft_shirt)
+    _work_sleeves(cv, info, "c_teal", "tee")
+    _cuffs(cv, info, "c_copper")
+    _side_collar(cv, info, "tee")
+
+
 # ------------------------------------------------------------------------------- miner
-def dig_top(cv, info):
+def dig_top(cv, info):                              # (the loose tee's cut)
     shirt(cv, info, poly((27, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44, 59), (47, 65), (45, 78), (46, 84), (25, 84),
                          (26, 78), (24, 65)), "c_cream", 70)
     md.front_form(cv, info, "c_cream")
@@ -631,20 +800,6 @@ def adv_head_side(cv, info):
 
 
 # ------------------------------------------------------------------------------- smith
-def craft_top(cv, info):
-    shirt(cv, info, poly((26, 59.5), (32, 57.5), (35.5, 60), (39, 57.5), (45, 59.5), (47.5, 66), (44, 78), (45.5, 84),
-                         (25.5, 84), (27, 78), (23.5, 66)), "c_teal", 72)
-    md.front_form(cv, info, "c_teal")
-    cuff = md.sleeve_part(info) & (md.sleeve_rows() >= 69) & (md.sleeve_rows() < 71)     # turned up, at the sleeve's own slant
-    cv.px[cuff & lo.is_mat(cv.px, "c_teal", (0, 1, 2))] = col("c_teal", 0)
-
-
-def craft_top_masks(cv, info):
-    shirt_masks(cv, info, craft_top, "c_teal", 0.42)
-    md.tee_form(cv, info, "c_teal")
-    cv.px[ad.along_arm(info, 0.31, 0.42) & lo.is_mat(cv.px, "c_teal", (0, 1, 2))] = col("c_teal", 0)
-
-
 def craft_apron(cv, info):
     cv.paint(on_body(poly((29, 66), (42, 66), (43.5, 79), (48, 90), (50, 108), (35.5, 110), (21, 108), (23, 90), (27.5, 79)),
                      info), "c_copper")
@@ -1015,7 +1170,7 @@ def scav_head_side(cv, info):
 # ------------------------------------------------------------------------------- the pieces
 # (id, slots, front, masks, arm wear for the separate arm rig)
 PIECES = [
-    ("miner_shirt", "top", dig_top, dig_top_masks, dict(upper=("c_cream", 0.7))),
+    ("miner_shirt", "top", dig_shirt, dig_shirt_masks, dict(upper=("c_navy", 1.0), checks=_checks, cuff="c_cream")),
     ("miner_dungarees", "bottom", dig_bottom, dig_bottom_masks, None),
     ("miner_belt", "waist", miner_belt, miner_belt_masks, None),
     ("miner_gloves", "arms", dig_gloves, dig_gloves_masks, dict(fore=("c_hide", 0.55, 1.0), hand="c_hide")),
@@ -1028,7 +1183,7 @@ PIECES = [
     ("explorer_belt", "waist", adv_belt, adv_belt_masks, None),
     ("explorer_cuffs", "arms", adv_cuffs, adv_cuffs_masks, dict(fore=("c_hide", 0.45, 0.75))),
     ("explorer_boots", "feet", adv_boots, adv_boots_masks, None),
-    ("smith_shirt", "top", craft_top, craft_top_masks, dict(upper=("c_teal", 0.85))),
+    ("smith_shirt", "top", craft_shirt, craft_shirt_masks, dict(upper=("tee", 1.0), cuff="c_copper")),
     ("smith_trousers", "bottom", craft_bottom, craft_bottom_masks, None),
     ("smith_apron", "waist", craft_apron, craft_apron_masks, None),
     ("smith_gloves", "arms", craft_gloves, craft_gloves_masks, dict(fore=("c_hide", 0.45, 1.0), hand="c_hide")),
@@ -1090,6 +1245,26 @@ def _back_shirt(mat, sleeve_end):
         cloth(cv, info["arms"] & md.rows(md.SHOULDERS, sleeve_end), mat)
         cv.px[info["arms"] & md.rows(sleeve_end, sleeve_end)] = col(mat, 3)
         md.back_form(cv, info, mat)
+    return go
+
+
+def _back_work_shirt(mat, sleeve, cuff, checked=False):
+    plain = _back_shirt(mat, 57)
+    def go(cv, info):
+        plain(cv, info)
+        yy, xx = np.mgrid[0:H, 0:W]
+        if checked:
+            _checks(cv, info["torso"] | info["arms"], yy % CHECK == 1, (xx - 35) % CHECK == 3)
+        retone(cv, info["arms"] & ~info["torso"], mat, sleeve)
+        end = info["arms"] & md.rows(54, 57)
+        cv.px[end] = col(cuff, 1)
+        cv.px[end & md.rows(57, 57)] = col(cuff, 3)
+        if info["arms"][md.SHOULDERS - 4:md.SHOULDERS].any():       # her arms are up: the sleeve ends above her shoulder
+            top = info["arms"] & ~info["torso"] & (cv.px[..., 3] > 0)
+            cv.px[top & md.rows(md.SHOULDERS, md.SHOULDERS + 3)] = col(cuff, 1)
+            cv.px[top & md.rows(md.SHOULDERS + 1, md.SHOULDERS + 1)] = col(cuff, 0)
+            cv.px[top & (md.rows(md.SHOULDERS, md.SHOULDERS) | md.rows(md.SHOULDERS + 4, md.SHOULDERS + 4))] = col(cuff, 3)
+        cv.paint(poly((29.5, 42), (41.5, 42), (43, 46), (35.5, 48), (28, 46)), sleeve, rim=1)
     return go
 
 
@@ -1165,14 +1340,14 @@ def _back_guard(cv, info):
 
 
 BACK_BODY = {
-    "miner_shirt": _back_shirt("c_cream", 57), "miner_dungarees": _back_legs("c_earth", 104, "c_earth"), "miner_belt": _back_band("c_hide"),
+    "miner_shirt": _back_work_shirt("c_navy", "c_navy", "c_cream", True), "miner_dungarees": _back_legs("c_earth", 104, "c_earth"), "miner_belt": _back_band("c_hide"),
     "miner_gloves": _back_wrists("c_hide", "c_patch"), "miner_boots": _back_boots("c_hide", "c_patch", 13),
     "chef_jacket": _back_top("c_cream", 63), "chef_trousers": _back_legs("c_steel", 104, "c_cream"),
     "chef_clogs": _back_boots("tee", "c_red", 9),
     "explorer_shirt": _back_top("c_khaki", 59), "explorer_shorts": _back_legs("c_navy", 92, "c_navy"), "explorer_belt": _back_band("c_hide"),
     "explorer_cuffs": _back_wrists("c_hide", "c_hide"), "explorer_boots": _back_boots("c_hide", "brass", 11),
     "explorer_pack": _back_pack(adv_pack_draw),
-    "smith_shirt": _back_shirt("c_teal", 58), "smith_trousers": _back_legs("tee", 104, "tee"), "smith_apron": _back_apron,
+    "smith_shirt": _back_work_shirt("c_teal", "tee", "c_copper"), "smith_trousers": _back_legs("tee", 104, "tee"), "smith_apron": _back_apron,
     "smith_gloves": _back_wrists("c_hide", "c_copper"), "smith_boots": _back_boots("c_hide", "c_copper", 13),
     "brawler_jacket": _back_top("c_wine", 47), "brawler_trousers": _back_legs("c_navy", 99, "c_navy"), "brawler_sash": _back_band("c_gold"),
     "hand_wraps": _back_wrists("c_cream", "c_cream"), "shoulder_guard": _back_guard,

@@ -74,4 +74,5 @@ With something in the waist slot a loincloth shows without its own belt and buck
 or taken off. One more sheet per loincloth, `<id>_hung` (`lily_items.HUNG`), named in items.json as `hung` and swapped in by
 `Clothes.Sheets`. A new loincloth of her own cut needs both.
 From the side the cloth's edge follows the round of her near thigh right up to the belt (the user: never a square step there).
-- The miner's and the smith's shirts are shaded with the same helpers as the tees; an apron's back straps belong to the apron, never to the shirt.
+- The miner's (blue checks) and the smith's (charcoal sleeves, copper lacing) shirts have a cut of their own, never the plain tee's (the user's picks); shaded with the tees' helpers. An apron's back straps belong to the apron, never to the shirt.
+- Review sheets show every turn step (all three turned heads), not only the middle one: a collar once vanished between the turn and the side view.
