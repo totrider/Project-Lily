@@ -18,6 +18,9 @@ rear body like a spider's are wanted back.
 - **The tail is the backbone (the user's idea, tenth round):** one keel in a smooth curve from the hub under the head, beneath the chest
   and out behind (`KEEL`, tan plates underneath, brass clamp on the strap, emerald at the end). The chest's lower back corner is cut to lie on
   it and its lid slopes to the back, so it is no even capsule. Shy: the chest sinks behind the head.
+- **Tail shapes, awaiting the user's pick** (they want it more organic, S-curved): `python -I Art\Pipeline\lily_chest_tails.py
+  Art\Work\walker` -> `chest_tails_sheet.png`: A sweep (now), B gentle S, C tall S, D low S, E curl. A tail is only a list of points
+  (`side(points)`), so the shapes can also be its moods and blend into each other when it moves.
 - Side view: the head overlaps the front of the chest; the machine stays short.
 
 **Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py

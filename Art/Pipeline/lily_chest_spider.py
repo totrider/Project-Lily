@@ -84,31 +84,36 @@ def chest(cv, x0, x1, rim, bottom, height, opened=False, rider=None, slope=0.0, 
 KEEL = [(47, 70, 4), (58, 71, 5.4), (71, 69, 5.6), (84, 62, 5.2), (96, 51, 4.5), (106, 41, 3.7), (114, 34, 2.8), (120, 30, 1.8)]
 
 
-def keel_line():
-    """The keel's middle, as a row for every column."""
-    k = sb.smooth(KEEL)
-    return np.interp(XX, k[:, 0], k[:, 1])
+def keel_line(points=None):
+    """The keel's middle under the chest, as a row for every column (only as far as it runs steadily to the back)."""
+    k = sb.smooth(points or KEEL)
+    turn = np.argmax(np.append(np.diff(k[:, 0]) <= 0, True)) + 1
+    return np.interp(XX, k[:turn, 0], k[:turn, 1])
 
 
-def keel(cv, clamps):
-    """The backbone: from under the head, beneath the chest and out behind as the tail, in one curve. Tan plates underneath, an
-    emerald at the end; brass clamps where the chest's straps are fastened to it."""
-    x, y, _ = KEEL[-1]
-    form(cv, [(x + 1, y - 0.5, 1.8), (x + 3.5, y - 3, 2.4), (x + 7, y - 7, 0.5)], "sb_gem")
-    m = form(cv, KEEL, "sb_red")
-    k = sb.smooth(KEEL)
-    low = m & (YY > keel_line() + 1.4)
+def keel(cv, clamps, points=None):
+    """The backbone: from under the head, beneath the chest and out behind as the tail, in one curve that may bend any way. Tan
+    plates on its underside, an emerald at the end; brass clamps where the chest's straps are fastened to it."""
+    points = points or KEEL
+    k = sb.smooth(points)
+    t = np.gradient(k[:, :2], axis=0)
+    t /= np.maximum(0.05, np.hypot(t[:, 0], t[:, 1]))[:, None]
+    (x, y, _), (tx, ty) = k[-1], t[-4]
+    form(cv, [(x + tx, y + ty, 1.8), (x + tx * 4, y + ty * 4, 2.5), (x + tx * 9, y + ty * 9, 0.5)], "sb_gem")
+    m = form(cv, points, "sb_red")
+    near = np.argmin([np.hypot(XX - a, YY - b) - r for a, b, r in k], axis=0)
+    off = t[near, 0] * (YY - k[near, 1]) - t[near, 1] * (XX - k[near, 0])              # which side of the curve, and how far
+    low = m & (off > k[near, 2] * 0.3)
     cv.px[low] = c("sb_tan", 1)
-    cv.px[low & (XX > 78)] = c("sb_tan", 2)
+    cv.px[low & (off > k[near, 2] * 0.75)] = c("sb_tan", 2)
     cv.px[low & grow(m & ~low)] = c("sb_red", 3)
     for i in range(16, len(k) - 6, 8):                                               # its plates
-        (x, y, rad), (nx, ny, _) = k[i], k[i + 1]
-        n = max(0.1, np.hypot(nx - x, ny - y))
-        for t in np.linspace(-rad, rad, 14):
-            px, py = x - (ny - y) / n * t, y + (nx - x) / n * t
-            put(cv, px, py, c("sb_red" if t < 1.4 else "sb_tan", 2))
+        (x, y, rad), (tx, ty) = k[i], t[i]
+        for q in np.linspace(-rad, rad, 14):
+            put(cv, x - ty * q, y + tx * q, c("sb_red" if q < rad * 0.3 else "sb_tan", 2))
     for x in clamps:
-        y = np.interp(x, k[:, 0], k[:, 1])
+        i = np.argmax(k[:, 0] >= x)
+        y = k[i, 1]
         form(cv, [(x, y - 5, 2.6), (x + 0.6, y - 1, 2.6)], "sb_gold")
         put(cv, x, y - 3, c("sb_gold", 2))
 
@@ -178,13 +183,13 @@ def small_ear(cv, x, y, up, f=list):
     form(cv, f([(x, y, 1.6)]), "sb_dark")
 
 
-def side():
+def side(points=None):
     """Facing left: the chest sits right against the back of the head; the legs share one hub where the two meet."""
     cv = blank()
     leg(cv, (50, 64), (40, 52), (33, 74), (31, GR - 4), far=True, both=False)
     leg(cv, (62, 66), (84, 60), (98, 75), (102, GR - 4), far=True, both=False)
-    chest(cv, 50, 105, 24, 78, 23, slope=0.2, cut=keel_line())
-    keel(cv, (64, 92))
+    chest(cv, 50, 105, 24, 78, 23, slope=0.2, cut=keel_line(points))
+    keel(cv, (64, 92), points)
     x, y = 39, 57
     collar = (((XX - x - 3) / 21) ** 2 + ((YY - y) / 19) ** 2 <= 1) & (XX > x + 10)   # a thin dark joint, no tube
     paint(cv, collar, np.where(YY < y - 8, 0, 1), "sb_dark")
