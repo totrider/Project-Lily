@@ -15,7 +15,7 @@ public sealed class PlantData
 
     /// <summary><see cref="Gives"/>: "" = an ingredient, "food" = straight into her stash, "find" = a gem.
     /// An <see cref="Event"/> plant comes up by its own <see cref="Chance"/> per patch, not by weight.</summary>
-    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "", bool Event = false, double Chance = 0, FieldSpec? Field = null, CowSpec? Cow = null, PullSpec? Pull = null, SunSpec? Sun = null, ShootSpec? Shoot = null, BeanSpec? Bean = null, PipeSpec? Pipe = null, GrooveSpec? Groove = null, DozeSpec? Doze = null);
+    public sealed record Crop(string Id, double Weight, string Name = "", string Gives = "", bool Event = false, double Chance = 0, FieldSpec? Field = null, CowSpec? Cow = null, PullSpec? Pull = null, SunSpec? Sun = null, ShootSpec? Shoot = null, BeanSpec? Bean = null, PipeSpec? Pipe = null, GrooveSpec? Groove = null, DozeSpec? Doze = null, BlowSpec? Blow = null);
 
     /// <summary>A crop that spreads (Brain.Tiberium.cs): its colour, whether a blossom tree seeds it, how many pods come besides the first, seconds
     /// between two steps of growth, the Drack it gives in all and the chance of a crystal on top.</summary>
@@ -50,6 +50,9 @@ public sealed class PlantData
     /// <summary>A crop that puts her to sleep (Brain.Poppies.cs): for how long (s), and the Drack she finds in her blanket afterwards.</summary>
     public sealed record DozeSpec((int Least, int Most) Seconds, (int Least, int Most) Pays);
 
+    /// <summary>A crop she blows bare (Brain.Dandelion.cs): in how many breaths, how many seeds that is, and the Drack they come to together.</summary>
+    public sealed record BlowSpec(int Puffs, int Seeds, (int Least, int Most) Pays);
+
     public readonly List<Crop> Crops = new();
     public readonly Dictionary<string, string[]> Lines = new();
     public (double Min, double Max) Every = (900, 1800);
@@ -83,7 +86,8 @@ public sealed class PlantData
                 c.ContainsKey("bean") ? ReadBean(c["bean"].AsGodotDictionary()) : null,
                 c.ContainsKey("pipe") ? ReadPipe(c["pipe"].AsGodotDictionary()) : null,
                 c.ContainsKey("groove") ? ReadGroove(c["groove"].AsGodotDictionary()) : null,
-                c.ContainsKey("doze") ? ReadDoze(c["doze"].AsGodotDictionary()) : null));
+                c.ContainsKey("doze") ? ReadDoze(c["doze"].AsGodotDictionary()) : null,
+                c.ContainsKey("blow") ? ReadBlow(c["blow"].AsGodotDictionary()) : null));
         }
         foreach (var (k, v) in d.ContainsKey("say") ? d["say"].AsGodotDictionary() : new Godot.Collections.Dictionary())
             data.Lines[k.AsString()] = v.AsGodotArray().Select(x => x.AsString()).ToArray();
@@ -128,6 +132,12 @@ public sealed class PlantData
     {
         var (seconds, pays) = (z["seconds"].AsGodotArray(), z["pays"].AsGodotArray());
         return new DozeSpec((seconds[0].AsInt32(), seconds[1].AsInt32()), (pays[0].AsInt32(), pays[1].AsInt32()));
+    }
+
+    static BlowSpec ReadBlow(Godot.Collections.Dictionary b)
+    {
+        var pays = b["pays"].AsGodotArray();
+        return new BlowSpec(b["puffs"].AsInt32(), b["seeds"].AsInt32(), (pays[0].AsInt32(), pays[1].AsInt32()));
     }
 
     static GrooveSpec ReadGroove(Godot.Collections.Dictionary g)
@@ -188,6 +198,7 @@ public partial class Brain
             var saved = new ConfigFile();
             saved.Load(settingsFile);
             _plantsOn = (bool)saved.GetValue("plants", "on", true);
+            LoadWish(saved);
         }
         _body.UsePlot(plot);
         _body.PlantOnWander = () => PlantWaiting && !_busy && (BeginTend() || ReturnToPlant());
@@ -254,6 +265,7 @@ public partial class Brain
         if (PlantPicture(0) is not { } seeds) { Crop = ""; return false; }
         PlantStage = 0;
         PlacePatch(foot, seeds);
+        if (forced.Length == 0 && _wished && EventPlant) { SetWish(false); SayField("dandy_true"); }
         _sprout!.Stop();
         _fade!.Start(PlantData.Patch);
         return true;
@@ -261,9 +273,11 @@ public partial class Brain
 
     string RollCrop()
     {
-        var chance = _rng.Randf();
-        foreach (var e in PlantData.Crops.Where(c => c.Event && (c.Field == null || _field != null) && (c.Cow == null || _cow is { Loaded: true }) && (c.Sun == null || _suns != null) && (c.Bean == null || StalkReady) && (c.Pipe == null || PipeWeapons().Count > 0)))
+        var events = PlantData.Crops.Where(c => c.Event && (c.Field == null || _field != null) && (c.Cow == null || _cow is { Loaded: true }) && (c.Sun == null || _suns != null) && (c.Bean == null || StalkReady) && (c.Pipe == null || PipeWeapons().Count > 0) && (c.Blow == null || (_seeds != null && !_wished))).ToList();
+        var chance = _rng.Randf() * (_wished ? (float)events.Sum(e => e.Chance) : 1);      // (a dandelion's wish: one of them for sure)
+        foreach (var e in events)
             if ((chance -= (float)e.Chance) < 0) return e.Id;
+        if (_wished && events.Count > 0) return events[^1].Id;
         // what she has little of is likelier, so that with many crops a recipe still fills up
         double Weight(PlantData.Crop c) => c.Gives.Length > 0 ? c.Weight : c.Weight / (1 + Pantry.Stock(c.Id));
         var crops = PlantData.Crops.Where(c => !c.Event).ToList();
@@ -329,6 +343,7 @@ public partial class Brain
         if (PipeCrop != null) BeginPipe();
         if (GrooveCrop != null) BeginGroove();
         if (DozeCrop != null) BeginPoppies();
+        if (BlowCrop != null) BeginDandelion();
     }
 
     const string PlantScene = "plant";           // what it owes her is kept under this name (Owed)
@@ -346,7 +361,7 @@ public partial class Brain
             Owed.Promise(PlantScene, FieldPrize(field));
             return;
         }
-        if ((CowCrop is { } cow ? CowPrize(cow) : PullCrop is { } pull ? PullPrize(pull) : SunCrop is { } sun ? SunPrize(sun) : ShootCrop is { } shoot ? ShootPrize(shoot) : BeanCrop is { } bean ? BeanPrize(bean) : PipeCrop is { } pipe ? PipePrize(pipe) : GrooveCrop is { } groove ? GroovePrize(groove) : DozeCrop is { } doze ? DozePrize(doze) : null) is { } prize)
+        if ((CowCrop is { } cow ? CowPrize(cow) : PullCrop is { } pull ? PullPrize(pull) : SunCrop is { } sun ? SunPrize(sun) : ShootCrop is { } shoot ? ShootPrize(shoot) : BeanCrop is { } bean ? BeanPrize(bean) : PipeCrop is { } pipe ? PipePrize(pipe) : GrooveCrop is { } groove ? GroovePrize(groove) : DozeCrop is { } doze ? DozePrize(doze) : BlowCrop is { } blow ? BlowPrize(blow) : null) is { } prize)
         {
             HandOverLate(PlantScene);
             Owed.Promise(PlantScene, prize);
@@ -372,13 +387,14 @@ public partial class Brain
         SyncPipe();
         SyncGroove();
         SyncPoppies();
+        SyncDandelion();
         _takenFor = 0;
     }
 
     /// <summary>On a pause: from another monitor she goes back to an event plant she has begun.</summary>
     bool ReturnToPlant()
     {
-        if (!EventPlant || PlantStage == 0 || !_body.IdleOnGround) return false;
+        if (!EventPlant || PlantStage == 0 || (BlowCrop is { } blow && _puffs >= blow.Puffs) || !_body.IdleOnGround) return false;
         bool Holds(Rect2I r) => PlantFoot.X >= r.Position.X && PlantFoot.X < r.End.X;
         if (Holds(_body.UsableRect())) return false;
         foreach (var screen in _body.Screens()) if (Holds(screen)) return _body.CrossToScreen(screen, 1.6f, () => { });
@@ -458,6 +474,7 @@ public partial class Brain
         EndPipe();
         EndGroove();
         EndPoppies();
+        EndDandelion();
         NextSprout();
     }
 
@@ -481,6 +498,7 @@ public partial class Brain
         SyncPipe();
         SyncGroove();
         SyncPoppies();
+        SyncDandelion();
         if (PatchOut) RaisePlot();
     }
 
@@ -491,6 +509,7 @@ public partial class Brain
         RaiseCow();
         RaiseSuns();
         RaiseStalk();
+        RaiseSeeds();
         if (_plot != null) _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, _plot.GetWindowId()));
     }
 
@@ -512,13 +531,14 @@ public partial class Brain
         if (PipeCrop is { } pipe && PlantStage == 3) return BeginBonk(pipe);
         if (GrooveCrop is { } groove && PlantStage == 3) return BeginDance(groove);
         if (DozeCrop is { } doze && PlantStage == 3) return BeginDoze(doze);
+        if (BlowCrop is { } blow && PlantStage == 3) return BeginBlow(blow);
         if (ShootCrop != null && PlantStage == 3 && !_podRipe) return false;            // (it is still shooting)
         var ripe = PlantStage == 3;
         var planted = Crop;
         MoodTick();
         if (!_body.TendPlant(new BodyController.TendPlan(PlantFoot,
                 () => PlantStage == 3,
-                () => Crop == planted && PlantStage is >= 0 and <= 3 && ((FieldCrop == null && CowCrop == null && SunCrop == null && BeanCrop == null && PipeCrop == null && GrooveCrop == null && DozeCrop == null && (ShootCrop == null || _podRipe)) || PlantStage == 0),      // (a field takes its time: she does not stand and wait)
+                () => Crop == planted && PlantStage is >= 0 and <= 3 && ((FieldCrop == null && CowCrop == null && SunCrop == null && BeanCrop == null && PipeCrop == null && GrooveCrop == null && DozeCrop == null && BlowCrop == null && (ShootCrop == null || _podRipe)) || PlantStage == 0),      // (a field takes its time: she does not stand and wait)
                 WaterPlant,
                 PickPlant,
                 Watering: () => SayPlant("water"),
@@ -531,7 +551,7 @@ public partial class Brain
     public string PlantSummary()
     {
         var can = Collection.Count(PlantData.Can) > 0 ? "yes" : "no (she forges it from two tin cans and a bent nail)";
-        var patch = PlantStage < 0 ? "no patch" : $"{Crop}, stage {PlantStage}{(PatchOut ? "" : " (hidden: something has the spot)")}{FieldSummary()}{CowSummary()}{SunSummary()}{ShooterSummary()}{StalkSummary()}{PipeSummary()}{GrooveSummary()}{DozeSummary()}";
+        var patch = PlantStage < 0 ? "no patch" : $"{Crop}, stage {PlantStage}{(PatchOut ? "" : " (hidden: something has the spot)")}{FieldSummary()}{CowSummary()}{SunSummary()}{ShooterSummary()}{StalkSummary()}{PipeSummary()}{GrooveSummary()}{DozeSummary()}{DandelionSummary()}";
         var larder = string.Join(", ", PlantData.Crops.Where(c => c.Gives.Length == 0).Select(c => $"{c.Id} {Pantry.Stock(c.Id)}"));
         return $"watering can: {can}; {patch}; {larder}; plants are {(_plantsOn ? "on" : "off (settings)")}";
     }

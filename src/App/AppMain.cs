@@ -443,16 +443,20 @@ public partial class AppMain : Node
                 AddChild(suns);
                 suns.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseSuns(suns);
+                var stalk = new Beanstalk();
+                AddChild(stalk);
+                stalk.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseStalk(stalk);
+                var seeds = new SeedWindow();
+                AddChild(seeds);
+                seeds.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseSeeds(seeds);
                 brain.StartScenes(new Owed(), settingsPath);
                 brain.StartPlants(plot, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncPlants();
                 tray.HiddenChanged += hidden => { if (hidden) gull.PutAway(); };
                 // expeditions: off she goes while the user is away
                 var sign = new SignWindow();
-                var stalk = new Beanstalk();
-                AddChild(stalk);
-                stalk.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
-                brain.UseStalk(stalk);
                 AddChild(sign);
                 sign.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.IdleFor = NativeWindows.SecondsSinceInput;
