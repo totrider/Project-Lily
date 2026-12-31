@@ -108,7 +108,7 @@ def piece(id, slots, front, masks, **kw):
 
 
 piece("plain_tee", "top", md.plain_tee_front, md.plain_tee_masks, arm=dict(upper=("white2", 0.8)))
-piece("loose_tee", "top", wk.dig_top, wk.dig_top_masks, arm=dict(upper=("c_cream", 0.7)))
+piece("loose_tee", "top", wk.dig_top, md.shaped(wk.dig_top_masks, "c_cream"), arm=dict(upper=("c_cream", 0.7)))
 piece("studded_belt", "waist", md.studded_front, md.studded_masks, arms_front=True)
 piece("ranger_belt", "waist", ad.ranger_belt_front, ad.ranger_belt_masks, arms_front=True)
 piece("war_belt", "waist", ad.war_belt, ad.war_belt_masks, arms_front=True)

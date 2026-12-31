@@ -409,6 +409,7 @@ def tee_masks(cv, info):
     wrap(cv, info, tee_front)
     cloth(cv, arms_of(info) & band(58, 72, dy), "tee")
     cv.px[arms_of(info) & band(71, 72, dy) & lo.is_mat(cv.px, "tee")] = col("tee", 3)
+    tee_form(cv, info, "tee")
 
 
 def shorts_front(cv, info):
@@ -435,6 +436,56 @@ def studded_masks(cv, info):
     wrap(cv, info, studded_front, seam=False)
 
 
+def tee_form(cv, info, mat, tail=78):
+    """Side and turn views of a plain top: what gives it a shape when nothing is printed on it. Light on the round of her
+    chest, shade where it turns under, a fold from the armpit, her back in shade, and a hem."""
+    import lily_tq as tq
+    dy, arms = info.sd[1], arms_of(info)
+    sideways = info.joints is not None or tq.TURN >= 60
+    on = lo.is_mat(cv.px, mat) & ~arms & part(info, "torso", "bust")
+    base = on & lo.is_mat(cv.px, mat, (0, 1, 2))
+    if not on.any():
+        return
+    if sideways:
+        for y in range(62 + dy, 86 + dy):
+            row = np.nonzero(on[y])[0]
+            if not len(row):
+                continue
+            v, a, b = y - dy, row[0], row[-1]
+            if v <= 68:                                         # the light on top of her chest
+                cv.px[y, a:a + 4][base[y, a:a + 4]] = col(mat, 0)
+            elif 73 <= v <= 76:                                 # turning under
+                w = (3, 5, 7, 6)[v - 73]
+                cv.px[y, a:a + w][base[y, a:a + w]] = col(mat, 2)
+            elif v > 76:                                        # hanging from it: a soft fold in front
+                x = a + 3 + (v - 77) // 4
+                if x < b and base[y, x]:
+                    cv.px[y, x] = col(mat, 2)
+            if v >= 64:                                         # her back turns away from the light
+                k = slice(max(a, b - 2), b + 1)
+                cv.px[y, k][base[y, k]] = col(mat, 2)
+    near = part(info, "near_arm")
+    rows_ = np.nonzero(near.any(1))[0]
+    if len(rows_):                                              # from the armpit, along the arm
+        for k, y in enumerate(range(66 + dy, 73 + dy)):
+            xs = np.nonzero(near[y])[0]
+            if len(xs):
+                for x in (xs[0] - 1, xs[-1] + 1):
+                    if 0 <= x < W and base[y, x]:
+                        cv.px[y, x] = col(mat, 2)
+    low = np.nonzero(on.any(1))[0].max()                        # the hem: its seam a row above the edge
+    edge = on & (np.mgrid[0:H, 0:W][0] == low)
+    cv.px[edge] = col(mat, 3)
+    cv.px[on & (np.mgrid[0:H, 0:W][0] == low - 2)] = col(mat, 2)
+
+
+def shaped(masks, mat):
+    def go(cv, info):
+        masks(cv, info)
+        tee_form(cv, info, mat)
+    return go
+
+
 def plain_tee_front(cv, info):
     """The band tee's cut in white, with nothing on it."""
     m = poly((27, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44, 59), (47.5, 64), (46.5, 73), (43.5, 79), (44.5, 84), (26.5, 84),
@@ -452,6 +503,7 @@ def plain_tee_masks(cv, info):
     wrap(cv, info, plain_tee_front)
     cloth(cv, arms_of(info) & band(58, 72, dy), "white2")
     cv.px[arms_of(info) & band(71, 72, dy) & lo.is_mat(cv.px, "white2")] = col("white2", 3)
+    tee_form(cv, info, "white2")
 
 
 def shorts_masks(cv, info):
@@ -793,13 +845,28 @@ def back_tee(cv, info):
     cloth(cv, info["torso"] & rows(SHOULDERS, 66), "tee")
     cloth(cv, info["arms"] & rows(SHOULDERS, 57), "tee")
     cv.px[info["arms"] & rows(57, 57)] = col("tee", 3)
+    back_form(cv, info, "tee")
     put(cv, [(x, y) for x, y in ((33, 52), (34, 53), (35, 54), (36, 54), (37, 53), (38, 52))], "coral", 1)
 
 
-def back_plain_tee(cv, info):
-    cloth(cv, info["torso"] & rows(SHOULDERS, 66), "white2")
-    cloth(cv, info["arms"] & rows(SHOULDERS, 57), "white2")
-    cv.px[info["arms"] & rows(57, 57)] = col("white2", 3)
+def back_loose_tee(cv, info):
+    back_plain_tee(cv, info, "c_cream")
+
+
+def back_form(cv, info, mat, low=66):
+    """The back of a plain top: a crease to each side of her spine at the waist, and a hem."""
+    body = info["torso"] & lo.is_mat(cv.px, mat)
+    for pts in ([(29, 58), (32, 62)], [(42, 58), (39, 62)]):
+        cv.px[line(pts) & body] = col(mat, 2)
+    cv.px[body & rows(low - 2, low - 2)] = col(mat, 2)
+    cv.px[body & rows(low, low)] = col(mat, 3)
+
+
+def back_plain_tee(cv, info, mat="white2"):
+    cloth(cv, info["torso"] & rows(SHOULDERS, 66), mat)
+    cloth(cv, info["arms"] & rows(SHOULDERS, 57), mat)
+    cv.px[info["arms"] & rows(57, 57)] = col(mat, 3)
+    back_form(cv, info, mat)
 
 
 def back_studded(cv, info):

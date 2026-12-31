@@ -654,9 +654,10 @@ _KNOT = ("  3333 ",
          "  3333 ")
 
 
-def _tails(cv, ring, view, head, mat, theta, spread, drop=0):
+def _tails(cv, ring, view, head, mat, theta, spread, drop=0, near=False):
     """Two loose ends and the knot they come from, at this angle round her head. The knot is one stamp on whole pixels
-    and the ends keep one shape, so they look alike in every view; where her head is in front, the ends are hidden."""
+    and the ends keep one shape, so they look alike in every view; where her head is in front, the ends are hidden
+    (near: tied on this side of her head, they never are)."""
     t = Canvas()
     behind = view == "back"                                 # drawn as from the front, then turned round (below)
     at = ring.cx + ring.r * math.sin(math.radians(theta)) if behind else ring.x(theta)
@@ -665,7 +666,7 @@ def _tails(cv, ring, view, head, mat, theta, spread, drop=0):
     for length, rise in spread:
         ex, ey = x + length, y + rise
         t.paint(poly((x, y - 1.5), (ex - 1, ey - 1.5), (ex + 2, ey), (ex - 1, ey + 2), (x, y + 1.5)), mat, rim=1)
-    if not behind and ring.facing(theta) < 0:
+    if not behind and not near and ring.facing(theta) < 0:
         t.px[head[..., 3] > 0] = 0
         _drop_crumbs(t, mat, least=12)                      # no loose end floating past her jaw
     for dy, row in enumerate(_KNOT):
@@ -1096,26 +1097,22 @@ def kerchief(cv, view, head):
             y = int(round(ring.base(x))) - up
             if t.px[y, x, 3]:
                 t.px[y, x] = col("rose", 1)
-    set_on(cv, t, view, head, int(min(ring.ys)) - 4, ring_tone=col("cream2", 3))     # only her horn's tip comes through
-    _tails(cv, ring, view, head, "cream2", 128, ((8, 4), (6, 8)))
-    x = int(round(ring.x(128))) - 5                                 # the flower beside the knot, the same in every view
+    set_on(cv, t, view, head, int(max(ring.ys)) + 2, open_below=True)     # her whole horn in front, as with the caps
+    worn = cv.px.copy()
+    turned = view in HORNS                                          # (from the front her horns are out of sight)
+    if turned:                                                      # the strip that runs under her horn to the knot
+        x1 = int(round(ring.x(128)))
+        x0 = x1 - 9
+        t = Canvas()
+        y0, y1 = ring.base(x0), ring.base(x1) + 2
+        t.paint(poly((x0, y0 - 3), (x1, y1 - 2), (x1, y1 + 2), (x0, y0 + 0.5)) & (head[..., 3] > 0), "cream2", rim=1)
+        cv.blit(t)
+    _tails(cv, ring, view, head, "cream2", 128, ((8, 4), (6, 8)), drop=4 if turned else 0, near=turned)
+    if turned:                                                      # the knot is tied under her horn, which lies over it
+        horn = grow(poly(*HORNS[view])) & (head[..., 3] > 0) & (_YY < int(max(ring.ys)) + 2)
+        cv.px[horn] = worn[horn]
+    x = int(round(ring.x(128))) - (9 if turned else 5)              # the flower on the cloth before the knot, clear of the horn
     lo.flower(cv, x, int(round(ring.base(x))) - 2, "pink")
-    if view in HORNS:                                               # a few specks of horn past the cloth go under it
-        specks = grow(poly(*HORNS[view])) & (head[..., 3] > 0) & (_YY < 36) & ~(cv.px[..., 3] > 0)
-        if 0 < specks.sum() < 10:
-            solid = cv.px[..., 3] > 0
-            near = sum(np.roll(solid, d, axis=a).astype(int) for a in (0, 1) for d in (1, -1))
-            cv.px[~solid & (near >= 3) & (_YY < 36)] = col("cream2", 3)     # no pinhole left in the edge
-            return specks | ((head[..., 3] > 0) & ~solid & grow(solid) & (_YY < 34))
-
-
-# ---- joke glasses: each view measured off her own face -----------------------------------------------------------------
-# a frame centred on each eye as measured on the head (middle column, width; the far one first), all the same height,
-# narrower only as an eye turns away; then the row its top is on and where the arm of the glasses ends
-_JOKE = {"H20": (((29.25, 7.5), (38.75, 8.5)), 37.5, (47, 41)),
-         "H2": (((29.5, 7.0), (38.25, 8.5)), 37.5, (48, 41)),
-         "H60": (((27.0, 4.5), (33.5, 8.5)), 37.5, (46, 41)),
-         "side": (((32.25, 8.5),), 40.5, (46, 43))}
 
 
 def moustache(cv, view, head):

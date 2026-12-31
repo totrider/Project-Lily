@@ -201,6 +201,7 @@ def ringer_masks(cv, info):
     wrap(cv, info, ringer_front)
     arm_masks(cv, info, 0.34, cuff=0.06)
     nape(cv, info)
+    md.tee_form(cv, info, A)
 
 
 STRIPES = (64, 68, 72, 76, 80)
@@ -683,7 +684,7 @@ def laid(cv, info, front, span, behind=None, legs=False):
                 continue
             phi = np.arcsin(np.clip(2 * (x + 0.5 - row[0]) / (row[-1] - row[0] + 1) - 1, -1, 1)) + turn
             if phi <= np.pi / 2:
-                sx = int(np.clip(np.floor(mid + half * phi / (np.pi / 2)), 0, W - 1))
+                sx = int(np.clip(np.floor(mid + half * np.sin(phi)), 0, W - 1))
                 if tex[src, sx, 3]:
                     cv.px[y, x] = tex[src, sx]
             elif behind:
@@ -709,15 +710,23 @@ def bikini_top_front(cv, info):
         cv.px[line([(x0, 63), (x1, 58)])] = col(B, 1)
 
 
-def _halter(cv, info, x, top):
-    """Side and turn views: the string from a cup up to the back of her neck."""
+def turned_x(info, x, y, span):
+    """Where a front column at front row y is on her as she stands turned (a true turn, as laid() does it)."""
+    import lily_tq as tq
+    row = np.nonzero(part(info, "torso", "bust")[y + info.sd[1]])[0]
+    n = np.clip((x + 0.5 - (span[0] + span[1]) / 2.0) / ((span[1] - span[0]) / 2.0), -1, 1)
+    return row[0] + (np.sin(np.arcsin(n) - np.radians(tq.TURN)) + 1) / 2 * (row[-1] - row[0])
+
+
+NECK = (30, 41)
+
+
+def _halter(cv, info, top, strings, tone=1):
+    """Turn views: the strings from the cups up to her neck, each (front column at the cup, front column at row 58)."""
     dy = info.sd[1]
-    near = md.carried_x(info, x, top, CHEST)
-    trunk = md.trunk(info) & ~md.arms_of(info)
-    rows = np.nonzero(trunk[58 + dy])[0]
-    if len(rows):
-        end = near + (1 if x < 36 else -1)
-        cv.px[line([(near, top + dy), (end, 58 + dy)]) & trunk] = col(B, 1)
+    on = (part(info, "torso", "bust") | (cv.px[..., 3] > 0) & band(57, 62, dy)) & ~part(info, "near_arm", "head")
+    for x0, x1 in strings:
+        cv.px[line([(turned_x(info, x0, top, CHEST), top + dy), (turned_x(info, x1, 58, NECK), 58 + dy)]) & on] = col(B, tone)
 
 
 def _sideways(info):
@@ -759,8 +768,7 @@ def bikini_top_masks(cv, info):
     if _sideways(info):
         return _profile(cv, info, 68, (75, 76), rim=2)
     laid(cv, info, bikini_cups, CHEST, lambda t: (75, 76))
-    _halter(cv, info, 41, 64)
-    _halter(cv, info, 30, 64)
+    _halter(cv, info, 64, ((30, 32), (41, 39)))
 
 
 def bikini_brief(cv, info):
@@ -799,8 +807,7 @@ def gold_top_masks(cv, info):
             cv.px[line([(xs[0] + 3, 73 + info.sd[1]), (xs[0] + 9, 72 + info.sd[1])]) & cloth_] = col(A, 2)
         return
     laid(cv, info, gold_cups, CHEST, lambda t: (71, 74))
-    _halter(cv, info, 41, 65)
-    _halter(cv, info, 30, 65)
+    _halter(cv, info, 65, ((32, 39), (39, 32)), tone=2)
 
 
 def gold_brief(cv, info):
@@ -876,6 +883,7 @@ def back_top(end, sleeve, cuff=0, hem=0, after=None):
 def _back_ring(cv, body, arms):
     cv.px[body & box(31, 44, 40, 45)] = col(B, 1)
     cv.px[body & box(31, 46, 40, 46)] = col(A, 2)
+    md.back_form(cv, dict(torso=body), A)
 
 
 def _back_stripes(cv, body, arms):

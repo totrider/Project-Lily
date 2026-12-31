@@ -46,6 +46,11 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
 
 ## Rules from the reviews
 - A small piece (swimwear) is laid round her with `laid`, not `wrap`, which fills whole rows; in profile the cup is one shape (`_profile`).
+- A small piece turns with her as a true rotation: unrolled, whatever is in the middle (an opening, the crotch) gets too wide. Strings in
+  front are carried round too.
+- A plain top needs a shape of its own from the side and the back: light on the chest, shade under it, a fold at the armpit, a hem
+  (`lily_modern.tee_form`, `back_form`). Its back ends at the waist, where the front does.
+- The bandana lets her whole near horn out, as the caps do; its knot is tied under the horn, on a strip that joins it to the cloth.
 - A skirt hangs over her tail: nothing of the tail shows inside the skirt's outline (`skirt()`, and `wrap(loose=True)`).
 - Lines of the front design (pockets, fly, creases) are carried round when she turns: `lily_modern.carried`.
 - Turning, trousers are lit on both legs: `lily_work.turned_legs`. Only from the side is the far leg in the shade.

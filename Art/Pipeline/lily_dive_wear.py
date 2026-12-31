@@ -302,7 +302,7 @@ BENT.update(lu.BACK_BENT)
 BENT_OVER_TAIL.update(lu.BACK_OVER_TAIL)
 HEADS.update(lu.BACK_HEADS)
 BODY.update(wk.BACK_BODY)
-BODY["loose_tee"] = wk.BACK_BODY["miner_shirt"]
+BODY["loose_tee"] = md.back_loose_tee
 BENT.update(wk.BACK_BENT)
 HEADS.update(wk.BACK_HEADS)
 BENT_OVER_TAIL.update(night_cape=_cloak_bent("r_violet"), crimson_train=_cloak_bent("r_crimson"),
