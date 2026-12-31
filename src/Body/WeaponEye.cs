@@ -32,6 +32,9 @@ public partial class WeaponEye : Sprite2D
     /// <summary>True while the weapon is wholly out (not coming out or going away).</summary>
     public Func<bool> Out { get; set; } = () => true;
 
+    /// <summary>Set when the weapon starts on its way back behind her: the lid comes down and stays down.</summary>
+    public bool Closing { get; set; }
+
     /// <summary>Which way it looks (0 = straight ahead, 1-8 round), how far open it is, whether it follows the pointer, and its blinks so far.</summary>
     public int Look { get; private set; }
     public Lids Lid { get; private set; } = Lids.Shut;
@@ -54,6 +57,7 @@ public partial class WeaponEye : Sprite2D
         (_awakeFor, _startled, _mode, _glance, _blink, _twice) = (0f, 0f, 0f, 0f, -1f, false);
         _blinkIn = (float)GD.RandRange(1.2, 3.0);
         (Look, Lid, Watching, Blinks) = (0, Lids.Shut, false, 0);
+        Closing = false;
         Show(Lids.Shut);
         Visible = true;
         SetProcess(true);
@@ -74,9 +78,9 @@ public partial class WeaponEye : Sprite2D
     public override void _Process(double delta)
     {
         var dt = (float)delta;
-        if (!Out())
+        if (Closing || !Out())
         {
-            // on its way out it has not woken yet; on its way back the lid is down before it fades
+            // on its way out it has not woken yet; on its way back the lid is down before it is gone
             Show(_awakeFor > 0f && Lid is Lids.Open or Lids.Wide ? Lids.Half : Lids.Shut);
             _awakeFor = 0f;
             return;

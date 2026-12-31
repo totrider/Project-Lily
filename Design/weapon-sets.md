@@ -156,3 +156,9 @@ picture. Debug: Great weapons > Living sword. Test group `livingeye`. NOT seen o
    too. Laser pointer: wands.json look `dot`, hit `chase`: the red dot lands on the pointer, runs off and the pointer runs after it for
    1.6 s (`DartWindow.Scurry`, `Brain.ChaseDot`); the user's hand still counts, a click or Escape puts it out; one dot at a time.
 4. Done (2026-12-31): the special wands. Done (2026-12-31): shield extras 3 to 5.
+
+**Four swords redrawn (2026-12-31):** the crystal, gun, water and wave swords, from the user's reference pictures; drawings and hanging
+parts in `Art/Pipeline/lily_redraws.py` (`python Art/Pipeline/lily_redraws.py <out.png>` = sheet). The crystal sword is two-handed now
+(no shield beside it). The low ends of cuts are worked out per weapon (`FLOORED` in `lily_wield.py`): a long blade stops on the ground.
+`heavy_back` = the heavy blow for a hilt that sticks out (wave sword), raised further back, off her face. Test group `longblades`. NOT
+seen on screen.

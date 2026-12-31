@@ -47,7 +47,7 @@ public partial class AppQuietTest
         var eye = line.Eye;
         var (early, wide, wrong, watched) = (0, 0, 0, 0);
         var (looks, lids, last) = (new HashSet<int>(), new HashSet<WeaponEye.Lids>(), WeaponEye.Lids.Open);
-        for (var i = 0; i < 4000 && _body.Wielding && line.Active; i++)
+        for (var i = 0; i < 40000 && _body.Wielding && line.Active; i++)
         {
             if (line.Alpha < 0.9f && eye.Lid is WeaponEye.Lids.Open or WeaponEye.Lids.Wide) early++;
             if (eye.Lid == WeaponEye.Lids.Wide) { wide++; if (eye.Look != 1) wrong++; }
@@ -55,7 +55,7 @@ public partial class AppQuietTest
             lids.Add(eye.Lid);
             if (eye.Watching) watched++;
             last = eye.Lid;
-            await Delay(0.01);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);      // (every frame: the way back is short)
         }
         Check(early <= 1 && last is WeaponEye.Lids.Shut or WeaponEye.Lids.Half, $"living eye: it is shut while the sword comes out and goes away (open {early} times, last {last})");
         Check(looks.Count >= 3 && watched > 0 && lids.Contains(WeaponEye.Lids.Open), $"living eye: awake in her hands it looks about ({looks.Count} ways), and at the pointer for a while");

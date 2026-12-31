@@ -28,7 +28,7 @@ import lily_swing as lsw
 
 GUNS = set()                                                   # (the hole gun and the junk flinger are guns now: see lily_finds.GUN_BORE)
 FOAM = set(lf.GUN_BORE)                                         # the guns (foam, hole, junk): the "gun" class, aimed along the bore and fired, never swung
-TWO = {"w_gunblade", "w_water_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
+TWO = {"w_gunblade", "w_water_sword", "w_spirit_sword", "w_light_off", "w_light_on", "w_light_two", "w_light_dark", "w_light_true", "w_light_twin",
        "w_core_fire", "w_core_light", "w_core_true", "w_core_dark", "w_key_ultima",
        "w_king_sword", "w_reforged_sword", "w_wizard_sword", "w_trident", "w_stretch_pole", "w_angel_joined"} | {i for i in lily_basic.IDS if lily_basic.type_of(i) in ("spear", "longsword")} | lily_sets.TWO
 SHIELDS = lbm.SHIELDS + lily_sets.SHIELDS
@@ -138,11 +138,11 @@ ATTACKS = {
     "slash": [
         K(5, 7, -15, 140, 0.16, "out", other="free", free_at=(-7, 12), name="wind up"),
         K(4, -21, -7, 24, 0.06, "in", other="free", free_at=(6, 15), name="cut", arc=True),
-        K(4, -17, 14, -42, 0.05, hit=True, other="free", free_at=(9, 13), name="through", arc=True),
-        K(4, -15, 16, -48, 0.1, "out", other="free", free_at=(9, 13), name="held", arc=True),
+        K(4, -17, 14, "through", 0.05, hit=True, other="free", free_at=(9, 13), name="through", arc=True),
+        K(4, -15, 16, "follow", 0.1, "out", other="free", free_at=(9, 13), name="held", arc=True),
     ],
     "backslash": [
-        K(3, -8, 17, -52, 0.12, "out", other="free", free_at=(-6, 13), name="low"),
+        K(3, -8, 17, "low", 0.12, "out", other="free", free_at=(-6, 13), name="low"),
         K(4, -22, -2, 8, 0.06, "in", other="free", free_at=(5, 15), name="up", arc=True),
         K(5, -6, -21, 112, 0.06, hit=True, other="free", free_at=(8, 12), name="over", arc=True),
         K(5, -3, -22, 120, 0.1, "out", other="free", free_at=(8, 12), name="held", arc=True),
@@ -572,7 +572,7 @@ ATTACKS = {
     ],
     # An upward cut that carries her off the ground.
     "rising_cut": [
-        K(2, -8, 16, -40, 0.14, "out", name="coils"),
+        K(2, -8, 16, "coil", 0.14, "out", name="coils"),
         K(4, -21, -4, 10, 0.05, "in", up=6, fwd=4, name="cuts up", arc=True),
         K(5, -6, -21, 110, 0.07, hit=True, up=30, fwd=9, name="RISES", arc=True),
         K(5, -3, -22, 126, 0.16, "out", up=36, fwd=11, name="hangs", arc=True),
@@ -699,6 +699,9 @@ ATTACKS = {
     ],
 }
 
+# the same with a hilt that sticks out below her hands: raised further back, so that it stays off her face
+ATTACKS["heavy_back"] = [dict(k, angle=a) for k, a in zip(ATTACKS["heavy"], (160.0, 156.0, 150.0, 154.0))] + ATTACKS["heavy"][4:]
+
 # The moves that leave the ground: every weapon can do them (with a long blade the game makes the leap of a rolling move
 # higher, so the blade clears the ground: BodyController.Wield).
 AERIAL = ["jump_slash", "rising_cut", "jump_circle"]
@@ -748,13 +751,14 @@ BY_WEAPON = {
     "w_crowbar": dict(attacks=["bonk", "swat", "jab", "jump_slash"], recover=0.2),          # a club, not a blade
     "w_saw_hand": dict(attacks=["slash", "backslash", "thrust", "jump_slash"], recover=0.3, bare=True),   # worn over the hand: no fist on top
     "w_long_katana": dict(carry="trail", stance="level", attacks=["sweep", "long_thrust", "jump_slash"], recover=0.8),
-    "w_wave_sword": dict(carry="trail", attacks=["sweep", "heavy", "jump_slash"], recover=0.8),
+    "w_wave_sword": dict(carry="trail", attacks=["sweep", "heavy_back", "jump_slash"], recover=0.8),
     "w_deity_sword": dict(stance="guard", attacks=["heavy", "thrust", "jump_slash"], recover=0.6),
     "w_hero_sword": dict(stance="upright", attacks=["slash", "backslash", "thrust", "chop", "jump_slash", "rising_cut", "jump_circle"]),
     "w_gunblade": dict(carry="shoulder_one", stance="fool", attacks=["slash", "chop", "thrust", "jump_slash", "rising_cut"]),
     "w_light_two": dict(stance="roof"),
     "w_light_true": dict(stance="ox", attacks=["thrust", "chop", "jump_slash"]),
     "w_water_sword": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut", "jump_circle"]),
+    "w_spirit_sword": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut", "jump_circle"]),
     "w_core_fire": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
     "w_core_light": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
 }
@@ -848,11 +852,15 @@ def weapon_parts(weapon):
     return px, grip, tip
 
 
+# the low ends of the cuts: (where her hands are, the angle a short blade goes down to); a longer one stops on the ground
+FLOORED = {"through": ((4, -17, 14), -42.0), "follow": ((4, -15, 16), -48.0), "low": ((3, -8, 17), -52.0), "coil": ((2, -8, 16), -40.0)}
+
+
 def angles_of(weapon, ground=lsw.GROUND):
     """The angles worked out per weapon: 'slam' = tipped down in front of her until its lowest pixel is on the ground row
     (hands at SLAM_AT), 'trail' = pointing back and down behind her until its lowest pixel is two rows off the ground (hands
     at TRAIL_AT), 'rest' = hanging from one hand at her side, point forward and down as far as the ground allows (REST_AT), 'ease' = the
-    same but tilted down only a little (at most 22 degrees)."""
+    same but tilted down only a little (at most 22 degrees), and the low ends of the cuts (FLOORED)."""
     px, grip, _ = weapon_parts(weapon)
     ys, xs = np.nonzero(px[..., 3])
     dx, dy = xs + 0.5 - grip[0], ys + 0.5 - grip[1]
@@ -877,7 +885,12 @@ def angles_of(weapon, ground=lsw.GROUND):
     rest = -52.0
     while rest < -4 and low(rest, REST_AT) > ground - 2:
         rest += 0.5
-    return dict(slam=slam, trail=trail, rest=rest, ease=max(rest, -22.0))
+    floored = {}
+    for name, (at, angle) in FLOORED.items():
+        while angle < 0 and low(angle, at) > ground + 0.5:
+            angle += 0.5
+        floored[name] = angle
+    return dict(slam=slam, trail=trail, rest=rest, ease=max(rest, -22.0), **floored)
 
 
 def pose(weapon, k, ground=lsw.GROUND):

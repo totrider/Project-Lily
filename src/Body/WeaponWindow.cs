@@ -66,6 +66,9 @@ public partial class WeaponWindow : OverlayWindow
         _armFrame.AddChild(_fist);            // over the forearm's own hand: the fist turns with the grip, not with the forearm
     }
 
+    /// <summary>From the pixels of the weapon's picture to this window's.</summary>
+    public Transform2D WeaponPlace => _weapon.GetGlobalTransform().TranslatedLocal(_weapon.Offset);
+
     /// <summary>The eye of a weapon that is alive (<see cref="SetEye"/>).</summary>
     public WeaponEye Eye { get; } = new();
 

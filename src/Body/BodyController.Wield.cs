@@ -512,7 +512,7 @@ public partial class BodyController
                     }));
                     Rest(0.35);
                 }
-                _tween.TweenCallback(Callable.From(() => { if (Live()) WieldHeld = false; }));
+                _tween.TweenCallback(Callable.From(() => { if (Live()) { WieldHeld = false; window.Eye.Closing = true; } }));
                 Move(sheath, 0.3 + 0.2 * weapon.Weight, "in", 1f, 1f, 1f, 0.4f);   // back behind her
                 _tween.TweenCallback(Callable.From(() => { if (Live()) { window.End(); rig.NearArmShown = true; } }));
                 _tween.Finished += () => { if (Live()) Turn(right, true, () => FinishWield(plan)); };
@@ -668,7 +668,7 @@ public partial class BodyController
 
     static string? SpecialName(string swing) => swing switch
     {
-        "jump_slash" => "leap", "jump_circle" => "spin", "rising_cut" => "rising", "heavy" => "slam", "plant_wave" => "plant", _ => null,
+        "jump_slash" => "leap", "jump_circle" => "spin", "rising_cut" => "rising", "heavy" or "heavy_back" => "slam", "plant_wave" => "plant", _ => null,
     };
 
     /// <summary>True for a weapon that is aimed and shoots: a gun, or a staff that casts.</summary>

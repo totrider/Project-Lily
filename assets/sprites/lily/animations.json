@@ -3863,20 +3863,20 @@
   "find_hang": {
     "w_gunblade": {
       "at": [
-        66,
-        29
+        97,
+        22
       ],
       "top": [
-        4,
+        8,
         0
       ],
-      "links": 5,
+      "links": 6,
       "kind": "chain",
       "tones": [
-        "e4e8ea",
-        "aab2b8",
-        "747e86",
-        "3a4248"
+        "b4b6bf",
+        "7a7c88",
+        "4b4c58",
+        "1b1b26"
       ]
     },
     "w_key_gold": {
@@ -3953,20 +3953,20 @@
     },
     "w_water_sword": {
       "at": [
-        87,
-        24
+        111,
+        26
       ],
       "top": [
-        4,
+        6,
         0
       ],
       "links": 0,
       "kind": "cloth",
       "tones": [
-        "ee6a4d",
-        "d9432e",
-        "b2332a",
-        "6a1c1c"
+        "e8623c",
+        "c03a22",
+        "8c2418",
+        "44100c"
       ]
     },
     "w_hunter_hammer": {
@@ -5444,8 +5444,8 @@
             -17,
             14
           ],
-          "angle": -42.0,
-          "of": null,
+          "angle": null,
+          "of": "through",
           "plus": 0.0,
           "seconds": 0.05,
           "ease": "linear",
@@ -5467,8 +5467,8 @@
             -15,
             16
           ],
-          "angle": -48.0,
-          "of": null,
+          "angle": null,
+          "of": "follow",
           "plus": 0.0,
           "seconds": 0.1,
           "ease": "out",
@@ -5492,8 +5492,8 @@
             -8,
             17
           ],
-          "angle": -52.0,
-          "of": null,
+          "angle": null,
+          "of": "low",
           "plus": 0.0,
           "seconds": 0.12,
           "ease": "out",
@@ -10015,8 +10015,8 @@
             -8,
             16
           ],
-          "angle": -40.0,
-          "of": null,
+          "angle": null,
+          "of": "coil",
           "plus": 0.0,
           "seconds": 0.14,
           "ease": "out",
@@ -13800,6 +13800,228 @@
           "fwd": 0.0,
           "roll": 0.0
         }
+      ],
+      "heavy_back": [
+        {
+          "frame": 3,
+          "at": [
+            2,
+            2
+          ],
+          "angle": 160.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.24,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            4,
+            -18
+          ],
+          "angle": 156.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.46,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            3,
+            -20
+          ],
+          "angle": 150.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            3,
+            -20
+          ],
+          "angle": 154.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -11,
+            -17
+          ],
+          "angle": 96.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "in",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            -3
+          ],
+          "angle": 24.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -17,
+            10
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 0.0,
+          "seconds": 0.035,
+          "ease": "linear",
+          "hit": true,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -17,
+            10
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 0.0,
+          "seconds": 0.5,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -13,
+            8
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 5.0,
+          "seconds": 0.13,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -17,
+            10
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 0.0,
+          "seconds": 0.09,
+          "ease": "in",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -10,
+            6
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 12.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
       ]
     },
     "shield": {
@@ -13938,7 +14160,11 @@
           "slam": -71.0,
           "trail": 228.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -13959,7 +14185,11 @@
           "slam": -75.0,
           "trail": 224.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           4.0,
@@ -13983,7 +14213,11 @@
           "slam": -60.5,
           "trail": 216.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           2.0,
@@ -14005,14 +14239,18 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          62.5,
-          22.5
+          87.5,
+          13.5
         ],
         "angles": {
-          "slam": -52.5,
-          "trail": 208.0,
-          "rest": -51.0,
-          "ease": -22.0
+          "slam": -32.0,
+          "trail": 203.0,
+          "rest": -31.0,
+          "ease": -22.0,
+          "through": -33.0,
+          "follow": -31.5,
+          "low": -32.5,
+          "coil": -28.0
         }
       },
       "w_foam_pistol": {
@@ -14033,7 +14271,11 @@
           "slam": -75.0,
           "trail": 237.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           0.0,
@@ -14058,7 +14300,11 @@
           "slam": -49.5,
           "trail": 205.5,
           "rest": -48.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -50.0,
+          "coil": -40.0
         },
         "muzzle": [
           0.0,
@@ -14083,7 +14329,11 @@
           "slam": -35.5,
           "trail": 199.0,
           "rest": -35.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -37.0,
+          "follow": -35.0,
+          "low": -36.0,
+          "coil": -31.0
         },
         "muzzle": [
           0.0,
@@ -14108,7 +14358,11 @@
           "slam": -41.0,
           "trail": 201.5,
           "rest": -40.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -40.5,
+          "low": -41.5,
+          "coil": -35.5
         },
         "muzzle": [
           0.0,
@@ -14137,7 +14391,11 @@
           "slam": -54.5,
           "trail": 239.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -14163,7 +14421,11 @@
           "slam": -60.0,
           "trail": 236.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -14189,7 +14451,11 @@
           "slam": -17.5,
           "trail": 214.5,
           "rest": -16.5,
-          "ease": -16.5
+          "ease": -16.5,
+          "through": -19.0,
+          "follow": -17.0,
+          "low": -18.0,
+          "coil": -12.0
         },
         "shield": true
       },
@@ -14213,7 +14479,11 @@
           "slam": -15.5,
           "trail": 194.5,
           "rest": -15.0,
-          "ease": -15.0
+          "ease": -15.0,
+          "through": -17.0,
+          "follow": -15.0,
+          "low": -16.0,
+          "coil": -11.0
         }
       },
       "w_slab_sword": {
@@ -14236,7 +14506,11 @@
           "slam": -18.5,
           "trail": 194.5,
           "rest": -17.5,
-          "ease": -17.5
+          "ease": -17.5,
+          "through": -19.0,
+          "follow": -18.0,
+          "low": -18.5,
+          "coil": -14.5
         }
       },
       "w_hero_sword": {
@@ -14262,7 +14536,11 @@
           "slam": -54.5,
           "trail": 232.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -14288,7 +14566,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -14314,7 +14596,11 @@
           "slam": -62.5,
           "trail": 238.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -14338,7 +14624,11 @@
           "slam": -27.5,
           "trail": 206.5,
           "rest": -27.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -28.5,
+          "follow": -27.0,
+          "low": -28.0,
+          "coil": -23.0
         }
       },
       "w_long_katana": {
@@ -14362,7 +14652,11 @@
           "slam": -31.5,
           "trail": 197.5,
           "rest": -30.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -32.5,
+          "follow": -31.0,
+          "low": -32.0,
+          "coil": -27.5
         }
       },
       "w_evil_sword": {
@@ -14385,7 +14679,11 @@
           "slam": -17.5,
           "trail": 197.0,
           "rest": -16.5,
-          "ease": -16.5
+          "ease": -16.5,
+          "through": -18.0,
+          "follow": -17.0,
+          "low": -17.5,
+          "coil": -14.0
         },
         "eye": {
           "file": "wieldpart_evil_eye_00.png",
@@ -14400,8 +14698,8 @@
         }
       },
       "w_spirit_sword": {
-        "class": "one",
-        "carry": "relaxed",
+        "class": "two",
+        "carry": "side_low",
         "stance": "forward_one",
         "attacks": [
           "slash",
@@ -14411,19 +14709,22 @@
           "rising_cut",
           "jump_circle"
         ],
-        "recover": 0.24,
-        "weight": 0.0,
+        "recover": 0.32,
+        "weight": 0.3,
         "grip": [
-          52.5,
-          17.5
+          73.5,
+          20.5
         ],
         "angles": {
-          "slam": -53.0,
-          "trail": 230.5,
-          "rest": -52.0,
-          "ease": -22.0
-        },
-        "shield": true
+          "slam": -34.5,
+          "trail": 213.0,
+          "rest": -33.5,
+          "ease": -22.0,
+          "through": -36.0,
+          "follow": -34.0,
+          "low": -35.0,
+          "coil": -29.5
+        }
       },
       "w_water_sword": {
         "class": "two",
@@ -14440,14 +14741,18 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          76.5,
-          20.5
+          98.5,
+          23.5
         ],
         "angles": {
-          "slam": -30.0,
-          "trail": 214.0,
-          "rest": -29.0,
-          "ease": -22.0
+          "slam": -22.5,
+          "trail": 205.0,
+          "rest": -21.5,
+          "ease": -21.5,
+          "through": -23.5,
+          "follow": -22.0,
+          "low": -22.5,
+          "coil": -18.5
         }
       },
       "w_light_on": {
@@ -14471,7 +14776,11 @@
           "slam": -19.5,
           "trail": 204.0,
           "rest": -19.0,
-          "ease": -19.0
+          "ease": -19.0,
+          "through": -20.5,
+          "follow": -19.0,
+          "low": -20.0,
+          "coil": -16.0
         },
         "asleep": {
           "id": "w_light_off",
@@ -14501,7 +14810,11 @@
           "slam": -14.0,
           "trail": 193.0,
           "rest": -13.0,
-          "ease": -13.0
+          "ease": -13.0,
+          "through": -15.0,
+          "follow": -13.5,
+          "low": -14.0,
+          "coil": -10.0
         }
       },
       "w_hunter_hammer": {
@@ -14524,7 +14837,11 @@
           "slam": -23.0,
           "trail": 201.5,
           "rest": -22.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -24.0,
+          "follow": -22.5,
+          "low": -23.0,
+          "coil": -18.0
         }
       },
       "w_deity_sword": {
@@ -14548,7 +14865,11 @@
           "slam": -29.5,
           "trail": 208.0,
           "rest": -28.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -30.5,
+          "follow": -29.0,
+          "low": -30.0,
+          "coil": -24.5
         }
       },
       "w_wave_sword": {
@@ -14557,7 +14878,7 @@
         "stance": "low_guard",
         "attacks": [
           "sweep",
-          "heavy",
+          "heavy_back",
           "jump_slash",
           "rising_cut",
           "jump_circle"
@@ -14565,14 +14886,18 @@
         "recover": 0.8,
         "weight": 1.0,
         "grip": [
-          82.5,
-          20.5
+          110.5,
+          16.5
         ],
         "angles": {
-          "slam": -31.0,
-          "trail": 207.5,
-          "rest": -30.0,
-          "ease": -22.0
+          "slam": -22.0,
+          "trail": 200.5,
+          "rest": -21.0,
+          "ease": -21.0,
+          "through": -22.5,
+          "follow": -21.5,
+          "low": -22.0,
+          "coil": -18.5
         }
       },
       "w_key_flame": {
@@ -14597,7 +14922,11 @@
           "slam": -56.5,
           "trail": 231.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -14623,7 +14952,11 @@
           "slam": -56.5,
           "trail": 231.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -14649,7 +14982,11 @@
           "slam": -48.0,
           "trail": 224.5,
           "rest": -46.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -47.5,
+          "low": -49.5,
+          "coil": -37.0
         },
         "shield": true
       },
@@ -14675,7 +15012,11 @@
           "slam": -30.5,
           "trail": 209.0,
           "rest": -29.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -33.0,
+          "follow": -30.0,
+          "low": -31.5,
+          "coil": -23.0
         },
         "shield": true
       },
@@ -14700,7 +15041,11 @@
           "slam": -34.0,
           "trail": 207.0,
           "rest": -33.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -35.5,
+          "follow": -33.5,
+          "low": -34.5,
+          "coil": -28.5
         }
       },
       "w_key_dawn": {
@@ -14725,7 +15070,11 @@
           "slam": -43.0,
           "trail": 209.0,
           "rest": -42.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -42.5,
+          "low": -44.0,
+          "coil": -37.0
         },
         "shield": true
       },
@@ -14751,7 +15100,11 @@
           "slam": -59.0,
           "trail": 227.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -14777,7 +15130,11 @@
           "slam": -54.5,
           "trail": 239.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -14802,7 +15159,11 @@
           "slam": -26.0,
           "trail": 215.0,
           "rest": -25.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -27.0,
+          "follow": -25.5,
+          "low": -26.5,
+          "coil": -21.5
         }
       },
       "w_light_dark": {
@@ -14826,7 +15187,11 @@
           "slam": -34.5,
           "trail": 213.0,
           "rest": -33.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -36.0,
+          "follow": -34.0,
+          "low": -35.0,
+          "coil": -29.5
         }
       },
       "w_light_true": {
@@ -14850,7 +15215,11 @@
           "slam": -24.5,
           "trail": 203.5,
           "rest": -23.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -25.5,
+          "follow": -24.0,
+          "low": -25.0,
+          "coil": -20.0
         }
       },
       "w_light_twin": {
@@ -14874,7 +15243,11 @@
           "slam": -33.0,
           "trail": 211.5,
           "rest": -32.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -35.0,
+          "follow": -32.5,
+          "low": -34.0,
+          "coil": -26.5
         }
       },
       "w_core_fire": {
@@ -14899,7 +15272,11 @@
           "slam": -32.5,
           "trail": 207.0,
           "rest": -31.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -34.0,
+          "follow": -32.0,
+          "low": -33.0,
+          "coil": -27.0
         }
       },
       "w_core_light": {
@@ -14924,7 +15301,11 @@
           "slam": -33.5,
           "trail": 212.0,
           "rest": -32.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -35.0,
+          "follow": -33.0,
+          "low": -34.0,
+          "coil": -28.5
         }
       },
       "w_core_true": {
@@ -14948,7 +15329,11 @@
           "slam": -34.0,
           "trail": 212.5,
           "rest": -33.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -35.5,
+          "follow": -33.5,
+          "low": -34.5,
+          "coil": -29.0
         }
       },
       "w_core_dark": {
@@ -14972,7 +15357,11 @@
           "slam": -34.5,
           "trail": 204.5,
           "rest": -33.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -36.0,
+          "follow": -34.0,
+          "low": -35.0,
+          "coil": -29.5
         }
       },
       "w_wood_dagger": {
@@ -14997,7 +15386,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15023,7 +15416,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15049,7 +15446,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15075,7 +15476,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15101,7 +15506,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15127,7 +15536,11 @@
           "slam": -71.0,
           "trail": 245.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15153,7 +15566,11 @@
           "slam": -67.5,
           "trail": 243.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15179,7 +15596,11 @@
           "slam": -64.5,
           "trail": 240.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15205,7 +15626,11 @@
           "slam": -64.5,
           "trail": 240.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15231,7 +15656,11 @@
           "slam": -64.5,
           "trail": 240.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15257,7 +15686,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15283,7 +15716,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15309,7 +15746,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15335,7 +15776,11 @@
           "slam": -63.0,
           "trail": 235.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15361,7 +15806,11 @@
           "slam": -54.5,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -38.0
         },
         "shield": true
       },
@@ -15387,7 +15836,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15413,7 +15866,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15439,7 +15896,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15465,7 +15926,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15491,7 +15956,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -15517,7 +15986,11 @@
           "slam": -43.0,
           "trail": 221.0,
           "rest": -41.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -42.5,
+          "low": -44.0,
+          "coil": -35.5
         },
         "beside": 6.0
       },
@@ -15543,7 +16016,11 @@
           "slam": -43.0,
           "trail": 221.0,
           "rest": -42.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -42.5,
+          "low": -44.0,
+          "coil": -36.0
         },
         "beside": 6.0
       },
@@ -15569,7 +16046,11 @@
           "slam": -42.0,
           "trail": 220.5,
           "rest": -41.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -41.5,
+          "low": -43.0,
+          "coil": -35.5
         },
         "beside": 6.0
       },
@@ -15595,7 +16076,11 @@
           "slam": -42.0,
           "trail": 220.0,
           "rest": -41.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -41.5,
+          "low": -43.0,
+          "coil": -35.5
         },
         "beside": 6.0
       },
@@ -15621,7 +16106,11 @@
           "slam": -42.0,
           "trail": 220.5,
           "rest": -41.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -41.5,
+          "low": -43.0,
+          "coil": -35.5
         },
         "beside": 6.0
       },
@@ -15647,7 +16136,11 @@
           "slam": -40.5,
           "trail": 218.5,
           "rest": -39.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -40.0,
+          "low": -41.5,
+          "coil": -33.5
         },
         "beside": 9.0
       },
@@ -15673,7 +16166,11 @@
           "slam": -41.0,
           "trail": 219.5,
           "rest": -40.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -40.5,
+          "low": -42.0,
+          "coil": -34.5
         },
         "beside": 9.0
       },
@@ -15699,7 +16196,11 @@
           "slam": -40.0,
           "trail": 218.0,
           "rest": -38.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -41.5,
+          "follow": -39.5,
+          "low": -40.5,
+          "coil": -33.5
         },
         "beside": 9.0
       },
@@ -15725,7 +16226,11 @@
           "slam": -40.5,
           "trail": 218.5,
           "rest": -39.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -40.0,
+          "low": -41.0,
+          "coil": -34.0
         },
         "beside": 9.0
       },
@@ -15751,7 +16256,11 @@
           "slam": -40.0,
           "trail": 218.0,
           "rest": -38.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -41.5,
+          "follow": -39.5,
+          "low": -40.5,
+          "coil": -33.5
         },
         "beside": 9.0
       },
@@ -15777,7 +16286,11 @@
           "slam": -24.0,
           "trail": 202.5,
           "rest": -23.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -25.0,
+          "follow": -23.5,
+          "low": -24.0,
+          "coil": -19.5
         },
         "beside": 8.0
       },
@@ -15803,7 +16316,11 @@
           "slam": -25.0,
           "trail": 204.0,
           "rest": -24.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -26.5,
+          "follow": -24.5,
+          "low": -25.5,
+          "coil": -20.5
         },
         "beside": 8.0
       },
@@ -15829,7 +16346,11 @@
           "slam": -27.0,
           "trail": 206.0,
           "rest": -26.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -28.0,
+          "follow": -26.5,
+          "low": -27.5,
+          "coil": -22.5
         },
         "beside": 8.0
       },
@@ -15855,7 +16376,11 @@
           "slam": -21.5,
           "trail": 200.5,
           "rest": -20.5,
-          "ease": -20.5
+          "ease": -20.5,
+          "through": -22.5,
+          "follow": -21.0,
+          "low": -21.5,
+          "coil": -17.5
         },
         "beside": 8.0
       },
@@ -15881,7 +16406,11 @@
           "slam": -24.5,
           "trail": 203.0,
           "rest": -23.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -25.5,
+          "follow": -24.0,
+          "low": -24.5,
+          "coil": -19.5
         },
         "beside": 8.0
       },
@@ -15907,7 +16436,11 @@
           "slam": -24.0,
           "trail": 203.5,
           "rest": -23.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -26.0,
+          "follow": -23.5,
+          "low": -25.0,
+          "coil": -18.5
         },
         "beside": 7.0
       },
@@ -15933,7 +16466,11 @@
           "slam": -22.5,
           "trail": 201.0,
           "rest": -21.5,
-          "ease": -21.5
+          "ease": -21.5,
+          "through": -24.0,
+          "follow": -22.0,
+          "low": -23.0,
+          "coil": -17.5
         },
         "beside": 7.0
       },
@@ -15959,7 +16496,11 @@
           "slam": -22.5,
           "trail": 200.0,
           "rest": -21.5,
-          "ease": -21.5
+          "ease": -21.5,
+          "through": -24.0,
+          "follow": -22.0,
+          "low": -23.0,
+          "coil": -17.5
         },
         "beside": 7.0
       },
@@ -15985,7 +16526,11 @@
           "slam": -21.0,
           "trail": 199.5,
           "rest": -20.0,
-          "ease": -20.0
+          "ease": -20.0,
+          "through": -22.5,
+          "follow": -20.5,
+          "low": -21.5,
+          "coil": -16.0
         },
         "beside": 7.0
       },
@@ -16011,7 +16556,11 @@
           "slam": -25.0,
           "trail": 202.5,
           "rest": -24.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -27.0,
+          "follow": -24.5,
+          "low": -26.0,
+          "coil": -18.5
         },
         "beside": 7.0
       },
@@ -16037,7 +16586,11 @@
           "slam": -56.5,
           "trail": 232.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "bare": true,
         "shield": true
@@ -16064,7 +16617,11 @@
           "slam": -52.0,
           "trail": 229.5,
           "rest": -50.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "asleep": {
@@ -16097,7 +16654,11 @@
           "slam": -52.0,
           "trail": 229.5,
           "rest": -50.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "asleep": {
@@ -16130,7 +16691,11 @@
           "slam": -52.0,
           "trail": 229.5,
           "rest": -50.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "asleep": {
@@ -16163,7 +16728,11 @@
           "slam": -52.0,
           "trail": 229.5,
           "rest": -50.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "asleep": {
@@ -16196,7 +16765,11 @@
           "slam": -52.0,
           "trail": 229.5,
           "rest": -50.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "asleep": {
@@ -16229,7 +16802,11 @@
           "slam": -31.0,
           "trail": 209.5,
           "rest": -30.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -32.5,
+          "follow": -30.5,
+          "low": -31.5,
+          "coil": -26.0
         },
         "beside": 6.0
       },
@@ -16255,7 +16832,11 @@
           "slam": -29.0,
           "trail": 208.0,
           "rest": -28.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -30.5,
+          "follow": -28.5,
+          "low": -29.5,
+          "coil": -25.0
         },
         "beside": 6.0
       },
@@ -16281,7 +16862,11 @@
           "slam": -28.5,
           "trail": 207.5,
           "rest": -27.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -29.5,
+          "follow": -28.0,
+          "low": -28.5,
+          "coil": -24.0
         },
         "beside": 6.0
       },
@@ -16307,7 +16892,11 @@
           "slam": -62.5,
           "trail": 238.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "glows": true,
@@ -16341,7 +16930,11 @@
           "slam": -50.0,
           "trail": 227.0,
           "rest": -48.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -51.0,
+          "coil": -40.0
         },
         "shield": true,
         "asleep": {
@@ -16374,7 +16967,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -16400,7 +16997,11 @@
           "slam": -32.5,
           "trail": 211.0,
           "rest": -31.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -35.0,
+          "follow": -32.0,
+          "low": -33.5,
+          "coil": -26.0
         },
         "beside": 9.0
       },
@@ -16426,7 +17027,11 @@
           "slam": -39.5,
           "trail": 217.5,
           "rest": -38.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -41.5,
+          "follow": -39.0,
+          "low": -40.0,
+          "coil": -32.5
         },
         "beside": 9.0,
         "stretch": 8
@@ -16453,7 +17058,11 @@
           "slam": -18.0,
           "trail": 197.0,
           "rest": -17.0,
-          "ease": -17.0
+          "ease": -17.0,
+          "through": -18.5,
+          "follow": -17.5,
+          "low": -18.0,
+          "coil": -15.0
         },
         "beside": 8.0
       },
@@ -16479,7 +17088,11 @@
           "slam": -17.0,
           "trail": 194.5,
           "rest": -16.5,
-          "ease": -16.5
+          "ease": -16.5,
+          "through": -18.5,
+          "follow": -16.5,
+          "low": -17.5,
+          "coil": -12.0
         },
         "beside": 7.0
       },
@@ -16505,7 +17118,11 @@
           "slam": -62.5,
           "trail": 238.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -16531,7 +17148,11 @@
           "slam": -14.5,
           "trail": 192.0,
           "rest": -13.5,
-          "ease": -13.5
+          "ease": -13.5,
+          "through": -16.5,
+          "follow": -14.0,
+          "low": -15.0,
+          "coil": -9.0
         },
         "beside": 8.0
       },
@@ -16554,7 +17175,11 @@
           "slam": -52.0,
           "trail": 229.0,
           "rest": -50.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "beside": -22.0,
         "muzzle": [
@@ -16581,7 +17206,11 @@
           "slam": -36.0,
           "trail": 214.5,
           "rest": -35.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -38.0,
+          "follow": -35.5,
+          "low": -36.5,
+          "coil": -30.5
         },
         "muzzle": [
           0.0,
@@ -16607,7 +17236,11 @@
           "slam": -34.0,
           "trail": 209.5,
           "rest": -33.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -36.0,
+          "follow": -33.5,
+          "low": -35.0,
+          "coil": -28.0
         },
         "muzzle": [
           5.0,
@@ -16633,7 +17266,11 @@
           "slam": -30.5,
           "trail": 209.0,
           "rest": -29.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -32.0,
+          "follow": -30.0,
+          "low": -31.0,
+          "coil": -25.0
         },
         "muzzle": [
           9.0,
@@ -16659,7 +17296,11 @@
           "slam": -34.5,
           "trail": 212.0,
           "rest": -33.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -36.5,
+          "follow": -34.0,
+          "low": -35.5,
+          "coil": -28.0
         },
         "muzzle": [
           0.0,
@@ -16685,7 +17326,11 @@
           "slam": -28.5,
           "trail": 207.0,
           "rest": -27.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -30.5,
+          "follow": -28.0,
+          "low": -29.0,
+          "coil": -23.0
         },
         "muzzle": [
           0.0,
@@ -16711,7 +17356,11 @@
           "slam": -40.5,
           "trail": 218.0,
           "rest": -39.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -40.0,
+          "low": -42.0,
+          "coil": -31.5
         },
         "muzzle": [
           0.0,
@@ -16737,7 +17386,11 @@
           "slam": -46.0,
           "trail": 223.0,
           "rest": -44.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -45.5,
+          "low": -47.0,
+          "coil": -36.0
         },
         "muzzle": [
           0.0,
@@ -16766,7 +17419,11 @@
           "slam": -65.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "pair": true,
         "other": "w_angel_joined"
@@ -16793,7 +17450,11 @@
           "slam": -56.5,
           "trail": 247.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "beside": 9.0
       },
@@ -16819,7 +17480,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "asleep": {
@@ -16849,7 +17514,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -16876,7 +17545,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -16903,7 +17576,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -16930,7 +17607,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -16957,7 +17638,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -16984,7 +17669,11 @@
           "slam": -31.5,
           "trail": 207.5,
           "rest": -30.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -33.5,
+          "follow": -31.0,
+          "low": -32.0,
+          "coil": -25.5
         },
         "muzzle": [
           2.0,
@@ -17010,7 +17699,11 @@
           "slam": -31.5,
           "trail": 209.5,
           "rest": -30.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -33.5,
+          "follow": -31.0,
+          "low": -32.0,
+          "coil": -25.0
         },
         "muzzle": [
           0.0,
@@ -17036,7 +17729,11 @@
           "slam": -30.0,
           "trail": 208.0,
           "rest": -29.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -32.0,
+          "follow": -29.5,
+          "low": -30.5,
+          "coil": -23.5
         },
         "muzzle": [
           0.0,
@@ -17062,7 +17759,11 @@
           "slam": -30.0,
           "trail": 208.0,
           "rest": -28.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -31.5,
+          "follow": -29.5,
+          "low": -30.5,
+          "coil": -23.5
         },
         "muzzle": [
           0.0,
@@ -17088,7 +17789,11 @@
           "slam": -29.5,
           "trail": 208.0,
           "rest": -28.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -31.5,
+          "follow": -29.0,
+          "low": -30.5,
+          "coil": -23.5
         },
         "muzzle": [
           0.0,
@@ -17117,7 +17822,11 @@
           "slam": -39.0,
           "trail": 217.0,
           "rest": -38.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -41.0,
+          "follow": -38.5,
+          "low": -39.5,
+          "coil": -32.5
         },
         "shield": true
       },
@@ -17143,7 +17852,11 @@
           "slam": -58.5,
           "trail": 242.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -17169,7 +17882,11 @@
           "slam": -54.0,
           "trail": 255.0,
           "rest": -50.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -33.0
         },
         "shield": true
       },
@@ -17195,7 +17912,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -17221,7 +17942,11 @@
           "slam": -35.0,
           "trail": 213.5,
           "rest": -34.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -36.5,
+          "follow": -34.5,
+          "low": -35.5,
+          "coil": -30.0
         },
         "beside": 9.0
       },
@@ -17247,7 +17972,11 @@
           "slam": -27.0,
           "trail": 206.0,
           "rest": -26.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -28.0,
+          "follow": -26.5,
+          "low": -27.5,
+          "coil": -23.0
         },
         "beside": 6.0
       },
@@ -17273,7 +18002,11 @@
           "slam": -22.0,
           "trail": 201.5,
           "rest": -21.5,
-          "ease": -21.5
+          "ease": -21.5,
+          "through": -22.5,
+          "follow": -21.5,
+          "low": -22.0,
+          "coil": -18.5
         },
         "beside": 8.0
       },
@@ -17299,7 +18032,11 @@
           "slam": -20.0,
           "trail": 198.5,
           "rest": -18.5,
-          "ease": -18.5
+          "ease": -18.5,
+          "through": -21.5,
+          "follow": -19.5,
+          "low": -20.5,
+          "coil": -14.0
         },
         "beside": 7.0
       },
@@ -17322,7 +18059,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -17349,7 +18090,11 @@
           "slam": -31.5,
           "trail": 209.5,
           "rest": -30.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -33.5,
+          "follow": -31.0,
+          "low": -32.0,
+          "coil": -25.0
         },
         "muzzle": [
           0.0,
@@ -17378,7 +18123,11 @@
           "slam": -10.0,
           "trail": 212.5,
           "rest": -9.0,
-          "ease": -9.0
+          "ease": -9.0,
+          "through": -11.5,
+          "follow": -9.5,
+          "low": -10.5,
+          "coil": -4.0
         },
         "beside": 9.0
       },
@@ -17404,7 +18153,11 @@
           "slam": -12.5,
           "trail": 191.0,
           "rest": -11.5,
-          "ease": -11.5
+          "ease": -11.5,
+          "through": -14.0,
+          "follow": -12.0,
+          "low": -13.0,
+          "coil": -7.0
         },
         "beside": 9.0
       },
@@ -17430,7 +18183,11 @@
           "slam": -48.0,
           "trail": 226.0,
           "rest": -47.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -47.5,
+          "low": -49.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -17456,7 +18213,11 @@
           "slam": -67.5,
           "trail": 243.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -17482,7 +18243,11 @@
           "slam": -75.0,
           "trail": 248.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -17508,7 +18273,11 @@
           "slam": -58.5,
           "trail": 233.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -17534,7 +18303,11 @@
           "slam": -33.0,
           "trail": 211.5,
           "rest": -32.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -34.5,
+          "follow": -32.5,
+          "low": -33.5,
+          "coil": -28.0
         },
         "beside": 9.0
       },
@@ -17560,7 +18333,11 @@
           "slam": -29.0,
           "trail": 208.0,
           "rest": -28.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -30.5,
+          "follow": -28.5,
+          "low": -29.5,
+          "coil": -24.5
         },
         "beside": 6.0
       },
@@ -17586,7 +18363,11 @@
           "slam": -11.0,
           "trail": 207.5,
           "rest": -10.0,
-          "ease": -10.0
+          "ease": -10.0,
+          "through": -11.5,
+          "follow": -10.5,
+          "low": -11.0,
+          "coil": -7.5
         },
         "beside": 8.0
       },
@@ -17612,7 +18393,11 @@
           "slam": -14.0,
           "trail": 195.0,
           "rest": -13.0,
-          "ease": -13.0
+          "ease": -13.0,
+          "through": -15.5,
+          "follow": -13.5,
+          "low": -14.5,
+          "coil": -9.0
         },
         "beside": 7.0
       },
@@ -17635,7 +18420,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -17662,7 +18451,11 @@
           "slam": -19.5,
           "trail": 198.5,
           "rest": -18.5,
-          "ease": -18.5
+          "ease": -18.5,
+          "through": -21.0,
+          "follow": -19.0,
+          "low": -20.0,
+          "coil": -14.5
         },
         "muzzle": [
           0.0,
@@ -17691,7 +18484,11 @@
           "slam": -21.5,
           "trail": 209.5,
           "rest": -20.5,
-          "ease": -20.5
+          "ease": -20.5,
+          "through": -23.5,
+          "follow": -21.0,
+          "low": -22.5,
+          "coil": -15.0
         },
         "beside": 9.0
       },
@@ -17718,7 +18515,11 @@
           "slam": -13.5,
           "trail": 192.5,
           "rest": -12.5,
-          "ease": -12.5
+          "ease": -12.5,
+          "through": -14.0,
+          "follow": -13.0,
+          "low": -13.5,
+          "coil": -9.0
         },
         "beside": 11.0,
         "wave": {
@@ -17745,7 +18546,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           3.5,
@@ -17769,7 +18574,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           1.5,
@@ -17793,7 +18602,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           7.5,
@@ -17817,7 +18630,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           1.5,
@@ -17841,7 +18658,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           1.5,
@@ -17866,7 +18687,11 @@
           "slam": -56.5,
           "trail": 233.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "beside": -22.0,
         "muzzle": [
@@ -17892,7 +18717,11 @@
           "slam": -56.5,
           "trail": 246.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "beside": -22.0,
         "muzzle": [
@@ -17918,7 +18747,11 @@
           "slam": -75.0,
           "trail": 248.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "beside": -20.0,
         "muzzle": [
@@ -17943,7 +18776,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           15.5,
@@ -17971,7 +18808,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           17.5,
@@ -17999,7 +18840,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "muzzle": [
           10.5,
@@ -18039,7 +18884,11 @@
           "slam": -42.5,
           "trail": 207.5,
           "rest": -41.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -42.0,
+          "low": -43.0,
+          "coil": -36.0
         },
         "shield": true
       },
@@ -18065,7 +18914,11 @@
           "slam": -67.5,
           "trail": 243.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "pair": true
       },
@@ -18091,7 +18944,11 @@
           "slam": -42.0,
           "trail": 255.0,
           "rest": -40.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -41.5,
+          "low": -45.0,
+          "coil": -29.0
         },
         "shield": true
       },
@@ -18117,7 +18974,11 @@
           "slam": -57.0,
           "trail": 233.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -18143,7 +19004,11 @@
           "slam": -36.0,
           "trail": 201.0,
           "rest": -35.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -37.5,
+          "follow": -35.5,
+          "low": -36.5,
+          "coil": -30.5
         },
         "beside": 9.0
       },
@@ -18169,7 +19034,11 @@
           "slam": -32.0,
           "trail": 199.5,
           "rest": -31.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -33.5,
+          "follow": -31.5,
+          "low": -32.5,
+          "coil": -27.5
         },
         "beside": 6.0
       },
@@ -18195,7 +19064,11 @@
           "slam": -25.0,
           "trail": 192.0,
           "rest": -24.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -26.0,
+          "follow": -24.5,
+          "low": -25.0,
+          "coil": -21.5
         },
         "beside": 8.0
       },
@@ -18221,7 +19094,11 @@
           "slam": -15.0,
           "trail": 194.0,
           "rest": -14.0,
-          "ease": -14.0
+          "ease": -14.0,
+          "through": -16.5,
+          "follow": -14.5,
+          "low": -15.5,
+          "coil": -10.0
         },
         "beside": 7.0
       },
@@ -18244,7 +19121,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -18271,7 +19152,11 @@
           "slam": -27.0,
           "trail": 205.5,
           "rest": -26.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -29.0,
+          "follow": -26.5,
+          "low": -28.0,
+          "coil": -21.0
         },
         "muzzle": [
           0.0,
@@ -18300,7 +19185,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -18326,7 +19215,11 @@
           "slam": -32.0,
           "trail": 206.0,
           "rest": -29.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -31.5,
+          "low": -37.5,
+          "coil": -15.5
         },
         "shield": true
       },
@@ -18352,7 +19245,11 @@
           "slam": -14.5,
           "trail": 193.5,
           "rest": -13.5,
-          "ease": -13.5
+          "ease": -13.5,
+          "through": -15.5,
+          "follow": -14.0,
+          "low": -15.0,
+          "coil": -10.0
         },
         "beside": 9.0
       },
@@ -18378,7 +19275,11 @@
           "slam": -39.0,
           "trail": 213.0,
           "rest": -38.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -38.5,
+          "low": -40.0,
+          "coil": -31.0
         },
         "shield": true
       },
@@ -18404,7 +19305,11 @@
           "slam": -75.0,
           "trail": 248.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -18430,7 +19335,11 @@
           "slam": -41.5,
           "trail": 225.0,
           "rest": -40.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -41.0,
+          "low": -43.0,
+          "coil": -29.0
         },
         "shield": true
       },
@@ -18456,7 +19365,11 @@
           "slam": -49.5,
           "trail": 226.0,
           "rest": -47.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -51.0,
+          "coil": -38.5
         },
         "shield": true
       },
@@ -18482,7 +19395,11 @@
           "slam": -31.0,
           "trail": 210.0,
           "rest": -30.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -32.5,
+          "follow": -30.5,
+          "low": -31.5,
+          "coil": -26.5
         },
         "beside": 9.0
       },
@@ -18508,7 +19425,11 @@
           "slam": -28.5,
           "trail": 198.5,
           "rest": -27.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -30.0,
+          "follow": -28.0,
+          "low": -29.0,
+          "coil": -24.0
         },
         "beside": 6.0
       },
@@ -18534,7 +19455,11 @@
           "slam": -22.5,
           "trail": 195.0,
           "rest": -22.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -24.0,
+          "follow": -22.0,
+          "low": -23.0,
+          "coil": -18.5
         },
         "beside": 8.0
       },
@@ -18560,7 +19485,11 @@
           "slam": -12.5,
           "trail": 191.5,
           "rest": -11.5,
-          "ease": -11.5
+          "ease": -11.5,
+          "through": -14.0,
+          "follow": -12.0,
+          "low": -13.0,
+          "coil": -7.0
         },
         "beside": 7.0
       },
@@ -18583,7 +19512,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -18610,7 +19543,11 @@
           "slam": -25.0,
           "trail": 203.5,
           "rest": -24.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -27.0,
+          "follow": -24.5,
+          "low": -26.0,
+          "coil": -19.5
         },
         "muzzle": [
           10.0,
@@ -18639,7 +19576,11 @@
           "slam": -65.5,
           "trail": 197.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -18665,7 +19606,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "flail": true
@@ -18692,7 +19637,11 @@
           "slam": -41.5,
           "trail": 222.5,
           "rest": -40.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -41.0,
+          "low": -42.5,
+          "coil": -34.0
         },
         "shield": true
       },
@@ -18718,7 +19667,11 @@
           "slam": -67.5,
           "trail": 243.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "pair": true
       },
@@ -18744,7 +19697,11 @@
           "slam": -18.0,
           "trail": 212.5,
           "rest": -17.0,
-          "ease": -17.0
+          "ease": -17.0,
+          "through": -20.0,
+          "follow": -17.5,
+          "low": -18.5,
+          "coil": -11.5
         },
         "shield": true
       },
@@ -18770,7 +19727,11 @@
           "slam": -44.5,
           "trail": 220.0,
           "rest": -42.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -44.0,
+          "low": -46.5,
+          "coil": -31.5
         },
         "shield": true
       },
@@ -18796,7 +19757,11 @@
           "slam": -27.5,
           "trail": 209.0,
           "rest": -26.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -30.5,
+          "follow": -27.0,
+          "low": -28.5,
+          "coil": -19.0
         },
         "beside": 9.0
       },
@@ -18822,7 +19787,11 @@
           "slam": -26.0,
           "trail": 206.5,
           "rest": -25.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -27.0,
+          "follow": -25.5,
+          "low": -26.5,
+          "coil": -22.0
         },
         "beside": 6.0
       },
@@ -18848,7 +19817,11 @@
           "slam": -16.5,
           "trail": 197.5,
           "rest": -15.5,
-          "ease": -15.5
+          "ease": -15.5,
+          "through": -17.0,
+          "follow": -16.0,
+          "low": -16.5,
+          "coil": -13.0
         },
         "beside": 8.0
       },
@@ -18874,7 +19847,11 @@
           "slam": -10.0,
           "trail": 188.5,
           "rest": -9.0,
-          "ease": -9.0
+          "ease": -9.0,
+          "through": -11.0,
+          "follow": -9.5,
+          "low": -10.5,
+          "coil": -5.0
         },
         "beside": 7.0
       },
@@ -18897,7 +19874,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -18924,7 +19905,11 @@
           "slam": -26.5,
           "trail": 209.0,
           "rest": -25.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -28.0,
+          "follow": -26.0,
+          "low": -27.0,
+          "coil": -20.5
         },
         "muzzle": [
           0.0,
@@ -18953,7 +19938,11 @@
           "slam": -13.5,
           "trail": 191.5,
           "rest": -12.5,
-          "ease": -12.5
+          "ease": -12.5,
+          "through": -16.0,
+          "follow": -13.0,
+          "low": -14.5,
+          "coil": -6.5
         },
         "beside": 9.0
       },
@@ -18979,7 +19968,11 @@
           "slam": -12.0,
           "trail": 205.0,
           "rest": -11.0,
-          "ease": -11.0
+          "ease": -11.0,
+          "through": -15.0,
+          "follow": -11.5,
+          "low": -13.5,
+          "coil": -3.5
         },
         "shield": true,
         "flail": true
@@ -19006,7 +19999,11 @@
           "slam": -40.5,
           "trail": 218.5,
           "rest": -39.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -40.0,
+          "low": -41.5,
+          "coil": -34.0
         },
         "shield": true
       },
@@ -19032,7 +20029,11 @@
           "slam": -70.0,
           "trail": 234.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true
       },
@@ -19058,7 +20059,11 @@
           "slam": -34.5,
           "trail": 223.5,
           "rest": -32.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -38.0,
+          "follow": -34.0,
+          "low": -36.0,
+          "coil": -23.0
         },
         "shield": true
       },
@@ -19084,7 +20089,11 @@
           "slam": -37.0,
           "trail": 214.5,
           "rest": -35.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -40.0,
+          "follow": -36.5,
+          "low": -38.0,
+          "coil": -28.5
         },
         "shield": true
       },
@@ -19110,7 +20119,11 @@
           "slam": -37.0,
           "trail": 201.0,
           "rest": -36.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -38.0,
+          "follow": -36.5,
+          "low": -37.5,
+          "coil": -31.0
         },
         "beside": 9.0
       },
@@ -19136,7 +20149,11 @@
           "slam": -29.5,
           "trail": 200.0,
           "rest": -29.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -30.5,
+          "follow": -29.0,
+          "low": -30.0,
+          "coil": -25.5
         },
         "beside": 6.0
       },
@@ -19162,7 +20179,11 @@
           "slam": -23.0,
           "trail": 195.0,
           "rest": -22.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -24.0,
+          "follow": -22.5,
+          "low": -23.0,
+          "coil": -19.5
         },
         "beside": 8.0
       },
@@ -19188,7 +20209,11 @@
           "slam": -11.5,
           "trail": 190.0,
           "rest": -10.5,
-          "ease": -10.5
+          "ease": -10.5,
+          "through": -13.5,
+          "follow": -11.0,
+          "low": -12.5,
+          "coil": -5.5
         },
         "beside": 7.0
       },
@@ -19211,7 +20236,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -19238,7 +20267,11 @@
           "slam": -24.0,
           "trail": 198.5,
           "rest": -23.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -25.0,
+          "follow": -23.5,
+          "low": -24.5,
+          "coil": -19.0
         },
         "muzzle": [
           2.0,
@@ -19267,7 +20300,11 @@
           "slam": -27.5,
           "trail": 216.0,
           "rest": -26.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -31.5,
+          "follow": -27.0,
+          "low": -29.0,
+          "coil": -17.5
         },
         "shield": true
       },
@@ -19293,7 +20330,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "flail": true
@@ -19320,7 +20361,11 @@
           "slam": -36.5,
           "trail": 218.5,
           "rest": -35.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -38.0,
+          "follow": -36.0,
+          "low": -37.0,
+          "coil": -30.5
         },
         "shield": true,
         "asleep": {
@@ -19353,7 +20398,11 @@
           "slam": -69.5,
           "trail": 245.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "asleep": {
@@ -19386,7 +20435,11 @@
           "slam": -30.5,
           "trail": 233.5,
           "rest": -29.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -34.0,
+          "follow": -30.0,
+          "low": -32.0,
+          "coil": -20.0
         },
         "shield": true,
         "asleep": {
@@ -19419,7 +20472,11 @@
           "slam": -42.5,
           "trail": 220.5,
           "rest": -41.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -42.0,
+          "low": -43.5,
+          "coil": -35.0
         },
         "shield": true,
         "asleep": {
@@ -19452,7 +20509,11 @@
           "slam": -30.5,
           "trail": 208.5,
           "rest": -29.5,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -31.5,
+          "follow": -30.0,
+          "low": -30.5,
+          "coil": -26.0
         },
         "beside": 9.0,
         "asleep": {
@@ -19485,7 +20546,11 @@
           "slam": -26.0,
           "trail": 205.0,
           "rest": -25.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -26.5,
+          "follow": -25.5,
+          "low": -26.0,
+          "coil": -22.0
         },
         "beside": 6.0,
         "asleep": {
@@ -19518,7 +20583,11 @@
           "slam": -17.5,
           "trail": 194.5,
           "rest": -17.0,
-          "ease": -17.0
+          "ease": -17.0,
+          "through": -18.5,
+          "follow": -17.0,
+          "low": -18.0,
+          "coil": -13.5
         },
         "beside": 8.0,
         "asleep": {
@@ -19551,7 +20620,11 @@
           "slam": -8.5,
           "trail": 199.0,
           "rest": -7.5,
-          "ease": -7.5
+          "ease": -7.5,
+          "through": -9.5,
+          "follow": -8.0,
+          "low": -8.5,
+          "coil": -3.5
         },
         "beside": 7.0,
         "burn": {
@@ -19586,7 +20659,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -19620,7 +20697,11 @@
           "slam": -25.0,
           "trail": 203.5,
           "rest": -24.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -27.0,
+          "follow": -24.5,
+          "low": -26.0,
+          "coil": -19.5
         },
         "muzzle": [
           10.0,
@@ -19656,7 +20737,11 @@
           "slam": -10.5,
           "trail": 207.0,
           "rest": -9.5,
-          "ease": -9.5
+          "ease": -9.5,
+          "through": -12.0,
+          "follow": -10.0,
+          "low": -11.0,
+          "coil": -4.5
         },
         "beside": 9.0,
         "asleep": {
@@ -19689,7 +20774,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "flail": true
@@ -19713,7 +20802,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -19740,7 +20833,11 @@
           "slam": -67.5,
           "trail": 243.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -19767,7 +20864,11 @@
           "slam": -67.5,
           "trail": 243.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -19794,7 +20895,11 @@
           "slam": -75.0,
           "trail": 242.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -19821,7 +20926,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -19848,7 +20957,11 @@
           "slam": -75.0,
           "trail": 248.5,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -19875,7 +20988,11 @@
           "slam": -69.0,
           "trail": 251.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [
@@ -19902,7 +21019,11 @@
           "slam": -75.0,
           "trail": 255.0,
           "rest": -52.0,
-          "ease": -22.0
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
         },
         "shield": true,
         "muzzle": [

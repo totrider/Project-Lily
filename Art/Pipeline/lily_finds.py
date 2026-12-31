@@ -4198,33 +4198,6 @@ def w_hero_sword(a):
     P(a, [(60, c - 2), (63, c), (60, c + 2)], "indigo")
 
 
-def w_spirit_sword(a):
-    """Its opposite: a blade of blue crystal steel, a crest of crystal feathers round a round gem."""
-    c = a.h // 2
-    P(a, [(2, c), (8, c - 3), (38, c - 5), (42, c - 5), (42, c + 5), (38, c + 5), (8, c + 3)], "bsteel", 1)
-    for x in range(3, 43):
-        ys = [y for y in range(a.h) if a.mat[y, x] == "bsteel"]
-        a.put(x, min(ys), "white", 0), a.put(x, max(ys), "ice", 1)
-        if len(ys) > 4:
-            a.put(x, min(ys) + 1, "bsteel", 0), a.put(x, max(ys) - 1, "bsteel", 2)
-    for x in range(9, 41):
-        a.put(x, c, "bsteel", 2)                                                       # the fuller
-    for x in (16, 17, 27, 28):
-        a.put(x, c - 2, "white", 0)
-    for pts, tone in (([(42, c - 3), (40, c - 9), (44, c - 6)], 0), ([(43, c - 3), (45, c - 12), (47, c - 6)], 1), ([(45, c - 3), (50, c - 13), (50, c - 5)], 0)):
-        P(a, pts, "ice", tone)                                                         # the feathers
-        P(a, vflip(pts, c), "ice", min(2, tone + 1))
-    for pts in ([(41, c - 5), (37, c - 8), (40, c - 4)],):
-        P(a, pts, "ice", 1)
-        P(a, vflip(pts, c), "ice", 2)
-    E(a, [41, c - 3, 47, c + 3], "sapphire")
-    a.put(43, c - 2, "white", 0), a.put(42, c - 1, "white", 0)
-    hbar(a, 48, 58, c, 1, "bsteel")
-    for x in (51, 55):
-        R(a, [x, c - 2, x, c + 2], "ice", 1)
-    P(a, [(59, c - 3), (64, c), (59, c + 3)], "ice")
-
-
 def sword_of_light(a, on):
     """A red frame with a ring of glass in it, its grip in line with its back. Asleep it is a blunt red slab; awake the frame
     opens and a blade of light stands out of it."""
@@ -4276,36 +4249,6 @@ def w_light_off(a):
 
 def w_light_on(a):
     sword_of_light(a, True)
-
-
-def w_gunblade(a):
-    """A sword with a revolver for a hilt: a long single edge with a swept-up point, a cylinder, a pistol grip."""
-    c = a.h // 2
-    P(a, [(1, c - 6), (4, c - 3), (9, c), (17, c + 2), (46, c + 2), (46, c - 4), (12, c - 4), (7, c - 5)], "iron", 1)
-    for x in range(12, 47):
-        a.put(x, c - 4, "iron", 2)
-    for x in range(17, 47):
-        a.put(x, c + 1, "iron", 0), a.put(x, c + 2, "white", 0)
-    L(a, [(1, c - 6), (4, c - 3), (9, c), (17, c + 2)], "white", 0)                    # the edge sweeps up to the point
-    L(a, [(3, c - 5), (7, c - 2), (12, c)], "iron", 0)
-    for x in range(12, 44):
-        a.put(x, c - 2, "iron", 0)                                                     # the fuller
-    for x, y in ((30, c - 1), (31, c - 2), (32, c - 1), (33, c - 2), (34, c - 1), (35, c - 1), (32, c), (34, c), (36, c - 2)):
-        a.put(x, y, "iron", 2)                                                         # the beast engraved on it
-    R(a, [46, c - 5, 58, c + 3], "dgrey", 1)                                           # the frame
-    for x in range(46, 59):
-        a.put(x, c - 5, "dgrey", 0), a.put(x, c + 3, "dgrey", 2)
-    E(a, [47, c - 4, 55, c + 4], "tin")                                                # the cylinder
-    for y in (c - 2, c + 1):
-        R(a, [49, y, 53, y], "tin", 2)
-    P(a, [(57, c - 5), (60, c - 8), (60, c - 4)], "dgrey", 0)                          # the hammer
-    L(a, [(50, c + 5), (51, c + 8), (56, c + 8), (57, c + 4)], "tin", 1)               # the trigger guard
-    a.put(54, c + 5, "black", 1), a.put(54, c + 6, "black", 1)
-    P(a, [(57, c + 1), (63, c + 1), (68, c + 11), (63, c + 12)], "black", 1)           # the grip
-    for k in range(5):
-        a.put(59 + k, c + 3 + 2 * k, "black", 0)
-    R(a, [64, c + 12, 68, c + 12], "tin", 1)                                           # the butt cap; a chain hangs from it (HANGING)
-    a.put(64, c + 12, "tin", 0)
 
 
 def w_forest_sword(a):
@@ -4784,68 +4727,6 @@ def w_deity_sword(a):
         a.put(70, y, "glass", 0), a.put(73, y, "turquoise", 2)
     hbar(a, 74, 92, c, 1, "emerald", "glass", 3)
     P(a, [(93, c - 2), (96, c), (93, c + 2)], "turquoise")
-
-
-def w_water_sword(a):
-    """A blade of deep water, bubbles rising in it, foam where it meets the hilt; a barb sweeps back from the point."""
-    c = a.h // 2
-    top = lambda x: c + 3 - (x - 3) * 10 / 59
-    P(a, [(3, c + 3), (62, c - 7), (62, c + 6), (30, c + 5)], "sapphire", 1)
-    for x in range(4, 63):
-        ys = column(a, x, "sapphire")
-        a.put(x, ys[0], "white", 0)
-        if len(ys) > 3:
-            a.put(x, ys[0] + 1, "topaz", 0), a.put(x, ys[-1], "sapphire", 2)
-        if len(ys) > 6:
-            a.put(x, ys[len(ys) // 2 - 1], "blue", 0 if x % 9 < 6 else 1)             # light through the water
-    for i in range(46):
-        x = 16 + (i * 37) % 46
-        y = int(round(top(x))) + 3 + (i * 7) % 8
-        if a.mat[y, x] == "sapphire":
-            a.put(x, y, "ice", 0 if i % 3 else 1)                                      # bubbles
-    L(a, [(5, c + 4), (22, c + 11), (38, c + 11)], "turquoise", 1, 2)                  # the barb
-    L(a, [(6, c + 4), (22, c + 10), (37, c + 10)], "ice", 0)
-    L(a, [(38, c + 11), (30, c + 8)], "turquoise", 2)
-    for x0, y0, r in ((52, c - 9, 3), (57, c - 11, 3), (61, c - 10, 2), (48, c - 7, 2)):
-        E(a, [x0 - r, y0 - r, x0 + r, y0 + r], "topaz", 0)                             # foam
-        a.put(x0, y0, "white", 0), a.put(x0 + 1, y0 + r - 1, "topaz", 1)
-    P(a, [(44, c - 6), (62, c - 8), (62, c - 4)], "turquoise", 0)                      # a fin along the back
-    P(a, [(61, c - 9), (66, c - 14), (71, c - 12), (68, c - 8), (70, c + 5), (62, c + 8)], "black", 1)        # the guard
-    L(a, [(63, c - 7), (67, c - 2), (64, c + 5)], "blue", 0)
-    a.put(66, c - 11, "gold", 0), a.put(65, c + 2, "gold", 0), a.put(68, c - 5, "gold", 1)
-    L(a, [(66, c - 14), (63, c - 17)], "black", 1), L(a, [(70, c - 12), (73, c - 15)], "black", 1)
-    hbar(a, 70, 86, c, 1, "cord", "gold", 2)
-    loop(a, 89, c, 3, 3, "tin", 2)
-    # (the cloth hangs from the ring: HANGING)
-
-
-def w_wave_sword(a):
-    """A long blade that bends like a wave: blue steel with a pale edge, gold work down its middle, fins by the hilt."""
-    c = a.h // 2
-    mid = lambda x: c + 3.2 * math.sin((x - 8) * 0.085)
-    half = lambda x: 0.4 + 5.1 * min(1.0, (x - 2) / 34)
-    ribbon(a, 2, 70, mid, half, "blue", "ice")                                         # it narrows evenly to the point
-    P(a, [(9, int(mid(9)) - 2), (14, int(mid(14)) - 8), (16, int(mid(16)) - 3)], "ice", 0)                # one barb behind the point
-    for x in range(12, 70):
-        y = int(round(mid(x)))
-        if (x * 7) % 5 == 0:
-            a.put(x, y + 2, "sapphire", 1), a.put(x + 1, y - 2, "sapphire", 1)         # the steel's mottling
-        if x > 34:
-            a.put(x, y, "gold", 0 if x % 4 else 1)                                     # the gold rib
-    for x0 in (18, 56):
-        y = int(round(mid(x0)))
-        for dx, dy in ((0, 0), (-1, -1), (1, -1), (-1, 1), (1, 1), (0, -2), (0, 2), (-2, 0), (2, 0)):
-            a.put(x0 + dx, y + dy, "gold", 0 if dy <= 0 else 1)                        # gold flowers
-    for pts, tone in (([(60, c - 4), (70, c - 14), (68, c - 4)], 0), ([(52, c - 5), (58, c - 11), (58, c - 4)], 1)):
-        P(a, pts, "ice", tone)                                                         # fins on the back
-    P(a, [(58, c + 6), (66, c + 17), (80, c + 14), (74, c + 9), (72, c + 5)], "ice", 1)                    # the big fin below
-    P(a, [(60, c + 7), (67, c + 14), (72, c + 8)], "blue", 1)
-    m = a.mask("ellipse", [72, c + 9, 77, c + 14])
-    a.mat[m] = ""                                                                      # with a crescent cut out of it
-    P(a, [(69, c - 5), (73, c - 6), (75, c), (73, c + 6), (69, c + 5)], "gold")        # the guard
-    a.put(71, c, "emerald", 0)
-    hbar(a, 75, 92, c, 1, "black", "ruby", 2)
-    P(a, [(93, c - 3), (97, c), (93, c + 3), (92, c)], "gold")
 
 
 # ---- more key swords: the same frame (shaft along the grip row, the guard round her hand at columns 44-57), other shapes -----
@@ -5431,14 +5312,6 @@ KEYCHAINS = {
 }
 
 
-def ch_beast(a):
-    """A beast's head with a mane, in dull metal."""
-    P(a, [(0, 2), (3, 0), (6, 1), (8, 4), (5, 8), (2, 6)], "tin")
-    for x, y in ((0, 2), (2, 0), (5, 0), (8, 3)):
-        a.put(x, y, "tin", 0)                                                          # the mane's points
-    a.put(3, 3, "black", 1), a.put(5, 6, "dgrey", 2), a.put(4, 7, "white", 0)
-
-
 def ch_tassel(a):
     """A tassel: a gold knot, red threads."""
     R(a, [2, 0, 4, 1], "gold", 0)
@@ -5448,23 +5321,14 @@ def ch_tassel(a):
     a.put(1, 6, "red", 0)
 
 
-def ch_cloth(a):
-    """A strip of red cloth with a gold hem."""
-    P(a, [(2, 0), (6, 0), (8, 14), (0, 14)], "red")
-    L(a, [(4, 1), (4, 11)], "red", 2)
-    for x in range(0, 9):
-        if a.mat[13, x]:
-            a.put(x, 13, "gold", 1), a.put(x, 14, "gold", 2)
-
-
 # The same for other weapons with something dangling: id -> fastening point, the thing, how many links, their colour, the thing's
 # size, and "cord" for an unbroken string instead of chain links.
 HANGING = dict(KEYCHAINS)
 HANGING.update({
-    "w_gunblade": ((66, 16 + 13), ch_beast, 5, "tin", (9, 9), "chain"),
     "w_hunter_hammer": ((98, 22 + 2), ch_tassel, 4, "red", (7, 12), "cord"),
-    "w_water_sword": ((89, 20 + 4), ch_cloth, 0, "red", (9, 15), "cord"),
 })
+import lily_redraws                                              # four swords drawn again after the user's pictures (needs the helpers above)
+HANGING.update(lily_redraws.HANGING)
 SHIFT = {}                                                      # id -> (columns cut off at the left, columns added at column 50) by weapon()
 
 
@@ -5528,7 +5392,7 @@ WEAPONS = [
     ("w_crowbar", "Red crowbar", w_crowbar, (PW, PH), (50, CY), 25),
     ("w_portal_gun", "Portal gun", w_portal_gun, (PW, PH), (48, CY + 6), 0),
     ("w_gravity_gun", "Gravity gun", w_gravity_gun, (PW, PH), (48, CY + 6), 0),
-    ("w_gunblade", "Gun sword", w_gunblade, (72, 33), (62, 16 + 6), 0),
+    lily_redraws.entry("w_gunblade", "Gun sword", 0),
     ("w_foam_pistol", "Foam revolver", w_foam_pistol, (48, 27), (41, 11 + 9), 0),
     ("w_foam_burst", "Foam burst rifle", w_foam_burst, (86, 34), (62, 13 + 10), 0),
     ("w_foam_dmr", "Foam marksman rifle", w_foam_dmr, (114, 36), (82, 15 + 10), 0),
@@ -5544,14 +5408,14 @@ WEAPONS = [
     ("w_fairy_sword", "Great fairy sword", w_fairy_sword, (108, 45), (91, 22), 35),
     ("w_long_katana", "Very long katana", w_long_katana, (108, 31), (96, 15), 35),
     ("w_evil_sword", "Living sword", w_evil_sword, (148, 51), (130, 25), 35),
-    ("w_spirit_sword", "Crystal sword", w_spirit_sword, (66, 35), (53, 17), 35),
-    ("w_water_sword", "Water sword", w_water_sword, (96, 41), (78, 20), 35),
+    lily_redraws.entry("w_spirit_sword", "Crystal sword", 35),
+    lily_redraws.entry("w_water_sword", "Water sword", 35),
     ("w_light_off", "Sword of light, asleep", w_light_off, (122, 35), (50 + 57, 13), 35),
     ("w_light_on", "Sword of light, awake", w_light_on, (122, 35), (50 + 57, 13), 35),
     ("w_bone_blade", "Hunter's bone blade", w_bone_blade, (122, 53), (102, 26), 35),
     ("w_hunter_hammer", "Hunter's hammer", w_hunter_hammer, (106, 45), (79, 22), 25),
     ("w_deity_sword", "Twin-bladed sword", w_deity_sword, (98, 33), (83, 16), 35),
-    ("w_wave_sword", "Wave sword", w_wave_sword, (100, 41), (83, 20), 35),
+    lily_redraws.entry("w_wave_sword", "Wave sword", 35),
     ("w_key_flame", "Key sword, flame", w_key_flame, (PW, PH), (50, CY), 35),
     ("w_key_pumpkin", "Key sword, pumpkin", w_key_pumpkin, (PW, PH), (50, CY), 35),
     ("w_key_twin", "Key sword, black and white", w_key_twin, (PW, PH), (50, CY), 35),

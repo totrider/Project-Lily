@@ -1,6 +1,7 @@
-"""Test redraws of older weapons after the user's own pictures (2026-12-31), measured on those pictures. NOT in the game until the user says so.
+"""Four swords drawn again after the user's own pictures (2026-12-31), measured on those pictures: the crystal, gun, water and wave sword, and
+what hangs from two of them. lily_finds takes them into its list.
 
-    python -I Art/Pipeline/lily_redraws.py <out.png>      old and new under each other, enlarged, and both at game size in the middle
+    python -I Art/Pipeline/lily_redraws.py <out.png>      each with what hangs from it, enlarged
 """
 import math
 import os
@@ -335,46 +336,26 @@ NEW = {                                                                         
     "w_spirit_sword": (crystal_sword, (94, 41), (73, 20), None),
     "w_gunblade": (gun_sword, (102, 26), (87, 13), ((97, 22), ch_spike_beast, 6, "rgun", (17, 14), "chain")),
     "w_water_sword": (water_sword, (118, 40), (98, 23), ((111, 26), ch_red_cloth, 0, "rcloth", (13, 22), "cord")),
-    "w_wave_sword": (wave_sword, (128, 36), (106, 16), None),
+    "w_wave_sword": (wave_sword, (128, 36), (110, 16), None),
 }
 
 
-def use(name):
-    """The new sword (and what hangs from it) takes the old one's place, for the drawing scripts run after this."""
-    k = next(i for i, w in enumerate(lf.WEAPONS) if w[0] == name)
-    fn, size, at_, hang = NEW[name]
-    lf.WEAPONS[k] = (name, lf.WEAPONS[k][1], fn, size, at_, lf.WEAPONS[k][5])
-    if hang:
-        lf.HANGING[name] = hang
-    return lf.WEAPONS[k]
+HANGING = {i: n[3] for i, n in NEW.items() if n[3]}
 
 
-def pictures(name):
-    entry, hang = next(w for w in lf.WEAPONS if w[0] == name), lf.HANGING.get(name)
-    was = lf.with_chain(lf.weapon(entry)[0], name)
-    now = lf.with_chain(lf.weapon(use(name))[0], name)
-    lf.WEAPONS[next(i for i, w in enumerate(lf.WEAPONS) if w[0] == name)] = entry
-    if hang:
-        lf.HANGING[name] = hang
-    return was, now
+def entry(name, label, tilt):
+    """A row for lily_finds.WEAPONS."""
+    fn, size, grip, _ = NEW[name]
+    return (name, label, fn, size, grip, tilt)
 
 
 def sheet(path, z=6):
-    rows = []
-    for name in NEW:
-        was, now = (Image.fromarray(p, "RGBA") for p in pictures(name))
-        row = Image.new("RGBA", (z * 230 + 310, z * max(was.height, now.height) + 24), (60, 66, 84, 255))
-        row.alpha_composite(was.resize((was.width * z, was.height * z), 0), (12, (row.height - was.height * z) // 2))
-        x = z * 100 + 20
-        row.alpha_composite(was.resize((was.width * 2, was.height * 2), 0), (x, 8))
-        row.alpha_composite(now.resize((now.width * 2, now.height * 2), 0), (x, row.height - now.height * 2 - 8))
-        row.alpha_composite(now.resize((now.width * z, now.height * z), 0), (x + 270, (row.height - now.height * z) // 2))
-        rows.append(row)
-    out = Image.new("RGBA", (rows[0].width, sum(r.height + 6 for r in rows)), (40, 44, 58, 255))
-    y = 0
-    for r in rows:
-        out.alpha_composite(r, (0, y))
-        y += r.height + 6
+    pics = [Image.fromarray(lf.with_chain(lf.weapon(next(w for w in lf.WEAPONS if w[0] == n))[0], n), "RGBA") for n in NEW]
+    out = Image.new("RGBA", (max(p.width for p in pics) * z + 24, sum(p.height * z + 16 for p in pics)), (60, 66, 84, 255))
+    y = 8
+    for p in pics:
+        out.alpha_composite(p.resize((p.width * z, p.height * z), 0), (12, y))
+        y += p.height * z + 16
     out.save(path)
 
 
