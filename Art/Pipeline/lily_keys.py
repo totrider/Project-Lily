@@ -29,8 +29,10 @@ lf.M.update({                                                                   
     "bsteel2": ("d4dae6", "8a92a6", "565d70", "17181f"),
     "bviolet": ("b49cff", "6a48dc", "3c2690", "140c30"),
     "bgold": ("fff2cc", "d8bc84", "967a48", "2c2212"),
-    "ublade": ("f4ffff", "b4e8ee", "78b4c8", "24485c"),
-    "ulace": ("fffcc0", "fbdc58", "d09c2c", "a06c1c"),
+    "ublade": ("9ce0d6", "62b0aa", "3e8482", "1c4048"),
+    "usmoke": ("7c888e", "566068", "424a54", "24485c"),
+    "uamber": ("8c7448", "76603c", "5e4c34", "24485c"),
+    "ulace": ("fffcb4", "f8dc50", "b88c30", "6c5420"),
     "ugold": ("fff09c", "f8c034", "c07c18", "4c2808"),
     "uorange": ("ffd070", "f09824", "b45c14", "481f08"),
     "usea": ("d0fff0", "54e8c0", "22a08c", "0c4444"),
@@ -123,6 +125,20 @@ HEART = ("........#........",
          ".......#O#.......",
          ".......#O#.......",
          "......#oOx#......")
+
+
+# and the open heart that lies on its side before it, its point toward her hand
+SIDE = (".##........",
+        "#LL##......",
+        "LooLL##....",
+        "Lo#ooLL##..",
+        "Lo  #ooLLL#",
+        "#L   #ooooL",
+        "Lo  #oogGG#",
+        "Lo#ooGG##..",
+        "GooGG##....",
+        "#GG##......",
+        ".##........")
 
 
 def plain(a):
@@ -247,34 +263,56 @@ def black(a):
 
 
 def last(a):
-    """The last and finest: a blade of pale crystal under a golden lace of feathers, a crown over an open heart at its point, a golden heart and
+    """The last and finest: a blade of smoky glass in a teal rim under a golden net like a wing's bones, a crown over an open heart at its point, a golden heart and
     half a sun at the hilt, wings of gold wire that turn sea green, a blue grip."""
-    T = at(0.0901, 0.00504, 985, 2.4)
     c = 23
-    lit(a, T((10, 1205), (60, 1168), (300, 1138), (640, 1115), (680, 1098), (705, 1135), (850, 1130), (850, 1172), (720, 1192), (700, 1245), (560, 1225), (250, 1250), (130, 1250), (45, 1228)), "ublade")
-    L(a, T((40, 1200), (250, 1190), (690, 1165)), "ublade", 0)
-    for x in range(8, 62, 7):                                                          # light caught inside it
-        a.put(x, c + 1, "ublade", 2), a.put(x + 1, c + 1, "ublade", 2)
-    # the lace, kept calm: one band laid once round the blade, and along its upper edge five feathers that curve down into it, each lying over
-    # the foot of the next, longer toward the hilt
-    for k, (x0, y0) in enumerate(((29, 13), (35, 11), (42, 9), (49, 8), (57, 7))):
-        n = 18 - y0
-        way = [(x0 + (3 + n) * t ** 1.7, y0 + n * math.sin(t * math.pi / 2) ** 0.9) for t in np.linspace(0, 1, 16)]
-        way = [(x0 - 1, y0 - 1)] + way
-        P(a, way + [(x - 3, y + 1) for x, y in reversed(way[7:])], "ulace", 2)
-        L(a, way, "ulace", 1), L(a, way[:8], "ulace", 0)
-    band = [(19, 17), (21, 23), (25, 27), (30, 26), (38, 21), (47, 19), (58, 18), (68, 18), (76, 20)]
-    L(a, [(x, y + 1) for x, y in band], "ulace", 2), L(a, band, "ulace", 1), L(a, band[3:7], "ulace", 0)
-    # beside the crown: two small wings
-    for pts in ([(10, 1065), (30, 1115), (75, 1155)], [(8, 1120), (40, 1140), (80, 1175)], [(270, 1055), (245, 1105), (190, 1150)], [(262, 1110), (230, 1130), (190, 1172)]):
-        L(a, T(*pts), "ulace", 1), a.put(*[int(round(v)) for v in T(pts[0])[0]], "ulace", 0)
-    # the hilt: a golden heart lying on its side, half a sun behind it
+    # the blade: smoky glass in a teal rim, an amber core along it
+    out = [(2, 22), (6, 19), (12, 18), (28, 17), (57, 17), (60, 15), (63, 16), (65, 19), (77, 19), (77, 24), (66, 24), (64, 28), (57, 26), (34, 26), (13, 26), (8, 25)]
+    lit(a, out, "ublade")
+    P(a, [(6, 22), (12, 20), (28, 19), (61, 19), (63, 18), (65, 21), (76, 21), (76, 22), (65, 22), (62, 25), (56, 24), (13, 24)], "usmoke", 1)
+    L(a, [(14, 24), (56, 24)], "usmoke", 2)
+    R(a, [9, 21, 76, 22], "uamber", 1), L(a, [(20, 21), (76, 21)], "uamber", 0)
+
+    def way(*pts):
+        """A smooth line through the points."""
+        q = np.array([pts[0]] + list(pts) + [pts[-1]], float)
+        return [tuple(0.5 * (2 * q[k] + (q[k + 1] - q[k - 1]) * s + (2 * q[k - 1] - 5 * q[k] + 4 * q[k + 1] - q[k + 2]) * s * s + (3 * q[k] - q[k - 1] - 3 * q[k + 1] + q[k + 2]) * s ** 3))
+                for k in range(1, len(q) - 2) for s in np.linspace(0, 1, 9)]
+
+    # the golden net, traced from the picture. The fine ribs first: they run up and back and end in the feather tips
+    P(a, [(23, 26), (25, 29), (29, 28), (34, 26), (28, 25)], "ulace", 2)                      # the pocket under the blade
+    for tone, ribs in ((2, (((28, 26), (35, 19)), ((32, 25), (38, 20)), ((36, 25), (41, 21)), ((36, 17), (39, 14)), ((40, 20), (44, 15)), ((44, 22), (49, 18)),
+                            ((52, 23), (58, 21), (61, 18)))),
+                       (1, (((42, 14), (44, 12)), ((45, 16), (49, 12)), ((49, 17), (54, 12)), ((52, 20), (55, 19), (56, 17))))):
+        for rib in ribs:                                                               # (those over the glass darker, so the bones stand out before them)
+            L(a, way(*rib), "ulace", tone)
+    for tip in ((44, 12), (49, 12), (54, 12)):
+        a.put(*tip, "ulace", 0), a.put(tip[0] - 1, tip[1] + 1, "ulace", 0)
+    # then the bones over them: three from a spur each, two round the pocket, and the long one that sweeps up into the plume
+    for bone, thick in ((((20, 16), (21, 20), (23, 25), (25, 29)), 0), (((23, 15), (25, 21), (29, 24), (34, 26)), 0), (((29, 15), (30, 19), (33, 23), (37, 25)), 2),
+                        (((33, 12), (34, 16), (38, 20), (44, 23), (49, 25), (60, 25), (66, 21)), 3), (((37, 9), (39, 13), (46, 18), (52, 21), (57, 24)), 4),
+                        (((25, 29), (35, 26), (43, 23), (50, 19), (57, 15), (62, 9)), 0), (((55, 16), (66, 20), (77, 23)), 0)):
+        w = way(*bone)
+        L(a, w, "ulace", 1), L(a, w[:len(w) // 3], "ulace", 0)
+        for k in range(1, thick + 1):                                                  # the spur is a thorn, broad at its foot
+            a.put(bone[0][0] + 1, bone[0][1] + k, "ulace", 1)
+    L(a, way((58, 16), (61, 13), (64, 10)), "ulace", 1), L(a, way((56, 15), (59, 13), (62, 9)), "ulace", 0)
+    L(a, [(60, 18), (70, 21)], "ugold", 1)
+    # beside the crown the same net, two small wings of it
+    for s, lines in ((-1, (((2, 10), (3, 13), (6, 16), (8, 21)), ((2, 15), (5, 16), (9, 14)), ((2, 18), (5, 19), (10, 17)))), (1, (((25, 10), (24, 13), (20, 15), (19, 19)), ((25, 15), (21, 14), (18, 13)), ((24, 18), (21, 17), (17, 17))))):
+        for k, l in enumerate(lines):
+            L(a, way(*l), "ulace", 1), a.put(*l[0], "ulace", 0)
+            if k == 0:
+                a.put(l[0][0], l[0][1] + 1, "ulace", 0)
+    # the hilt: half a sun, its rays from the middle of the grip to a pale rim
+    for y in range(-8, 9):
+        for x in range(78, 88):
+            far, turn = math.hypot(x - 87.5, y), math.degrees(math.atan2(abs(y), 87.5 - x))
+            if far < 8.4:
+                a.put(x, c + y, *(("ugold", 0 if y < 3 else 1) if far > 7.2 else ("uorange", 2 if int(turn / 9 + 0.5) % 2 else 0 if y < 0 else 1)))
     for s in (-1, 1):
         t = 0 if s < 0 else 1
         G = lambda *pts: [(x, c + s * y) for x, y in pts]
-        P(a, G((81, 1), (80, 4), (83, 7), (86, 7), (86, 1)), "uorange", 1), L(a, G((80, 4), (83, 7), (86, 7)), "uorange", t)
-        L(a, G((83, 6), (85, 2)), "uorange", 2), L(a, G((81, 4), (84, 1)), "uorange", 2)
-        L(a, G((75, 0), (76, 3), (78, 3), (84, 0)), "ugold", t)
         # a wing of wire: gold where it leaves the sun, sea green at its far end
         L(a, G((82, 7), (79, 8), (82, 10), (80, 13), (83, 14), (86, 16)), "ugold", t), L(a, G((82, 10), (87, 9)), "ugold", 1), L(a, G((83, 14), (88, 12)), "ugold", 1)
         L(a, G((86, 16), (89, 15), (92, 11), (95, 9), (100, 9), (98, 6), (95, 5), (95, 3)), "usea", t)
@@ -285,6 +323,7 @@ def last(a):
     lf.hbar(a, 98, 102, c, 1, "ugold")
     a.put(98, c - 2, "ugold", 0), a.put(98, c + 2, "ugold", 2)
     a.done = a.render()
+    stamp(a.done, 75, c - 4, SIDE, {"#": ("ugold", 3), "L": ("ugold", 0), "G": ("ugold", 1), "g": ("ugold", 2), "o": ("uorange", 1)})
     stamp(a.done, 4, 0, HEART, {"#": ("ugold", 3), "L": ("ugold", 0), "G": ("ugold", 1), "g": ("ugold", 2), "o": ("uorange", 0), "O": ("uorange", 1), "x": ("uorange", 2)})
 
 
