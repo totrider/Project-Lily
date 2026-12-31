@@ -200,6 +200,5 @@ overhead swings still pass in front of it (accepted for the heavy ones). Compile
 **Very long katana redrawn (2026-12-31), in the game:** `katana` in `Art/Pipeline/lily_redraws3.py` (no picture from the user; a fifth longer than the old one).
 Its `long_thrust` draws back at chest height now, clear of her face. Compiled and imported, self-test NOT run (`arts`, `dig`, `longblades`, `camp`), NOT seen on screen.
 
-**The other six key swords redrawn (2026-12-31), drawing only:** white, flame, pumpkin, twin, honey, eye in `Art/Pipeline/lily_keys2.py`, after the user's pictures (private refs 56 and 57).
-Not in the game: `lily_finds.py` still has the old ones. To put them in: its `entry()` rows in `WEAPONS`, `CHAINS`, and the low swings (`stance="low_one", attacks=FRONT`) in `lily_wield.py`; the old overhead swings put their guards over her face.
-The honey one's three bees fly (`bees(n)`, `honey(a, n)`; 36 pictures at 12 a second, preview `Art/Work/redraws/honey_bees.gif`). Drawing only: in the game it can be one more whole-sword loop in `lily_lit.py` (like the crossed key sword), played by `LightBlade.cs`.
+**The other six key swords redrawn (2026-12-31), in the game:** white, flame, pumpkin, twin, honey, eye in `Art/Pipeline/lily_keys2.py`, after the user's pictures (private refs 56 and 57), with the low swings (`FRONT`).
+The honey one's three bees fly while she holds it (`bees(n)`; one more whole-sword loop in `lily_lit.py`, played by `LightBlade.cs`; still in the inventory). Compiled and imported, self-test NOT run (`arts`, `dig`, `saving`), NOT seen on screen.

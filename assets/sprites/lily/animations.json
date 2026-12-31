@@ -3899,14 +3899,14 @@
     },
     "w_key_white": {
       "at": [
-        54,
-        18
+        102,
+        25
       ],
       "top": [
         4,
         0
       ],
-      "links": 5,
+      "links": 6,
       "kind": "chain",
       "tones": [
         "e4e8ea",
@@ -3989,14 +3989,14 @@
     },
     "w_key_flame": {
       "at": [
-        55,
-        17
+        112,
+        27
       ],
       "top": [
         4,
         0
       ],
-      "links": 5,
+      "links": 6,
       "kind": "chain",
       "tones": [
         "e4e8ea",
@@ -4007,32 +4007,32 @@
     },
     "w_key_pumpkin": {
       "at": [
-        56,
-        17
+        104,
+        30
       ],
       "top": [
         4,
         0
       ],
-      "links": 5,
+      "links": 6,
       "kind": "chain",
       "tones": [
-        "a4aab6",
-        "727886",
-        "4b505c",
-        "24272f"
+        "e4e8ea",
+        "aab2b8",
+        "747e86",
+        "3a4248"
       ]
     },
     "w_key_twin": {
       "at": [
-        56,
-        17
+        106,
+        25
       ],
       "top": [
         4,
         0
       ],
-      "links": 5,
+      "links": 6,
       "kind": "chain",
       "tones": [
         "e4e8ea",
@@ -4043,14 +4043,14 @@
     },
     "w_key_eye": {
       "at": [
-        72,
-        22
+        101,
+        26
       ],
       "top": [
         4,
         0
       ],
-      "links": 5,
+      "links": 6,
       "kind": "chain",
       "tones": [
         "e4e8ea",
@@ -4097,20 +4097,20 @@
     },
     "w_key_honey": {
       "at": [
-        56,
-        17
+        104,
+        38
       ],
       "top": [
         4,
         0
       ],
-      "links": 5,
+      "links": 6,
       "kind": "chain",
       "tones": [
-        "e4e8ea",
-        "aab2b8",
-        "747e86",
-        "3a4248"
+        "fff3a0",
+        "f5c832",
+        "c48a16",
+        "6e4808"
       ]
     },
     "w_key_gold_d": {
@@ -14815,30 +14815,30 @@
       "w_key_white": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
-          "jump_slash",
-          "rising_cut",
-          "jump_circle"
+          "front_chop",
+          "front_rise",
+          "front_thrust",
+          "front_leap",
+          "front_lift",
+          "front_circle"
         ],
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          48.5,
-          15.5
+          85.5,
+          23.5
         ],
         "angles": {
-          "slam": -60.0,
-          "trail": 236.5,
-          "rest": -52.0,
+          "slam": -30.5,
+          "trail": 195.0,
+          "rest": -29.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -32.0,
+          "follow": -30.0,
+          "low": -31.0,
+          "coil": -25.5
         },
         "shield": true
       },
@@ -15354,120 +15354,120 @@
       "w_key_flame": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
-          "jump_slash",
-          "rising_cut",
-          "jump_circle"
+          "front_chop",
+          "front_rise",
+          "front_thrust",
+          "front_leap",
+          "front_lift",
+          "front_circle"
         ],
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          48.5,
-          15.5
+          92.5,
+          25.5
         ],
         "angles": {
-          "slam": -56.5,
-          "trail": 231.0,
-          "rest": -52.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "slam": -21.0,
+          "trail": 194.0,
+          "rest": -20.0,
+          "ease": -20.0,
+          "through": -22.5,
+          "follow": -20.5,
+          "low": -21.5,
+          "coil": -15.5
         },
         "shield": true
       },
       "w_key_pumpkin": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
-          "jump_slash",
-          "rising_cut",
-          "jump_circle"
+          "front_chop",
+          "front_rise",
+          "front_thrust",
+          "front_leap",
+          "front_lift",
+          "front_circle"
         ],
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          49.5,
-          15.5
+          91.5,
+          27.5
         ],
         "angles": {
-          "slam": -56.5,
-          "trail": 231.5,
-          "rest": -52.0,
+          "slam": -25.0,
+          "trail": 190.0,
+          "rest": -24.0,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -26.5,
+          "follow": -24.5,
+          "low": -25.5,
+          "coil": -20.5
         },
         "shield": true
       },
       "w_key_twin": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
-          "jump_slash",
-          "rising_cut",
-          "jump_circle"
+          "front_chop",
+          "front_rise",
+          "front_thrust",
+          "front_leap",
+          "front_lift",
+          "front_circle"
         ],
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          49.5,
-          15.5
+          90.5,
+          23.5
         ],
         "angles": {
-          "slam": -48.0,
-          "trail": 224.5,
-          "rest": -46.0,
+          "slam": -29.0,
+          "trail": 194.0,
+          "rest": -28.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -47.5,
-          "low": -49.5,
-          "coil": -37.0
+          "through": -30.5,
+          "follow": -28.5,
+          "low": -29.5,
+          "coil": -24.5
         },
         "shield": true
       },
       "w_key_eye": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
-          "jump_slash",
-          "rising_cut",
-          "jump_circle"
+          "front_chop",
+          "front_rise",
+          "front_thrust",
+          "front_leap",
+          "front_lift",
+          "front_circle"
         ],
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          61.5,
-          20.5
+          85.5,
+          24.5
         ],
         "angles": {
-          "slam": -30.5,
-          "trail": 209.0,
-          "rest": -29.0,
+          "slam": -23.5,
+          "trail": 194.5,
+          "rest": -22.5,
           "ease": -22.0,
-          "through": -33.0,
-          "follow": -30.0,
-          "low": -31.5,
-          "coil": -23.0
+          "through": -25.0,
+          "follow": -23.0,
+          "low": -24.0,
+          "coil": -18.5
         },
         "shield": true
       },
@@ -15533,32 +15533,47 @@
       "w_key_honey": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
-          "jump_slash",
-          "rising_cut",
-          "jump_circle"
+          "front_chop",
+          "front_rise",
+          "front_thrust",
+          "front_leap",
+          "front_lift",
+          "front_circle"
         ],
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          49.5,
-          15.5
+          87.5,
+          37.5
         ],
         "angles": {
-          "slam": -59.0,
-          "trail": 227.5,
-          "rest": -52.0,
+          "slam": -24.5,
+          "trail": 186.5,
+          "rest": -23.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -25.5,
+          "follow": -24.0,
+          "low": -25.0,
+          "coil": -20.0
         },
-        "shield": true
+        "shield": true,
+        "light": {
+          "file": "wieldpart_lit_key_honey_00.png",
+          "cell": [
+            106,
+            49
+          ],
+          "at": [
+            -87.5,
+            -34.5
+          ],
+          "fps": 12,
+          "arts": [],
+          "whole": true,
+          "lit": true
+        }
       },
       "w_key_gold_d": {
         "class": "one",

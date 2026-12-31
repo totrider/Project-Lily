@@ -2077,7 +2077,7 @@
       "listen to my story later. arms first."
     ] },
     { "id": "w_key_flame", "category": "weapon", "rarity": "rare", "name": "flame key sword", "a": "a", "recipe": {"garnet": 2, "coal": 1, "citrine": 1, "flint": 1}, "say": [
-      "a key sword with a wheel of flames. got it memorized?",
+      "a key sword with a wheel of spikes, red as flames. got it memorized?",
       "it is warm. it is a bit sad, too. I do not know why."
     ], "spar": [
       "flames out. got that memorized, pointer?",
@@ -2088,8 +2088,8 @@
       "nobody would miss me, it says. I would, I say."
     ] },
     { "id": "w_key_pumpkin", "category": "weapon", "rarity": "rare", "name": "pumpkin key sword", "a": "a", "recipe": {"citrine": 2, "apple_core": 1, "bone": 1}, "say": [
-      "a pumpkin on a key. it is the wrong season, or exactly the right one.",
-      "this one grins at me. I grin back."
+      "a black key with bat wings and a pumpkin on its chain. it is the wrong season, or exactly the right one.",
+      "the skull on it grins at me. I grin back."
     ], "spar": [
       "this is practice. this is practice. practice, practice.",
       "boo. hyah. boo again.",
@@ -2099,7 +2099,7 @@
       "back in the pouch until the right season. or the other right season."
     ] },
     { "id": "w_key_twin", "category": "weapon", "rarity": "rare", "name": "black and white key sword", "a": "a", "recipe": {"w_key_white": 1, "w_key_black": 1, "quartz": 1}, "say": [
-      "one wing dark, one wing light. it cannot decide and it does not want to.",
+      "one half dark, one half light. it cannot decide and it does not want to.",
       "black and white checks. two become one."
     ], "spar": [
       "one side wants to hit and one side wants to go home.",
@@ -2143,7 +2143,7 @@
       "a bit of dark never hurt. much."
     ] },
     { "id": "w_key_honey", "category": "weapon", "rarity": "rare", "name": "honey key sword", "a": "a", "recipe": {"citrine": 2, "comb_empty": 1, "gold_coin": 1}, "say": [
-      "a key sword with a honey pot on it. it is sticky. why is it sticky?",
+      "a key sword with a whole hive on it. there are bees. they came with it. hello, bees.",
       "it smells of honey. all of it. even the handle."
     ], "spar": [
       "oh bother. it stuck to my hands again.",

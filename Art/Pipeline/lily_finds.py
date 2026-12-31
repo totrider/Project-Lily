@@ -4023,49 +4023,6 @@ def vflip(pts, c):
     return [(x, 2 * c - y) for x, y in pts]
 
 
-def w_key_eye(a):
-    """The watching one, in grey steel and black: two flat barbed shafts with a slot between them, a blue cat's eye at the
-    tip under two upswept horns, three hooked claws for teeth, a head of curling horns above the grip, a long guard of
-    spiked wings."""
-    c = a.h // 2
-    for s in (-1, 1):
-        for x0 in (22, 31, 40):
-            P(a, [(x0, c + s * 5), (x0 + 3, c + s * 8), (x0 + 4, c + s * 5)], "dgrey", 0 if s < 0 else 2)     # the barbs, raked back
-        R(a, [13, c + s * 4 - 1, 47, c + s * 4 + 1], "dgrey", 1)                       # a shaft
-        for x in range(13, 48):
-            a.put(x, c + s * 4 - 1, "tin", 0 if s < 0 else 1), a.put(x, c + s * 4 + 1, "black", 1)
-            if x % 6 < 2:
-                a.put(x, c + s * 4, "tin", 1)                                          # the silver twisting along it
-    for x0 in (3, 10, 17):
-        P(a, [(x0, c + 6), (x0, c + 11), (x0 + 4, c + 15), (x0 + 2, c + 10), (x0 + 3, c + 6)], "dgrey", 1)   # the claws
-        a.put(x0 + 4, c + 15, "tin", 0), a.put(x0, c + 8, "tin", 0)
-    for pts in ([(7, c - 6), (4, c - 13), (11, c - 7)], [(13, c - 6), (19, c - 12), (17, c - 5)]):
-        P(a, pts, "dgrey", 0)                                                          # the horns over the eye
-        L(a, [pts[0], pts[1]], "tin", 0)
-    P(a, [(2, c), (6, c - 6), (16, c - 6), (20, c + 5), (20, c + 7), (3, c + 7), (5, c + 3)], "dgrey", 1)     # the head
-    L(a, [(4, c + 5), (19, c + 5)], "tin", 1)
-    E(a, [6, c - 4, 14, c + 4], "tin")                                                 # the eye in its ring
-    E(a, [7, c - 3, 13, c + 3], "topaz")
-    for y in range(c - 2, c + 3):
-        a.put(10, y, "black", 1)
-    a.put(8, c - 1, "white", 0)
-    E(a, [52, c - 8, 73, c + 8], "black")                                              # the guard: a long loop of spiked wings
-    for pts in ([(56, c - 6), (53, c - 12), (60, c - 7)], [(63, c - 7), (67, c - 13), (68, c - 6)], [(70, c - 4), (76, c - 8), (72, c - 1)]):
-        P(a, pts, "black", 1), P(a, vflip(pts, c), "black", 1)
-        a.put(pts[1][0], pts[1][1], "tin", 0), a.put(pts[1][0], 2 * c - pts[1][1], "tin", 1)
-    a.mat[a.mask("ellipse", [55, c - 5, 70, c + 5])] = ""
-    for i in range(40):
-        t = i / 40 * 2 * math.pi
-        if abs(math.sin(t)) > 0.3:
-            a.put(int(round(62.5 + 9.3 * math.cos(t))), int(round(c + 6.6 * math.sin(t))), "dgrey", 0 if math.sin(t) < 0 else 1)
-    hbar(a, 52, 72, c, 1, "black", "tin", 2)                                           # the striped grip
-    for pts in ([(48, c - 3), (45, c - 8), (41, c - 10)], [(50, c - 3), (51, c - 9), (55, c - 12)], [(47, c - 2), (43, c - 5), (40, c - 5)]):
-        L(a, pts, "tin", 0), L(a, vflip(pts, c), "tin", 1)                             # the curling horns
-    R(a, [46, c - 3, 51, c + 3], "dgrey", 1)                                           # and the face they grow from
-    P(a, [(46, c - 2), (43, c), (46, c + 2)], "dgrey", 0)
-    a.put(48, c - 1, "topaz", 0), a.put(48, c + 1, "topaz", 0)
-
-
 def key_guard(a, c, guard):
     """The key swords' hand guard: a small frame right round the grip, hardly taller than her fist."""
     R(a, [45, c - 5, 56, c + 5], guard, 1)
@@ -4074,25 +4031,6 @@ def key_guard(a, c, guard):
     clear(a, [47, c - 3, 54, c + 3])
     for x, y in ((45, c - 5), (56, c - 5), (45, c + 5), (56, c + 5)):
         a.mat[y, x] = ""
-
-
-def w_key_white(a):
-    """The white one: wings for a guard, a star at the tip."""
-    c = CY
-    hbar(a, 11, 44, c, 1, "ice")
-    for x in range(14, 42, 4):
-        a.put(x, c, "blue", 0)
-    wing = [(45, c - 1), (44, c - 6), (48, c - 4), (51, c - 7), (54, c - 4), (56, c - 2), (56, c - 1)]
-    P(a, wing, "plush")
-    P(a, vflip(wing, c), "plush")
-    for x, y in ((47, c - 4), (51, c - 5), (54, c - 3)):
-        a.put(x, y, "plush", 2), a.put(x, 2 * c - y, "plush", 2)
-    clear(a, [47, c - 3, 54, c + 3])
-    hbar(a, 46, 55, c, 1, "blue")
-    R(a, [55, c - 3, 56, c + 3], "plush", 1)
-    P(a, [(3, c), (7, c - 2), (8, c - 6), (10, c - 2), (14, c), (10, c + 2), (8, c + 6), (7, c + 2)], "gold")       # the star
-    a.put(8, c, "white", 0), a.put(8, c - 1, "white", 0)
-    P(a, [(9, c + 3), (13, c + 3), (13, c + 8), (11, c + 6), (9, c + 8)], "ice", 1)                                 # its tooth
 
 
 # ---- great weapons: a size class of their own, about one and a half times the others (as long as she is tall) ------------------
@@ -4302,75 +4240,6 @@ def key_ring(a, c, mat, grip_mat="black", spikes=None):
             a.put(int(round(x)), int(round(y)), spikes, 0), a.put(int(round(x + math.cos(math.radians(t + 30)))), int(round(y + math.sin(math.radians(t + 30)))), spikes, 1)
 
 
-def w_key_flame(a):
-    """Red and silver, a wheel of fire for a guard, flames for teeth."""
-    c = CY
-    hbar(a, 10, 43, c, 1, "tin")
-    for x in range(12, 42):
-        a.put(x, c - 1 + (x // 2) % 3, "ruby", 0 if x % 2 else 1)                      # fire wound round the shaft
-    key_ring(a, c, "ruby", "black", "tin")
-    for pts in ([(10, c - 1), (4, c - 4), (7, c - 9), (9, c - 5), (13, c - 10), (14, c - 2)], [(10, c + 1), (3, c + 3), (6, c + 6), (9, c + 4), (12, c + 9), (14, c + 2)]):
-        P(a, pts, "ruby")
-        a.put(pts[2][0], pts[2][1], "orange", 0), a.put(pts[4][0], pts[4][1], "orange", 0)
-    E(a, [8, c - 2, 12, c + 2], "orange", 0)
-
-
-def w_key_pumpkin(a):
-    """A twisted dark stem with a grinning pumpkin at the end."""
-    c = CY
-    hbar(a, 12, 43, c, 1, "black")
-    for x in range(13, 43):
-        a.put(x, c - 1 + (x // 2) % 3, "purple", 1)
-    key_ring(a, c, "cream", "black")
-    E(a, [2, c - 6, 13, c + 5], "orange")                                              # the pumpkin
-    for x in (5, 8, 11):
-        for y in range(c - 5, c + 5):
-            if a.mat[y, x] == "orange":
-                a.put(x, y, "orange", 2)
-    a.put(5, c - 2, "ink", 1), a.put(6, c - 2, "ink", 1), a.put(9, c - 2, "ink", 1), a.put(10, c - 2, "ink", 1)
-    for x in range(5, 11):
-        a.put(x, c + 1 + (x % 2), "ink", 1)
-    L(a, [(7, c - 7), (9, c - 9)], "green", 2)
-    P(a, [(9, c + 5), (11, c + 10), (14, c + 6)], "black", 1)                          # a bat's wing for a tooth
-
-
-def w_key_twin(a):
-    """Black and white in checks: a bat's wing above for teeth, a bird's wing below, thorns round the guard."""
-    c = CY
-    hbar(a, 12, 43, c, 1, "plush")
-    for x in range(12, 44):
-        if (x // 3) % 2:
-            for y in (c - 1, c, c + 1):
-                a.put(x, y, "black", 1 if y < c + 1 else 2)
-    key_ring(a, c, "plush", "black", "black")
-    P(a, [(13, c - 2), (13, c - 6), (10, c - 13), (9, c - 7), (6, c - 11), (6, c - 5), (2, c - 8), (4, c - 2)], "black", 1)     # the bat's wing
-    for pts in ([(13, c - 5), (10, c - 12)], [(12, c - 3), (6, c - 10)], [(11, c - 2), (3, c - 7)]):
-        L(a, pts, "dgrey", 0)                                                          # its fingers
-    P(a, [(13, c + 2), (13, c + 6), (11, c + 13), (9, c + 9), (7, c + 12), (6, c + 7), (3, c + 9), (4, c + 2)], "plush", 1)     # the bird's wing
-    for x, y0, y1 in ((11, c + 5, c + 10), (8, c + 5, c + 9), (5, c + 4, c + 7)):
-        L(a, [(x, y0), (x, y1)], "tin", 1)                                             # its feathers
-    for x in range(4, 14):
-        a.put(x, c + 2, "white", 0)
-    R(a, [9, c - 1, 12, c + 1], "tin", 1)
-    a.put(10, c, "white", 0)
-
-
-def w_key_honey(a):
-    """A stick, a honey pot and something small and yellow that likes it."""
-    c = CY
-    hbar(a, 12, 43, c, 1, "brown")
-    for x in (20, 30, 38):
-        a.put(x, c, "brown", 2)
-    key_ring(a, c, "ruby", "brown")
-    E(a, [3, c - 5, 12, c + 4], "gold")                                                # the bear's head, more or less
-    E(a, [2, c - 7, 5, c - 4], "gold", 1), E(a, [10, c - 7, 13, c - 4], "gold", 1)
-    a.put(6, c - 1, "ink", 1), a.put(9, c - 1, "ink", 1), a.put(7, c + 1, "ink", 1), a.put(8, c + 1, "ink", 1)
-    R(a, [9, c + 5, 14, c + 10], "shell", 1)                                           # the pot
-    for x in range(9, 15):
-        a.put(x, c + 5, "citrine", 0), a.put(x, c + 6, "citrine", 1)
-    a.put(11, c + 7, "citrine", 1)
-
-
 def w_key_gold_d(a):
     """The plain one's twin from the other side: a golden shaft, a silver guard."""
     c = CY
@@ -4416,11 +4285,6 @@ def ch_mouse(mat):
     return draw
 
 
-def ch_star(a):
-    P(a, [(4, 0), (5, 3), (8, 4), (5, 5), (4, 8), (3, 5), (0, 4), (3, 3)], "gold")
-    a.put(4, 4, "white", 0)
-
-
 def ch_cross(a):
     R(a, [3, 0, 5, 8], "ruby", 1), R(a, [0, 3, 8, 5], "ruby", 1)
     for x, y in ((4, 0), (0, 4), (8, 4), (4, 8)):
@@ -4428,20 +4292,9 @@ def ch_cross(a):
     a.put(4, 4, "black", 1)
 
 
-def ch_wheel(a):
-    loop(a, 4, 4, 3, 3, "ruby", 2)
-    for x, y in ((4, 0), (0, 4), (8, 4), (4, 8)):
-        a.put(x, y, "tin", 0)
-
-
 def ch_pumpkin(a):
     E(a, [1, 2, 7, 8], "orange")
     a.put(3, 4, "ink", 1), a.put(5, 4, "ink", 1), a.put(3, 6, "ink", 1), a.put(4, 6, "ink", 1), a.put(5, 6, "ink", 1), a.put(4, 1, "green", 2)
-
-
-def ch_twin(a):
-    R(a, [3, 0, 5, 8], "black", 1), R(a, [0, 3, 8, 5], "plush", 1)
-    a.put(4, 4, "tin", 0)
 
 
 def ch_heart(mat, dot):
@@ -4498,13 +4351,7 @@ def ch_eye(a):
 
 # sword id -> where the chain is fastened (in the sword's picture), its charm, how many links, the links' colour
 KEYCHAINS = {
-    "w_key_white": ((56, CY + 3), ch_star, 5, "tin"),
     "w_key_cross": ((155, 32), ch_cross, 8, "tin"),
-    "w_key_flame": ((57, CY + 2), ch_wheel, 5, "tin"),
-    "w_key_pumpkin": ((57, CY + 2), ch_pumpkin, 5, "dgrey"),
-    "w_key_twin": ((57, CY + 2), ch_twin, 5, "tin"),
-    "w_key_honey": ((57, CY + 2), ch_pot, 5, "tin"),
-    "w_key_eye": ((73, 20 + 2), ch_eye, 5, "tin"),
     "w_key_gold_d": ((56, CY + 4), ch_mouse("iron"), 5, "tin"),
 }
 
@@ -4529,6 +4376,8 @@ import lily_lit                                                   # the core bla
 import lily_gilded
 import lily_keys                                                 # four key swords
 HANGING.update(lily_keys.CHAINS)
+import lily_keys2                                                # and the other six
+HANGING.update(lily_keys2.CHAINS)
 import lily_redraws3                                             # slab sword, bone blade, hunter's hammer, twin-bladed and forest sword, very long katana
 HANGING.update(lily_redraws3.CHAINS)
 import lily_light_third                                          # and the third: an open frame of light round the same beam
@@ -4601,7 +4450,7 @@ WEAPONS = [
     ("w_foam_dmr", "Foam marksman rifle", w_foam_dmr, (114, 36), (82, 15 + 10), 0),
     ("w_foam_shotgun", "Foam pump shotgun", w_foam_shotgun, (94, 32), (74, 14 + 10), 0),
     lily_keys.entry("w_key_gold", "Key sword, the plain one", 35),
-    ("w_key_white", "Key sword, white", w_key_white, (PW, PH), (50, CY), 35),
+    lily_keys2.entry("w_key_white", "Key sword, white", 35),
     lily_keys.entry("w_key_black", "Key sword, black", 35),
     lily_lit.entry("w_key_cross", "Crossed key sword", 35),
     lily_redraws3.entry("w_slab_sword", "Slab sword", 35),
@@ -4619,13 +4468,13 @@ WEAPONS = [
     lily_redraws3.entry("w_hunter_hammer", "Hunter's hammer", 25),
     lily_redraws3.entry("w_deity_sword", "Twin-bladed sword", 35),
     lily_redraws.entry("w_wave_sword", "Wave sword", 35),
-    ("w_key_flame", "Key sword, flame", w_key_flame, (PW, PH), (50, CY), 35),
-    ("w_key_pumpkin", "Key sword, pumpkin", w_key_pumpkin, (PW, PH), (50, CY), 35),
-    ("w_key_twin", "Key sword, black and white", w_key_twin, (PW, PH), (50, CY), 35),
-    ("w_key_eye", "Key sword, the watching eye", w_key_eye, (80, 41), (62, 20), 35),
+    lily_keys2.entry("w_key_flame", "Key sword, flame", 35),
+    lily_keys2.entry("w_key_pumpkin", "Key sword, pumpkin", 35),
+    lily_keys2.entry("w_key_twin", "Key sword, black and white", 35),
+    lily_keys2.entry("w_key_eye", "Key sword, the watching eye", 35),
     lily_keys.entry("w_key_ultima", "Key sword, the finest", 35),
     lily_keys.entry("w_key_dawn", "Key sword, toward the dawn", 35),
-    ("w_key_honey", "Key sword, honey", w_key_honey, (PW, PH), (50, CY), 35),
+    lily_keys2.entry("w_key_honey", "Key sword, honey", 35),
     ("w_key_gold_d", "Key sword, the golden twin", w_key_gold_d, (PW, PH), (50, CY), 35),
     lily_light_swords.entry("two", False, "w_light_two_off", "Sword of light, second stage, asleep", 35),
     lily_light_swords.entry("two", True, "w_light_two", "Sword of light, second stage", 35),

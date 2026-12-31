@@ -1,6 +1,6 @@
 """The other six key swords drawn again after the user's pictures (2026-12-31): white, flame, pumpkin, twin, honey, eye. Point left, teeth up.
-Each is measured on its picture turned level; G() puts such a point (0,0 = the point end on the shaft's line) on the canvas. Drawing only so far:
-lily_finds still has the old ones (entry, CHAINS are ready for it).
+Each is measured on its picture turned level; G() puts such a point (0,0 = the point end on the shaft's line) on the canvas. lily_finds takes them from
+here (entry, CHAINS); the honey one's bees fly in the game through lily_lit.py.
 """
 import math
 import os
@@ -249,7 +249,7 @@ def twin(a):
 BEES = (("..##.##.", ".#ww#wW#", ".#wW#WW#", ".#######", "#yy#y#o#", "#YY#Y#o#", ".######."),
         ("........", "..#####.", ".#wwwWW#", ".#######", "#yy#y#o#", "#YY#Y#o#", ".######."),
         ("........", "........", "..####..", "..#wW#..", "..#y#o#.", "...###..", "........"))
-BEE_FRAMES, BEE_FPS = 36, 12                                                            # one round of all three: three seconds
+BEE_FRAMES = 36                                                                        # one round of all three: three seconds
 
 
 def bees(n):

@@ -21,6 +21,7 @@ import lily_finds as lf
 import lily_instruments as lili
 import lily_light_swords
 import lily_light_third
+import lily_keys2
 import lily_lit
 import lily_sets
 import lily_arsenals as lar
@@ -805,7 +806,7 @@ BY_WEAPON = {
     "w_core_fire": dict(stance="low_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
     "w_core_light": dict(stance="low_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
     "w_key_cross": dict(carry="trail", stance="low_one"),                                    # (so wide a guard hides her face over the shoulder)
-    **{w: dict(stance="low_one", attacks=FRONT) for w in ("w_key_gold", "w_key_dawn", "w_key_black", "w_key_ultima")},
+    **{w: dict(stance="low_one", attacks=FRONT) for w in ("w_key_gold", "w_key_dawn", "w_key_black", "w_key_ultima", *lily_keys2.NEW)},
     "w_bone_blade": dict(carry="trail"),                                                      # (over the shoulder the fin and the claws would hide her face)
     "w_hunter_hammer": dict(carry="trail"),
     "w_core_true": dict(stance="low_one"),
