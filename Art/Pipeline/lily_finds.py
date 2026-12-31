@@ -4401,7 +4401,28 @@ def w_slab_sword(a):
     a.put(100 + d, c - 2, "dgrey", 0), a.put(101 + d, c - 2, "dgrey", 0)
 
 
-def w_evil_sword(a):
+# the living sword's eye in her hands: which ways it looks (the pupil's shift; the first is straight ahead, then round from the point's
+# end by way of the edge) and how far it is open
+EYE_LOOKS = [(0, 0), (-4, 1), (-3, 2), (0, 2), (3, 1), (4, -1), (3, -2), (0, -2), (-3, -1)]
+EYE_LIDS = ["open", "wide", "half", "shut"]
+
+
+def evil_eyes():
+    """Every look (left to right) of every lid (top to bottom), cut to the pixels that ever change: the sheet, and where a cell lies on the
+    sword's picture. A pixel that is the sword's own stays empty."""
+    entry = next(w for w in WEAPONS if w[0] == "w_evil_sword")
+    own, _ = weapon(entry)
+    all_ = [[weapon((entry[0], entry[1], lambda a, g=g, l=l: w_evil_sword(a, g, l)) + tuple(entry[3:]))[0] for g in EYE_LOOKS] for l in EYE_LIDS]
+    ys, xs = np.nonzero(np.any([(px != own).any(axis=-1) for row in all_ for px in row], axis=0))
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    def cell(px):
+        c = px[y0:y1, x0:x1].copy()
+        c[(px == own).all(axis=-1)[y0:y1, x0:x1]] = 0
+        return c
+    return np.vstack([np.hstack([cell(px) for px in row]) for row in all_]), (int(x0), int(y0)), (int(x1 - x0), int(y1 - y0))
+
+
+def w_evil_sword(a, look=(0, 0), lid="open"):
     """A sword that is alive (redrawn 2026-12-31 after the user's picture): a cleaver of worn steel that sweeps down to a broad heel hanging
     free under the grip, a mass of red sinew along its back with dark hollows between the strands, a lidded eye in the middle of it, a
     shard and a torn horn plate standing out of the back, and the same sinew wound into the grip."""
@@ -4497,24 +4518,42 @@ def w_evil_sword(a):
     L(a, [(ex - 10, ey + 1), (ex - 6, ey - 4), (ex, ey - 6), (ex + 7, ey - 5)], "gore", 2)
     L(a, [(ex - 13, ey + 6), (ex - 7, ey + 8), (ex + 3, ey + 7), (ex + 10, ey + 3)], "gore", 2)
     for x in range(-8, 10):
-        h = 4.0 * (1 - (abs(x - 0.5) / 8.8) ** 1.7)
+        h = (5.0 if lid == "wide" else 4.0) * (1 - (abs(x - 0.5) / 8.8) ** 1.7)
         mid = ey + 0.5 - x * 0.2
         y0, y1 = int(round(mid - h)), int(round(mid + h))
+        if lid in ("half", "shut"):                                                    # the upper lid comes down over it
+            down = int(round(mid + (0.0 if lid == "half" else h * 0.55)))
+            for y in range(y0 - 1, y1 + 2):
+                a.put(ex + x, y, "gore", 0 if y == down - 3 else 2 if y >= down - 1 else 1)
+            y0 = down + 1 if lid == "half" else y1 + 1
+            if lid == "shut":
+                a.put(ex + x, down, "gore", 3)
         for y in range(y0, y1 + 1):
             a.put(ex + x, y, "eyeball", 1 if y == y0 or abs(x) > 6 else 0)
-        a.put(ex + x, y0 - 1, "gore", 3), a.put(ex + x, y1 + 1, "gore", 3 if x % 5 else 2)
+        if lid != "shut":
+            a.put(ex + x, y0 - 1, "gore", 3), a.put(ex + x, y1 + 1, "gore", 3 if x % 5 else 2)
+    ix, iy = ex + look[0], ey + look[1]
+    on = lambda x, y: a.mat[y, x] == "eyeball"
+    white = [[on(ix + x, iy + y) for x in range(-4, 5)] for y in range(-4, 5)]
+    size = 3.0 if lid == "wide" else 3.5                                               # (startled: a small iris, the slit a hair)
     for y in range(-4, 5):
         for x in range(-4, 5):
             r = math.hypot(x, y)
-            if r < 3.5 and a.mat[ey + y, ex + x] == "eyeball":
-                a.put(ex + x, ey + y, *(("gold", 3) if r > 2.7 else ("orange", 1) if y > 0 else ("gold", 1)))
+            if r < size and white[y + 4][x + 4]:
+                a.put(ix + x, iy + y, *(("gold", 3) if r > size - 0.8 else ("orange", 1) if y > 0 else ("gold", 1)))
     for y in range(-2, 3):
-        a.put(ex, ey + y, "ink", 2)
-        if abs(y) < 2:
-            a.put(ex + 1, ey + y, "ink", 2)
-    a.put(ex - 2, ey - 2, "white", 0), a.put(ex - 1, ey - 2, "white", 0), a.put(ex - 2, ey - 1, "white", 0)
+        if white[y + 4][4]:
+            a.put(ix, iy + y, "ink", 2)
+        if abs(y) < 2 and lid != "wide" and white[y + 4][5]:
+            a.put(ix + 1, iy + y, "ink", 2)
+    for x, y in ((-2, -2), (-1, -2), (-2, -1)):
+        if white[y + 4][x + 4]:
+            a.put(ix + x, iy + y, "white", 0)
     for pts in ([(ex - 7, ey + 2), (ex - 5, ey + 1)], [(ex + 6, ey - 1), (ex + 7, ey - 1)]):
-        L(a, pts, "gore", 0)                                                          # bloodshot
+        for x in range(pts[0][0], pts[1][0] + 1):
+            y = pts[0][1] if x == pts[0][0] else pts[1][1]
+            if on(x, y):
+                a.put(x, y, "gore", 0)                                                 # bloodshot
 
     # the grip: the same sinew wound tight, and a torn metal flare for a pommel
     for x in range(121, 141):

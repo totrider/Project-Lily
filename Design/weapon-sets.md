@@ -114,6 +114,13 @@ A cover for rain was left out: she has the rain cloak.
 that order, then its extras (`Extras`: a new type gets a place there); the other named weapons stand by kind (`Kinds`, `FamilyOf`). The
 test group `inventory` fails when a weapon lands among the odds and ends. The forest sword is a dagger (the user: shelf, hold, attacks).
 
+## A living weapon's eye (2026-12-31)
+
+The living sword's eye moves in the weapon's window: `src/Body/WeaponEye.cs` (shut as it comes out, glances about, follows the pointer now
+and then, near it and all through a fight, blinks, wide in a fast swing). Pictures `lily_finds.evil_eyes` -> `wieldpart_evil_eye_00.png`
+(a column per look, a row per lid), `eye` in `wield_rig`; another living weapon needs such a sheet and that entry. Not in the inventory
+picture. Debug: Great weapons > Living sword. Test group `livingeye`. NOT seen on screen; timings are first picks.
+
 ## How it fits what is there
 
 - Melee types reuse the holds and attacks in `lily_wield.BY_TYPE`; staffs reuse the casting class `cast`.

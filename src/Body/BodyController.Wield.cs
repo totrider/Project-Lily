@@ -137,6 +137,14 @@ public partial class BodyController
     /// <summary>True while a weapon that sleeps is awake in her hands (always true for the others while held).</summary>
     public bool WieldAwake { get; private set; }
 
+    /// <summary>A living weapon looks about, and at the pointer.</summary>
+    void GiveEye(WeaponWindow window, WieldRig.Weapon? weapon, bool hunting = false)
+    {
+        window.Eye.Pointer = () => Pointer();
+        if (weapon?.Eye is { } eye) window.SetEye(BodySprite.Part(eye.File), eye.At, eye.Cell, hunting);
+        else window.SetEye(null);
+    }
+
     WeaponWindow WeaponWin()
     {
         if (_weaponWin != null) return _weaponWin;
@@ -337,6 +345,7 @@ public partial class BodyController
             window.FistShown = !weapon.Bare;
             var sheet = weapon.Wave ?? weapon.Burn;
             window.SetWave(sheet is { } blows ? BodySprite.Part(blows.File) : null, sheet?.Frames ?? 1, sheet?.Fps ?? 1f, burns: weapon.Burn != null);
+            GiveEye(window, weapon, hunting: plan.Duel != null);
             window.Flail = weapon.Flail;
             window.Chain.Floor = weapon.Flail ? home.Y + BodySprite.FeetY - window.Position.Y : float.PositiveInfinity;     // (an anvil does not sink into the ground)
             TakeShield(plan, data, weapon, window);

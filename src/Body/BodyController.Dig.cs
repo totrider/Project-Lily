@@ -320,6 +320,7 @@ public partial class BodyController
                         var corner = (Vector2)_win.Position + over - size / 2f - new Vector2(40, 40 + bob);
                         window.Begin(new Rect2I((Vector2I)corner.Floor(), (Vector2I)(new Vector2(size.X + 80, into.Y - (over.Y - size.Y / 2f) + 80 + bob + drop)).Ceil()),
                             it.Picture, it.Picture.GetSize() / 2f, hang);
+                        GiveEye(window, BodySprite.FindIdOf(it.Picture) is { } alive ? _sprite.Wielder?.Weapons.GetValueOrDefault(alive) : null);
                         _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId()));
                         AloftWide = true;
                         Place(over, 0.3f, 1f);

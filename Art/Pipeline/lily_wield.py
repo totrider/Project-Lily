@@ -935,6 +935,9 @@ def rig(ground=lsw.GROUND):
             d["wave"] = dict(file=f"wieldpart_{st['wave']}_wave_00.png", frames=lar.WAVE_FRAMES, fps=lar.WAVE_FPS)
         if w == "w_scifi_hammer":                                       # its rockets, lit while it is swung fast
             d["burn"] = dict(file="wieldpart_scifi_hammer_burn_00.png", frames=len(lily_sets.ar7.BURNS[0]), fps=lily_sets.ar7.BURN_FPS)
+        if w == "w_evil_sword":                                         # it is alive: its eye looks about and blinks
+            _, eye_at, eye_cell = lf.evil_eyes()
+            d["eye"] = dict(file="wieldpart_evil_eye_00.png", at=list(eye_at), cell=list(eye_cell))
         if "held" in st:
             _, g2, _ = weapon_parts(st["held"])
             d["held"] = {"id": st["held"], "grip": [g2[0], g2[1]]}
@@ -972,6 +975,7 @@ def write_parts(out_dir):
         Image.fromarray(held(s)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{s[2:]}_00.png"))
     Image.fromarray(lar.standard_waves(), "RGBA").save(os.path.join(out_dir, "wieldpart_roman_standard_wave_00.png"))
     Image.fromarray(lily_sets.burns(), "RGBA").save(os.path.join(out_dir, "wieldpart_scifi_hammer_burn_00.png"))
+    Image.fromarray(lf.evil_eyes()[0], "RGBA").save(os.path.join(out_dir, "wieldpart_evil_eye_00.png"))
     lily_sled.write(out_dir, SHIELDS)                           # and lying flat: her sled, and her cover from above
     for part in sorted(lili.PARTS):
         Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))

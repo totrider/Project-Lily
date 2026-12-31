@@ -14386,6 +14386,17 @@
           "trail": 197.0,
           "rest": -16.5,
           "ease": -16.5
+        },
+        "eye": {
+          "file": "wieldpart_evil_eye_00.png",
+          "at": [
+            73,
+            18
+          ],
+          "cell": [
+            18,
+            13
+          ]
         }
       },
       "w_spirit_sword": {

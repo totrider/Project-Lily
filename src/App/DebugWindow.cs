@@ -211,6 +211,7 @@ public partial class DebugWindow : Window
                 Button(box, label, () => Run(() => run(this, kind)));
             }
             if (size == "great") Button(box, "Dragon standard: plant it, cheer beside it, the banner waves", () => Run(() => _brain.DebugWield("w_roman_standard", "plant_wave")));
+            if (size == "great") Button(box, "Living sword: its eye looks about, watches the pointer and blinks", () => Run(() => _brain.DebugWield("w_evil_sword")));
             if (size == "great") Button(box, "Thruster hammer: its rockets fire as she swings", () => Run(() => _brain.DebugWield("w_scifi_hammer")));
             Button(box, "A sci-fi one: it comes out dark and lights up in her hands", () => Run(() => _brain.DebugWield(size == "great" ? "scifi_great" : "scifi_small")));
         }

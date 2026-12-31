@@ -124,6 +124,7 @@ public partial class AppQuietTest : Node
         ("shieldextras", TestShieldExtras),
         ("standard", TestStandard),
         ("scifi", TestScifi),
+        ("livingeye", TestLivingEye),
         ("swinggrab", TestSwingGrab),
         ("arrowkinds", TestArrowKinds),
         ("chasespeed", TestChaseSpeed),

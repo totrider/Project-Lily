@@ -39,6 +39,9 @@ public partial class WeaponWindow : OverlayWindow
         Sprite2D Piece() { var s = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RegionEnabled = true, Visible = false }; _weapon.AddChild(s); return s; }
         _shaft = Piece();                          // a stretched end: the shaft drawn out, and the cap at its new end
         _cap = Piece();
+        _weapon.AddChild(Eye);                     // (a living weapon's: over its picture)
+        Eye.Swung = () => TrailOn;
+        Eye.Out = () => Active && _hasPose && Alpha > 0.99f;
         _chain = new HangChain { Pixel = pixel, Visible = false };
         _content.AddChild(_chain);                // in the window's own pixels: it hangs down whichever way she faces
         var arms = new Node2D();
@@ -61,6 +64,16 @@ public partial class WeaponWindow : OverlayWindow
         _armFrame.AddChild(_held);
         _fist = new Sprite2D { Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         _armFrame.AddChild(_fist);            // over the forearm's own hand: the fist turns with the grip, not with the forearm
+    }
+
+    /// <summary>The eye of a weapon that is alive (<see cref="SetEye"/>).</summary>
+    public WeaponEye Eye { get; } = new();
+
+    /// <summary>The weapon now out has an eye (null = it has none): its sheet, where a cell lies on the weapon's picture and a cell's size.</summary>
+    public void SetEye(Texture2D? sheet, Vector2 at = default, Vector2 cell = default, bool hunting = false)
+    {
+        if (sheet == null) Eye.Rest();
+        else Eye.Wake(sheet, cell, at - _grip, hunting);
     }
 
     readonly Node2D _armFrame;
@@ -560,6 +573,7 @@ public partial class WeaponWindow : OverlayWindow
         Stuck = null;
         _waving = null;
         _burns = false;
+        Eye.Rest();
         (Wave, WaveFrame) = (0, -1);
         _plant = 0f;
         _held.Texture = null;
