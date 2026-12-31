@@ -258,15 +258,22 @@ def boots(mat, trim, sole, top, start, strap):
     return front, masks
 
 
+def along_front(info, side, start, end):
+    """Front view: the stretch of one arm ("L": the viewer's left) between two fractions of its curve, wherever the pose puts it."""
+    xx = np.mgrid[0:H, 0:W][1]
+    at = lo._along_arm(info.poses[side], side) if hasattr(info, "poses") else np.zeros((H, W))
+    return info.arms & (xx < 36 if side == "L" else xx >= 36) & (at >= start) & (at < end)
+
+
 def gloves(mat, cuff, start=0.64, left=True):
     """Gloves with a cuff. left=False: only on her right hand (the viewer's left, from the front)."""
     def front(cv, info):
-        yy, xx = np.mgrid[0:H, 0:W]
+        xx = np.mgrid[0:H, 0:W][1]
         mine = np.ones((H, W), bool) if left else xx < 36
-        done = cloth(cv, (info.hands | (info.arms & band(77, 84))) & mine, mat)
-        m = info.arms & band(77, 80) & mine & lo.is_mat(cv.px, mat)
-        cv.px[m] = col(cuff, 1)
-        cv.px[done & band(81, 81)] = col(mat, 3)
+        along = lambda a, b: along_front(info, "L", a, b) | along_front(info, "R", a, b) & mine
+        done = cloth(cv, info.hands & mine | along(start, 1.1), mat)
+        cv.px[along(start, start + 0.13) & lo.is_mat(cv.px, mat)] = col(cuff, 1)
+        cv.px[done & along(start + 0.13, start + 0.17)] = col(mat, 3)
 
     def masks(cv, info):
         arm = ad.along_arm(info, start, 1.01)

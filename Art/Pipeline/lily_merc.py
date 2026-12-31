@@ -236,11 +236,7 @@ def back_guard(cv, info):
 _, _gloves_masks = wk.gloves("mc_brown", "mc_brown", 0.62)
 
 
-def along_front(info, side, start, end):
-    """Front view: the stretch of one arm between two fractions of its curve, wherever the pose puts it."""
-    yy, xx = grid()
-    at = lo._along_arm(info.poses[side], side) if hasattr(info, "poses") else np.zeros((H, W))
-    return info.arms & (xx < 36 if side == "L" else xx >= 36) & (at >= start) & (at < end)
+along_front = wk.along_front
 
 
 def gloves_front(cv, info):
