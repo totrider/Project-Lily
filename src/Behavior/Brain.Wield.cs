@@ -36,13 +36,17 @@ public partial class Brain
         ExitWands();
     }
 
+    const string PlantMove = "plant_wave";
+    /// <summary>The chance that practice with the standard ends with her planting it and cheering beside it.</summary>
+    public float PlantChance { get; set; } = 0.6f;
+
     /// <summary>
     /// The attacks she does with a weapon, in order: from the weapon's own list. A heavy weapon gets one or two (each takes
     /// long), a light one two or three; never the same attack twice running when it has another.
     /// </summary>
     List<string> SwingsFor(string weapon)
     {
-        var has = _body.WieldAttacks(weapon);
+        var has = _body.WieldAttacks(weapon).Where(a => a != PlantMove).ToList();        // (that one is no attack: it ends a practice)
         var plan = new List<string>();
         if (has.Count == 0) return plan;
         var great = _body.WieldClass(weapon) == "great";
@@ -82,6 +86,7 @@ public partial class Brain
         var seconds = 1.0 + line.Length * 0.045;
         var asleep = _body.WieldAsleep(shape) is { } sleeping ? BodySprite.FindPicture(sleeping) : null;
         var swings = move.Length > 0 && _body.WieldAttacks(shape).Contains(move) ? new List<string> { move } : SwingsFor(shape);
+        if (move.Length == 0 && _body.WieldAttacks(shape).Contains(PlantMove) && _rng.Randf() < PlantChance) swings.Add(PlantMove);
         // a foam gun or a blade can catch a pointer that happens to be in the way (Brain.Stray.cs); the hole gun and the flinger do not
         var foam = BodyController.Aimed(cls) && DartWindow.AmmoOf(weapon.Id) is DartWindow.Ammo.Dart or DartWindow.Ammo.Spell;
         var strayed = StrayHits;

@@ -21,7 +21,9 @@ public sealed class WieldRig
     /// the weapon strikes on arriving, and whether the far hand is off the grip (then at <see cref="FreeAt"/> from the far shoulder).
     /// </summary>
     public sealed record Key(int Frame, Vector2 At, float Angle, string? Of, float Plus, float Seconds, string Ease, bool Hit, bool Free, Vector2 FreeAt, bool Flip, bool Arc,
-        float Up = 0f, float Fwd = 0f, float Roll = 0f);
+        float Up = 0f, float Fwd = 0f, float Roll = 0f, bool Stuck = false, int Wave = 0);
+    // Stuck = the weapon stands in the ground by itself where she let go of it, only her hand moves. Wave = its banner blows (1 a gust, 2 a
+    // breeze, 0 still; a hit with it drives the foot of the pole into the ground).
     /// <summary>
     /// A weapon: its class ("one", "two", "great": how many hands and how big), the stance she carries it in and the one she
     /// is ready in (attacks start from and return to that one), its attacks by name, the seconds back to the ready stance
@@ -32,7 +34,9 @@ public sealed class WieldRig
     public sealed record Weapon(string Class, string Carry, string Stance, string[] Attacks, float Recover, float Weight, Vector2 Grip,
         IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null, float Beside = 0f, bool Bare = false,
         bool Pair = false, string? Other = null, int Stretch = 0, bool Glows = false,
-        Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default, bool TakesShield = false, bool Flail = false);
+        Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default, bool TakesShield = false, bool Flail = false,
+        (string File, int Frames, float Fps)? Wave = null);
+    // Wave = its picture with the banner in the wind: a sheet, one wave from left to right, a row per strength.
     // Flail = what hangs from it does the hitting, not the weapon itself.
     // TakesShield = her far hand is free for a shield while she holds it (one-handed weapons and wands).
     // Planted = a set-down instrument: its picture stays there (from the near shoulder of the ready stance) while her hand moves.
@@ -78,7 +82,8 @@ public sealed class WieldRig
             return new Key((int)d["frame"].AsDouble(), V(d["at"]), Nil(d, "angle") ? 0f : (float)d["angle"].AsDouble(), Nil(d, "of") ? null : d["of"].AsString(),
                 Nil(d, "plus") ? 0f : (float)d["plus"].AsDouble(), (float)d["seconds"].AsDouble(), d["ease"].AsString(), d["hit"].AsBool(), d["free"].AsBool(),
                 Nil(d, "free_at") ? FreeHand : V(d["free_at"]), !Nil(d, "flip") && d["flip"].AsBool(), !Nil(d, "arc") && d["arc"].AsBool(),
-                Nil(d, "up") ? 0f : (float)d["up"].AsDouble(), Nil(d, "fwd") ? 0f : (float)d["fwd"].AsDouble(), Nil(d, "roll") ? 0f : (float)d["roll"].AsDouble());
+                Nil(d, "up") ? 0f : (float)d["up"].AsDouble(), Nil(d, "fwd") ? 0f : (float)d["fwd"].AsDouble(), Nil(d, "roll") ? 0f : (float)d["roll"].AsDouble(),
+                !Nil(d, "stuck") && d["stuck"].AsBool(), Nil(d, "wave") ? 0 : (int)d["wave"].AsDouble());
         }
         if (cfg.ContainsKey("steps")) Steps = cfg["steps"].AsGodotArray().Select(v => (float)v.AsDouble()).ToArray();
         Sheath = K(cfg["sheath"]);
@@ -110,7 +115,8 @@ public sealed class WieldRig
                 asleep?["id"].AsString(), asleep != null ? V(asleep["grip"]) : Vector2.Zero, Nil(w, "muzzle") ? null : V(w["muzzle"]), Nil(w, "beside") ? 0f : (float)w["beside"].AsDouble(), !Nil(w, "bare") && w["bare"].AsBool(),
                 !Nil(w, "pair") && w["pair"].AsBool(), Nil(w, "other") ? null : w["other"].AsString(), Nil(w, "stretch") ? 0 : (int)w["stretch"].AsDouble(), !Nil(w, "glows") && w["glows"].AsBool(),
                 Nil(w, "planted") ? null : V(w["planted"]), Nil(w, "held") ? null : w["held"].AsGodotDictionary()["id"].AsString(),
-                Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]), !Nil(w, "shield") && w["shield"].AsBool(), !Nil(w, "flail") && w["flail"].AsBool());
+                Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]), !Nil(w, "shield") && w["shield"].AsBool(), !Nil(w, "flail") && w["flail"].AsBool(),
+                Nil(w, "wave") ? null : (w["wave"].AsGodotDictionary()["file"].AsString(), (int)w["wave"].AsGodotDictionary()["frames"].AsDouble(), (float)w["wave"].AsGodotDictionary()["fps"].AsDouble()));
         }
         Weapons = weapons;
         var shields = new Dictionary<string, (string, Vector2)>();

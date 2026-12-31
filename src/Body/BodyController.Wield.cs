@@ -335,6 +335,7 @@ public partial class BodyController
             }
             window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
             window.FistShown = !weapon.Bare;
+            window.SetWave(weapon.Wave is { } blows ? BodySprite.Part(blows.File) : null, weapon.Wave?.Frames ?? 1, weapon.Wave?.Fps ?? 1f);
             window.Flail = weapon.Flail;
             window.Chain.Floor = weapon.Flail ? home.Y + BodySprite.FeetY - window.Position.Y : float.PositiveInfinity;     // (an anvil does not sink into the ground)
             TakeShield(plan, data, weapon, window);
@@ -409,12 +410,19 @@ public partial class BodyController
                 foreach (var key in keys)
                 {
                     var fast = key.Arc || key.Hit;
-                    _tween.TweenCallback(Callable.From(() => { if (Live()) window.TrailOn = fast && !gun && !play; }));        // (a gun leaves no smear)
+                    var (stuck, wave) = (key.Stuck, key.Wave);
+                    _tween.TweenCallback(Callable.From(() =>
+                    {
+                        if (!Live()) return;
+                        window.TrailOn = fast && !gun && !play;          // (a gun leaves no smear)
+                        window.Stuck = stuck ? window.Stuck ?? window.PlaceNow : null;      // she lets go of it: it stays where it stands
+                        if (wave == 0 || !fast) window.Wave = wave;       // (the banner blows from the moment the pole is in the ground)
+                    }));
                     var hold = data.HoldOf(weapon, key);
                     var longer = key.Up > 0 || air > 0 ? Mathf.Sqrt(lift) : 1f;      // a higher leap takes longer
                     Move(hold with { Up = hold.Up * lift }, key.Seconds * longer, key.Ease, arc: key.Arc);
                     // it comes down on the ground: the weapon's point (a heavy one), or she herself out of a leap
-                    var hard = Math.Max(key.Hit && key.Of == "slam" ? weapon.Weight : 0f, air > 8f && key.Up <= 0f ? Math.Max(weapon.Weight, 0.45f) : 0f);
+                    var hard = Math.Max(key.Hit && (key.Of == "slam" || key.Wave > 0) ? weapon.Weight : 0f, air > 8f && key.Up <= 0f ? Math.Max(weapon.Weight, 0.45f) : 0f);
                     air = key.Up;
                     var number = key.Hit ? ++strikes : 0;
                     if (number == 0 && hard <= 0) continue;
@@ -425,7 +433,7 @@ public partial class BodyController
                         {
                             thump = hard;
                             thumpAt = Time.GetTicksMsec() / 1000.0;
-                            window.Thump(hard);
+                            window.Thump(hard, wave > 0);
                             window.Chain.Kick(new Vector2(0, -200f * hard));
                         }
                         if (number == 0) return;
@@ -650,7 +658,7 @@ public partial class BodyController
 
     static string? SpecialName(string swing) => swing switch
     {
-        "jump_slash" => "leap", "jump_circle" => "spin", "rising_cut" => "rising", "heavy" => "slam", _ => null,
+        "jump_slash" => "leap", "jump_circle" => "spin", "rising_cut" => "rising", "heavy" => "slam", "plant_wave" => "plant", _ => null,
     };
 
     /// <summary>True for a weapon that is aimed and shoots: a gun, or a staff that casts.</summary>

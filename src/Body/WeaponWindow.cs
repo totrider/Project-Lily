@@ -120,6 +120,51 @@ public partial class WeaponWindow : OverlayWindow
     /// <summary>How far onto its standing place the instrument is, 0 to 1 (for the self-test).</summary>
     public float PlantShare => _plant;
 
+    /// <summary>A weapon planted in the ground: where its grip point stays (desktop px) and its angle (radians, as drawn facing left), while
+    /// her hand is off it; null = it is on her hand.</summary>
+    public (Vector2 At, float Angle)? Stuck { get; set; }
+    /// <summary>Where the weapon's grip point is now and its angle: what <see cref="Stuck"/> is given as she lets go.</summary>
+    public (Vector2 At, float Angle) PlaceNow => ((Vector2)Position + _frame.Transform * _weapon.Position, _weapon.Rotation);
+    /// <summary>The foot of its pole (desktop px): the end behind her hand.</summary>
+    public Vector2 Foot => _weapon.Texture == null ? default
+        : (Vector2)Position + _frame.Transform * (_weapon.Transform * new Vector2(_weapon.Texture.GetSize().X - _grip.X, 0f));
+
+    Texture2D? _calm;
+    AtlasTexture? _waving;
+    int _waves;
+    float _waveFps;
+    ulong _waveFrom;
+    /// <summary>How strongly its banner blows: 0 = still, else a row of the sheet it was given (<see cref="SetWave"/>).</summary>
+    public int Wave { get; set; }
+    /// <summary>Which picture of the wave shows, or -1 while the banner is still.</summary>
+    public int WaveFrame { get; private set; } = -1;
+
+    /// <summary>The pictures of its banner in the wind (null = it has none).</summary>
+    public void SetWave(Texture2D? sheet, int frames, float fps)
+    {
+        _calm = _weapon.Texture;
+        (Wave, WaveFrame, _waves, _waveFps) = (0, -1, Math.Max(1, frames), fps);
+        _waving = sheet == null || _calm == null ? null : new AtlasTexture { Atlas = sheet, Region = new Rect2(Vector2.Zero, _calm.GetSize()) };
+    }
+
+    // The picture of this moment: the wave goes by the clock, and starts at its beginning.
+    void Blow()
+    {
+        if (_waving == null) return;
+        if (Wave <= 0)
+        {
+            if (WaveFrame >= 0) _weapon.Texture = _calm;
+            WaveFrame = -1;
+            return;
+        }
+        var now = Time.GetTicksMsec();
+        if (WaveFrame < 0) _waveFrom = now;
+        WaveFrame = (int)((now - _waveFrom) / 1000f * _waveFps) % _waves;
+        var size = _calm!.GetSize();
+        _waving.Region = new Rect2(new Vector2(WaveFrame * size.X, (Wave - 1) * size.Y), size);
+        _weapon.Texture = _waving;
+    }
+
     /// <summary>What her near hand holds while the instrument stands by itself (the triangle's beater).</summary>
     public void SetHeld(Texture2D? picture, Vector2 grip)
     {
@@ -189,11 +234,11 @@ public partial class WeaponWindow : OverlayWindow
     }
 
     /// <summary>Dust thrown up where a heavy weapon lands: at the lowest point of the weapon (or of what hangs from a flail) as it is now. strength 0..1.</summary>
-    public void Thump(float strength)
+    public void Thump(float strength, bool foot = false)
     {
         if (!Active || strength <= 0) return;
         var o = (Vector2)Position;
-        var low = Flail && _chain.Hanging ? _chain.Bottom : Corners().OrderByDescending(c => c.Y).FirstOrDefault() - o;       // (what hangs from a flail lands, not its rod)
+        var low = foot ? Foot - o : Flail && _chain.Hanging ? _chain.Bottom : Corners().OrderByDescending(c => c.Y).FirstOrDefault() - o;       // (what hangs from a flail lands, not its rod)
         _dust.Burst(low, strength, _frame.Scale.X < 0 ? 1f : -1f);
         ApplyRegion();
     }
@@ -314,6 +359,12 @@ public partial class WeaponWindow : OverlayWindow
         _plant = Mathf.MoveToward(_plant, Planted != null ? 1f : 0f, 0.2f);
         _weapon.Position = pose.Grip.Lerp(_plantAt, _plant);
         _weapon.Rotation = Mathf.LerpAngle(pose.Angle, 0f, _plant);
+        if (Stuck is { } stood)
+        {
+            _weapon.Position = _frame.Transform.AffineInverse() * (stood.At - (Vector2)Position);
+            _weapon.Rotation = stood.Angle;
+        }
+        Blow();
         _weapon.Scale = Vector2.One * size;
         _weapon.Modulate = new Color(1, 1, 1, alpha);
         Copy(_upper, rig.NearUpper);
@@ -491,6 +542,9 @@ public partial class WeaponWindow : OverlayWindow
         SetShield(null, default);
         _shield.Visible = false;
         Planted = null;
+        Stuck = null;
+        _waving = null;
+        (Wave, WaveFrame) = (0, -1);
         _plant = 0f;
         _held.Texture = null;
         _held.Visible = false;

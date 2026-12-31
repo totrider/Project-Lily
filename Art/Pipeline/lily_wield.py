@@ -20,6 +20,7 @@ import lily_bow as lbow
 import lily_finds as lf
 import lily_instruments as lili
 import lily_sets
+import lily_arsenals as lar
 import lily_sled
 import lily_wands
 import lily_side as ls
@@ -61,7 +62,7 @@ def class_of(weapon):
     return "great" if weapon in lf.GREAT else "two" if weapon in TWO else "one"
 
 
-def K(frame, dx, dy, angle, seconds=0.0, ease="linear", hit=False, other="grip", name="", free_at=None, flip=False, arc=False, up=0.0, fwd=0.0, roll=0.0):
+def K(frame, dx, dy, angle, seconds=0.0, ease="linear", hit=False, other="grip", name="", free_at=None, flip=False, arc=False, up=0.0, fwd=0.0, roll=0.0, stuck=False, wave=0):
     """A key pose: body still `frame` (0 upright, 1 half crouched, 2 crouched), the gripping hand (dx, dy) from the near
     shoulder of that still (dx < 0 = in front of her), the weapon's angle, how long the move to it takes. The angle is a
     number, or "slam" / "trail" (worked out per weapon: its point on the ground in front / just off the ground behind her),
@@ -70,15 +71,18 @@ def K(frame, dx, dy, angle, seconds=0.0, ease="linear", hit=False, other="grip",
     goes round the shoulder on an arc (a swing) instead of straight to it (a thrust, a shift of stance); swing keys put the
     hand near full reach (about 23 px), or she swings with a bent elbow. Moves that leave the ground: up = how high her feet
     are (art px), fwd = how far she has travelled forward since the move began (she stays where it ends), roll = how far her
-    whole body has rolled forward about its middle (degrees; 360 = once round). Body stills: lily_swing.CROUCH
+    whole body has rolled forward about its middle (degrees; 360 = once round). stuck = the weapon stands in the ground by itself where it was
+    when she let go, and only her hand moves; wave = its banner blows (1 a gust, 2 a breeze; a hit with it drives the foot of the pole
+    into the ground). Body stills: lily_swing.CROUCH
     (0 upright, 1 half crouched, 2 crouched, 3 planted, 4 lunge, 5 leaning back, 6 deep crouch)."""
     of, plus = (angle if isinstance(angle, tuple) else (angle, 0.0)) if not isinstance(angle, (int, float)) else (None, 0.0)
     return dict(frame=frame, at=[dx, dy], angle=None if of else float(angle), of=of, plus=float(plus), seconds=seconds, ease=ease, hit=hit,
-                other=other, name=name, free_at=list(free_at) if free_at else None, flip=flip, arc=arc, up=float(up), fwd=float(fwd), roll=float(roll))
+                other=other, name=name, free_at=list(free_at) if free_at else None, flip=flip, arc=arc, up=float(up), fwd=float(fwd), roll=float(roll), stuck=stuck, wave=wave)
 
 
 SLAM_AT = (6, -17, 10)         # where her hands are when a weapon's point is in the ground (body still, offset)
 TRAIL_AT = (0, 8, 20)          # and where they are when it trails behind her (the arm stretched down and back, not tucked at the hip)
+PLANT_AT = (-14, 15)           # crouched deep (still 6): the foot of the standard's pole is two pixels in the ground
 REST_AT = (0, -3, 19)          # and when it hangs from one hand at her side
 
 # How she stands with a weapon. A weapon names two: the one she carries it in and the one she is ready in (every attack starts
@@ -514,6 +518,28 @@ ATTACKS = {
         K(4, -19, 10, -9, 0.05, "in", hit=True, name="three"),
         K(4, -19, 10, -9, 0.1, name="held"),
     ],
+    # The standard's own: up, its foot rammed into the ground, she hops back and cheers beside it while the banner blows, and pulls it out.
+    "plant_wave": [
+        K(0, -17, 5, 90, 0.3, "out", name="stands it up"),
+        K(5, -13, -13, 90, 0.34, "out", name="lifts it"),
+        K(5, -13, -14, 90, 0.12, name="breath"),
+        K(6, *PLANT_AT, 90, 0.07, "in", hit=True, wave=1, name="PLANTED"),
+        K(6, *PLANT_AT, 90, 0.4, wave=1, name="held"),
+        K(0, -12, 10, 90, 0.16, "out", other="free", free_at=(-6, 14), up=5, fwd=-12, stuck=True, wave=1, name="lets go, hops back"),
+        K(1, -8, 14, 90, 0.12, "in", other="free", free_at=(-4, 15), fwd=-22, stuck=True, wave=1, name="lands"),
+        K(0, -13, -17, 90, 0.2, "out", other="free", free_at=(-7, -20), fwd=-22, stuck=True, wave=1, name="hurrah"),
+        K(1, -13, -8, 90, 0.14, "in", other="free", free_at=(-8, -9), fwd=-22, stuck=True, wave=1, name="down"),
+        K(0, -13, -17, 90, 0.16, "out", other="free", free_at=(-7, -20), up=4, fwd=-22, stuck=True, wave=2, name="hurrah!"),
+        K(1, -13, -8, 90, 0.14, "in", other="free", free_at=(-8, -9), fwd=-22, stuck=True, wave=2, name="down"),
+        K(0, -13, -17, 90, 0.16, "out", other="free", free_at=(-7, -20), up=4, fwd=-22, stuck=True, wave=2, name="hurrah!!"),
+        K(0, -13, -17, 90, 0.12, "in", other="free", free_at=(-7, -20), fwd=-22, stuck=True, wave=2, name="lands"),
+        K(0, -6, 15, 90, 0.3, "out", other="free", free_at=(3, 19), fwd=-22, stuck=True, wave=2, name="proud"),
+        K(0, -6, 15, 90, 0.9, other="free", free_at=(3, 19), fwd=-22, stuck=True, wave=2, name="looks up at it"),
+        K(3, -16, 11, 90, 0.24, "in", other="free", free_at=(-8, 14), fwd=-8, stuck=True, wave=2, name="steps up"),
+        K(6, *PLANT_AT, 90, 0.18, "out", stuck=True, wave=2, name="takes hold"),
+        K(6, *PLANT_AT, 90, 0.14, wave=2, name="pulls"),
+        K(3, -14, 4, 86, 0.16, "out", name="out it comes"),
+    ],
     "spear_sweep": [
         K(5, 6, -9, 145, 0.24, "out", name="winds up", arc=True),
         K(5, -3, -19, 100, 0.07, "in", name="over", arc=True),
@@ -703,7 +729,7 @@ BY_TYPE = {
     # only in the themed sets (lily_sets): an axe or pick for both hands, a great double axe, a banner on a pole
     "longaxe": dict(carry="side_low", stance="long_guard", attacks=["long_cut", "chop", "rising_cross"], recover=0.42, weight=0.45, beside=9.0),
     "greataxe": dict(carry="shoulder", stance="great_guard", attacks=["heavy", "great_cleave", "great_rise"], recover=0.75, beside=9.0),
-    "standard": dict(carry="spear_rest", stance="spear_guard", attacks=["spear_sweep", "heavy", "spear_thrust"], recover=0.5, weight=0.6, beside=11.0),
+    "standard": dict(carry="spear_rest", stance="spear_guard", attacks=["spear_sweep", "heavy", "spear_thrust", "plant_wave"], recover=0.5, weight=0.6, beside=11.0, wave="roman_standard"),
     # a one-handed war pick: the point goes in from above, or catches and pulls
     "pick": dict(carry="relaxed", stance="axe_ready", attacks=["cleave", "hook", "bonk"], recover=0.3, weight=0.2),
     # a sickle with a chain and weight, an open war fan, a catching fork
@@ -876,8 +902,9 @@ def rig(ground=lsw.GROUND):
     its class, stance, attacks, the seconds back to the stance, its weight (how hard it lands), where her fist closes
     round it (its picture's pixels), its 'slam' and 'trail' angles, and 'asleep' = the picture it has while asleep."""
     def key(k):
+        more = {n: k[n] for n in ("stuck", "wave") if k[n]}                  # (only the keys that have them)
         return dict(frame=k["frame"], at=list(k["at"]), angle=k["angle"], of=k["of"], plus=k["plus"], seconds=k["seconds"], ease=k["ease"],
-                    hit=k["hit"], free=k["other"] == "free", free_at=k["free_at"], flip=k["flip"], arc=k["arc"], up=k["up"], fwd=k["fwd"], roll=k["roll"])
+                    hit=k["hit"], free=k["other"] == "free", free_at=k["free_at"], flip=k["flip"], arc=k["arc"], up=k["up"], fwd=k["fwd"], roll=k["roll"], **more)
 
     weapons = {}
     for entry in lf.WEAPONS:
@@ -904,6 +931,8 @@ def rig(ground=lsw.GROUND):
             d["muzzle"] = [tip[0], tip[1]]                              # where a shot leaves it, in the weapon's picture
         if "planted" in st:
             d["planted"] = list(planted_at(w, ground))
+        if "wave" in st:
+            d["wave"] = dict(file=f"wieldpart_{st['wave']}_wave_00.png", frames=lar.WAVE_FRAMES, fps=lar.WAVE_FPS)
         if "held" in st:
             _, g2, _ = weapon_parts(st["held"])
             d["held"] = {"id": st["held"], "grip": [g2[0], g2[1]]}
@@ -939,6 +968,7 @@ def write_parts(out_dir):
     Image.fromarray(fist()[0], "RGBA").save(os.path.join(out_dir, "wieldpart_fist_00.png"))
     for s in SHIELDS:                                           # a shield as she carries it (its find picture is the front)
         Image.fromarray(held(s)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{s[2:]}_00.png"))
+    Image.fromarray(lar.standard_waves(), "RGBA").save(os.path.join(out_dir, "wieldpart_roman_standard_wave_00.png"))
     lily_sled.write(out_dir, SHIELDS)                           # and lying flat: her sled, and her cover from above
     for part in sorted(lili.PARTS):
         Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))
@@ -960,10 +990,14 @@ def two_bone(shoulder_, target, flip=False):
     return el, math.atan2(-(el[0] - shoulder_[0]), el[1] - shoulder_[1]), math.atan2(-(wr[0] - el[0]), wr[1] - el[1])
 
 
-def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw.GROUND, shield=None):
+def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw.GROUND, shield=None, gust=0.0):
     """One pose as the game shows it: the weapon sits on her hand (where the arm really ends, not where the pose asked if
     that is out of reach), the near arm over it."""
     px, grip, tip = weapon_parts(weapon)
+    if p.get("wave"):                                               # its banner in the wind; gust = where in the wave (0-1)
+        sheet_, k = lar.standard_waves(), int(gust * lar.WAVE_FRAMES) % lar.WAVE_FRAMES
+        h, w = px.shape[:2]
+        px = sheet_[(p["wave"] - 1) * h:p["wave"] * h, k * w:(k + 1) * w]
     ox, oy = origin
     out = np.zeros((size[1], size[0], 4), dtype=np.uint8)
     body = lsw.body_frame(p["frame"], pouch)
@@ -1005,6 +1039,9 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw
         if "held" in st:
             hpx, hgrip, _ = weapon_parts(st["held"])
             lsw.place(out, hpx, hgrip, g, 0.0)
+    elif p.get("stuck"):                                            # it stands where she planted it; she has moved on from there
+        ps = lsw.shoulder(6)
+        lsw.place(out, px, grip, (ps[0] + PLANT_AT[0] + ox + STEP[p["frame"]] - STEP[6] + p["fwd"], ps[1] + PLANT_AT[1] + oy + p["up"]), a)
     else:
         lsw.place(out, px, grip, g, a)
     hang = lf.keychain(weapon)

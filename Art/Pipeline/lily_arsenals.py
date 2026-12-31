@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import lily_hook as lh
-from lily_hook import big, over
+from lily_hook import Art, big, over
 from lily_pixels import rgb
 from lily_weapons2 import disc, drawn, line, poly, rect, shaft
 
@@ -476,9 +476,52 @@ def claw_mark(a, cx, cy, mat):
                 a.put(int(cx + 2 * (y - my) + u), int(cy - 2 * (x - mx) + v), mat, 0 if u == 0 else 1)
 
 
-def r_standard(a):
+def lay_cloth(a, b, c, wave):
+    """The banner's cloth `b` onto the drawing: flat, or in the wind. It is fast at the crossbar; every row further down (a column of this
+    drawing) lies further to the side, blown away from her, with the wave running down it, lit on one side of each swell."""
+    x0, x1 = 49, 91
+    if wave is None:
+        for y, x in zip(*np.nonzero(b.mat != "")):
+            a.put(x, y, b.mat[y, x], b.tone[y, x])
+        return
+    phase, amp = wave
+    for x in range(x0, x1):
+        d = (x - x0) / (x1 - x0)
+        turn = 2 * math.pi * (d * 1.15 - phase)
+        side = int(round(amp * d ** 0.7 * (0.45 + 0.75 * math.sin(turn))))
+        lit = math.cos(turn) * min(1.0, amp / 3) * min(1.0, d * 3)
+        for y in range(b.h):
+            lift = d * (0.9 + 0.9 * math.sin(2 * math.pi * (y / 30 + phase))) * min(1.0, amp / 3)          # the hem ripples too
+            sx = int(round(x + lift))
+            if not (x0 <= sx < x1 and b.mat[y, sx] and 0 <= y + side < a.h):
+                continue
+            tone = int(b.tone[y, sx])
+            if b.mat[y, sx] == "ar_red":                                              # (the gold keeps its own light, or her claw print blurs)
+                tone = max(0, tone - 1) if lit > 0.72 else min(2, tone + 1) if lit < -0.72 else tone
+            a.put(x, y + side, b.mat[y, sx], tone)
+
+
+WAVE_FRAMES, WAVE_FPS, WAVE_AMPS = 8, 11, (4.6, 2.4)              # one wave; the two strengths: a gust, then a breeze
+
+
+def standard_waves():
+    """The whole standard with its banner in the wind: a sheet, one wave from left to right, a row per strength (the same size as its picture)."""
+    fn, (w, h) = r_standard, (153, 53)
+    rows = []
+    for amp in WAVE_AMPS:
+        row = []
+        for k in range(WAVE_FRAMES):
+            a = Art(w, h)
+            fn(a, (k / WAVE_FRAMES, amp))
+            row.append(a.render())
+        rows.append(np.concatenate(row, axis=1))
+    return np.concatenate(rows, axis=0)
+
+
+def r_standard(a, wave=None):
     """The legion's standard as a great polearm: a gold dragon with raised wings where the eagle sat, a wreath, a red banner with her claw
-    print. The banner's fringe is at the right on this drawing: it hangs down when she carries the pole upright."""
+    print. The banner's fringe is at the right on this drawing: it hangs down when she carries the pole upright. wave = (how far
+    round one wave is, 0-1; how strongly it blows, art px): the cloth in the wind (standard_waves)."""
     c = a.h // 2
     shaft(a, 26, 146, c, 1, "ar_wood")
     for s in (-1, 1):                                                             # the wings, three feathers each
@@ -500,17 +543,19 @@ def r_standard(a):
     rect(a, [46, c - 22, 48, c + 22], "ar_wood", 1), line(a, [(46, c - 22), (46, c + 22)], "ar_wood", 0)              # the crossbar
     for s in (-1, 1):
         disc(a, 47, c + 23 * s, 2, "ar_gold", 1), a.put(46, c + 23 * s - 1, "ar_gold", 0)
-    rect(a, [49, c - 19, 84, c + 19], "ar_red", 1)
+    b = Art(a.w, a.h)                                                            # the cloth by itself, so that it can wave
+    rect(b, [49, c - 19, 84, c + 19], "ar_red", 1)
     for y0, tone in ((-15, 0), (-14, 0), (-6, 2), (-5, 2), (5, 0), (12, 2), (13, 2), (18, 2), (19, 2)):                   # its folds
-        line(a, [(49, c + y0), (84, c + y0)], "ar_red", tone)
-    for y in range(-18, 19, 6):
-        rect(a, [45, c + y - 1, 49, c + y], "ar_gold", 1), a.put(45, c + y - 1, "ar_gold", 0)
+        line(b, [(49, c + y0), (84, c + y0)], "ar_red", tone)
     for box in ([51, c - 17, 51, c + 17], [81, c - 17, 81, c + 17], [51, c - 17, 81, c - 17], [51, c + 17, 81, c + 17]):
-        rect(a, box, "ar_gold", 1)
-    claw_mark(a, 66, c, "ar_gold")
+        rect(b, box, "ar_gold", 1)
+    claw_mark(b, 66, c, "ar_gold")
     for y in range(-19, 20):                                                     # the fringe
         for x in range(85, 90 + (y % 3 == 0)):
-            a.put(x, c + y, "ar_gold", 3 if y % 3 == 1 and x > 86 else 0 if y % 3 == 2 else 1)
+            b.put(x, c + y, "ar_gold", 3 if y % 3 == 1 and x > 86 else 0 if y % 3 == 2 else 1)
+    lay_cloth(a, b, c, wave)
+    for y in range(-18, 19, 6):
+        rect(a, [45, c + y - 1, 49, c + y], "ar_gold", 1), a.put(45, c + y - 1, "ar_gold", 0)
     bound(a, 100, 126, c, 1, "ar_red")
     for x in (98, 127):
         rect(a, [x, c - 2, x + 1, c + 2], "ar_gold", 1), a.put(x, c - 2, "ar_gold", 0)

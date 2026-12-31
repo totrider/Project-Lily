@@ -13358,6 +13358,448 @@
           "fwd": 0.0,
           "roll": 0.0
         }
+      ],
+      "plant_wave": [
+        {
+          "frame": 0,
+          "at": [
+            -17,
+            5
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.3,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -13,
+            -13
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.34,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -13,
+            -14
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -14,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": true,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0,
+          "wave": 1
+        },
+        {
+          "frame": 6,
+          "at": [
+            -14,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.4,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0,
+          "wave": 1
+        },
+        {
+          "frame": 0,
+          "at": [
+            -12,
+            10
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            14
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 5.0,
+          "fwd": -12.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 1
+        },
+        {
+          "frame": 1,
+          "at": [
+            -8,
+            14
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -4,
+            15
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 1
+        },
+        {
+          "frame": 0,
+          "at": [
+            -13,
+            -17
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            -20
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 1
+        },
+        {
+          "frame": 1,
+          "at": [
+            -13,
+            -8
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            -9
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 1
+        },
+        {
+          "frame": 0,
+          "at": [
+            -13,
+            -17
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            -20
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 4.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 1,
+          "at": [
+            -13,
+            -8
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            -9
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 0,
+          "at": [
+            -13,
+            -17
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            -20
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 4.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 0,
+          "at": [
+            -13,
+            -17
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            -20
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 0,
+          "at": [
+            -6,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.3,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            3,
+            19
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 0,
+          "at": [
+            -6,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.9,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            3,
+            19
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 3,
+          "at": [
+            -16,
+            11
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.24,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            14
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -8.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 6,
+          "at": [
+            -14,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 6,
+          "at": [
+            -14,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0,
+          "wave": 2
+        },
+        {
+          "frame": 3,
+          "at": [
+            -14,
+            4
+          ],
+          "angle": 86.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
       ]
     },
     "shield": {
@@ -17250,6 +17692,7 @@
           "spear_sweep",
           "heavy",
           "spear_thrust",
+          "plant_wave",
           "jump_slash",
           "rising_cut",
           "jump_circle"
@@ -17266,7 +17709,12 @@
           "rest": -12.5,
           "ease": -12.5
         },
-        "beside": 11.0
+        "beside": 11.0,
+        "wave": {
+          "file": "wieldpart_roman_standard_wave_00.png",
+          "frames": 8,
+          "fps": 11
+        }
       },
       "w_ocarina": {
         "class": "play",

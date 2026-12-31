@@ -210,6 +210,7 @@ public partial class DebugWindow : Window
                 var (kind, run) = (size, doIt);
                 Button(box, label, () => Run(() => run(this, kind)));
             }
+            if (size == "great") Button(box, "Dragon standard: plant it, cheer beside it, the banner waves", () => Run(() => _brain.DebugWield("w_roman_standard", "plant_wave")));
         }
         foreach (var (title, acts) in new[] { ("Wands (a random one each press)", WandActs), ("Shields (a random one each press)", ShieldActs) })
         {

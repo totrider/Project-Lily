@@ -114,7 +114,10 @@ A cover for rain was left out: she has the rain cloak.
 - Wand = a new one-handed casting hold with quick flicks. New: small spells, weaker than a staff's.
 - Shield = the far hand. The angel blades already put a second picture there (`pair`), so the drawing side exists; new are
   picking a weapon AND a shield, the block pose, and an edge-on drawing of each shield (the sheets fake it).
-- Not built: the standard gets one move of its own: she plants it, and the banner waves. Now the banner is stiff, part of the picture.
+- The standard's own move (2026-12-31, `plant_wave`): she rams its foot into the ground, lets go, hops back and cheers beside it while the banner
+  blows (a gust, then a breeze), then pulls it out. It ends a practice (`Brain.PlantChance` 0.6), never a fight. Keys may be `stuck` (the weapon
+  stands by itself, `WeaponWindow.Stuck`) and have a `wave` (1 gust, 2 breeze: rows of `wieldpart_roman_standard_wave_00.png`, drawn by
+  `lily_arsenals.standard_waves`). Lines: moment `special_plant`. Debug: Great weapons > Dragon standard. Test group `standard`. NOT seen on screen.
 
 ## Order (each step is reviewed before the next)
 
