@@ -23,6 +23,8 @@ public partial class FishingWindow : OverlayWindow
         public Vector2 PondFoot;                 // the middle of the pond's bottom edge
         public Vector2 PondScale = Vector2.One;  // about its foot: it springs up out of a puddle and sinks back into one
         public float PondAlpha = 1f;
+        public float RodScale = 1f, RodAlpha = 1f;      // about her fist
+        public float LineOut = 1f;               // how much of the line is out of the rod's tip, and how big the bobber on it is
         public GearArt.BobLook? Bob;             // null = not shown
         public Vector2 BobAt;                    // in the air: its knot; else its point on the water
         public Vector2 Hand;                     // her fist, on the rod's grip
@@ -62,27 +64,70 @@ public partial class FishingWindow : OverlayWindow
     static readonly (float At, float X, float Y, float Alpha)[] Going =
         { (0f, 1f, 1f, 1f), (0.12f, 0.95f, 1.1f, 1f), (0.32f, 1.05f, 0.14f, 1f), (0.46f, 0.3f, 0.04f, 0f) };
     static readonly Vector2 PondMost = new(1.05f, 1.15f);        // the most it stretches: what is let through has room for it
-    Tween? _pondTween;
+    // seconds, the rod's size, how much of the line is out, how solid the rod is: it grows out of her fist, then the bobber drops from its tip...
+    static readonly (float At, float X, float Y, float Alpha)[] TakenOut =
+        { (0f, 0.15f, 0f, 0f), (0.16f, 1.1f, 0f, 1f), (0.26f, 1f, 0.35f, 1f), (0.4f, 1f, 1.12f, 1f), (0.5f, 1f, 1f, 1f) };
+    // ...and it is wound in before the rod goes back into her fist
+    static readonly (float At, float X, float Y, float Alpha)[] PutBack =
+        { (0f, 1f, 1f, 1f), (0.18f, 1f, 0f, 1f), (0.25f, 1.1f, 0f, 1f), (0.4f, 0.15f, 0f, 0f) };
+    const float RodMost = 1.1f;
+    /// <summary>How long <see cref="PutRodAway"/> takes, seconds.</summary>
+    public const float RodAwaySeconds = 0.4f;
+    Tween? _pondTween, _rodTween;
 
-    void MovePond((float At, float X, float Y, float Alpha)[] keys, float speed, Action then)
+    /// <summary>True while the rod and line come out of her hand or go back into it.</summary>
+    public bool RodMoves => _rodTween != null;
+
+    /// <summary>Runs through the keys (the first one = how it looks now, if given), every frame, then <paramref name="then"/>.</summary>
+    Tween Run((float At, float X, float Y, float Alpha)[] keys, (float X, float Y, float Alpha)? now, float speed, Action<float, float, float> look, Action then)
     {
-        _pondTween?.Kill();
         void Look(float t)
         {
             var i = 1;
             while (i < keys.Length - 1 && t > keys[i].At) i++;
             var (a, b) = (keys[i - 1], keys[i]);
+            if (i == 1 && now is { } n) a = (a.At, n.X, n.Y, n.Alpha);
             var f = Mathf.SmoothStep(0f, 1f, Mathf.Clamp((t - a.At) / (b.At - a.At), 0f, 1f));
-            Show.PondScale = new Vector2(Mathf.Lerp(a.X, b.X, f), Mathf.Lerp(a.Y, b.Y, f));
-            Show.PondAlpha = Mathf.Lerp(a.Alpha, b.Alpha, f);
+            look(Mathf.Lerp(a.X, b.X, f), Mathf.Lerp(a.Y, b.Y, f), Mathf.Lerp(a.Alpha, b.Alpha, f));
             _painter.QueueRedraw();
         }
         Look(0f);
         var end = keys[^1].At;
-        _pondTween = CreateTween();
-        _pondTween.TweenMethod(Callable.From<float>(Look), 0f, end, end / speed);
-        _pondTween.TweenCallback(Callable.From(() => { _pondTween = null; then(); }));
+        var tween = CreateTween();
+        tween.TweenMethod(Callable.From<float>(Look), 0f, end, end / speed);
+        tween.TweenCallback(Callable.From(then));
+        return tween;
     }
+
+    void MovePond(bool coming, float speed, Action then)
+    {
+        _pondTween?.Kill();
+        _pondTween = Run(coming ? Coming : Going, coming ? null : (Show.PondScale.X, Show.PondScale.Y, Show.PondAlpha), speed,
+            (x, y, alpha) => (Show.PondScale, Show.PondAlpha) = (new Vector2(x, y), alpha), () => { _pondTween = null; then(); });
+    }
+
+    void MoveRod(bool coming, float speed)
+    {
+        _rodTween?.Kill();
+        _rodTween = Run(coming ? TakenOut : PutBack, coming ? null : (Show.RodScale, Show.LineOut, Show.RodAlpha), speed,
+            (size, line, alpha) => (Show.RodScale, Show.LineOut, Show.RodAlpha) = (size, line, alpha), () => _rodTween = null);
+    }
+
+    void StopMoves()
+    {
+        _pondTween?.Kill();
+        _rodTween?.Kill();
+        (_pondTween, _rodTween) = (null, null);
+    }
+
+    /// <summary>She winds the line in and the rod goes back into her hand; the pond stays until <see cref="Leave"/>.</summary>
+    public void PutRodAway(float speed = 1f)
+    {
+        if (!_inUse || !_painter.Visible) return;
+        MoveRod(false, speed);
+        Region();
+    }
+
     public event Action? Clicked, Revealed;
 
     public FishingWindow()
@@ -145,15 +190,16 @@ public partial class FishingWindow : OverlayWindow
 
     /// <summary>Where the line leaves the rod (her window's pixels, facing left).</summary>
     public Vector2 Tip => TipOf(Show);
+    /// <summary>The same as it is drawn, while the rod grows out of her fist.</summary>
+    static Vector2 TipShown(Scene s) => s.Hand + (TipOf(s) - s.Hand) * s.RodScale;
     static Vector2 TipOf(Scene s) => s.Tackle is { } t ? t.TipFrom(s.Hand / Art, s.Tilt, s.Bend) * Art : s.Hand;
 
     /// <summary>Opens over <paramref name="box"/> (desktop px); her window is at <paramref name="her"/>.</summary>
     public void Begin(Rect2I box, Vector2I her, int herWidth, bool facingRight, float speed = 1f)
     {
-        _pondTween?.Kill();
-        _pondTween = null;
+        StopMoves();
         Leaving = false;
-        Show.PondAlpha = 0f;
+        (Show.PondAlpha, Show.RodAlpha, Show.RodScale, Show.LineOut) = (0f, 0f, 0f, 0f);
         var generation = Restart();
         _inUse = true;
         Hold();
@@ -177,12 +223,13 @@ public partial class FishingWindow : OverlayWindow
         if (!_inUse || _painter.Visible) return;
         _painter.Visible = true;
         MousePassthrough = false;
-        MovePond(Coming, speed, Redraw);
+        MovePond(true, speed, Redraw);
+        MoveRod(true, speed);
         Redraw();
         Revealed?.Invoke();
     }
 
-    /// <summary>She is done, or was cut short: rod, line and catch are gone at once, the pond sinks away where it is.</summary>
+    /// <summary>She is done, or was cut short: the pond sinks away where it is, and so does the rod if she still had it out; a catch is gone at once.</summary>
     public void Leave(float speed = 1f)
     {
         if (!_inUse) return;
@@ -192,8 +239,13 @@ public partial class FishingWindow : OverlayWindow
         MousePassthrough = true;
         _splash.Clear();
         SetProcess(false);
-        ClearHers();
-        MovePond(Going, speed, PutAway);
+        if (Show.RodAlpha > 0f)
+        {
+            (Show.Fist, Show.Fish, Show.Shadow, Show.Room, Show.WaterAt) = (null, null, null, null, null);
+            MoveRod(false, speed);
+        }
+        else ClearHers();
+        MovePond(false, speed, PutAway);
         Region();
     }
 
@@ -204,8 +256,7 @@ public partial class FishingWindow : OverlayWindow
     {
         if (!_inUse && !Leaving) return;
         _inUse = Leaving = false;
-        _pondTween?.Kill();
-        _pondTween = null;
+        StopMoves();
         Cancel();
         Hold();
         _splash.Clear();
@@ -248,7 +299,7 @@ public partial class FishingWindow : OverlayWindow
             var rod = tackle.Rod;
             foreach (var corner in new[] { Vector2.Zero, new Vector2(rod.Size.X, 0), rod.Size, new Vector2(0, rod.Size.Y) })
             {
-                var at = Show.Hand + ((corner - rod.Grip) * Art).Rotated(Show.Tilt);
+                var at = Show.Hand + ((corner - rod.Grip) * Art * (RodMoves ? RodMost : 1f)).Rotated(Show.Tilt);
                 Box(at, at);
             }
             Box(Tip, Tip);
@@ -326,14 +377,15 @@ public partial class FishingWindow : OverlayWindow
         /// <summary>Her rod, bent column by column toward the pull.</summary>
         void Rod(GearArt.Rod rod, Scene s)
         {
-            DrawSetTransform(At(s.Hand).Round(), Mirrored ? -s.Tilt : s.Tilt, new Vector2(Mirrored ? -Art : Art, Art));
+            DrawSetTransform(At(s.Hand).Round(), Mirrored ? -s.Tilt : s.Tilt, new Vector2(Mirrored ? -Art : Art, Art) * s.RodScale);
+            var tone = new Color(1, 1, 1, s.RodAlpha);
             var from = rod.Region(s.Frame);
             for (int x = 0, next; x < rod.Size.X; x = next)
             {
                 var sag = rod.Sag(x + 0.5f, s.Bend);
                 for (next = x + 1; next < rod.Size.X && rod.Sag(next + 0.5f, s.Bend) == sag;) next++;
                 var size = new Vector2(next - x, rod.Size.Y);
-                DrawTextureRectRegion(rod.Sheet, new Rect2(new Vector2(x, sag) - rod.Grip, size), new Rect2(from.Position + new Vector2(x, 0), size));
+                DrawTextureRectRegion(rod.Sheet, new Rect2(new Vector2(x, sag) - rod.Grip, size), new Rect2(from.Position + new Vector2(x, 0), size), tone);
             }
             DrawSetTransform(Vector2.Zero);
         }
@@ -385,13 +437,14 @@ public partial class FishingWindow : OverlayWindow
                 DrawTexture(shadow, -shadow.GetSize() / 2f, new Color(0.02f, 0.05f, 0.12f, 0.42f));
                 DrawSetTransform(Vector2.Zero);
             }
-            if (s.Tackle is { } tackle)
+            if (s.Tackle is { } tackle && s.LineOut > 0.01f)
             {
-                if (s.LineEnd is { } end) Line(tackle.Line, end, TipOf(s), s.Slack, s.Frame);
+                var tip = TipShown(s);
+                if (s.LineEnd is { } end) Line(tackle.Line, tip.Lerp(end, s.LineOut), tip, s.Slack * s.LineOut, s.Frame);
                 if (s.Bob is { } look)
                 {
                     var from = tackle.Bobber.Region(look, s.Frame);
-                    DrawSetTransform(At(s.BobAt).Round(), 0f, new Vector2(Mirrored ? -Art : Art, Art));
+                    DrawSetTransform(At(tip.Lerp(s.BobAt, s.LineOut)).Round(), 0f, new Vector2(Mirrored ? -Art : Art, Art) * Math.Min(1f, s.LineOut * 1.5f));
                     DrawTextureRectRegion(tackle.Bobber.Sheet, new Rect2(-BobPivot(tackle.Bobber, look), from.Size), from);
                     DrawSetTransform(Vector2.Zero);
                 }
@@ -403,7 +456,7 @@ public partial class FishingWindow : OverlayWindow
                 DrawRect(new Rect2(a, b - a).Abs(), colour);
             });
             if (s.Fish is { } fish) Catch(fish, s);
-            if (s.Tackle is { } held) Rod(held.Rod, s);
+            if (s.Tackle is { } held && s.RodAlpha > 0f) Rod(held.Rod, s);
             if (s.Fist is { } fist) Put(fist, s.Hand, fist.GetSize() / 2f);
         }
     }

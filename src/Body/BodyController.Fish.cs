@@ -58,7 +58,7 @@ public partial class BodyController
     bool FishOnPause() => FishOnWander != null && State == BodyState.Ground && Time.GetTicksMsec() / 1000.0 - _lastFish >= FishCooldown
         && GD.Randf() < FishChance && FishOnWander();
 
-    /// <summary>What she is doing at the pond: "" (not fishing), "ready", "cast", "wait", "bite", "fight", "fling", "keep", "release", "gift", "chest".</summary>
+    /// <summary>What she is doing at the pond: "" (not fishing), "ready", "cast", "wait", "bite", "fight", "fling", "keep", "release", "gift", "chest", "pack".</summary>
     public string FishStage { get; private set; } = "";
     /// <summary>The line, the rod's bend and what hangs on it, as it moves now.</summary>
     public FishLine FishLine { get; } = new();
@@ -419,7 +419,7 @@ public partial class BodyController
                 Hold(Mathf.Lerp(Shown, 1f, f));
                 scene.FishAt = new Vector2(Mathf.Lerp(from.X, spot.X, f), Mathf.Lerp(from.Y, spot.Y, f * f)) + (t > 0.5f ? new Vector2(0, -6f * Mathf.Sin((t - 0.5f) / 0.2f * Mathf.Pi)) : Vector2.Zero);
                 scene.FishTurn = turn * (1f - f);
-            }, () =>
+            }, () => Pack("chest", () =>
             {
                 var at = new Vector2(right ? BodySprite.WindowSize.X - spot.X : spot.X, spot.Y);
                 PackUp();
@@ -433,7 +433,7 @@ public partial class BodyController
                     FinishFish(plan);
                     if (!OpenCaught(chest, at, right)) { _sprite.HideFind(); chest.Ended?.Invoke(false); }
                 });
-            });
+            }));
         }
 
         // off the hook it leaps, turns over and dives back in head first
@@ -488,8 +488,14 @@ public partial class BodyController
         {
             scene.Room = null;
             if (FishCasts < plan.Casts) { CastOut(); return; }
-            PackUp();
-            Turn(right, true, () => FinishFish(plan));
+            Pack("pack", () => { PackUp(); Turn(right, true, () => FinishFish(plan)); });
+        }
+
+        // still on her bucket she winds the line in and puts the rod away
+        void Pack(string stage, Action then)
+        {
+            water.PutRodAway(speed);
+            Phase(stage, FishingWindow.RodAwaySeconds, (_, _) => { }, then);
         }
 
         Turn(right, false, Begin);

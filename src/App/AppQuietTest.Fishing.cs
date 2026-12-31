@@ -195,7 +195,7 @@ public partial class AppQuietTest
         await WaitUntil(() => pond.InUse, 10);
         pond.Appear(0.2f);                                       // (slowly: one long frame must not skip the best of it)
         var came = await WatchPond(() => pond.PondMoves);
-        Check(came.Low < 0.3f && came.High > 1.05f && came.Faint < 0.5f && pond.Show.PondScale == Vector2.One && pond.Show.PondAlpha == 1f, $"the pond spreads, springs up too tall and settles ({came})");
+        Check(came.Low < 0.3f && came.High > 1.05f && came.Faint < 0.5f && pond.Show.PondScale == Vector2.One && pond.Show.PondAlpha == 1f && !pond.RodMoves && pond.Show.RodScale == 1f && pond.Show.RodAlpha == 1f && pond.Show.LineOut == 1f, $"the pond spreads, springs up too tall and settles ({came})");
         await WaitUntil(() => _body.FishBiting, 30);
         Check(_body.Fishing && pond.InUse && _sprite.SeatShowing && !_body.IdleOnGround, "she sits down by her pond and the float goes under");
         Check(pond.Splashing && data.Waters.All(w => w.Splash != null), "the water splashes at the float, each water in its own way");
@@ -208,7 +208,14 @@ public partial class AppQuietTest
         Check(small.Stages == "fight,fling,keep,gift" && small.Bend > 6f && small.Ran > 8f, $"it pulls to and fro under the water and the rod bends ({small})");
         Check(small.Above > 4f && small.Swung > 6f && small.Stretch < 1f && small.Inside, $"it is flung up over the rod's tip, swings on the line and never leaves it, all of it in view ({small})");
         var bare = true;
-        var went = await WatchPond(() => { bare &= !pond.Leaving || pond.Show.Tackle == null && pond.Show.Fist == null && !pond.InUse; return pond.Leaving; });
+        var wound = false;                                       // the line is in while the rod is still whole
+        var went = await WatchPond(() =>
+        {
+            wound |= _body.FishStage == "pack" && pond.Show.LineOut < 0.2f && pond.Show.RodAlpha > 0.8f;
+            bare &= !pond.Leaving || pond.Show.Tackle == null && pond.Show.Fist == null && !pond.InUse;
+            return pond.Leaving;
+        });
+        Check(wound, "she winds the line in first, then the rod goes");
         Check(bare && went.Low < 0.3f && went.High > 1.03f && went.Faint < 0.5f && pond.Size.X < 20, $"she puts the rod away and the pond sinks into the ground ({went})");
         await WaitUntil(() => !_body.Fishing, 30);
         Check(!_body.Fishing && !pond.InUse && !_sprite.SeatShowing && _body.IdleOnGround, "then she packs up");
@@ -264,7 +271,7 @@ public partial class AppQuietTest
         await WaitUntil(() => _body.FishBiting, 30);
         pond.Appear();
         _body.Sleep();
-        Check(pond.Leaving && pond.Show.Tackle == null, "cut short, the pond still sinks away instead of being gone at once");
+        Check(pond.Leaving && pond.RodMoves && pond.Show.Fist == null, "cut short, the pond still sinks away and the rod with it, instead of being gone at once");
         Check(!_body.Fishing && !pond.InUse && !_sprite.SeatShowing && pantry.Caught("catfish") == 0, "cut short, nothing is caught and the pond is going");
         await WaitUntil(() => !pond.Leaving, 5);
         Check(!pond.Leaving && pond.Size.X < 20, "and then it is gone");
