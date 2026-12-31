@@ -75,6 +75,8 @@ Review sheet of the first three: `python -I Art/Pipeline/lily_meteor_ideas.py <o
 Liked by the user:
 - **Dinosaur egg:** the shell cracks open on a warm speckled egg. She sits on it until it hatches (clicks help keep it warm); the baby
   follows her for a few minutes, fetches one find and wanders off. She keeps the shell.
+  Review sheet 2026-12-31: `python -I Art/Pipeline/lily_dinos.py Art/Work/meteor/ideas` -> `dinos.png` (six babies about 40 art px tall, an egg in
+  each one's colour, hatching, the story as six stills). Nothing in the game; the user picks which hatch.
 - **Space junk:** a dented satellite, a lost toolbox and the like; she takes it apart. May carry nods (a red car with a dummy at the wheel,
   a gold record, a potted plant, a black slab she only stares at; no heart cube, there is a plushie of it already).
 - **Leathery egg:** built, see below.
