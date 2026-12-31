@@ -2,7 +2,7 @@
 
 Two whole key swords crossed at a shallow angle, their guards leaning together; a fan of swept crystal feathers round the crossing, yellow toward
 the blade and green toward the hand; and between the teeth a long blade of golden light in two bars that run together in a white point.
-She holds it by the grip of the upper key. The light and the fan live: 12 steps in a loop.
+She holds it by the bar the two guards share. The light and the fan live: 12 steps in a loop.
 
     python -I Art/Pipeline/lily_cross_key.py <out.png>
 """
@@ -19,7 +19,7 @@ import lily_core_blades as cb
 from lily_core_blades import Blade, around, noise, rgb, soft
 
 FRAMES = cb.FRAMES
-X0, LEAN = 98, math.radians(13.5)                                                       # where the keys cross, and how steeply
+X0 = 98                                                                                 # where the keys cross; each climbs one pixel in four
 cb.MATS.update({
     "keysteel": ("f2f5fa", "aab4c4", "6c778c", "262e3e"), "keygold": ("fff0a0", "f0b428", "b06f14", "4a2a08"),
     "keyblue": ("7ca8ff", "2c62e0", "173a96", "0c1c4c"), "keygrip": ("5a5c6c", "2a2b36", "17181f", "08090d"),
@@ -29,50 +29,88 @@ FAN = (("e8dc3c", "fff890", "a89a1c"), ("28c464", "9cffb0", "107a40"))          
 FEATHERS = ((42, 32), (57, 34), (72, 33), (87, 30), (102, 27), (117, 24.5), (132, 21))         # angle from the grip, length
 
 
-def along(s, p, q):
-    """A place on one of the keys: p from the crossing toward its guard, q away from the sword's middle there. s = the side its guard is on."""
-    return X0 + p * math.cos(LEAN) - q * math.sin(LEAN), s * (p * math.sin(LEAN) + q * math.cos(LEAN))
+# the teeth, outward at the top, the tip of the key at the left: a crown is cut out of them, two knobbed points between two posts. Each of these
+# five parts is four wide, the length of one step of the slope, so the steps fall between them and never through one.
+TEETH = ("###..............###",
+         "###..............###",
+         "###..###....###..###",
+         "###..###....###..###",
+         "###...#......#...###",
+         "###..###....###..###",
+         "###.#####..#####.###",
+         "####################",
+         "####################",
+         "####################",
+         "####################",
+         "####################")
+G = 1.14                                                                                # the guards, a little larger than measured so their windows stay open
+
+
+def put(b, x, y, mat, tone):
+    X, Y = x + b.pad, y + b.c
+    b.px[Y, X], b.line[Y, X], b.on[Y, X] = rgb(cb.MATS[mat][tone]), rgb(cb.MATS[mat][3]), True
 
 
 def key(b, s):
-    k = lambda *pts: [along(s, p, q) for p, q in pts]
+    """One key, everything of it on the same steps, so that teeth, shaft and grip lie in one line. s = the side its guard is on."""
+    new = np.zeros((b.h, b.w), bool)
 
-    def hole(pts):
-        m = b.mask(pts)
-        b.on[m] = False
-        rim = around(m) & b.on
-        b.px[rim] = rgb(cb.MATS["keygold"][2])
+    def dot(x, r, mat, tone):
+        """x = from the crossing toward the guard, r = across: -2..1 is the shaft, less is the side the teeth look to."""
+        y = s * (math.floor(x / 4 + 0.5) + r) - (0 if s > 0 else 1)
+        put(b, X0 + x, y, mat, tone)
+        new[y + b.c, X0 + x + b.pad] = True
 
-    # the teeth: a crown on its side, looking away from the blade
-    w = lambda *pts: [(X0 + x, -s * y) for x, y in pts]
-    b.shape(w((-32, 7), (-32, 20), (-29, 20), (-29, 17), (-26, 17), (-26, 19), (-22, 19), (-22, 17), (-19, 17), (-19, 20), (-16, 20), (-16, 3)), "keysteel")
-    b.run(w((-31, 19), (-31, 8)), "keysteel", 0), b.run(w((-17, 19), (-17, 5)), "keysteel", 2)
-    for x in (-28, -20):                                                                # cut through it, and a crown's points
-        b.run(w((x, 14), (x, 12)), "keysteel", 3)
-    b.run(w((-25, 13), (-24, 12), (-23, 13)), "keysteel", 3), b.run(w((-24, 14), (-24, 14)), "keysteel", 3)
-    b.shape(k((-32, -2), (23, -2), (23, 2), (-32, 2)), "keysteel")                       # the shaft
-    b.run(k((-30.6, -0.6 * s), (22, -0.6 * s)), "keysteel", 0)
-    b.shape([(X0 + x, s * y) for x, y in ((25.5, 0.6), (27.4, 4.6), (25, 9), (24, 17.6), (27, 20.4), (34.6, 25), (36, 27), (39, 27), (40.6, 24.6), (48.4, 19.4), (51, 14), (49, 9.6), (50, 0.4), (46, 0), (36, 2), (29, 0))], "keygold")
-    hole([(X0 + x, s * y) for x, y in ((29, 12), (29, 16), (37.4, 20.6), (44.6, 15.6), (44.8, 15))])
-    hole([(X0 + x, s * y) for x, y in ((30.6, 5.4), (32, 4.4), (45, 4), (45, 9))])
-    b.shape(k((21.6, -2.6), (26.6, -2.6), (26.6, 2.6), (21.6, 2.6)), "keyblue")          # collar
-    b.shape(k((20.6, -2.6), (22, -2.6), (22, 2.6), (20.6, 2.6)), "keysteel", cut=False)
-    b.shape(k((27, -3.2), (29.6, -3.2), (29.6, 3.2), (27, 3.2)), "keygold")
-    b.shape(k((29.6, -2.2), (47, -2.2), (47, 2.2), (29.6, 2.2)), "keygrip")
-    for p in range(32, 47, 3):
-        b.run(k((p, -1.6), (p, 1.6)), "keygrip", 2)
-    b.shape(k((46.6, -3.4), (50.4, -3), (50.8, 3), (46.6, 3.4)), "keygold")
+    down = lambda r: r + 2 if s > 0 else 1 - r                                          # its row counted from above: 0 lit .. 3 shaded
+    for k, row in enumerate(reversed(TEETH)):
+        for i, ch in enumerate(row):
+            if ch == "#":
+                open_ = k + 1 < len(TEETH) and TEETH[len(TEETH) - 2 - k][i] == "."
+                dot(-34 + i, -3 - k, "keysteel", 0 if i == 0 or (open_ and s > 0) else 2 if i == 19 or k == 0 or (open_ and s < 0) else 1)
+    for x in range(-34, 54):
+        for r in range(-2, 2):
+            tone = (0, 1, 1, 2)[down(r)]
+            if x < 25:
+                dot(x, r, "keysteel", 2 if x in (21, 24) else tone)
+            elif x < 30:
+                dot(x, r, "keyblue", tone)
+            elif 34 <= x < 49:
+                dot(x, r, "keygrip", (0, 1, 1, 2)[down(r)])
+        if 30 <= x < 34 or x >= 49:                                                     # the sleeves that hold the grip, a pixel thicker
+            for r in range(-3, 3):
+                dot(x, r, "keygold", 2 if x in (33, 49) else (0, 0, 1, 1, 1, 2)[r + 3 if s > 0 else 2 - r])
+    under = around(new) & b.on & (np.arange(b.w)[None] < X0 + b.pad + 25)                 # a dark line where it crosses the other
+    b.px[under] = rgb(cb.MATS["keysteel"][3])
+
+
+def guards(b):
+    """Both guards in one piece: they share the bar down the middle, which is the one she holds."""
+    yy, xx = np.mgrid[0:b.h, 0:b.w].astype(float)
+    u, v = (xx - b.pad - X0) / G, np.abs(yy - b.c) / G
+
+    def bar(x0, y0, x1, y1, w):
+        n = (x1 - x0) ** 2 + (y1 - y0) ** 2
+        k = np.clip(((u - x0) * (x1 - x0) + (v - y0) * (y1 - y0)) / n, 0, 1)
+        return np.hypot(u - x0 - k * (x1 - x0), v - y0 - k * (y1 - y0)) * G <= w
+
+    m = bar(30.5, 0, 28, 7.5, 1.6) | bar(28, 7.5, 27.4, 17.4, 1.6) | bar(27.4, 17.4, 41, 22.6, 1.6) | bar(41, 22.6, 45.2, 12, 1.7) | bar(45.2, 12, 46.6, 0, 1.7)
+    m |= bar(30.5, 0, 46.6, 0, 2.2)
+    for x, y, r in ((41.4, 23, 2.9), (47.2, 0, 3.2)):                                    # the eyes the chain hangs in
+        m |= np.hypot(u - x, v - y) * G <= r
+    b.paint(m, "keygold", 1)
+    b.paint(m & ~np.pad(m, ((0, 1), (0, 0)))[1:], "keygold", 2)
+    b.paint(m & ~np.pad(m, ((1, 0), (0, 0)))[:-1], "keygold", 0)
+    for x, y in ((41.4, 23), (41.4, -23), (47.4, 0)):
+        put(b, int(round(X0 + x * G)), int(round(y * G)), "keygold", 3)
 
 
 @functools.lru_cache(None)
 def made():
-    b = Blade(149, 38, False, pad=10)
+    b = Blade(154, 40, False, pad=10)
+    guards(b)
     key(b, -1)
     key(b, 1)
-    x, y = b.at(X0, 0)
-    m, _ = b.disc(X0, 0, 2.3)
-    b.paint(m, "keysteel", 0)
-    b.fist = along(-1, 38, 0)                                                            # (the lower one would put it all in front of her face)
+    b.fist = (X0 + 44, 0)
     return b
 
 
