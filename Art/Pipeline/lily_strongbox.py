@@ -35,11 +35,27 @@ def blank():
     return cv
 
 
-def form(cv, curves, mat, **kw):
-    """lily_round's, in the design's own rows."""
+class _Part:
+    """A piece of a canvas: painting on it paints on the canvas."""
+
+    def __init__(self, px):
+        self.px = px
+
+
+def form(cv, curves, mat, clip=None, **kw):
+    """lily_round's, in the design's own rows; only the piece of the canvas it covers is worked on (much quicker)."""
     if not isinstance(curves[0], list):
         curves = [curves]
-    return lily_round.form(cv, [[(x, y + UP, r) for x, y, r in k] for k in curves], mat, **kw)
+    s = np.concatenate([lily_round.smooth(k) for k in curves])
+    h, w = cv.px.shape[:2]
+    r = np.maximum(s[:, 2], 0.4) + 4
+    x0, x1 = (int(np.clip(v, 0, w)) for v in (np.floor((s[:, 0] - r).min()), np.ceil((s[:, 0] + r).max()) + 1))
+    y0, y1 = (int(np.clip(v, 0, h)) for v in (np.floor((s[:, 1] + UP - r).min()), np.ceil((s[:, 1] + UP + r).max()) + 1))
+    mask = np.zeros((h, w), bool)
+    if x1 > x0 and y1 > y0:
+        mask[y0:y1, x0:x1] = lily_round.form(_Part(cv.px[y0:y1, x0:x1]), [[(x - x0, y + UP - y0, r) for x, y, r in k] for k in curves], mat,
+                                             clip=None if clip is None else clip[y0:y1, x0:x1], **kw)
+    return mask
 
 
 def put(cv, x, y, colour):

@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import lily_walker
 
-lily_walker.W = 164                      # room behind for the tail; set before the others take it over
+lily_walker.W = max(lily_walker.W, 164)   # room behind for the tail; set before the others take it over
 import lily_strongbox as sb
 from lily_strongbox import CX, GLINT, GR, H, UP, W, XX, YY, arm, blank, c, ear, eye, flip, form, grow, paint, put, snout
 

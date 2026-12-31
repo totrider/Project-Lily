@@ -42,7 +42,12 @@ rear body like a spider's are wanted back.
   Art\Work\walker` -> `chest_roll.gif`, large and at game size crossing the picture. A wheel drops out of every foot while its claws
   fold up over it as a mudguard (`leg(roll=)`), it crouches, launches nose up with dust, rolls low with tail and ears streaming, brakes
   nose down, wheels in. Full speed 9 art px a frame at 40 ms = 450 px a second in the game (the walk: 60). A knee always bends to the
-  side it bends at rest (`leg_pose`), so it cannot flip. Next: climbing.
+  side it bends at rest (`leg_pose`), so it cannot flip. The user: "looks good".
+- **Climbing (awaiting the user's look):** `python -I Art\Pipeline\lily_chest_climb.py Art\Work\walker` -> `chest_climb.gif`: up to a
+  window, front feet on its side, up, over the edge, stands on top. The body is the side drawing turned as one piece about its hub; each
+  foot grips its own spot and only leaves it to step (`plan`), at least two always hold. The step settings (`STEP`) were found by trying
+  many: after changing the path or the legs run it with `--search` (45 s) and put the result in; `--plan` prints the checks only. The
+  tail curls up by itself near the ground. Not drawn: climbing down, wheels on a wall, crossing to the window's other side.
 - Side view: the head overlaps the front of the chest; the machine stays short.
 
 **Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py
