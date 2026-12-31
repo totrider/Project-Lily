@@ -1,6 +1,5 @@
 """Her hunting trap (Design/cooking.md): a crate propped on a stick, the bush she hides behind, the shadows that come for the
-bait, the meat, raw and cooked, and the loose foods that get tossed in the pan. REVIEW SHEETS ONLY so far: nothing is written for the game.
-Usage: python -I lily_hunt.py <out_dir>"""
+bait, the meat, raw and cooked, and the loose foods that get tossed in the pan. Usage: python -I lily_hunt.py <out_dir> writes the game's pictures; with --sheet the review sheets"""
 import json
 import math
 import os
@@ -244,13 +243,14 @@ def bow(cv, x, y):
 
 
 def r_steak(cv):
-    m = poly((1, 8), (3, 3), (9, 1), (14, 4), (14, 9), (10, 13), (4, 13))
+    m = poly((1, 4), (5, 1), (11, 1), (15, 4), (15, 8), (12, 11), (9, 15), (5, 14), (3, 10), (1, 8))      # broad at the top, a narrow end
     cv.paint(m, "h_fat", rim=1)
-    inner = poly((3, 8), (4, 5), (9, 3), (12, 5), (12, 9), (9, 11), (5, 11))
-    cv.paint(inner, "h_steak", outline=False, rim=1)
-    dots(cv, "h_fat", 1, (6, 6), (7, 7), (8, 6), (9, 9), (6, 9), (10, 7))
-    cv.paint(ell(9, 4, 11, 6), "h_fat", outline=False, shade=False)
-    dots(cv, "h_fat", 2, (10, 5))
+    cv.paint(poly((3, 5), (6, 3), (7, 3), (7, 12), (5, 11), (4, 9), (3, 7)), "h_steak", outline=False, rim=1)
+    cv.paint(poly((10, 3), (12, 3), (13, 5), (13, 7), (10, 10)), "h_steak", outline=False, rim=1)
+    bone = rect(8, 3, 9, 12) | rect(6, 2, 11, 3)                             # the T
+    flat(cv, bone, "h_white", 1)
+    flat(cv, rect(9, 4, 9, 12), "h_fat", 2)
+    dots(cv, "h_fat", 1, (5, 6), (6, 8), (5, 9), (12, 6), (11, 5))
 
 
 def r_bacon(cv):
@@ -313,13 +313,13 @@ def p_bacon(done):
     return draw
 
 
-def p_sausage(done):
+def p_sausage(done, turned=0):
     def draw(cv):
         mat = "h_brown" if done else "h_pink"
         rf.form(cv, [[(5, 2, 1.7), (12, 2, 1.7)]], mat)
         rf.form(cv, [[(3, 5, 1.7), (10, 5, 1.7)]], mat)
         if done:
-            for x, y in ((6, 2), (9, 2), (4, 5), (7, 5)):
+            for x, y in ((5, 2), (8, 2), (11, 2), (3, 5), (6, 5), (9, 5)) if turned else ((6, 2), (9, 2), (4, 5), (7, 5)):
                 dots(cv, mat, 3, (x, y), (x + 1, y - 1))
     return draw
 
@@ -404,7 +404,7 @@ def d_drum(cv):
     dots(cv, "s_leaf", 1, (12, 13), (13, 13), (3, 13))
 
 
-def on_stick(kind, done):
+def on_stick(kind, done, turned=0):
     def draw(cv):
         sal.flat_stick(cv)
         if kind == "sausage":
@@ -412,11 +412,11 @@ def on_stick(kind, done):
             rf.form(cv, [[(4, 5, 2.4), (15, 5, 2.4)]], mat)
             if done:
                 for x in (6, 9, 12):
-                    dots(cv, mat, 3, (x, 5), (x + 1, 4))
+                    dots(cv, mat, 3, *(((x + 1, 6), (x + 2, 5)) if turned else ((x, 5), (x + 1, 4))))
         else:
             for x in (2, 8, 14):
                 cv.paint(rect(x, 3, x + 3, 7), "h_seared" if done else "h_steak", rim=1)
-                dots(cv, "h_seared" if done else "h_fat", 3 if done else 1, (x + 1, 5), (x + 2, 4))
+                dots(cv, "h_seared" if done else "h_fat", 3 if done else 1, *(((x + 1, 4), (x + 2, 6)) if turned else ((x + 1, 5), (x + 2, 4))))
             for x in (6, 12):
                 cv.paint(ell(x, 3, x + 1, 7), "s_oni", rim=1)
     return draw
@@ -469,7 +469,7 @@ def b_acorn(done, n):
 
 def b_cube(done, n):
     def draw(cv, x, y, turn):
-        mat = ("s_spud", "h_steak", "s_oni", "s_spud")[n % 4] if not done else ("h_gold", "h_crisp", "s_oni", "h_gold")[n % 4]
+        mat = ("s_spud", "h_white", "s_oni", "h_yolk")[n % 4] if not done else ("h_gold", "h_white", "s_oni", "h_yolk")[n % 4]
         cv.paint(rect(x - 1, y - 1, x + 1, y + 1), mat, shade=False)
         dots(cv, mat, 0, (x - 1, y - 1), (x, y - 1))
         dots(cv, mat, 2, (x + 1, y + 1))
@@ -478,7 +478,7 @@ def b_cube(done, n):
 
 LOOSE = [
     ("fries", b_fry, 13), ("fried rice", b_dot(lambda d, n: (("h_grain", "h_grain", "s_car", "h_grain", "h_yolk", "h_grain", "s_leaf") if d else ("h_white", "h_white", "s_car", "h_white", "h_white", "h_white", "s_leaf"))[n % 7]), 30),
-    ("buttered corn", b_dot(lambda d, n: "h_fry" if d else "h_kernel", big=True), 14), ("roasted acorns", b_acorn, 10), ("fry-up (meat goes in too)", b_cube, 12),
+    ("buttered corn", b_dot(lambda d, n: "h_fry" if d else "h_kernel", big=True), 14), ("roasted acorns", b_acorn, 10), ("fry-up", b_cube, 12),
 ]
 HEAP = [(x, y) for y, xs in ((6, (3, 6, 9, 12)), (4, (2, 5, 8, 11, 13)), (2, (4, 7, 10)), (1, (6, 8))) for x in xs]
 
@@ -497,7 +497,7 @@ def heap(kind, count, done):
     return draw
 
 
-def tossed(kind, count, t, foot=40):
+def tossed(kind, count, t, foot=40, done=True):
     """The bits in the air: t 0 = leaving the pan, .5 = at the top, 1 = raining back in. The pan's food line is at (8, foot)."""
     def draw(cv):
         rng = np.random.default_rng(8)
@@ -506,7 +506,7 @@ def tossed(kind, count, t, foot=40):
             f = min(1, max(0, (t - lag) / (1 - .16)))
             x = 8 + wide * (.55 + .45 * math.sin(f * math.pi))
             y = foot - 3 - high * math.sin(f * math.pi)
-            kind(True, n)(cv, int(round(x)) + 6, int(round(y)), int(n + f * 8))
+            kind(done, n)(cv, int(round(x)) + 6, int(round(y)), int(n + f * 8))
     return draw
 
 
@@ -628,6 +628,83 @@ def panned(food, tall=8):
     return im
 
 
+TILTS = (0, 6, 14, 27, 38, 48)
+PAN_NAMES = {"fries": "chips", "fried rice": "rice", "buttered corn": "corn", "roasted acorns": "acorns", "fry-up": "fryup"}
+TOSS = 8                                                                    # pictures of the bits in the air: 30 x 42, their pan line at (15, 40)
+DISH = {"steak": "steak_dinner", "bacon": "bacon_and_eggs", "sausages": "sausage_and_mash", "burger": "burger", "drumsticks": "fried_drumsticks"}
+RAW = {"steak": "steak", "bacon": "bacon", "sausages": "sausage", "burger": "mince", "drumsticks": "drumstick"}
+PAN_OF = {"steak": "steak", "bacon": "bacon", "sausages": "sausage", "burger": "patty", "drumsticks": "drums"}
+NAMES = ("small", "medium", "large", "sly")
+
+
+def export(out):
+    def save(name, image, trim=False):
+        (image.crop(image.getbbox()) if trim else image).save(os.path.join(out, name + ".png"))
+    # the crate's pictures are 64 x 64, its lower right corner (the hinge, toward the bush) at (41, 60)
+    for i, deg in enumerate(TILTS):
+        save(f"hunt_crate_{i:02d}", shot(lambda cv: crate(cv, 41, 60, deg), 64, 64))
+    for i, deg in enumerate((0, 6)):
+        save(f"hunt_eyes_{i:02d}", shot(lambda cv: crate(cv, 41, 60, deg, True), 64, 64))
+    save("hunt_set_00", shot(lambda cv: trap(cv, 41, 60, bait=""), 64, 64))
+    save("hunt_sign_00", shot(lambda cv: sign(cv, 1, 40), 22, 42), True)
+    save("hunt_bush_00", shot(lambda cv: bush(cv, 31, 45, ROUND_BUSH), 64, 48))
+    save("hunt_bush_01", shot(lambda cv: bush(cv, 31, 45, [(x + (1 if y < -10 else 0), y, r) for x, y, r in ROUND_BUSH]), 64, 48))
+    for name, (_, w, h, draw) in zip(NAMES, SHADOWS):
+        for f in (0, 1):
+            save(f"hunt_shadow_{name}_{f:02d}", shot(draw, w + 2, h, f))
+    save("find_hunting_trap_00", small_trap(), True)
+    for name, raw, pan, dish in MEATS:
+        save(f"ingredient_{RAW[name]}_00", shot(raw, 17, 17))
+        save(f"food_{DISH[name]}_00", shot(dish, 17, 17))
+        for d in (0, 1):
+            save(f"cook_{PAN_OF[name]}_{d:02d}", shot(pan(bool(d)), 17, 8), True)
+    save("cook_sausage_02", shot(p_sausage(True, 1), 17, 8), True)
+    for name, kind in (("campfire_sausage", "sausage"), ("steak_skewer", "bites")):
+        for i in range(4):
+            save(f"roast_{name}_{i:02d}", shot(on_stick(kind, i > 1, i % 2), 30, 11))
+        save(f"food_{name}_00", shot(standing(kind), 17, 17))
+    for name, kind, count in LOOSE:
+        pan = PAN_NAMES[name]
+        for d in (0, 1):
+            save(f"cook_{pan}_{d:02d}", shot(heap(kind, count, bool(d)), 17, 8), True)
+        for i in range(TOSS):
+            save(f"toss_{pan}_{i:02d}", shot(tossed(kind, count, (i + .5) / TOSS), 30, 42))
+            save(f"toss_{pan}_raw_{i:02d}", shot(tossed(kind, count, (i + .5) / TOSS, done=False), 30, 42))
+
+
+def small_trap():
+    """The trap as a thing of its own, for her collection: the same crate, small, tipped up on its stick."""
+    def draw(cv):
+        a = math.radians(24)
+
+        def board(u0, v0, u1, v1):
+            return poly(*((21 - u * math.cos(a) + v * math.sin(a), 21 - u * math.sin(a) - v * math.cos(a)) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))))
+        cv.paint(line((4, 14), (4, 21), 0), "s_wood", shade=False)
+        cv.paint(board(0, 0, 18, 11), "h_plank", shade=False)
+        flat(cv, board(1, 5, 17, 5.6), "h_plank", 3)
+        flat(cv, board(1, 9.6, 17, 10.4), "h_plank", 0)
+        for u in (0, 15):
+            cv.paint(board(u, 0, u + 3, 11), "h_batten", rim=1)
+        cv.px[line((5, 21), (13, 21))] = col("h_string", 1)
+        dots(cv, "h_string", 0, (5, 20), (5, 19))
+    return shot(draw, 30, 24)
+
+
+def standing(kind):
+    """On its stick, leaning, as she keeps it."""
+    def draw(cv):
+        cv.paint(line((3, 14), (13, 3), 0), "s_wood", shade=False)
+        if kind == "sausage":
+            rf.form(cv, [[(7, 10, 2.5), (13, 3.5, 2.5)]], "h_brown")
+            for x, y in ((8, 8), (10, 6), (12, 4)):
+                dots(cv, "h_brown", 3, (x, y), (x + 1, y + 1))
+        else:
+            for i, mat in enumerate(("h_seared", "s_oni", "h_seared", "s_oni", "h_seared")):
+                x, y = 6 + i * 2, 11 - i * 2.2
+                cv.paint(poly((x - 2, y - 1), (x + 1, y - 2), (x + 2, y + 1), (x - 1, y + 2)), mat, rim=1)
+    return draw
+
+
 def food_sheet(path):
     s = Sheet(1500, 1330)
     s.head(14, "Meat: what she keeps, raw in the pan, done, and the dish")
@@ -646,13 +723,10 @@ def food_sheet(path):
         for d in (0, 1):
             s.put(shot(on_stick(kind, bool(d)), 30, 11), x + d * 200, y + n * 62, k)
     s.note(x, y + 125, "on her campfire sticks: sausage; steak and onion")
-    s.head(490, "Loose food: now, raw, done, and tossed (the bits leave the pan and rain back in)")
-    old = ("chips", "rice", "corn", "acorns", "fryup")
+    s.head(490, "Loose food: raw, done, and tossed (the bits leave the pan and rain back in)")
     for i, (name, kind, count) in enumerate(LOOSE):
         y = 520 + i * 158
         s.note(20, y + 60, name)
-        now = pic(f"cook_{old[i]}_01")
-        s.put(panned(now, now.height + 1), 190, y + 20, 4)
         s.put(panned(shot(heap(kind, count, False), 17, 8)), 330, y + 20, 4)
         s.put(panned(shot(heap(kind, count, True), 17, 8)), 470, y + 20, 4)
         for j, t in enumerate((.12, .3, .5, .72, .92)):
@@ -660,7 +734,6 @@ def food_sheet(path):
             im.alpha_composite(pic("cook_pan_00"), (6, 41))
             im.alpha_composite(shot(tossed(kind, count, t), 32, 44), (0, 0))
             s.put(im, 640 + j * 165, y, 3)
-    s.note(190, 1308, "now")
     s.note(330, 1308, "raw")
     s.note(470, 1308, "done")
     s.save(path)
@@ -668,5 +741,8 @@ def food_sheet(path):
 
 if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
+    if "--sheet" not in sys.argv:
+        export(sys.argv[1])
+        sys.exit()
     scene_sheet(os.path.join(sys.argv[1], "trap_sheet.png"))
     food_sheet(os.path.join(sys.argv[1], "meat_sheet.png"))

@@ -1,0 +1,47 @@
+{
+  "_about": "Her hunting trap (Brain.Hunt.cs, moves BodyController.Hunt.cs). With the trap she forged (finds.json 'hunting_trap') she now and then ('hunt': 'chance' per pause on the ground, at most every 'cooldown' seconds) props her crate up on a stick over some bait and hides behind a bush. 'wait' = seconds until something comes. What comes is one of the 'shadows', and each kind has a size, a way of moving and drops of its own, so one can tell from the look of it what will be under the crate: only ever food for her larder, never an animal. 'bait': which things of her larder she puts out (she takes one she has at least 'spare' of, rather what she has most of) and what kind of bait it is; a shadow's 'likes' multiplies its 'weight' for that kind of bait. 'boot' = the chance that it slips out and leaves an old boot. While the crate jumps about the user may click it: each click shortens the struggle, and 'help_for' clicks earn one more of the first thing.",
+  "_shadows": "'speed' art pixels a second, 'step' art pixels per step, 'hop' = how high it bounces, 'stops' on the way in and 'pause' seconds each, 'sniff' seconds before it goes in, 'jolt' = how hard it fights and 'fight' = for how long, 'heavy' = the ground shakes, 'looks_back' = at its stops, 'steals' = the chance that it is off with the bait before the crate is down, 'ride' = the chance that the crate walks off with her on it. 'drops': a list, each with 'of' (cooking.json ingredients, one is drawn), 'count' [least, most] and 'chance'; 'copper' = Drack it had on it; 'swag' = find categories (finds.json) of something it had stolen. 'say' = what she whispers when she sees it.",
+  "hunt": { "chance": 0.05, "cooldown": 1500, "wait": [7, 16], "spare": 2, "boot": 0.07, "help_for": 3 },
+  "bait": {
+    "seed": ["corn", "wheat", "rice", "peas"],
+    "root": ["acorn", "potato", "mushroom", "carrot", "onion", "pumpkin"],
+    "leaf": ["lettuce", "rhubarb", "strawberry", "melon", "banana", "orange", "tomato"],
+    "rich": ["egg", "butter", "milk"]
+  },
+  "shadows": [
+    { "id": "small", "name": "a small round one", "weight": 40, "likes": { "seed": 3.5 },
+      "speed": 62, "step": 6, "hop": 4, "stops": [3, 5], "pause": [0.25, 0.7], "sniff": 0.5, "jolt": 0.55, "fight": [3, 5],
+      "drops": [ { "of": ["drumstick"], "count": [2, 3], "chance": 1 }, { "of": ["egg"], "count": [1, 1], "chance": 0.3 } ],
+      "say": ["small. round. in a hurry. drumsticks.", "pst. a little one. it is all hop and no brain.", "tiny shadow. tiny feet. tiny plan."] },
+    { "id": "medium", "name": "one with a snout", "weight": 32, "likes": { "root": 3.5 },
+      "speed": 42, "step": 9, "hop": 1.5, "stops": [1, 3], "pause": [0.8, 1.6], "sniff": 1.6, "jolt": 0.85, "fight": [5, 8],
+      "drops": [ { "of": ["bacon", "sausage"], "count": [1, 2], "chance": 1 }, { "of": ["bacon", "sausage"], "count": [1, 1], "chance": 0.35 } ],
+      "say": ["a snout. do you know what that means. BACON.", "it is sniffing. good. follow the nose.", "medium shadow. it smells the snack before it sees it. like me."] },
+    { "id": "large", "name": "a big one with horns", "weight": 16, "likes": { "leaf": 3.5 },
+      "speed": 24, "step": 13, "hop": 0, "stops": [1, 2], "pause": [1.2, 2.2], "sniff": 1.2, "jolt": 1.3, "fight": [8, 12], "heavy": true, "ride": 0.6,
+      "drops": [ { "of": ["steak"], "count": [1, 2], "chance": 1 }, { "of": ["mince"], "count": [1, 2], "chance": 0.8 } ],
+      "say": ["the ground is shaking. oh. it has HORNS.", "that is a steak. that is a whole walking steak.", "big one. very big one. how strong is my crate."] },
+    { "id": "sly", "name": "a long sneaky one", "weight": 14, "likes": { "rich": 4 },
+      "speed": 30, "step": 7, "hop": 0, "stops": [2, 4], "pause": [0.9, 1.8], "sniff": 0.8, "jolt": 0.7, "fight": [4, 6], "looks_back": true, "steals": 0.6,
+      "drops": [], "copper": [120, 260], "swag": ["treasure", "gem"],
+      "say": ["long. low. sneaky. that one is a thief.", "I know that walk. I DO that walk.", "a sly one. it steals. so whatever it has on it is mine."] }
+  ],
+  "say": {
+    "set": ["crate. stick. snack. genius.", "it says FREE. that is not a lie. the snack is free.", "nobody can resist a snack under a box. I never could.", "bait: {bait}. best trap in the world."],
+    "hide": ["hide hide hide.", "quick, before it sees me.", "I was never here."],
+    "wait": ["I am a bush.", "shh. bushes do not talk.", "...", "any moment now."],
+    "sniff": ["closer...", "yes. yes. go in.", "take the snack. take it."],
+    "shut": ["GOT YOU!", "ha! box!", "gotcha!"],
+    "sit": ["sit. stay. good box.", "I am the lid now!", "it kicks! hold still!"],
+    "ride": ["the box is walking. THE BOX IS WALKING.", "whoa! wrong way! wrong way!", "I did not order a horse!"],
+    "help": ["yes! hold it down!", "that is it! push!", "team work!"],
+    "helped": ["we did that together. extra helping."],
+    "open": ["let us see...", "and under the box is...", "it went very quiet."],
+    "loot": ["{n} {things}! the shadow is gone. the snack stayed.", "{a}! poof, and there it was.", "{a}! do not ask how it works. it works."],
+    "swag": ["{a}! it stole that. now I did.", "aha. {a}. finders, keepers, sitters-on."],
+    "copper": ["and it had {drack} in its pockets. it had POCKETS."],
+    "boot": ["a boot. it left me a BOOT.", "all that for a boot. it is not even my size.", "it was fast. here is its shoe."],
+    "stolen": ["HEY! that was BAIT!", "it took the snack and left. rude. respect. rude.", "robbed. by a shadow. in my own trap."],
+    "late": ["the trap caught something while I was away: {thing}."]
+  }
+}

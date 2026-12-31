@@ -131,11 +131,20 @@ trips, more climbs and hops. Spicy stew: 3 bits of mischief, each with a flame.
 All of this is her camp kitchen. If she gets a home, the user can build her a kitchen there for bonus meals or something of the
 kind (the user's idea); the oven is then the camp version of a proper one.
 
-## Meat from a trap (2026-12-31): drawn for review, NOTHING BUILT
-- The user's idea, instead of meat out of the dumpster (turned down): she sets a trap, hides behind a bush that pops up, a shadowy figure walks
-  in, the trap shuts, shakes and shuffles until she comes to it, and there is only the loot. No animals are ever shown.
-- Drawn: `Art/Pipeline/lily_hunt.py <dir>` = trap_sheet.png (crate on a stick, three bushes, four shadows, the steps) and meat_sheet.png (steak, bacon,
-  sausages, burger, drumsticks: raw, in the pan, dish; two on a stick; fries, rice, corn, acorns and fry-up as single bits with a toss).
-- Proposed, not decided: the shadow hints at the meat, bait from her larder draws different ones, a click helps her hold the crate, it can go
-  wrong (bait stolen, an old boot), picked up midway the trap waits; the trap is forged once.
-- Loose food should be tossed as bits: today everything that is no soup flips like a pancake.
+## Meat from a trap (2026-12-31): in the game, NOT seen on screen
+- The user's idea, instead of meat out of the dumpster (turned down): crate on a stick over bait, she hides behind a bush (B1, the user's pick), a
+  shadow walks in, the crate drops, jumps and shuffles until she sits on it, then only the loot. No animals are ever shown. Called "hunt" in the
+  code ("traps" are the pranks on window edges).
+- **Shadow kinds (the user's wish: sorted by size, each with its own ways and drops, so one can guess what is coming):** small = darts and hops,
+  drumsticks (an egg now and then); medium = trots and sniffs, bacon / sausages; large = slow, the ground shakes, a hard fight, may walk off with
+  her on the crate, steak / mince; sly = creeps, looks back, mostly steals the bait; caught it leaves a treasure or gem it had stolen, and coins.
+  Data, all numbers and lines: `assets/data/hunt.json`. The bait (what she has 2+ of) decides who is likely: seeds, roots, leaves, rich things.
+- Bait is used up only when a shadow takes it. The loot is promised when the crate is down (`Owed`, scene "hunt") and always paid. Three clicks on the
+  jumping crate = one more. Picked up before that, the trap stands and she goes back to it; hidden, it is packed up. Sometimes only a boot.
+- Trap = forged tool `hunting_trap` (2 sticks, twine, 2 bent nails; may take the last ones). Not where the front window is kept clear.
+- Code: `Behavior/Hunt.cs`, `Brain.Hunt.cs`, `Body/BodyController.Hunt.cs`, `HuntWindow.cs`, `BodySprite.Hunt.cs`; art `Art/Pipeline/lily_hunt.py`
+  (`--sheet` = review sheets). Debug section 'Hunting trap'; test group `hunt`.
+- Seven dishes: steak dinner, bacon and eggs, sausage and mash, burger, fried drumsticks (pan), campfire sausage, steak skewer (stick).
+- **How food moves in the pan** (`moves` in cooking.json, `BodyController.PanMoves.cs`): none = flipped whole like a pancake; "toss" = loose bits that
+  rain back in (fries, rice, corn, acorns, fry-up); "turn" = lies, spits, turned over low; "shake" = rolled about by shaking the pan.
+- First picks, not reviewed: every number and line, the recipes, which buff each dish gives.

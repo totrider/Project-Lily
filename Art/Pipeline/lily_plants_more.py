@@ -703,15 +703,13 @@ def in_pan(fill, spots):
     return draw
 
 
+# (the loose foods, acorns, chips, fry-up and rice, are heaps of single bits: lily_hunt.py)
 PANS = {
-    "acorns": in_pan("cake", ("acorn", "acorncap", "acorn", "acorn")),
     "porridge_acorn": in_pan("cream_", ("acorn", "acorn", "acorn")),
     "dumplings": dumplings_in_pan,
-    "chips": in_pan("petal", ("spud", "spud", "spud")),
     "mash": in_pan("cream_", ("spud", "petal")),
     "veg": in_pan("cake", ("carrot", "spud", "stem", "carrot")),
     "onion": in_pan("cake", ("onion", "cream_", "onion")),
-    "fryup": in_pan("cake", ("cream_", "spud", "onion", "petal")),
     "pumpkin": in_pan("pumpkin", ("cream_", "petal")),
     "porridge": in_pan("cream_", ("cake",)),
     "porridge_red": in_pan("cream_", ("berry", "berry", "berry")),
@@ -719,7 +717,6 @@ PANS = {
     "porridge_pink": in_pan("cream_", ("rhub", "rhub", "rhub")),
     "spicy": in_pan("chili", ("carrot", "stem", "carrot")),
     "omelette": in_pan("petal", ("cap", "cream_", "cap")),
-    "rice": in_pan("cream_", ("carrot", "stem", "petal")),
 }
 
 

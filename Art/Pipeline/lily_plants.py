@@ -328,12 +328,6 @@ def pan_soup(cv, frame):
         dots(cv, [(x, y), (x + 1, y)], "tomato", 0)
 
 
-def pan_corn(cv, frame):
-    cv.paint(ell(1, 1, 14, 5), "corn")
-    for x in (4, 7, 10):
-        dots(cv, [(x, 2), (x + 1, 4)], "corn", 2 if frame == 0 else 3)
-
-
 def pan_salad(cv, frame):
     for box in ((1, 1, 6, 5), (5, 0, 10, 4), (9, 1, 14, 5)):
         cv.paint(ell(*box), "lettuce")
@@ -341,7 +335,7 @@ def pan_salad(cv, frame):
         cv.paint(ell(x - 1, 2, x + 1, 4), "tomato")
 
 
-PANS = (("soup", pan_soup), ("corn", pan_corn), ("salad", pan_salad))
+PANS = (("soup", pan_soup), ("salad", pan_salad))
 
 
 def can_find(cv):                                 # 16 x 16: the inventory picture

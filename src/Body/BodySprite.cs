@@ -499,7 +499,7 @@ void fragment() {
         var pattern = new Regex(@"^(?<anim>[A-Za-z0-9_]+)_(?<n>\d+)\.png$");
         // pictures in her folder that are not her: the rigs, the finds and the tiberium field load their own. Anything wider or taller than
         // she is belongs here, or her window grows to its size.
-        string[] notFrames = { "bowpart", "hangpart", "hookpart", "swingtool", "pouchpart", "find_", "napplush_", "pot_", "oven_", "iron_", "tib", "cowplant", "mandrake", "sunny", "peashooter", "beanstalk", "piranha", "groove", "wandspell_" };
+        string[] notFrames = { "bowpart", "hangpart", "hookpart", "swingtool", "pouchpart", "find_", "napplush_", "pot_", "oven_", "iron_", "tib", "cowplant", "mandrake", "sunny", "peashooter", "beanstalk", "piranha", "groove", "hunt_", "toss_", "wandspell_" };
         var eyePattern = new Regex(@"^eye-(?<anim>[A-Za-z0-9_]+)-(?<state>[a-z]+)_(?<n>\d+)\.png$");
         foreach (var file in DirAccess.GetFilesAt(SpriteDir))
         {

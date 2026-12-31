@@ -101,6 +101,7 @@ public partial class Brain
         var feed = used.SelectMany(n => Enumerable.Repeat(BodySprite.Part($"ingredient_{n.Key}_00.png"), n.Value)).ToList();
         var flips = recipe.Flips ?? CookingData.Flips;
         if (pan == null || batter == null || golden == null || served == null || fire.Any(f => f == null) || feed.Any(f => f == null)) return false;
+        var moves = kit == null && pot == null && oven == null && iron == null ? PanMovesFor(recipe) : null;
         MoodTick();
         var eat = Energy < CookingData.EatBelow;
         LastDish = null;
@@ -117,7 +118,7 @@ public partial class Brain
         }
 
         return start(new BodyController.CookPlan(pan, fire!, feed!, batter, golden, served,
-            _rng.RandiRange(flips.Min, flips.Max), _rng.Randf() < CookingData.OnHead, eat,
+            _rng.RandiRange(flips.Min, flips.Max), moves == null && _rng.Randf() < CookingData.OnHead, eat,
             Started: () => Say(own.Length > 0 && (show || _rng.Randf() < 0.5f) ? own : "start", 2.0, "dig_ponder"),
             Poured: () => { if (!show) Say("pour", 2.2, after: true); },      // (the show has its own words)
             Flipped: () =>
@@ -156,7 +157,18 @@ public partial class Brain
             {
                 if (moment is "hot" or "peek_done" or "shut" or "fell") Say(moment, 1.8, moment == "shut" ? "" : "dig_keep", after: true);
                 else if (!_bubble.Showing) Say(moment, 1.6, moment == "peek" ? "dig_ponder" : "");
-            }, Empty: empty));
+            }, Empty: empty, Moves: moves));
+    }
+
+    /// <summary>How this dish moves in the pan, if it is not flipped whole; null = it is (or pictures are missing).</summary>
+    static BodyController.PanMoves? PanMovesFor(CookingData.Recipe recipe)
+    {
+        if (recipe.Moves is not ("toss" or "turn" or "shake")) return null;
+        Godot.Texture2D[] Bits(string raw) => recipe.Moves != "toss" ? Array.Empty<Godot.Texture2D>()
+            : Enumerable.Range(0, 8).Select(i => BodySprite.Part($"toss_{recipe.Pan}{raw}_{i:00}.png")).OfType<Godot.Texture2D>().ToArray();
+        var (raw, done) = (Bits("_raw"), Bits(""));
+        if (recipe.Moves == "toss" && (raw.Length < 8 || done.Length < 8)) return null;
+        return new BodyController.PanMoves(recipe.Moves, raw, done, BodySprite.Part($"cook_{recipe.Pan}_02.png"));
     }
 
     /// <summary>What she has to cook with; for the debug window.</summary>

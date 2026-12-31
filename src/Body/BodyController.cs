@@ -172,7 +172,7 @@ public partial class BodyController : Node
     {
         if (_turning && State is BodyState.Ground or BodyState.Perched) return;     // the turn frame is showing
         if (_covering || _sledFlat != null) return;                                                     // holding a shield up, or riding one
-        if (_jumping || _shooting || _hookActive || _pouching || _digging || _wielding || _diving || _cooking || _fishing || _tending) return;                                         // the jump holds her side pose; the shot plays its own animations
+        if (_jumping || _shooting || _hookActive || _pouching || _digging || _wielding || _diving || _cooking || _fishing || _tending || _huntPose) return;                                         // the jump holds her side pose; the shot plays its own animations
         if (_sit != null && State is BodyState.Perched or BodyState.Ground) return;                    // sitting (or getting up): the sit animations are showing
         if (_nap != NapPhase.None && State == BodyState.Ground) return;                                // napping: the nap animations are showing
         _sprite.Play(State switch
@@ -766,10 +766,10 @@ public partial class BodyController : Node
 
     /// <summary>True when she stands on the ground doing nothing: the only time she may go after the pointer.</summary>
     /// <summary>On the ground and free to go: standing, or roaming (a roaming walk is simply cut short). Not while jumping or being carried.</summary>
-    public bool IdleOnGround => !Asleep && !_covering && !Listening && !HeldStill && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting && !InScene;
+    public bool IdleOnGround => !Asleep && !_covering && !Listening && !HeldStill && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_hunting && !_planting && !_targeting && !InScene;
 
     /// <summary>Free to do something to the pointer: on the ground or standing/sitting on a window (not jumping, falling, carried or hidden).</summary>
-    public bool CanAct => !Asleep && !_covering && !Listening && !HeldStill && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting && !InScene;
+    public bool CanAct => !Asleep && !_covering && !Listening && !HeldStill && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_hunting && !_planting && !_targeting && !InScene;
 
     /// <summary>The usable width of her screen, and her window's width, for choosing where to walk.</summary>
     public int WindowWidth => _win.Size.X;
@@ -1272,6 +1272,7 @@ public partial class BodyController : Node
     void WanderOnGround()
     {
         if (_hiding || SettleOnMovedGround()) return;
+        if (HuntResumes()) return;
         if (StrollOddly()) return;
         if (PlantOnPause()) return;
         if (GD.Randf() < Odds("sit", TaskbarSitChance) && SitOnTaskbar() && Took("sit")) return;
@@ -1279,6 +1280,7 @@ public partial class BodyController : Node
         if (DigDue && GD.Randf() < Odds("dig", DigChance * DigBoost) && DigOnWander!() && Took("dig")) return;
         if (DiveDue && GD.Randf() < Odds("dive", DiveChance) && DiveOnWander!() && Took("dive")) return;
         if (FishOnPause() && Took("fish")) return;
+        if (HuntOnPause() && Took("hunt")) return;
         if (TargetOnPause() && Took("prop")) return;
         if (CookOnPause() && Took("cook")) return;
         if ((PropOnPause() || CubeOnPause() || WieldOnPause()) && Took("prop")) return;
@@ -1905,6 +1907,7 @@ public partial class BodyController : Node
         EndDive();
         EndCook();
         EndFish();
+        EndHunt();
         EndTarget();
         EndPlant();
         EndCover();

@@ -46,7 +46,7 @@ public partial class AppQuietTest
         var lost = things.Where(b => brain.Finds.ById(b.Id) == null || BodySprite.FindPicture(b.Id) == null).Select(b => b.Id)
             .Concat(data.Borrow["knife"].Where(k => _body.WieldGrip(k.Id) == null).Select(k => k.Id))
             .Concat(data.Bin.Of.Append(data.Dud.Id).Where(id => brain.Finds.ById(id) == null)).ToList();
-        Check(lost.Count == 0 && camp.Count == 15 && camp.All(r => data.Borrow.ContainsKey(r.With)), $"camp: {camp.Count} dishes, and every stick, bowl and blade is a find with a picture ({string.Join(", ", lost)})");
+        Check(lost.Count == 0 && camp.Count == 17 && camp.All(r => data.Borrow.ContainsKey(r.With)), $"camp: {camp.Count} dishes, and every stick, bowl and blade is a find with a picture ({string.Join(", ", lost)})");
         var bare = camp.Where(r => brain.FoodData.ById(r.Makes) is not { Weight: 0 } || BodySprite.FoodPicture(r.Makes) == null
             || r.With == "bowl" && data.Borrow["bowl"].Any(b => CampArt.Served(b.Id, r.Makes) == null)
             || r.With == "stick" && Enumerable.Range(0, 4).Any(i => BodySprite.Part($"roast_{r.Id}_{i:00}.png") == null)

@@ -397,6 +397,12 @@ public partial class AppMain : Node
                 pond.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.StartFishing(pond);
                 inventory.Fishing = brain.FishingData;
+                // her hunting trap: crate, bush and whatever comes for the bait
+                var snare = new HuntWindow();
+                AddChild(snare);
+                snare.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.StartHunting(snare);
+                tray.HiddenChanged += hidden => { if (hidden) _body.LeaveTrap(); };
                 // her practice target
                 var butt = new TargetWindow();
                 AddChild(butt);

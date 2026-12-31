@@ -494,7 +494,7 @@ public partial class CharacterWindow : Window
         _big.Texture = BodySprite.Part($"ingredient_{thing.Id}_00.png");
         if (count == 0) _big.Modulate = new Color(0, 0, 0, 0.55f);
         _name.Text = thing.Name;
-        _kind.Text = count > 0 ? $"she has {count}" : thing.Haul ? "none: she finds it in dumpsters" : thing.Id.StartsWith("fillet_") ? "none: she catches it" : "none: she grows it";
+        _kind.Text = count > 0 ? $"she has {count}" : thing.Haul ? "none: she finds it in dumpsters" : thing.Id.StartsWith("fillet_") ? "none: she catches it" : thing.Id is "steak" or "mince" or "bacon" or "sausage" or "drumstick" ? "none: it takes a trap and some bait" : "none: she grows it";
         var uses = Cooking.Recipes.Where(r => Cooking.Uses(r, thing.Id)).Select(r => Food?.ById(r.Makes)?.Name ?? r.Makes);
         _about.Text = thing.About + (uses.Any() ? $"\n\n[color={Hex(Faint)}]goes into: {string.Join(", ", uses)}[/color]" : "");
     }

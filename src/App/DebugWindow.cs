@@ -489,6 +489,17 @@ public partial class DebugWindow : Window
             Button(bites, id.Replace('_', ' '), () => Run(() => _brain.DebugFish(id)));
         }
         Button(fishing, "What has she caught?", () => Run(_brain.FishingSummary));
+        var hunt = Section("hunt", "Hunting trap (on the ground)");
+        Button(hunt, "Set the trap now (trap and bait given)", () => Run(() => _brain.DebugHunt()));
+        foreach (var kind in _brain.HuntData.Shadows)
+        {
+            var id = kind.Id;
+            Button(hunt, $"Caught: {kind.Name}", () => Run(() => _brain.DebugHunt(id, "caught")));
+        }
+        Button(hunt, "The sneaky one is quicker and takes the bait", () => Run(() => _brain.DebugHunt("sly", "stolen")));
+        Button(hunt, "Only a boot", () => Run(() => _brain.DebugHunt("small", "boot")));
+        Button(hunt, "Help her hold the crate (as a click on it)", () => Run(_brain.DebugHoldCrate));
+        Button(hunt, "Trap, bait and meat?", () => Run(_brain.HuntSummary));
         var garden = Section("plants", "Plants on the taskbar");
         Button(garden, "A patch now (can given)", () => Run(() => _brain.DebugSprout()));
         foreach (var crop in _brain.PlantData.Crops)

@@ -145,6 +145,7 @@ public partial class AppQuietTest : Node
         ("camp", TestCamp),
         ("buffs", TestBuffs),
         ("fishing", TestFishing),
+        ("hunt", TestHunt),
         ("target", TestTarget),
         ("plants", TestPlants),
         ("tiberium", TestTiberium),

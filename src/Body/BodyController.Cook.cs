@@ -15,7 +15,8 @@ public partial class BodyController
     public sealed record CookPlan(Texture2D Pan, IReadOnlyList<Texture2D> Fire, IReadOnlyList<Texture2D> Feed, Texture2D Batter, Texture2D Golden,
         Texture2D Picture, int Flips, bool Head, bool Eat, Action? Started = null, Action? Poured = null, Action? Flipped = null, Action? OnHead = null,
         Action? Served = null, Action<bool>? Ended = null, bool Jug = false, IReadOnlyList<Texture2D>? Breath = null, CampKit? Kit = null, PotKit? Pot = null, Action? Tasted = null,
-        OvenKit? Oven = null, IronKit? Iron = null, Action<string>? Moment = null, Texture2D? Empty = null);
+        OvenKit? Oven = null, IronKit? Iron = null, Action<string>? Moment = null, Texture2D? Empty = null,
+        PanMoves? Moves = null);
 
     bool _cooking;
     CookPlan? _cook;
@@ -124,6 +125,7 @@ public partial class BodyController
             for (var n = 1; n <= plan.Flips; n++)
             {
                 var number = n;
+                if (plan.Moves != null) { PanMove(plan, plan.Moves, number, rest, apex, speed, Pose); continue; }
                 var onHead = plan.Head && number == plan.Flips - 1 || plan.Head && plan.Flips == 1;
                 var from = number == 1 ? plan.Batter : plan.Golden;
                 _tween.TweenMethod(Callable.From<float>(f => Pose(SwingRig.Blend(PanRest, PanUp, f, "in"))), 0f, 1f, 0.14 / speed);
