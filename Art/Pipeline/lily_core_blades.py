@@ -437,9 +437,53 @@ def true(open_):
     return b
 
 
+GLOOM = (("170c48", "30107c"), ("2c18b4", "4a18ac"), ("3f26e4", "6a20d8"), ("6a40fa", "9c38f0"), ("ae74ff", "cc6cff"), ("ecccff", "f4c4ff"))
+#        its tones from black smoke to a lavender flare: near the blade, and at the plume's far end
+
+
+def gloom(b, t, power, u, yy):
+    """The dark one's plume, as levels of GLOOM: heavy smoke that wells up behind the blade and between its prongs, churns far past the point and tears
+    into rags there; threads of violet light twist in it."""
+    v = (yy - b.c).astype(float)
+    a = 58 - u
+    far = np.clip(-u / 76, 0, 1)
+    roll = noise(0, a, v, t, 14, 7, 56, 1)                                              # big slow billows push everything about
+    push = noise(1, a, v, t, 12, 6, 60, 1)
+    v2 = v + (roll - 0.5) * (8 + 9 * far) - 2.2 * np.sin((a / 56 - t) * math.tau) * (0.3 + far)
+    a2 = a + (push - 0.5) * 16
+    puff = noise(2, a2, v2, t, 10, 4.4, 60, 1)
+    fine = noise(3, a2, v2, t, 6, 2.0, 60, 1)
+    curl = noise(4, a2, v2, t, 15, 4.2, 60, 1)
+    surge = 1 + 0.12 * math.sin(t * math.tau) + 0.06 * math.sin(2 * t * math.tau + 2)
+    w = np.interp(u, (-78 * min(1, 0.95 * surge), -56, -26, 0, 26, 48, 60), (0, 5.6, 12.5, 15.5, 16, 14, 0)) * power
+    n = 0.62 * puff + 0.38 * fine
+    with np.errstate(divide="ignore", invalid="ignore"):
+        i = 1 - np.abs(v2 - 1.0) / np.maximum(w, 0.01) + (n - 0.5) * (1.3 + 0.7 * far)
+    i = np.where(w > 0.5, i, -1)
+    k = np.where(i > 0, 1 + (i > 0.13) + (i > 0.36) + 0.0, 0)
+    vein = np.abs(curl - 0.5)                                                           # where the churning folds: threads of light
+    k = np.where((i > 0.34) & (vein < 0.075), 4, k)
+    k = np.where((i > 0.5) & (vein < 0.034), 5, k)
+    k = np.where((i > 0.3) & (n < 0.33), 2, k)                                          # and deep hollows
+    heat = 1 - np.hypot((u + 13) / 21, (v2 - 0.5) / 4.6) + 0.9 * (fine - 0.5)           # the flare off the point
+    k = np.where((i > 0) & (heat > 0.12), np.maximum(k, 4), k)
+    k = np.where((i > 0) & (heat > 0.42), np.maximum(k, 5), k)
+    k = np.where((i > 0) & (heat > 0.72), 6, k)
+    rnd = np.random.default_rng(3)                                                      # rags torn off, and motes
+    for _ in range(26):
+        life = (t + rnd.random()) % 1
+        x0, side, run, out = rnd.uniform(-58, 40), rnd.choice((-1, 1)), rnd.uniform(10, 26), rnd.uniform(2, 7)
+        X, Y = x0 - run * life, side * (np.interp(x0, (-76, -26, 40), (3, 12, 14)) + out * life)
+        for j in range(int(round(rnd.integers(1, 5) * (1 - 0.7 * life)))):
+            px, py = int(round(X + b.pad + j)), int(round(Y + b.c - side * 0.4 * j))
+            if life < 0.88 and power > 0.6 and 0 <= px < b.w and 0 <= py < b.h:
+                k[py, px] = max(k[py, px], 4 if life < 0.45 else 3)
+    return k, far
+
+
 def dark(open_):
     """The counter to the other three: a black blade split in two round a bronze core, two crescents one side, a fan of bronze blades the other, a wheel with a violet crystal."""
-    b = Blade(114, 28, False, flip=True)
+    b = Blade(114, 34, False, flip=True, pad=78)
     b.shape([(84, -2.6), (103, -2.6), (103, 0.6), (84, 0.6)], "black")
     b.braid(87, 101, 3, "steel")
     b.shape([(102, -3), (102.6, -7), (106, -3.4), (113.6, -1.7), (106, 0), (104.6, 2.6), (102, 0.4)], "bronze")
@@ -550,24 +594,7 @@ def _line(b):
 
 
 def aura(id_, b, t, power, u, yy, lay):
-    """What comes off the blade: fire (flames()); a beam out of the open rails; a thin light round the slim one; a plume that streams past the point."""
-    edge, outside = b.edge, ~b.on & ~around(b.on)
-    top = np.where(edge.any(0), edge.argmax(0), b.c)
-    low = np.where(edge.any(0), b.h - 1 - edge[::-1].argmax(0), b.c)
-    s = lambda a, lam, k, ph=0.0: np.sin((a / lam - k * t + ph) * math.tau)
-    x, v = u[0], (yy - b.c).astype(float)
-    halo = np.clip(soft(edge, 3) * 1.1, 0, 1) * outside
-
-    def plume(tones, long, wide, start, rag, alphas, middle=0.0):
-        """From start (behind the point) to long before it, widest near the point; rag = how torn its edge is."""
-        k = np.clip((x + long) / (long + 6), 0, 1) ** 0.75
-        for side in (-1, 1):
-            h = wide * k * np.clip((start - x) / 10, 0, 1) ** 0.5 + rag * k * (0.6 * s(x, 17, -1, 0.3 * side) + 0.5 * s(x, 9, -2, 0.4 * side))
-            h = np.where((x < -long) | (x > start), -9, h)
-            w = v * side - middle * side
-            for grow, tone, al in alphas:
-                lay(outside & (w >= (0 if side > 0 else 0.5)) & (w <= h * grow) & (h > 0.4), rgb(tones[tone]), al * power)
-
+    """What comes off the blade: fire (flames()), flowing light (gleam()), a combed beam (energy()), dark smoke (gloom())."""
     if id_ == "w_core_fire":
         hot, over = flames(b, t, power, u, yy)
         near = np.clip(soft(hot > 0, 4) * 1.2, 0, 1)
@@ -588,8 +615,12 @@ def aura(id_, b, t, power, u, yy, lay):
         for k, c in enumerate(ENERGY):
             lay(hot == k + 1, rgb(c), (150, 200, 225, 245, 255)[k])
     else:
-        lay(halo > 0.05, rgb("4a28d8"), 150 * halo * power)
-        plume(("3420c4", "6a38f4", "b87cff"), 30, 7.0, 34, 2.6, ((1.25, 0, 60), (1.0, 0, 140), (0.68, 1, 160), (0.32, 2, 170)), 1.5)
+        hot, far = gloom(b, t, power, u, yy)
+        near = np.clip(soft(hot > 0, 4) * 1.2, 0, 1)
+        lay((hot == 0) & (near > 0.05), rgb("4420e0"), 100 * near * power)
+        for k, (c, end) in enumerate(GLOOM):
+            f = np.clip(far * 1.5 - 0.25, 0, 1)[..., None]
+            lay(hot == k + 1, rgb(c) * (1 - f) + rgb(end) * f, (185, 205, 220, 235, 245, 255)[k])
 
 
 if __name__ == "__main__":
