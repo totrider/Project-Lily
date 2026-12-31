@@ -296,6 +296,19 @@ the album cover); 25-27 the Knife of Evil (Gloryhammer). All four drawn 2026-12-
 | w_scifi_greataxe | moon crescent | crescent axe from the user's picture | yes | the blade is not attached |
 | w_scifi_flail | drone on a lead | no one original | yes | a good drone, says hello with its face |
 
+## Special wands (2026-12-31)
+
+| Id | Name in game | Original | Sure | What her lines lean on |
+|---|---|---|---|---|
+| w_elder_wand | knobbly elder wand | the elder wand of a famous wizard school | yes | never lost; somebody will want it |
+| w_feather_wand | feather-core wand | holly wand with a phoenix feather, same school | yes | the wand picks the holder; a feather inside |
+| w_vine_wand | vine wand | vine wand of the school's best reader | yes | swish and flick, said right; reads books first |
+| w_mended_wand | mended wand | the broken wand mended with tape | yes | tape does the magic; nobody grew a tail |
+| w_claw_wand | claw wand | the dark wizard's yew and bone wand | yes | whispers and hisses; green |
+| w_star_wand | star wand | magical girls' wands in general | yes | the twirl, the pose, love wins |
+| w_mint_wand | peppermint wand | no one original (candy canes) | yes | not allowed to lick it; it is shorter again |
+| w_conjurer_wand | conjurer's wand | stage conjurers in general | yes | nothing up her sleeve; no rabbit; ta-da |
+
 ## Ideas: Norse and Roman arsenals (user, 2026-12-30)
 
 Two themed sets, with room for some fantasy. Pictures are kept privately (Weapon ideas): 28, 29 Norse; 30, 31, 32 Roman.

@@ -721,14 +721,18 @@ public partial class BodyController
             if (plan.Weapon == "w_lute") dir = ((Vector2)Pointer() - shot.At).Normalized();
         }
         if (DartWindow.Spells.TryGetValue(plan.Weapon, out var colours)) dart.Spell = colours;
+        var (special, puff) = PrepareSpell(dart, plan.Weapon, ref dir, aimed);
         dart.SpellSize = DartWindow.IsWand(plan.Weapon) ? 0.7f : 1f;
         dart.Lightning = DartWindow.IsLightning(plan.Weapon);
         if (plan.DartFixed && pointer != null) { var spot = pointer(); pointer = () => spot; }      // (the place it was aimed at, and not where that is by the time it arrives)
         dart.Launch(shot.At, dir, plan.ShotBounds?.Invoke() ?? new Rect2(area.Position, area.Size), pointer, plan.DartRadius, (at, dir) =>
         {
             DartsLanded++;
+            SpellLanding = special;                                      // (whose spell it is: a borrowed one hits as the wand it is borrowed from)
             plan.DartHit?.Invoke(at, dir);
+            SpellLanding = null;
         }, DartWindow.AmmoOf(plan.Weapon), plan.ShotBlue?.Invoke());
+        if (puff) dart.Fizzle();
     }
 
     /// <summary>How many rain clouds she has called (for the self-test).</summary>

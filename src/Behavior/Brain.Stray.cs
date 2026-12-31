@@ -53,6 +53,7 @@ public partial class Brain
     void StrayDart(Finds.Find weapon, Vector2 dir)
     {
         if (!StrayMayHit()) return;
+        if (SpellHit(dir, StrayFlick)) { Strayed(weapon); return; }
         Flick(dir, (MeleeFlick * 0.6f + MeleeFlickWeight * _body.WieldWeight(weapon.Id)) * StrayFlick);
         Strayed(weapon);
     }

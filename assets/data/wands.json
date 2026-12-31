@@ -1,0 +1,21 @@
+{
+  "_about": "The special wands' spells (src/Body/WandSpells.cs; drawn by DartWindow.Wands.cs, what they do to the pointer: Brain.Wands.cs). Per wand: 'look' = what flies (light, bird, vine, snake, star, mint, card, odd), 'speed' in px a second, 'rest' = seconds it shows after it struck, 'homes' = it bends its way to the pointer (only when she aims at it, never in practice), 'hit' = what it does: push (a knock along its way), up (a knock upward), hold (the vine holds the pointer for 'seconds'; a click or Escape frees it at once), shiver (it shakes where it is), hop (it vanishes and turns up 'distance' px away); 'knock' = how hard, times an ordinary wand's. 'misfires' = what the mended wand does instead of its own spell, by 'weight' ('own' = its own crooked spell): 'back' flies out behind her, 'puff' is only smoke, 'borrow' is another special wand's spell, hit and all. 'eats' = how often she eats the shot instead of sending it (its line is under misfires.eats, which the mended wand never rolls). 'say' = what she says to it ('say_chance').",
+  "spells": {
+    "w_elder_wand": { "look": "light", "speed": 1900, "rest": 0.7, "homes": true, "hit": "push", "knock": 1.8 },
+    "w_feather_wand": { "look": "bird", "speed": 760, "rest": 0.8, "hit": "up", "knock": 1.3 },
+    "w_vine_wand": { "look": "vine", "speed": 900, "rest": 1.4, "hit": "hold", "seconds": 1.1 },
+    "w_mended_wand": { "look": "odd", "speed": 800, "rest": 0.7, "hit": "push", "knock": 1.0, "misfires": true },
+    "w_claw_wand": { "look": "snake", "speed": 820, "rest": 0.7, "hit": "shiver" },
+    "w_star_wand": { "look": "star", "speed": 780, "rest": 0.9, "hit": "push", "knock": 0.6 },
+    "w_mint_wand": { "look": "mint", "speed": 880, "rest": 0.9, "hit": "push", "knock": 1.1, "eats": 0.2 },
+    "w_conjurer_wand": { "look": "card", "speed": 840, "rest": 1.0, "hit": "hop", "distance": 260 }
+  },
+  "misfires": {
+    "say_chance": 0.6,
+    "own": { "weight": 4 },
+    "borrow": { "weight": 3, "say": ["that was not my spell. whose spell was that?", "ooh. it knows OTHER ones."] },
+    "back": { "weight": 2, "say": ["wrong way! WRONG WAY!", "it went backwards. I meant that. I did not mean that."] },
+    "eats": { "weight": 0, "say": ["*crunch* ...that one was for me.", "mm. minty. what were we doing?"] },
+    "puff": { "weight": 2, "say": ["...pff.", "smoke. I made smoke. everybody saw that.", "it needs more tape."] }
+  }
+}

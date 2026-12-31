@@ -20,6 +20,7 @@ import lily_bow as lbow
 import lily_finds as lf
 import lily_instruments as lili
 import lily_sets
+import lily_wands
 import lily_side as ls
 import lily_swing as lsw
 
@@ -39,7 +40,7 @@ ASLEEP = {"w_light_on": "w_light_off", "w_hidden_blade": "w_hidden_blade_off", "
 
 def type_of(weapon):
     """The type of a basic weapon (sword, wand, ...), or None for a special one."""
-    return lily_basic.type_of(weapon) or lbm.type_of(weapon) or lily_sets.type_of(weapon)
+    return lily_basic.type_of(weapon) or lbm.type_of(weapon) or lily_sets.type_of(weapon) or lily_wands.type_of(weapon)
 
 
 def held(shield):

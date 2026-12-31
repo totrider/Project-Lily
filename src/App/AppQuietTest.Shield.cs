@@ -54,7 +54,7 @@ public partial class AppQuietTest
             "w_egyptian_spear", "w_egyptian_staff", "w_egyptian_flail",
             "w_dwarven_longsword", "w_dwarven_staff", "w_dwarven_flail",
             "w_elven_spear", "w_elven_staff", "w_elven_flail",
-            "w_scifi_hammer", "w_scifi_flail" }.All(_body.HangingFinds.Contains),
+            "w_scifi_hammer", "w_scifi_flail", "w_star_wand" }.All(_body.HangingFinds.Contains),
             "the feathers, the bone lots, the ribbon, the tassels, the paper and the chain hang from them by themselves");
         Check(!_body.TakesShield("w_japanese_dagger") && !_body.TakesShield("w_dwarven_dagger") && _body.TakesShield("w_japanese_fan") && _body.WieldStance("w_japanese_fan") == "fan_ready"
             && _body.WieldAttacks("w_japanese_fan").Take(3).SequenceEqual(new[] { "fan_slice", "fan_gust", "fan_rise" }) && _body.WieldAttacks("w_japanese_fork")[0] == "fork_pin"

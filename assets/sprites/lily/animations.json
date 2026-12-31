@@ -4490,6 +4490,24 @@
         "747e86",
         "3a4248"
       ]
+    },
+    "w_star_wand": {
+      "at": [
+        24,
+        20
+      ],
+      "top": [
+        6,
+        0
+      ],
+      "links": 0,
+      "kind": "cloth",
+      "tones": [
+        "f2684c",
+        "c93424",
+        "8f2019",
+        "480d0e"
+      ]
     }
   },
   "wield_rig": {
@@ -19134,6 +19152,222 @@
         },
         "shield": true,
         "flail": true
+      },
+      "w_elder_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          41.5,
+          9.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          0.0,
+          9.5
+        ]
+      },
+      "w_feather_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          45.5,
+          11.5
+        ],
+        "angles": {
+          "slam": -67.5,
+          "trail": 243.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          0.0,
+          11.5
+        ]
+      },
+      "w_vine_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          45.5,
+          10.5
+        ],
+        "angles": {
+          "slam": -67.5,
+          "trail": 243.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          0.0,
+          10.5
+        ]
+      },
+      "w_mended_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          42.5,
+          13.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 242.5,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          18.0,
+          13.5
+        ]
+      },
+      "w_claw_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          41.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          1.0,
+          12.5
+        ]
+      },
+      "w_star_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          43.5,
+          13.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 248.5,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          0.0,
+          13.5
+        ]
+      },
+      "w_mint_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          43.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -69.0,
+          "trail": 251.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          1.0,
+          12.5
+        ]
+      },
+      "w_conjurer_wand": {
+        "class": "cast",
+        "carry": "relaxed",
+        "stance": "wand_ready",
+        "attacks": [
+          "wand_flick",
+          "wand_swish",
+          "wand_patter"
+        ],
+        "recover": 0.2,
+        "weight": 0.0,
+        "grip": [
+          40.5,
+          14.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0
+        },
+        "shield": true,
+        "muzzle": [
+          1.0,
+          14.5
+        ]
       }
     }
   },
@@ -19485,12 +19719,13 @@
     "loop": true,
     "speed": 57.6,
     "turn_frame": 15
-  }
-}  "climb": {
+  },
+  "climb": {
     "fps": 12,
     "loop": true
   },
   "climb_down": {
     "fps": 8,
     "loop": true
-  },
+  }
+}

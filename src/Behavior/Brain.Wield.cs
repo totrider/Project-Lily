@@ -26,12 +26,14 @@ public partial class Brain
         _body.WieldCooldown = Finds.WieldCooldown;
         _body.WieldOnWander = () => BeginWield(null, _body.Wield);
         InitHoles();
+        InitWands();
     }
 
     void ExitWield()
     {
         _body.WieldOnWander = null;
         ExitHoles();
+        ExitWands();
     }
 
     /// <summary>

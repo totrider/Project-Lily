@@ -236,6 +236,23 @@ WANDS = [
 ]
 
 
+# ---- in the game: id -> its row above, its spell's glow and heart (the same list as DartWindow.Spells) -------------------------------------
+_ROWS = {"w_elder_wand": (0, "8cd4ff", "f4fcff"), "w_feather_wand": (1, "ff8c28", "ffe070"), "w_vine_wand": (2, "6cae48", "c8ec80"),
+         "w_mended_wand": (3, "9464e0", "ecdcff"), "w_claw_wand": (4, "40c858", "d0ffb8"), "w_star_wand": (5, "f0c040", "fff6b4"),
+         "w_mint_wand": (6, "e03c40", "ffffff"), "w_conjurer_wand": (7, "d8b8ff", "ffffff")}
+WEAPONS = [(i, WANDS[k][0].split("  ")[1].replace(" (proposal)", ""), *WANDS[k][1:5]) for i, (k, _, _) in _ROWS.items()]
+CASTERS = {i: (g, c) for i, (_, g, c) in _ROWS.items()}
+IDS = set(_ROWS)
+import lily_sets
+
+_ribbon = lily_sets._part(ribbon, (11, 20), (4, 0))
+HANGING = {"w_star_wand": ((24, 20), _ribbon[0], 0, "ar_red", _ribbon[1], "cord")}                    # a cloth: the picture itself bends
+
+
+def type_of(weapon):
+    return "wand" if weapon in IDS else None
+
+
 def main(out):
     os.makedirs(out, exist_ok=True)
     im = ar.panel("SPECIAL WANDS, draft  (four times art size, then in her hand; all held in one hand)", WANDS)

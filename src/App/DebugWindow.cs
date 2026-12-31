@@ -917,6 +917,19 @@ public partial class DebugWindow : Window
         ("Cast: a swish and a flick", w => w._brain.DebugWield("wand", "wand_swish")),
         ("Cast: three quick ones", w => w._brain.DebugWield("wand", "wand_patter")),
         ("Forge one and hold it up", w => w._brain.DebugForge("wand")),
+        ("Special: elder wand (a beam that finds it), at the pointer", w => w._brain.DebugMelee("w_elder_wand")),
+        ("Special: feather-core wand (a bird of fire), at the pointer", w => w._brain.DebugMelee("w_feather_wand")),
+        ("Special: vine wand (holds it for a second), at the pointer", w => w._brain.DebugMelee("w_vine_wand")),
+        ("Special: mended wand (whatever comes out), at the pointer", w => w._brain.DebugMelee("w_mended_wand")),
+        ("Special: claw wand (a green snake), at the pointer", w => w._brain.DebugMelee("w_claw_wand")),
+        ("Special: star wand (stars and hearts), at the pointer", w => w._brain.DebugMelee("w_star_wand")),
+        ("Special: peppermint wand (sweets), at the pointer", w => w._brain.DebugMelee("w_mint_wand")),
+        ("Special: conjurer's wand (cards; the pointer vanishes), at the pointer", w => w._brain.DebugMelee("w_conjurer_wand")),
+        ("Mended wand: always another wand's spell", w => w._brain.DebugMisfire("borrow")),
+        ("Mended wand: always backwards", w => w._brain.DebugMisfire("back")),
+        ("Mended wand: always a puff of smoke", w => w._brain.DebugMisfire("puff")),
+        ("Peppermint wand: she eats the sweet", w => w._brain.DebugMisfire("eats")),
+        ("Mended wand: its own dice again", w => w._brain.DebugMisfire("")),
     };
 
     /// <summary>What she can do with a shield (it goes on her other arm beside a one-handed weapon or a wand).</summary>

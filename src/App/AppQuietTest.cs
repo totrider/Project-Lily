@@ -4182,9 +4182,9 @@ public partial class AppQuietTest : Node
         await Delay(0.3);
         // the staffs and rods: aimed like a gun, a spell flies
         var casters = DartWindow.Spells.Keys.Where(id => !DartWindow.IsLightning(id)).ToArray();
-        Check(casters.Length == 31 && casters.All(id => _body.WieldClass(id) == "cast" && (DartWindow.IsWand(id) || _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" }))
+        Check(casters.Length == 39 && casters.All(id => _body.WieldClass(id) == "cast" && (DartWindow.IsWand(id) || _body.WieldAttacks(id).SequenceEqual(new[] { "cast", "flourish", "prod" }))
             && DartWindow.AmmoOf(id) == DartWindow.Ammo.Spell && finds.ById(id) is { Made: true, Spar.Length: > 0 }),
-            "nineteen staffs and rods and twelve wands are forged weapons that cast, each with its own lines");
+            "nineteen staffs and rods and twenty wands are forged weapons that cast, each with its own lines");
         async Task<(int Darts, bool Off, bool Asleep, bool Awake, float Stretched)> Watch()
         {
             var (darts, off, asleep, awake, far) = (0, false, false, false, 0f);

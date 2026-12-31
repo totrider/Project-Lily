@@ -67,6 +67,7 @@ public partial class Brain
         _stick.Kill();
         _stick = null;
         _sensor.SetCursorGrab(false);
+        if (_vines) { _vines = false; _body.LoosenVines(); return; }          // (a wand's vine, not the honey arrow: Brain.Wands.cs)
         if (quiet) { _arrow?.Stop(); return; }
         LastArrowEvent = what;
         _arrow?.Burst(_stickDir);

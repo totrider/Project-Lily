@@ -44,12 +44,75 @@ public partial class AppQuietTest
                     var shot = line.MuzzleNow(muzzle);
                     at = shot.At + shot.Dir * 50f;                  // (close: a dart sags further on)
                 }
+                if (_body.ShotInFlight is { } flying) at = flying.At + flying.Dir * 24f;      // (it has left: right in front of it, the wand has moved on)
                 if (brain.StrayHits > before) continue;                         // (once caught, leave it where it was knocked)
                 _pointer = new Vector2I((int)at.X, (int)at.Y);
                 _desk.MoveCursor(_pointer.X, _pointer.Y);
             }
             await Delay(0.6);
             return brain.StrayHits - before;
+        }
+
+        // the special wands: each spell does its own thing to a pointer in its way, and the mended one its own thing to itself
+        async Task SpecialWands()
+        {
+            WandSpells.Always = "own";
+            foreach (var spell in WandSpells.All.Values)
+            {
+                var (flew, held, grabbed) = ("", false, false);
+                var looking = true;
+                async void Look()
+                {
+                    while (looking)
+                    {
+                        if (_body.SpellsInFlight is { Length: > 0 } all) flew = all[0];
+                        held |= brain.PointerStuck;
+                        grabbed |= _desk.CursorGrab;
+                        await Delay(0.005);
+                    }
+                }
+                Look();
+                var got = await Practise(spell.Weapon, "wand_flick", true);
+                for (var i = 0; i < 3 && got == 0; i++) got = await Practise(spell.Weapon, "wand_flick", true);      // (as with the foam gun below)
+                for (var i = 0; i < 300 && brain.PointerStuck; i++) await Delay(0.01);
+                looking = false;
+                Check(got == 1 && brain.LastSpellHit == spell.Hit && flew == spell.Look && held == (spell.Hit == "hold") && grabbed == held && !_desk.CursorGrab,
+                    $"special wands: {spell.Weapon} sends its {spell.Look}, which does '{spell.Hit}' to the pointer and lets go of it ({got}; {flew}; {brain.LastSpellHit}; held {held}; hook {grabbed}, now {_desk.CursorGrab})");
+            }
+            // a click frees it from the vine at once
+            var freed = false;
+            var watch = true;
+            async void Click()
+            {
+                while (watch)
+                {
+                    if (brain.PointerStuck) { _desk.UserTakesCursorBack(); freed = !brain.PointerStuck; return; }
+                    await Delay(0.005);
+                }
+            }
+            Click();
+            for (var i = 0; i < 2 && !freed; i++) await Practise("w_vine_wand", "wand_flick", true);
+            watch = false;
+            Check(freed && !_desk.CursorGrab, $"special wands: a click frees the pointer from the vine at once ({freed})");
+            // in a spar the elder wand's light is aimed, and bends after the pointer: sent well wide of it, it comes round to it; without the bend it flies past
+            foreach (var homing in new[] { true, false })
+            {
+                var dart = new DartWindow { Wand = WandSpells.Of("w_elder_wand"), Homing = homing };
+                var landed = false;
+                AddChild(dart);
+                dart.Prepare(new Vector2I(700, 500));
+                for (var i = 0; i < 100 && !dart.Launch(new Vector2(700, 500), Vector2.Right.Rotated(0.7f), new Rect2(0, 0, 1900, 1000), () => new Vector2(1300, 480), 14f, (_, _) => landed = true, DartWindow.Ammo.Spell); i++) await Delay(0.02);
+                for (var i = 0; i < 200 && dart.Busy; i++) await Delay(0.02);
+                Check(landed == homing, $"special wands: the elder wand's light {(homing ? "bends to a pointer off its way" : "flies straight in practice")} ({landed})");
+                dart.QueueFree();
+            }
+            foreach (var kind in new[] { "back", "puff", "eats", "borrow" })
+            {
+                WandSpells.Always = kind;
+                var got = await Practise(kind == "eats" ? "w_mint_wand" : "w_mended_wand", "wand_flick", false);
+                Check(got == 0 && _body.LastMisfire == kind, $"special wands: a misfire, '{kind}' ({got}; {_body.LastMisfire})");
+            }
+            WandSpells.Always = null;
         }
 
         var hits = await Practise("w_key_gold", "slash", true);
@@ -112,6 +175,7 @@ public partial class AppQuietTest
         Check(hits == 1 && longest > 50f && deepest < 3f, $"practice: the drone on its lead bumps a pointer ({hits}; {longest:0} px long; {deepest:0.0} px below the ground at most)");
         hits = await Practise("w_scifi_flail", "drone_send", false);
         Check(hits == 0, $"practice: the drone leaves a pointer elsewhere alone ({hits})");
+        await SpecialWands();
         hits = await Practise("w_foam_pistol", "shoot", true);
         if (hits == 0) hits = await Practise("w_foam_pistol", "shoot", true);      // (on a busy machine the pointer is now and then put in place too late for the dart)
         Check(hits == 1, $"practice: a stray dart catches a pointer in front of the gun ({hits}; darts landed {_body.DartsLanded}; pointer {_pointer}, she at {_body.CentreX}, shoulder {_body.WieldShoulder})");

@@ -51,6 +51,10 @@ public partial class DartWindow : OverlayWindow
         ["w_dwarven_wand"] = (new("6cd8ff"), new("f4ffff")), ["w_dwarven_staff"] = (new("ffb42c"), new("fffbd8")),
         ["w_elven_wand"] = (new("b88cff"), new("fdf6ff")), ["w_elven_staff"] = (new("a8d8ff"), new("ffffff")),
         ["w_scifi_wand"] = (new("ff3c48"), new("ffe8e0")), ["w_scifi_staff"] = (new("3ce8d0"), new("f0fffb")),
+        // the special wands (lily_wands.CASTERS); what flies from them is their own: WandSpells
+        ["w_elder_wand"] = (new("8cd4ff"), new("f4fcff")), ["w_feather_wand"] = (new("ff8c28"), new("ffe070")), ["w_vine_wand"] = (new("6cae48"), new("c8ec80")),
+        ["w_mended_wand"] = (new("9464e0"), new("ecdcff")), ["w_claw_wand"] = (new("40c858"), new("d0ffb8")), ["w_star_wand"] = (new("f0c040"), new("fff6b4")),
+        ["w_mint_wand"] = (new("e03c40"), new("ffffff")), ["w_conjurer_wand"] = (new("d8b8ff"), new("ffffff")),
     };
     /// <summary>A wand: held in one hand, its spells smaller and gentler than a staff's.</summary>
     public static bool IsWand(string weapon) => weapon.EndsWith("_wand");
@@ -146,6 +150,8 @@ public partial class DartWindow : OverlayWindow
     {
         if (_awake || !_prepared) return false;
         (_ammo, _speed, _gravity) = (ammo, Flung && ammo is Ammo.Note or Ammo.Spark ? FlungSpeed : SpeedOf(ammo), GravityOf(ammo));
+        if (ammo == Ammo.Spell && Wand is { } wand) _speed = wand.Speed;
+        _puff = false;
         _blue = blue ?? (++_shots & 1) == 0;                                                     // the hole gun's orbs come orange and blue in turn
         (_pos, _vel, _bounds, _pointer, _radius, _hit) = (from, dir.Normalized() * _speed, bounds, pointer, radius, hit);
         (_age, _fadeFrom, _hitDone, _spin) = (0f, -1f, false, 0f);
@@ -205,6 +211,7 @@ public partial class DartWindow : OverlayWindow
         }
         // a note or a sound only lasts a little while
         if (_ammo is Ammo.Note or Ammo.Spark && _age > (Flung ? FlungSeconds : 1.1f) || _ammo is Ammo.Wave or Ammo.Gust && _age > 0.9f) Struck();
+        Home(dt);
         var before = _pos;
         _pos += _vel * dt;
         // the pointer (the whole way it came this frame: a fast bolt would otherwise skip over it)
@@ -232,7 +239,7 @@ public partial class DartWindow : OverlayWindow
         if (_pos.X > b.End.X) { _pos.X = b.End.X; _vel = new Vector2(-Math.Abs(_vel.X) * Restitution, _vel.Y); Struck(); }
         else if (_pos.X < b.Position.X) { _pos.X = b.Position.X; _vel = new Vector2(Math.Abs(_vel.X) * Restitution, _vel.Y); Struck(); }
         if (Bounced) _angle += _spin * dt; else if (_vel.LengthSquared() > 100f) _angle = _vel.Angle();
-        if (Bounced && _age - _fadeFrom >= FadeSeconds || _age >= MaxSeconds) { Park(); return; }
+        if (Bounced && _age - _fadeFrom >= Fades || _age >= MaxSeconds) { Park(); return; }
         Put();
         _art.QueueRedraw();
     }
@@ -352,6 +359,7 @@ public partial class DartWindow : OverlayWindow
         var dir = Vector2.FromAngle(_angle);
         if (_ammo >= Ammo.Note) { DrawSound(px, fade, dir); return; }
         if (_ammo is Ammo.Pea or Ammo.Disc) { DrawThrown(px); return; }
+        if (_ammo == Ammo.Spell && Wand is { } wand) { DrawWand(wand, px, dir); return; }
         if (_ammo == Ammo.Spell)
         {
             // a ball of light with a tail and a few sparks circling it; where it stops it widens into a ring as it fades

@@ -51,10 +51,24 @@ References (private, Weapon ideas): 28-29 Norse, 30-32 Roman, 33 Japanese, 34-35
 Outside the sets, forged one by one, each with its own spell colour and effect: a knobbly elder one, a holly one with a feather
 core, a vine one, a plain one mended with tape that misfires.
 
-Sheet drawn (2026-12-31, `Art/Pipeline/lily_wands.py`), waiting for the user's review: the four above and four proposals (claw,
-star, peppermint, conjurer's). Nothing is in the game. Spell ideas, none decided: elder = cold white light that always flies true;
-feather core = a small fiery bird; vine = a tangle that holds the pointer a moment; mended = something random, sometimes backwards;
-claw = sickly green light; star = stars and hearts, its ribbon hangs; peppermint = sweets; conjurer's = flowers and cards.
+In the game (2026-12-31; NOT seen on screen): all eight, the four above and claw, star, peppermint and conjurer's (ids `w_<name>_wand`,
+art `Art/Pipeline/lily_wands.py`, spell pictures `lily_wand_spells.py`). They are held and cast like every wand; what flies and what it
+does is data, `assets/data/wands.json` (it explains itself), read by `src/Body/WandSpells.cs`:
+
+| Wand | What flies | What it does to the pointer |
+|---|---|---|
+| elder | a needle of cold light | finds it when she aims at it; knocks it hard |
+| feather core | a bird of fire | tosses it up |
+| vine | a rolling ball of vine | holds it about a second (a click or Escape frees it at once) |
+| mended | crooked sparks | a push; or it misfires: another wand's spell, backwards, only smoke |
+| claw | a green snake of light | makes it shiver |
+| star | a star with hearts behind it | a soft push |
+| peppermint | a sweet | a push; one in five she eats instead |
+| conjurer's | a playing card | it vanishes and turns up a little way off, in flowers |
+
+Drawn by `DartWindow.Wands.cs` inside the shot's own window; hits `Brain.Wands.cs` (a stray hit in practice has half the force, and all
+the limits of spar and practice hold); misfires `BodyController.Wands.cs`. A new special wand = a drawing, its row in `lily_wands._ROWS`,
+in `DartWindow.Spells` and in wands.json. Debug: Mischief and weapons > Wands. Test group `stray`.
 
 ## What shields do (1 and 2 are built, 3 to 5 are proposals)
 
@@ -113,4 +127,4 @@ A cover for rain was left out: she has the rain cloak.
    (`lily_sets.held`: a painter may return where one sees through). NOT seen on screen; recipes and lines are first picks.
    All seven sets are in. Ideas left: the laser pointer casts a dot, the hammer's flames only while she swings, light that comes on in
    her hands (`ASLEEP`), special wands.
-4. Special wands. Shield extras 3 to 5 whenever they fit in between.
+4. Done (2026-12-31): the special wands. Shield extras 3 to 5 whenever they fit in.

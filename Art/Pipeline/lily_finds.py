@@ -5454,7 +5454,10 @@ WEAPONS += lily_basic_magic.WEAPONS                                # the basic w
 import lily_sets
 WEAPONS += lily_sets.WEAPONS                                       # the themed sets
 HANGING.update(lily_sets.HANGING)
-CASTERS = {**lily_weapons2.CASTERS, **lily_basic_magic.CASTERS, **lily_sets.CASTERS}
+import lily_wands
+WEAPONS += lily_wands.WEAPONS                                      # the special wands
+HANGING.update(lily_wands.HANGING)
+CASTERS = {**lily_weapons2.CASTERS, **lily_basic_magic.CASTERS, **lily_sets.CASTERS, **lily_wands.CASTERS}
 import lily_instruments
 WEAPONS += lily_instruments.WEAPONS
 INSTRUMENTS = lily_instruments.IDS
