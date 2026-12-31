@@ -4429,39 +4429,6 @@ def w_evil_sword(a, look=(0, 0), lid="open"):
     a.put(141, c, "gore", 1), a.put(142, c - 1, "gore", 0), a.put(140, c, "gore", 1)
 
 
-def w_fairy_sword(a):
-    """A great sword in purple and red with a green heart, black roses down the middle."""
-    c, hx = a.h // 2, 72
-    g = grown(48, 0, hx, c)
-    G = lambda pts: [g(x, y) for x, y in pts]
-    P(a, G([(2, 0), (15, -6), (44, -6), (48, -3), (48, 3), (44, 6), (15, 6)]), "purple", 1)
-    for x in range(a.w):
-        ys = column(a, x, "purple")
-        if not ys:
-            continue
-        o = 48 - (hx - x) / 1.5
-        mat = "purple" if o < 14 or o > 42 else ("ruby" if 20 < o < 37 else "garnet")
-        for y in ys:
-            a.put(x, y, mat, 0 if y <= ys[0] + (1 if len(ys) > 8 else 0) else (2 if y >= ys[-1] - 2 else 1))
-    for x in range(g(4, 0)[0], g(14, 0)[0]):
-        a.put(x, c, "violet", 0)
-    P(a, G([(13, 0), (17, -2.6), (40, -2.6), (43, 0), (40, 2.6), (17, 2.6)]), "green", 1)
-    for x in range(g(17, 0)[0], g(40, 0)[0] + 1):
-        a.put(x, c - 4, "green", 0), a.put(x, c + 4, "green", 2)
-    for o in (21, 28, 35):
-        x0 = g(o, 0)[0]
-        E(a, [x0 - 2, c - 2, x0 + 2, c + 2], "ink", 1)                                 # a black rose
-        a.put(x0, c, "dgrey", 1), a.put(x0 - 1, c - 1, "dgrey", 2), a.put(x0 + 1, c, "dgrey", 2), a.put(x0, c + 1, "dgrey", 2)
-        a.put(x0 - 3, c + 2, "green", 2), a.put(x0 + 3, c - 2, "green", 2), a.put(x0 + 3, c + 2, "green", 0)      # its leaves
-    R(a, [hx, c - 3, hx + 6, c + 3], "purple", 1)
-    for pts in ([(hx + 4, c - 3), (hx + 7, c - 12), (hx + 10, c - 3)],):
-        P(a, pts, "green", 1)                                                          # the guard: a green star
-        P(a, vflip(pts, c), "green", 2)
-    P(a, [(hx + 3, c - 4), (hx + 7, c), (hx + 3, c + 4), (hx - 1, c)], "green", 0)
-    hbar(a, hx + 10, hx + 28, c, 1, "emerald", "green", 3)
-    P(a, [(hx + 29, c - 3), (hx + 33, c), (hx + 29, c + 3)], "purple")
-
-
 def w_long_katana(a):
     """A sword far longer than the one who carries it."""
     c, n = a.h // 2, 86
@@ -5022,7 +4989,7 @@ WEAPONS = [
     ("w_hero_sword", "Hero's sword", w_hero_sword, (64, 31), (52, 15), 35),
     ("w_forest_sword", "Forest sword", w_forest_sword, (45, 27), (33, 13), 35),
     lily_gilded.entry("w_gilded_sword", "Gilded sword", 35),
-    ("w_fairy_sword", "Great fairy sword", w_fairy_sword, (108, 45), (91, 22), 35),
+    lily_redraws2.entry("w_fairy_sword", "Great fairy sword", 35),
     ("w_long_katana", "Very long katana", w_long_katana, (108, 31), (96, 15), 35),
     ("w_evil_sword", "Living sword", w_evil_sword, (148, 51), (130, 25), 35),
     lily_redraws.entry("w_spirit_sword", "Crystal sword", 35),

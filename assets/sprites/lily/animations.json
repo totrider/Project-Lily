@@ -14433,18 +14433,18 @@
         "recover": 0.7,
         "weight": 1.0,
         "grip": [
-          89.5,
-          22.5
+          96.5,
+          14.5
         ],
         "angles": {
-          "slam": -27.5,
-          "trail": 206.5,
-          "rest": -27.0,
+          "slam": -25.0,
+          "trail": 204.0,
+          "rest": -24.0,
           "ease": -22.0,
-          "through": -28.5,
-          "follow": -27.0,
-          "low": -28.0,
-          "coil": -23.0
+          "through": -26.0,
+          "follow": -24.5,
+          "low": -25.5,
+          "coil": -21.0
         }
       },
       "w_long_katana": {
