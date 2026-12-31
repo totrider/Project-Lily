@@ -21,6 +21,7 @@ import lily_finds as lf
 import lily_instruments as lili
 import lily_light_swords
 import lily_light_third
+import lily_lit
 import lily_sets
 import lily_arsenals as lar
 import lily_sled
@@ -38,7 +39,7 @@ SHIELDS = lbm.SHIELDS + lily_sets.SHIELDS
 
 # Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
 # not a weapon of its own (the user's rule: on and off are the same weapon).
-ASLEEP = {"w_light_on": "w_light_off", "w_light_two": "w_light_two_off", "w_light_true": "w_light_true_off", "w_hidden_blade": "w_hidden_blade_off", "w_energy_sword": "w_energy_off", "w_glow_dagger": "w_glow_dagger_off",
+ASLEEP = {"w_light_on": "w_light_off", "w_light_two": "w_light_two_off", "w_light_true": "w_light_true_off", "w_hidden_blade": "w_hidden_blade_off", "w_energy_sword": "w_energy_off", "w_glow_dagger": "w_glow_dagger_off", **lily_lit.OFF,
           **{f"w_saber_{c}": "w_saber_off" for c in ("red", "green", "blue", "yellow", "purple")}, **lily_sets.OFF}
 
 
@@ -104,6 +105,7 @@ STANCES = {
     "fool": K(3, -11, 15, "rest", name="fool"),                                 # both hands low, the point down ahead of her: open on purpose
     "roof": K(5, 0, -19, 118, name="roof"),                                     # both hands over her head, the blade up and back: ready to cut down
     "ox": K(3, 3, -11, -4, name="ox"),                                          # hands up by her head, the blade level, pointing at the foe
+    "low_one": K(3, -18, 13, 1, other="free", free_at=(10, 9), name="long guard, held low"),     # the same lower down, for a blade that burns or spreads beside her face
     "level": K(3, -19, 2, 5, other="free", free_at=(10, 9), name="level"),      # one arm out at shoulder height, a long blade level ahead, the free hand back for balance
     "aim": K(3, -18, 7, 2, name="aim"),                                         # a gun: arms out, both hands on it, the bore level at the foe
     "spear_rest": K(0, -20, 9, 92, other="free", name="stood upright"),         # carried: upright beside her, one hand
@@ -754,8 +756,11 @@ BY_WEAPON = {
     "w_hero_sword": dict(stance="upright", attacks=["slash", "backslash", "thrust", "chop", "jump_slash", "rising_cut", "jump_circle"]),
     "w_gunblade": dict(carry="shoulder_one", stance="fool", attacks=["slash", "chop", "thrust", "jump_slash", "rising_cut"]),
     "w_spirit_sword": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut", "jump_circle"]),
-    "w_core_fire": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
-    "w_core_light": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
+    "w_core_fire": dict(stance="low_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
+    "w_core_light": dict(stance="low_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
+    "w_key_cross": dict(carry="trail", stance="low_one"),                                    # (so wide a guard hides her face over the shoulder)
+    "w_core_true": dict(stance="low_one"),
+    "w_core_dark": dict(stance="low_one"),
 }
 
 
@@ -856,7 +861,7 @@ def angles_of(weapon, ground=lsw.GROUND):
     (hands at SLAM_AT), 'trail' = pointing back and down behind her until its lowest pixel is two rows off the ground (hands
     at TRAIL_AT), 'rest' = hanging from one hand at her side, point forward and down as far as the ground allows (REST_AT), 'ease' = the
     same but tilted down only a little (at most 22 degrees), and the low ends of the cuts (FLOORED)."""
-    px, grip, _ = weapon_parts(weapon)
+    px, grip, _ = weapon_parts(lily_lit.OFF.get(weapon, weapon))       # (a core blade by its metal: the flames may lick the ground)
     ys, xs = np.nonzero(px[..., 3])
     dx, dy = xs + 0.5 - grip[0], ys + 0.5 - grip[1]
     st = style_of(weapon)
@@ -950,6 +955,8 @@ def rig(ground=lsw.GROUND):
             d["light"] = lily_light_swords.info(lily_light_swords.IDS[w])
         elif w == "w_light_true":
             d["light"] = lily_light_third.info()
+        elif w in lily_lit.IDS:                                         # (no arts: only its light, running)
+            d["light"] = lily_lit.info(w)
         if "held" in st:
             _, g2, _ = weapon_parts(st["held"])
             d["held"] = {"id": st["held"], "grip": [g2[0], g2[1]]}
@@ -990,6 +997,7 @@ def write_parts(out_dir):
     Image.fromarray(lf.evil_eyes()[0], "RGBA").save(os.path.join(out_dir, "wieldpart_evil_eye_00.png"))
     lily_light_swords.write(out_dir)
     lily_light_third.write(out_dir)
+    lily_lit.write(out_dir)
     lily_sled.write(out_dir, SHIELDS)                           # and lying flat: her sled, and her cover from above
     for part in sorted(lili.PARTS):
         Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))

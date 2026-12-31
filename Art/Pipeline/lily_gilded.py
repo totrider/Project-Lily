@@ -1,5 +1,4 @@
-"""The gilded sword drawn again after the user's own picture (2026-12-31), measured on it turned level. A review drawing only: lily_finds still has
-the old one.
+"""The gilded sword drawn again after the user's own picture (2026-12-31), measured on it turned level.
 
 A blade folded along its middle, three long gold diamonds with silver between them; a silver chevron and two arms that bend twice for a guard;
 a red grip with a gold gem set in it; a cut white stone for a pommel.
@@ -103,6 +102,15 @@ def frame(n=0):
 
 def fist():
     return tuple(int(round(v)) for v in made().at(*made().fist))
+
+
+def entry(id_, label, tilt):
+    """A row for lily_finds.WEAPONS."""
+    px = frame()
+
+    def paint(a):
+        a.done = px.copy()
+    return (id_, label, paint, (px.shape[1], px.shape[0]), fist(), tilt)
 
 
 if __name__ == "__main__":

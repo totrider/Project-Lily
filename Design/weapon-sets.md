@@ -180,3 +180,10 @@ Six arts, each called for by what the pointer does in a spar (`assets/data/arts.
 Cyclone (behind her: a wide spin), Shield (it rushes at her: it bounces off), Enchant (misses: near ones count). At most one every three
 attacks. In practice at most one, before her last move. Four more signs are drawn and unused (Smash, Armor, Purge, Eater).
 The second stage is held low like the first. Test group `arts`; debug: Mischief and weapons > Folding swords of light. NOT seen on screen.
+
+**Core blades, crossed key sword, gilded sword redrawn (2026-12-31):** after the user's reference pictures, each approved as a drawing first
+(`lily_core_blades.py`, `lily_cross_key.py`, `lily_gilded.py`). The four core blades come out asleep (`<id>_off`, no find) and wake in her hands: fire,
+flowing light, a feathered beam, smoke winding round the metal. The key sword is always lit. Their light is a loop of 12 pictures shown by
+`LightBlade.cs` without arts (`lily_lit.py` = the sheets, `wieldpart_lit_<name>_00.png`; if a drawing's outline changes it says so and `BOX` there is
+corrected). In a spar the flames and beams count as part of the blade, so the core blades reach further than before. Ready stance `low_one` keeps
+flames and guards clear of her face; the key sword is carried trailing. Compiled and imported, self-test NOT run (`arts`, `dig`), NOT seen on screen.

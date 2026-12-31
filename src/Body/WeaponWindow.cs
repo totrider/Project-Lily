@@ -86,11 +86,11 @@ public partial class WeaponWindow : OverlayWindow
     public float BladeReach { get; set; } = 1f;
 
     /// <summary>It wakes: from now on <paramref name="picture"/> is the weapon, drawn piece by piece.</summary>
-    public void WakeLight(Texture2D picture, Vector2 grip, Texture2D sheet, Vector2 cell, Vector2 at, float fps, string[] arts, bool whole, float speed)
+    public void WakeLight(Texture2D picture, Vector2 grip, Texture2D sheet, Vector2 cell, Vector2 at, float fps, string[] arts, bool whole, float speed, bool lit = false)
     {
         if (!Active) return;
-        Swap(picture, grip, flash: false);
-        Light.Wake(sheet, cell, at, fps, arts, whole, speed);
+        if (!lit) Swap(picture, grip, flash: false);
+        Light.Wake(sheet, cell, at, fps, arts, whole, speed, lit);
         _weapon.SelfModulate = Colors.Transparent;                         // (its children still show)
     }
 

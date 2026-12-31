@@ -3935,8 +3935,8 @@
     },
     "w_key_cross": {
       "at": [
-        142,
-        25
+        155,
+        32
       ],
       "top": [
         4,
@@ -5373,6 +5373,29 @@
           2
         ],
         "angle": 52.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": true,
+        "free_at": [
+          10,
+          9
+        ],
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
+      },
+      "low_one": {
+        "frame": 3,
+        "at": [
+          -18,
+          13
+        ],
+        "angle": 1.0,
         "of": null,
         "plus": 0.0,
         "seconds": 0.0,
@@ -14239,8 +14262,8 @@
       },
       "w_key_cross": {
         "class": "great",
-        "carry": "shoulder_one",
-        "stance": "low_guard",
+        "carry": "trail",
+        "stance": "low_one",
         "attacks": [
           "heavy",
           "jump_slash",
@@ -14250,18 +14273,33 @@
         "recover": 0.7,
         "weight": 1.0,
         "grip": [
-          131.5,
-          23.5
+          145.5,
+          32.5
         ],
         "angles": {
-          "slam": -15.5,
-          "trail": 194.5,
-          "rest": -15.0,
-          "ease": -15.0,
-          "through": -17.0,
-          "follow": -15.0,
-          "low": -16.0,
-          "coil": -11.0
+          "slam": -13.0,
+          "trail": 192.0,
+          "rest": -12.0,
+          "ease": -12.0,
+          "through": -13.5,
+          "follow": -12.5,
+          "low": -13.0,
+          "coil": -6.5
+        },
+        "light": {
+          "file": "wieldpart_lit_key_cross_00.png",
+          "cell": [
+            160,
+            65
+          ],
+          "at": [
+            -145.5,
+            -32.5
+          ],
+          "fps": 14,
+          "arts": [],
+          "whole": true,
+          "lit": true
         }
       },
       "w_slab_sword": {
@@ -14367,18 +14405,18 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          47.5,
-          14.5
+          79.5,
+          20.5
         ],
         "angles": {
-          "slam": -62.5,
-          "trail": 238.5,
-          "rest": -52.0,
+          "slam": -31.5,
+          "trail": 210.5,
+          "rest": -30.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -33.0,
+          "follow": -31.0,
+          "low": -32.0,
+          "coil": -27.0
         },
         "shield": true
       },
@@ -15109,7 +15147,7 @@
       "w_core_fire": {
         "class": "two",
         "carry": "side_low",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
           "slash",
           "backslash",
@@ -15121,24 +15159,45 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          75.5,
-          22.5
+          165.5,
+          30.5
         ],
         "angles": {
-          "slam": -32.5,
-          "trail": 207.0,
-          "rest": -31.5,
+          "slam": -27.0,
+          "trail": 203.0,
+          "rest": -26.0,
           "ease": -22.0,
-          "through": -34.0,
-          "follow": -32.0,
-          "low": -33.0,
-          "coil": -27.0
+          "through": -28.0,
+          "follow": -26.5,
+          "low": -27.5,
+          "coil": -23.0
+        },
+        "light": {
+          "file": "wieldpart_lit_core_fire_00.png",
+          "cell": [
+            186,
+            55
+          ],
+          "at": [
+            -170.5,
+            -30.5
+          ],
+          "fps": 14,
+          "arts": [],
+          "whole": true
+        },
+        "asleep": {
+          "id": "w_core_fire_off",
+          "grip": [
+            94.5,
+            30.5
+          ]
         }
       },
       "w_core_light": {
         "class": "two",
         "carry": "side_low",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
           "slash",
           "backslash",
@@ -15150,24 +15209,45 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          75.5,
-          23.5
+          166.5,
+          32.5
         ],
         "angles": {
-          "slam": -33.5,
-          "trail": 212.0,
-          "rest": -32.5,
+          "slam": -26.5,
+          "trail": 205.5,
+          "rest": -25.5,
           "ease": -22.0,
-          "through": -35.0,
-          "follow": -33.0,
-          "low": -34.0,
-          "coil": -28.5
+          "through": -27.5,
+          "follow": -26.0,
+          "low": -26.5,
+          "coil": -22.5
+        },
+        "light": {
+          "file": "wieldpart_lit_core_light_00.png",
+          "cell": [
+            192,
+            65
+          ],
+          "at": [
+            -170.5,
+            -32.5
+          ],
+          "fps": 14,
+          "arts": [],
+          "whole": true
+        },
+        "asleep": {
+          "id": "w_core_light_off",
+          "grip": [
+            93.5,
+            32.5
+          ]
         }
       },
       "w_core_true": {
         "class": "two",
         "carry": "side_low",
-        "stance": "low_guard",
+        "stance": "low_one",
         "attacks": [
           "chop",
           "thrust",
@@ -15178,24 +15258,45 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          74.5,
-          25.5
+          167.5,
+          27.5
         ],
         "angles": {
-          "slam": -34.0,
-          "trail": 212.5,
-          "rest": -33.0,
+          "slam": -27.0,
+          "trail": 206.5,
+          "rest": -26.0,
           "ease": -22.0,
-          "through": -35.5,
-          "follow": -33.5,
-          "low": -34.5,
-          "coil": -29.0
+          "through": -28.0,
+          "follow": -26.5,
+          "low": -27.5,
+          "coil": -23.0
+        },
+        "light": {
+          "file": "wieldpart_lit_core_true_00.png",
+          "cell": [
+            192,
+            55
+          ],
+          "at": [
+            -168.5,
+            -27.5
+          ],
+          "fps": 14,
+          "arts": [],
+          "whole": true
+        },
+        "asleep": {
+          "id": "w_core_true_off",
+          "grip": [
+            90.5,
+            27.5
+          ]
         }
       },
       "w_core_dark": {
         "class": "two",
         "carry": "side_low",
-        "stance": "low_guard",
+        "stance": "low_one",
         "attacks": [
           "chop",
           "thrust",
@@ -15206,18 +15307,39 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          78.5,
-          22.5
+          170.5,
+          28.5
         ],
         "angles": {
-          "slam": -34.5,
-          "trail": 204.5,
-          "rest": -33.5,
+          "slam": -25.5,
+          "trail": 205.0,
+          "rest": -25.0,
           "ease": -22.0,
-          "through": -36.0,
-          "follow": -34.0,
-          "low": -35.0,
-          "coil": -29.5
+          "through": -27.0,
+          "follow": -25.0,
+          "low": -26.0,
+          "coil": -21.5
+        },
+        "light": {
+          "file": "wieldpart_lit_core_dark_00.png",
+          "cell": [
+            192,
+            57
+          ],
+          "at": [
+            -172.5,
+            -28.5
+          ],
+          "fps": 14,
+          "arts": [],
+          "whole": true
+        },
+        "asleep": {
+          "id": "w_core_dark_off",
+          "grip": [
+            94.5,
+            28.5
+          ]
         }
       },
       "w_wood_dagger": {

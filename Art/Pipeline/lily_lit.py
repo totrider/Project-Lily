@@ -1,0 +1,76 @@
+"""The weapons whose light runs all the while, as the game takes them: the four core blades (lily_core_blades.py; asleep when she takes one out, it
+wakes in her hands) and the crossed key sword (lily_cross_key.py; always lit). The rows are those of lily_light_third.sheet, without arts and signs:
+as it opens / the loop / unused / the light bursting out. In the game: src/Body/LightBlade.cs.
+"""
+import functools
+import os
+
+import numpy as np
+from PIL import Image
+
+import lily_core_blades as cb
+import lily_cross_key as ck
+
+CORES = {"w_core_fire": "fire", "w_core_light": "light", "w_core_true": "true", "w_core_dark": "dark"}
+IDS = list(CORES) + ["w_key_cross"]
+OFF = {w: w + "_off" for w in CORES}
+OPENS = (0, 0.12, 0.2, 0.3, 0.42, 0.55)                                                   # how strong its light is in each picture as it opens
+BURST = (0.75, 1.0, 1.3, 1.12)
+FRAMES = cb.FRAMES
+# where its pictures are cut out of the drawing (x, y, width, height), and her fist in them. Written down because working it out takes seconds and
+# everything imports this; pictures() makes sure that nothing sticks out.
+BOX = {"w_core_fire": ((2, 6, 186, 55), (170, 30)), "w_core_light": ((0, 0, 192, 65), (170, 32)), "w_core_true": ((0, 1, 192, 55), (168, 27)),
+       "w_core_dark": ((0, 7, 192, 57), (172, 28)), "w_key_cross": ((7, 8, 160, 65), (145, 32))}
+
+
+@functools.lru_cache(None)
+def pictures(w):
+    """Every picture of it cut to the same box: (opening, loop, bursting out)."""
+    if w in CORES:
+        rows, at = [[cb.frame(w, 0, p) for p in OPENS], [cb.frame(w, n) for n in range(FRAMES)], [cb.frame(w, 0, p) for p in BURST]], cb.fist(w)
+    else:
+        rows, at = [[ck.frame(0)], [ck.frame(n) for n in range(FRAMES)], []], ck.fist()
+    for row in rows:
+        for px in row:
+            px[px[..., 3] < 10] = 0                                                       # (a breath of light nobody sees would only make its box bigger)
+    ys, xs = np.nonzero(np.max([px[..., 3] for row in rows for px in row], 0))
+    (x0, y0, wide, h), hand = BOX[w]
+    box = (int(xs.min()), int(ys.min()), int(xs.max() - xs.min()) + 1, int(ys.max() - ys.min()) + 1), (int(at[0] - xs.min()), int(at[1] - ys.min()))
+    assert box == BOX[w], f"{w}: its box is {box} now, not {BOX[w]}: correct BOX"
+    return [[px[y0:y0 + h, x0:x0 + wide] for px in row] for row in rows]
+
+
+def entry(w, label, tilt, asleep=False):
+    """A row for lily_finds.WEAPONS."""
+    (x0, y0, wide, h), at = BOX[w]
+
+    def paint(a):
+        px = (cb.frame(w, 0, 0) if asleep else cb.frame(w, 2) if w in CORES else ck.frame(2))[y0:y0 + h, x0:x0 + wide].copy()
+        px[px[..., 3] < 10] = 0
+        a.done = px
+    return (OFF[w] if asleep else w, label, paint, (wide, h), at, tilt)
+
+
+def info(w):
+    """As lily_light_third.info; no arts, and lit = it is never asleep."""
+    (_, _, wide, h), at = BOX[w]
+    d = dict(file=f"wieldpart_lit_{w[2:]}_00.png", cell=[wide, h], at=[-at[0] - 0.5, -at[1] - 0.5], fps=14, arts=[], whole=True)
+    if w not in CORES:
+        d["lit"] = True
+    return d
+
+
+def sheet(w):
+    opens, loop, burst = pictures(w)
+    h, wide = loop[0].shape[:2]
+    rows = [opens, loop, [], burst] if burst else [opens, loop]
+    out = np.zeros((h * len(rows), wide * FRAMES, 4), dtype=np.uint8)
+    for r, row in enumerate(rows):
+        for c, px in enumerate(row):
+            out[r * h:(r + 1) * h, c * wide:(c + 1) * wide] = px
+    return out
+
+
+def write(out_dir):
+    for w in IDS:
+        Image.fromarray(sheet(w), "RGBA").save(os.path.join(out_dir, info(w)["file"]))

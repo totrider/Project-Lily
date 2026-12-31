@@ -102,7 +102,7 @@ public partial class BodyController
     public void DuelHit() => _duel?.Hit();
     Duel? _duel;
     /// <summary>True for a sword of light that folds open and has arts.</summary>
-    public bool WieldFolds(string weapon) => _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) && w.Light != null;
+    public bool WieldFolds(string weapon) => _sprite.Wielder != null && _sprite.Wielder.Weapons.TryGetValue(weapon, out var w) && w.Light is { Arts.Length: > 0 };
     public int DuelSwings { get; private set; }
     public int DuelLeaps { get; private set; }
     public int DuelSpins { get; private set; }
@@ -216,6 +216,7 @@ public partial class BodyController
         var sleeps = plan.Asleep != null && weapon.Asleep != null;
         var foldSheet = sleeps && weapon.Light is { } parts ? BodySprite.Part(parts.File) : null;        // a sword of light that folds open
         var folds = foldSheet != null;
+        var litSheet = !sleeps && weapon.Light is { Lit: true } glow ? BodySprite.Part(glow.File) : null;     // one whose light always runs
         double thumpAt = -1e9;
         var thump = 0f;                                                  // how hard the last landing was (0-1)
         // A gun is aimed: while she is ready with it, it is turned up or down toward the place she faces (<see cref="WieldPlan.Toward"/>), eased in
@@ -356,6 +357,7 @@ public partial class BodyController
                 duelArena = new Rect2I(x0, arena.Position.Y, x1 - x0, arena.Size.Y);
             }
             window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
+            if (litSheet != null && weapon.Light is { } lit) window.WakeLight(plan.Picture, weapon.Grip, litSheet, lit.Cell, lit.At, lit.Fps, lit.Arts, lit.Whole, 1f, lit: true);
             window.FistShown = !weapon.Bare;
             var sheet = weapon.Wave ?? weapon.Burn;
             window.SetWave(sheet is { } blows ? BodySprite.Part(blows.File) : null, sheet?.Frames ?? 1, sheet?.Fps ?? 1f, burns: weapon.Burn != null);

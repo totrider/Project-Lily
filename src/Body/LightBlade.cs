@@ -11,11 +11,13 @@ namespace Lily.Body;
 /// while the art lasts and goes out. Its pictures are one sheet (Art/Pipeline/lily_light_swords.py): a row for the sword as it opens, two for the
 /// beam's loop (plain, and thicker while an art is on), one for the beam bursting out, two for the signs (calm, flaring).
 /// The third stage does not fold: the first row is it brightening, and its lit pictures are the whole sword (<c>whole</c>).
+/// The core blades (fire, light, smoke round the metal) and the crossed key sword are the same without arts; the key sword is never asleep, so it starts
+/// lit (Art/Pipeline/lily_lit.py). How many pictures the loop has goes by the sheet's width.
 /// It has a frame step only while such a weapon is awake.
 /// </summary>
 public partial class LightBlade : Node2D
 {
-    const int Loop = 8, Open = 5;
+    const int Open = 5;
     // waking: how long each step lasts, the sword's picture in it, and the beam's (-1 = none yet)
     static readonly (float Seconds, int Body, int Burst)[] Steps =
     {
@@ -29,7 +31,7 @@ public partial class LightBlade : Node2D
     Vector2 _cell;
     string[] _arts = Array.Empty<string>();
     float _fps = 14f, _at, _run, _artAt, _fade;
-    int _art = -1;
+    int _art = -1, _loop = 8;
     bool _closing, _whole;
 
     /// <summary>True from waking until it is shut again: the sword is drawn by this, not by the weapon's own picture.</summary>
@@ -52,13 +54,14 @@ public partial class LightBlade : Node2D
         SetProcess(false);
     }
 
-    /// <summary>It wakes: its sheet, and where a cell's corner lies from the middle of her fist.</summary>
-    public void Wake(Texture2D sheet, Vector2 cell, Vector2 at, float fps, string[] arts, bool whole, float speed)
+    /// <summary>It wakes: its sheet, and where a cell's corner lies from the middle of her fist. lit = it is burning already.</summary>
+    public void Wake(Texture2D sheet, Vector2 cell, Vector2 at, float fps, string[] arts, bool whole, float speed, bool lit = false)
     {
         _whole = whole;
+        _loop = Math.Max(1, (int)(sheet.GetSize().X / cell.X));
         _beam.Texture = _body.Texture = _sign.Texture = sheet;
         (_cell, Position, _fps, _arts, Speed) = (cell, at, fps, arts, speed);
-        (_at, _run, _art, _fade, _closing, Signs) = (0f, 0f, -1, 0f, false, 0);
+        (_at, _run, _art, _fade, _closing, Signs) = (lit ? WakeSeconds : 0f, 0f, -1, 0f, false, 0);
         Visible = true;
         SetProcess(true);
         Look();
@@ -118,7 +121,7 @@ public partial class LightBlade : Node2D
         var lit = Lit;
         BodyFrame = body;
         Cell(_body, 0, body);
-        var beam = (int)(_run * _fps) % Loop;
+        var beam = (int)(_run * _fps) % _loop;
         BeamFrame = lit ? beam : burst;
         _beam.Visible = BeamFrame >= 0;
         _body.Visible = !(_whole && _beam.Visible);
