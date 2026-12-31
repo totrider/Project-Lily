@@ -196,3 +196,6 @@ Compiled and imported, self-test NOT run (`arts`, `dig`, `longblades`), NOT seen
 **Five more redrawn (2026-12-31), in the game:** slab sword, bone blade, hunter's hammer, twin-bladed sword, forest sword, after the user's pictures
 (`Art/Pipeline/lily_redraws3.py`: `NEW`, `CHAINS`). The bone blade and the hammer are carried trailing: over the shoulder they hide her face. The
 overhead swings still pass in front of it (accepted for the heavy ones). Compiled and imported, self-test NOT run (`arts`, `dig`, `longblades`), NOT seen on screen.
+
+**Very long katana redrawn (2026-12-31), drawing only:** `katana` in `Art/Pipeline/lily_redraws3.py` (no picture from the user; a fifth longer than the old one).
+Not in the game: `lily_finds.py` still has the old one. To put it in: its `entry()` row in `WEAPONS`; its moves stay.

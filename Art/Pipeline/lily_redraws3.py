@@ -30,6 +30,10 @@ lf.M.update({                                                                   
     "hblue": ("4c74a0", "24425e", "162a40", "08101c"),
     "dgreen": ("d8f490", "8fc44a", "4f8a24", "1c3a10"),
     "dteal": ("d4eef0", "86b4bc", "4c7a88", "16303a"),
+    "kflat": ("a4b0c6", "707c94", "4a5468", "1a2030"),
+    "kedge": ("ffffff", "dce6f2", "b4c2d6", "1a2030"),
+    "kbrass": ("f8dc90", "c89840", "80581c", "281808"),
+    "kwrap": ("4a4e60", "262833", "16171e", "07070a"),
     "fblade": ("f4faff", "b4c8f0", "7c94d0", "2c3a6c"),
     "fguard": ("c4a860", "8a7038", "5c4822", "241a0a"),
 })
@@ -262,6 +266,38 @@ def twin(a):
             a.put(x, c, "dgreen", 2)
 
 
+def katana(a):
+    """A sword far longer than the one who carries it: one slow curve from guard to point, a dark flat, a bright edge with a waving temper line, a
+    long black grip bound over pale ray skin."""
+    c, n = 21, 106                                                                     # the grip's row, where the blade ends
+    def back(x):                                                                       # the row of its back: nearly straight by the guard, bending toward the point
+        return c - 2 - 17.0 * (1 - x / n) ** 1.8
+    for x in range(1, n):
+        y = int(round(back(x)))
+        wave = (x + 2.0 * math.sin(x / 7.0)) % 8 < 4.4                                  # the temper line: slow waves where the dark flat meets the bright edge
+        rows = [("kflat", 2), ("kflat", 1), ("kedge", 1) if wave else ("kflat", 0), ("kedge", 0)]
+        if x > 58:                                                                     # (a row deeper toward the guard)
+            rows = [("kflat", 2), ("kflat", 1), ("kflat", 1) if not wave else ("kedge", 2), ("kedge", 1), ("kedge", 0)]
+        if x < 9:                                                                      # the point: the edge sweeps up to the back
+            rows = [("kflat", 2), ("kedge", 2), ("kedge", 1), ("kedge", 0)][:max(1, int(round(1 + (x - 1) * 0.42)))]
+            rows[-1] = ("kedge", 0)
+        for k, (mat, tone) in enumerate(rows):
+            a.put(x, y + k, mat, tone)
+        if x == 9:                                                                     # where the point's own facet begins
+            a.put(x, y + 1, "kflat", 3), a.put(x, y + 2, "kedge", 2)
+    R(a, [n - 3, c - 2, n - 1, c + 2], "kbrass", 1), L(a, [(n - 3, c - 2), (n - 1, c - 2)], "kbrass", 0), L(a, [(n - 3, c + 2), (n - 1, c + 2)], "kbrass", 2)     # the collar
+    lit(a, [(n, c - 5), (n + 2, c - 5), (n + 2, c + 5), (n, c + 5)], "hiron")          # a small dark guard, rimmed
+    L(a, [(n, c - 4), (n, c + 4)], "hiron", 0), a.put(n + 1, c - 5, "kbrass", 0), a.put(n + 1, c + 5, "kbrass", 1), a.put(n + 1, c - 3, "hiron", 3), a.put(n + 1, c + 3, "hiron", 3)
+    R(a, [n + 3, c - 1, n + 4, c + 1], "kbrass", 1), a.put(n + 3, c - 1, "kbrass", 0), a.put(n + 4, c - 1, "kbrass", 0)
+    for x in range(n + 5, n + 29):                                                     # the grip: crossed cord, a pale diamond in every gap
+        for y in (-1, 0, 1):
+            k = (x - n - 5) % 4
+            a.put(x, c + y, "kwrap", 3 if (k + y) % 4 == 0 else 0 if y < 0 else 1 if y == 0 else 2)
+            if y == 0 and k == 2:
+                a.put(x, c, "kedge", 2)
+    R(a, [n + 29, c - 2, n + 30, c + 2], "kbrass", 1), a.put(n + 29, c - 2, "kbrass", 0), a.put(n + 30, c - 2, "kbrass", 0), a.put(n + 29, c + 2, "kbrass", 2), a.put(n + 30, c + 2, "kbrass", 2)
+
+
 def entry(id_, label, tilt):
     """A row for lily_finds.WEAPONS."""
     fn, size, grip = NEW[id_]
@@ -272,6 +308,7 @@ NEW = {                                                                         
     "w_slab_sword": (slab, (137, 41), (122, 20)),
     "w_bone_blade": (bone, (122, 48), (105, 21)),
     "w_hunter_hammer": (hammer, (109, 47), (87, 23)),
+    "w_long_katana": (katana, (138, 29), (117, 21)),
     "w_deity_sword": (twin, (110, 27), (97, 13)),
     "w_forest_sword": (forest, (51, 23), (39, 11)),
 }
