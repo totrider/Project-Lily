@@ -69,13 +69,6 @@ public partial class PopperWindow : OverlayWindow
         return way.Length() >= NearestShot * K ? at : from + (way.Length() < 1 ? Vector2.Up : way.Normalized()) * NearestShot * K;
     }
 
-    /// <summary><see cref="OverlayWindow.Open"/>, and nothing of it ever catches a click: its window covers a good part of the screen.</summary>
-    public void Open(Vector2I at, IDesktopSensor sensor)
-    {
-        Open(at);
-        sensor.LetClicksThrough(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, GetWindowId()));
-    }
-
     /// <summary>It is aimed from <paramref name="mouth"/> at <paramref name="target"/>: the window takes its place, with nothing to see yet.
     /// <paramref name="screen"/> is where the bits may fly, its bottom the ground; <paramref name="radius"/> is the circle's (px; 0 = a share of that screen's height).</summary>
     public void Load(Vector2 mouth, Vector2 target, Rect2I screen, float radius = 0f)

@@ -97,7 +97,8 @@ public partial class AppSelfTest : Node
         {
             var popper = new PopperWindow();
             AddChild(popper);
-            if (through) popper.Open(screen.Position, _sensor); else popper.Open(screen.Position);
+            OverlayWindow.LetClicksThrough = through ? _sensor.LetClicksThrough : null;
+            popper.Open(screen.Position);
             var hwnd = new IntPtr(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, popper.GetWindowId()));
             popper.Load(middle + new Vector2(-400, 200), middle, screen);
             await Delay(0.6);
@@ -112,6 +113,30 @@ public partial class AppSelfTest : Node
             popper.QueueFree();
             await Delay(0.2);
         }
+
+        // the switch is on for windows that are never clicked, each time they are shown, and off for those that are
+        static bool Passes(Window w) => (GetWindowLongPtr(new IntPtr(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, w.GetWindowId())), GWL_EXSTYLE).ToInt64()
+            & (WS_EX_LAYERED | WS_EX_TRANSPARENT)) == (WS_EX_LAYERED | WS_EX_TRANSPARENT);
+        foreach (var (w, never) in new (OverlayWindow, bool)[] { (new SeedWindow(), true), (new TrapWindow(), true), (new TargetWindow(), true), (new LanternWindow(), true),
+            (new SunWindow(), false), (new CritterWindow(), false), (new FishingWindow(), false), (new HuntWindow(), false) })
+        {
+            AddChild(w);
+            w.Open(screen.Position);
+            await Delay(0.05);
+            Check(Passes(w) == never, $"{w.GetType().Name}: {(never ? "lets every click through" : "can be clicked")}");
+            w.QueueFree();
+        }
+        var bubble = new Lily.Behavior.SpeechBubble(_win, Vector2I.Zero, () => screen);
+        AddChild(bubble);
+        for (var i = 1; i <= 2; i++)
+        {
+            bubble.Visible = true;
+            await Delay(0.05);
+            Check(Passes(bubble), $"the speech bubble lets every click through (shown {i}x)");
+            bubble.Visible = false;
+            await Delay(0.05);
+        }
+        bubble.QueueFree();
     }
 
     // 2: the real mouse can pick her up and drop her

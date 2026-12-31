@@ -132,6 +132,7 @@ public partial class CrystalFx : Window
         AlwaysOnTop = true;
         Unfocusable = true;
         MousePassthrough = true;
+        Lily.Platform.OverlayWindow.NeverCatchClicks(this);
         Size = IdleSize;
         _rng.Randomize();
         var pale = tint.Lerp(Colors.White, 0.5f);

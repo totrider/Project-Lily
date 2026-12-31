@@ -15,6 +15,7 @@ namespace Lily.Body;
 /// </summary>
 public partial class FieldWindow : OverlayWindow
 {
+    protected override bool CatchesClicks => true;
     /// <summary>One pod, or the blossom tree in the middle.</summary>
     public sealed class Pod
     {

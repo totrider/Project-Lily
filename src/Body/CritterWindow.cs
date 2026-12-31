@@ -15,6 +15,7 @@ namespace Lily.Body;
 /// </summary>
 public partial class CritterWindow : OverlayWindow
 {
+    protected override bool CatchesClicks => true;
     public enum Doing { Away, Arriving, Pecking, Waiting, Running, Leaving, Swooping, Hopping }
 
     readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };

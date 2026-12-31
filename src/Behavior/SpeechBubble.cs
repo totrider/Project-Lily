@@ -47,6 +47,7 @@ public partial class SpeechBubble : Window
         AlwaysOnTop = true;
         Unfocusable = true;
         MousePassthrough = true;
+        Lily.Platform.OverlayWindow.NeverCatchClicks(this);
         _box = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = new Color(1, 1, 1, 0) };
         _box.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _box.Draw += DrawBubble;

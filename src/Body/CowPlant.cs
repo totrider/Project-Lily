@@ -16,7 +16,7 @@ public partial class CowPlant : Node
 {
     sealed record Move(int[] Cells, int[] Ms, string Then);
 
-    readonly Layer _back = new(), _front = new();
+    readonly Layer _back = new(), _front = new() { Front = true };
     readonly Timer _next = new() { OneShot = true };
     readonly Vector2I _cell;
     readonly float _foot;
@@ -243,6 +243,10 @@ public partial class CowPlant : Node
         Rect2 _let;
 
         public Layer() => AddChild(Picture);
+
+        /// <summary>The front one is clicked, the back one never.</summary>
+        public bool Front { get; init; }
+        protected override bool CatchesClicks => Front;
 
         public async void Begin(Rect2I box, Action shown)
         {

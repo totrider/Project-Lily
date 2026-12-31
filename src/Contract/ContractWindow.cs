@@ -883,6 +883,7 @@ public partial class QuillWindow : Window
         AlwaysOnTop = true;
         Unfocusable = true;
         MousePassthrough = true;
+        Lily.Platform.OverlayWindow.NeverCatchClicks(this);
         Size = new Vector2I(tex.GetWidth() * scale, tex.GetHeight() * scale);
         _pic = new TextureRect
         {

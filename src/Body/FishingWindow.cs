@@ -13,6 +13,7 @@ namespace Lily.Body;
 /// </summary>
 public partial class FishingWindow : OverlayWindow
 {
+    protected override bool CatchesClicks => true;
     /// <summary>What to show now (her window's pixels, facing left). Null pictures and points are left out.</summary>
     public sealed class Scene
     {

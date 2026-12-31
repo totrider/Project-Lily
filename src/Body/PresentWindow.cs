@@ -11,6 +11,7 @@ namespace Lily.Body;
 /// </summary>
 public partial class PresentWindow : OverlayWindow
 {
+    protected override bool CatchesClicks => true;
     readonly Painter _painter = new() { TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
     Tween? _shake;
     (Texture2D? Front, Texture2D? Behind, int Count) _wanted;      // what was last asked for (drawn once the window has settled)

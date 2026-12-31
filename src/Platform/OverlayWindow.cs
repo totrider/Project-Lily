@@ -42,6 +42,23 @@ public abstract partial class OverlayWindow : Window
         return all;
     }
 
+    /// <summary>Makes a native window one that clicks go through, other programs' windows under it included (null = no real desktop).</summary>
+    public static Action<long>? LetClicksThrough { get; set; }
+
+    /// <summary>
+    /// No click ever lands on this window. (MousePassthrough alone only passes them on to windows of this program.) Every time it is
+    /// shown the system makes a new window of it, so it is told anew each time.
+    /// </summary>
+    public static void NeverCatchClicks(Window window) => window.VisibilityChanged += () => PassClicks(window);
+
+    static void PassClicks(Window window)
+    {
+        if (window.Visible && LetClicksThrough != null) LetClicksThrough(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId()));
+    }
+
+    /// <summary>The user can click it, at least at times. All others let every click through to whatever is under them.</summary>
+    protected virtual bool CatchesClicks => false;
+
     int _generation;
 
     protected OverlayWindow()
@@ -54,6 +71,7 @@ public abstract partial class OverlayWindow : Window
         Unfocusable = true;
         MousePassthrough = true;
         Size = IdleSize;
+        VisibilityChanged += () => { if (!CatchesClicks) PassClicks(this); };
     }
 
     /// <summary>Call once, after adding it to the tree: the window is shown (tiny, held) and stays shown for good.</summary>

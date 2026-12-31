@@ -13,6 +13,7 @@ namespace Lily.Body;
 /// </summary>
 public partial class HuntWindow : OverlayWindow
 {
+    protected override bool CatchesClicks => true;
     /// <summary>A picture with the middle of its bottom edge (or <see cref="Pivot"/>, art px) at <see cref="Foot"/>.</summary>
     public sealed class Thing
     {

@@ -14,6 +14,7 @@ namespace Lily.Body;
 /// </summary>
 public partial class SunWindow : OverlayWindow
 {
+    protected override bool CatchesClicks => true;
     public sealed class Sun
     {
         public float X;                          // where it lies, or will (desktop px)

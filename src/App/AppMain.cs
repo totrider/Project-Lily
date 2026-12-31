@@ -216,6 +216,7 @@ public partial class AppMain : Node
         win.TransparentBg = true;
         if (fake == null)
         {
+            OverlayWindow.LetClicksThrough = _sensor.LetClicksThrough;
             OverlayWindow.DesktopBounds = OverlayWindow.MonitorsBounds;      // no effect window ever hangs over the edge of the desktop
             // Her size follows the screen she starts on (--pixel=1.5 forces one): on a laptop's smaller screen she would be too big at 2.
             var sizeArg = args.FirstOrDefault(a => a.StartsWith("--pixel="));
@@ -366,14 +367,14 @@ public partial class AppMain : Node
                 trap.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 var trapShot = new PopperWindow();
                 AddChild(trapShot);
-                trapShot.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position, _sensor!);
+                trapShot.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 trap.Shot = trapShot;
                 brain.StartTraps(trap);
                 tray.HiddenChanged += hidden => { if (hidden) { trap.PutAway(); trapShot.PutAway(); } };
                 // party days: the confetti of the popper in her hand
                 var popper = new PopperWindow();
                 AddChild(popper);
-                popper.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position, _sensor!);
+                popper.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.StartParty(popper);
                 tray.HiddenChanged += hidden => { if (hidden) popper.PutAway(); };
                 // the hoard thief

@@ -15,6 +15,7 @@ namespace Lily.Body;
 /// </summary>
 public abstract partial class RestingSign : OverlayWindow
 {
+    protected override bool CatchesClicks => true;
     /// <summary>Seconds at full size: when it has just been put up, after news, and once the pointer is off it.</summary>
     public const double FirstSeconds = 8, NewsSeconds = 3, LeftSeconds = 1;
     const double ShrinkSeconds = 0.35, GrowSeconds = 0.15, DropSeconds = 0.14, GoSeconds = 0.3;
