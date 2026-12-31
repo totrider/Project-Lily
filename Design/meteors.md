@@ -93,8 +93,12 @@ A nod to Alien. It comes down like a stone and lies there as an egg, red hot, th
 Review sheet of the first three: `python -I Art/Pipeline/lily_meteor_ideas.py <out>` (stills only; the user has not picked yet).
 Liked by the user:
 - **Dinosaur egg:** built, see above. (`lily_dinos.py <out>` = the review sheet and walks, `lily_dino_scene.py <out> [0-5]` = the story as a preview.)
-- **Space junk:** a dented satellite, a lost toolbox and the like; she takes it apart. May carry nods (a red car with a dummy at the wheel,
-  a gold record, a potted plant, a black slab she only stares at; no heart cube, there is a plushie of it already).
+- **Space junk:** drawn 2026-12-31, awaiting the user's pick; nothing in the game. Eight that can come down: satellite, rocket engine, red car with an
+  empty suit at the wheel, capsule with parachute, the first satellite (beeps), toolbox, helmet with a sprout in it, black slab (she only
+  stares). To keep: gold record, potted plant, glove, cosmonaut's bear. It tumbles down burning, she knocks it apart part by part with her
+  pickaxe, the last blow opens it and the find is tossed to her. No heart cube, there is a plushie of it already.
+  `lily_junk.py <out>` = sheet and story (`space_junk.png`, `.gif`); each piece is a list of parts in `lily_solid.py` (solids that can be turned
+  any way, lit once, brought down to pixels: use it for anything built by somebody).
 - **Leathery egg:** built, see above.
 
 Suggested, no answer yet: tiny dinosaurs that panic at the light ("not again"), a dinosaur in a glass helmet, a comet of ice, a meteor shower,
