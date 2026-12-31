@@ -1,7 +1,7 @@
 """Draws every item of lily_items.py and installs the layers the game stacks.
   assets/sprites/lily_base.png/.json      what turns a frame of assets/sprites/lily into the same frame without her own clothes
   assets/sprites/items/<item>.png/.json   what the item changes in each frame of that bare one
-  assets/sprites/items_silly/, items_climb/   the same two for the silly walk and the climb up the beanstalk (SEPARATE)
+  assets/sprites/items_silly/, items_climb/, items_dance/   the same two for the silly walk, the climb up the beanstalk and her dance (SEPARATE)
 A change is pixels: the new colour, or alpha 1 where the pixel is taken away. The .png holds the changed rectangles, the
 .json says which frame each belongs to and where.
 Usage: python lily_items_build.py [--work=<dir>] [--check=<dir of the old per-outfit sets>] [--no-install] [item ...]
@@ -30,7 +30,7 @@ SPRITES = os.path.join(ROOT, "assets", "sprites")
 OWN = os.path.join(SPRITES, "lily")
 FRAME = re.compile(r"^(?!face-).*_\d\d\.png$")      # face strips are not layered: the game masks them by what is over them
 BACK_VIEW = re.compile(r"^(dive(_climb)?|climb(_down)?)_\d\d\.png$")   # frames that show her from behind
-SEPARATE = {"items_silly": re.compile(r"^sillyp?_side_"), "items_climb": re.compile(r"^climb_")}      # frames whose layers go into sheets of their own, and where
+SEPARATE = {"items_silly": re.compile(r"^sillyp?_side_"), "items_climb": re.compile(r"^climb_"), "items_dance": re.compile(r"^dance(up)?_")}      # frames whose layers go into sheets of their own, and where
 BENT_VIEW = re.compile(r"^dive_\d\d\.png$")          # bent over into the bin
 ERASE = np.array((255, 0, 255, 1), np.uint8)
 OWN_ITEMS = ["own_top", "own_bottom", "own_pouch"]

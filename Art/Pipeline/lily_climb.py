@@ -89,7 +89,7 @@ CONFIG = {"climb": {"fps": FPS, "loop": True}, "climb_down": {"fps": 8, "loop": 
 def boxed(ims, box, dy):
     """Cut to her box, dy rows further down (lily_anim.drops["idle"])."""
     out = []
-    for im in padded(ims):
+    for im in ims:
         big = Image.new("RGBA", im.size, (0, 0, 0, 0))
         big.paste(im, (0, dy))
         b = big.getchannel("A").getbbox()
@@ -100,18 +100,20 @@ def boxed(ims, box, dy):
 
 # ---- the quick way: only these frames, for her and for every piece of clothing ----
 
-def draw_one(item, out, box, dy):
+def draw_one(item, out, box, dy, sets=lambda: {n: padded(ims) for n, ims in all_sets().items()}):
     """In a process of its own: the frames with one item on (or "bare", or "" = her own clothes)."""
     if item:
         import lily_outfits as lo
         lo.activate(item)
     os.makedirs(out, exist_ok=True)
-    for name, ims in all_sets().items():
+    for name, ims in sets().items():
         for i, im in enumerate(boxed(ims, box, dy)):
             im.save(os.path.join(out, f"{name}_{i:02d}.png"))
 
 
-def install(names):
+def install(names, script=os.path.abspath(__file__), what="climb", ref="dive_climb_00.png", mine=lambda: padded([ld.all_sets()["dive_climb"][0]])[0]):
+    """script = the file that draws (lily_dance.py uses this too), what = its folder (items_<what>); ref = one of her installed frames and
+    mine = the same one as drawn: how far down hers are put."""
     import shutil
     import subprocess
     from concurrent.futures import ThreadPoolExecutor
@@ -120,17 +122,17 @@ def install(names):
     import lily_items_build as ib
     like = json.load(open(os.path.join(ib.OWN, "animations.json")))
     box = like["crop_box"]
-    ref = np.array(Image.open(os.path.join(ib.OWN, "dive_climb_00.png")).convert("RGBA"))[..., 3] > 0      # how far down hers are put
-    mine = np.array(padded([ld.all_sets()["dive_climb"][0]])[0])[..., 3] > 0
+    ref = np.array(Image.open(os.path.join(ib.OWN, ref)).convert("RGBA"))[..., 3] > 0      # how far down hers are put
+    mine = np.array(mine())[..., 3] > 0
     dy = int(np.nonzero(ref.any(1))[0].max() + box[1] - np.nonzero(mine.any(1))[0].max())
-    work = os.path.join(ib.ROOT, "Art", "Work", "climb")
+    work = os.path.join(ib.ROOT, "Art", "Work", "items_" + what)
     shutil.rmtree(work, ignore_errors=True)
     names = names or [n for n in li.ITEMS if n != "bare"]
     names += [n for n in ib.OWN_ITEMS if n not in names]
 
     def draw(name):
         out = os.path.join(work, name or "_own")
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--draw", name, out, json.dumps(box), str(dy)], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, script, "--draw", name, out, json.dumps(box), str(dy)], capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError(f"{name}: {r.stderr[-2000:]}")
         return {f: ib.load(os.path.join(out, f)) for f in sorted(os.listdir(out))}
@@ -156,11 +158,11 @@ def install(names):
         path = os.path.join(ib.OWN, f)
         if not os.path.exists(path) or not np.array_equal(ib.load(path), a):
             Image.fromarray(a, "RGBA").save(path)
-    folder = os.path.join(ib.SPRITES, "items_climb")
+    folder = os.path.join(ib.SPRITES, "items_" + what)
     new = ib.save_sheet(os.path.join(folder, "_base"), {f: l for f in own if (l := ib.layer(own[f], bare[f])) is not None})
     for n in names:
         new += ib.save_sheet(os.path.join(folder, n), layers[n])
-    print(f"climb: {len(own)} frames, {len(names)} pieces, {new} sheets new or changed; {len(off)} frames of her own differ", off or "")
+    print(f"{what}: {len(own)} frames, {len(names)} pieces, {new} sheets new or changed; {len(off)} frames of her own differ", off or "")
 
 
 if __name__ == "__main__":

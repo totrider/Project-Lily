@@ -62,7 +62,10 @@ public partial class BodySprite
     /// <summary>So are those of her climb up the beanstalk (lily_climb.py).</summary>
     const string ClimbSheets = "res://assets/sprites/items_climb";
 
-    static string? OwnSheets(string file) => file.StartsWith("silly") ? SillySheets : file.StartsWith("climb_") ? ClimbSheets : null;
+    /// <summary>And her dance (lily_dance.py).</summary>
+    const string DanceSheets = "res://assets/sprites/items_dance";
+
+    static string? OwnSheets(string file) => file.StartsWith("silly") ? SillySheets : file.StartsWith("climb_") ? ClimbSheets : file.StartsWith("dance") ? DanceSheets : null;
 
     Sheet ItemSheet(string item, string file) => SheetAt($"{OwnSheets(file) ?? Clothes.ItemRoot}/{item}", Clothes.Find(item)?.Dye);
 

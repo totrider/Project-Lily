@@ -11,7 +11,7 @@ public partial class BodySprite
     Sprite2D? _ring;
     bool _ringWorn;
     readonly Dictionary<Texture2D, Vector2> _ringAt = new();       // frame px: the middle of her head's top
-    static readonly string[] NoRing = { "grab", "fall", "carried", "present", "nap", "dive", "climb" };
+    static readonly string[] NoRing = { "grab", "fall", "carried", "present", "nap", "dive", "climb", "dance" };
 
     public bool HaloShowing => _ring is { Visible: true };
 

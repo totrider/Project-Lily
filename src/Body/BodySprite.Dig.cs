@@ -56,6 +56,8 @@ public partial class BodySprite
     /// <summary>A loose part picture from her sprite folder by file name (null = not there).</summary>
     public static Texture2D? Part(string file) => ResourceLoader.Exists($"{SpriteDir}/{file}") ? GD.Load<Texture2D>($"{SpriteDir}/{file}") : null;
     /// <summary>How many frames an animation has (0 = no such animation).</summary>
+    /// <summary>Which picture of the animation that plays is showing.</summary>
+    public int StepNow => _sprite.Frame;
     public int FrameCount(string animation) => _sprite.SpriteFrames.HasAnimation(animation) ? _sprite.SpriteFrames.GetFrameCount(animation) : 0;
 
     /// <summary>A window trap's picture (trap_&lt;id&gt;_0&lt;part&gt;.png: 0 as set, 1 what stays, 2 what flies), or null.</summary>

@@ -83,6 +83,8 @@ def main(out, check=None):
         heads = [head(im) for im in art]
         mid = heads[0][1]                            # one column per animation, so the wings do not jitter
         anims[name] = [place(name, i, len(art), top, mid, art[0].width) for i, (top, _) in enumerate(heads)]
+    for name in ("dance", "danceup"):                # an arm beside her head: its top is no guide, so as she stands, sinking with the beat
+        anims[name] = [[[x, y + [0, 1, 2, 1][i % 4], k, flip, tone] for x, y, k, flip, tone in anims["idle"][0]] for i in range(8)]
     with open(os.path.join(out, "wings.json"), "w", newline="\n") as f:
         json.dump({"seconds": 0.17, "kinds": [k for k, _ in KINDS], "sets": sets, "anim": anims}, f, separators=(",", ":"))
     if check:

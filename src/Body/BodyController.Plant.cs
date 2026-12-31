@@ -21,7 +21,7 @@ public partial class BodyController
     bool _tending;                  // at the patch: her poses are this file's
     TendPlan? _tend;
 
-    public bool Planting => _planting || _bonk != null;
+    public bool Planting => _planting || _bonk != null || _dance != null;
     /// <summary>The window the patch is shown in (null = no plants).</summary>
     public PlantWindow? Plot { get; private set; }
     /// <summary>Asked first on every pause on the ground: true if she went to see to a patch.</summary>
@@ -262,5 +262,6 @@ public partial class BodyController
         EndGather();
         EndClimb(false);
         EndBonk(false);
+        EndDance(false);
     }
 }

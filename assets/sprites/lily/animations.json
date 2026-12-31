@@ -19720,6 +19720,14 @@
     "speed": 57.6,
     "turn_frame": 15
   },
+  "dance": {
+    "fps": 10,
+    "loop": true
+  },
+  "danceup": {
+    "fps": 10,
+    "loop": true
+  },
   "climb": {
     "fps": 12,
     "loop": true

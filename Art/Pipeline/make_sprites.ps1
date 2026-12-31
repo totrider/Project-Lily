@@ -24,7 +24,7 @@ $own = "$root\Art\Work\drawn_own"
 python -I "$root\Art\Pipeline\lily_cache.py" $own "$out\animations.json" $(if ($Force) { "--force" })
 if ($LASTEXITCODE -ne 0) { Write-Error "The sprite generator failed; nothing was installed."; exit 1 }
 Remove-Item "$tmp\*.png" -ErrorAction SilentlyContinue
-foreach ($extra in "lily_presents", "lily_traps", "lily_birds", "lily_expedition", "lily_food", "lily_cooking", "lily_camp", "lily_pot", "lily_dragon_oven", "lily_fishing", "lily_waters", "lily_plants", "lily_plants_more", "lily_tiberium", "lily_cow", "lily_mandrake", "lily_sunflower", "lily_peashooter", "lily_beanstalk", "lily_piranha", "lily_salads", "lily_target", "lily_joke_finds", "lily_envelope") {
+foreach ($extra in "lily_presents", "lily_traps", "lily_birds", "lily_expedition", "lily_food", "lily_cooking", "lily_camp", "lily_pot", "lily_dragon_oven", "lily_fishing", "lily_waters", "lily_plants", "lily_plants_more", "lily_tiberium", "lily_cow", "lily_mandrake", "lily_sunflower", "lily_peashooter", "lily_beanstalk", "lily_piranha", "lily_dancing_flower", "lily_salads", "lily_target", "lily_joke_finds", "lily_envelope") {
     python -I "$root\Art\Pipeline\$extra.py" $tmp | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Error "The generator $extra failed; nothing was installed."; exit 1 }
 }
@@ -51,7 +51,7 @@ function Get-Stale {
         $key = $_.Name -replace '-[0-9a-f]+(\.\w+)?\.ctex$', ''
         if (-not $done[$key] -or $done[$key] -lt $_.LastWriteTime) { $done[$key] = $_.LastWriteTime }
     }
-    Get-ChildItem "$out\*.png", "$root\assets\sprites\items\*.png", "$root\assets\sprites\items_silly\*.png", "$root\assets\sprites\items_climb\*.png", "$root\assets\sprites\gear\*.png", "$root\assets\sprites\lily_base.png" |
+    Get-ChildItem "$out\*.png", "$root\assets\sprites\items\*.png", "$root\assets\sprites\items_silly\*.png", "$root\assets\sprites\items_climb\*.png", "$root\assets\sprites\items_dance\*.png", "$root\assets\sprites\gear\*.png", "$root\assets\sprites\lily_base.png" |
         Where-Object { -not (Test-Path "$($_.FullName).import") -or -not $done[$_.Name] -or $done[$_.Name] -lt $_.LastWriteTime }
 }
 $stale = @(Get-Stale)

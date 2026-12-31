@@ -26,6 +26,7 @@ public partial class PlantWindow : OverlayWindow
         public float CropScale = 1f;
         public float Cry = -1f;                   // below 0 = silent; else how long it has been screaming (s)
         public Vector2 CryAt;                     // its mouth
+        public readonly List<(Texture2D Picture, Vector2 At, float Alpha)> Notes = new();     // what rises from a plant that makes music
         public bool Mirrored;                     // she faces right
     }
 
@@ -117,6 +118,8 @@ public partial class PlantWindow : OverlayWindow
             var size = plant.GetSize() * Art * 1.2f;                        // room for the bounce of a new stage
             Box(Show.PlantFoot - new Vector2(size.X / 2, size.Y), Show.PlantFoot + new Vector2(size.X / 2, 0));
         }
+        if (Show.Out && Show.Notes.Count > 0)                                // (always the same box: it does not grow with each note)
+            Box(Show.PlantFoot + new Vector2(-34, -100) * Art, Show.PlantFoot + new Vector2(34, 0) * Art);
         if (Show.Can is { } can)
         {
             var reach = Vector2.One * (can.GetWidth() * Art);
@@ -149,6 +152,9 @@ public partial class PlantWindow : OverlayWindow
         {
             if (Scene is not { } s) return;
             if (s.Out && s.Plant is { } plant) Put(plant, s.PlantFoot, new Vector2(plant.GetWidth() / 2f, plant.GetHeight()), s.PlantSquash);
+            if (s.Out)
+                foreach (var (picture, at, alpha) in s.Notes)
+                    DrawTextureRect(picture, new Rect2((at - Corner - picture.GetSize() * Art / 2f).Round(), picture.GetSize() * Art), false, new Color(1, 1, 1, alpha));
             var side = s.Mirrored ? -1f : 1f;
             if (s.Can is { } can)
             {
