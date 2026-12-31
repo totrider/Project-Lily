@@ -1,6 +1,6 @@
 """The four core blades drawn again after the user's pictures (2026-12-31): fire, light, the two as one, dark. A review drawing so far:
 lily_finds still has the old ones. Every shape was measured on the pictures, straightened (point left) with a grid of our pixels over them:
-the line-up of the models, the concept sheet and the character art (NOT the enamel pins, picture 38: a jeweller's version).
+the line-up of the models, the concept sheet and the character art and the official pictures of fire and light burning (NOT the enamel pins, picture 38: a jeweller's version).
 
 Each is a still plus what glows: "energy" pixels (the crystal and the lines that carry its light), which brighten in waves from the crystal
 to the point, and what comes off the blade. Fire and light also open when they wake.
@@ -14,7 +14,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-PAD, FRAMES = 32, 8                                                                     # room before the point; steps of one loop
+PAD, FRAMES = 32, 12                                                                     # room before the point; steps of one loop
 
 MATS = {                                                                                # light, base, shade, line
     "red": ("f4707a", "cc2f42", "8c1a30", "38081a"), "deep": ("a83046", "7a1a30", "521022", "2a0614"),
@@ -25,7 +25,7 @@ MATS = {                                                                        
     "slate": ("7a8290", "444a58", "2a2e3a", "14161e"), "amber": ("ffc070", "e08a34", "a45a1c", "4a240a"), "bronze": ("d8a07c", "8e5a4c", "5a3438", "20101a"), "steel": ("a6a8ba", "6c6e82", "454658", "14141e"),
 }
 # what glows: asleep, low, bright, brightest
-GLOWS = {"blaze": ("a2502c", "ffb038", "fff0b0", "ffffff"), "edge": ("3c5c6c", "22c0b4", "74f4e4", "e8fffc"), "ember": ("a2502c", "f07020", "ffc04c", "fff4c8"), "core": ("2a8c8a", "38d4c8", "9cfff0", "ffffff"), "cyan": ("4a9a9c", "3cc8e0", "a8f6ff", "ffffff"),
+GLOWS = {"seam": ("2f8a5c", "22b468", "4ce08c", "a8ffc4"), "edge": ("3c5c6c", "22c0b4", "74f4e4", "e8fffc"), "ember": ("a2502c", "f07020", "ffc04c", "fff4c8"), "core": ("2a8c8a", "38d4c8", "9cfff0", "ffffff"), "cyan": ("4a9a9c", "3cc8e0", "a8f6ff", "ffffff"),
          "green": ("3c9a88", "2ce0a8", "a4ffd8", "ffffff"), "pink": ("7c3450", "e8408c", "ff9cc8", "fff0f8"), "violet": ("50347c", "9040f0", "cc9cff", "ffffff")}
 
 
@@ -42,8 +42,9 @@ def around(m, diagonal=False):
 
 
 class Blade:
-    def __init__(self, length, half, both, flip=False):
-        self.w, self.h, self.c = length + PAD + 4, half * 2 + 1, half
+    def __init__(self, length, half, both, flip=False, pad=PAD):
+        self.pad = pad                                                                  # room before the point
+        self.w, self.h, self.c = length + pad + 4, half * 2 + 1, half
         self.both, self.flip = both, flip
         self.px = np.zeros((self.h, self.w, 3))
         self.on = np.zeros((self.h, self.w), bool)
@@ -52,7 +53,7 @@ class Blade:
         self.edge = np.zeros((self.h, self.w), bool)                                    # the part the aura comes from
 
     def at(self, x, y):
-        return x + PAD, self.c + (-y if self.flip else y)
+        return x + self.pad, self.c + (-y if self.flip else y)
 
     def mask(self, pts, z=8, width=None):
         im = Image.new("L", (self.w * z, self.h * z), 0)
@@ -126,44 +127,52 @@ class Blade:
         """The turns of a wound grip: slanted dark lines over it."""
         yy, xx = np.nonzero(self.on)
         for Y, X in zip(yy, xx):
-            u, v = X - PAD, Y - self.c
+            u, v = X - self.pad, Y - self.c
             if x0 <= u <= x1 and (u + v * lean // 2) % step == 0 and abs(v) <= 7:
                 self.px[Y, X] = rgb(MATS[mat][2])
 
 
 def fire(open_):
-    """All red metal. A long smooth cutting side, three fins swept back on the other, grey blades over gold works between them, gold only there and on the
-    grip. Open, it parts along its zigzag seam and the fire in it shows."""
-    b = Blade(109, 28, False)
-    o = 1.6 if open_ else 0
-    up = lambda pts, k=1.0: [(x, y - o * k) for x, y in pts]
-    dn = lambda pts, k=1.0: [(x, y + o * k * 0.8) for x, y in pts]
+    """All red metal. A long smooth cutting side, three fins swept back on the other, grey blades over gold scales between them. Open, its front parts like a
+    beak, the fins lift, green light runs along the red, and the fire (flames()) roars out of the mouth and back between the fins."""
+    b = Blade(109, 34, False, pad=78)
+    o = 1.0 if open_ else 0.0
+    up = lambda pts: [(x, y - o * 4.6 * max(0, 1 - x / 62)) for x, y in pts]            # the two jaws, hinged at the works
+    dn = lambda pts: [(x, y + o * 4.2 * max(0, 1 - x / 62)) for x, y in pts]
+
+    def fin(pts, k):
+        """Open, a fin turns up about its root."""
+        (rx, ry), a = pts[0], -math.radians(o * k)
+        return [(rx + (x - rx) * math.cos(a) - (y - ry) * math.sin(a), ry + (x - rx) * math.sin(a) + (y - ry) * math.cos(a)) for x, y in pts]
+
     b.shape([(82, 0.2), (106, 0), (106, 3.8), (82, 3.8)], "gold")
     b.braid(85, 103, 3, "gold")
     b.shape([(79, 8.4), (90, 6.8), (98, 4), (104, 1.4), (105.6, 3.4), (98, 7.4), (90, 10), (80, 12)], "red")    # the guard round her hand
     b.shape([(95.6, 8), (99, 5.6), (103, 5.4), (98, 10.4)], "deep")
     b.shape([(101.6, -0.6), (105, -2.4), (109, -2), (107.6, 3), (103, 6.2), (104.6, 2.6)], "deep")
-    if open_:
-        b.light([(-1, -1.4), (20, -2.6), (40, -5), (50, -4), (40, 3), (20, 2.6), (-1, 1.6)], "blaze")
-    b.shape([(24, 0) if open_ else (34, 0.6), (34, -2.4), (52, -4.6), (72, -5), (77, -2), (75, 2), (60, 4), (40, 3.6)], "gold")
-    b.run([(40, 0.6), (56, -1.4), (72, -2)], "gold", 2)
-    if open_:                                                                           # fire under the lifted fins
-        for x in (47, 57, 68):
-            b.light([(x, -3.4), (x + 7, -5.4), (x + 9, -5), (x + 4, -2.6)], "blaze")
-    for pts in ([(67, -4.4), (76, -9.6), (88, -10.6), (79, -5.6), (73, -3.4)], [(56, -4), (65, -9.8), (78, -11.4), (69, -6), (62, -3.4)],
-                [(45, -3), (54, -9.4), (67.4, -11.4), (58, -5.6), (51, -2.8)]):
-        b.shape(up(pts, 0.9), "red", aura=True)
+    b.shape([(27, 0) if open_ else (34, 0.6), (36, -2.6), (52, -4.6), (72, -5), (77, -2), (75, 2), (60, 4), (40, 3.6)], "gold")
+    if open_:                                                                           # the scales
+        for x in range(38, 74, 5):
+            b.run([(x, 3.4), (x + 2, 1.6), (x, 0)], "gold", 2), b.run([(x + 2.4, -0.6), (x + 4.4, -2.2), (x + 2.4, -4)], "gold", 2)
+    else:
+        b.run([(40, 0.6), (56, -1.4), (72, -2)], "gold", 2)
+    for pts, k in (([(68, -5), (73, -4), (79, -6.4), (89, -11), (77, -8.8)], 2), ([(57, -5), (62, -4.4), (69, -7), (80, -12), (67, -9.6)], 10),
+                   ([(46, -4.4), (51, -4), (58, -7), (69, -12), (56, -9.2)], 18)):
+        b.shape(fin(pts, k), "red", aura=True)
     b.shape(up([(-0.6, -0.8), (10, -2.9), (25, -6), (54, -10.6), (45, -4), (46, -1.4), (42, -0.8), (37, 0.2), (33, -1.8), (27, 0.3), (20, -0.6), (0, -0.2)]), "red", aura=True)
-    b.run(up([(20, -3.4), (40, -5.6), (47, -6.4)]), "red", 0)
+    b.run(up([(20, -3.4), (40, -5.6), (47, -6.4)]), "red", 0, "seam" if open_ else None)
     b.shape(dn([(-0.6, 0.2), (20, 0.2), (27, 1.5), (33, -0.4), (37, 1.4), (44, 2.2), (60, 2.7), (66, 3.6), (74, 6), (77.6, 12), (66, 11.8), (63.4, 10.4), (67, 9.8), (66, 8.4), (62, 8.6), (58, 10.6),
                 (40, 8.8), (20, 5.6), (10, 3.4)]), "red", aura=True)
-    b.run(dn([(14, 2.4), (30, 4.4), (56, 6)]), "red", 0), b.run(dn([(30, 5.4), (54, 7.4)]), "red", 0)      # a long sheen, a groove beside the works
+    b.run(dn([(14, 2.4), (30, 4.4)] if open_ else [(14, 2.4), (30, 4.4), (56, 6)]), "red", 0)                                # a long sheen, a groove beside the works
+    b.run(dn([(10, 2.6), (20, 4.4), (40, 7.4), (57, 8.9), (61, 7), (67, 6.8), (73, 9.6)] if open_ else [(30, 5.4), (54, 7.4)]), "red", 0, "seam" if open_ else None)
     b.run(dn([(42, 4), (60, 5), (68, 7)]), "deep", 2)
     if not open_:
         b.run([(20, -0.2), (27, 1), (33, -1), (37, 0.8), (42, 0.6)], "gold", 1), b.run([(0, 0), (20, 0)], "deep", 2)
     for x in (37, 49, 61):                                                             # the grey blades over the works
-        b.shape([(x, 3), (x + 8.6, -1), (x + 12.6, -1.6), (x + 7, 1.6)], "silver")
-        b.run([(x + 8, 2.4), (x + 11, 1.4)], "deep", 1)
+        b.shape([(x, 3 - o * 3), (x + 8.6, -1 - o * 3), (x + 12.6, -1.6 - o * 3), (x + 7, 1.6 - o * 3)], "silver")
+        b.run([(x + 8, 2.4 - o * 3), (x + 11, 1.4 - o * 3)], "deep", 1)
+    if open_:
+        b.run([(36, 0.4), (50, 1.4), (67, 2.4)], "gold", 2, "seam")                     # what feeds the fire, from the crystal to the mouth
     b.shape([(71, 5), (79, 4), (81, 7), (84.4, 14.4), (76, 10.4)], "deep")              # the horn over the guard
     b.run([(78, 8), (82, 12.4)], "teal", 1, "core")
     b.shape([(73, -4), (76.6, -4.6), (80, -2), (82.4, -2.4), (85.6, 0), (84.6, 4.8), (79, 5.6), (76, 4), (74.4, 0)], "red")
@@ -171,6 +180,91 @@ def fire(open_):
     b.light([(67, 1.6), (69, 1.6), (69, 0.6), (74.6, 0.4), (74.6, 4.4), (69, 4.4), (69, 3.4), (67, 3.4)], "core", "deep")
     b.fist, b.heart = (94, 2), 70
     return b
+
+
+_NOISE = np.random.default_rng(11).random((8, 64, 64, 8))                                # (which, along, across, time)
+
+
+def noise(which, a, c, t, la, lc, period, turns, steps=4):
+    """Smooth noise from 0 to 1, streaked along the flow: a = along, c = across, la / lc = the size of its blobs. In one loop it runs `turns` periods
+    along the flow and changes meanwhile, and ends as it began."""
+    n = period // la
+    p, q, r = (a / la - t * turns * n), c / lc + 20, t * steps
+    out = 0.0
+    P, Q, Z = np.floor(p), np.floor(q), math.floor(r)
+    e = lambda f: f * f * (3 - 2 * f)
+    fp, fq, fr = e(p - P), e(q - Q), e(r - Z)
+    for i in (0, 1):
+        for j in (0, 1):
+            for k in (0, 1):
+                g = _NOISE[which, (P + i).astype(int) % n, (Q + j).astype(int) % 64, (Z + k) % steps]
+                out = out + g * (fp if i else 1 - fp) * (fq if j else 1 - fq) * (fr if k else 1 - fr)
+    return out
+
+
+FIRE = ("b8300a", "ec5a10", "ff8a1c", "ffc030", "ffee6c", "e2ffa0")                        # smoky red, red, orange, amber, yellow, and yellow-green at its heart
+
+
+def flames(b, t, power, u, yy):
+    """The fire itself: how hot every pixel is (0 = none, else 1 to 6 = a tone of FIRE). Three streams of the same torn, running noise: out of the mouth far
+    past the point, along both edges, and back out between the fins."""
+    v = (yy - b.c).astype(float)
+    hot = np.zeros(u.shape)
+
+    def stream(along, across, width, tear, heat, seed, la=12, lc=2.6):
+        """across = away from its middle, width = half of it there, tear = how ragged, heat = how hot its middle is."""
+        big = noise(seed, along, across, t, la * 2, lc * 2.2, la * 12, 1)
+        mid = noise(seed + 1, along, across + 3 * (big - 0.5), t, la, lc, la * 8, 1)
+        fine = noise(seed + 2, along, across, t, 5, 1.5, 90, 1, 6)
+        n = (0.5 * big + 0.75 * mid + 0.4 * fine) / 1.65
+        with np.errstate(divide="ignore", invalid="ignore"):
+            i = 1 - np.abs(across) / np.maximum(width, 0.01) + tear * (n - 0.52) * 3.4
+        i = np.where(width > 0.3, i, -1)
+        k = np.where(i > 0, 1 + np.floor(np.clip(i * 1.15, 0, 1) * heat + 0.8 * (n - 0.45)), 0)
+        np.maximum(hot, np.where(i > 0, np.clip(k, 1, 6), 0), out=hot)
+
+    # out of the mouth: 38 = deep in the jaws, it ends about 72 px before the point
+    a = 38 - u
+    far = np.clip(-u / 72, 0, 1)                                                        # 0 at the point, 1 at the fire's end
+    bend = far * (3.4 * np.sin((a / 62 - t) * math.tau) + 1.2 * np.sin((a / 31 - 2 * t + 0.3) * math.tau)) - 3 * far ** 2
+    reach = 1 + 0.10 * math.sin(t * math.tau) + 0.05 * math.sin(2 * t * math.tau + 1)
+    w = np.where(u > 0, 9.0, 13.5 * np.clip(1 - far / min(1, 0.92 * reach), 0, 1) ** 0.9) * np.clip(a / 8, 0, 1) * power
+    stream(a, v - bend, w, 0.42 + 0.62 * far, 6.2 - 3.6 * far, 0, 14, 2.3)
+
+    # along the edges, toward the point: the bare blade's outline is the middle, so half of it shows
+    for side, seed in ((-1, 3), (1, 4)):
+        edge = b.edge.copy()
+        edge[:, u[0] > (52 if side < 0 else 74)] = False
+        edge[b.c:] &= side > 0                                                          # (each jaw its own side)
+        edge[:b.c + 1] &= side < 0
+        some = edge.any(0)
+        rim = np.where(some, edge.argmax(0) if side < 0 else b.h - 1 - edge[::-1].argmax(0), 0).astype(float)
+        first = int(np.argmax(some))
+        last = b.w - 1 - int(np.argmax(some[::-1]))
+        rim[:first], rim[last:] = rim[first], rim[last]
+        d = (yy - rim) * side
+        w = np.where((u > -10) & (u < (54 if side < 0 else 73)), 7.4, 0) * np.clip((u + 10) / 10, 0, 1) * np.clip(((54 if side < 0 else 73) - u) / 14, 0, 1) ** 0.6 * power
+        stream(a, np.where(d > -2, d, 99), w, 0.62, 3.9, seed, 10, 2.2)
+
+    # back between the fins: narrow at the root, fanning up and back
+    for k, (x0, y0, long, lean) in enumerate(((50, -7, 38, 0.46), (59, -6.4, 34, 0.38), (68, -6.4, 25, 0.3))):
+        a2 = u - x0
+        f = np.clip(a2 / long, 0, 1)
+        mid = y0 - lean * a2 + 0.9 * f * np.sin((a2 / 24 - t + k / 3) * math.tau)
+        w = 4.6 * np.clip(a2 / 5, 0, 1) * np.clip(1 - f, 0, 1) ** 0.6 * (a2 > 0) * power
+        stream(a2 + 17 * k, v - mid, w, 0.3 + 0.55 * f, 6.4 - 3.4 * f, 1 + k, 9, 2.0)
+
+    # scraps torn off, flying on and burning out
+    rnd = np.random.default_rng(5)
+    for i in range(30):
+        life = (t + rnd.random()) % 1
+        x0, side, run, out, ln = rnd.uniform(-46, 30), rnd.choice((-1, 1)), rnd.uniform(20, 40), rnd.uniform(1, 6), rnd.integers(3, 10)
+        X, Y = x0 - run * life, side * (9.5 * (1 - max(0, -x0) / 90) + out * life) + rnd.uniform(-1, 1)
+        for j in range(int(round(ln * (1 - life * 0.8)))):
+            px, py = int(round(X + b.pad + j)), int(round(Y + b.c + side * -0.22 * j))
+            if 0.08 < life < 0.9 and 0 <= px < b.w and 0 <= py < b.h and power > 0.6:
+                hot[py, px] = max(hot[py, px], 3 if life < 0.5 else 2)
+    return hot
 
 
 def light(open_):
@@ -315,7 +409,7 @@ def frame(id_, n=0, power=1.0):
     """One step of its light; power 0 = asleep."""
     b, t = made(id_, power > 0), n / FRAMES
     yy, xx = np.mgrid[0:b.h, 0:b.w]
-    u = (xx - PAD).astype(float)
+    u = (xx - b.pad).astype(float)
     out = np.zeros((b.h, b.w, 4))
 
     def lay(m, colour, alpha):
@@ -326,11 +420,13 @@ def frame(id_, n=0, power=1.0):
         out[..., 3:] = now * 255
 
     if power > 0:
-        aura(id_, b, t, power, u, yy, lay)
-    lay(around(b.on & (b.glow != "blaze")) & ~b.on, _line(b), 255)                       # (no outline round bare fire)
+        hot = aura(id_, b, t, power, u, yy, lay)
+    lay(around(b.on), _line(b), 255)
     lay(b.on, b.px, 255)
     if power <= 0:
         return np.round(out).astype(np.uint8)
+    if hot is not None:                                                                 # the fire lights the metal beside it
+        lay(b.on | around(b.on), rgb("ff7a20"), 95 * np.clip(soft((hot > 2) & ~b.on, 2) * 1.3 - 0.15, 0, 1) * power)
     # the light runs from the crystal outward: a slow wave along the energy lines, and it falls on what is beside them
     wave = 0.5 + 0.5 * np.sin((np.abs(u - b.heart) / 26 - t) * math.tau)
     for name in set(b.glow[b.glow != ""]):
@@ -354,8 +450,8 @@ def _line(b):
 
 
 def aura(id_, b, t, power, u, yy, lay):
-    """What comes off the blade: flames; a beam out of the open rails; a thin light round the slim one; a plume that streams past the point."""
-    edge, outside = b.edge, ~b.on & ~(around(b.on & (b.glow != "blaze")))
+    """What comes off the blade: fire (flames()); a beam out of the open rails; a thin light round the slim one; a plume that streams past the point."""
+    edge, outside = b.edge, ~b.on & ~around(b.on)
     top = np.where(edge.any(0), edge.argmax(0), b.c)
     low = np.where(edge.any(0), b.h - 1 - edge[::-1].argmax(0), b.c)
     s = lambda a, lam, k, ph=0.0: np.sin((a / lam - k * t + ph) * math.tau)
@@ -373,27 +469,12 @@ def aura(id_, b, t, power, u, yy, lay):
                 lay(outside & (w >= (0 if side > 0 else 0.5)) & (w <= h * grow) & (h > 0.4), rgb(tones[tone]), al * power)
 
     if id_ == "w_core_fire":
-        tones = ("e4400c", "ff9420", "ffec9c")
-        lay(halo > 0.05, rgb("ff5a14"), 110 * halo * power)
-        best = {}
-        for side in (-1, 1):                                                           # tongues swept back from the edge
-            rim = top if side < 0 else low
-            for reach, tone, al in ((1.0, 0, 205), (0.68, 1, 230), (0.34, 2, 245)):
-                for X in range(2, b.w - 1):
-                    for d in np.arange(0.5, 12.6, 0.5):
-                        x0 = X - d * 1.25                                               # (where this tongue left the edge)
-                        q = x0 - PAD
-                        if q < 0 or q > 58:
-                            continue
-                        h = (4.8 + 2.6 * s(q, 14, -1, 0.2 * side) + 2.0 * s(q, 7, -2, 0.37 * side)) * min(1, (q + 3) / 12) * min(1, (64 - q) / 12)
-                        y = int(round((rim[int(x0)] * (1 - x0 % 1) + rim[min(b.w - 1, int(x0) + 1)] * (x0 % 1)) + side * d))
-                        if d <= h * reach * power and 0 <= y < b.h and outside[y, X] and ((y, X) not in best or tone > best[y, X][0]):
-                            best[y, X] = (tone, al * (1 - 0.3 * d / max(h, 1)))
-        col, alp = np.zeros((b.h, b.w, 3)), np.zeros((b.h, b.w))
-        for (y, X), (tone, al) in best.items():
-            col[y, X], alp[y, X] = rgb(tones[tone]), al
-        lay(alp > 0, col, alp)
-        plume(tones, 13, 3.6, 6, 1.1, ((1.0, 0, 215), (0.72, 1, 235), (0.42, 2, 250)))      # and the fire that comes out at the point
+        hot = flames(b, t, power, u, yy)
+        near = np.clip(soft(hot > 0, 4) * 1.2, 0, 1)
+        lay((hot == 0) & (near > 0.06), rgb("ff5a14"), 90 * near * power)
+        for k, c in enumerate(FIRE):
+            lay(hot == k + 1, rgb(c), (215, 240, 255, 255, 255, 255)[k])
+        return hot
     elif id_ == "w_core_light":
         lay(halo > 0.05, rgb("9cf060"), 70 * halo * power)
         pulse = 0.5 + 0.5 * s(-x, 20, 1)
@@ -407,10 +488,10 @@ def aura(id_, b, t, power, u, yy, lay):
 
 
 if __name__ == "__main__":
-    k = 5
-    o = Image.new("RGBA", (150 * k * 2, 58 * k * 4), (60, 66, 84, 255))
+    k = 4
+    o = Image.new("RGBA", (194 * k * 2, 70 * k * 4), (60, 66, 84, 255))
     for i, id_ in enumerate(BLADES):
         for j, p in enumerate((0, 1)):
             im = Image.fromarray(frame(id_, 2, p), "RGBA")
-            o.alpha_composite(im.resize((im.width * k, im.height * k), 0), (j * 150 * k, i * 58 * k))
+            o.alpha_composite(im.resize((im.width * k, im.height * k), 0), ((j * 194 + 78 - made(id_).pad) * k, i * 70 * k))
     o.convert("RGB").save(sys.argv[1])
