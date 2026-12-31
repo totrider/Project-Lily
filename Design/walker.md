@@ -6,15 +6,16 @@ is here. The user sees it as a **spider / crab, not a beetle** (the first propos
 in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
 
 ## Look: a machine of our own, made after her
-- A low, wide **crab** body like a dragon's skull-cap: overlapping red scale plates, cream belly plates, her swept-back horns, white
-  freckle rivets on the cheeks, a short segmented tail that wags, mustard cord and brass fittings.
-- Face: one wide dark glass band with two big emerald lights in it as eyes, so it can use expressions like hers.
-- Four jointed legs, knees above the body; each foot is three claws that fold up round a roller.
-- Not from the originals: no pod behind, no round white lens eyes, no lamp-and-lens face, no gun, no grabbing arms, no blue.
-- Working name `walker`; its name in the game is still to be chosen.
+First sheet drawn 2026-12-31, awaiting the user's review: `python -I Art\Pipeline\lily_walker.py Art\Work\walker` ->
+`walker_sheet.png`. An original crab, nothing in the game yet. Suggested name: **Skitter** (not confirmed).
+- All three: brass and copper shell of scales, her red horns, freckle rivets, cream belly, six jointed legs with dark claws, two
+  red pincers, and a dark glass band with two emerald lights for eyes, which can make faces.
+- **A Dome:** tall and round, jointed tail with a red tip. **B Broad:** low and wide, one great pincer and one small, sly.
+  **C Hoarder:** a hermit crab living in a treasure chest with crystals on top; no tail.
+- Not red all over and no wheels: it keeps its own colours and its own way of rolling.
 
 ## Moving about
-- Walks on its claws; folds them up and **rolls** along the taskbar, fast, with a skid and a spin at the end.
+- Scuttles sideways on its six legs; in a hurry it tucks them in and **rolls** along the taskbar as a ball (C slides on its chest).
 - **Climbs** the screen's side edges and the sides of windows, hangs from a top edge, lets itself down on a cord.
 
 ## A mind of its own, borrowed from her
@@ -37,4 +38,4 @@ Rare: a few times a month at most. In her agent outfit it salutes her.
 - Window edges and their moves are known (`IDesktopSensor`); walking up a side is new. The seated pose exists (`sitA` / `sitB`).
 
 ## Steps, each needing the user's go-ahead
-1. A static sheet: three crab shapes beside her. 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
+1. A static sheet: three crab shapes beside her (drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
