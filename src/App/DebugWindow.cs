@@ -198,6 +198,7 @@ public partial class DebugWindow : Window
         box = Group(mischief, "Stealing the pointer");
         Button(box, "Steal the pointer (gremlin; records her motion to a file)", () => { BeforeSteal?.Invoke(); Run(_brain.DebugSteal); });
         Button(box, "...snatch it on a claw line swing", () => { BeforeSteal?.Invoke(); Run(_brain.DebugSwingGrab); });
+        Button(box, "...swing over on the claw line and pounce on it from the air", () => { BeforeSteal?.Invoke(); Run(_brain.DebugSwingPounce); });
         Button(box, "...reel it in on the rope arrow, then run off with it", () => { BeforeSteal?.Invoke(); Run(_brain.DebugReelSteal); });
         Button(box, "...and coins keep falling out of it while she has it", () => { BeforeSteal?.Invoke(); Run(_brain.DebugCoinSteal); });
         // the weapons she forges, by size: one button per thing she can do with them, each with a random weapon of that size

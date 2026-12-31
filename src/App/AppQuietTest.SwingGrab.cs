@@ -167,13 +167,43 @@ public partial class AppQuietTest
         Check(!_desk.CursorGrab && !_body.Tossing && !brain.PointerFlung, "hidden during the arm swing: it is free");
         _body.Wake();
 
-        // it moves away while she is on her way: she lands without it and goes on as before, on foot
+        // a swing that does not snatch it ends in one movement all the same: a pounce from the air or off the landing, the device not
+        // packed away and no turn or run in between
+        foreach (var (x, at) in new[] { (100, new Vector2I(1500, 500)), (1500, new Vector2I(300, 600)), (100, new Vector2I(1300, 950)), (60, new Vector2I(1650, 750)) })
+        {
+            await Ready(x, at);
+            var airs = _body.AirPounces;
+            var fuss = new HashSet<string>();
+            void Between()
+            {
+                if (_body.Hooking || _desk.CursorGrab) return;
+                if (_body.Pouching) fuss.Add("pouch");
+                if (_body.IsChasing) fuss.Add("run");
+                if (_sprite.Current.StartsWith("turn")) fuss.Add("turn");
+            }
+            var said = brain.DebugSwingPounce();
+            await WaitUntil(() => _body.Hooking, 3);
+            GetTree().ProcessFrame += Between;
+            await WaitUntil(() => _desk.CursorGrab || !_body.Hooking, 20);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            await WaitUntil(() => _desk.CursorGrab, 20);
+            var gap = clock.Elapsed.TotalSeconds * Engine.TimeScale;
+            GetTree().ProcessFrame -= Between;
+            await WaitUntil(() => _body.IsChasing || _body.Hooking || !_desk.CursorGrab, 15);
+            var off2 = _desk.CursorGrab;
+            await WaitUntil(() => !_desk.CursorGrab, 30);
+            await WaitUntil(() => _body.CanAct, 15);
+            Check(said.StartsWith("she swings") && fuss.Count == 0 && gap < 0.3 && off2, $"swinging at a pointer at {at} without snatching it: she springs straight at it ({(_body.AirPounces > airs ? "from the air" : "off the landing")}, {gap:F2} s after the swing, in between: {string.Join(", ", fuss)}; makes off with it {off2}; {said})");
+        }
+        Check(_body.AirPounces > 0, $"some of those were from the air ({_body.AirPounces})");
+
+        // it moves away while she is on her way: she lands without it, then goes and gets it
         await Ready(100, new Vector2I(1100, 480));
         brain.DebugSwingGrab();
         await WaitUntil(() => _body.State == BodyController.BodyState.Hopping, 10);
         _desk.MoveCursor(500, 900);
         await WaitUntil(() => !_body.Hooking, 15);
-        var missed = !_body.SwingCaught && !_desk.CursorGrab;
+        var missed = !_body.SwingCaught;
         await WaitUntil(() => _desk.CursorGrab, 25);
         Check(missed && _desk.CursorGrab, $"the pointer moved away: she lands without it, then goes and gets it (missed {missed}, got it then {_desk.CursorGrab})");
         _desk.UserTakesCursorBack();

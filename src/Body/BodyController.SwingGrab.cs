@@ -6,14 +6,57 @@ namespace Lily.Body;
 // Snatching the pointer in the middle of a claw line swing. The swing is tried out beforehand (the same pendulum step as the real one)
 // for a number of bite points and cord lengths, and the one that carries her free hand closest past the pointer is taken. On the way her
 // free arm reaches out for it; once it is within the arm's reach she has it, and swings on. If the pointer moved away she simply lands,
-// and the caller goes on from there on foot.
+// and the caller goes on from there. A swing that misses it (or never could reach it) still ends in one movement: once the pointer is
+// ahead of her in the air she springs at it from her flight, else she springs again the moment she lands. The device is not packed
+// away in between (it is out of sight from the moment she lets go of the cord).
 public partial class BodyController
 {
     /// <summary>
     /// What a swing grabs for: where the pointer is; Caught comes at the moment she has it; Cut when the swing was interrupted (picked up,
-    /// hidden) and will never arrive.
+    /// hidden) and will never arrive; Pounce when she can spring at it from her flight (the caller calls <see cref="Leap"/>, which then
+    /// starts in the air). Snatch false = she does not try for it on the cord, only by a pounce (debug and self-test).
     /// </summary>
-    public sealed record SwingGrab(Func<Vector2I> Pointer, Action Caught, Action Cut);
+    public sealed record SwingGrab(Func<Vector2I> Pointer, Action Caught, Action Cut, Action? Pounce = null, bool Snatch = true);
+
+    /// <summary>How far away (px) the pointer may be for her to spring at it straight out of a swing, and how far if it is so low that
+    /// her hands only get to it with her feet below the ground (from farther off she would seem to sink into it).</summary>
+    public float PounceRange { get; set; } = 800f;
+    public float PounceRangeLow { get; set; } = 440f;
+    /// <summary>How often she has sprung at the pointer from the flight after a swing (for the self-test).</summary>
+    public int AirPounces { get; private set; }
+
+    Vector2? _airVel;           // set while she springs out of a flight: the speed she has
+
+    /// <summary>Is the pointer near enough to spring at it from where she is, without running up first?</summary>
+    public bool PounceInReach(Vector2I pointer)
+    {
+        if (!_sprite.TryGetAnchor("grab1_start", out var hand)) return false;
+        var to = (Vector2)(pointer - _win.Position - hand);
+        var low = pointer.Y - hand.Y > GroundYAt(pointer.X) + 40f * K;
+        return to.Length() <= (low ? PounceRangeLow : PounceRange) * K;
+    }
+
+    /// <summary>In the air after letting go of the cord: with the pointer ahead of her and in reach she springs at it from there.</summary>
+    bool PounceFromFlight()
+    {
+        if (_swingGrab is not { Pounce: { } pounce } grab || _grabCaught || Math.Abs(_hookAngle) > 0.15f) return false;      // (she rights herself first)
+        if (((Vector2)_win.Position - _flyPos).Length() > 2f || !_sprite.TryGetAnchor("grab1_start", out var hand)) return false;     // still out past the top of the screen
+        var p = grab.Pointer();
+        var to = (Vector2)(p - _win.Position - hand);
+        if (!PounceInReach(p) || to.Dot(_flyVel) < 0.25f * to.Length() * _flyVel.Length()) return false;
+        var speed = _flyVel;
+        _swingGrab = null;                                               // not cut short: the leap takes over
+        EndHook();
+        _jumping = true;                                                 // (no standing pose in between)
+        SetState(BodyState.Ground);
+        _jumping = false;
+        _airVel = speed;
+        pounce();
+        _airVel = null;
+        if (_leapActive) AirPounces++;
+        else Fall();
+        return true;
+    }
 
     /// <summary>The nearest pointer (px, sideways) she takes a swing at, and how far past her fingertips she still gets hold of it (px).</summary>
     public float SwingGrabMinTrip { get; set; } = 450f;
@@ -94,7 +137,7 @@ public partial class BodyController
     {
         var want = 0f;
         var toward = _limp;
-        if (_swingGrab != null && !_grabCaught)
+        if (_swingGrab is { Snatch: true } && !_grabCaught)
         {
             var p = (Vector2)_swingGrab.Pointer() - (Vector2)_win.Position;
             if (p.DistanceTo(_sprite.FreeShoulder) < _sprite.FreeArmLength * 5f) { want = 1f; toward = _sprite.FreeArmToward(p); _grabAim = toward; }
@@ -109,7 +152,7 @@ public partial class BodyController
     /// <summary>After every move on the way: is the pointer within her reach now?</summary>
     void GrabStep()
     {
-        if (_swingGrab == null || _grabCaught) return;
+        if (_swingGrab is not { Snatch: true } || _grabCaught) return;
         var p = (Vector2)_swingGrab.Pointer();
         bool got;
         if (_hookPhase == HookPhase.Flight)                              // she has let go and flies, arms up

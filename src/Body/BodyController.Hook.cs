@@ -167,7 +167,7 @@ public partial class BodyController
         if (!_sprite.TryGetAnchor(hang, out var grip)) return false;
         var hand = (Vector2)(_win.Position + grip);
         var trip = Math.Abs(targetCentreX - CentreX);
-        var plan = grab == null ? null : PlanGrab(hand, hang.Replace("_start", ""), grab.Pointer());
+        var plan = grab is not { Snatch: true } ? null : PlanGrab(hand, hang.Replace("_start", ""), grab.Pointer());
         if (plan == null && (onlyIfReached || trip < HookSwingMinTrip)) return false;
         var side = Math.Sign(targetCentreX - CentreX);
         var height = hand.Y - UsableRect().Position.Y;
@@ -468,16 +468,18 @@ public partial class BodyController
                 {
                     PlaceFlying();
                     GrabStep();
+                    PounceFromFlight();
                     return;
                 }
                 var done = _hookDone;
                 var speed = _flyVel;
                 var turned = _hookAngle;
-                var stow = _grabCaught ? HookGetawayDraw : 1f;          // with the pointer in her hand she is in a hurry
+                var thief = _swingGrab;                                 // after the pointer: no time to pack the device away, with it or without
                 _swingGrab = null;                                            // she got there: nothing was cut short
                 EndHook();
                 _win.Position = new Vector2I(Mathf.RoundToInt(_flyPos.X), onGround ? groundY : Mathf.RoundToInt(_flyPos.Y));
-                if (onGround && speed.Length() > HookTumbleSpeed)
+                var springs = thief is { Pounce: not null } && !_grabCaught && PounceInReach(thief.Pointer());      // she bounces straight off at it
+                if (onGround && !springs && speed.Length() > HookTumbleSpeed)
                 {
                     // too fast to land on her feet: she bounces and rolls, then stands up
                     SetState(BodyState.Ground);
@@ -485,7 +487,7 @@ public partial class BodyController
                 }
                 if (onGround) { StartOnGround(); LandSquash(1f); }
                 else { SetState(BodyState.Ground); if (!PerchOn(onto, false)) Fall(); else LandSquash(0.8f); }
-                if (StowAfterHook && State is BodyState.Ground or BodyState.Perched) StowThen("hook", HookRestAim, done, stow);     // the device goes back in her pouch
+                if (StowAfterHook && thief == null && State is BodyState.Ground or BodyState.Perched) StowThen("hook", HookRestAim, done);     // the device goes back in her pouch
                 else done?.Invoke();
                 return;
             }

@@ -939,6 +939,7 @@ public partial class BodyController : Node
     public bool Leap(Func<Vector2I> pointer, Action<Vector2I> hanging, Action<bool, bool> finished)
     {
         if (!CanAct || !_sprite.TryGetAnchor("grab1_start", out var hand)) return false;
+        var air = _airVel;                                               // out of the flight after a swing: no crouch, and the speed she has
         StopTween();
         _wander.Stop();
         if (State == BodyState.Perched) { Perch = WindowId.None; SetState(BodyState.Ground); }      // she leaps off her window
@@ -950,6 +951,11 @@ public partial class BodyController : Node
         _leapVel = Vector2.Zero;
         _leapHand = hand;
         _leapPointer = pointer; _leapHanging = hanging; _leapDone = finished;
+        if (air is { } speed)
+        {
+            _leapVel = speed;
+            LeapOff();
+        }
         SetProcess(true);
         SpecialMove?.Invoke("pounce");
         return true;
@@ -968,6 +974,15 @@ public partial class BodyController : Node
         done?.Invoke(false, false);
     }
 
+    void LeapOff()
+    {
+        _sprite.Play("grab1_start");
+        _sprite.SetSquash(1f, 1f);
+        _leapPhase = LeapPhase.Steer;
+        _leapT = 0;
+        _leapStartDist = (_leapPointer() - (Vector2I)(_leapPos + (Vector2)_leapHand)).Length();
+    }
+
     void LeapStep(double delta)
     {
         var dt = (float)Math.Clamp(delta, 0.001, 0.05);
@@ -977,12 +992,7 @@ public partial class BodyController : Node
             _leapT += dt;
             var c = (float)Math.Min(1.0, _leapT / 0.14);
             _sprite.SetSquash(1f + 0.14f * c, 1f - 0.2f * c);
-            if (c < 1f) return;
-            _sprite.Play("grab1_start");
-            _sprite.SetSquash(1f, 1f);
-            _leapPhase = LeapPhase.Steer;
-            _leapT = 0;
-            _leapStartDist = (_leapPointer() - (Vector2I)(_leapPos + (Vector2)_leapHand)).Length();
+            if (c >= 1f) LeapOff();
             return;
         }
         var grabbed = _leapPhase == LeapPhase.Hang;

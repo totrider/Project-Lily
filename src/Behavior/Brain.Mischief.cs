@@ -199,11 +199,14 @@ public partial class Brain
     public int SwingGrabDistance { get; set; } = 500;
     public double SwingGrabChance { get; set; } = 0.6;
     bool _forceSwing;       // debug: this theft is by a swing
+    bool _forcePounce;      // debug: by a swing on which she does not snatch it, but springs at it out of the air or as she lands
 
     bool Approach(bool steal, int hops)
     {
         // a thief goes to wherever the pointer is: when it is on another monitor she runs over and jumps across first (an arrow does not need to)
         var attempt = _attempt;
+        var swung = false;
+        void Swung() { swung = true; Next(); }                // off the claw line: if the pointer is in reach she springs at it at once
         void Next()
         {
             if (!_busy || attempt != _attempt) return;
@@ -214,6 +217,7 @@ public partial class Brain
                 return;
             }
             if (_holding) { CarryOff(); return; }             // she snatched it on the way: off with it
+            if (swung && _body.PounceInReach(_body.Pointer())) { Arrived(true, pounce: true); return; }
             if (!Approach(true, hops + 1)) _busy = false;
         }
         var grab = new BodyController.SwingGrab(_body.Pointer,
@@ -223,11 +227,20 @@ public partial class Brain
                 if (attempt != _attempt) return;
                 if (_holding) EndSteal(true, settle: false);
                 _busy = false;
-            });
+            },
+            () => { if (_busy && attempt == _attempt) Arrived(true, pounce: true); },
+            Snatch: !_forcePounce);
+        if (steal && _forcePounce)
+        {
+            _forcePounce = false;
+            if (_body.HookSwingTo(_body.Pointer().X, Swung, grab)) return true;
+            _busy = false;
+            return false;
+        }
         if (steal && _forceSwing)
         {
             _forceSwing = false;
-            if (_body.HookSwingTo(_body.Pointer().X, Next, grab, onlyIfReached: true)) return true;
+            if (_body.HookSwingTo(_body.Pointer().X, Swung, grab, onlyIfReached: true)) return true;
             _busy = false;
             return false;
         }
@@ -237,17 +250,17 @@ public partial class Brain
             // standing or sitting on a window: she shoots from right there, and leaps off it at a pointer within her leap's range.
             // Farther away than that a leap would be a flight across the desktop: she takes the claw line toward it, or climbs down first.
             if (!steal || away <= LeapRange * Lily.Body.BodySprite.UiFactor || hops >= 4) { Arrived(steal); return true; }
-            if (_body.HookSwingTo(_body.Pointer().X, Next, grab)) return true;
+            if (_body.HookSwingTo(_body.Pointer().X, Swung, grab)) return true;
             if (_body.DropDown(landed => { if (landed) Next(); else if (attempt == _attempt) _busy = false; })) return true;
             _busy = false;
             return false;
         }
         // a long way off (the far side of her screen, or another monitor): she takes the claw line and swings most of the way
         if (steal && hops < 4 && away >= HookApproachDistance && _rng.Randf() < HookApproachChance
-            && _body.HookSwingTo(_body.Pointer().X, Next, grab)) return true;
+            && _body.HookSwingTo(_body.Pointer().X, Swung, grab)) return true;
         // nearer by: now and then she swings past it and picks it up on the way
         if (steal && hops < 4 && away >= SwingGrabDistance && _rng.Randf() < SwingGrabChance
-            && _body.HookSwingTo(_body.Pointer().X, Next, grab, onlyIfReached: true)) return true;
+            && _body.HookSwingTo(_body.Pointer().X, Swung, grab, onlyIfReached: true)) return true;
         if (steal && hops < 4 && OtherScreenOfPointer() is { } there)
         {
             // (if the pointer comes over to her side while she runs for the edge, she drops the crossing and goes for it here)
@@ -264,11 +277,12 @@ public partial class Brain
         return true;
     }
 
-    void Arrived(bool steal)
+    /// <summary>She is where she wants to be: she shoots, or springs at the pointer (<paramref name="pounce"/>: straight out of a swing).</summary>
+    void Arrived(bool steal, bool pounce = false)
     {
         if (!_busy) return;
         var p = _body.Pointer();
-        if (steal && _body.State != BodyController.BodyState.Perched && Math.Abs(p.X - _body.CentreX) > ReachPixels * Lily.Body.BodySprite.UiFactor * 2) { _busy = false; _body.AbortWalk(); return; }    // it slipped out of reach (the screen's edge)
+        if (steal && !pounce && _body.State != BodyController.BodyState.Perched && Math.Abs(p.X - _body.CentreX) > ReachPixels * Lily.Body.BodySprite.UiFactor * 2) { _busy = false; _body.AbortWalk(); return; }    // it slipped out of reach (the screen's edge)
         if (!steal)
         {
             ShootAtPointer(0);
@@ -278,7 +292,7 @@ public partial class Brain
         _sensor.SetCursorGrab(true);
         _body.LeapSpeed = _rng.RandfRange(1100f, 1700f);               // every try is a little different: sometimes quick, sometimes not quite
         _body.LeapSteerSeconds = _rng.RandfRange(0.8f, 1.4f);
-        if (_body.State == BodyController.BodyState.Perched)             // a long leap from a window: faster and steered for as long as it takes
+        if (pounce || _body.State == BodyController.BodyState.Perched)   // a long leap (from a window, off a swing): faster and steered for as long as it takes
         {
             var far = (double)Math.Abs(p.X - _body.CentreX);
             _body.LeapSpeed = Math.Max(_body.LeapSpeed, 1500f);
@@ -936,6 +950,16 @@ public partial class Brain
         _forceSwing = false;
         return r.StartsWith("she goes") ? "she swings on the claw line and snatches your pointer on the way (if you leave it there)"
             : r.StartsWith("she cannot") ? $"no swing passes your pointer from here: it must be at least {_body.SwingGrabMinTrip:F0} px to the side, not close to the ground, and nothing full screen" : r;
+    }
+
+    /// <summary>Debug: a theft by a swing that does not snatch the pointer on the way: she springs at it from the air, or as she lands.</summary>
+    public string DebugSwingPounce()
+    {
+        _forcePounce = true;
+        var r = TryMischief(true);
+        _forcePounce = false;
+        return r.StartsWith("she goes") ? "she swings toward your pointer on the claw line and springs at it straight from there"
+            : r.StartsWith("she cannot") ? $"no swing from here: your pointer must be at least {_body.HookSwingMinTrip} px to the side, and nothing full screen" : r;
     }
 
     /// <summary>Debug: the arrow on a cord, and she runs off with what she reels in.</summary>
