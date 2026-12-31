@@ -22,10 +22,11 @@ MATS = {                                                                        
     "white": ("ffffff", "e6e8ee", "aeb6c8", "343a50"), "dark": ("5c5468", "332e3c", "201c28", "100e16"),
     "teal": ("a4fff0", "35d2c0", "178e8c", "0a3c44"), "brown": ("8c6e66", "5c423e", "3c2a2a", "1e1416"),
     "black": ("565468", "2c2a38", "1a1824", "0a0910"), "silver": ("ffffff", "ccd2da", "8f98a8", "2c3644"), "navy": ("54788c", "2a4656", "182c38", "0a141c"), "mint": ("c4f6e6", "80cfbc", "4a9484", "1c3c3c"),
+    "crystal": ("a8fff0", "38ecd8", "1cc8ba", "0c8880"), "dusk": ("d4f4f0", "8fb4bc", "527884", "1c4450"),
     "slate": ("7a8290", "444a58", "2a2e3a", "14161e"), "amber": ("ffc070", "e08a34", "a45a1c", "4a240a"), "bronze": ("d8a07c", "8e5a4c", "5a3438", "20101a"), "steel": ("a6a8ba", "6c6e82", "454658", "14141e"),
 }
 # what glows: asleep, low, bright, brightest
-GLOWS = {"seam": ("2f8a5c", "22b468", "4ce08c", "a8ffc4"), "edge": ("3c5c6c", "22c0b4", "74f4e4", "e8fffc"), "ember": ("a2502c", "f07020", "ffc04c", "fff4c8"), "core": ("2a8c8a", "38d4c8", "9cfff0", "ffffff"), "cyan": ("4a9a9c", "3cc8e0", "a8f6ff", "ffffff"),
+GLOWS = {"seam": ("2f8a5c", "22b468", "4ce08c", "a8ffc4"), "edge": ("3c5c6c", "38ecd8", "8cfff0", "f0fffc"), "ember": ("a2502c", "f07020", "ffc04c", "fff4c8"), "core": ("2a8c8a", "38d4c8", "9cfff0", "ffffff"), "cyan": ("4a9a9c", "3cc8e0", "a8f6ff", "ffffff"),
          "green": ("3c9a88", "2ce0a8", "a4ffd8", "ffffff"), "pink": ("7c3450", "e8408c", "ff9cc8", "fff0f8"), "violet": ("50347c", "9040f0", "cc9cff", "ffffff")}
 
 
@@ -267,6 +268,44 @@ def flames(b, t, power, u, yy):
     return hot
 
 
+ENERGY = ("14d890", "22e8cc", "5cf8ea", "a4fff6", "ffffff")                                 # green at its feathered rim, turquoise, white down the middle
+
+
+def energy(b, t, power, u, yy):
+    """The light round the slim blade, as levels of ENERGY: a straight beam that wraps the blade and runs as far again past the point, combed into fine
+    streaks at its rim, which breaks up into grains; and a short spear of light off every spike."""
+    v = (yy - b.c).astype(float)
+    x = u[0]
+    w = np.interp(x, (-76, -66, -48, -20, 0, 30, 52, 62, 70), (0, 3.6, 8.4, 9.8, 10, 11.8, 14.4, 12, 0)) * power
+    comb = noise(0, -u, v, t, 14, 1.4, 112, 1)                                          # long thin streaks, running to the point
+    grain = noise(2, -u, v, t, 3, 1.0, 96, 1, 6)
+    swell = 0.5 + 0.5 * np.sin(((-x) / 48 - t) * math.tau)
+    i = 1 - np.abs(v) / np.maximum(w, 0.01) + 0.62 * (comb - 0.5) + 0.5 * (grain - 0.5)
+    i = np.where((w > 0.4) & (np.abs(v) < w + 4), i, -1)
+    hot = np.where(i > 0, 1 + np.floor(np.clip(0.55 * (i > 0.16) + i * 2.3, 0, 2.99)), 0)
+    thin = np.clip((x + 76) / 40, 0, 1)
+    hot = np.where((hot > 0) & (x < 4) & (np.abs(v) < (1.7 + 0.9 * swell) * thin + 1.4 * (comb - 0.5)), 4, hot)
+    hot = np.where((hot > 0) & (x < 4) & (np.abs(v) < 0.6 + 1.0 * (thin > 0.55)), 5, hot)
+    for k, ((x0, y0), (x1, y1)) in enumerate((((78, 9), (83, 16.6)), ((76, 14), (82.6, 20.4)), ((66, 14), (73, 18.4)))):      # the spears
+        n = math.hypot(x1 - x0, y1 - y0)
+        dx, dy = (x1 - x0) / n, (y1 - y0) / n
+        long = n + 5 + 2.5 * math.sin((t + k / 3) * math.tau)
+        for s in (-1, 1):
+            a = (u - x0) * dx + (v * s - y0) * dy
+            c = np.abs(-(u - x0) * dy + (v * s - y0) * dx)
+            q = 1 - c / np.maximum(2.6 * (1 - a / long), 0.01) + 0.5 * (grain - 0.5)
+            np.maximum(hot, np.where((a > 0) & (a < long) & (q > 0), 2 + np.clip(np.floor(q * 2), 0, 1), 0), out=hot)
+    rnd = np.random.default_rng(9)                                                      # grains that come loose and drift off
+    for k in range(46):
+        life = (t + rnd.random()) % 1
+        x0, side, run, out = rnd.uniform(-62, 58), rnd.choice((-1, 1)), rnd.uniform(4, 16), rnd.uniform(1, 5)
+        X, Y = x0 - run * life, side * (np.interp(x0, x, w) - 1 + out * life)
+        px, py = int(round(X + b.pad)), int(round(Y + b.c))
+        if life < 0.85 and power > 0.6 and 0 <= px < b.w and 0 <= py < b.h:
+            hot[py, px] = max(hot[py, px], 3 if life < 0.4 else 2)
+    return hot
+
+
 def light(open_):
     """White panels between gold rails, a gold wedge with a teal star, a dark joint, two pairs of wings. Open, the two halves part, the front wings swing
     forward, the orange core shows and the beam comes out between the rails."""
@@ -309,10 +348,11 @@ def light(open_):
 
 
 def true(open_):
-    """Slim and silver between dark edges: a dark V over the silver, three pairs of dark spikes swept back, an open loop behind the crystal. Lit, the dark
-    edges fill with teal light."""
-    b = Blade(113, 28, True)
-    b.shape([(94, 4.8), (100, 3.8), (102, 2), (97, 1.6)], "navy")
+    """Slim and silver between dark edges: a dark V over the silver, three pairs of dark spikes swept back, an open loop behind the crystal. Awake, the
+    dark edges and spikes are solid turquoise light (never outlines), the silver darkens against it, and a feathered beam wraps it (energy())."""
+    b = Blade(113, 28, True, pad=78)
+    dark_, pale = ("crystal", "dusk") if open_ else ("navy", "silver")
+    b.shape([(94, 4.8), (100, 3.8), (102, 2), (97, 1.6)], dark_)
     b.shape([(81, 1.4), (97, 1.4), (103, 3.7), (113, 0), (81, 0)], "silver")
     b.run([(84, 0), (97, 0), (104, 0)], "mint", 1), b.run([(100, 1.6), (108, 0.8)], "silver", 2)
     b.shape([(72, 8), (77, 7.2), (83, 2.2), (86, 1.4), (86, 0), (82.4, 0), (79, 4), (74, 5.8)], "mint")      # the loop; one sees through it
@@ -320,23 +360,26 @@ def true(open_):
     for pts, mid in (([(68, 3.4), (74, 4.6), (78.4, 8.4), (83, 16.6), (75, 10.6), (71, 7)], [(73, 6.4), (77, 9.4), (81, 14)]),
                      ([(65, 8), (70, 12), (76, 16), (82.6, 20.4), (76, 11.6), (71, 8.6)], [(70, 10.4), (75, 13.4), (80, 17.6)]),
                      ([(55, 7.4), (57, 12), (64, 14.6), (73, 18.4), (66.6, 11.4), (61, 8)], [(59, 10.6), (64, 12.6), (70, 16)])):
-        b.shape(pts, "navy")
+        b.shape(pts, dark_)
         edges.append(mid)
-    b.shape([(49, 6.4), (54, 7.8), (60, 7.6), (66, 11), (68.6, 8.4), (74, 7), (72, 4.6), (62, 5)], "silver")
-    b.run([(55, 6.6), (62, 6.8), (67, 8.4)], "silver", 2)
-    b.shape([(-0.6, 0), (8, 3), (16, 5), (30, 6.4), (44, 9), (55, 11.6), (50, 7.4), (47, 4.6), (30, 4), (30, 0)], "navy", aura=True)
+    b.shape([(49, 6.4), (54, 7.8), (60, 7.6), (66, 11), (68.6, 8.4), (74, 7), (72, 4.6), (62, 5)], pale)
+    b.run([(55, 6.6), (62, 6.8), (67, 8.4)], pale, 2)
+    b.shape([(-0.6, 0), (8, 3), (16, 5), (30, 6.4), (44, 9), (55, 11.6), (50, 7.4), (47, 4.6), (30, 4), (30, 0)], dark_, aura=True)
     edges += [[(3, 1), (9, 2.4), (16, 4.2), (30, 5.4), (46, 7.8)]]
-    b.shape([(6, 0), (11, 1.9), (17, 3.4), (25, 4.2), (35, 4.4), (43, 3), (36, 0)], "silver")
-    b.run([(19, 1.8), (26, 2.4), (35, 2.2)], "silver", 2), b.run([(20, 0), (31, 0)], "silver", 2)
-    b.shape([(31, 0), (38, 2.2), (45, 4), (61, 7), (63, 5), (50, 2), (41, 0)], "navy")
+    b.shape([(6, 0), (11, 1.9), (17, 3.4), (25, 4.2), (35, 4.4), (43, 3), (36, 0)], pale)
+    b.run([(19, 1.8), (26, 2.4), (35, 2.2)], pale, 2), b.run([(20, 0), (31, 0)], pale, 2)
+    b.shape([(31, 0), (38, 2.2), (45, 4), (61, 7), (63, 5), (50, 2), (41, 0)], dark_)
     edges += [[(35, 0.6), (44, 2.6), (58, 5.4)]]
-    b.shape([(39.6, 0), (50, 1.7), (57, 3.7), (65, 5.2), (75, 4.8), (71, 1.8), (71, 0)], "silver")
-    b.run([(48, 0), (64, 0)], "silver", 2), b.run([(54, 1.8), (62, 2.4), (72, 3.6)], "silver", 2)
+    b.shape([(39.6, 0), (50, 1.7), (57, 3.7), (65, 5.2), (75, 4.8), (71, 1.8), (71, 0)], pale)
+    b.run([(48, 0), (64, 0)], pale, 2), b.run([(54, 1.8), (62, 2.4), (72, 3.6)], pale, 2)
     for p in edges:
-        b.run(p, "navy", 0, "edge")
+        b.run(p, dark_, 0, "edge" if open_ else None)
     b.light([(12, 0), (14.6, 1.5), (17.4, 0)], "core")
     b.shape([(65, 0), (66, 1.7), (73, 2.4), (76, 1), (76, 0)], "mint")
-    b.light([(66.6, 0), (67.6, 1.3), (73.6, 1.3), (73.6, 0)], "core", "navy")
+    b.light([(66.6, 0), (67.6, 1.3), (73.6, 1.3), (73.6, 0)], "core", dark_)
+    if open_:                                                                           # light in the turns of the loop and the grip
+        for x, y in ((74, 6.8), (77, 5.8), (79.6, 3.4), (82.4, 1), (86, 0), (89, 0), (92, 0), (95, 0)):
+            b.run([(x, y), (x + 0.6, y)], "mint", 0, "core")
     b.fist, b.heart = (90, 0), 70
     return b
 
@@ -480,8 +523,11 @@ def aura(id_, b, t, power, u, yy, lay):
         pulse = 0.5 + 0.5 * s(-x, 20, 1)
         plume(("7cd838", "ccff84", "ffffff"), 30, 5.4, 19, 0.7, ((1.35, 0, 60), (1.0, 0, 150), (0.8, 1, 225), (0.52, 2, 255)))
     elif id_ == "w_core_true":
-        lay(halo > 0.04, rgb("30e0cc"), (130 + 40 * math.sin(t * math.tau)) * halo * power)
-        plume(("18b8a8", "6cf4e4", "f0fffc"), 14, 2.6, 5, 0.4, ((1.4, 0, 60), (1.0, 0, 130), (0.7, 1, 210), (0.4, 2, 245)))
+        hot = energy(b, t, power, u, yy)
+        near = np.clip(soft((hot > 0) | b.on & (u < 84), 4) * 1.25, 0, 1)
+        lay((hot == 0) & (near > 0.05), rgb("10e09a"), 120 * near * power)
+        for k, c in enumerate(ENERGY):
+            lay(hot == k + 1, rgb(c), (150, 200, 225, 245, 255)[k])
     else:
         lay(halo > 0.05, rgb("4a28d8"), 150 * halo * power)
         plume(("3420c4", "6a38f4", "b87cff"), 30, 7.0, 34, 2.6, ((1.25, 0, 60), (1.0, 0, 140), (0.68, 1, 160), (0.32, 2, 170)), 1.5)
