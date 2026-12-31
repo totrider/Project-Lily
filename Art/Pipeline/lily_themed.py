@@ -235,17 +235,19 @@ def feena_top(cv, body):
 
 
 def feena_bottom(cv, body):
-    sk.legwear(cv, "th_stock", 103, 119)
-    cv.px[box(19, 103, 52, 103) & lo.is_mat(cv.px, "th_stock")] = col("th_stock", 3)
-    sk.legwear(cv, "th_pink", 86, 99)                          # short trousers under the wrap, the same cloth
-    cv.px[box(19, 86, 52, 99) & lo.is_mat(cv.px, "th_pink", (0, 1))] = col("th_pink", 2)
-    cv.px[box(19, 99, 52, 99) & lo.is_mat(cv.px, "th_pink")] = col("th_pink", 3)
-    cv.paint(poly((31, 95), (40, 95), (39, 101.5), (32, 101.5)), "th_pink", rim=1)
-    skirt = poly((24.5, 86), (46, 87), (50, 92), (49, 96), (40, 102), (27.5, 110), (19, 100), (20, 95), (22, 90))
+    sk.legwear(cv, "th_stock", 105, 119)
+    cv.px[box(19, 105, 52, 105) & lo.is_mat(cv.px, "th_stock")] = col("th_stock", 3)
+    sk.legwear(cv, "th_pink", 86, 97)                          # short trousers under the wrap, the same cloth
+    cv.px[box(19, 86, 52, 97) & lo.is_mat(cv.px, "th_pink", (0, 1))] = col("th_pink", 2)
+    cv.px[box(19, 97, 52, 97) & lo.is_mat(cv.px, "th_pink")] = col("th_pink", 3)
+    gusset = poly((29, 95), (42, 95), (38.5, 101), (32.5, 101))
+    cv.paint(gusset, "th_pink", shade=False)
+    cv.px[gusset] = col("th_pink", 2)
+    skirt = poly((24.5, 86), (46, 87), (49, 90.5), (48, 92.5), (38, 95.5), (28, 101), (20.5, 95), (22, 90))
     cv.paint(skirt, "th_pink")                                 # one square of cloth wrapped on the slant, a corner in front
-    for a, b in (((28, 90), (26, 106)), ((36, 91), (33, 104)), ((43, 91), (43, 98))):
+    for a, b in (((29, 90), (27.5, 98)), ((36, 90), (34, 96)), ((43, 90), (43, 92))):
         cv.px[line([a, b]) & skirt] = col("th_pink", 2)
-    cv.px[line([(27, 90), (24.5, 103)]) & skirt] = col("th_pink", 0)
+    cv.px[line([(26, 90), (24.5, 96)]) & skirt] = col("th_pink", 0)
     band = poly((25, 82), (46, 83.5), (47.5, 88.5), (24, 87))
     cv.paint(band, "th_brown", rim=1)                          # a woven belt with a row of points
     for x in range(26, 45, 4):
@@ -256,9 +258,9 @@ def feena_bottom(cv, body):
     cv.paint(bag, "th_bag")                                    # a soft round bag hanging off that hip, its flap stitched
     cv.px[line([(42.5, 92), (45, 94.4), (48, 94.8), (51, 93.4), (52.5, 91.5)]) & bag] = col("th_bag", 3)
     put(cv, [(44, 91), (46, 93), (48, 93), (50, 92)], "th_bag", 2)
-    cv.px[box(41, 108, 43, 108) | box(42, 109, 44, 109)] = col("red", 0)                  # a hole in one stocking
-    cv.px[line([(38, 104), (43, 105.5), (49, 104.5)])] = col("th_stock", 3)               # a ribbon tied round that leg
-    cv.paint(poly((48, 103), (51, 105), (53, 111), (50.6, 109.5), (49.6, 113), (47.6, 107)), "th_stock", rim=1)
+    cv.px[box(41, 110, 43, 110) | box(42, 111, 44, 111)] = col("red", 0)                  # a hole in one stocking
+    cv.px[line([(38, 107), (43, 108), (49, 107)])] = col("th_stock", 3)               # a ribbon tied round that leg
+    cv.paint(poly((48, 105), (51, 106.5), (52.6, 112), (50.6, 111), (49.6, 113.5), (47.6, 109)), "th_stock", rim=1)
 
 
 def feena_extra(cv, body):

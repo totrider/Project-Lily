@@ -61,8 +61,8 @@ First review (2026-12-31), redrawn after it:
 - Plaits: plump strands bulging left and right in turn, slanting under each other; no stacked blocks.
 - The climbing axe hangs head down, its toothed pick curving back UP (curving down it could not be read).
 - Feena's sleeves are cones: narrow under the red shoulder cloth, a wide open bell at the wrist, tied with a red string. The
-  stockings are red (a deep crimson, darker than her scales). Her wrap is a small square on the slant over short trousers of the
-  same cloth, so it always covers her. Her bag is soft, round and stitched, hanging off the hip.
+  stockings are red (a deep crimson, darker than her scales). Her wrap is SHORT (the user, twice): a small square on the slant whose corner
+  ends at the top of the thigh, over short trousers of the same cloth that cover her; bare thigh, then the stockings. Her bag is soft, round and stitched, hanging off the hip.
 - Lily's own pouch stays on with every outfit and is drawn on the sheet.
 
 The holsters hold only grips. Not drawn: the long black coat with silver hair, and the trooper and recruit.
