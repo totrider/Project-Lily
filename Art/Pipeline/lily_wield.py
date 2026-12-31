@@ -761,6 +761,7 @@ BY_WEAPON = {
     "w_key_cross": dict(carry="trail", stance="low_one"),                                    # (so wide a guard hides her face over the shoulder)
     "w_core_true": dict(stance="low_one"),
     "w_core_dark": dict(stance="low_one"),
+    "w_light_dark": dict(stance="low_one"),                                                   # (its coral would brush her snout)
 }
 
 

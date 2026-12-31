@@ -4718,27 +4718,6 @@ def light_hilt(a, hx, c, mat, trim, glass, r=6):
 
 
 
-def w_light_dark(a):
-    """A god's: black iron, a ring that burns pale blue, red thorns growing out of it on every side."""
-    c = a.h // 2
-    for pts in ([(50, c - 4), (42, c - 12), (36, c - 10)], [(44, c - 4), (34, c - 15), (30, c - 12)], [(36, c - 3), (26, c - 9)], [(28, c - 3), (20, c - 8)],
-                [(58, c - 6), (60, c - 16), (56, c - 18)], [(62, c - 6), (70, c - 15)]):
-        L(a, pts, "garnet", 1)                                                         # thorns
-        L(a, vflip(pts, c), "garnet", 2)
-        a.put(pts[-1][0], pts[-1][1], "ruby", 0)
-    P(a, [(2, c), (10, c - 4), (52, c - 5), (52, c + 5), (10, c + 4)], "black", 1)
-    for x in range(4, 53):
-        ys = column(a, x, "black")
-        a.put(x, ys[0], "dgrey", 0), a.put(x, ys[-1], "black", 2)
-    for x in range(14, 50, 3):
-        a.put(x, c, "tin", 0)                                                          # rivets down the middle
-    P(a, [(2, c), (10, c - 4), (14, c), (10, c + 4)], "tin", 1)
-    a.put(6, c, "topaz", 0), a.put(7, c, "white", 0)
-    for pts in ([(48, c - 5), (54, c - 12), (56, c - 5)],):
-        P(a, pts, "tin", 0), P(a, vflip(pts, c), "tin", 2)                             # silver wings
-    light_hilt(a, 58, c, "black", "topaz", "light", 7)
-
-
 # ---- key chains and other dangling things (HANGING): every key sword has one. It is NOT part of the sword's picture: it hangs from a point on the guard and swings --
 
 def charm(draw, size=(9, 9)):
@@ -4977,7 +4956,7 @@ WEAPONS = [
     ("w_key_gold_d", "Key sword, the golden twin", w_key_gold_d, (PW, PH), (50, CY), 35),
     lily_light_swords.entry("two", False, "w_light_two_off", "Sword of light, second stage, asleep", 35),
     lily_light_swords.entry("two", True, "w_light_two", "Sword of light, second stage", 35),
-    ("w_light_dark", "Sword of light, a god's", w_light_dark, (92, 41), (74, 20), 35),
+    lily_lit.entry("w_light_dark", "Sword of light, a god's", 35),
     lily_light_third.entry(False, "w_light_true_off", "Sword of light, third stage, asleep", 35),
     lily_light_third.entry(True, "w_light_true", "Sword of light, third stage", 35),
     lily_redraws2.entry("w_light_twin", "Sword of light, the twins joined", 35),

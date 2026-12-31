@@ -15035,7 +15035,7 @@
       "w_light_dark": {
         "class": "two",
         "carry": "side_low",
-        "stance": "low_guard",
+        "stance": "low_one",
         "attacks": [
           "chop",
           "thrust",
@@ -15046,18 +15046,33 @@
         "recover": 0.32,
         "weight": 0.3,
         "grip": [
-          73.5,
-          20.5
+          95.5,
+          29.5
         ],
         "angles": {
-          "slam": -34.5,
-          "trail": 213.0,
-          "rest": -33.5,
-          "ease": -22.0,
-          "through": -36.0,
-          "follow": -34.0,
-          "low": -35.0,
-          "coil": -29.5
+          "slam": -14.0,
+          "trail": 192.5,
+          "rest": -13.0,
+          "ease": -13.0,
+          "through": -15.5,
+          "follow": -13.5,
+          "low": -14.5,
+          "coil": -9.0
+        },
+        "light": {
+          "file": "wieldpart_lit_light_dark_00.png",
+          "cell": [
+            114,
+            59
+          ],
+          "at": [
+            -95.5,
+            -29.5
+          ],
+          "fps": 8,
+          "arts": [],
+          "whole": true,
+          "lit": true
         }
       },
       "w_light_true": {

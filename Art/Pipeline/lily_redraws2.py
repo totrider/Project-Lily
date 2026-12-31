@@ -1,5 +1,5 @@
 """The second batch of swords drawn again after the user's own pictures (2026-12-31): the great fairy sword, the hero's sword and the swords
-of light. In the game: the fairy sword, the hero's sword and the joined twins; the god's copy is a drawing only so far (lily_finds has the old one). All were measured on the pictures, turned level (tip left).
+of light. In the game: the fairy sword, the hero's sword, the god's copy (its ring pulses: lily_lit.py) and the joined twins. All were measured on the pictures, turned level (tip left).
 """
 import math
 import os
@@ -352,9 +352,10 @@ def stroke(px, pts, r0, r1, mat, knots=()):
                 px[y, x] = line
 
 
-def light_dark(a):
+def light_dark(a, glow=0.5):
     """A god's copy: black steel with a dark red core, a barbed spearhead set with sea-green light, bone ribs curving out of the blade under two
-    hooked wings, red coral growing along the steel wings, and the ring, full of pale light, held by red thorns."""
+    hooked wings, red coral growing along the steel wings, and the ring, full of pale light, held by red thorns. glow 0-1 = how strong that light
+    is: its white heart widens and it shines a little on the metal round it."""
     c = 29
     at = lambda s, pts: [(x, c + s * y) for x, y in pts]
     back = np.zeros((a.h, a.w, 4), np.uint8)                                           # what grows out from under the blade
@@ -416,11 +417,17 @@ def light_dark(a):
     E(a, [rx - r, c - r, rx + r, c + r], "zdark", 1)
     front = a.render()
     px = np.where(front[..., 3:] > 0, front, back)
-    for y in range(c - r, c + r + 1):
-        for x in range(rx - r, rx + r + 1):
+    way = np.array([(58, 160, 168), (127, 228, 228), (168, 232, 250), (212, 246, 255), (255, 255, 255)], float)      # from its rim to its heart
+    for y in range(c - r - 3, c + r + 4):
+        for x in range(rx - r - 3, rx + r + 4):
             d = math.hypot(x - rx, y - c)
             if d < 6.4:
-                px[y, x] = (58, 160, 168, 255) if d > 5.5 and y - c > 1 else (127, 228, 228, 255) if d > 5.5 else (168, 232, 250, 255) if d > 4.4 else (212, 246, 255, 255) if d > 3.1 else (255, 255, 255, 255)
+                k = 1 if d > 5.5 else np.clip((6.6 + 2.2 * glow - d) * 0.85, 1.4, 4)
+                k -= 0.8 * (1 - glow) if d > 5.5 and y > c + 1 else 0
+                px[y, x, :3] = [np.interp(k, range(5), way[:, q]) for q in range(3)]
+                px[y, x, 3] = 255
+            elif px[y, x, 3] and d < 9.5:
+                px[y, x, :3] = px[y, x, :3] + (way[1] - px[y, x, :3]) * (9.5 - d) / 3.1 * (0.12 + 0.33 * glow)
     a.done = px
 
 
