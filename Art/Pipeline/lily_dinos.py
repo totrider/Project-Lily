@@ -10,7 +10,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from lily_relief import Relief, noise, ramp
-from lily_meteor_ideas import fluff, game, oval, t6
+from lily_leathery import save
+from lily_meteor_ideas import SPRITES, fluff, game, oval, t6
 
 W, H, BASE = 56, 46, 44
 
@@ -43,6 +44,76 @@ EYE = [".###.",
        ".###."]
 
 
+class Pose:
+    """How it stands at the moment. step: where in its stride (0..1), None = standing; up: the body, down is positive; head: (x, y) on top of
+    that; tail: its tip, down is positive; shut: eyes; air: feet off the ground, tucked; mouth: open to chirp."""
+
+    def __init__(self, step=None, up=0, head=(0, 0), tail=0.0, shut=False, air=False, mouth=False, stride=4.0):
+        self.step, self.up, self.head, self.tail, self.shut, self.air, self.mouth, self.stride = step, up, head, tail, shut, air, mouth, stride
+
+
+STANCE = 0.6
+
+
+def walking(t, stride=4.0, quad=True):
+    """The pose at t (0..1) of the walk: two small bobs a stride, the head a little behind the body, the tail swinging once."""
+    return Pose(t % 1, int(round(0.6 - 0.9 * np.cos(4 * np.pi * (t - 0.05)))), (0, int(round(0.7 * np.sin(4 * np.pi * (t - 0.18))))), 1.8 * np.sin(2 * np.pi * t), stride=stride)
+
+
+class Baby(Relief):
+    """Drawn part by part; shift() moves whatever comes next, its light and pattern with it."""
+
+    def __init__(self, pose):
+        super().__init__(W, H)
+        self.p, self.off = pose, (0, 0)
+
+    def shift(self, dx, dy):
+        self.xx += self.off[0] - dx
+        self.yy += self.off[1] - dy
+        self.off = (dx, dy)
+
+    def body(self):
+        self.shift(0, self.p.up)
+
+    def head(self):
+        self.shift(self.p.head[0], self.p.up + self.p.head[1])
+
+    def feet(self):
+        self.shift(0, 0)
+
+    def moved(self, pts):
+        return [(x + self.off[0], y + self.off[1]) for x, y in pts]
+
+    def dot(self, mat, tone, *pts):
+        super().dot(mat, tone, *self.moved(pts))
+
+    def stroke(self, pts, mat, tone):
+        super().stroke(self.moved(pts), mat, tone)
+
+    def poly(self, pts):
+        return super().poly(self.moved(pts))
+
+    def foot(self, k):
+        """Where the foot of the leg k strides on is, from where it stands."""
+        if self.p.air:
+            return 1.5 if k < 0.5 else -0.5, -2.0
+        if self.p.step is None:
+            return 0.0, 0.0
+        t, a = (self.p.step + k) % 1, self.p.stride
+        if t < STANCE:
+            return -a + 2 * a * t / STANCE, 0.0
+        q = (t - STANCE) / (1 - STANCE)
+        return a - 2 * a * (q * q * (3 - 2 * q)), -3.2 * np.sin(np.pi * q)
+
+
+def bird(r, mat, hip, knee, ankle, toe, k, **kw):
+    fx, fy = r.foot(k)
+    u = r.p.up
+    r.feet()
+    r.tube([[(hip[0], hip[1] + u, hip[2]), (knee[0] + fx * 0.45, knee[1] + u * 0.6 + fy * 0.6, knee[2]), (ankle[0] + fx, ankle[1] + fy, ankle[2])],
+            [(ankle[0] + fx, ankle[1] + 0.6 + fy, ankle[2]), (toe[0] + fx, toe[1] + fy, toe[2])]], mat, **kw)
+
+
 def eye(r, x, y, iris, shut=False):
     """Seven rows tall, low on the head: that is what makes it a baby. (x, y) = its top left."""
     if shut:
@@ -58,61 +129,74 @@ def blush(r, x, y):
     r.dot("blush", 3, (x, y), (x + 1, y), (x + 2, y))
 
 
-def toes(r, x, y=BASE - 1, n=3):
-    r.dot("claw", 4, *[(x + 2 * q, y) for q in range(n)])
+def toes(r, x, k, n=3, y=BASE - 1):
+    fx, fy = r.foot(k)
+    r.feet()
+    r.dot("claw", 4, *[(int(round(x + fx)) + 2 * q, int(round(y + fy))) for q in range(n)])
 
 
-def leg(r, mat, x, top, thick=3.4, foot=3.0, reach=2.2, **kw):
-    """A stub with a round foot that points left."""
-    r.tube([[(x, top, thick), (x + 0.4, BASE - 3.6, thick * 0.78)], [(x + 0.4, BASE - 2.6, foot * 0.8), (x - reach, BASE - 2.2, foot * 0.72)]], mat, **kw)
+def leg(r, mat, x, top, k, thick=3.4, foot=3.0, reach=2.2, **kw):
+    """A stub with a round foot that points left. k: how far ahead in the stride it is."""
+    fx, fy = r.foot(k)
+    r.feet()
+    r.tube([[(x, top + r.p.up, thick), (x + 0.4 + fx * 0.8, BASE - 3.6 + fy, thick * 0.78)], [(x + 0.4 + fx, BASE - 2.6 + fy, foot * 0.8), (x - reach + fx, BASE - 2.2 + fy, foot * 0.72)]], mat, **kw)
 
 
-def rex(shut=False):
-    r = Relief(W, H)
-    leg(r, "rexmark", 32, 35, 3.6)
-    m = r.tube([[(25, 27, 6.4), (28, 33, 8.0)], [(31, 34, 6.6), (39, 36, 3.6), (45, 32.5, 2.2), (48, 28, 0.9)]], "rex2")
+def rex(p=Pose()):
+    r, w = Baby(p), p.tail
+    leg(r, "rexmark", 32, 35, 0.5, 3.6)
+    r.body()
+    m = r.tube([[(25, 27, 6.4), (28, 33, 8.0)], [(31, 34, 6.6), (39, 36 + w * 0.2, 3.6), (45, 32.5 + w * 0.6, 2.2), (48, 28 + w, 0.9)]], "rex2")
     r.swap(m & (r.xx < 25 + (r.yy - 30) * 0.25) & (r.yy > 24), "rex2", "rexbelly")
     r.swap(m & (r.xx > 29) & (np.sin((r.xx + r.yy * 0.4) * 0.92) > 0.5) & (r.yy < 35), "rex2", "rexmark")
+    r.head()
     h = r.tube([[(24, 14.5, 11.4)], [(20, 18, 8.0), (13.5, 20, 5.4)]], "rex2")
     r.swap(h & (r.yy > 22.4) & (r.xx < 27), "rex2", "rexbelly")
     r.swap(h & (r.yy < 9.2) & (np.sin(r.xx * 1.05) > 0.35) & (r.xx > 21), "rex2", "rexmark")
     r.stroke([(9, 22), (12, 23), (17, 23), (21, 21)], "rex2", 0)
-    leg(r, "rex2", 26, 35.5, 4.4, 3.2, 3.0, shadow=2)
+    leg(r, "rex2", 26, 35.5, 0.0, 4.4, 3.2, 3.0, shadow=2)
+    r.body()
     r.tube([(22.5, 28.4, 1.9), (18.6, 30.4, 1.5), (17.2, 29, 0.9)], "rex2")
     r.tidy()
+    r.head()
     r.dot("claw", 6, (12, 24), (17, 24)), r.dot("rex2", 0, (10, 17))
-    toes(r, 21)
-    eye(r, 18, 11, "amber", shut), blush(r, 22, 20)
+    toes(r, 21, 0.0), r.head()
+    eye(r, 18, 11, "amber", p.shut), blush(r, 22, 20)
     return r.ground(BASE)
 
 
-def longneck(shut=False):
-    r = Relief(W, H)
-    for x in (28, 39):
-        leg(r, "necksp", x, 36, 3.2, 2.8, 0.8)
-    m = r.tube([[(20, 13, 3.9), (21, 22, 3.8), (26, 31, 6.8), (35, 33, 7.0)], [(38, 33, 5.4), (45, 36, 2.8), (51, 33, 1.0)]], "neck")
+def longneck(p=Pose()):
+    r, w = Baby(p), p.tail
+    for x, k in ((28, 0.5), (39, 0.05)):
+        leg(r, "necksp", x, 36, k, 3.2, 2.8, 0.8)
+    r.body()
+    m = r.tube([[(20 + p.head[0], 13 + p.head[1], 3.9), (21, 22, 3.8), (26, 31, 6.8), (35, 33, 7.0)], [(38, 33, 5.4), (45, 36 + w * 0.4, 2.8), (51, 33 + w, 1.0)]], "neck")
     r.swap(m & (r.xx < 19.8 + (r.yy - 21) * 0.5) & (r.yy > 15) & (r.xx < 27), "neck", "rexbelly")
     for x, y, s in ((30, 27.6, 2.0), (35.5, 28, 2.4), (41, 30, 1.8), (32.6, 30.6, 1.3), (37.6, 32, 1.4), (25, 24, 1.2)):
         r.swap(m & (oval(r, x, y, s, s * 0.8) < 1), "neck", "necksp")
+    r.head()
     h = r.tube([[(20, 9.6, 8.0)], [(16, 12, 5.8), (11, 13.4, 4.0)]], "neck")
     r.stroke([(8, 16), (12, 17), (16, 16)], "neck", 0)
-    for x in (25, 36):
-        leg(r, "neck", x, 36.4, 3.9, 3.2, 0.8, shadow=2)
+    for x, k in ((25, 0.0), (36, 0.55)):
+        leg(r, "neck", x, 36.4, k, 3.9, 3.2, 0.8, shadow=2)
+    r.head()
     r.stroke([(12, 17), (8, 19)], "leafy", 1)                                                       # a sprig it is chewing
     r.tube([(9, 18.6, 0.8), (6.4, 20.4, 1.6), (5.4, 23.4, 0.6)], "leafy"), r.tube([(8, 18, 0.7), (4.6, 17.4, 1.4), (2, 18.8, 0.5)], "leafy")
     r.tidy()
-    r.dot("neck", 0, (8, 11)), toes(r, 22), toes(r, 33)
-    eye(r, 15, 6, "sky", shut), blush(r, 19, 14)
+    toes(r, 22, 0.0), toes(r, 33, 0.55), r.head(), r.dot("neck", 0, (8, 11))
+    eye(r, 15, 6, "sky", p.shut), blush(r, 19, 14)
     return r.ground(BASE)
 
 
-def threehorn(shut=False):
-    r = Relief(W, H)
-    for x in (31, 42):
-        leg(r, "cera", x, 36, 3.2, 2.8, 0.8, lift=-0.24)
-    m = r.tube([[(31, 31, 7.6), (39, 32, 7.4)], [(43, 33, 4.6), (49, 36, 2.2), (52.6, 34.6, 0.9)]], "cera")
+def threehorn(p=Pose()):
+    r, w = Baby(p), p.tail
+    for x, k in ((31, 0.5), (42, 0.05)):
+        leg(r, "cera", x, 36, k, 3.2, 2.8, 0.8, lift=-0.24)
+    r.body()
+    m = r.tube([[(31, 31, 7.6), (39, 32, 7.4)], [(43, 33, 4.6), (49, 36 + w * 0.5, 2.2), (52.6, 34.6 + w, 0.9)]], "cera")
     for x, y in ((37, 26), (42, 28), (39.6, 31.6), (45, 32)):
         r.swap(m & (oval(r, x, y, 1.7, 1.4) < 1), "cera", "frill2")
+    r.head()
     a = np.arctan2(r.yy - 17, r.xx - 28)
     d = np.hypot((r.xx - 28) / 11.4, (r.yy - 16) / 13.2) / (1 + 0.075 * np.cos(9 * a))
     v = 0.74 - 0.24 * d - (r.yy - 16) * 0.012 - (r.xx - 28) * 0.008
@@ -124,83 +208,90 @@ def threehorn(shut=False):
     r.stroke([(9, 27), (13, 28), (18, 26)], "cera", 0)
     r.tube([(20.4, 11.6, 1.8), (18.6, 7, 1.3), (15.8, 4.2, 0.5)], "claw")
     r.tube([(11.6, 20.6, 1.6), (9.8, 17.4, 0.6)], "claw")
-    for x in (28, 39):
-        leg(r, "cera", x, 36.4, 3.9, 3.2, 0.8, shadow=2)
+    for x, k in ((28, 0.0), (39, 0.55)):
+        leg(r, "cera", x, 36.4, k, 3.9, 3.2, 0.8, shadow=2)
     r.tidy()
-    toes(r, 25), toes(r, 36)
-    eye(r, 15, 16, "sea", shut), blush(r, 20, 25)
+    toes(r, 25, 0.0), toes(r, 36, 0.55), r.head()
+    eye(r, 15, 16, "sea", p.shut), blush(r, 20, 25)
     return r.ground(BASE)
 
 
-def raptor(shut=False):
-    r = Relief(W, H)
-    r.tube([[(33, 34, 3.2), (36, 38, 1.8), (34, 41.4, 1.4)], [(34, 42, 1.4), (30, 42.2, 1.2)]], "downy", lift=-0.2)
+def raptor(p=Pose()):
+    r, w = Baby(p), p.tail
+    bird(r, "downy", (33, 34, 3.2), (36, 38, 1.8), (34, 41.4, 1.4), (30, 42.2, 1.2), 0.5, lift=-0.2)
+    r.body()
     for q, (x, y) in enumerate(((50, 21), (52.4, 25.6), (51, 30))):                                # the fan at the end of its tail
-        r.tube([(43, 30, 1.3), (47, 27.4 + q * 1.6, 1.8), (x, y, 1.1)], "quills", lift=-0.05 * q)
-    r.tube([(34, 31, 4.6), (40, 31, 2.8), (45, 29.4, 1.7)], "downy")
+        r.tube([(43, 30 + w * 0.3, 1.3), (47, 27.4 + q * 1.6 + w * 0.6, 1.8), (x, y + w, 1.1)], "quills", lift=-0.05 * q)
+    r.tube([(34, 31, 4.6), (40, 31, 2.8), (45, 29.4 + w * 0.4, 1.7)], "downy")
     fluff(r, [[(25, 26, 5.0), (28, 31, 7.0)]], "downy", 2)
+    r.head()
     for q in range(3):
         r.tube([(22 + q * 2.4, 5.4 - q * 0.2, 1.1), (25 + q * 3.2, 2.0 + q * 1.4, 1.4), (28.6 + q * 3.0, 1.8 + q * 2.6, 0.6)], "quills")
     fluff(r, [[(22, 14, 9.2)]], "downy", 5, 0.9)
     r.tube([(18, 17, 6.2), (12, 19, 3.8), (9.6, 19.6, 2.6)], "downy", shadow=0, inner=4)
     r.stroke([(8, 21), (12, 22), (17, 21)], "downy", 0)
-    r.tube([[(28, 36, 4.0), (29.6, 38.6, 2.0), (26, 41.4, 1.5)], [(26, 42, 1.5), (21, 42.2, 1.3)]], "downy", shadow=2)
+    bird(r, "downy", (28, 36, 4.0), (29.6, 38.6, 2.0), (26, 41.4, 1.5), (21, 42.2, 1.3), 0.0, shadow=2)
+    r.body()
     for q in range(3):                                                                             # a wing far too small to fly with
         r.tube([(26, 28.4, 1.7), (30.6, 31 + q * 1.1, 1.7), (35 - q * 1.7, 31.4 + q * 2.0, 0.8)], "quills", lift=0.06 - 0.06 * q)
     r.tube([(24.6, 27.4, 2.6), (27.6, 28.8, 2.2)], "downy")
     r.tidy()
-    r.dot("downy", 0, (9, 17)), r.dot("claw", 4, (20, BASE - 2), (22, BASE - 1), (24, BASE - 1), (29, BASE - 1))
-    eye(r, 16, 11, "amber", shut), blush(r, 20, 20)
+    toes(r, 20, 0.0), r.head(), r.dot("downy", 0, (9, 17))
+    eye(r, 16, 11, "amber", p.shut), blush(r, 20, 20)
     return r.ground(BASE)
 
 
-def flyer(shut=False):
-    r = Relief(W, H)
+def flyer(p=Pose()):
+    r, w = Baby(p), p.tail
     def wing(s, lift):
         """Folded: the arm up to a knuckle, the skin hanging from it."""
         x = 27 + s
         r.lay(r.poly([(x, 25), (x + 11, 19), (x + 17, 26), (x + 15, 34), (x + 10, 31.5), (x + 7, 37), (x + 2, 34)]), "web", t6(0.72 + lift - (r.yy - 20) * 0.022 + 0.10 * np.sin((r.xx - r.yy * 0.4) * 0.9)))
         r.tube([(x, 26, 2.0), (x + 6, 23, 1.7), (x + 11, 19.4, 1.7), (x + 14.4, 23, 1.2), (x + 17, 28, 0.7)], "wing", lift=lift)
         r.dot("claw", 4, (x + 11, 16), (x + 10, 16))
-    wing(3, -0.22)
-    for x in (28, 23):
-        r.tube([[(x, 36, 2.0), (x, 40.6, 1.3)], [(x, 42, 1.3), (x - 3.4, 42.2, 1.1)]], "frill2", lift=-0.2 if x > 25 else 0)
+    r.body(), wing(3, -0.22)
+    for x, k in ((28, 0.5), (23, 0.0)):
+        bird(r, "frill2", (x, 36, 2.0), (x, 38.6, 1.5), (x, 41, 1.3), (x - 3.4, 42.2, 1.1), k, lift=-0.2 if k else 0)
+    r.body()
     r.tube([(24, 26, 5.0), (26, 32, 6.6), (30, 35.6, 2.6)], "wing")
     m = r.tube([(22.6, 28, 3.6), (23.6, 33, 4.4)], "rexbelly", line=False, shadow=0, lift=-0.06)
+    r.head()
     r.tube([(26, 9, 4.6), (32, 5.6, 3.0), (37.6, 4.4, 1.0)], "frill2")                             # its crest, swept back
     r.tube([(21.4, 14.6, 8.8)], "wing")
     r.tube([(16, 17.6, 4.4), (9, 19.6, 2.8), (3.6, 21.2, 1.0)], "frill2", shadow=0, inner=4)
     r.stroke([(4, 22), (10, 21), (16, 20)], "frill2", 0)
-    wing(-2, 0.04)
+    r.shift(0, p.up + int(round(w / 2))), wing(-2, 0.04)
     r.tidy()
-    toes(r, 19, BASE - 1, 2), r.dot("frill2", 0, (10, 18))
-    eye(r, 16, 11, "grass", shut), blush(r, 21, 20)
+    toes(r, 19, 0.0, 2), r.head(), r.dot("frill2", 0, (10, 18))
+    eye(r, 16, 11, "grass", p.shut), blush(r, 21, 20)
     return r.ground(BASE)
 
 
-def plated(shut=False):
-    r = Relief(W, H)
-    for x in (27, 38):
-        leg(r, "plate", x, 36.6, 3.2, 2.8, 0.8, lift=-0.22)
+def plated(p=Pose()):
+    r, w = Baby(p), p.tail
+    for x, k in ((27, 0.5), (38, 0.05)):
+        leg(r, "plate", x, 36.6, k, 3.2, 2.8, 0.8, lift=-0.22)
+    r.body()
     def plates(row, lift):
         for x, y, s, lean in row:
             r.lay(r.poly([(x - s * 0.35, y), (x - s * 0.72, y - s * 0.95), (x + lean, y - s * 2.3), (x + s * 0.8, y - s * 0.95), (x + s * 0.45, y)]), "plates",
                   t6(0.78 + lift - (y - r.yy) * -0.03 - (r.xx - x) * 0.055))
     plates(((25.4, 24, 3.2, 0.4), (32.2, 22.4, 4.0, 0.8), (39, 25, 3.2, 1.4)), -0.26)
     for x, y in ((50.4, 26.4), (53.6, 29)):
-        r.tube([(48.6, 32.4, 1.2), (x, y, 0.5)], "claw")
-    m = r.tube([[(24, 30, 5.6), (31, 29.6, 8.2), (36, 31.4, 7.2)], [(39, 33, 4.8), (45, 34.6, 2.6), (50, 32, 1.4)]], "plate")
+        r.tube([(48.6, 32.4 + w * 0.8, 1.2), (x, y + w, 0.5)], "claw")
+    m = r.tube([[(24, 30, 5.6), (31, 29.6, 8.2), (36, 31.4, 7.2)], [(39, 33, 4.8), (45, 34.6 + w * 0.4, 2.6), (50, 32 + w, 1.4)]], "plate")
     r.swap(m & (r.yy > 34.6), "plate", "rexbelly")
     for x, y, s in ((31, 28, 1.5), (36, 30, 1.7), (28, 31.4, 1.2), (41, 32.4, 1.2)):
         r.swap(m & (oval(r, x, y, s, s * 0.8) < 1), "plate", "plates")
     plates(((22, 25.4, 2.8, -0.2), (28.6, 22.8, 4.4, 0.4), (35.6, 23.8, 4.2, 1.2), (41.6, 29, 2.6, 1.4)), 0.0)
+    r.head()
     r.tube([[(17, 22.6, 8.6)], [(12.6, 25.4, 5.8), (8.6, 26.8, 3.8)]], "plate")
     r.stroke([(6, 29), (10, 30), (14, 28)], "plate", 0)
-    for x in (24, 35):
-        leg(r, "plate", x, 37, 3.8, 3.2, 0.8, shadow=2)
+    for x, k in ((24, 0.0), (35, 0.55)):
+        leg(r, "plate", x, 37, k, 3.8, 3.2, 0.8, shadow=2)
     r.tidy()
-    r.dot("plate", 0, (6, 25)), toes(r, 21), toes(r, 32)
-    eye(r, 12, 18, "rose", shut), blush(r, 16, 27)
+    toes(r, 21, 0.0), toes(r, 32, 0.55), r.head(), r.dot("plate", 0, (6, 25))
+    eye(r, 12, 18, "rose", p.shut), blush(r, 16, 27)
     return r.ground(BASE)
 
 
@@ -337,6 +428,28 @@ def story(baby=rex, colour="rex2"):
     return s
 
 
+def walks(out, z=4, n=12):
+    """All six walking on the spot, the ground passing under them as fast as their feet need it."""
+    pics = []
+    for k in range(n * 2):
+        im = Image.new("RGBA", (3 * 62, 2 * 54), (88, 96, 114, 255))
+        d = ImageDraw.Draw(im)
+        for q, (_, fn, _) in enumerate(BABIES):
+            x, y = 3 + q % 3 * 62, 4 + q // 3 * 54
+            im.alpha_composite(picture(fn(walking(k / n))), (x, y))
+            d.rectangle((x - 3, y + BASE + 1, x + 58, y + BASE + 2), fill=(58, 64, 80, 255))
+            for m in range(-1, 4):
+                gx = int(x + m * 26.667 + (k * 13.333 / n) % 26.667)
+                if x - 3 <= gx < x + 57:
+                    d.rectangle((gx, y + BASE + 1, gx + 2, y + BASE + 1), fill=(120, 130, 152, 255))
+        pics.append((im, 50))
+    save(pics, os.path.join(out, "dinos_walk.gif"), z)
+    s = Image.new("RGB", (4 * 190, 3 * 112))
+    for k in range(12):
+        s.paste(pics[k][0].convert("RGB"), (k % 4 * 190, k // 4 * 112))
+    s.resize((s.width * 2, s.height * 2), 0).save(os.path.join(out, "dinos_walk.png"))
+
+
 def picture(r):
     return Image.fromarray(np.ascontiguousarray(r.picture()), "RGBA")
 
@@ -380,4 +493,4 @@ def sheet(out):
 
 if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
-    sheet(sys.argv[1])
+    sheet(sys.argv[1]), walks(sys.argv[1])
