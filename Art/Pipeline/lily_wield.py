@@ -763,7 +763,7 @@ BY_WEAPON = {
 # the special weapons that are held and used like one of the basic types
 for _type, _ids in (("sword", ["w_energy_sword"] + [f"w_saber_{c}" for c in ("red", "green", "blue", "yellow", "purple")]),
                     ("longsword", ["w_king_sword", "w_reforged_sword", "w_wizard_sword"]),
-                    ("spear", ["w_trident", "w_stretch_pole"]), ("dagger", ["w_glow_dagger", "w_wicked_knife"]),
+                    ("spear", ["w_trident", "w_stretch_pole"]), ("dagger", ["w_glow_dagger", "w_wicked_knife", "w_forest_sword"]),
                     ("greatsword", ["w_sun_sword", "w_metal_axe"]), ("hammer", ["w_thunder_hammer"])):
     for _id in _ids:
         BY_WEAPON[_id] = dict(BY_TYPE[_type])

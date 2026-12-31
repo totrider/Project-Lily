@@ -108,6 +108,12 @@ A cover for rain was left out: she has the rain cloak.
 - Also needed per set: finds in finds.json (great ones `"great": true`), casters in `DartWindow.Spells`, a shelf in `CharacterWindow.Weapons.cs`, the
   dagger as a kitchen knife in cooking.json, rows in the weapon references doc, the counts in `TestDig`, the set's name in `TestShield`.
 
+## The weapons tab (2026-12-31)
+
+`CharacterWindow.Weapons.cs`: the basic table has all 11 types (wands, staffs and shields too); every themed set shows the same 11 types in
+that order, then its extras (`Extras`: a new type gets a place there); the other named weapons stand by kind (`Kinds`, `FamilyOf`). The
+test group `inventory` fails when a weapon lands among the odds and ends. The forest sword is a dagger (the user: shelf, hold, attacks).
+
 ## How it fits what is there
 
 - Melee types reuse the holds and attacks in `lily_wield.BY_TYPE`; staffs reuse the casting class `cast`.

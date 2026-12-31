@@ -38,6 +38,15 @@ public partial class AppQuietTest
         Check(shown.Count == armoury.Count && armoury.SetEquals(shown)
             && shown.Take(5).SequenceEqual(new[] { "w_wood_dagger", "w_bronze_dagger", "w_steel_dagger", "w_gold_dagger", "w_gem_dagger" }),
             $"every weapon stands once on a shelf, the basic ones first, a row per type ({shown.Count} of {armoury.Count}: {string.Join(", ", shown.Take(6))})");
+        var stray = armoury.Where(id => CharacterWindow.FamilyOf(finds.ById(id)!) == CharacterWindow.Leftovers && !shown.Take(55).Contains(id)).ToList();
+        Check(stray.Count == 0 && shown.Skip(50).Take(5).SequenceEqual(new[] { "w_wood_shield", "w_bronze_shield", "w_steel_shield", "w_gold_shield", "w_gem_shield" }),
+            $"no weapon is left among the odds and ends, and the basic wands, staffs and shields stand with the basic weapons ({string.Join(", ", stray)})");
+        var core = new[] { "dagger", "sword", "longsword", "greatsword", "axe", "mace", "hammer", "spear", "wand", "staff", "shield" };
+        var uneven = new[] { "norse", "roman", "japanese", "egyptian", "dwarven", "elven", "scifi" }
+            .Where(set => !shown.Where(id => id.StartsWith($"w_{set}_")).Take(core.Length).SequenceEqual(core.Select(t => $"w_{set}_{t}"))).ToList();
+        Check(uneven.Count == 0, $"every themed set shows its pieces in the same order ({string.Join(", ", uneven)})");
+        Check(CharacterWindow.FamilyOf(finds.ById("w_forest_sword")!) == "Daggers and knives" && CharacterWindow.FamilyOf(finds.ById("w_lute")!) == "Instruments"
+            && _body.WieldStance("w_forest_sword") == "dagger_guard", "the forest sword is a dagger to her, on the shelf and in her hand");
         var gun = finds.All.First(f => f.Category == "weapon" && f.Recipe is { Count: > 0 });
         inventory.Select(gun.Id);
         Check(inventory.DetailName == gun.Name && inventory.DetailText.Contains("to forge it:") && gun.Recipe!.Keys.All(k => inventory.DetailText.Contains(finds.ById(k)!.Name)),

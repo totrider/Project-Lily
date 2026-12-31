@@ -15,7 +15,7 @@
       "bowl_diamond": { "weight": 2, "say": ["the GOOD bowl. nobody breathe on it.", "the diamonds make it taste richer."] },
       "skull": { "weight": 0.1, "say": ["to eat, or not to eat. to eat.", "he does not mind. I asked."] }
     },
-    "knife": { "w_bronze_dagger": {}, "w_long_katana": { "weight": 3, "show": true }, "w_steel_dagger": {}, "w_gold_dagger": {}, "w_gem_dagger": {}, "w_glow_dagger": {}, "w_wicked_knife": {}, "w_hidden_blade": {}, "w_norse_dagger": {}, "w_roman_dagger": {}, "w_egyptian_dagger": {}, "w_dwarven_dagger": {}, "w_elven_dagger": {}, "w_scifi_dagger": {} },
+    "knife": { "w_bronze_dagger": {}, "w_long_katana": { "weight": 3, "show": true }, "w_steel_dagger": {}, "w_gold_dagger": {}, "w_gem_dagger": {}, "w_glow_dagger": {}, "w_wicked_knife": {}, "w_forest_sword": {}, "w_hidden_blade": {}, "w_norse_dagger": {}, "w_roman_dagger": {}, "w_egyptian_dagger": {}, "w_dwarven_dagger": {}, "w_elven_dagger": {}, "w_scifi_dagger": {} },
     "dud": { "_about": "She may try this one first: it squashes the roll, and she takes a real blade.", "id": "w_wood_dagger", "chance": 0.15 },
     "bin": { "_about": "The chance that a finished dive also brings up one of these bowls she does not have yet.", "chance": 0.12, "of": ["bowl_wood", "bowl_steel"] }
   },

@@ -14269,16 +14269,16 @@
       "w_forest_sword": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "forward_one",
+        "stance": "dagger_guard",
         "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
+          "stab",
+          "flick",
+          "lunge_stab",
           "jump_slash",
           "rising_cut",
           "jump_circle"
         ],
-        "recover": 0.24,
+        "recover": 0.16,
         "weight": 0.0,
         "grip": [
           32.5,
