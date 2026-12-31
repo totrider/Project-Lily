@@ -44,6 +44,8 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
 - The bandana turned is as wide as her neck, never over a shoulder.
 - What goes round her when she turns is worked out from her hips with the arm taken away: what lies behind her is left out.
 - A buckle is a stiff plate: square and upright in every view, only narrower (`lily_modern.buckle`); the strap alone is wrapped.
+- A high collar goes round her neck: rounded ends and a lower edge that curves down at her throat, the same height in every view; none
+  of her shows between it and the cloth (`rolled_collar`, `nape`).
 
 ## Belt over a loincloth (the user's decision, built)
 With something in the waist slot a loincloth shows without its own belt and buckle and hangs from the new one; nothing is blocked

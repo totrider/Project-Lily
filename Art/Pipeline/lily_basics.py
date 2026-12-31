@@ -200,6 +200,21 @@ BOXY = ((26.5, 59.5), (32, 57.5), (35.5, 60), (39, 57.5), (44.5, 59.5), (47.5, 6
 SCOOP = [(31.5, 58), (33.5, 60.5), (35.5, 61.2), (37.5, 60.5), (39.5, 58)]
 
 
+def nape(cv, info, y0=62):
+    """In profile a top goes right up over the back of her neck: no crumbs of her behind it."""
+    if info.joints is None:
+        return
+    dy = info.sd[1]
+    skin = band(y0, 68, dy) & (cv.px[..., 3] > 0) & ~part(info, "head") & ~lo.is_mat(cv.px, A) & ~lo.is_mat(cv.px, B)
+    for y in range(y0 + dy, 69 + dy):
+        xs = np.nonzero(lo.is_mat(cv.px, A)[y])[0]
+        if len(xs):
+            behind = np.nonzero(skin[y, xs[-1]:])[0] + xs[-1]
+            cv.px[y, behind] = col(A, 1)
+            if len(behind):
+                cv.px[y, behind[-1]] = col(A, 3)
+
+
 def ringer_front(cv, info):
     cv.paint(on_body(poly(*TEE), info), A)
     long_or_short(cv, info, 71, cuff=2)
@@ -209,6 +224,7 @@ def ringer_front(cv, info):
 def ringer_masks(cv, info):
     wrap(cv, info, ringer_front)
     arm_masks(cv, info, 0.34, cuff=0.06)
+    nape(cv, info)
 
 
 STRIPES = (64, 68, 72, 76, 80)
@@ -226,6 +242,7 @@ def stripes_masks(cv, info):
     wrap(cv, info, stripes_front)
     arm_masks(cv, info, 0.76)
     md.striped_sleeves(cv, info, STRIPES[0], 4, A, B)
+    nape(cv, info)
 
 
 def hoodie_body(cv, info):
@@ -282,6 +299,14 @@ def shirt_front(cv, info):
 def shirt_masks(cv, info):
     wrap(cv, info, shirt_front)
     arm_masks(cv, info, 0.55, cuff=0.1)
+    nape(cv, info, 61)
+    if info.joints is None:
+        return
+    dy = info.sd[1]                                                                             # its collar in profile
+    row = np.nonzero((cv.px[59 + dy, :, 3] > 0) & ~arms_of(info)[59 + dy])[0]
+    if len(row):
+        l, r = int(np.split(row, np.nonzero(np.diff(row) > 1)[0] + 1)[-1][0]), int(row[-1])
+        cv.paint(poly((l, 59 + dy), (r, 58 + dy), (r + 1.5, 62 + dy), (l + 5, 62 + dy), (l + 1.5, 65 + dy), (l - 1, 62 + dy)), A, rim=1)
 
 
 def cami_body(cv, info):
@@ -320,6 +345,53 @@ def collar(cv, info, mat, y0=58, y1=62):
     return done
 
 
+def rolled_collar(cv, info, mat, front=False):
+    """A soft knitted collar, folded over: a little wider than her neck, round at both ends, its lower edge curving down to
+    the front of her throat, so that it goes round her neck in every view."""
+    dy, lean = (0 if front else info.sd[1]), 0
+    before = cv.px.copy()
+    if front:
+        l, r, mid = 29, 42, 0.0
+    else:
+        def neck(y):                                            # the run of pixels that is her neck, not her chin or shoulder
+            row = np.nonzero((before[y + dy, :, 3] > 0) & ~arms_of(info)[y + dy])[0]
+            return np.split(row, np.nonzero(np.diff(row) > 1)[0] + 1)[-1] if len(row) else None
+        if neck(58) is None:
+            return
+        l, r = int(neck(58)[0]), int(neck(58)[-1])
+        if info.joints is None:
+            import lily_tq as tq
+            if r - l > 14 and tq.TURN < 45:                     # (barely turned, her shoulder caps reach up beside it)
+                m = part(info, "head")[52 + dy]
+                c = int(round(np.nonzero(m)[0].mean())) if m.any() else (l + r) // 2
+                l, r = c - 6, c + 6
+            mid = -float(np.sin(np.radians(tq.TURN)))
+            while tq.TURN >= 45 and before[60 + dy, l - 1, 3] and r - l < 17:
+                l -= 1                                          # (her throat runs forward there: no wool stands out before the collar)
+        else:
+            mid, lean = -1.0, 1                                 # in profile her neck leans back
+        # none of her shows between the collar and the wool
+        skin = band(58, 66, dy) & (cv.px[..., 3] > 0) & ~part(info, "head") & (np.mgrid[0:H, 0:W][1] >= l - 8)
+        skin &= ~lo.is_mat(cv.px, A) & ~lo.is_mat(cv.px, B)
+        cv.px[skin] = col(A, 1)
+        cv.px[skin & grow(cv.px[..., 3] == 0)] = col(A, 3)
+    half = (r - l) / 2
+    for x in range(l, r + 1):
+        u = (x - (l + r) / 2) / half
+        sag = 1.0 - ((u - mid) / (1 + abs(mid))) ** 2
+        end = min(x - l, r - x)                                 # 0 at its very ends, which are rounded off
+        top, low = 57 + (end == 0), int(round(59.9 + 2.2 * sag)) - (end == 0)
+        for y in range(top, low + 1):
+            rib = (x - l) % 3 == 0 and y > 58
+            tone = 3 if end == 0 or y == low else 2 if rib or x >= r - 2 else 0 if x <= l + 2 or y == 58 else 1
+            cv.px[y + dy, x + (lean if y >= 59 else 0)] = col(mat, tone)
+        if end and lo.is_mat(cv.px, A)[low + 1 + dy, x + lean]:
+            cv.px[low + 1 + dy, x + lean] = col(A, 2)           # its shadow on the wool below
+    if not front:
+        over = part(info, "head") & ~lo.is_mat(before, A)
+        cv.px[over] = before[over]
+
+
 def sweater_front(cv, info):
     m = on_body(poly(*BOXY[:-3], (47, 86), (24, 86), *BOXY[-2:]), info)
     cv.paint(m, A)
@@ -329,15 +401,19 @@ def sweater_front(cv, info):
         for y in range(64, 83):
             put(cv, [(x + (0, 1, 1, 0)[y % 4], y), (x + (1, 0, 0, 1)[y % 4] + 1, y)], A, 2 if y % 4 < 2 else 0)
     cv.paint(on_body(rect(24.8, 84, 46.2, 86.5), info), B, rim=1)
-    cv.paint(rect(31, 55, 40, 60), B, rim=1)                                                    # the rolled neck
-    ribs = (box(25, 85, 46, 86) | box(32, 57, 39, 60)) & (xx % 3 == 0)
-    cv.px[on_body(ribs, info) & lo.is_mat(cv.px, B, (1,))] = col(B, 2)
+    cv.px[on_body(box(25, 85, 46, 86) & (xx % 3 == 0), info) & lo.is_mat(cv.px, B, (1,))] = col(B, 2)
+    if info.__dict__.get("sd") is None:                                                         # (not when it is wrapped round her)
+        rolled_collar(cv, info, B, front=True)
 
 
 def sweater_masks(cv, info):
     wrap(cv, info, sweater_front)
     arm_masks(cv, info, 0.78, cuff=0.07)
-    collar(cv, info, B)
+    rolled_collar(cv, info, B)
+    hers = np.zeros((H, W), bool)                               # her outline where a sleeve and the body meet
+    for m in ("red", "red_far"):
+        hers |= (cv.px[..., :3] == lo.rgb(MAT[m][3])).all(-1) & (cv.px[..., 3] > 0)
+    cv.px[hers & band(64, 83, info.sd[1]) & grow(grow(lo.is_mat(cv.px, A))) & ~part(info, "head")] = col(A, 3)
 
 
 # ------------------------------------------------------------------------------- bottoms
