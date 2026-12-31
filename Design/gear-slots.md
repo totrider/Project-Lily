@@ -97,4 +97,17 @@ While the tab is open the side preview shows her aiming the bow or the claw line
   `LILY_GEAR_SHOTS=<dir>` it saves the previews, slots and flying bits as pictures).
 - Not seen on screen. Recipes, rarities and lines are first picks. Left for later: swaying leaves, falling petals.
 
+## Fishing rod (the user's wish, 2026-12-31): art drawn for review, NOT in the game
+
+- A fourth thing under Gear, "Fishing rod", with three slots: **rod**, **line**, **bobber**; 12 looks each, the first of each hers from the start.
+  Art `Art/Pipeline/lily_rod_gear.py <out> [rods] [bobbers] [lines] [sets] [moving]` (sheets in `Art/Work/rod`).
+- A rod says where her fist and its tip are. A line is a strip like the strings (seven designs are shared with them, four are new). A bobber says
+  where the line is tied and which row the water comes to; it has three looks: whole in the air, cut off at the water, and a bite (4 px down,
+  and it reacts: the duck and the frog stare, the lily shuts, the bomb glows red).
+- What sits behind her fist is hidden by her arm: put a rod's face at the tip or on top.
+- Looks only: bites, luck and timing stay as they are. She still forges the rod itself first (`fishing_rod`); the looks are cube crafts.
+- To build once the art is approved: export into `assets/sprites/gear` and `gear.json`; `GearArt.Rod.cs`; `FishingWindow` draws the
+  parts in place of its fixed rod, thread and float (its region must cover thick rods, bobbers and glows); a change waits until she has packed up;
+  the wardrobe preview shows her seated with the line out; recipes and lines in finds.json; debug buttons; test groups `gear` and `fishing`.
+
 Step 3: seasonal sets for the outfits and skill rewards, in batches.

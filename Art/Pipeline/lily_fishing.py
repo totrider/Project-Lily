@@ -269,8 +269,9 @@ def seated_body():
     return lsw.body_frame(SEAT, False), lsw.shoulder(SEAT)
 
 
-def scene(frame, dipped, caught=None, pond_px=None):
-    """Her on the bucket by a pond (lily_ponds.py), at art size. `caught` = a fish she has just pulled out."""
+def scene(frame, dipped, caught=None, pond_px=None, gear=None):
+    """Her on the bucket by a pond (lily_ponds.py), at art size. `caught` = a fish she has just pulled out.
+    `gear` = other looks from lily_rod_gear.py: ((rod, grip, tip), line strip, (bobber, tie, waterline point))."""
     if pond_px is None:
         import lily_ponds
         pond_px = lily_ponds.draw("lake", frame)
@@ -293,13 +294,28 @@ def scene(frame, dipped, caught=None, pond_px=None):
     lsw.place(out, ff, ffp, el, af)
     lf.over(out, body, ox, oy)
 
-    rod_px = cut(rod, 60, 16)
-    lsw.place(out, rod_px, ROD_GRIP, hand, tilt)
-    v = lsw.rot((ROD_TIP[0] - ROD_GRIP[0], ROD_TIP[1] - ROD_GRIP[1]), tilt)
+    rod_px, grip, end = gear[0] if gear else (cut(rod, 60, 16), ROD_GRIP, ROD_TIP)
+    lsw.place(out, rod_px, grip, hand, tilt)
+    v = lsw.rot((end[0] - grip[0], end[1] - grip[1]), tilt)
     tip = (hand[0] + v[0], hand[1] + v[1])
     el, au, af = lsw.two_bone(sn, hand)
     lsw.place(out, nu, nup, sn, au)
     lsw.place(out, nf, nfp, el, af)
+
+    if gear:
+        import lily_gear as lg
+        _, strip, (bob, tie, surface) = gear
+        out = out.astype(float)
+        if caught is None:
+            at = (int(sn[0]) - 92.5, ground - 8.5)                  # the bobber's middle, on the water
+            lg.lay(out, [tip, (at[0] + tie[0] - surface[0], at[1] + tie[1] - surface[1] + 1)], strip)
+            lg.stamp(out, bob, surface, at)
+        else:
+            _, _, draw, (fw, fh) = next(f for f in FISH if f[0] == caught)
+            end = (int(tip[0]) - 0.5, int(tip[1]) + 16)
+            lg.lay(out, [tip, (end[0], end[1] + 2)], strip)
+            lg.stamp(out, np.rot90(cut(draw, fw, fh), k=-1), (fh / 2, 0), end)
+        return np.clip(np.round(out), 0, 255).astype(np.uint8)
 
     img = Image.fromarray(out, "RGBA")
     d = ImageDraw.Draw(img)
