@@ -44,7 +44,9 @@ the clothes fit it; then `ON` in that file is set for good. With it off every fr
   to the tip. The front tail wag has to follow this shape.
 - Rear view: `Art/Base/Lily_Rear_Body_Approved.png`. The original rear tail with its tip shaped like the front one's and no
   dark marks down it, the original darkened spots on the back of the head, no thumbs. From behind her hips and thighs lie in
-  front of her hands; belts and waistbands pass above the root of the tail.
+  front of her hands; belts and waistbands pass above the root of the tail. The fold under each cheek is a wide soft
+  shadow with its crease in the skin's deep tone, never the outline's colour. `Lily_Rear_Body_No_Tail.png` is the same figure
+  with the tail left out.
 - Hip scales, in front, side and rear: one large plate against the outer hip that wraps round it, smaller slanted chips
   breaking away from it, a one-pixel line of skin between them. No round dots or plus shapes. Alike on both hips. The
   shoulder scales stay as they were.
