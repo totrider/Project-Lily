@@ -25,7 +25,8 @@ lf.M.update({                                                                   
     "dbone": ("fbf4e4", "dccdb2", "a48e70", "3c3024"),
     "dcord": ("ff7a54", "d83a24", "8c1c18", "2a0a10"),
     "deye": ("d8ffff", "38c4f0", "1478b0", "0a1c34"),
-    "bblack": ("8c8ca2", "42414f", "292831", "0b0a10"),
+    "bblack": ("77768c", "32313c", "201f27", "0b0a10"),
+    "bwing": ("8f8ba6", "423f52", "282632", "0b0a10"),
     "bsteel2": ("d4dae6", "8a92a6", "565d70", "17181f"),
     "bviolet": ("b49cff", "6a48dc", "3c2690", "140c30"),
     "bgold": ("fff2cc", "d8bc84", "967a48", "2c2212"),
@@ -98,11 +99,11 @@ CROWN = ("............#............",
          ".#Lb######bbLbb######Lb#.",
          ".#Lb#LLbbbbbLbbbbbLL#Lb#.",
          ".#Lb#b##bb#bLb#bb##b#Lb#.",
-         "#Lb#  #   #bLb#   #  #Lb#",
-         "#b#       #bLb#       #b#",
-         "##       ##bLb##       ##",
-         "        #bbbLbbb#        ",
-         "       #bbbbLbbbb#       ")
+         "#Lb#..#...#bLb#...#..#Lbb##",
+         "#b#.......#bLb#.......#bLLb##",
+         "##.......##bLb##.......#######",
+         "........#bbbLbbb#........",
+         ".......#bbbbLbbbb#.......")
 
 # the last one's crown and the open heart that stands under it on a small foot
 HEART = (".............#.............",
@@ -241,39 +242,52 @@ def black(a):
     c = 24
     # the blade
     lit(a, [(18, c - 2), (26, c - 5), (29, c - 3), (38, c - 4), (60, c - 4), (68, c - 6), (72, c - 4), (72, c + 4), (68, c + 6), (60, c + 4), (38, c + 4), (29, c + 3), (26, c + 5), (18, c + 3), (7, c + 2), (7, c - 2)], "bblack")
-    for x in range(27, 64):                                                            # the chain in its slot
-        a.put(x, c - 1, "bblack", 3), a.put(x, c, "bblack", 3), a.put(x, c + 1, "bblack", 3)
-        k = (x - 27) % 6
-        if k < 4:
-            for y in (-1, 1):
-                if k in (1, 2):
-                    a.put(x, c + y, "bsteel2", 0 if y < 0 else 2)
-            if k in (0, 3):
-                a.put(x, c, "bsteel2", 1)
+    L(a, [(29, c - 3), (63, c - 3)], "bblack", 1), L(a, [(28, c - 2), (63, c - 2)], "bsteel2", 2), L(a, [(28, c + 2), (63, c + 2)], "bsteel2", 2)      # a groove with a steel edge
+    for x in range(27, 64):                                                            # and the chain in it: long oval links, every other one seen from its edge
+        for y in (-1, 0, 1):
+            a.put(x, c + y, "bblack", 3)
+        k = (x - 28) % 8
+        if k in (1, 2, 3):
+            a.put(x, c - 1, "bsteel2", 0), a.put(x, c + 1, "bsteel2", 1)
+        elif k in (0, 4):
+            a.put(x, c, "bsteel2", 1)
         else:
-            a.put(x, c, "bsteel2", 2)
+            a.put(x, c, "bsteel2", 0 if k == 6 else 2)
     R(a, [64, c - 3, 67, c + 3], "bsteel2", 1), L(a, [(64, c - 3), (67, c - 3)], "bsteel2", 0), L(a, [(64, c + 3), (67, c + 3)], "bsteel2", 2)
     a.put(65, c - 2, "bblack", 3), a.put(65, c + 2, "bblack", 3)
     # the point: a steel spear with curls behind it and a ridge down to the chain
     L(a, [(7, c), (26, c)], "bsteel2", 1), L(a, [(9, c - 1), (24, c - 1)], "bsteel2", 0), L(a, [(9, c + 1), (24, c + 1)], "bsteel2", 2)
     P(a, [(1, c), (6, c - 3), (8, c), (6, c + 3)], "bsteel2", 1), L(a, [(1, c), (6, c - 3)], "bsteel2", 0), L(a, [(2, c + 1), (6, c + 3)], "bsteel2", 2)
     for s in (-1, 1):
-        L(a, [(8, c + s * 2), (9, c + s * 4), (12, c + s * 4)], "bsteel2", 0 if s < 0 else 1), a.put(8, c + s * 5, "bsteel2", 1), a.put(12, c + s * 3, "bsteel2", 2)
+        t = 0 if s < 0 else 1                                                           # the curls behind it, swept back like flames
+        P(a, [(6, c + s * 2), (7, c + s * 4), (10, c + s * 4), (11, c + s * 2)], "bsteel2", 2)
+        L(a, [(6, c + s * 2), (7, c + s * 4), (8, c + s * 6)], "bsteel2", t), L(a, [(8, c + s * 3), (10, c + s * 5), (12, c + s * 6)], "bsteel2", t)
+        L(a, [(10, c + s * 3), (12, c + s * 3), (14, c + s * 5)], "bsteel2", 1)
         P(a, [(17, c + s * 3), (19, c + s * 6), (21, c + s * 3)], "bblack", 1)
-    # the guard: a bat's wing on either side
+    # the guard: a bat's wing on either side, traced from the picture: a broad arm along the outside, two fingers from its wrist, dark skin
+    # between them that is cut into bays and ends in barbs
     for s in (-1, 1):
-        t = 0 if s < 0 else 1
+        up = s < 0
         G = lambda *pts: [(x, c + s * y) for x, y in pts]
-        P(a, G((75, 3), (72, 6), (74, 7), (73, 11), (77, 13), (83, 14), (89, 13), (95, 9), (99, 4), (101, 2), (98, 2), (94, 7), (90, 10), (86, 11), (87, 9), (81, 9), (81, 6), (78, 6), (79, 3)), "bblack", 1)
-        L(a, G((74, 11), (77, 13), (83, 14), (89, 13), (95, 9), (99, 4)), "bblack", t), L(a, G((74, 11), (81, 9)), "bblack", 0), L(a, G((72, 6), (77, 8), (81, 6)), "bblack", 0)
-        L(a, G((96, 9), (100, 9)), "bblack", 1)
-        P(a, G((99, 0), (100, 3), (102, 5), (102, 2), (105, 0)), "bblack", 1), a.put(102, c + s * 4, "bblack", t)
-    for x in range(79, 99):                                                            # the ringed grip
-        for y, t in zip((-1, 0, 1), (0, 1, 2)):
-            a.put(x, c + y, "bsteel2", 3 if (x + abs(y)) % 5 == 0 else t)
-    a.put(100, c, "bblack", 0), a.put(101, c, "bblack", 0)
+        P(a, G((72, 10), (76, 12), (83, 13), (90, 11), (95, 7), (98, 3), (96, 2), (94, 5), (89, 8), (86, 9), (88, 7), (83, 9), (81, 9), (81, 5), (79, 6), (77, 5), (77, 3), (74, 3), (74, 5), (71, 4), (72, 7), (74, 8)), "bwing", 2)
+        P(a, G((73, 10), (76, 12), (83, 13), (90, 11), (95, 7), (98, 3), (97, 3), (93, 7), (89, 9), (83, 11), (76, 10)), "bwing", 1)      # the arm
+        L(a, G((74, 11), (77, 12), (83, 13), (90, 11), (95, 7), (97, 4)), "bwing", 0 if up else 2)
+        L(a, G((74, 10), (80, 10), (84, 9), (88, 7)), "bwing", 0)                       # the fingers, and the bone down to the stone
+        L(a, G((75, 9), (79, 8), (81, 5)), "bwing", 0)
+        L(a, G((75, 9), (75, 3)), "bwing", 1), L(a, G((74, 8), (72, 6), (71, 4)), "bwing", 0 if up else 1)
+        L(a, G((95, 7), (100, 7)), "bwing", 1)                                          # the thorn
+    for x in range(79, 98):                                                            # the grip: steel scales like arrowheads, each lapping over the next
+        for y in range(-2, 3):
+            k = (x + abs(y)) % 5
+            a.put(x, c + y, "bsteel2", 3 if k == 0 else 0 if k == 4 and y < 1 else 2 if y == 2 or k == 1 else 1)
+    for s in (-1, 1):                                                                  # the cross at its end, an eyelet and a barb on either side
+        G = lambda *pts: [(x, c + s * y) for x, y in pts]
+        P(a, G((96, 0), (97, 4), (99, 4), (101, 2), (102, 5), (103, 1), (105, 0)), "bwing", 1)
+        L(a, G((97, 4), (99, 4)), "bwing", 0 if s < 0 else 2), a.put(98, c + s * 3, "bwing", 3), a.put(102, c + s * 4, "bwing", 0 if s < 0 else 1)
+    L(a, [(97, c), (104, c)], "bwing", 0), L(a, [(98, c + 1), (103, c + 1)], "bwing", 2)
     P(a, [(68, c), (74, c - 3), (81, c), (74, c + 3)], "bgold", 1), L(a, [(68, c), (74, c - 3), (81, c)], "bgold", 0), L(a, [(69, c + 1), (74, c + 3), (80, c + 1)], "bgold", 2)
-    P(a, [(71, c), (74, c - 2), (78, c), (74, c + 2)], "bviolet", 1), L(a, [(72, c - 1), (75, c - 1)], "bviolet", 0), L(a, [(73, c + 1), (76, c + 1)], "bviolet", 2)
+    P(a, [(71, c), (74, c - 2), (78, c), (74, c + 2)], "bviolet", 1), L(a, [(73, c - 1), (75, c - 1)], "bviolet", 0), L(a, [(73, c + 1), (76, c + 1)], "bviolet", 2)
+    a.put(74, c, "bviolet", 2), a.put(76, c, "bviolet", 0), a.put(72, c, "bviolet", 0)     # (a feather in the stone)
     a.done = a.render()
     stamp(a.done, 5, 1, CROWN, {"#": ("bblack", 3), "L": ("bblack", 0), "b": ("bblack", 1)})
 
@@ -356,11 +370,27 @@ def entry(id_, label, tilt):
     return (id_, label, fn, size, grip, tilt)
 
 
+def ch_thorns():
+    """The black one's charm: a crown of three thorns."""
+    rows = ("#...#...#",
+            "##.###.##",
+            "#L##L##L#",
+            "#Lb#L#bb#",
+            "#LbbLbbd#",
+            "#LbbLbbd#",
+            "#Lb###bd#",
+            ".##...##.")
+    px = np.zeros((len(rows), 9, 4), np.uint8)
+    stamp(px, 0, 0, rows, {"#": ("bwing", 3), "L": ("bwing", 0), "b": ("bwing", 1), "d": ("bwing", 2)})
+    return px
+ch_thorns.raw = True
+
+
 # where the key chain is fastened, its charm, how many links, their colour (as in lily_finds.KEYCHAINS)
 CHAINS = {
     "w_key_gold": ((91, 18), lf.ch_mouse("iron"), 8, "tin"),
     "w_key_dawn": ((105, 29), lf.ch_dark_heart, 6, "tin", (11, 16), "chain"),
-    "w_key_black": ((103, 26), lf.ch_crown, 6, "dgrey"),
+    "w_key_black": ((103, 26), ch_thorns, 6, "tin", (9, 8), "chain"),
     "w_key_ultima": ((101, 24), lf.ch_heart("gold", "plush"), 6, "gold"),
 }
 
