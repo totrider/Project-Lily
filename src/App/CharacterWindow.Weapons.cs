@@ -88,8 +88,38 @@ public partial class CharacterWindow
         return Types.Length + (at < 0 ? Extras.Length : at);
     }
 
+    // the shelves as they stand: each weapon's slot with the look it was made in, and each shelf's title
+    readonly List<(Finds.Find Find, Button Button, string Look)> _standing = new();
+    readonly List<(string Name, List<Finds.Find> Members, Label Title)> _titles = new();
+
+    /// <summary>All that a weapon's slot shows: the same = the slot can stay.</summary>
+    string LookOf(Finds.Find f) => $"{_have.Count(f.Id)} {_have.Known(f.Id)} {_have.Seen(f.Id)} {_have.IsSaved(f.Id)} {f.Id == Selected}";
+
+    /// <summary>The shelves. They are put up once; later only the slots that look different are made anew.</summary>
     void FillWeapons(List<Finds.Find> finds)
     {
+        if (_standing.Count != finds.Count || !_standing.Select(s => s.Find.Id).ToHashSet().SetEquals(finds.Select(f => f.Id))) { PutUpShelves(finds); return; }
+        for (var i = 0; i < _standing.Count; i++)
+        {
+            var (find, old, was) = _standing[i];
+            if (LookOf(find) is var look && look != was)
+            {
+                var slot = MakeSlot(find);
+                var (grid, at) = (old.GetParent(), old.GetIndex());
+                grid.RemoveChild(old);
+                old.QueueFree();
+                grid.AddChild(slot);
+                grid.MoveChild(slot, at);
+                _standing[i] = (find, slot, look);
+            }
+            Slots.Add((find.Id, _have.Count(find.Id), _standing[i].Button));
+        }
+        foreach (var (name, members, title) in _titles) title.Text = TitleOf(name, members);
+    }
+
+    void PutUpShelves(List<Finds.Find> finds)
+    {
+        _titles.Clear();
         foreach (var child in _shelves.GetChildren()) { _shelves.RemoveChild(child); child.QueueFree(); }
         var basic = finds.Where(f => Basic.IsMatch(f.Id)).ToDictionary(f => f.Id);
         if (basic.Count > 0)
@@ -110,6 +140,9 @@ public partial class CharacterWindow
         var named = finds.Where(f => !Basic.IsMatch(f.Id)).ToList();
         foreach (var (_, shelf) in Arsenals) Stand(shelf, named.Where(f => FamilyOf(f) == shelf).OrderBy(PlaceInSet).ToList());
         foreach (var (shelf, _) in Kinds) Stand(shelf, named.Where(f => FamilyOf(f) == shelf).ToList());      // (by rarity, as the tab's list is)
+        _standing.Clear();
+        var byId = finds.ToDictionary(f => f.Id);
+        foreach (var (id, _, button) in Slots) _standing.Add((byId[id], button, LookOf(byId[id])));
     }
 
     void Stand(string shelf, List<Finds.Find> members)
@@ -119,11 +152,15 @@ public partial class CharacterWindow
         foreach (var find in members) AddSlot(grid, find);
     }
 
+    string TitleOf(string name, List<Finds.Find> members) => $"{name}   {members.Count(f => _have.Known(f.Id))} of {members.Count}";
+
     /// <summary>A shelf's title, with how many of its weapons she has made, and the grid under it.</summary>
     GridContainer Shelf(string name, IEnumerable<Finds.Find> members, int columns)
     {
         var all = members.ToList();
-        _shelves.AddChild(Text($"{name}   {all.Count(f => _have.Known(f.Id))} of {all.Count}", 15, Gold));
+        var title = Text(TitleOf(name, all), 15, Gold);
+        _shelves.AddChild(title);
+        _titles.Add((name, all, title));
         var grid = new GridContainer { Columns = columns };
         grid.AddThemeConstantOverride("h_separation", U(6));
         grid.AddThemeConstantOverride("v_separation", U(6));

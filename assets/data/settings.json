@@ -15,7 +15,9 @@
   "effects": {
     "heading": "Confetti and splashes",
     "performance": "Performance mode",
-    "performance_note": "For slower computers. Confetti, splashes, sparkles and dust are made of fewer bits; everything she does stays the same. Takes effect at once."
+    "performance_note": "For slower computers. Confetti, splashes, sparkles and dust are made of fewer bits; everything she does stays the same. Takes effect at once.",
+    "memory": "Save memory",
+    "memory_note": "For computers short of memory. She keeps less ready, so her character window and changes of clothes take a moment longer. Takes full effect the next time she starts."
   },
   "scenes": {
     "heading": "Picking her up",

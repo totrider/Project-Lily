@@ -12,7 +12,7 @@ namespace Lily.Body;
 /// </summary>
 public partial class BodySprite : Control
 {
-    const string SpriteDir = "res://assets/sprites/lily";
+    public const string SpriteDir = "res://assets/sprites/lily";
     static float PixelScale = 2f;
 
     /// <summary>
@@ -509,7 +509,7 @@ void fragment() {
             {
                 var key = (e.Groups["anim"].Value, e.Groups["state"].Value);
                 if (!_eyeFrames.TryGetValue(key, out var lids)) _eyeFrames[key] = lids = new();
-                lids[int.Parse(e.Groups["n"].Value)] = GD.Load<Texture2D>($"{SpriteDir}/{file}");
+                lids[int.Parse(e.Groups["n"].Value)] = Ahead.Take($"{SpriteDir}/{file}");
                 if (!_ownEyes.TryGetValue(key, out var ownLids)) _ownEyes[key] = ownLids = new();
                 ownLids[int.Parse(e.Groups["n"].Value)] = (file, lids[int.Parse(e.Groups["n"].Value)]);
                 continue;
@@ -518,7 +518,7 @@ void fragment() {
             if (!m.Success || System.Array.Exists(notFrames, m.Groups["anim"].Value.StartsWith)) continue;
             var anim = m.Groups["anim"].Value;
             if (!byAnimation.TryGetValue(anim, out var list)) byAnimation[anim] = list = new();
-            list[int.Parse(m.Groups["n"].Value)] = GD.Load<Texture2D>($"{SpriteDir}/{anim}_{m.Groups["n"].Value}.png");
+            list[int.Parse(m.Groups["n"].Value)] = Ahead.Take($"{SpriteDir}/{anim}_{m.Groups["n"].Value}.png");
             if (!_ownFrames.TryGetValue(anim, out var own)) _ownFrames[anim] = own = new();
             own[int.Parse(m.Groups["n"].Value)] = (file, list[int.Parse(m.Groups["n"].Value)]);
         }

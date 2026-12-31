@@ -262,14 +262,20 @@ public partial class CharacterWindow
         if (trying != null && _finds.CosmeticById(trying) is { } wanted) FillCraft(wanted, false, wanted.Recipe == null ? $"({wanted.How})" : "(to be made)");
     }
 
+    /// <summary>A piece's small picture, made once.</summary>
+    Texture2D? PieceIcon(string piece)
+    {
+        if (!_itemPictures.TryGetValue(piece, out var texture)) _itemPictures[piece] = texture = Wearer!.ItemPicture(piece);
+        return texture;
+    }
+
     /// <summary>One thing to choose: <paramref name="value"/> is what is set, <paramref name="picture"/> the item drawn on it.</summary>
     void AddPiece(string value, string? picture, string name, bool picked)
     {
         var button = new Button { CustomMinimumSize = new Vector2(U(78), U(78)), TooltipText = name };
         Plain(button, Box(picked ? Slot : Empty, picked ? Ink : Empty.Lightened(0.15f), picked ? 3 : 2, 4),
             Box(Slot.Lightened(0.1f), picked ? Ink : Gold, picked ? 3 : 2, 4));
-        Texture2D? texture = null;
-        if (picture != null && !_itemPictures.TryGetValue(picture, out texture)) _itemPictures[picture] = texture = Wearer!.ItemPicture(picture);
+        var texture = picture == null ? null : PieceIcon(picture);
         if (texture != null)
         {
             var icon = Picture(texture);

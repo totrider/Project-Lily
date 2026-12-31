@@ -33,6 +33,7 @@ public partial class CharacterWindow : Window
     GridContainer _grid = null!;
     ScrollContainer _scroll = null!;
     bool _built;
+    Timer _follow = null!;                          // runs while the window is open: it follows her things
     string _state = "";
     HBoxContainer _rollRow = null!;
     Label _rollSays = null!;
@@ -213,9 +214,9 @@ public partial class CharacterWindow : Window
         words.AddChild(SaveButton);
         SaveButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
-        var timer = new Timer { WaitTime = 0.25, Autostart = true };
-        timer.Timeout += () => { if (Visible) { Refresh(); ShowBuff(); ShowRoll(); RefreshStatus(); RefreshSkills(); FollowCosmetics(); ShowPurse(); } };
-        AddChild(timer);
+        _follow = new Timer { WaitTime = 0.25 };
+        _follow.Timeout += () => { if (Visible) { Refresh(); ShowBuff(); ShowRoll(); RefreshStatus(); RefreshSkills(); FollowCosmetics(); ShowPurse(); } };
+        AddChild(_follow);
     }
 
     /// <summary>
@@ -243,7 +244,7 @@ public partial class CharacterWindow : Window
     /// <summary>A joke day's joke is no gap in her hoard: it is only there once she has seen or had it.</summary>
     bool Shown(Finds.Find f) => !f.Joke || _have.Known(f.Id) || _have.Seen(f.Id);
 
-    List<Finds.Find> InCategory(string id) => _finds.All.Where(f => f.Tab == id && Shown(f) && BodySprite.FindPicture(f.Id) != null)
+    List<Finds.Find> InCategory(string id) => _finds.All.Where(f => f.Tab == id && Shown(f) && BodySprite.HasFindPicture(f.Id))
         .OrderBy(f => f.Sides).ThenBy(f => f.Rarity).ToList();
 
     void Roll()
@@ -310,6 +311,7 @@ public partial class CharacterWindow : Window
 
     void Fill(List<Finds.Find> finds)
     {
+        if (Ahead.Save) Ahead.Ask(finds.Select(f => BodySprite.FindFile(f.Id)));       // (all at once: much sooner than one after another)
         foreach (var child in _grid.GetChildren()) { _grid.RemoveChild(child); child.QueueFree(); }
         Slots.Clear();
         var category = _finds.Categories.First(c => c.Id == Tab);
@@ -323,6 +325,13 @@ public partial class CharacterWindow : Window
     }
 
     void AddSlot(GridContainer grid, Finds.Find find)
+    {
+        var slot = MakeSlot(find);
+        grid.AddChild(slot);
+        Slots.Add((find.Id, _have.Count(find.Id), slot));
+    }
+
+    Button MakeSlot(Finds.Find find)
     {
         var id = find.Id;
         var count = _have.Count(id);
@@ -357,8 +366,7 @@ public partial class CharacterWindow : Window
             slot.AddChild(number);
         }
         slot.Pressed += () => Select(id);
-        grid.AddChild(slot);
-        Slots.Add((id, count, slot));
+        return slot;
     }
 
     /// <summary>The crafting cube, first among her tools.</summary>
@@ -607,6 +615,21 @@ public partial class CharacterWindow : Window
         _scroll.ScrollVertical = scrolled;
     }
 
+    /// <summary>
+    /// Puts it together before it is first opened, with every picture its pages show, so nothing waits for them later. Not with
+    /// "Save memory": then each part is made when it is first looked at.
+    /// </summary>
+    public void Prepare()
+    {
+        if (_built || Ahead.Save) return;
+        Build();
+        foreach (var find in _finds.All) BodySprite.FindPicture(find.Id);
+        if (Tabs.ContainsKey(WeaponTab)) FillWeapons(InCategory(WeaponTab));
+        Slots.Clear();
+        if (Her?.Wardrobe == null || Wearer == null) return;
+        foreach (var item in Clothes.Items.Where(i => Clothes.Installed(i.Id))) PieceIcon(Her.InItsColours(Editing, item.Id));
+    }
+
     /// <summary>Opens it in the middle of <paramref name="screen"/> (or brings it to the front).</summary>
     public void Open(Rect2I screen)
     {
@@ -623,13 +646,18 @@ public partial class CharacterWindow : Window
         Position = new Vector2I(screen.Position.X + Math.Max(0, (screen.Size.X - Size.X) / 2), screen.Position.Y + Math.Max(0, (screen.Size.Y - Size.Y) / 2));
         _state = "";
         Visible = true;
+        _follow.Start();
         Dress?.Invoke(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, GetWindowId()));
         Refresh();
         ShowPage(Page);
         GrabFocus();
     }
 
-    public void Close() => Visible = false;
+    public void Close()
+    {
+        Visible = false;
+        if (_built) _follow.Stop();
+    }
 
     public override void _Input(InputEvent e)
     {

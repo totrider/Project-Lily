@@ -54,7 +54,7 @@ public partial class BodySprite
 
     /// <summary>The picture of a find (assets: find_&lt;id&gt;_00.png), or null.</summary>
     /// <summary>A loose part picture from her sprite folder by file name (null = not there).</summary>
-    public static Texture2D? Part(string file) => ResourceLoader.Exists($"{SpriteDir}/{file}") ? GD.Load<Texture2D>($"{SpriteDir}/{file}") : null;
+    public static Texture2D? Part(string file) => Ahead.Picture($"{SpriteDir}/{file}");
     /// <summary>How many frames an animation has (0 = no such animation).</summary>
     /// <summary>Which picture of the animation that plays is showing.</summary>
     public int StepNow => _sprite.Frame;
@@ -88,11 +88,12 @@ public partial class BodySprite
         return ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
     }
 
-    public static Texture2D? FindPicture(string id)
-    {
-        var file = $"{SpriteDir}/find_{id}_00.png";
-        return ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : null;
-    }
+    public static Texture2D? FindPicture(string id) => Ahead.Picture(FindFile(id));
+
+    public static string FindFile(string id) => $"{SpriteDir}/find_{id}_00.png";
+
+    /// <summary>Is there a picture of this find? (Loads nothing.)</summary>
+    public static bool HasFindPicture(string id) => ResourceLoader.Exists(FindFile(id));
 
     /// <summary>
     /// What hangs from finds (animations.json "find_hang": find id -> "at" = where it is fastened, in the find's own pixels,

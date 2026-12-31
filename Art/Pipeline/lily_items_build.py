@@ -23,6 +23,7 @@ from PIL import Image
 
 import lily_cache as cache
 import lily_items as li
+import lily_items_small
 import lily_outfits as lo
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -231,6 +232,7 @@ def main():
         old = json.load(open(stamp))
         if old["state"] == state(old["deps"], old["own_names"]):
             print("clothes layers: nothing they are drawn from has changed")
+            print(lily_items_small.write(SPRITES))
             return
     started = time.time()
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 4) - 2)) as pool:
@@ -282,6 +284,7 @@ def main():
         for name in names:
             n += install(os.path.join(SPRITES, "items", name), name, layers[name])
         print("installed,", n, "sheets new or changed")
+        print(lily_items_small.write(SPRITES))
     print("done", bad, "frames differ")
     if whole_run and not bad:
         deps = set()

@@ -226,8 +226,11 @@ public partial class AppMain : Node
                 ? s0 : DisplayServer.GetPrimaryScreen();
             BodySprite.ChooseScale(DisplayServer.ScreenGetUsableRect(startScreen).Size.Y, forced);
         }
+        Ahead.Load();
+        Ahead.Ask(BodySprite.SpriteDir);
         var sprite = new BodySprite();
         sprite.Load();
+        Ahead.DropRest();
         if (fake == null) sprite.HoldRegion();
         win.Size = BodySprite.WindowSize;
         GetViewport().TransparentBg = true;
@@ -681,6 +684,7 @@ public partial class AppMain : Node
                 tray.DebugToggled += on => { if (on) debugWin.Open(DisplayServer.ScreenGetUsableRect(_homeScreen)); else debugWin.Close(); };
                 debugWin.ClosedByUser += () => tray.SetDebug(false);
                 if (args.Contains("--debug")) tray.SetDebug(true);
+                if (fake == null) inventory.Prepare();          // (before she appears: nothing of it has to be waited for later)
             }
         }
 
@@ -922,5 +926,9 @@ public partial class AppMain : Node
         OpenContract();
     }
 
-    public override void _ExitTree() => _sensor?.Dispose();
+    public override void _ExitTree()
+    {
+        _sensor?.Dispose();
+        Ahead.Clear();
+    }
 }

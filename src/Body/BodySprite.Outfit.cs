@@ -47,17 +47,73 @@ public partial class BodySprite
     readonly Dictionary<string, List<(string Dye, Sheet Sheet)>> _dyedSheets = new();
     const int DyedKept = 4;
 
-    Sheet SheetAt(string path, Clothes.Item item)
+    Sheet SheetAt(string path, Clothes.Item item, string file)
     {
-        if (!_dyedSheets.TryGetValue(path, out var kept)) _dyedSheets[path] = kept = new();
+        var small = SmallSheet(path, file);
+        var at0 = small != null ? $"{path} (small)" : path;
+        if (!_dyedSheets.TryGetValue(at0, out var kept)) _dyedSheets[at0] = kept = new();
         var key = string.Join("/", item.Dye!);
         if (kept.FindIndex(k => k.Dye == key) is var at and >= 0) return kept[at].Sheet;
-        var plain = SheetAt(path);
+        var plain = small ?? SheetAt(path);
         var sheet = new Sheet { Pixels = (byte[])plain.Pixels.Clone(), Width = plain.Width, Cells = plain.Cells };
         Dyes.Apply(sheet.Pixels, item);
         if (kept.Count >= DyedKept) kept.RemoveAt(0);
         kept.Add((key, sheet));
         return sheet;
+    }
+
+    /// <summary>Everything she can wear in the few poses the wardrobe shows, cut out of the full sheets (lily_items_small.py), so
+    /// browsing it does not unpack those. By the full sheet's path.</summary>
+    Dictionary<string, Sheet>? _small;
+    readonly HashSet<string> _smallFiles = new();
+    const string SmallSheets = "res://assets/sprites/items_small";
+
+    /// <summary>What a sheet does to this frame, from the small sheet; null when the frame is not on it (or it is told not to be used).</summary>
+    Sheet? SmallSheet(string path, string file)
+    {
+        if (_small == null)
+        {
+            _small = new();
+            if (FileAccess.FileExists($"{SmallSheets}.json"))
+            {
+                var img = Pixels(GD.Load<Texture2D>($"{SmallSheets}.png"));
+                var (all, wide) = (img.GetData(), img.GetWidth());
+                var root = Json.ParseString(FileAccess.GetFileAsString($"{SmallSheets}.json")).AsGodotDictionary();
+                foreach (var f in root["files"].AsGodotArray()) _smallFiles.Add(f.AsString());
+                foreach (var (name, cells) in root["sheets"].AsGodotDictionary())
+                {
+                    // each gets its own pixels, one cut-out under the other, so it can be dyed by itself
+                    var cuts = cells.AsGodotDictionary().Select(c => (File: c.Key.AsString(), C: c.Value.AsGodotArray().Select(v => v.AsInt32()).ToArray())).ToList();
+                    var sheet = new Sheet { Width = cuts.Count == 0 ? 0 : cuts.Max(c => c.C[2]) };
+                    sheet.Pixels = new byte[sheet.Width * cuts.Sum(c => c.C[3]) * 4];
+                    var row = 0;
+                    foreach (var (of, c) in cuts)
+                    {
+                        for (var y = 0; y < c[3]; y++)
+                            Array.Copy(all, ((c[1] + y) * wide + c[0]) * 4, sheet.Pixels, (row + y) * sheet.Width * 4, c[2] * 4);
+                        sheet.Cells[of] = new[] { 0, row, c[2], c[3], c[4], c[5] };
+                        row += c[3];
+                    }
+                    _small[$"res://assets/sprites/{name.AsString()}"] = sheet;
+                }
+            }
+        }
+        return UseSmall && _smallFiles.Contains(file) ? _small.GetValueOrDefault(path) : null;
+    }
+
+    /// <summary>False: always the full sheets (for the self-test, to compare).</summary>
+    public bool UseSmall { get; set; } = true;
+    /// <summary>The frames on the small sheet, and how many full ones are unpacked (for the self-test).</summary>
+    public IReadOnlyCollection<string> SmallFiles => _smallFiles;
+    public int FullSheets => _sheets.Count;
+
+    /// <summary>With "Save memory": what was unpacked to dress her goes again; the next change of clothes reads it anew.</summary>
+    void SpareMemory()
+    {
+        if (!Ahead.Save) return;
+        _sheets.Clear();
+        _dyedSheets.Clear();
+        _ownPixels.Clear();
     }
 
     Sheet SheetAt(string path)
@@ -87,7 +143,7 @@ public partial class BodySprite
     Sheet ItemSheet(string sheet, Clothes.Item item, string file)
     {
         var path = $"{OwnSheets(file) ?? Clothes.ItemRoot}/{Clothes.BaseId(sheet)}";
-        return item.Dye != null ? SheetAt(path, item) : SheetAt(path);
+        return item.Dye != null ? SheetAt(path, item, file) : SmallSheet(path, file) ?? SheetAt(path);
     }
 
     /// <summary>What she wears, as <see cref="Clothes.Key"/> writes it ("" = her own clothes).</summary>
@@ -152,7 +208,7 @@ public partial class BodySprite
         }
         var (_, width, height) = was;
         var px = (byte[])was.Pixels.Clone();
-        var bare = SheetAt(OwnSheets(file) is { } apart ? $"{apart}/_base" : BaseSheet);
+        var bare = SmallSheet(BaseSheet, file) ?? SheetAt(OwnSheets(file) is { } apart ? $"{apart}/_base" : BaseSheet);
         bare.Apply(file, px, width, height, erase: true);
         bare.Apply(file, px, width, height, erase: false);
         foreach (var sheet in sheets) sheet.Apply(file, px, width, height, erase: true);       // first all that is taken away
@@ -287,6 +343,7 @@ public partial class BodySprite
             RestartEyes();                  // (shows the lids and the face of the new clothes)
             ApplyHitboxAfterDraw();         // a hat or a cloak reaches past her own outline: the region grows once it has been drawn
         }
+        SpareMemory();                      // (last: showing her face again reads some of it)
         return true;
     }
 }

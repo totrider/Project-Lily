@@ -293,25 +293,34 @@ public partial class SettingsWindow : Window
 
     /// <summary>The tick for performance mode (for the quiet test; null until the sheet is built).</summary>
     public TickBox? EffectsTick { get; private set; }
+    /// <summary>The tick for saving memory.</summary>
+    public TickBox? MemoryTick { get; private set; }
 
     void BuildEffects(Container list)
     {
         var words = _words.ContainsKey("effects") ? _words["effects"].AsGodotDictionary() : new Godot.Collections.Dictionary();
         Heading(list, Word(words, "heading", "Confetti and splashes"));
+        EffectsTick = NotedTick(list, Word(words, "performance", "Performance mode"), Word(words, "performance_note", ""), Lily.Body.Effects.Set);
+        MemoryTick = NotedTick(list, Word(words, "memory", "Save memory"), Word(words, "memory_note", ""), Lily.Body.Ahead.Set);
+    }
+
+    /// <summary>A tick with its name and, under it, what it does.</summary>
+    TickBox NotedTick(Container list, string name, string note, Action<bool> toggled)
+    {
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
         row.AddThemeConstantOverride("separation", F(10));
         list.AddChild(row);
         var tick = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
-        tick.Toggled += on => Lily.Body.Effects.Set(on);
-        EffectsTick = tick;
+        tick.Toggled += toggled;
         var cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
         cell.AddChild(tick);
         row.AddChild(cell);
         var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
         names.AddThemeConstantOverride("separation", -F(2));
-        names.AddChild(Text(Word(words, "performance", "Performance mode"), 19, true));
-        names.AddChild(Text(Word(words, "performance_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
+        names.AddChild(Text(name, 19, true));
+        names.AddChild(Text(note, 13, false, true, HorizontalAlignment.Left, true, 0.7f));
         row.AddChild(names);
+        return tick;
     }
 
     // ---- picking her up ----
@@ -535,6 +544,7 @@ public partial class SettingsWindow : Window
     void Mark()
     {
         EffectsTick?.Set(Lily.Body.Effects.Light);
+        MemoryTick?.Set(Lily.Body.Ahead.Save);
         MarkSeasons();
         ExpeditionSign?.Show();
         ShopSign?.Show();

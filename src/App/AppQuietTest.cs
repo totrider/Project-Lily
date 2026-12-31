@@ -174,6 +174,7 @@ public partial class AppQuietTest : Node
         ("bubbleroom", TestBubbleRoom),
         ("wish", TestWish),
         ("outfits", TestOutfits),
+        ("ahead", TestAhead),
         ("gear", TestGear),
         ("tumble", TestTumble),
         ("crystal", TestCrystal),
