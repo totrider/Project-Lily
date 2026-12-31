@@ -1,5 +1,5 @@
 """The visiting machine, eighth round (Design/walker.md): two body parts like a spider. A small head in front carries the one great
-eye, the ears, the snout and the arms; behind a narrow waist sits the big plated treasure chest with her cockpit in it.
+eye, the ears, the snout and the arms; close against it sits the big plated treasure chest with her cockpit in it.
 Original design; parts and colours from lily_strongbox.py.
 Usage: python -I lily_chest_spider.py <out_dir>   -> chest_spider_sheet.png. Nothing here goes into the game yet.
 """
@@ -143,18 +143,17 @@ def small_ear(cv, x, y, up, f=list):
 
 
 def side():
-    """Facing left: head, waist, chest."""
+    """Facing left: the chest sits right against the back of the head; the legs share one hub where the two meet."""
     cv = blank()
-    tail(cv, [(108, 48, 4.4), (118, 47, 3.8), (125, 39, 2.9), (125, 29, 1.9)])
-    leg(cv, (52, 60), (30, 46), (17, 72), (13, GR - 4), far=True, both=False)
-    leg(cv, (64, 60), (92, 48), (108, 72), (112, GR - 4), far=True, both=False)
-    form(cv, [(48, 58, 6), (58, 57, 4.6), (68, 54, 6)], "sb_dark")                    # the waist
-    for x in (54, 58, 62):
-        cv.px[(XX == x) & (np.abs(YY - 57) <= 4)] = c("sb_dark", 0)
-    chest(cv, 62, 113, 24, 60, 24)
-    x, y = 36, 57
+    tail(cv, [(98, 48, 4.4), (109, 47, 3.8), (116, 39, 2.9), (116, 29, 1.9)])
+    leg(cv, (50, 62), (34, 50), (27, 74), (25, GR - 4), far=True, both=False)
+    leg(cv, (60, 62), (88, 50), (101, 73), (104, GR - 4), far=True, both=False)
+    chest(cv, 50, 102, 24, 62, 24)
+    x, y = 39, 57
+    collar = (((XX - x - 3) / 21) ** 2 + ((YY - y) / 19) ** 2 <= 1) & (XX > x + 10)   # a thin dark joint, no tube
+    paint(cv, collar, np.where(YY < y - 8, 0, 1), "sb_dark")
     head(cv, x, y, 20, 18)
-    small_ear(cv, 45, 46, 128)
+    small_ear(cv, 47, 45, 118)
     form(cv, [(24, 67, 3.4), (11, 70, 2.6)], "sb_tan")                                # snout, sticking out
     form(cv, [(26, 61, 5), (17, 63.5, 4.2), (9, 64.5, 3.8)], "sb_red")
     put(cv, 7, 63, c("sb_in", 2)); put(cv, 8, 63, c("sb_in", 2))
@@ -170,10 +169,12 @@ def side():
     for dx, dy in ((0, 0), (1, 0), (0, 1), (1, -1)):
         put(cv, 22 + dx, 45 + dy, (255, 255, 255, 255))
     cv.px[on & (YY <= 43)] = c("sb_red", 1)
-    leg(cv, (56, 65), (42, 52), (34, 77), (31, GR), both=False)
-    leg(cv, (64, 65), (80, 53), (91, 77), (94, GR), both=False)
-    form(cv, [(37, 67, 4)], "sb_dark")
-    arm(cv, (37, 67), (27, 77), (17, 77), 172, spread=34)
+    leg(cv, (64, 67), (78, 54), (88, 77), (91, GR), both=False)
+    leg(cv, (55, 67), (48, 55), (43, 77), (41, GR), both=False)
+    form(cv, [(59, 67, 5)], "sb_red")                                                 # the hub both near legs turn in
+    form(cv, [(59, 67, 2.4)], "sb_dark")
+    form(cv, [(31, 69, 3.8)], "sb_dark")
+    arm(cv, (31, 69), (24, 78), (13, 77), 168, spread=34)
     return cv
 
 
