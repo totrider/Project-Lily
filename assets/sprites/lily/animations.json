@@ -17248,14 +17248,14 @@
         "asleep": {
           "id": "w_saber_red_off",
           "grip": [
-            23.5,
+            22.5,
             5.5
           ]
         },
         "light": {
           "file": "wieldpart_lit_saber_red_00.png",
           "cell": [
-            102,
+            103,
             11
           ],
           "at": [
@@ -17299,14 +17299,14 @@
         "asleep": {
           "id": "w_saber_green_off",
           "grip": [
-            14.5,
+            19.5,
             5.5
           ]
         },
         "light": {
           "file": "wieldpart_lit_saber_green_00.png",
           "cell": [
-            102,
+            100,
             11
           ],
           "at": [
@@ -17350,14 +17350,14 @@
         "asleep": {
           "id": "w_saber_blue_off",
           "grip": [
-            21.5,
+            19.5,
             5.5
           ]
         },
         "light": {
           "file": "wieldpart_lit_saber_blue_00.png",
           "cell": [
-            102,
+            104,
             11
           ],
           "at": [
@@ -17401,7 +17401,7 @@
         "asleep": {
           "id": "w_saber_yellow_off",
           "grip": [
-            17.5,
+            19.5,
             5.5
           ]
         },

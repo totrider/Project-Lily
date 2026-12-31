@@ -29,9 +29,9 @@ PULSE, PULSE_FPS = 16, 8                                                        
 # everything imports this; pictures() makes sure that nothing sticks out.
 BOX = {"w_core_fire": ((2, 6, 186, 55), (170, 30)), "w_core_light": ((0, 0, 192, 65), (170, 32)), "w_core_true": ((0, 1, 192, 55), (168, 27)),
        "w_core_dark": ((0, 7, 192, 57), (172, 28)), "w_key_cross": ((7, 8, 160, 65), (145, 32)), "w_light_dark": ((0, 0, 114, 59), (95, 29)), BEES: ((0, 3, 106, 49), (87, 34)),
-       "w_saber_red": ((3, 3, 102, 11), (91, 5)),
-       "w_saber_green": ((3, 3, 102, 11), (91, 5)),
-       "w_saber_blue": ((3, 3, 102, 11), (91, 5)),
+       "w_saber_red": ((3, 3, 103, 11), (91, 5)),
+       "w_saber_green": ((3, 3, 100, 11), (91, 5)),
+       "w_saber_blue": ((3, 3, 104, 11), (91, 5)),
        "w_saber_yellow": ((3, 3, 109, 11), (91, 5)),
        "w_saber_purple": ((3, 3, 102, 11), (91, 5)),
        "w_energy_sword": ((1, 2, 99, 41), (84, 20))}

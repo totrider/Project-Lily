@@ -91,7 +91,7 @@ def hilt_red(a, x, c):                                                          
 def hilt_green(a, x, c):                                                                # short and stout, for a small hand
     bar(a, x, x + 1, c, 3, "lsteel"), bar(a, x + 2, x + 3, c, 2, "lblack"), bar(a, x + 4, x + 8, c, 3, "lsteel")
     R(a, [x + 5, c - 1, x + 7, c], "lblack", 2), a.put(x + 6, c - 1, "lgreen", 0)
-    ribs(a, x + 9, x + 18, c, 2), bar(a, x + 13, x + 14, c, 3, "lsteel"), bar(a, x + 19, x + 21, c, 3, "lsteel"), bar(a, x + 22, x + 22, c, 1, "lbrass")
+    ribs(a, x + 9, x + 21, c, 2), bar(a, x + 12, x + 13, c, 3, "lsteel"), bar(a, x + 22, x + 24, c, 3, "lsteel"), bar(a, x + 25, x + 25, c, 1, "lbrass")
 
 
 def hilt_blue(a, x, c):                                                                 # a camera's flash handle: bright tube, a clamp with a red knob, black fins
@@ -105,15 +105,15 @@ def hilt_blue(a, x, c):                                                         
 
 
 def hilt_yellow(a, x, c):                                                               # a guard's: long, ivory and brass, alike at both ends
-    for s, x0 in ((1, x), (-1, x + 32)):
+    for s, x0 in ((1, x), (-1, x + 34)):
         T = lambda *p: [(x0 + s * u, c + v) for u, v in p]
         lit(a, T((0, -4), (3, -4), (6, -2), (6, 2), (3, 4), (0, 4)), "lbrass")
         L(a, T((2, -1), (4, -1)), "lblack", 1), L(a, T((2, 1), (4, 1)), "lblack", 1)
-    bar(a, x + 7, x + 25, c, 2, "lwhite")
-    for k in (7, 12, 20, 25):
+    bar(a, x + 7, x + 27, c, 2, "lwhite")
+    for k in (7, 13, 21, 27):
         bar(a, x + k, x + k, c, 3, "lbrass")
-    ribs(a, x + 13, x + 19, c, 2, "lbrown")
-    a.put(x + 9, c - 1, "lbrass", 1), a.put(x + 10, c - 1, "lbrass", 2), a.put(x + 23, c, "lbrass", 1)
+    ribs(a, x + 14, x + 20, c, 2, "lbrown")
+    a.put(x + 9, c - 1, "lbrass", 1), a.put(x + 10, c - 1, "lbrass", 2), a.put(x + 24, c, "lbrass", 1)
 
 
 def hilt_purple(a, x, c):                                                               # polished silver banded with gold
@@ -122,7 +122,7 @@ def hilt_purple(a, x, c):                                                       
     ribs(a, x + 13, x + 23, c, 2, step=3), bar(a, x + 18, x + 18, c, 2, "lbrass"), bar(a, x + 24, x + 27, c, 3, "lbrass"), bar(a, x + 25, x + 25, c, 3, "lsteel")
 
 
-HILTS = {"red": (hilt_red, 75, 105, 19), "green": (hilt_green, 81, 105, 13), "blue": (hilt_blue, 74, 105, 20), "yellow": (hilt_yellow, 78, 112, 16), "purple": (hilt_purple, 76, 105, 18)}     # drawing, the blade's mouth, the canvas, from the mouth to her fist: mouth + fist is 94 for all, so she reaches equally far with each
+HILTS = {"red": (hilt_red, 76, 106, 18), "green": (hilt_green, 76, 104, 18), "blue": (hilt_blue, 76, 107, 18), "yellow": (hilt_yellow, 76, 112, 18), "purple": (hilt_purple, 76, 105, 18)}     # drawing, the blade's mouth, the canvas, from the mouth to her fist: mouth and fist are the same for all (the user's wish: blades and reach alike)
 MID = 8                                                                                # the row of the blade; the canvas is twice that and one
 
 
