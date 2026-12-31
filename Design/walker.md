@@ -6,7 +6,7 @@ is here. The user sees it as a **spider / crab, not a beetle** (the first propos
 in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
 
 ## Look: a machine of our own, made after her
-**Now: the chest spider** (2026-12-31, eleventh round, awaiting the user's review): `python -I Art\Pipeline\lily_chest_spider.py
+**Now: the chest spider** (2026-12-31, twelfth round, awaiting the user's review): `python -I Art\Pipeline\lily_chest_spider.py
 Art\Work\walker` -> `chest_spider_sheet.png`, stills only. The user: the one-block body read as "crab bot"; a front head and a
 rear body like a spider's are wanted back.
 - **Head** in front, small: the one great eye on the outside, moving ears, snout, both arms (hands must meet). **No tube or long waist between the parts
@@ -23,7 +23,7 @@ rear body like a spider's are wanted back.
 - **Tail in motion, awaiting the user's look:** they want it animated if it also works from the front. `python -I
   Art\Pipeline\lily_chest_motion.py Art\Work\walker` -> `chest_tail_motion.gif`: side and front on the same beat, calm and happy
   (`sway()`: a wave running out to the tip; the part under the chest never moves). From the front it sways beside the chest, above the
-  far knee, and does not cross behind the chest to the other side. The front views' chest is still the old even one.
+  far knee, and does not cross behind the chest to the other side.
 - **Two dances (the user's idea, the crab rave; they want both used):** `python -I Art\Pipeline\lily_chest_rave.py Art\Work\walker` ->
   `chest_rave.gif` and `chest_sway.gif`, each alone and with Lily aboard, 125 beats a minute.
   **Rave** (big): it rears up on stretched legs and throws both claws in the air (one straight up, one up and out), crashes almost to
@@ -32,6 +32,12 @@ rear body like a spider's are wanted back.
   in turn. A quick side-to-side shuffle in between was not wanted and is out.
   Feet stay planted, knees are worked out per frame (`step()`). The arms are drawn longer than in the stills (pistons or longer for
   good: not decided). When it dances which one in the event is not decided.
+- **Chest details (awaiting the user's look):** from the front it narrows down to the keel (`TAPER`), as the side view's does; rivets on
+  the straps, a plate joint in the lid, and from the side a small service hatch and air vents. The dances wear it too.
+- **Walk from the side (awaiting the user's look):** `python -I Art\Pipeline\lily_chest_walk.py Art\Work\walker` -> `chest_walk.gif`. 16 frames
+  at 50 ms, 24 art px of ground per cycle (60 px a second in the game). Crossed pairs of legs take turns, a foot stands still on the
+  ground while it carries, at least two feet are always down; body bob, tail and ear trail, a blink. The script checks sliding and
+  knees that jump. `side(feet=, bob=, ...)` poses any step, so climbing and running can use it.
 - Side view: the head overlaps the front of the chest; the machine stays short.
 
 **Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py

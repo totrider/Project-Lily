@@ -73,7 +73,7 @@ def sway(frame, aboard):
     layer = cs.blank()
     sink = round(1 + np.cos(2 * np.pi * b - 0.9))                                    # she bounces in her seat a moment later
     cs.chest(layer, CX - 29, CX + 29, 24, 58, 44 if aboard else 24, opened=aboard,
-             rider=sb.lily_seated()[:35 - sink] if aboard else None)
+             rider=sb.lily_seated()[:35 - sink] if aboard else None, taper=cs.TAPER)
     lay(cv, layer, dx, dy)
     for s in (0, 1):
         feet.append(step(cv, SWAY_NEAR, s, dx, dy, lifts[s], False))
@@ -112,7 +112,7 @@ def rave(frame, aboard):
     layer = cs.blank()
     sink = round(1.5 + 1.5 * np.cos(2 * np.pi * (t - 0.62)))                          # she is pressed into her seat as it lands
     cs.chest(layer, CX - 29, CX + 29, 24, 58, 42 if aboard else 24, opened=aboard,
-             rider=sb.lily_seated()[:35 - sink] if aboard else None)
+             rider=sb.lily_seated()[:35 - sink] if aboard else None, taper=cs.TAPER)
     lay(cv, layer, dx, dy)
     for s in (0, 1):
         feet.append(step(cv, NEAR, s, dx, dy, lifts[s], False))

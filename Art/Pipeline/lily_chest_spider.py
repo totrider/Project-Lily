@@ -40,12 +40,45 @@ def plates(cv, mask, x0, x1, y0, y1):
         cv.px[mask & (np.abs(XX - x) <= 3)] = c("sb_red", 3)
         for d, t in ((-2, 0), (-1, 1), (0, 1), (1, 1), (2, 2)):
             cv.px[mask & (XX == x + d)] = c("sb_teal", t)
+        cv.px[inner & (XX == x) & ((YY - round(y1)) % 8 == 4)] = c("sb_gold", 0)      # rivets down the straps
+        cv.px[inner & (XX == x) & ((YY - round(y1)) % 8 == 5)] = c("sb_teal", 3)
     return inner
 
 
-def chest(cv, x0, x1, rim, bottom, height, opened=False, rider=None, slope=0.0, cut=None):
+def seam(cv, x0, x1, y, on=None):
+    """A joint between two plates: a dark line with a lit edge under it."""
+    for row, t in ((y, 3), (y + 1, 0)):
+        m = (YY == row) & (XX >= x0) & (XX <= x1)
+        cv.px[m if on is None else m & on] = c("sb_red", t)
+
+
+def hatch(cv, x0, y0, x1, y1):
+    """A little service door: hinges on the left, a brass handle on the right."""
+    box = (XX >= x0) & (XX <= x1) & (YY >= y0) & (YY <= y1)
+    for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+        box &= ~((XX == x) & (YY == y))
+    edge = box & ((XX == x0) | (XX == x1) | (YY == y0) | (YY == y1))
+    cv.px[box] = c("sb_red", 1)
+    cv.px[box & (YY == y0 + 1)] = c("sb_red", 0)
+    cv.px[box & (YY == y1 - 1)] = c("sb_red", 2)
+    cv.px[edge] = c("sb_red", 3)
+    for y in (y0 + 3, y1 - 3):
+        put(cv, x0 + 1, y, c("sb_gold", 1)); put(cv, x0 + 2, y, c("sb_gold", 1))
+    for y in range(y0 + 4, y1 - 3):
+        put(cv, x1 - 2, y, c("sb_gold", 0 if y == y0 + 4 else 1))
+
+
+def vents(cv, x, y, n=3, w=4):
+    """Slits that let the warm air out."""
+    for i in range(n):
+        cv.px[(YY == y + i * 3) & (XX >= x) & (XX < x + w)] = c("sb_dark", 2)
+        cv.px[(YY == y + i * 3 + 1) & (XX >= x) & (XX < x + w)] = c("sb_red", 0)
+
+
+def chest(cv, x0, x1, rim, bottom, height, opened=False, rider=None, slope=0.0, cut=None, taper=0.0):
     """The rear body. Shut: a domed lid. Open: the lid leans back behind the seat and shows its lining.
-    slope: the lid falls away toward the right (the back, seen from the side); cut: rows below this line are left out."""
+    slope: the lid falls away toward the right (the back, seen from the side); cut: rows below this line are left out;
+    taper: how much narrower it is at the bottom."""
     mid, half = (x0 + x1) / 2, (x1 - x0) / 2
     if opened:
         back = (np.abs((XX - mid) / half) ** 3 + np.abs((YY - rim) / height) ** 3 <= 1) & (YY <= rim)
@@ -72,9 +105,12 @@ def chest(cv, x0, x1, rim, bottom, height, opened=False, rider=None, slope=0.0, 
         top = (np.abs((XX - mid) / (half + 1)) ** 2.8 + np.abs((YY - rim) / tall) ** 2.3 <= 1) & (YY <= rim)
         top &= np.roll(top, 1, 1) | np.roll(top, -1, 1)
         inner = plates(cv, top, x0, x1, rim - height, rim)
+        between = (np.abs(XX - mid) < round(0.52 * half) - 3) & inner
+        seam(cv, x0, x1, rim - 9, between)
         for a, b, y in ((-9, 1, 4), (4, 5, 4)):
             cv.px[inner & (XX >= mid + a) & (XX <= mid + b) & (YY == rim - height + y)] = GLINT
-    low = (np.abs((XX - mid) / half) ** 5 + np.clip((YY - rim) / (bottom - rim), 0, 9) ** 3.2 <= 1) & (YY >= rim)
+    down = np.clip((YY - rim) / (bottom - rim), 0, 1)
+    low = (np.abs((XX - mid) / (half * (1 - taper * down ** 1.3))) ** 5 + np.clip((YY - rim) / (bottom - rim), 0, 9) ** 3.2 <= 1) & (YY >= rim)
     if cut is not None:
         low &= YY <= cut
     plates(cv, low, x0, x1, rim - 4, bottom)
@@ -155,6 +191,9 @@ def head(cv, x, y, rx, ry):
     cv.px[m & (YY == seam + 2)] = c("sb_teal", 2)
 
 
+TAPER = 0.34                             # seen from the front the chest narrows down to the keel it rests in
+
+
 def front(mood, tail_points=None):
     cv, sink = blank(), 11 if mood == "shy" else 0
     hy, rim = 57 + sink, 24 + sink + (11 if mood == "shy" else 0)
@@ -164,7 +203,7 @@ def front(mood, tail_points=None):
     else:
         leg(cv, (46, 58), (17, 43), (7, 72), (4, GR - 4), far=True)
     chest(cv, CX - 29, CX + 29, rim, rim + 34, 44 if mood == "aboard" else 24, opened=mood == "aboard",
-          rider=sb.lily_seated()[:35] if mood == "aboard" else None)
+          rider=sb.lily_seated()[:35] if mood == "aboard" else None, taper=TAPER)
     if mood == "shy":
         leg(cv, (47, 77), (29, 67), (21, 82), (19, GR))
     else:
@@ -203,19 +242,62 @@ def small_ear(cv, x, y, up, f=list):
     form(cv, f([(x, y, 1.6)]), "sb_dark")
 
 
-def side(points=None, rest=None):
+# hip, knee, ankle, foot of each leg from the side, and which way its knee points (-1 = ahead)
+SIDE_LEGS = {"far front": ((50, 64), (40, 52), (33, 74), (31, GR - 4), -1), "far hind": ((62, 66), (84, 60), (98, 75), (102, GR - 4), 1),
+             "near hind": ((62, 69), (75, 57), (83, 78), (86, GR), 1), "near front": ((56, 69), (51, 56), (47, 77), (46, GR), -1)}
+
+
+def leg_pose(name, move=(0, 0), bob=0):
+    """One leg's joints from the side: the hip goes with the body, the foot is moved by `move`, the knee is worked out between them."""
+    *joints, way = SIDE_LEGS[name]
+    hip, knee, ankle, foot = (np.array(p, float) for p in joints)
+    if tuple(move) != (0, 0) or bob:
+        a, b = np.hypot(*(knee - hip)), np.hypot(*(ankle - knee))
+        hip, ankle, foot = hip + (0, bob), ankle + move, foot + move
+        d = ankle - hip
+        n = np.hypot(*d)
+        d, n = d / n, np.clip(n, abs(a - b) + 0.1, a + b - 0.1)
+        along = (a * a - b * b + n * n) / (2 * n)
+        across = np.array((d[1], -d[0])) * np.sqrt(max(0, a * a - along * along))
+        knee = max((hip + d * along + across, hip + d * along - across), key=lambda k: k[0] * way)
+        ankle = hip + d * n
+    return tuple(hip), tuple(knee), tuple(ankle), tuple(foot)
+
+
+def side_leg(cv, name, move=(0, 0), bob=0):
+    leg(cv, *leg_pose(name, move, bob), far=name.startswith("far"), both=False)
+
+
+def side(points=None, rest=None, feet=None, bob=0, ear_up=118, reach=0, blink=0.0):
     """Facing left: the chest sits right against the back of the head; the legs share one hub where the two meet.
-    rest: the keel the chest is shaped to, when points is that keel in motion."""
-    cv = blank()
-    leg(cv, (50, 64), (40, 52), (33, 74), (31, GR - 4), far=True, both=False)
-    leg(cv, (62, 66), (84, 60), (98, 75), (102, GR - 4), far=True, both=False)
+    rest: the keel the chest is shaped to, when points is that keel in motion. feet: how far each foot is moved from where it stands;
+    bob: the body lower by whole pixels; reach: the hand further ahead; blink: how far the eye's upper lid is down (0-1)."""
+    feet = feet or {}
+    cv, body = blank(), blank()
+    for name in ("far front", "far hind"):
+        side_leg(cv, name, feet.get(name, (0, 0)), bob)
+    side_body(body, points, rest, ear_up, blink)
+    px = np.roll(body.px, bob, 0)
+    cv.px[px[..., 3] > 0] = px[px[..., 3] > 0]
+    for name in ("near hind", "near front"):
+        side_leg(cv, name, feet.get(name, (0, 0)), bob)
+    form(cv, [(59, 69 + bob, 5)], "sb_red")                                           # the hub both near legs turn in
+    form(cv, [(59, 69 + bob, 2.4)], "sb_dark")
+    form(cv, [(30, 69 + bob, 3.8)], "sb_dark")
+    arm(cv, (30, 69 + bob), (23 - reach * 0.4, 77 + bob), (12 - reach, 76 + bob - abs(reach) * 0.3), 168, spread=34)
+    return cv
+
+
+def side_body(cv, points, rest, ear_up, blink):
     chest(cv, 50, 105, 24, 78, 23, slope=0.2, cut=keel_line(rest or points))
+    hatch(cv, 71, 35, 85, 48)
+    vents(cv, 97, 34)
     keel(cv, (64, 92), points)
     x, y = 39, 57
     collar = (((XX - x - 3) / 21) ** 2 + ((YY - y) / 19) ** 2 <= 1) & (XX > x + 10)   # a thin dark joint, no tube
     paint(cv, collar, np.where(YY < y - 8, 0, 1), "sb_dark")
     head(cv, x, y, 20, 18)
-    small_ear(cv, 47, 45, 118)
+    small_ear(cv, 47, 45, ear_up)
     form(cv, [(24, 67, 3.4), (11, 70, 2.6)], "sb_tan")                                # snout, sticking out
     form(cv, [(26, 61, 5), (17, 63.5, 4.2), (9, 64.5, 3.8)], "sb_red")
     put(cv, 7, 63, c("sb_in", 2)); put(cv, 8, 63, c("sb_in", 2))
@@ -230,14 +312,10 @@ def side(points=None, rest=None):
     cv.px[on & (np.abs(XX - 20) / 2 + np.abs(YY - 49) / 6.6 <= 1)] = c("sb_in", 2)
     for dx, dy in ((0, 0), (1, 0), (0, 1), (1, -1)):
         put(cv, 22 + dx, 45 + dy, (255, 255, 255, 255))
-    cv.px[on & (YY <= 43)] = c("sb_red", 1)
-    leg(cv, (62, 69), (75, 57), (83, 78), (86, GR), both=False)
-    leg(cv, (56, 69), (51, 56), (47, 77), (46, GR), both=False)
-    form(cv, [(59, 69, 5)], "sb_red")                                                 # the hub both near legs turn in
-    form(cv, [(59, 69, 2.4)], "sb_dark")
-    form(cv, [(30, 69, 3.8)], "sb_dark")
-    arm(cv, (30, 69), (23, 77), (12, 76), 168, spread=34)
-    return cv
+    lid = 43 + round(14 * blink)
+    cv.px[on & (YY <= lid)] = c("sb_red", 1)
+    if blink:
+        cv.px[on & (YY == lid)] = c("sb_red", 3)
 
 
 SHOWN = (("Curious", lambda: front("curious")), ("From the side", side), ("Holding with both hands", lambda: front("holding")),
