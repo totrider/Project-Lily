@@ -76,7 +76,7 @@ public partial class BodyController
             if (!arms) hands = new Vector2(BodySprite.WindowSize.X / 2f, BodySprite.FeetY - BodySprite.Headroom);
             var high = (Vector2)_win.Position + hands - new Vector2(0, (BombWindow.Radius - 4) * art);      // it rests in her hands
             var feet = new Vector2(CentreX, plan.Foot.Y);
-            var size = (int)((BombWindow.Radius + 10) * art);
+            var size = (int)((BombWindow.Wick + 8) * art);
             _pullShown = new Rect2I((Vector2I)high - Vector2I.One * size, Vector2I.One * size * 2);
             bomb.Window.Carry(lift);
             _tending = false;                                            // she turns to the front by herself here

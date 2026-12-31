@@ -82,11 +82,14 @@ public partial class AppQuietTest
         Check(bombs.State == "held" && bombs.Bomb.Y < _win.Position.Y + BodySprite.FeetY - BodySprite.Headroom + 40 && _body.ShownThing() is { } shown && shown.HasPoint((Vector2I)bombs.Bomb), "bomb: over her head, its wick burns, and her words keep clear of it");
         Check(!_body.Grab() && _body.Bombing.Length > 0, "bomb: a tug changes nothing");
         _body.LetGo();
+        var slow = bombs.FlashRate;
         await WaitUntil(() => _body.Bombing == "panic", 10);
         Check(_body.Bombing == "panic" && _sprite.FaceName is "scream" or "startled", $"bomb: she has noticed ({_sprite.FaceName})");
         await WaitUntil(() => bombs.State == "air", 10);
         Check(brain.BombPhase == "thrown" && !_body.InScene && _body.ShownThing() == null && !brain.DebugTend().StartsWith("off"), "bomb: thrown");
         await WaitUntil(() => bombs.State == "lies", 10);
+        var fast = bombs.FlashRate;
+        Check(slow is > 0.5f and < 2 && fast > slow * 2 && bombs.Burnt is > 0.5f and < 1, $"bomb: it flashes faster as the wick burns down ({slow:0.0}, {fast:0.0}, {bombs.Burnt:0.00} gone)");
         Check(_body.Bombing == "duck" && Math.Abs(bombs.Bomb.X - _body.CentreX) > 90 * BodySprite.ArtScale && Screen.HasPoint((Vector2I)bombs.Bomb), $"bomb: well away from her, and she ducks ({(bombs.Bomb.X - _body.CentreX) / BodySprite.ArtScale:0})");
         await WaitUntil(() => bombs.State == "blast", 10);
         Check(brain.BombPhase == "gems" && bombs.Gems.Count == spec.Gems + spec.Shards && bombs.MousePassthrough && _desk.Cursor == rest, $"bomb: it goes off, {bombs.Gems.Count} gems fly");

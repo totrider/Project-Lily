@@ -1,6 +1,7 @@
 """The bomb flower (an event plant): plant_bomb_flower_00..04 = mound, sprouts, in bud, ripe, plucked;
 bombbit_ripe_00..02 = the ripe one, its blossom nodding left, not at all, right;
-bombbit_bomb_00..07 = the bomb alone, turned an eighth further to the right each time (the light stays where it is), bombbit_hot_00..07 = about to go off;
+bombbit_bomb_00..07 = the bomb alone, turned an eighth further to the right each time (the light stays where it is), bombbit_warm / hot / white_00..07 = flushed, more and more
+(all of them without the wick: the game draws that, as it burns down), bombbit_spark_00..05 = the fire at its end;
 bombbit_blast_00..08 = the blast (its middle bottom is the ground), bombbit_crater_00 = what it leaves, bombbit_clod_00..02 = earth it throws up,
 bombbit_shard_00..03 = bits of gem.
 Usage: python -I lily_bomb.py <out_dir> [--sheet]
@@ -20,9 +21,11 @@ BASE = H - 3
 MIDDLE = W // 2
 ROUND = 13                                      # the bomb's radius
 CELL = 52                                       # the bomb alone: a square, the bomb in its middle
-WICK = 21                                       # from its middle to the tip of the wick
+CURL = ((0, 12.5), (3.0, 18), (1.8, 24), (-3.0, 28), (-1.0, 34))      # the wick: aside, and along from the bomb's middle (BombWindow.cs has the same)
 ramp("shell", "080a1c", "121834", "1c2850", "2a3c74", "4058a0", "6c8ad0", "c4dcff")
+ramp("warm", "14041c", "340a30", "601440", "94204c", "c83c54", "f07868", "ffd0b8")
 ramp("hot", "3c0408", "7c0c10", "b81c14", "e4401c", "fc7c30", "ffb860", "fff0c0")
+ramp("white", "c04818", "f08830", "ffc058", "ffe48c", "fff4c0", "fffce8", "ffffff")
 ramp("petal", "5a1208", "98240c", "cc4010", "ec6418", "fc9030", "ffbc58", "ffe8a0")
 ramp("heart", "4a2404", "845008", "b8800c", "e0ac1c", "f8d040", "ffec80", "fffcd0")
 ramp("wick", "2c2010", "5c4828", "84704a", "a89468", "c8b88c", "e4d8b4", "fcf8e4")
@@ -36,12 +39,12 @@ ramp("moss shard", "0a3c1c", "14682c", "209844", "3cc864", "7cec94", "b8fcc0", "
 ramp("sun shard", "5a3004", "985c08", "d08c10", "f4bc28", "ffdc60", "fff0a4", "fffce8")
 
 
-def bomb(r, x, y, turn=0.0, nod=0.0, hot=False):
-    """A round, heavy fruit in ribs, a blossom for a cap, and out of it a curled stamen: the wick. turn, nod: radians."""
+def bomb(r, x, y, turn=0.0, nod=0.0, skin="shell", wick=True):
+    """A round, heavy fruit in ribs, a blossom for a cap, and out of it a long curled stamen: the wick. turn, nod: radians."""
     out = lambda along, side: (x + along * np.sin(turn) + side * np.cos(turn), y - along * np.cos(turn) + side * np.sin(turn))
     ribs = lambda t, u, a, b: _ribs(a - x, b - y, turn)
-    r.tube([(x, y, ROUND)], "hot" if hot else "shell", ribs, gain=1.0, lift=-0.06)
-    if not hot:                                  # the shine of a polished shell
+    r.tube([(x, y, ROUND)], skin, ribs, gain=1.0, lift=-0.06)
+    if skin == "shell":                                  # the shine of a polished shell
         for dx, dy, tone in ((-6, -6, 6), (-5, -7, 6), (-7, -5, 6), (-6, -7, 5), (-7, -6, 5), (-4, -7, 5), (-7, -4, 5), (5, 8, 4), (6, 7, 4), (7, 6, 4)):
             r.dot("shell", tone, (x + dx, y + dy))
     n = turn + nod
@@ -52,11 +55,15 @@ def bomb(r, x, y, turn=0.0, nod=0.0, hot=False):
                3.3, "petal", vein=9, peak=0.55, lift=0.06 - 0.03 * abs(k))
     ax, ay = out(ROUND - 0.5, 0)
     r.tube([(ax, ay, 2.6)], "heart", lambda t, u, a, b: np.where((np.floor(a) + np.floor(b)) % 2 == 0, -0.12, 0.08), lift=0.1)
-    tip = out(WICK, 0)
-    mid = (ax + 4 * np.sin(n) + 2 * np.cos(n), ay - 4 * np.cos(n) + 2 * np.sin(n))
-    tip = (tip[0] + nod * 8, tip[1])
-    r.tube([(ax, ay, 1.3), (mid[0], mid[1], 1.2), (tip[0], tip[1], 1.2)], "wick", lambda t, u, a, b: np.where(np.floor(t) % 3 == 0, -0.25, 0.08))
-    r.dot("heart", 5, tip)
+    if not wick:
+        return
+    line = []
+    for side, along in CURL:                     # it nods from the blossom up
+        e = along - CURL[0][1]
+        px, py = out(CURL[0][1], 0)
+        line.append((px + e * np.sin(n) + side * np.cos(n), py - e * np.cos(n) + side * np.sin(n), 1.2))
+    r.tube(line, "wick", lambda t, u, a, b: np.where(np.floor(t) % 3 == 0, -0.25, 0.08))
+    r.dot("heart", 5, line[-1][:2])
 
 
 def _ribs(dx, dy, turn):
@@ -107,10 +114,30 @@ def plant(k, nod=0.0):
     return r.ground(BASE)
 
 
-def alone(k, hot):
+def alone(k, skin):
     r = Relief(CELL, CELL)
-    bomb(r, CELL / 2 - 0.5, CELL / 2 - 0.5, k * np.pi / 4, 0, hot)
+    bomb(r, CELL / 2 - 0.5, CELL / 2 - 0.5, k * np.pi / 4, 0, skin, wick=False)
     return r
+
+
+def spark(k):
+    """The fire at the end of the wick: a white heart, rays that jump about, a faint glow round it."""
+    n, rng = 21, np.random.default_rng(40 + k)
+    yy, xx = np.mgrid[0:n, 0:n] - n // 2
+    d, a = np.hypot(xx, yy), np.arctan2(yy, xx)
+    first = rng.uniform(0, np.pi)
+    reach = 2.6 + 0 * d
+    for i in range(6):
+        off = np.angle(np.exp(1j * (a - first - i * np.pi / 3 - rng.uniform(-0.3, 0.3))))
+        long = (8.6 if i % 2 == k % 2 else 5.2) * rng.uniform(0.8, 1.05)
+        reach = np.maximum(reach, np.where(np.abs(off) * d < 0.75, long, 0))
+    px = np.zeros((n, n, 4), np.uint8)
+    px[d < 9.5] = (255, 170, 50, 34)
+    px[d < 6.2] = (255, 200, 80, 70)
+    for share, colour in ((1.0, (248, 124, 24)), (0.78, (255, 190, 48)), (0.55, (255, 236, 130)), (0.36, (255, 255, 246))):
+        px[d <= reach * share] = (*colour, 255)
+    px[d < 1.9] = (255, 255, 255, 255)
+    return px
 
 
 # ---- the blast -----------------------------------------------------------------------------------------------------------------
@@ -247,8 +274,11 @@ def pictures():
     for i, nod in enumerate((-0.38, 0, 0.38)):
         yield f"bombbit_ripe_{i:02d}", whole(plant(3, nod))
     for k in range(8):
-        yield f"bombbit_bomb_{k:02d}", np.array(alone(k, False).picture())
-        yield f"bombbit_hot_{k:02d}", np.array(alone(k, True).picture())
+        yield f"bombbit_bomb_{k:02d}", np.array(alone(k, "shell").picture())
+        for skin in ("warm", "hot", "white"):
+            yield f"bombbit_{skin}_{k:02d}", np.array(alone(k, skin).picture())
+    for k in range(6):
+        yield f"bombbit_spark_{k:02d}", spark(k)
     for k in range(STEPS):
         yield f"bombbit_blast_{k:02d}", blast(k)
     yield "bombbit_crater_00", crater()
@@ -266,7 +296,7 @@ def write(out):
 def sheet(out):
     z, pics = 3, {n: Image.fromarray(np.ascontiguousarray(p)) for n, p in pictures()}
     rows = [[n for n in pics if n.startswith("plant_")] + ["bombbit_ripe_00", "bombbit_ripe_02"],
-            [n for n in pics if "_bomb_0" in n and n.startswith("bombbit")] + ["bombbit_hot_00"],
+            [n for n in pics if "_bomb_0" in n and n.startswith("bombbit")] + ["bombbit_warm_00", "bombbit_hot_00", "bombbit_white_00"] + [f"bombbit_spark_{k:02d}" for k in range(6)],
             [f"bombbit_blast_{k:02d}" for k in range(4)], [f"bombbit_blast_{k:02d}" for k in range(4, 8)],
             ["bombbit_blast_08", "bombbit_crater_00"] + [n for n in pics if "clod" in n or "shard" in n]]
     high = [max(pics[n].height for n in row) + 6 for row in rows]

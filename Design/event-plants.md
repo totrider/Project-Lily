@@ -74,10 +74,11 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
 
 ### Bomb flower: how it is built (2026-12-31; test group `bomb`; not seen on screen)
-- Art `Art/Pipeline/lily_bomb.py` (`--sheet`): `plant_bomb_flower_*`, `bombbit_*` (ripe = nodding, bomb and hot in eight turns, blast, crater, clods, bits of gem). Preview: `Art/Work/plants/bomb_flower.gif`.
+- Art `Art/Pipeline/lily_bomb.py` (`--sheet`): `plant_bomb_flower_*`, `bombbit_*` (ripe = nodding; bomb, warm, hot and white in eight turns; the fire on the wick; blast, crater, clods, bits of gem). Preview: `Art/Work/plants/bomb_flower.gif`.
 - `BodyController.Bomb.cs` (`TendPlan.Bomb`): she tugs, it is out (the scene starts), over her head in the `present` pose, the wick catches, a moment later she sees it, panics, throws (the scene ends), ducks, is rocked by the blast. `BombWindow.cs`: the bomb from her hands on, blast, crater, the gems lying about; only a lying gem takes a click.
 - `Brain.Bomb.cs`, spec `bomb` in plants.json: 2 gems for her collection and 5 bits of gem that share 100-200 copper, settled at the watering. She gathers them, or the user clicks them. It lands 112-190 art px from her, where nothing is in the way if there is such a place.
 - Disturbed: before it is out it waits in the ground; let go of in mid-scene (the settings tick) it drops and goes off by itself; after the throw it needs nobody and she comes back for the gems. Hidden, or something full-screen in front: everything is hers at once.
+- The fuse (the user's wish): the wick is drawn in the game (`Curl`, the same points as `CURL` in the script) and burns down in time for the bang, fire, sparks and a thread of smoke at its end; the bomb flashes from the moment it is lit, about once a second at first and 8 times at the end (`FlashRate`), white in its last second.
 - The blast knocks a pointer within 76 art px away, only where a practice blow may (`StrayMayHit`). Share of all patches 0.0083; the others were scaled down for it. First picks.
 
 ### Dandelion: how it is built (2026-12-31; test group `dandelion`; not seen on screen)

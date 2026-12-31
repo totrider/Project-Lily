@@ -27,17 +27,24 @@ public partial class BombWindow : OverlayWindow
 
     protected override bool CatchesClicks => true;
 
-    sealed class Bit { public Vector2 At, Vel; public float Age, Life, Fall; public Color Colour; public Texture2D? Picture; }
+    sealed class Bit { public Vector2 At, Vel; public float Age, Life, Fall; public int Smoke; public Color Colour; public Texture2D? Picture; }
 
     /// <summary>What the bomb is doing: "" (none), "held", "air", "lies", "blast" (and the smoke after it), "gems".</summary>
     public string State { get; private set; } = "";
 
     public const int Radius = 13;                // the bomb, art px (lily_bomb.py)
-    const int Wick = 21;                         // from its middle to the tip of its wick
+    public const int Wick = 34;                  // from its middle to the tip of its wick
+    // the wick, as in lily_bomb.py (CURL): aside, and along from the bomb's middle
+    static readonly Vector2[] Curl = Curve(new(0, 12.5f), new(3, 18), new(1.8f, 24), new(-3, 28), new(-1, 34));
+    const int Stub = 11;                         // the point of it where the fire is at the bang: clear of the petals
+    static readonly Color[] Cord = { new("a89468"), new("e4d8b4"), new("c8b88c") };
+    static readonly Color CordLine = new("2c2010"), Char = new("241c20");
+    static readonly Color[] Smoke = { new("d8d4d6"), new("bcb6bc"), new("9c96a0") };
     const int Steps = 9;                         // pictures of the blast
     const float StepSeconds = 0.085f, FlySeconds = 0.62f, GemSeconds = 0.8f, TakeSeconds = 0.4f;
     /// <summary>Seconds it lies there before it goes off.</summary>
-    public const float LieSeconds = 1.3f;
+    public const float LieSeconds = 1.8f;
+    const float HoldSeconds = 4, LandSeconds = FlySeconds + Hop + Roll, Hop = 0.3f, Roll = 0.25f;     // how long it burns in her hands, and until it lies still
     static readonly bool Headless = DisplayServer.GetName() == "headless";
     static readonly Color[] Fire = { new("fffce0"), new("ffe470"), new("ffbc34"), new("f88c1c") };
     static readonly Color[] Glint = { new("ffffff"), new("d8f4ff"), new("fff2b0") };
@@ -46,10 +53,11 @@ public partial class BombWindow : OverlayWindow
     readonly Timer _glint = new() { OneShot = true };
     readonly RandomNumberGenerator _dice = new();
     readonly List<Bit> _bits = new();
-    readonly Texture2D?[] _bomb = new Texture2D?[8], _hot = new Texture2D?[8], _blast = new Texture2D?[Steps], _clods = new Texture2D?[3];
+    readonly Texture2D?[] _bomb = new Texture2D?[8], _hot = new Texture2D?[8], _warm = new Texture2D?[8], _white = new Texture2D?[8], _flame = new Texture2D?[6], _blast = new Texture2D?[Steps], _clods = new Texture2D?[3];
     readonly Texture2D? _crater;
     Vector2 _at, _from;
     float _clock, _to, _turn, _spin, _spark, _ground;
+    float _burning, _burnt, _beat, _puff;        // seconds it has burnt; how much of the wick is gone (0..1); beats of the flash so far
     bool _inUse, _shown;
     Rect2 _region;
 
@@ -67,7 +75,7 @@ public partial class BombWindow : OverlayWindow
     static float Art => BodySprite.ArtScale;
 
     /// <summary>All its pictures are there.</summary>
-    public bool Loaded => _crater != null && new[] { _bomb, _hot, _blast, _clods }.All(row => row.All(p => p != null));
+    public bool Loaded => _crater != null && new[] { _bomb, _warm, _hot, _white, _flame, _blast, _clods }.All(row => row.All(p => p != null));
     public static Texture2D? Shard(int n) => BodySprite.Part($"bombbit_shard_{n & 3:00}.png");
 
     public BombWindow()
@@ -81,6 +89,9 @@ public partial class BombWindow : OverlayWindow
         static void Fill(Texture2D?[] row, string name) { for (var i = 0; i < row.Length; i++) row[i] = BodySprite.Part($"bombbit_{name}_{i:00}.png"); }
         Fill(_bomb, "bomb");
         Fill(_hot, "hot");
+        Fill(_warm, "warm");
+        Fill(_white, "white");
+        Fill(_flame, "spark");
         Fill(_blast, "blast");
         Fill(_clods, "clod");
         _crater = BodySprite.Part("bombbit_crater_00.png");
@@ -112,6 +123,7 @@ public partial class BombWindow : OverlayWindow
     void Clear()
     {
         (State, Lit, _clock, _turn, _spin) = ("", false, 0, 0, 0);
+        _burning = _burnt = _beat = _puff = 0;
         Gems.Clear();
         _bits.Clear();
         _glint.Stop();
@@ -141,9 +153,9 @@ public partial class BombWindow : OverlayWindow
     /// <summary>The wick catches.</summary>
     public void Light()
     {
-        if (State.Length == 0) return;
+        if (State.Length == 0 || Lit) return;
         Lit = true;
-        Sparks(8, 60);
+        Sparks(Effects.Few(12), 80);
         SetProcess(true);
     }
 
@@ -157,12 +169,51 @@ public partial class BombWindow : OverlayWindow
         SetProcess(true);
     }
 
-    Vector2 Tip => _at + (Vector2.Up * Wick * Art).Rotated(Mathf.Round(_turn * 8) / 8 * Mathf.Tau);
+    static Vector2[] Curve(params Vector2[] through)
+    {
+        var line = new List<Vector2>();
+        for (var i = 0; i < through.Length - 1; i++)
+            for (var k = 0; k < 8; k++)
+                line.Add(through[i].CubicInterpolate(through[i + 1], through[Math.Max(0, i - 1)], through[Math.Min(through.Length - 1, i + 2)], k / 8f));
+        line.Add(through[^1]);
+        return line.ToArray();
+    }
+
+    /// <summary>A point of the wick (desktop px), turned with the bomb by eighths.</summary>
+    Vector2 OnWick(int i) => _at + (new Vector2(Curl[i].X, -Curl[i].Y) * Art).Rotated(Mathf.Round(_turn * 8) / 8 * Mathf.Tau);
+
+    /// <summary>The last point of the wick that is still there: at the bang the fire has just reached the blossom.</summary>
+    int WickEnd => Math.Clamp(Mathf.RoundToInt(Mathf.Lerp(Curl.Length - 1, Stub, _burnt)), 0, Curl.Length - 1);
+    Vector2 Tip => OnWick(WickEnd);
+
+    /// <summary>Seconds until it goes off, as far as one can tell.</summary>
+    float Left => State switch
+    {
+        "held" => Math.Max(0, HoldSeconds - _burning) + LandSeconds + LieSeconds,
+        "air" => Math.Max(0, LandSeconds - _clock) + LieSeconds,
+        _ => Math.Max(0, LieSeconds - _clock),
+    };
+    /// <summary>Flashes a second: about one when the wick catches, faster and faster to the end.</summary>
+    public float FlashRate => Lit ? 0.9f + 7.6f * Mathf.Pow(1 - Math.Min(1, Left / (HoldSeconds + LandSeconds + LieSeconds)), 2.2f) : 0;
+    /// <summary>How much of the wick is gone, 0..1.</summary>
+    public float Burnt => _burnt;
+
+    /// <summary>The wick burns down, just in time for the bang; the flash beats faster; sparks fly and a thread of smoke stays behind.</summary>
+    void Burn(float dt)
+    {
+        _burning += dt;
+        _burnt = Math.Min(1, _burnt + (1 - _burnt) * dt / Math.Max(Left, dt));
+        _beat += FlashRate * dt;
+        if ((_spark -= dt) <= 0) { Sparks(Effects.Few(3), 52); _spark = 0.04f; }
+        if ((_puff -= dt) > 0) return;
+        _puff = Effects.Every(0.11f);
+        _bits.Add(new Bit { At = Tip - new Vector2(0, 3 * Art), Vel = new Vector2(_dice.RandfRange(-4, 4), _dice.RandfRange(-20, -13)) * Art, Life = _dice.RandfRange(0.7f, 1.1f), Smoke = 1 });
+    }
 
     void Sparks(int count, float fast)
     {
         for (var i = 0; i < count; i++)
-            _bits.Add(new Bit { At = Tip, Vel = Vector2.FromAngle(_dice.Randf() * Mathf.Tau) * _dice.RandfRange(0.3f, 1) * fast * Art, Life = _dice.RandfRange(0.15f, 0.45f), Fall = 60, Colour = Fire[_dice.RandiRange(0, 3)] });
+            _bits.Add(new Bit { At = Tip, Vel = Vector2.FromAngle(_dice.Randf() * Mathf.Tau) * _dice.RandfRange(0.3f, 1) * fast * Art, Life = _dice.RandfRange(0.18f, 0.5f), Fall = 130, Colour = Fire[_dice.RandiRange(0, 3)] });
     }
 
     void Bang()
@@ -221,7 +272,7 @@ public partial class BombWindow : OverlayWindow
         if (State == "air") Fly(dt);
         else if (State == "lies" && _clock >= LieSeconds) { Bang(); if (!_inUse) return; }
         else if (State == "blast" && _clock >= Steps * StepSeconds + 0.5f) State = "gems";
-        if (Lit && (_spark -= dt) <= 0) { Sparks(Effects.Few(3), 34); _spark = 0.035f; }
+        if (Lit) Burn(dt);
         foreach (var g in Gems)
         {
             if (g.Gone >= 0) { g.Gone += dt / TakeSeconds; continue; }
@@ -234,7 +285,7 @@ public partial class BombWindow : OverlayWindow
             b.Age += dt;
             b.Vel.Y += b.Fall * Art * dt;
             b.At += b.Vel * dt;
-            if (b.Picture != null && b.At.Y > _ground - 3 * Art && b.Vel.Y > 0) b.Age = b.Life;
+            if (b.At.Y > _ground - (b.Picture != null ? 3 : 1) * Art && b.Vel.Y > 0) b.Age = b.Life;
         }
         _bits.RemoveAll(b => b.Age >= b.Life);
         if (State == "gems" && _bits.Count == 0 && Gems.All(g => g.Lies)) Rest();
@@ -243,7 +294,7 @@ public partial class BombWindow : OverlayWindow
 
     void Fly(float dt)
     {
-        const float hop = 0.3f, roll = 0.25f;                                 // two small hops after the long one
+        const float hop = Hop, roll = Roll;                                   // two small hops after the long one
         var span = _to - _from.X;
         _turn += _spin * dt * (_clock < FlySeconds ? 1 : 0.5f);
         var rest = _ground - Radius * Art;
@@ -347,6 +398,33 @@ public partial class BombWindow : OverlayWindow
 
         void Stand(Texture2D? picture, Vector2 foot, float alpha = 1) { if (picture != null) Put(picture, foot - new Vector2(0, picture.GetHeight() * Art / 2), 1, alpha); }
 
+        /// <summary>What is left of the wick, in art pixels: a twisted cord with a dark line round it, charred at the end, and the fire on it.</summary>
+        void Cords(Vector2 shift)
+        {
+            var end = Of.WickEnd;
+            var one = Vector2.One * Art;
+            Vector2 Pixel(int i) => ((Of.OnWick(i) + shift - Of.Position) / Art).Floor() * Art;
+            for (var i = 0; i <= end; i++) DrawRect(new Rect2(Pixel(i) - one, one * 4), CordLine);
+            for (var i = 0; i <= end; i++) DrawRect(new Rect2(Pixel(i), one * 2), Of.Lit && i > end - 4 ? Char : Cord[i / 3 % 3]);
+            if (!Of.Lit) return;
+            var flame = Of._flame[(int)(Of._burning * 16) % Of._flame.Length];
+            Put(flame, Of.Tip + shift);
+        }
+
+        /// <summary>A small round puff that widens and thins as it rises.</summary>
+        void Haze(Bit b)
+        {
+            var age = b.Age / b.Life;
+            var half = age < 0.3f ? 1 : age < 0.7f ? 2 : 3;
+            var at = ((b.At - Of.Position) / Art).Round() * Art;
+            var colour = new Color(Smoke[Math.Min(2, (int)(age * 3))], 0.6f * (1 - age));
+            for (var y = -half; y <= half; y++)
+            {
+                var wide = Math.Abs(y) == half ? half - 1 : half;
+                DrawRect(new Rect2(at + new Vector2(-wide, y) * Art, new Vector2(wide * 2 + 1, 1) * Art), colour);
+            }
+        }
+
         public override void _Draw()
         {
             var step = Of.State == "blast" ? (int)(Of._clock / StepSeconds) : -1;
@@ -355,17 +433,21 @@ public partial class BombWindow : OverlayWindow
                 if (g.Out && g.Late <= 0) Put(g.Picture, Of.Place(g), g.Gone >= 0 ? 1 + 0.3f * g.Gone : 1, g.Gone >= 0 ? 1 - g.Gone : 1);
             if (Of.State is "held" or "air" or "lies")
             {
-                // the nearer it is, the faster it flushes; at the end it swells
+                // it flushes at every beat, at once, and cools again; near the end it glows white, and swells
                 var soon = Of.State == "lies" ? Of._clock / LieSeconds : 0;
-                var hot = Of.State == "lies" && Mathf.PosMod(Of._clock * (3 + 7 * soon), 1) > 0.5f;
+                var beat = Of.Lit ? Mathf.PosMod(Of._beat, 1) : 1;
+                var glow = (beat < 0.3f ? 2 : beat < 0.55f ? 1 : 0) + (soon > 0.4f && beat < 0.75f ? 1 : 0);
                 var swell = soon > 0.7f ? 1 + 0.16f * (soon - 0.7f) / 0.3f : 1;
                 var turn = Mathf.PosMod(Mathf.RoundToInt(Of._turn * 8), 8);
-                Put((hot ? Of._hot : Of._bomb)[turn], Of._at - new Vector2(0, (swell - 1) * Radius * Art), swell);
+                var at = Of._at - new Vector2(0, (swell - 1) * Radius * Art);
+                Put(new[] { Of._bomb, Of._warm, Of._hot, Of._white }[glow][turn], at, swell);
+                Cords(at - Of._at);
             }
             if (step is >= 0 and < Steps) Stand(Of._blast[step], Of._at, step < Steps - 3 ? 1 : 1 - 0.25f * (step - Steps + 4));
             foreach (var b in Of._bits)
             {
                 if (b.Picture != null) { Put(b.Picture, b.At); continue; }
+                if (b.Smoke > 0) { Haze(b); continue; }
                 var at = ((b.At - Of.Position) / Art).Round() * Art;
                 DrawRect(new Rect2(at, Vector2.One * Art), b.Colour);
                 if (b.Age > b.Life * 0.4f) continue;
