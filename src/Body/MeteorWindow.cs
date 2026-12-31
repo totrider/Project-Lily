@@ -359,11 +359,11 @@ public partial class MeteorWindow : OverlayWindow
     {
         public MeteorWindow Of = null!;
 
-        void Put(Texture2D? picture, Vector2 middle, float scale, float alpha)
+        void Put(Texture2D? picture, Vector2 middle, float scale, float alpha, Color? tint = null)
         {
             if (picture == null) return;
             var size = picture.GetSize() * Art * scale;
-            DrawTextureRect(picture, new Rect2((middle - Of.Position - size / 2).Round(), size), false, new Color(1, 1, 1, alpha));
+            DrawTextureRect(picture, new Rect2((middle - Of.Position - size / 2).Round(), size), false, (tint ?? Colors.White) with { A = alpha });
         }
 
         public override void _Draw()
@@ -388,8 +388,11 @@ public partial class MeteorWindow : OverlayWindow
             var shake = Of._jolt > 0 ? new Vector2(Mathf.Round(Mathf.Sin(Of._jolt * 14) * 1.4f), 0) * Art : Vector2.Zero;
             var at = Of.Foot - new Vector2(0, High * Art / 2) + shake;
             Put(Of._bare || (Of.State == "leave" && Of.Stage < 4) ? Of._crater : Of._rock[Of.Stage], at, 1, fade);
+            // a plain stone cools through red (its yellow turned olive over the dark crust); the others only fade, each in its own light
+            var ember = Math.Clamp(Of.Heat * 1.35f, 0, 1);
+            var red = Of._kind == "stone" ? new Color(1, 0.3f + 0.7f * ember, 0.12f + 0.88f * ember) : Colors.White;
             if (Of.State == "rock" && Of.Heat > 0 && Of.Stage < 4)
-                Put(Of._hot[Of.Stage], at, 1, Math.Min(1, Of.Heat * 1.35f) * (0.93f + 0.07f * Mathf.Sin(Of._clock * 5)));
+                Put(Of._hot[Of.Stage], at, 1, ember * (0.93f + 0.07f * Mathf.Sin(Of._clock * 5)), red);
             if (Of.Rooted > 0) Put(Of._roots[Math.Min(7, (int)(Of.Rooted * 8))], Of.Foot - new Vector2(0, High * Art / 2), 1, fade);
             foreach (var l in Of.Lying)
                 if (l.Late <= 0) Put(l.Picture, Of.Place(l), l.Gone >= 0 ? 1 + 0.3f * l.Gone : 1, l.Gone >= 0 ? Math.Max(0, 1 - l.Gone) : 1);

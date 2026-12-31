@@ -28,7 +28,7 @@ ANGLES = (10, 26, 41, 55, 67)                   # degrees off straight down it c
 STEPS = lb.STEPS
 KINDS = ("stone", "geode", "tib", "blue", "star")
 
-ramp("crust", "0c0a0b", "191415", "272021", "3a3030", "504343", "6b5a58", "8e7a76")          # the plain stone: a fresh fall is burnt dark brown to black
+ramp("crust", "0c0b0e", "1b1a1e", "2a2a2f", "3c3d43", "55575e", "787a82", "b2b5bd")          # the plain stone: a fresh crust is charcoal with a sheen
 ramp("iron", "2a2c38", "4c5264", "707a8e", "98a2b4", "bcc6d2", "dce4ea", "ffffff")           # its fresh inside
 ramp("chalk", "3a2e2c", "6a5850", "907c6e", "b4a08c", "d0bea8", "e8dac4", "fbf4e6")          # the geode's pale rind
 ramp("amethyst", "24083c", "461468", "6e2a9c", "9a4ccc", "c480ee", "e6b8ff", "fdf0ff")
@@ -51,7 +51,7 @@ HEART = dict(stone="iron", geode="amethyst", tib="tib", blue="blue", star="gold 
 def outline(kind, a):
     """How far the rock reaches in direction a (radians, 0 = right, up positive). Every kind has a shape of its own."""
     if kind == "stone":                          # a long lump, higher at one end
-        return 17.0 * (1 + 0.13 * np.cos(2 * (a - 0.3)) + 0.07 * np.cos(3 * a + 1.0) + 0.03 * np.cos(5 * a + 2))
+        return 17.6 * (1 + 0.15 * np.cos(2 * (a - 0.22)) + 0.075 * np.cos(3 * a + 1.0) + 0.045 * np.cos(5 * a + 2.4))
     if kind == "geode":                          # nearly a ball, knobbly
         return 16.0 * (1 + 0.035 * np.cos(7 * a + 0.6) + 0.03 * np.cos(4 * a + 2.1))
     if kind == "tib":                            # a wedge: steep on the left, sloping away to the right
@@ -62,7 +62,7 @@ def outline(kind, a):
     return 15.4 * (1 + 0.27 * s + 0.07 * np.cos(10 * (a - np.pi / 2 - 0.16)))
 
 
-PITS = dict(stone=((-8, 3, 4.2), (2, 7, 3.6), (9, -1, 4.4), (-1, -4, 3.4), (-13, -4, 2.8), (12, 6, 2.4)),
+PITS = dict(stone=((-9.5, 3, 4.6), (-0.5, 7.5, 4.4), (8.5, 4.5, 4.8), (1.5, -1.5, 4.8), (-7, -6, 4.0), (11.5, -5, 4.2)),
             geode=(), tib=((-4, 6, 3.4), (5, -3, 3.8), (-5, -6, 3.0)), blue=((-10, 0, 3.4), (8, 3, 3.6), (0, -5, 3.2)), star=())
 
 
@@ -81,10 +81,10 @@ def body(r, kind, x, y, turn=0.0, size=1.0, mat=None, heat=False, keep=None):
     if keep is not None:
         m = m & keep
     high = np.sqrt(np.maximum(1 - np.minimum(d, 1) ** 2, 0)) * 11
-    high = high + (noise(ax / 4.6 + 30, ay / 4.6 + 30, 5) - 0.5) * (2.4 if kind != "geode" else 1.2)
+    high = high + (noise(ax / 4.6 + 30, ay / 4.6 + 30, 5) - 0.5) * {"geode": 1.2, "stone": 0.9}.get(kind, 2.4)
     for px, py, s in PITS[kind]:                                        # thumb marks the air has pressed into it
         q = np.hypot(ax - px, ay - py) / s
-        high = high - np.where(q < 1, (1 - q * q) * s * 0.55, 0) + np.where((q >= 1) & (q < 1.4), (1.4 - q) * 0.8, 0)
+        high = high - np.where(q < 1, (1 - q * q) * s * (0.8 if kind == "stone" else 0.55), 0) + np.where((q >= 1) & (q < 1.4), (1.4 - q) * 0.8, 0)
     if kind == "geode":                                                 # knobs like a cauliflower
         knob = np.zeros_like(high)
         for px, py, s in KNOBS:
@@ -96,6 +96,8 @@ def body(r, kind, x, y, turn=0.0, size=1.0, mat=None, heat=False, keep=None):
     n = np.sqrt(gx * gx + gy * gy + 1)
     lit = (-gx * LIGHT[0] - gy * LIGHT[1] + LIGHT[2]) / n
     v = 0.40 + 0.50 * lit - 0.10 * np.clip(dy / -16, -1, 1) + (noise(ax / 1.8, ay / 1.8, 8) - 0.5) * 0.12
+    if kind == "stone":                                                 # smooth and nearly black: broad planes, and a sheen where it faces the light
+        v = 0.17 + 0.50 * lit - 0.10 * np.clip(dy / -16, -1, 1) + (noise(ax / 2.6, ay / 2.6, 8) - 0.5) * 0.07 + np.where(lit > 0.965, 0.22, 0)
     if heat:
         v = 0.62 - 0.30 * lit + 0.34 * np.clip(-dy / 14, -0.6, 1) + (noise(ax / 3.0, ay / 3.0, 17) - 0.5) * 0.5
         v = np.clip(v, 0.18, 0.999)
@@ -183,7 +185,7 @@ def cracks(r, kind, x, y, stage):
         part = line if stage > i + 1 or i else line[:4 if stage == 1 else None]
         pts = [(x + a, y - b) for a, b in part]
         if kind == "stone":                                              # nothing glows in an ordinary one: a split, its lower lip lit
-            r.stroke([(a - 1, b + 1) for a, b in pts], SKIN[kind], 6)
+            r.stroke([(a - 1, b + 1) for a, b in pts], SKIN[kind], 5)
             r.stroke(pts, SKIN[kind], 0)
             if stage == 3:
                 r.stroke([(a + 1, b) for a, b in pts], SKIN[kind], 0 if i == 0 else 1)
@@ -366,7 +368,7 @@ def chip(kind, k):
     if k == 2 and kind != "stone":
         r.crystal(5, 9, 14, 8, 4.4, HEART[kind], seed=3)
     else:
-        r.tube([(5 - s * 0.3, 5, s), (5 + s * 0.5, 5 - 0.6, s * 0.75)], SKIN[kind], ep.bumps(1.6, 0.6, k), lift=0.06)
+        r.tube([(5 - s * 0.3, 5, s), (5 + s * 0.5, 5 - 0.6, s * 0.75)], SKIN[kind], ep.bumps(1.6, 0.6, k), lift=-0.2 if kind == "stone" else 0.06)
         if k == 0:
             r.dot(HEART[kind], 5, (5, 5), (6, 4)), r.dot(HEART[kind], 3, (6, 5), (5, 6))
     return np.array(r.picture())
@@ -663,15 +665,17 @@ def meteorite():
     d = np.hypot(xx - cx, (cy - yy) * 1.08) / reach
     stone = d < 1
     high = np.sqrt(np.maximum(1 - np.minimum(d, 1) ** 2, 0)) * 6
-    for px, py, s in ((5, 5, 2.6), (10, 2.6, 2.2), (3, 10.5, 2.0)):
+    for px, py, s in ((5.4, 5, 3.0), (10.4, 2.8, 2.6), (3, 10, 2.6)):
         q = np.hypot(xx - px, yy - py) / s
         high -= np.where(q < 1, (1 - q * q) * s * 0.7, 0)
     gy, gx = np.gradient(high)
     lit = (-gx * LIGHT[0] - gy * LIGHT[1] + LIGHT[2]) / np.sqrt(gx * gx + gy * gy + 1)
-    tone = 1 + np.floor(np.clip(0.34 + 0.5 * lit + (noise(xx / 1.7, yy / 1.7, 8) - 0.5) * 0.12, 0, 0.999) * 6).astype(int)
+    tone = 1 + np.floor(np.clip(0.25 + 0.50 * lit + (noise(xx / 2.4, yy / 2.4, 8) - 0.5) * 0.08, 0, 0.999) * 6).astype(int)
     out[stone, :3], out[stone, 3] = crust[np.clip(tone, 1, 6)][stone], 255
-    for x, y in ((5, 5), (9, 3), (3, 10)):                              # thumb marks
-        out[y, x, :3], out[y, x + 1, :3], out[y + 1, x:x + 2, :3] = crust[2], crust[3], crust[6]
+    for x, y in ((5, 5), (9, 3), (3, 10)):                              # thumb marks: a shaded hollow, its lower rim in the light
+        out[y, x:x + 2, :3], out[y + 1, x, :3], out[y + 1, x + 1, :3] = crust[1], crust[4], crust[5]
+    for x, y in ((7, 3), (4, 4), (2, 7), (12, 2)):                               # the sheen on its upper edge
+        out[y, x, :3] = crust[6]
 
     fx, fy = 12.0, 10.6                                                 # the sawn face
     u = (xx - fx) * np.cos(-0.5) + (yy - fy) * np.sin(-0.5)
