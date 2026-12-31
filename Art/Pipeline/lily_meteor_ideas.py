@@ -33,11 +33,11 @@ ramp("rust", "1c100c", "38241a", "583a28", "7c543a", "a07452", "c8a07c", "f8e4cc
 ramp("lip", "2c1008", "642810", "984018", "c86428", "e88c48", "f8b880", "fff0d8")
 ramp("root", "08080a", "121416", "1e2022", "302e2a", "4a4434", "7c7048", "d8cc94")
 ramp("sac", "38200e", "5c3820", "845430", "a87444", "c49460", "deb888", "fcecc8")
-ramp("plushsac", "4c3024", "8c5c48", "b07c64", "cc9c84", "e0b8a0", "f0d4c0", "fff4ea")
+ramp("plushsac", "40240f", "744028", "985c3c", "b87c58", "d09c78", "e4bc9c", "f8dcc4")
 ramp("flesh", "380c18", "601c2c", "903446", "c05868", "e08890", "f6b8b4", "ffe8e0")
 ramp("slime", "2c4418", "54782c", "80a844", "a8d068", "c8ec90", "e4fcc0", "ffffff")
 ramp("crawler", "38200e", "6c4420", "9c6a34", "c4924e", "e0b674", "f4d8a0", "fff8e0")
-ramp("plush", "4c3024", "9c7454", "c49c74", "dcbc94", "ecd4b0", "f8e8cc", "fff8ea")
+ramp("plush", "40240f", "865628", "b27c40", "d29e58", "e6bc7a", "f4d8a2", "fff2d0")
 ramp("steel", "14161e", "2c323e", "4a5262", "6e7888", "98a2b0", "c4ccd4", "f6fafc")
 ramp("foil", "4c2c08", "80500c", "b47c18", "dca82c", "f4d050", "fcec94", "fffce0")
 ramp("cell", "0a1030", "142050", "1c3478", "2a50a4", "447cd0", "7cb0f0", "d0ecff")
@@ -388,23 +388,57 @@ def crawler(pose):
     return ground(r, b)
 
 
-def plushie():
-    r = Relief(44, 40)
-    b, x = 38, 20
-    r.tube([(27, 30, 3), (35, 33, 2.8), (40, 27, 2.6), (37, 20, 2.2), (33, 22, 1.8)], "plush", lambda t, u, xx, yy: np.where(t % 4 < 1, -0.2, 0.04), lift=-0.06)
+def button(r, x, y, tall=2):
+    """An eye sewn on, two wide, with its glint."""
+    r.dot("rubber", 1, *[(x + i, y + j) for i in (0, 1) for j in range(tall + 1)]), r.dot("white", 6, (x, y))
+
+
+def smile(r, x, y):
+    r.dot("plush", 0, (x - 1, y), (x, y + 1), (x + 1, y))
+
+
+def ringed(t, u, x, y):
+    return np.where(t % 3 < 1, -0.36, 0.06)
+
+
+def plush_fan():
+    """A: sits up, its fingers spread behind its head like a mane, its tail round its feet. 25 x 25 like her other plushies."""
+    r = Relief(25, 25)
     for s in (-1, 1):
-        for x1, y1 in ((5, 4), (11, 7), (15, 14), (14, 22)):                                     # eight stubby ones
-            r.tube([(x + s * 4, 16 + (y1 - 4) * 0.4, 2.4), (x + s * x1, y1, 2.6)], "plush", lift=-0.04)
-            r.dot("pink", 4, (x + s * x1, y1), (x + s * x1, y1 + 1))
-        r.tube([(x + s * 5, 28, 4.4), (x + s * 9, 33, 4.4)], "plushsac")
-    r.tube([(x, 17, 8.6), (x, 26, 7.8), (x, 32, 5)], "plush")
-    for y in (26, 29, 32):                                                                      # its ribs are stitches
-        r.dot("plush", 1, *[(x + d, y - (abs(d) > 2)) for d in (-4, -3, -1, 0, 1, 3, 4)])
-    for ex in (x - 4, x + 3):
-        r.lay(oval(r, ex + 0.5, 17.5, 2.2, 2.2) < 1, "rubber", 2, line=False, shadow=0), r.dot("white", 6, (ex, 17), (ex, 16))
-    r.stroke([(x - 2, 21), (x - 1, 22), (x, 22), (x + 1, 21)], "plush", 0)
-    r.dot("pink", 4, (x - 7, 20), (x - 6, 20), (x + 6, 20), (x + 7, 20))
-    return ground(r, b)
+        for x1, y1 in ((2.8, 1.8), (7.6, 3.2), (10.8, 7.6), (10.6, 13)):
+            r.tube([(12 + s * 3, 11, 1.0), (12 + s * (x1 + 3) * 0.5, (y1 + 11) * 0.5, 1.0), (12 + s * x1, y1, 1.5)], "plush", lift=-0.14)
+            r.dot("pink", 4, (12 + s * x1, y1))
+        r.tube([(12 + s * 4, 19, 2.4), (12 + s * 6.4, 21.4, 2.5)], "plushsac")
+    r.tube([(12, 19, 4.6), (12, 20.4, 4.4)], "plush")
+    r.dot("plush", 1, (10, 18), (11, 18), (13, 18), (14, 18), (10, 20), (11, 20), (13, 20), (14, 20))
+    r.tube([(12, 11.4, 5.7)], "plush")
+    r.dot("plush", 1, (12, 6), (12, 8))                                                          # the seam over its head
+    button(r, 8, 10), button(r, 15, 10), smile(r, 12, 14)
+    r.dot("pink", 4, (7, 14), (17, 14))
+    r.tube([(20, 21, 1.5), (17, 22.8, 1.5), (11, 23, 1.4), (6, 22.6, 1.0)], "plush", ringed)
+    return ground(r, 24)
+
+
+def plush_egg():
+    """B: peeks out of a soft egg of its own, holding on to the edge."""
+    r = Relief(25, 25)
+    for s in (-1, 1):
+        r.leaf([(12 + s * 5, 15), (12 + s * 8, 10), (12 + s * 11, 7)], 3.6, "flesh", vein=9)
+        for x1, y1 in ((2.6, 2.2), (6.8, 4)):
+            r.tube([(12 + s * 2, 8, 1.4), (12 + s * x1, y1, 1.6)], "plush", lift=-0.10)
+            r.dot("pink", 4, (12 + s * x1, y1))
+    r.tube([(12, 10.4, 5.6)], "plush")
+    button(r, 9, 9), button(r, 14, 9), smile(r, 12, 12)
+    r.dot("pink", 4, (8, 12), (16, 12))
+    probe = Relief(25, 25)
+    m = probe.tube([(12, 17, 7.6), (12, 19, 7.4)], "hide") & (r.yy > 14.6 + 0.9 * np.sin(r.xx * 1.1))
+    r.lay(m, "hide", np.clip(probe.tone, 1, 5))
+    r.swap(m & (r.yy < 16.6 + 0.9 * np.sin(r.xx * 1.1)), "hide", "lip")
+    r.dot("hide", 1, *[(x, y) for y in (18, 20, 22) for x in range(7 + (y == 20) * 2, 19, 4)]), r.dot("hide", 5, *[(x + 1, y - 1) for y in (20, 22) for x in range(7 + (y == 20) * 2, 13, 4)])
+    for s in (-1, 1):
+        for q in (3, 6):
+            r.tube([(12 + s * q, 14.4, 1.2), (12 + s * q, 16.4, 1.3)], "plush", lift=0.05)
+    return ground(r, 24)
 
 
 # ---- space junk ------------------------------------------------------------------------------------------------------------------
@@ -537,22 +571,6 @@ def plant():
     return ground(r, b)
 
 
-def cube():
-    r = Relief(40, 40)
-    b = 38
-    flat(r, [(5, 11), (12, 5), (36, 5), (29, 11)], "white", 0.97), flat(r, [(29, 11), (36, 5), (36, 30), (29, 36)], "white", 0.30, 0, -0.06)
-    flat(r, [(5, 11), (29, 11), (29, 36), (5, 36)], "white", 0.70, -0.04, -0.06)
-    for x, y in ((5, 11), (22, 11), (5, 29), (22, 29)):
-        flat(r, [(x, y), (x + 7, y), (x + 7, y + 7), (x, y + 7)], "steel", 0.66, -0.12, -0.2)
-    r.stroke([(17, 12), (17, 35)], "pink", 3), r.stroke([(6, 23), (28, 23)], "pink", 3)
-    r.lay(oval(r, 17, 23.5, 7, 7) < 1, "white", 5)
-    h = (oval(r, 15, 22, 2.8, 2.6) < 1) | (oval(r, 19.4, 22, 2.8, 2.6) < 1) | r.poly([(12.6, 23), (21.8, 23), (17.2, 28.4)])
-    r.lay(h, "pink", np.where(r.yy < 22, 4, 3), line=False, shadow=0), r.dot("pink", 6, (14, 21), (15, 20))
-    r.lay(oval(r, 33, 18, 2, 4) < 1, "pink", 2, line=False, shadow=0)
-    r.dot("steel", 2, (8, 25), (9, 26), (25, 21), (26, 21))
-    return ground(r, b)
-
-
 def slab():
     r = Relief(28, 58)
     b = 56
@@ -574,9 +592,9 @@ ROWS = [
     ("Baby dinosaurs (which one hatches? it can be more than one)", [("A  big head, tiny arms", rex), ("B  long neck", sauropod), ("C  three horns", triceratops), ("D  downy raptor", raptor)]),
     ("The dinosaur egg", [("whole", lambda: egg(0)), ("cracking", lambda: egg(1)), ("somebody is in there", lambda: egg(2)), ("hello", lambda: egg(3))]),
     ("The leathery egg, and what jumps", [("shut", lambda: leathery(0)), ("something moves", lambda: leathery(1)), ("left inside", lambda: leathery(2)),
-                                       ("the leap", lambda: crawler("leap")), ("missed", lambda: crawler("splat")), ("off it goes", lambda: crawler("run")), ("rare: plushie", plushie)]),
+                                       ("the leap", lambda: crawler("leap")), ("missed", lambda: crawler("splat")), ("off it goes", lambda: crawler("run")), ("plushie A: mane", plush_fan), ("plushie B: in its egg", plush_egg)]),
     ("Space junk", [("1 satellite", satellite), ("2 lost toolbox", toolbox), ("3 helmet", helmet), ("4 engine", engine), ("5 red car", car)]),
-    ("", [("6 gold record", record), ("7 potted plant", plant), ("8 heart cube", cube), ("9 black slab", slab)]),
+    ("", [("6 gold record", record), ("7 potted plant", plant), ("8 black slab", slab)]),
 ]
 
 

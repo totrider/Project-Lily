@@ -59,7 +59,7 @@ Liked by the user:
 - **Dinosaur egg:** the shell cracks open on a warm speckled egg. She sits on it until it hatches (clicks help keep it warm); the baby
   follows her for a few minutes, fetches one find and wanders off. She keeps the shell.
 - **Space junk:** a dented satellite, a lost toolbox and the like; she takes it apart. May carry nods (a red car with a dummy at the wheel,
-  a gold record, a potted plant, a white cube with a heart, a black slab she only stares at).
+  a gold record, a potted plant, a black slab she only stares at; no heart cube, there is a plushie of it already).
 - **Leathery egg** (Alien; the user's version): it opens like a flower, she leans in, the thing jumps, just misses her face, hits the ground
   and scurries away. Then she finds something stuck inside the sac. It never gets onto her face.
 
