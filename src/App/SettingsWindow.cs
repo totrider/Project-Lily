@@ -478,6 +478,9 @@ public partial class SettingsWindow : Window
     public Func<bool>? MeteorsOn { get; set; }
     public Action<bool>? SetMeteors { get; set; }
     public TickBox? MeteorsTick { get; private set; }
+    public Func<bool>? WalkersOn { get; set; }
+    public Action<bool>? SetWalkers { get; set; }
+    public TickBox? WalkersTick { get; private set; }
 
     void BuildGarden(Container list)
     {
@@ -513,6 +516,23 @@ public partial class SettingsWindow : Window
             names.AddThemeConstantOverride("separation", -F(2));
             names.AddChild(Text(Word(words, "meteors", "Meteors may come down"), 19, true));
             names.AddChild(Text(Word(words, "meteors_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
+            row.AddChild(names);
+        }
+        if (WalkersOn != null && SetWalkers != null)
+        {
+            row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+            row.AddThemeConstantOverride("separation", F(10));
+            list.AddChild(row);
+            tick = new TickBox(F(26)) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+            tick.Toggled += on => SetWalkers?.Invoke(on);
+            WalkersTick = tick;
+            cell = new CenterContainer { CustomMinimumSize = new Vector2(F(46), 0), MouseFilter = Control.MouseFilterEnum.Pass };
+            cell.AddChild(tick);
+            row.AddChild(cell);
+            names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+            names.AddThemeConstantOverride("separation", -F(2));
+            names.AddChild(Text(Word(words, "walkers", "A walking treasure chest may visit"), 19, true));
+            names.AddChild(Text(Word(words, "walkers_note", ""), 13, false, true, HorizontalAlignment.Left, true, 0.7f));
             row.AddChild(names);
         }
         list.AddChild(new Control { CustomMinimumSize = new Vector2(0, F(10)), MouseFilter = Control.MouseFilterEnum.Ignore });
@@ -554,6 +574,7 @@ public partial class SettingsWindow : Window
         if (GrabInScenes != null) ScenesTick?.Set(GrabInScenes());
         if (PlantsOn != null) PlantsTick?.Set(PlantsOn());
         if (MeteorsOn != null) MeteorsTick?.Set(MeteorsOn());
+        if (WalkersOn != null) WalkersTick?.Set(WalkersOn());
     }
 
     // ---- opening and closing ----

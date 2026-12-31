@@ -21,7 +21,7 @@ public partial class BodyController
     public string Meteoring { get; private set; } = "";
 
     /// <summary>Whoever has asked her to catch things (Reach, Caught).</summary>
-    object? CatchOwner => (object?)_lead ?? _haul;
+    object? CatchOwner => (object?)_lead ?? (object?)_haul ?? _visit;
 
     /// <summary>She has seen the light: she stands and stares. False if she cannot right now.</summary>
     public bool Watch(WatchPlan plan)

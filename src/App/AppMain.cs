@@ -482,6 +482,14 @@ public partial class AppMain : Node
                 sky.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseMeteors(meteor, sky, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncMeteor();
+                // the walking machine that visits now and then, with a speech bubble of its own
+                var walker = new WalkerWindow();
+                AddChild(walker);
+                walker.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                var latch = new SpeechBubble(win, Vector2I.Zero, () => _body!.UsableRect()) { Raise = h => _sensor!.RaiseOverlay(h), Fill = bubble.Fill };
+                AddChild(latch);
+                brain.UseWalker(walker, latch, settingsPath);
+                tray.HiddenChanged += _ => brain.SyncWalker();
                 tray.HiddenChanged += hidden => { if (hidden) gull.PutAway(); };
                 // expeditions: off she goes while the user is away
                 var sign = new SignWindow();
@@ -550,6 +558,8 @@ public partial class AppMain : Node
                 settings.SetPlants = brain.SetPlantsOn;
                 settings.MeteorsOn = () => brain.MeteorsOn;
                 settings.SetMeteors = brain.SetMeteorsOn;
+                settings.WalkersOn = () => brain.WalkersOn;
+                settings.SetWalkers = brain.SetWalkersOn;
                 settings.GrabInScenes = () => _body!.GrabInScenes;
                 settings.SetGrabInScenes = brain.SetGrabInScenes;
                 settings.GameLookupOn = () => gameSettings.Lookup;

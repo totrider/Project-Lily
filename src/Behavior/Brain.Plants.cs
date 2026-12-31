@@ -292,7 +292,7 @@ public partial class Brain
     bool Sprout(string forced = "")
     {
         if (_plot == null || !_plantsOn || PlantStage >= 0) return false;
-        if (MeteorHere) { NextSprout(PlantData.Retry); return false; }      // (one thing at a time)
+        if (MeteorHere || WalkerHere) { NextSprout(PlantData.Retry); return false; }      // (one thing at a time)
         if (Collection.Count(PlantData.Can) == 0 || PlantData.Crops.Count == 0 || _body.Asleep) { NextSprout(); return false; }
         if (_body.PlantSpot(PatchWidth, _rng.Randf) is not { } foot) { NextSprout(PlantData.Retry); return false; }
         Crop = forced.Length > 0 ? forced : RollCrop();

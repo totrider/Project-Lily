@@ -252,6 +252,7 @@ public partial class Brain : Node
         ExitTarget();
         ExitPlants();
         ExitMeteors();
+        ExitWalker();
         ExitCow();
         ExitScenes();
         ExitProps();

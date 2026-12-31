@@ -89,6 +89,6 @@ Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the ga
 - Dropped: the three crabs in brass and copper (`lily_walker.py`, `walker_sheet.png`).
 
 ## The visit
-How it arrives, plays with her and leaves: `Design/walker-visit.md` (plan of 2026-12-31, awaiting the user's review). It replaces the first
+How it arrives, plays with her and leaves: `Design/walker-visit.md` (the short visit is in the game since 2026-12-31, not seen on screen). It replaces the first
 sketch of the event that stood here. Left out of the plan for now: sliding on its belly plate, letting itself down on a cord, and a salute
 when she wears her agent outfit (that outfit is not drawn yet).

@@ -31,7 +31,10 @@ public partial class BodyController
 
     public void UsePlot(PlantWindow plot) => Plot = plot;
 
-    bool PlantOnPause() => State == BodyState.Ground && (MeteorOnWander?.Invoke() == true || PlantOnWander?.Invoke() == true);
+    bool PlantOnPause() => State == BodyState.Ground && (WalkerOnWander?.Invoke() == true || MeteorOnWander?.Invoke() == true || PlantOnWander?.Invoke() == true);
+
+    /// <summary>Tried first of all: the walking machine that is due, or here (Brain.Walker.cs).</summary>
+    public Func<bool>? WalkerOnWander { get; set; }
 
     /// <summary>Tried on every pause on the ground, before the plants: a meteor that is due, or one that lies there (Brain.Meteor.cs).</summary>
     public Func<bool>? MeteorOnWander { get; set; }
@@ -267,6 +270,7 @@ public partial class BodyController
         EndGather();
         EndLead();
         EndMeteor();
+        CutVisit();
         EndClimb(false);
         EndBonk(false);
         EndDance(false);

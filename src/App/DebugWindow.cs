@@ -564,6 +564,16 @@ public partial class DebugWindow : Window
         Button(space, "Hit the rock (as if clicked)", () => Run(_brain.DebugHitMeteor));
         Button(space, "A hundred rolls of the dice: which kinds?", () => Run(_brain.DebugMeteorDice));
         Button(space, "What is here, when is the next?", () => Run(_brain.MeteorSummary));
+        var walker = Section("walker", "Walking machine");
+        Sub(walker, "It visits by itself every 6 to 12 days, on a pause of hers, while you are there. Right-click it: goodbye for today.");
+        Button(walker, "It comes now: the whole visit", () => Run(() => _brain.DebugWalker()));
+        Button(walker, "It comes: hello, then the sync", () => Run(() => _brain.DebugWalker("sync")));
+        Button(walker, "It comes: hello, then the race", () => Run(() => _brain.DebugWalker("race")));
+        Button(walker, "It comes: hello, then the gift", () => Run(() => _brain.DebugWalker("gift")));
+        Button(walker, "It comes: hello, then the goodbye", () => Run(() => _brain.DebugWalker("bye")));
+        Button(walker, "Goodbye for today (as with a right-click)", () => Run(_brain.DebugWalkerBye));
+        Button(walker, "Gone at once", () => Run(_brain.DebugWalkerGone));
+        Button(walker, "What is here, when is the next?", () => Run(_brain.WalkerSummary));
         var purse = Section("drack", "Drack (her purse and the coin pop)");
         Button(purse, "Earn 37c", () => Run(() => _brain.DebugPay(37)));
         Button(purse, "Earn 2s 15c", () => Run(() => _brain.DebugPay(215)));

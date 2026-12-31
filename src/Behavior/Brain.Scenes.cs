@@ -88,6 +88,6 @@ public partial class Brain
     void PayLate()
     {
         // (one that has begun again since the start pays for itself)
-        foreach (var scene in Owed.Scenes.Where(s => !(s == PlantScene && PlantStage > 0) && !(s == MeteorScene && MeteorHere)).ToList()) HandOverLate(scene);
+        foreach (var scene in Owed.Scenes.Where(s => !(s == PlantScene && PlantStage > 0) && !(s == MeteorScene && MeteorHere) && !(s == WalkerScene && WalkerHere)).ToList()) HandOverLate(scene);
     }
 }

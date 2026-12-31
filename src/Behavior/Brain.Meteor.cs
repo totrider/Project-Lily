@@ -174,6 +174,7 @@ public partial class Brain
     /// <summary>Why none can come down just now; "" = it can.</summary>
     string MeteorWaits => _meteor == null ? "no meteors in this mode"
         : MeteorPhase.Length > 0 ? "there is one already"
+        : WalkerHere ? "the walking machine is here"
         : PlantStage >= 0 ? "something is in the ground on the taskbar"
         : Trip != Expedition.Home ? "she is not home"
         : ShopHere ? "the shop is here"

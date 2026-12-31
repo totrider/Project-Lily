@@ -109,6 +109,7 @@ public partial class Brain
         : _body.Digging ? "she is busy; it waits"
         : _body.StayingNear && !_shopNear ? "she is being introduced; it waits"
         : MeteorHere ? "a meteor has come down; it waits"
+        : WalkerHere ? "the walking machine is here; it waits"
         : !ShopCanShow ? "she is hidden, or something full screen is in front; it waits" : "";
 
     bool ShopComes()

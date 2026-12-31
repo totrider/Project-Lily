@@ -155,7 +155,8 @@ def along(points, u):
     return np.array([np.interp(u * s[-1], s, p[:, q]) for q in (0, 1)])
 
 
-def frame(i):
+def frame(i, alone=False):
+    """alone = without her and without the last ring (the game draws those itself)."""
     bright, way = pulse(i)
     hand, (elbow, wrist, point, spread) = hands(i)
     im = np.zeros((H + TOP, WIDE, 4), np.uint8)
@@ -173,7 +174,7 @@ def frame(i):
     else:
         her, x0 = lily_side(hand, bright)
     y0 = TOP + UP + GR - FEET
-    ys, xs = np.nonzero(her[..., 3])
+    ys, xs = np.nonzero(her[..., 3] * (not alone))
     ok = (ys + y0 >= 0) & (ys + y0 < im.shape[0]) & (xs + x0 >= 0)
     im[ys[ok] + y0, xs[ok] + x0] = her[ys[ok], xs[ok]]
     # the machine
@@ -227,7 +228,7 @@ def frame(i):
             burn = np.where((d <= 5)[..., None], WHITE, np.array((120, 255, 178)))    # the gem itself burns, whitest in the middle
             im[m, :3] = (rgb[m] + (burn[m] - rgb[m]) * min(1, bright * 1.1)).astype(np.uint8)
     f = i - PARTS[4] - 2 * PULSE - int(PULSE * 0.45)                                  # the last one sends a ring out from the hands
-    if 0 <= f < 9:
+    if 0 <= f < 9 and not alone:
         yy, xx = np.mgrid[0:im.shape[0], 0:WIDE]
         d = np.hypot(xx - touch[0], yy - touch[1])
         a = np.arctan2(yy - touch[1], xx - touch[0])

@@ -1,7 +1,20 @@
 # The walking machine's visit (rare event, plan)
 
-Written 2026-12-31 at the user's request; the user: "your plan stands as written". NOTHING BUILT. The machine's look and moves: `Design/walker.md`. Every
+Written 2026-12-31 at the user's request; the user: "your plan stands as written". **The short visit is in the game since 2026-12-31 (below); NOT seen on screen.** The machine's look and moves: `Design/walker.md`. Every
 number is a first pick. "Latch" is a working name, not confirmed.
+
+## In the game: the short visit (2026-12-31)
+Arrival, sync, race, gift, goodbye (how long it takes is not timed). Not in it: the other games, the ride, climbing, the toy, its memory.
+- `Behavior/Brain.Walker.cs`: the visit is one story of steps (`RunWalker`), each waiting for the machine (`It`) and for her (`She`). Cut off by
+  a grab or anything else, it waits (`WaitForHer`, `patience_seconds`) and the step starts over; what is done is not done twice. Too long:
+  it leaves her things and goes. The find and each spit of coins are taken off the promise before they are handed over.
+- `Body/WalkerWindow.cs`: the machine. `Play`, `FaceFront` / `FaceSide`, `RollTo` / `WalkTo` / `RollAway`, `Toss`, `Ring`; right = mirrored. Its
+  pictures are in memory only while it is here. `Body/BodyController.Walker.cs`: her part (`BeginVisit`, `VisitWalk`, `VisitReach`, `VisitWave`...).
+- Pictures: `Art/Pipeline/lily_chest_export.py assets/sprites/walker` (a sheet per move + `walker.json`; `make_sprites.ps1` runs it, it draws only
+  when a `lily_chest` script has changed). Numbers and lines: `assets/data/walker.json`. **A new move = one row in `clips()` there.**
+- The race goes to the side with more room; no room = no race. By mischief: angelic mostly lets her win, a gremlin starts early.
+- No room beside her = tried again at a later pause. Carried to another monitor she walks back to it (it does not follow her).
+- Watch for: the hand-over of the find, the ring of light, whether the two bubbles overlap, the length of it all, clicks beside it.
 
 ## In short
 A small walking chest with one great eye rolls in, copies a bit of Lily's personality (slightly wrong), plays with her for about ten
@@ -85,7 +98,7 @@ visit has all its drawings.** Still missing for later:
 3. Carrying something from the side, the rest of the games' poses, and the toy.
 
 ## Order of work, each needing the user's go-ahead
-1. **A short visit:** arrival, sync, one game (the race), gift, goodbye. All drawn. Fun on its own.
+1. **A short visit:** done, see above.
 2. **Climbing and the ride:** drawings 1 and 2.
 3. **The other games** and the toy.
 4. **Memory of the last visit** and more lines.

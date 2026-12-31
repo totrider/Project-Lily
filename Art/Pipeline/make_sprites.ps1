@@ -41,6 +41,10 @@ if ($LASTEXITCODE -ne 0) { Write-Error "Building the clothes layers failed."; ex
 # 2c. The looks of her bow and its string (only pictures that changed are written).
 python -I "$root\Art\Pipeline\lily_gear_export.py" "$root\assets\sprites\gear"
 if ($LASTEXITCODE -ne 0) { Write-Error "Drawing the bows and strings failed."; exit 1 }
+
+# 2d. The walking machine that visits her (draws only when one of its scripts has changed).
+python -I "$root\Art\Pipeline\lily_chest_export.py" "$root\assets\sprites\walker" $(if ($Force) { "--force" })
+if ($LASTEXITCODE -ne 0) { Write-Error "Drawing the walking machine failed."; exit 1 }
 }
 
 # 3. Import what is new: a picture with no imported texture at least as new as itself. Its old texture is deleted first, so it
@@ -51,7 +55,7 @@ function Get-Stale {
         $key = $_.Name -replace '-[0-9a-f]+(\.\w+)?\.ctex$', ''
         if (-not $done[$key] -or $done[$key] -lt $_.LastWriteTime) { $done[$key] = $_.LastWriteTime }
     }
-    Get-ChildItem "$out\*.png", "$root\assets\sprites\items\*.png", "$root\assets\sprites\items_silly\*.png", "$root\assets\sprites\items_climb\*.png", "$root\assets\sprites\items_dance\*.png", "$root\assets\sprites\gear\*.png", "$root\assets\sprites\lily_base.png", "$root\assets\sprites\items_small.png" |
+    Get-ChildItem "$out\*.png", "$root\assets\sprites\items\*.png", "$root\assets\sprites\items_silly\*.png", "$root\assets\sprites\items_climb\*.png", "$root\assets\sprites\items_dance\*.png", "$root\assets\sprites\gear\*.png", "$root\assets\sprites\walker\*.png", "$root\assets\sprites\lily_base.png", "$root\assets\sprites\items_small.png" |
         Where-Object { -not (Test-Path "$($_.FullName).import") -or -not $done[$_.Name] -or $done[$_.Name] -lt $_.LastWriteTime }
 }
 $stale = @(Get-Stale)

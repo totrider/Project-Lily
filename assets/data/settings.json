@@ -50,7 +50,9 @@
     "plants": "Plants may sprout on the taskbar",
     "plants_note": "Once she has forged a watering can, a seed patch shows up on an empty spot of the taskbar now and then, and she waters and picks it. It never covers a program button, and a full-screen game or film hides it.",
     "meteors": "Meteors may come down",
-    "meteors_note": "Now and then a light appears in the sky and something strikes the ground beside her. She cracks it open to see what it has brought, or you click it. It only lands on an empty spot of the taskbar, and never over a full-screen game or film."
+    "meteors_note": "Now and then a light appears in the sky and something strikes the ground beside her. She cracks it open to see what it has brought, or you click it. It only lands on an empty spot of the taskbar, and never over a full-screen game or film.",
+    "walkers": "A walking treasure chest may visit",
+    "walkers_note": "Every week or so a treasure chest on four legs rolls in to see her. It copies her manner, races her, gives her something it has dug up and leaves again. Click it to say hello; right-click it to send it home."
   },
   "talking": {
     "heading": "Talking with her",
