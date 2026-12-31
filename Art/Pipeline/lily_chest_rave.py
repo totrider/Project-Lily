@@ -1,5 +1,6 @@
-"""The chest spider dances (Design/walker.md): a stress test for its legs, arms, ears and tail. Claws in the air, a hop from side to
-side on every beat, feet planted while they carry it. Alone and with Lily aboard.
+"""The chest spider dances (Design/walker.md): a stress test for its legs, arms, ears and tail. After the real dance: one arm folds up
+beside the body with its claw in the air while the other punches straight out sideways, then they swap; the body leans toward the raised
+claw. Left and right fit in one beat, and each pose is snapped to and held. Alone and with Lily aboard.
 Usage: python -I lily_chest_rave.py <out_dir>   -> chest_rave.gif and chest_rave_strip.png. Nothing here goes into the game yet.
 """
 import os
@@ -15,10 +16,11 @@ import lily_chest_spider as cs
 import lily_strongbox as sb
 
 CX, GR = cs.CX, cs.GR
-BEATS, PER_BEAT, MS = 4, 8, 60                                                       # 125 beats a minute
-FRAMES = BEATS * PER_BEAT
-# hip, knee, ankle, foot at rest, left side
-FAR, NEAR = ((46, 58), (20, 42), (13, 72), (10, GR - 4)), ((47, 65), (29, 53), (20, 77), (17, GR))
+PER_BEAT, MS = 12, 40                                                       # 125 beats a minute
+# hip, knee, ankle, foot at rest, left side: lower knees than in the stills, or they hide the arms
+FAR, NEAR = ((46, 60), (21, 54), (12, 74), (9, GR - 4)), ((47, 67), (30, 62), (21, 79), (18, GR))
+# elbow, wrist, where the claw points: folded up / punched out
+FOLD, PUNCH = ((33, 58), (32, 41), 92), ((33, 53), (15, 46), 174)
 
 
 def lay(cv, layer, dx, dy):
@@ -49,13 +51,13 @@ def step(cv, rest, side, dx, dy, lift, far):
 
 
 def dance(frame, aboard):
-    b = frame / PER_BEAT
-    swing = -np.cos(np.pi * b)                                                        # -1 left, 1 right: there on the beat
+    b = 2 * frame / PER_BEAT                                                          # one step to a side = 1
+    swing = -np.tanh(2.4 * np.cos(np.pi * b)) / np.tanh(2.4)                          # -1 left, 1 right: snaps over, then holds
     dx, dy = round(8 * swing), round(5 * abs(np.cos(np.pi * b)) - 4)                 # low as it lands, high in between
     lifts = max(0, np.sin(np.pi * b)), max(0, -np.sin(np.pi * b))                    # the two crossed pairs of legs take turns
     cv, feet = cs.blank(), []
     layer = cs.blank()
-    cs.keel(layer, (), cs.sway(cs.FRONT_TAIL, cs.FRONT_FROM, 2 * np.pi * b, amount=0.6, lift=0.25), first=6)
+    cs.keel(layer, (), cs.sway(cs.FRONT_TAIL, cs.FRONT_FROM, np.pi * b, amount=0.6, lift=0.35), first=6)
     lay(cv, layer, dx, dy)
     for s in (0, 1):
         feet.append(step(cv, FAR, s, dx, dy, lifts[1 - s], True))
@@ -73,12 +75,12 @@ def dance(frame, aboard):
     cs.small_ear(layer, CX - 19, hy - 11, 42 - flop, cs.flip)
     cs.eye(layer, hy - 8, r=8.5, look=(round(2 * swing), 0), upper=0.12 + 0.2 * abs(np.cos(np.pi * b)), lower=0.12)
     cs.snout(layer, hy + 8)
-    y = hy + 9
-    for s, f in enumerate((list, cs.flip)):                                           # claws in the air, pumping in turn
-        cs.form(layer, f([(49, y, 4)]), "sb_dark")
-        pump = np.sin(np.pi * b + np.pi * s)
-        snap = 24 + 30 * (0.5 + 0.5 * np.cos(2 * np.pi * b))
-        cs.arm(layer, (49, y), (34, y - 11 - 3 * pump), (26 - 2 * pump, y - 30 - 6 * pump), 104 + 12 * pump, spread=snap, right=bool(s))
+    sy = hy + 5
+    for q, f in enumerate((list, cs.flip)):
+        up = 0.5 + 0.5 * swing * (1 if q else -1)                                     # 1 = this claw is the raised one
+        elbow, wrist = (tuple(np.array(FOLD[k]) * up + np.array(PUNCH[k]) * (1 - up)) for k in (0, 1))
+        cs.form(layer, f([(48, sy, 4)]), "sb_dark")
+        cs.arm(layer, (48, sy), elbow, wrist, FOLD[2] * up + PUNCH[2] * (1 - up), spread=26 + 22 * abs(swing), right=bool(q))
     lay(cv, layer, dx + round(2 * swing), dy)
     return cv.px, feet
 
@@ -92,18 +94,18 @@ def check(rows):
         for i in range(4):
             floor = feet[:, i, 1].max()
             down = feet[feet[:, i, 1] > floor - 0.01, i, 0]
-            assert len(down) >= FRAMES // 2 and np.ptp(down) < 0.01, f"foot {i} slides"
+            assert len(down) >= len(row) // 2 and np.ptp(down) < 0.01, f"foot {i} slides"
 
 
 def main(out):
-    with ProcessPoolExecutor(4) as pool:                                              # the dance repeats every two beats
-        jobs = [[pool.submit(dance, i, aboard) for i in range(2 * PER_BEAT)] for aboard in (False, True)]
-        rows = [[j.result() for j in row] * (BEATS // 2) for row in jobs]
+    with ProcessPoolExecutor(4) as pool:                                              # one beat, which loops
+        jobs = [[pool.submit(dance, i, aboard) for i in range(PER_BEAT)] for aboard in (False, True)]
+        rows = [[j.result() for j in row] for row in jobs]
     check(rows)
     font = ImageFont.truetype("arial.ttf", 20)
     z, w, h, top = 4, 140, cs.H, 34
     gif = []
-    for i in range(2 * PER_BEAT):
+    for i in range(PER_BEAT):
         im = Image.new("RGBA", (2 * w * z + 40, h * z + top + 10), (236, 232, 224, 255))
         d = ImageDraw.Draw(im)
         for q, name in enumerate(("Crab rave", "With Lily aboard")):
@@ -115,10 +117,10 @@ def main(out):
             im.alpha_composite(p.resize((w * z, h * z), 0), (x, top))
         gif.append(im.convert("RGB"))
     pal = gif[0].quantize(255, dither=0)
-    strip = Image.new("RGB", (4 * gif[0].width // 2, 2 * gif[0].height // 2))
-    for k in range(8):
+    strip = Image.new("RGB", (3 * (gif[0].width // 2), 2 * (gif[0].height // 2)))
+    for k in range(6):
         g = gif[k * 2]
-        strip.paste(g.resize((g.width // 2, g.height // 2), 0), (k % 4 * (g.width // 2), k // 4 * (g.height // 2)))
+        strip.paste(g.resize((g.width // 2, g.height // 2), 0), (k % 3 * (g.width // 2), k // 3 * (g.height // 2)))
     gif = [g.quantize(palette=pal, dither=0) for g in gif]
     os.makedirs(out, exist_ok=True)
     gif[0].save(os.path.join(out, "chest_rave.gif"), save_all=True, append_images=gif[1:], duration=MS, loop=0)
