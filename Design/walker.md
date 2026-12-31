@@ -57,6 +57,9 @@ rear body like a spider's are wanted back.
   of keys in `FACES`.
   `lily_chest_gift.py` -> `chest_gift.gif`: lifts its lid, rummages with both hands, shows the find, turns to her with it, stretches its arm,
   she takes it over her head, coins hop from its snout into her pouch. The finds and coins are the game's own pictures.
+  `lily_chest_sync.py` -> `chest_sync.gif` (the sync): it holds out its hand, she turns, steps up, hesitates and takes it; light runs from the
+  hands to its eye and along the keel to the tail three times, both burn together, a ring at the last; then she waves and it copies her a
+  beat late. Her side is the game's own: turn, walk, and the armless bow body with the bow's arm parts.
 - Side view: the head overlaps the front of the chest; the machine stays short.
 
 **Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py

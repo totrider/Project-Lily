@@ -78,15 +78,15 @@ Drawn by weight, never the same twice in one visit.
 - Debug section 'Walking machine': let it come, each game, the ride, the gift, send it away. Test group `walker`.
 
 ## Drawings
-Done 2026-12-31, awaiting the user's look (`Design/walker.md`): turning, faces in motion, handing over the gift. Still missing:
-1. For the short visit: touching hands with the light in eye and tail (the sync), and Lily's side of it.
-2. Climb in pieces, and climbing down.
-3. The ride: lid open and Lily in the cockpit from the side (now only from the front), getting in and out.
-4. Carrying something from the side, the rest of the games' poses, and the toy.
+Done 2026-12-31, awaiting the user's look (`Design/walker.md`): turning, faces in motion, handing over the gift, the sync. **The short
+visit has all its drawings.** Still missing for later:
+1. Climb in pieces, and climbing down.
+2. The ride: lid open and Lily in the cockpit from the side (now only from the front), getting in and out.
+3. Carrying something from the side, the rest of the games' poses, and the toy.
 
 ## Order of work, each needing the user's go-ahead
-1. **A short visit:** arrival, sync, one game (the race), gift, goodbye. Needs drawing 1. Fun on its own.
-2. **Climbing and the ride:** drawings 2 and 3.
+1. **A short visit:** arrival, sync, one game (the race), gift, goodbye. All drawn. Fun on its own.
+2. **Climbing and the ride:** drawings 1 and 2.
 3. **The other games** and the toy.
 4. **Memory of the last visit** and more lines.
 
