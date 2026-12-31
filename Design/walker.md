@@ -6,7 +6,7 @@ is here. The user sees it as a **spider / crab, not a beetle** (the first propos
 in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
 
 ## Look: a machine of our own, made after her
-**Now: the walking strongbox** (2026-12-31, fifth round, awaiting the user's review): `python -I Art\Pipeline\lily_strongbox.py
+**Now: the walking strongbox** (2026-12-31, sixth round, awaiting the user's review): `python -I Art\Pipeline\lily_strongbox.py
 Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the game yet. Suggested name: **Latch** (not confirmed).
 - The user's review of the crabs: Hoarder was closest but too crab-like; metal plates in her orange red as the main colour, with
   her teal, emerald, dark claws and tan as accents.
@@ -24,12 +24,16 @@ Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the ga
   lid" above. The snout is narrower.
 - Fifth round (the user: no to the horns, and the underside looked flat): **no horns**; two small plated ears, teal inside, on hinges
   that move with its mood (pricked, one cocked, drooping). The lower half is a round-bellied hull with tan belly plates.
+- Sixth round (the user: the inside should be a **cockpit**, not a hoard): the lid rises on two struts, so the eye stays in view; inside
+  tan padding, a quilted teal seat, brass gauges, two levers with emerald knobs, a cabin of our own. Lily sits in it at her own size
+  (`lily_seated`, her standing frame's head and shoulders). This replaces the hoard above; gifts come from the snout.
+  The front legs stand further out, so the belly shows.
 - Dropped: the three crabs in brass and copper (`lily_walker.py`, `walker_sheet.png`).
 
 ## Moving about
 - Trots on its four legs; in a hurry it shuts the lid, tucks its legs in and slides along the taskbar on its belly plate.
 - **Climbs** the screen's side edges and the sides of windows with its claws, hangs from a top edge, lets itself down on a cord.
-- Lily rides on the lid; what it gives her comes out of it.
+- Lily rides inside, in the cockpit, and steers with the levers; what it gives her comes out of its snout.
 
 ## A mind of its own, borrowed from her
 - On arrival it plugs its tail into her pouch or touches her horns and "syncs": from then on it has her traits, a little wrong.
@@ -51,4 +55,4 @@ Rare: a few times a month at most. In her agent outfit it salutes her.
 - Window edges and their moves are known (`IDesktopSensor`); walking up a side is new. The seated pose exists (`sitA` / `sitB`).
 
 ## Steps, each needing the user's go-ahead
-1. A static sheet (fifth round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
+1. A static sheet (sixth round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.

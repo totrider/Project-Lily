@@ -1,7 +1,7 @@
 """The walking strongbox, second round of the machine that may visit her (Design/walker.md), after the user's review of the crabs:
 less crab, metal plates in her orange red, with her teal, emerald, dark claws and tan as accents. Original design: the chest IS
 the body; one great eye bulges from the outside of its lid. Eyelids, chest lid and hands show what it
-feels; the snout between the arms sniffs, puffs smoke and spits out coins.
+feels; the snout between the arms sniffs, puffs smoke and spits out coins. Inside is a cockpit for her.
 Usage: python -I lily_strongbox.py <out_dir>   -> strongbox_sheet.png. Nothing here goes into the game yet.
 """
 import os
@@ -13,8 +13,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from lily_pixels import MAT
-from lily_round import form, smooth
-from lily_walker import CX, GR, H, W, blank, c, flip, grow, paint, put
+import lily_round
+from lily_round import smooth
+from lily_walker import CX, GR, W, c, flip, grow, paint
+import lily_walker
 
 LINE = "3a1216"
 MAT.update({"sb_red": ("ee6a4d", "d9432e", "a82f29", LINE), "sb_far": ("b2332a", "8c2826", "661e20", "2a1014"),
@@ -22,7 +24,26 @@ MAT.update({"sb_red": ("ee6a4d", "d9432e", "a82f29", LINE), "sb_far": ("b2332a",
             "sb_dark": ("6a5a60", "42343c", "2a1f26", "160e12"), "sb_gold": ("f6cf72", "e0a93b", "a8742a", "4a2c14"),
             "sb_in": ("23454a", "14282e", "0d1a20", "0a1216"), "sb_gem": ("c8f6d8", "4fc48a", "1f8a5c", "0f4034")})
 GLINT = (255, 190, 160, 255)
-YY, XX = np.mgrid[0:H, 0:W]
+UP = 26                                  # rows above the design's row 0, for the lid when it is raised over her head
+H = lily_walker.H + UP
+YY, XX = np.mgrid[-UP:H - UP, 0:W]
+
+
+def blank():
+    cv = lily_walker.blank()
+    cv.px = np.zeros((H, W, 4), dtype=np.uint8)
+    return cv
+
+
+def form(cv, curves, mat, **kw):
+    """lily_round's, in the design's own rows."""
+    if not isinstance(curves[0], list):
+        curves = [curves]
+    return lily_round.form(cv, [[(x, y + UP, r) for x, y, r in k] for k in curves], mat, **kw)
+
+
+def put(cv, x, y, colour):
+    lily_walker.put(cv, x, y + UP, colour)
 
 
 def leg(cv, hip, knee, ankle, foot, far=False, k=1.0):
@@ -176,60 +197,97 @@ def ear(cv, y, up, right=False):
     form(cv, f([(x + 0.5, y, 2)]), "sb_dark")
 
 
+def cockpit(cv, low, top, rider=None):
+    """Behind the rim: padded walls, a quilted seat, gauges on both sides, two levers; two struts carry the lid."""
+    room = (np.abs(XX - CX) <= 28) & (YY >= low - 1) & (YY <= top)
+    paint(cv, room, np.where(YY < low + 5, 2, 1), "sb_tan")
+    cv.px[room & (YY < low + 3)] = c("sb_dark", 2)                                    # the lid's shadow
+    for dx in (-20, 20):                                                             # padding seams
+        cv.px[room & (XX == CX + dx) & (YY >= low + 3)] = c("sb_tan", 2)
+    seat = min(top - low - 4, 24)
+    form(cv, [(CX, top, 13), (CX, top - seat + 9, 11), (CX, top - seat + 7, 9)], "sb_teal", clip=(YY <= top), lo=-0.6)
+    quilt = (np.hypot(XX - CX, YY - (top - seat + 9)) <= 9.5) | ((np.abs(XX - CX) <= 10) & (YY > top - seat + 9) & (YY <= top))
+    cv.px[quilt & (((XX - CX + YY) % 7 == 0) | ((XX - CX - YY) % 7 == 0))] = c("sb_teal", 2)
+    if rider is not None:
+        h, w = rider.shape[:2]
+        y0, x0 = top + UP - h, CX - w // 2
+        part = cv.px[y0:y0 + h, x0:x0 + w]
+        on = rider[..., 3] > 0
+        part[on] = rider[on]
+    for s in (-1, 1):
+        x = CX + s * 24
+        form(cv, [(x, y, 1.1) for y in np.linspace(top, low, 6)], "sb_dark")                          # strut
+        form(cv, [(x, top - (top - low) * 0.5, 1.6)], "sb_gold")
+        form(cv, [(CX + s * 21, top - 5, 3.6)], "sb_gold")                           # gauge
+        dial = np.hypot(XX - CX - s * 21, YY - top + 5) <= 2.5
+        cv.px[dial] = (255, 246, 226, 255)
+        for k in range(3):
+            put(cv, CX + s * 21 + k * 0.7, top - 5 - k * 0.8, c("sb_red", 1))
+        form(cv, [(CX + s * 12, top, 0.9), (CX + s * 14, top - 7, 0.9)], "sb_dark")   # lever
+        form(cv, [(CX + s * 14, top - 9, 1.7)], "sb_gem")
+
+
+def lily_seated():
+    """Her head and shoulders from the standing frame, as they show over the rim."""
+    a = np.array(Image.open(os.path.join(HERE, "..", "..", "assets", "sprites", "lily", "idle_00.png")).convert("RGBA"))
+    head = np.where(a[27:52, :, 3].any(axis=0))[0]
+    mid = (head[0] + head[-1]) // 2
+    return a[27:64, mid - 21:mid + 22]
+
+
 def strongbox(mood="curious"):
-    gap, sink = {"curious": (1, 0), "excited": (14, 0), "shy": (1, 9)}[mood]
+    gap, sink = {"curious": (1, 0), "open": (27, 0), "aboard": (43, 0), "shy": (1, 9)}[mood]
     cv, top = blank(), 53 + sink
     low = top - gap
-    ears = {"curious": (62, 18), "excited": (66, 66), "shy": (-22, -22)}[mood]
+    ears = {"curious": (62, 18), "open": (66, 66), "aboard": (60, 60), "shy": (-22, -22)}[mood]
     if mood == "shy":
         tail(cv, [(92, 72, 4), (103, 70, 3.6), (113, 72, 2.8), (119, 68, 1.9)])
         leg(cv, (42, 74), (27, 74), (21, 81), (17, GR - 2), far=True, k=0.9)
     else:
-        tail(cv, [(90, 70, 4.6), (106, 71, 4.2), (117, 68, 3.4), (124, 61, 2.5), (125, 53, 1.8)] if mood == "excited" else
-             [(90, 68, 4.6), (103, 68, 4.2), (114, 62, 3.4), (120, 53, 2.5), (119, 45, 1.8)])
-        leg(cv, (42, 66), (24, 64), (18, 75), (13, GR - 4), far=True, k=0.95)
-    inside = (np.abs(XX - CX) <= 28) & (YY >= low - 1) & (YY <= top)
-    paint(cv, inside, np.where(YY < low + 3, 2, 1), "sb_in")
-    if mood == "excited":                                         # what it has been saving
-        for x, y, r in ((42, 0, 2.8), (50, 1, 3), (58, 0, 2.8), (66, 1, 3), (74, 0, 2.8), (82, 1, 3), (90, 0, 2.8)):
-            form(cv, [(x, top - 2 + y, r)], "sb_gold")
-        for x, h, lean in ((46, 9, -2), (62, 7, -1), (86, 9, 2)):
-            form(cv, [(x, top - 3, 2.2), (x + lean * 0.5, top - h * 0.7, 1.8), (x + lean, top - h - 1, 0.5)], "sb_gem")
+        tail(cv, [(90, 68, 4.6), (103, 68, 4.2), (114, 62, 3.4), (120, 53, 2.5), (119, 45, 1.8)] if mood == "curious" else
+             [(90, 70, 4.6), (106, 71, 4.2), (117, 68, 3.4), (124, 61, 2.5), (125, 53, 1.8)])
+        leg(cv, (42, 66), (23, 64), (16, 75), (11, GR - 4), far=True, k=0.95)
+    if gap > 1:
+        cockpit(cv, low, top, lily_seated() if mood == "aboard" else None)
     box(cv, top, 26 if mood == "shy" else 29)
     lid(cv, low)
     for right, up in zip((False, True), ears):
         ear(cv, low - 11, up, right)
     if mood == "curious":
         eye(cv, low - 10, look=(-2, 0), upper=0.2)
-    elif mood == "excited":
-        eye(cv, low - 10, r=10, upper=0.03, lower=0)
-    else:
+    elif mood == "shy":
         eye(cv, low - 10, upper=0.5, lower=0.2)
-    if mood == "shy":
-        leg(cv, (44, 82), (33, 81), (30, 85), (27, GR - 1), k=0.8)
     else:
-        leg(cv, (44, 73), (31, 72), (29, 81), (26, GR - 1))
-    snout(cv, top + 9, puff=mood == "excited")
+        eye(cv, low - 10, r=10, look=(0, 2 if mood == "open" else 0), upper=0.05, lower=0)
+    if mood == "shy":
+        leg(cv, (42, 82), (31, 81), (28, 85), (25, GR - 1), k=0.8)
+    else:
+        leg(cv, (40, 73), (27, 72), (26, 81), (23, GR - 1), k=0.92)
+    snout(cv, top + 9, puff=mood == "aboard")
     y = top + 7
     if mood == "curious":                                         # a wave, and a claw at its chin
-        arm(cv, (39, y), (25, y - 3), (19, y - 14), 100)
-        arm(cv, (39, y), (36, y + 11), (47, y + 9), 25, spread=26, right=True)
-    elif mood == "excited":                                       # both up
+        arm(cv, (37, y), (24, y - 3), (18, y - 14), 100)
+        arm(cv, (37, y), (35, y + 11), (46, y + 9), 25, spread=26, right=True)
+    elif mood == "open":                                          # "after you": one hand holds the rim, the other invites
+        arm(cv, (37, y), (24, y + 1), (14, y - 6), 165, spread=30)
+        arm(cv, (37, y), (24, y - 5), (20, y - 19), 108, spread=48, right=True)
+    elif mood == "aboard":
         for right in (False, True):
-            arm(cv, (39, y), (24, y - 5), (20, y - 19), 108, spread=48, right=right)
+            arm(cv, (37, y), (24, y - 5), (20, y - 19), 108, spread=48, right=right)
     else:                                                         # hands before its eye, peeping between the fingers
         for right in (False, True):
-            arm(cv, (39, y), (35, y + 4), (47, y - 7), 42, spread=30, right=right)
+            arm(cv, (37, y), (34, y + 4), (47, y - 7), 42, spread=30, right=right)
     return cv
 
 
-SHOWN = (("Curious", "curious"), ("Excited: shows its hoard", "excited"), ("Shy: shuts itself", "shy"))
+SHOWN = (("Curious", "curious"), ("Open: the cockpit", "open"), ("Lily aboard", "aboard"), ("Shy", "shy"))
 
 
 def sheet(out):
     lily = Image.open(os.path.join(HERE, "..", "..", "assets", "sprites", "lily", "idle_00.png")).convert("RGBA")
     pad, z = 24, 4
-    size = (3 * W * z + 4 * pad, 60 + H * z + 90 + 290)
+    n = len(SHOWN)
+    size = (n * W * z + (n + 1) * pad, 60 + H * z + 90 + 290)
     im = Image.new("RGBA", size, (236, 232, 224, 255))
     d = ImageDraw.Draw(im)
     try:
@@ -243,10 +301,10 @@ def sheet(out):
         p = Image.fromarray(strongbox(mood).px, "RGBA")
         x = pad + i * (W * z + pad)
         d.text((x, 18), name, fill=(60, 44, 40), font=font)
-        d.line((x, 60 + (GR + 2) * z, x + W * z, 60 + (GR + 2) * z), fill=(180, 170, 158), width=2)
+        d.line((x, 60 + (GR + UP + 2) * z, x + W * z, 60 + (GR + UP + 2) * z), fill=(180, 170, 158), width=2)
         im.alpha_composite(p.resize((W * z, H * z), 0), (x, 60))
         im.alpha_composite(lily.resize((lily.width * 2, lily.height * 2), 0), (x - 20, base - 122 * 2))
-        im.alpha_composite(p.resize((W * 2, H * 2), 0), (x + 180, base - (GR + 2) * 2))
+        im.alpha_composite(p.resize((W * 2, H * 2), 0), (x + 180, base - (GR + UP + 2) * 2))
     os.makedirs(out, exist_ok=True)
     im.convert("RGB").save(os.path.join(out, "strongbox_sheet.png"))
 
