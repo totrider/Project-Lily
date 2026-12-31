@@ -168,7 +168,7 @@ pictures (`measured` brings the large drawings to that length); a shield goes wi
 dull, the ring lights, the frame brightens and the beam runs out. Same `LightBlade`, with `whole` in its rig data (its lit pictures are the
 whole sword), same six arts and low stance. `w_light_twin` has its new middle (`lily_redraws2.light_twin`). Compiled and imported only: the
 self-test has NOT been run for these (the user's choice), and nothing was seen on screen. Idea, not built: a seventh, rare art of the third
-stage's own with a gold sign. The redrawn fairy sword is in the game too (2026-12-31, not self-tested); still drawings, waiting for a verdict: the hero's sword and the god's copy (second round, `lily_redraws2.py`).
+stage's own with a gold sign. The redrawn fairy sword and hero's sword (held at arm's length) are in the game too (2026-12-31, not self-tested); still a drawing, waiting for a verdict: the god's copy (`lily_redraws2.py`).
 
 **The first two swords of light fold open (2026-12-31):** `w_light_on` and `w_light_two`, redrawn from the user's reference pictures as
 moving parts: `Art/Pipeline/lily_light_swords.py` (one sheet per sword, `wieldpart_light_<one|two>_00.png`; the find pictures come from

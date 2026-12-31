@@ -14332,7 +14332,7 @@
       "w_hero_sword": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "upright",
+        "stance": "forward_one",
         "attacks": [
           "slash",
           "backslash",
@@ -14345,18 +14345,18 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          51.5,
-          15.5
+          85.5,
+          17.5
         ],
         "angles": {
-          "slam": -54.5,
-          "trail": 232.0,
-          "rest": -52.0,
+          "slam": -29.0,
+          "trail": 208.0,
+          "rest": -28.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -30.5,
+          "follow": -28.5,
+          "low": -29.5,
+          "coil": -24.5
         },
         "shield": true
       },

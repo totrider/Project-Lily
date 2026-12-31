@@ -4160,39 +4160,6 @@ def w_key_black(a):
     R(a, [76, c - 1, 77, c + 1], "black", 1)
 
 
-def w_hero_sword(a):
-    """The sword that waits in a stone: a long slim blade with a wider base, a winged guard, a grip bound in green."""
-    c = a.h // 2
-    P(a, [(2, c), (7, c - 2), (34, c - 2), (34, c + 2), (7, c + 2)], "iron", 1)
-    for x in range(7, 35):
-        a.put(x, c - 2, "white", 0), a.put(x, c - 1, "iron", 0), a.put(x, c, "iron", 1), a.put(x, c + 1, "iron", 2), a.put(x, c + 2, "iron", 1)
-    for x in range(3, 7):
-        a.put(x, c, "iron", 0)
-    P(a, [(32, c - 2), (34, c - 3), (40, c - 3), (40, c + 3), (34, c + 3), (32, c + 2)], "iron", 1)      # the wider base
-    for x in range(34, 41):
-        a.put(x, c - 3, "white", 0), a.put(x, c + 3, "iron", 2)
-    for x, y in ((36, c - 1), (37, c), (36, c + 1), (38, c - 1), (38, c + 1)):
-        a.put(x, y, "iron", 2)                                                         # the mark cut into it
-    a.put(40, c - 3, "gold", 1), a.put(40, c + 3, "gold", 2), a.put(39, c - 3, "gold", 0), a.put(39, c + 3, "gold", 1)
-    wing = [(41, c - 3), (46, c - 3), (46, c - 7), (43, c - 10), (38, c - 11), (41, c - 7)]
-    P(a, wing, "indigo", 1)
-    P(a, vflip(wing, c), "indigo", 1)
-    for x, y in ((39, c - 11), (40, c - 10), (41, c - 9), (42, c - 7)):
-        a.put(x, y, "indigo", 0), a.put(x, 2 * c - y, "indigo", 0)
-    for x, y in ((44, c - 8), (44, c - 6), (45, c - 5), (43, c - 5)):
-        a.put(x, y, "indigo", 2), a.put(x, 2 * c - y, "indigo", 2)                     # feathers
-    R(a, [41, c - 3, 46, c + 3], "indigo", 1)
-    for x in range(41, 47):
-        a.put(x, c - 3, "indigo", 0), a.put(x, c + 3, "indigo", 2)
-    a.put(43, c - 1, "gold", 0), a.put(42, c, "gold", 1), a.put(43, c, "gold", 0), a.put(44, c, "gold", 1), a.put(43, c + 1, "gold", 2)
-    hbar(a, 47, 57, c, 1, "indigo")
-    for x in range(48, 57):
-        a.put(x, c - 1 + (x % 3), "green", 0 if x % 3 == 0 else 1)                     # the criss-cross binding
-    R(a, [58, c - 2, 59, c + 2], "indigo", 1)
-    P(a, [(60, c - 2), (63, c), (60, c + 2)], "indigo")
-
-
-
 def w_forest_sword(a):
     """A child's first sword: a short pale blade, a broad curved guard with a red stone, a thick woven grip."""
     c = a.h // 2
@@ -4986,7 +4953,7 @@ WEAPONS = [
     ("w_key_black", "Key sword, black", w_key_black, (80, 47), (67, 23), 35),
     lily_lit.entry("w_key_cross", "Crossed key sword", 35),
     ("w_slab_sword", "Slab sword", w_slab_sword, (134, 41), (120, 20), 35),
-    ("w_hero_sword", "Hero's sword", w_hero_sword, (64, 31), (52, 15), 35),
+    lily_redraws2.entry("w_hero_sword", "Hero's sword", 35),
     ("w_forest_sword", "Forest sword", w_forest_sword, (45, 27), (33, 13), 35),
     lily_gilded.entry("w_gilded_sword", "Gilded sword", 35),
     lily_redraws2.entry("w_fairy_sword", "Great fairy sword", 35),

@@ -1,5 +1,5 @@
 """The second batch of swords drawn again after the user's own pictures (2026-12-31): the great fairy sword, the hero's sword and the swords
-of light. In the game: the fairy sword and the joined twins; the hero's sword and the god's copy are drawings only so far (lily_finds has the old ones). All were measured on the pictures, turned level (tip left).
+of light. In the game: the fairy sword, the hero's sword and the joined twins; the god's copy is a drawing only so far (lily_finds has the old one). All were measured on the pictures, turned level (tip left).
 """
 import math
 import os
@@ -14,9 +14,9 @@ from lily_finds import E, L, P, R
 
 lf.M.update({                                                                           # light, base, shade, line
     "hblade": ("ffffff", "c9d8e6", "8fa3ba", "2c3850"),
-    "hflat": ("d6ecf4", "a9cbdc", "7ba4bc", "2c3850"),
-    "hblue": ("6d86e0", "3a49a8", "262c74", "12143c"),
-    "hwrap": ("7fb27a", "4a7a4c", "2c4e34", "12143c"),
+    "hflat": ("bfe2f0", "88bfda", "5590b4", "2c3850"),
+    "hblue": ("8880f0", "4a42b4", "2a2474", "120e38"),
+    "hwrap": ("8ce0ba", "3c9c78", "1f5e4a", "120e38"),
     "hgold": ("ffe58a", "eda92c", "a9681a", "4a2a0c"),
     "fpurp": ("d79bff", "8c45d6", "4f2390", "220c48"),
     "fpink": ("f6c0ff", "d884f0", "a552c8", "3a1458"),
@@ -64,42 +64,57 @@ def sides(c, pts):
 
 
 def hero_sword(a):
-    """The hero's sword: a bright bevelled blade with a flat down its middle, a leaf-shaped point, a wider block before the guard, folded wings
-    of three feathers with a thorn, a gold stone, a grip bound crosswise."""
-    c = 11
-    half = lambda x: 0 if x < 3 else 1 if x < 6 else 2 if x < 53 else 3 if x < 57 else 2 if x < 58 else 1
+    """The hero's sword: a broad bevelled blade with a flat down its middle, a leaf-shaped point, a heavy block before the guard, wings of three
+    long feathers swept forward, a gold stone, a grip bound with a green band. Broader than the original's true proportions: at her size
+    those looked thin and weak (the user)."""
+    c = 17
+    half = lambda x: 0 if x < 3 else 1 if x < 5 else 2 if x < 8 else 3 if x < 52 else 4 if x < 54 else 5 if x < 58 else 4 if x < 59 else 3 if x < 60 else 2
     for x in range(1, 63):
         h = half(x)
         for y in range(-h, h + 1):
-            a.put(x, c + y, "hblade", 0 if y == -h else 2 if y == h else 1)
-    L(a, [(1, c), (8, c)], "hblade", 0)                                                # the ridge of the point; behind it the flat begins
-    for x in range(9, 62):
-        a.put(x, c - 1, "hflat", 0 if x < 57 else 1), a.put(x, c, "hflat", 1), a.put(x, c + 1, "hflat", 1 if x < 57 else 2)
-    a.put(8, c - 1, "hblade", 1), a.put(8, c + 1, "hblade", 2)
-    for x, y in ((55, -1), (54, 0), (56, 0), (53, 1), (55, 1), (57, 1)):                 # the three small triangles
-        a.put(x, c + y, "hflat", 2)
-    a.put(52, c - 2, "hblade", 1), a.put(57, c - 2, "hblade", 1), a.put(53, c + 3, "hblade", 1)
-    for s in (-1, 1):
-        for x in range(60, 71):                                                         # a wing: long feathers side by side, swept forward to a point
-            edge = 9 - (x - 60) * 2 // 5
-            for k in range(7):
-                y = edge - k
-                if y >= (4 if x > 67 else 3) and x >= 60 + (k + 1) // 2 and not (x > 68 and k > 1):
-                    a.put(x, c + s * y, "hblue", (0, 1, 2, 0, 2, 1, 2)[k] if s < 0 else (1, 1, 2, 1, 2, 2, 2)[k])
-        a.put(61, c + s * 2, "hgold", 0 if s < 0 else 1), a.put(62, c + s * 2, "hgold", 1 if s < 0 else 2)     # the gold bands
-        L(a, [(63, c + s * 2), (67, c + s * 2)], "hblue", 0 if s < 0 else 2)
-    R(a, [63, c - 1, 68, c + 1], "hblue", 1)
-    L(a, [(62, c), (64, c)], "hgold", 1), P(a, [(64, c), (66, c - 1), (68, c), (66, c + 1)], "hgold", 1)
-    a.put(65, c - 1, "hgold", 0), a.put(66, c - 1, "hgold", 0), a.put(65, c, "hgold", 0), a.put(66, c + 1, "hgold", 2), a.put(67, c, "hgold", 2)
-    L(a, [(69, c - 2), (69, c + 2)], "hblue", 1), L(a, [(70, c - 3), (70, c + 3)], "hblue", 1), L(a, [(71, c - 2), (71, c + 2)], "hblue", 2)
-    a.put(69, c - 2, "hblue", 0), a.put(70, c - 3, "hblue", 0), a.put(70, c - 2, "hblue", 0), a.put(70, c + 3, "hblue", 2)
-    for x in range(72, 86):                                                            # the grip: two bands crossing
+            a.put(x, c + y, "hblade", 0 if y < 0 and y <= -h + (1 if h == 5 else 0) else 2 if y == h or (h > 2 and y == h - 1 and x > 8) else 1)
+    L(a, [(1, c), (11, c)], "hblade", 0), L(a, [(5, c + 1), (10, c + 1)], "hblade", 2)      # the ridge of the point: lit above, dark below
+    for x in range(10, 63):                                                            # the flat, running to a point toward the tip
         for y in (-1, 0, 1):
-            band = (x + y) % 4 == 0 or (y == 0 and x % 4 == 2)
-            a.put(x, c + y, "hwrap" if band else "hblue", 0 if y < 0 else 1 if y == 0 else 2)
-    for x, h in ((86, 2), (87, 2), (88, 1), (89, 1), (90, 1)):
+            if abs(y) <= x - 11:
+                a.put(x, c + y, "hflat", 0 if y < 0 else 1)
+    for x, y in ((53, 0), (54, -1), (54, 0), (54, 1), (55, -2), (56, -3), (56, -2), (56, -1), (55, 2), (56, 1), (56, 2), (56, 3)):      # three triangles, pointing down the blade
+        a.put(x, c + y, "hflat", 2)
+    for x in range(63, 77):                                                            # the hilt: two shoulders that close in on the grip
+        h = 3 if x < 72 else 2
         for y in range(-h, h + 1):
-            a.put(x, c + y, "hblue", 0 if y == -h else 2 if y == h or x == 87 else 1)
+            a.put(x, c + y, "hblue", 0 if y == -h else 2 if y >= h - 1 else 1)
+    wing = ("...o..........",                                                          # traced from the front view, x from 63, from the tip down to the hilt:
+            "...oo.........",                                                          # o the outer edge, L a bright ridge, b face, d groove
+            "...bboo.......",
+            "....bbbo......",
+            "....LLbbo.....",
+            "....ddLbbo....",
+            ".....bdLbbo...",
+            ".....LLdLbbooo",
+            "......dLdLbbb.",
+            ".......ddLbbd.",
+            "......Lbbbd...",
+            ".....Lbbbdd...")
+    for s in (-1, 1):
+        up = s < 0
+        for row, line in enumerate(wing):
+            for k, ch in enumerate(line):
+                if ch != ".":
+                    a.put(63 + k, c + s * (14 - row), "hblue", {"o": 0 if up else 2, "L": 0, "b": 1, "d": 2}[ch])
+        for x in (63, 64):
+            for y in (2, 3):
+                a.put(x, c + s * y, "hgold", (0 if x == 63 else 1) if up else (1 if x == 63 else 2))
+    R(a, [63, c - 1, 64, c + 1], "hflat", 1), a.put(65, c, "hflat", 1)                    # the blade's round end between the shoulders
+    for y, x0, x1 in ((-2, 69, 70), (-1, 68, 71), (0, 66, 72), (1, 68, 71), (2, 69, 70)):        # the stone, cut to a ridge
+        for x in range(x0, x1 + 1):
+            a.put(x, c + y, "hgold", 0 if y < 0 and x < 71 else 2 if y > 0 and x > 68 else 1)
+    for x, h in ((76, 3), (77, 4), (78, 4), (79, 3), (93, 2), (94, 3), (95, 3), (96, 2), (97, 1), (98, 1), (99, 1)):      # the collar and the pommel
+        for y in range(-h, h + 1):
+            a.put(x, c + y, "hblue", 0 if y <= -h + (1 if h > 3 else 0) else 2 if y >= h - 1 or x in (79, 96) else 1)
+    for x in range(80, 93):                                                            # the grip, a green band wound round it
+        for y in (-1, 0, 1):
+            a.put(x, c + y, "hwrap" if (x + y) % 4 < 2 else "hblue", 0 if y < 0 else 1 if y == 0 else 2)
 
 
 def cut(a, pts, kind="line"):
@@ -465,7 +480,7 @@ def entry(id_, label, tilt):
 
 NEW = {                                                                                # id -> painter, canvas, the point her fist closes round
     "w_fairy_sword": (fairy_sword, (114, 29), (96, 14)),
-    "w_hero_sword": (hero_sword, (92, 23), (78, 11)),
+    "w_hero_sword": (hero_sword, (101, 35), (85, 17)),
     "w_light_off": (light_off, (87, 24), (74, 6)),
     "w_light_on": (light_on, (125, 34), (112, 11)),
     "w_light_two": (light_two, (107, 28), (87, 8)),
