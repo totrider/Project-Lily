@@ -104,28 +104,44 @@ CROWN = ("............#............",
          "        #bbbLbbb#        ",
          "       #bbbbLbbbb#       ")
 
-# the last one's crown, and the open heart it sits on
-HEART = ("........#........",
-         ".......#L#.......",
-         ".#.....#L#.....#.",
-         "#L#...#LGg#...#L#",
-         "#LG#..#LGg#..#Gg#",
-         "#LGG##LGGGg##GGg#",
-         ".#LGGGLGGGgGGGg#.",
-         ".#LGGGLGGGgGGGg#.",
-         "..#ooooGGGoooo#..",
-         "..#oO##OoO##Ox#..",
-         "..#oO  #O#  Ox#..",
-         "..#oO   #   Ox#..",
-         "...#oO     Ox#...",
-         "...#oO#   #Ox#...",
-         "....#oO# #Ox#....",
-         ".....#oO#Ox#.....",
-         "......#oOx#......",
-         ".......#O#.......",
-         ".......#O#.......",
-         "......#oOx#......")
+# the last one's crown and the open heart that stands under it on a small foot
+HEART = (".............#.............",
+         "............#L#............",
+         ".....##.....#L#.....##.....",
+         ".....#L##..#LGg#..##g#.....",
+         ".....#LLGg##LGg##LGGg#.....",
+         "......#LGGg#LGg#LGGg#......",
+         "......#LGg#LLGgg#GGg#......",
+         "......#LGGgLLGgGLGGg#......",
+         ".......##ooooOoooo##.......",
+         "........#oO  O  Ox#........",
+         "........#oO  O  Ox#........",
+         "........#oO #O# Ox#........",
+         ".........#oO   Ox#.........",
+         ".........#oO   Ox#.........",
+         "..........#oO Ox#..........",
+         "..........#oO Ox#..........",
+         "...........#oOx#...........",
+         "...........#oOx#...........",
+         "...........#oOx#...........",
+         "..........#LoOxG#..........",
+         "..........LLLOGGg..........")
 
+# the fan of golden web beside the heart, its left half: three bands curving round the heart's foot, rays between them, dark holes (k), a horn and
+# two thorns at the outer edge
+FAN = (".w.........",
+       ".ww........",
+       "..www......",
+       "....wyy....",
+       ".w..wykky..",
+       ".wwwykkyy..",
+       "...wykyykk.",
+       "..wyyyykky.",
+       ".wwykkykyy.",
+       "..wykkyyyky",
+       ".....yy.y.y",
+       "......y..y.",
+       ".....yy....")
 
 # and the open heart that lies on its side before it, its point toward her hand
 SIDE = (".##........",
@@ -298,12 +314,11 @@ def last(a):
             a.put(bone[0][0] + 1, bone[0][1] + k, "ulace", 1)
     L(a, way((58, 16), (61, 13), (64, 10)), "ulace", 1), L(a, way((56, 15), (59, 13), (62, 9)), "ulace", 0)
     L(a, [(60, 18), (70, 21)], "ugold", 1)
-    # beside the crown the same net, two small wings of it
-    for s, lines in ((-1, (((2, 10), (3, 13), (6, 16), (8, 21)), ((2, 15), (5, 16), (9, 14)), ((2, 18), (5, 19), (10, 17)))), (1, (((25, 10), (24, 13), (20, 15), (19, 19)), ((25, 15), (21, 14), (18, 13)), ((24, 18), (21, 17), (17, 17))))):
-        for k, l in enumerate(lines):
-            L(a, way(*l), "ulace", 1), a.put(*l[0], "ulace", 0)
-            if k == 0:
-                a.put(l[0][0], l[0][1] + 1, "ulace", 0)
+    # round the heart the fan of web
+    for y, row in enumerate(FAN):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                a.put(x, y + 10, "ulace", "wydk".index(ch)), a.put(26 - x, y + 10, "ulace", "wydk".index(ch))
     # the hilt: half a sun, its rays from the middle of the grip to a pale rim
     for y in range(-8, 9):
         for x in range(78, 88):
@@ -324,7 +339,7 @@ def last(a):
     a.put(98, c - 2, "ugold", 0), a.put(98, c + 2, "ugold", 2)
     a.done = a.render()
     stamp(a.done, 75, c - 4, SIDE, {"#": ("ugold", 3), "L": ("ugold", 0), "G": ("ugold", 1), "g": ("ugold", 2), "o": ("uorange", 1)})
-    stamp(a.done, 4, 0, HEART, {"#": ("ugold", 3), "L": ("ugold", 0), "G": ("ugold", 1), "g": ("ugold", 2), "o": ("uorange", 0), "O": ("uorange", 1), "x": ("uorange", 2)})
+    stamp(a.done, 0, 2, HEART, {"#": ("ugold", 3), "L": ("ugold", 0), "G": ("ugold", 1), "g": ("ugold", 2), "o": ("uorange", 0), "O": ("uorange", 1), "x": ("uorange", 2)})
 
 
 NEW = {                                                                                # id -> painter, canvas, the point her fist closes round
