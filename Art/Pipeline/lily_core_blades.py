@@ -606,10 +606,9 @@ def frame(id_, n=0, power=1.0):
     wave = 0.5 + 0.5 * np.sin((np.abs(u - b.heart) / 26 - t) * math.tau)
     if dark_:                                                                           # the dark one's run with its smoke: bright heads with a tail, off the wheel to the point
         run = (np.abs(u - b.heart) + 0.5 * np.abs(yy - b.c)) / 52
-        wheel = np.hypot(u - b.heart, yy - b.c) < 9.4
-        run = np.where(wheel, np.arctan2(yy - b.c, u - b.heart) / math.tau * 2, run)      # and round the wheel
         wave = np.maximum(((run - t) % 1) ** 2.2, 0.8 * ((run - t + 0.55) % 1) ** 3)
-        wave = np.where((b.glow == "violet"), 0.45 + 0.55 * max(((-t) % 1) ** 2, ((0.45 - t) % 1) ** 2), wave)
+        calm = 0.56 + 0.07 * np.sin((np.hypot(u - b.heart, yy - b.c) / 40 - t) * math.tau)   # wheel, crescents, crystal and pommel are too short for that: it would
+        wave = np.where(u > 64, calm + 0.2 * (b.glow == "violet"), wave)                       # only blink there, so they glow steadily and barely breathe
     for name in sorted(set(b.glow[b.glow != ""])):
         m = b.glow == name
         ramp = [rgb(c) for c in GLOWS[name]]
