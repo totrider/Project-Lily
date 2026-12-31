@@ -18,13 +18,44 @@ import lily_strongbox as sb
 from lily_strongbox import CX, GLINT, GR, H, UP, W, XX, YY, arm, blank, c, ear, eye, flip, form, grow, paint, put, snout
 
 
-def leg(cv, hip, knee, ankle, foot, far=False, k=0.8, both=True):
-    """A spider's arch: up from the hip to a high knee, then a long shin down to three dark claws."""
+WHEEL = 5.2                              # radius of the wheels that come out of the feet
+
+
+def wheel(cv, x, floor, size, turn, fast, far):
+    """A wheel standing on row `floor`: dark tyre, teal rim, brass spokes; at speed the spokes blur into a disc with a passing glint."""
+    r = WHEEL * size
+    if r < 1.2:
+        return
+    y = floor - r
+    d, a = np.hypot(XX - x, YY - y), np.arctan2(YY - y, XX - x)
+    m = d <= r
+    cv.px[grow(m) & ~m] = c("sb_dark", 3)
+    cv.px[m] = c("sb_dark", 1)
+    cv.px[m & (d > r - 1.5) & (a < -1.2) & (a > -2.7)] = c("sb_dark", 0)
+    rim = d <= r - 1.6
+    cv.px[rim] = c("sb_teal", 2 if far else 1)
+    if fast:
+        cv.px[rim & (np.abs((a - turn + np.pi) % (2 * np.pi) - np.pi) < 0.6)] = c("sb_teal", 1 if far else 0)
+        cv.px[d <= r * 0.42] = c("sb_gold", 2 if far else 1)
+    else:
+        for i in range(3):
+            q = turn + i * 2 * np.pi / 3
+            for t in np.linspace(0, max(0, r - 1.8), 6):
+                put(cv, x + np.cos(q) * t, y + np.sin(q) * t, c("sb_gold", 2 if far else 1))
+    put(cv, x, y, c("sb_gold", 1 if far else 0))
+
+
+def leg(cv, hip, knee, ankle, foot, far=False, k=0.8, both=True, roll=None):
+    """A spider's arch: up from the hip to a high knee, then a long shin down to three dark claws.
+    roll = (size, turn, fast): the wheel is out by size (0-1) and the claws fold up over it as a mudguard."""
     plate = "sb_far" if far else "sb_red"
     for f in ((list, flip) if both else (list,)):
+        out = roll[0] if roll else 0
         for dx in (-3.8, 3.4, -0.2):
-            form(cv, f([(foot[0] + dx * 0.5, foot[1] - 2, 1.4), (foot[0] + dx, foot[1], 0.8)]), "sb_dark")
-        form(cv, f([(*ankle, 2 * k), (foot[0], foot[1] - 3, 2.2 * k)]), "sb_dark")
+            form(cv, f([(foot[0] + dx * 0.5, foot[1] - 2 - 8 * out, 1.4), (foot[0] + dx * (1 + 0.55 * out), foot[1] - 7 * out, 0.8)]), "sb_dark")
+        form(cv, f([(*ankle, 2 * k), (foot[0], foot[1] - 3 - 4 * out, 2.2 * k)]), "sb_dark")
+        if roll:
+            wheel(cv, f([(*foot, 1)])[0][0], foot[1] + 1.2, *roll, far)
         form(cv, f([(*knee, 3.4 * k), ((knee[0] + ankle[0]) / 2, (knee[1] + ankle[1]) / 2, 4 * k), (*ankle, 2.4 * k)]), plate)
         form(cv, f([(*hip, 3.4 * k), ((hip[0] + knee[0]) / 2, (hip[1] + knee[1]) / 2, 4.6 * k), (*knee, 4 * k)]), plate)
         form(cv, f([(*knee, 2.2 * k)]), "sb_dark" if far else "sb_teal")
@@ -242,49 +273,54 @@ def small_ear(cv, x, y, up, f=list):
     form(cv, f([(x, y, 1.6)]), "sb_dark")
 
 
-# hip, knee, ankle, foot of each leg from the side, and which way its knee points (-1 = ahead)
-SIDE_LEGS = {"far front": ((50, 64), (40, 52), (33, 74), (31, GR - 4), -1), "far hind": ((62, 66), (84, 60), (98, 75), (102, GR - 4), 1),
-             "near hind": ((62, 69), (75, 57), (83, 78), (86, GR), 1), "near front": ((56, 69), (51, 56), (47, 77), (46, GR), -1)}
+# hip, knee, ankle, foot of each leg from the side
+SIDE_LEGS = {"far front": ((50, 64), (40, 52), (33, 74), (31, GR - 4)), "far hind": ((62, 66), (84, 60), (98, 75), (102, GR - 4)),
+             "near hind": ((62, 69), (75, 57), (83, 78), (86, GR)), "near front": ((56, 69), (51, 56), (47, 77), (46, GR))}
 
 
 def leg_pose(name, move=(0, 0), bob=0):
     """One leg's joints from the side: the hip goes with the body, the foot is moved by `move`, the knee is worked out between them."""
-    *joints, way = SIDE_LEGS[name]
+    joints = SIDE_LEGS[name]
     hip, knee, ankle, foot = (np.array(p, float) for p in joints)
     if tuple(move) != (0, 0) or bob:
         a, b = np.hypot(*(knee - hip)), np.hypot(*(ankle - knee))
+        u, v = knee - hip, ankle - hip
+        way = np.sign(u[0] * v[1] - u[1] * v[0])                                       # the side the knee bends to never changes
         hip, ankle, foot = hip + (0, bob), ankle + move, foot + move
         d = ankle - hip
         n = np.hypot(*d)
         d, n = d / n, np.clip(n, abs(a - b) + 0.1, a + b - 0.1)
         along = (a * a - b * b + n * n) / (2 * n)
         across = np.array((d[1], -d[0])) * np.sqrt(max(0, a * a - along * along))
-        knee = max((hip + d * along + across, hip + d * along - across), key=lambda k: k[0] * way)
+        knee = hip + d * along + across * way
         ankle = hip + d * n
     return tuple(hip), tuple(knee), tuple(ankle), tuple(foot)
 
 
-def side_leg(cv, name, move=(0, 0), bob=0):
-    leg(cv, *leg_pose(name, move, bob), far=name.startswith("far"), both=False)
+def side_leg(cv, name, move=(0, 0), bob=0, roll=None):
+    leg(cv, *leg_pose(name, move, bob), far=name.startswith("far"), both=False, roll=roll)
 
 
-def side(points=None, rest=None, feet=None, bob=0, ear_up=118, reach=0, blink=0.0):
+def side(points=None, rest=None, feet=None, bob=0, ear_up=118, reach=0, blink=0.0, roll=None, pitch=0.0, hand_up=0):
     """Facing left: the chest sits right against the back of the head; the legs share one hub where the two meet.
     rest: the keel the chest is shaped to, when points is that keel in motion. feet: how far each foot is moved from where it stands;
-    bob: the body lower by whole pixels; reach: the hand further ahead; blink: how far the eye's upper lid is down (0-1)."""
+    bob: the body lower by whole pixels; reach: the hand further ahead; blink: how far the eye's upper lid is down (0-1);
+    roll: the wheels, see leg(); pitch: the nose higher (+) or lower (-), as a slope about the hub; hand_up: the hand higher."""
     feet = feet or {}
     cv, body = blank(), blank()
+    tip = lambda x: bob + int(round(pitch * (x - 59)))
     for name in ("far front", "far hind"):
-        side_leg(cv, name, feet.get(name, (0, 0)), bob)
+        side_leg(cv, name, feet.get(name, (0, 0)), bob, roll)
     side_body(body, points, rest, ear_up, blink)
-    px = np.roll(body.px, bob, 0)
+    px = np.stack([np.roll(body.px[:, x], tip(x), 0) for x in range(W)], 1)
     cv.px[px[..., 3] > 0] = px[px[..., 3] > 0]
     for name in ("near hind", "near front"):
-        side_leg(cv, name, feet.get(name, (0, 0)), bob)
+        side_leg(cv, name, feet.get(name, (0, 0)), bob, roll)
     form(cv, [(59, 69 + bob, 5)], "sb_red")                                           # the hub both near legs turn in
     form(cv, [(59, 69 + bob, 2.4)], "sb_dark")
-    form(cv, [(30, 69 + bob, 3.8)], "sb_dark")
-    arm(cv, (30, 69 + bob), (23 - reach * 0.4, 77 + bob), (12 - reach, 76 + bob - abs(reach) * 0.3), 168, spread=34)
+    y = tip(30)
+    form(cv, [(30, 69 + y, 3.8)], "sb_dark")
+    arm(cv, (30, 69 + y), (23 - reach * 0.4, 77 + y - hand_up * 0.4), (12 - reach, 76 + y - abs(reach) * 0.3 - hand_up), 168 - hand_up, spread=34)
     return cv
 
 
