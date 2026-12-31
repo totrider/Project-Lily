@@ -314,41 +314,43 @@ public partial class Brain
     /// A loot box comes up: she shows it, opens it, and takes out what is in it, one thing after the other, each with its own
     /// line, light and face; all of it goes into her collection.
     /// </summary>
-    bool BeginBox(Finds.Box box, int rarity, Func<BodyController.DigPlan, bool> start, bool own = false)
+    bool BeginBox(Finds.Box box, int rarity, Func<BodyController.DigPlan, bool> start, bool own = false, FishingData.Chest? sea = null)
     {
         rarity = Math.Clamp(rarity, 0, Finds.Rarities.Count - 1);
         var tier = Finds.Rarities[rarity];
-        var closed = BodySprite.FindPicture($"{box.Id}_{tier.Id}");
+        var look = sea == null ? $"{box.Id}_{tier.Id}" : sea.Picture;
+        var closed = BodySprite.FindPicture(look);
         if (closed == null) return false;
         var loot = Finds.Loot(box, rarity, _rng.Randf);
         for (var i = 0; i < loot.Count; i++) loot[i] = Finds.Toward(loot[i], Collection, _rng.Randf, box.Categories, loot.Take(i).ToList())!;
         loot = loot.Where(f => BodySprite.FindPicture(f.Id) != null).ToList();
         if (loot.Count == 0) return false;
-        var line = Finds.BoxLine(box, rarity, _rng.Randf);
+        var line = sea == null ? Finds.BoxLine(box, rarity, _rng.Randf) : FishLine(sea.Say);
         var seconds = SpeechBubble.ReadTime(line);
         var had = new Dictionary<string, int>();
         var items = new List<BodyController.DigItem>();
         var (up, shown, out_) = (false, false, 0);
-        foreach (var find in loot)
+        BodyController.DigItem Item(Finds.Find f)
         {
-            var f = find;
             had[f.Id] = had.GetValueOrDefault(f.Id) + 1;
             var said = Finds.Line(f, Collection.Count(f.Id) + had[f.Id], _rng.Randf);
             var hold = SpeechBubble.ReadTime(said);
-            items.Add(new BodyController.DigItem(BodySprite.FindPicture(f.Id)!, hold + 0.2, () =>
+            return new BodyController.DigItem(BodySprite.FindPicture(f.Id)!, hold + 0.2, () =>
             {
                 LastFind = f;
                 LastFindLine = said;
                 LastVerdict = true;
-                GainXp(Finds.XpOf(f, Collection.Count(f.Id) == 0, DigLevel));
+                if (sea == null) GainXp(Finds.XpOf(f, Collection.Count(f.Id) == 0, DigLevel));      // (a chest from the pond is no digging)
                 EarnFind(f);
                 Claim(f);
                 out_++;
                 if (said.Length > 0) _bubble.Say(said, hold, _body.FindLift);
                 Face(f.Junk ? "dig_junk" : $"dig_{Finds.RarityOf(f).Id}");
                 Changed?.Invoke();
-            }, Finds.RarityOf(f).Colour, Finds.Excitement(f)));
+            }, Finds.RarityOf(f).Colour, Finds.Excitement(f));
         }
+        foreach (var find in loot) items.Add(Item(find));
+        var gone = false;                                      // it blew up: what was in it lies about
         return start(new BodyController.DigPlan(_rng.RandiRange(Finds.Swings.Min, Finds.Swings.Max) + tier.Swings, closed, true, seconds + 0.3,
             Unearthed: () => { up = true; Unearth(loot); },
             Lock: BodyController.DigLock.Shown,
@@ -370,14 +372,14 @@ public partial class Brain
                 if (!done && up)
                 {
                     if (!shown && own) Spend("dig");
-                    DigCut(loot.Skip(out_));
+                    DigCut(loot.Skip(out_), xp: sea == null);
                 }
-                if (done && !AskWish()) AnnounceLevel();
+                if (done && !gone && !AskWish()) AnnounceLevel();
             },
             Excitement: Math.Max(1, tier.Excitement),
             Glow: tier.Colour,
             Loot: items,
-            Opened: BodySprite.FindPicture($"{box.Id}_{tier.Id}_open"),
+            Opened: BodySprite.FindPicture(look + "_open"),
             Opening: () =>
             {
                 var opening = Finds.BoxOpeningLine(box, _rng.Randf);
@@ -389,7 +391,8 @@ public partial class Brain
                 var done = Finds.BoxDoneLine(box, _rng.Randf);
                 if (done.Length > 0) _bubble.Say(done);
                 Face("dig_keep");
-            }));
+            },
+            Curse: sea is { Curse.Length: > 0 } ? CurseOf(sea, loot, Item, () => gone = true) : null));
     }
 
     /// <summary>Debug: she digs up a loot box now. <paramref name="kind"/>: a box's id; <paramref name="rarity"/>: a rarity's id, or "" for her own dice.</summary>

@@ -16,10 +16,10 @@ public partial class BodyController
     /// <summary>
     /// What came up: its picture (null = it got away), whether she lets it go again, how long she holds it up. <paramref name="Fight"/> =
     /// how long it pulls back, seconds (0 = a dead weight: it neither fights nor wriggles). <paramref name="Landed"/> when it is out of the
-    /// water, or has got away: not before that can she say what it is.
+    /// water, or has got away: not before that can she say what it is. A <paramref name="Chest"/> is set down beside her and ends the go: she opens it.
     /// </summary>
     public sealed record FishCatch(Texture2D? Picture, bool Released, double HoldSeconds, bool Upright = false, Texture2D? Gift = null, Action? Given = null,
-        double Fight = 0, Action? Landed = null);
+        double Fight = 0, Action? Landed = null, DigPlan? Chest = null);
 
     /// <summary>
     /// One go at the pond. <see cref="Wait"/> is asked before every bite (seconds); the float stays under for
@@ -58,7 +58,7 @@ public partial class BodyController
     bool FishOnPause() => FishOnWander != null && State == BodyState.Ground && Time.GetTicksMsec() / 1000.0 - _lastFish >= FishCooldown
         && GD.Randf() < FishChance && FishOnWander();
 
-    /// <summary>What she is doing at the pond: "" (not fishing), "ready", "cast", "wait", "bite", "fight", "fling", "keep", "release", "gift".</summary>
+    /// <summary>What she is doing at the pond: "" (not fishing), "ready", "cast", "wait", "bite", "fight", "fling", "keep", "release", "gift", "chest".</summary>
     public string FishStage { get; private set; } = "";
     /// <summary>The line, the rod's bend and what hangs on it, as it moves now.</summary>
     public FishLine FishLine { get; } = new();
@@ -362,7 +362,13 @@ public partial class BodyController
                 Hold(t < 0.2f ? Mathf.Lerp(held, 1.2f, Mathf.Sin(t / 0.2f * Mathf.Pi / 2f)) : Mathf.Lerp(1.2f, Shown, Mathf.SmoothStep(0f, 1f, Mathf.Clamp((t - 0.25f) / 0.6f, 0f, 1f))));
                 line.Rope = Reel(line.Rope, t, top, HangRope);
                 if (t < top + 0.4f) clock += dt / GearArt.FrameSeconds * 2f;
-                if (!told && t >= 0.35f) { told = true; got.Landed?.Invoke(); if (!Live()) return; }
+                if (!told && t >= 0.35f) 
+                {
+                    told = true;
+                    if (got.Chest is { } chest) { _dueChest = chest; chest.Unearthed?.Invoke(); }
+                    got.Landed?.Invoke();
+                    if (!Live()) return;
+                }
                 if (alive && t >= lash)
                 {
                     line.Lash(side * (40f + 130f * Mathf.Exp(-(t - top) / 1.3f)));
@@ -375,7 +381,8 @@ public partial class BodyController
             }, () =>
             {
                 line.Drop();
-                if (got.Released) Release(got, fish);
+                if (got.Chest is { } chest) SetDown(chest, fish);
+                else if (got.Released) Release(got, fish);
                 else Keep(got);
             });
         }
@@ -396,6 +403,36 @@ public partial class BodyController
                 scene.FishTurn = turn + f * Mathf.Pi * 0.8f;
                 scene.FishScale = 1f - 0.75f * f * f;
             }, () => { scene.Fish = null; Given(got); });
+        }
+
+        // a chest is too big for the pouch: down it goes beside her, she packs up and turns to it
+        void SetDown(DigPlan chest, Texture2D picture)
+        {
+            var from = scene.FishAt;
+            var turn = scene.FishTurn;
+            var spot = BodySprite.FrameToWindow(new Vector2(shoulder.X - 34, feet)) - new Vector2(0, picture.GetHeight() * art / 2f);
+            line.Whip(-60f);
+            Phase("chest", 0.7, (t, _) =>
+            {
+                var f = Mathf.SmoothStep(0f, 1f, Math.Min(1f, t / 0.5f));
+                Hold(Mathf.Lerp(Shown, 1f, f));
+                scene.FishAt = new Vector2(Mathf.Lerp(from.X, spot.X, f), Mathf.Lerp(from.Y, spot.Y, f * f)) + (t > 0.5f ? new Vector2(0, -6f * Mathf.Sin((t - 0.5f) / 0.2f * Mathf.Pi)) : Vector2.Zero);
+                scene.FishTurn = turn * (1f - f);
+            }, () =>
+            {
+                var at = new Vector2(right ? BodySprite.WindowSize.X - spot.X : spot.X, spot.Y);
+                PackUp();
+                _sprite.SetFindFx(chest.Glow, 0);
+                _sprite.ShowFind(picture, at);
+                _sprite.FindRegion(at, at);
+                Turn(right, true, () =>
+                {
+                    if (!Live()) return;
+                    _dueChest = null;
+                    FinishFish(plan);
+                    if (!OpenCaught(chest, at, right)) { _sprite.HideFind(); chest.Ended?.Invoke(false); }
+                });
+            });
         }
 
         // off the hook it leaps, turns over and dives back in head first
@@ -506,5 +543,8 @@ public partial class BodyController
         PackUp();
         TakeRod();
         plan?.Ended?.Invoke(false);
+        if (_dueChest is not { } due) return;
+        _dueChest = null;
+        due.Ended?.Invoke(false);                    // she never got to open it, but what is in it is hers
     }
 }

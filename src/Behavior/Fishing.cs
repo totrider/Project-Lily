@@ -26,6 +26,20 @@ public sealed class FishingData
         public bool Drops(string id) => Finds?.Of.Contains(id) == true || Larder?.Of.Contains(id) == true;
     }
 
+    /// <summary>
+    /// A chest that may hang on the hook at any water: a loot box with a look, a rarity and things of its own. Likelier at the waters it
+    /// <see cref="Likes"/>. <see cref="Curse"/> = the trouble it makes before it opens ("sorrow", "rage", "tipsy"; BodyController.Chest.cs), "" = none.
+    /// </summary>
+    public sealed record Chest(string Id, string Name, string A, string Rarity, string[] Categories, string[] Likes, string[] Say, string Curse)
+    {
+        public string Picture => "seachest_" + Id;
+    }
+
+    public readonly List<Chest> Chests = new();
+    public double ChestChance = 0.07, ChestLuck = 2, ChestLiking = 4;
+    public readonly Dictionary<string, double> CurseSeconds = new();
+    public Chest? ChestById(string id) => Chests.FirstOrDefault(c => c.Id == id || c.Picture == id);
+
     public readonly List<Fish> Kinds = new();
     public readonly List<Water> Waters = new();
     public readonly Dictionary<string, string[]> Lines = new();
@@ -54,7 +68,7 @@ public sealed class FishingData
         data.Luck = Num(fish, "luck", data.Luck);
         data.Slip = Num(fish, "slip", data.Slip);
         data.Junk = Num(fish, "junk", data.Junk);
-        if (fish.ContainsKey("casts") && fish["casts"].AsGodotArray() is { Count: 2 } c) data.Casts = ((int)c[0].AsDouble(), (int)c[1].AsDouble());
+        if (fish.ContainsKey("casts") && fish["casts"].AsGodotArray() is { Count: 2 } times) data.Casts = ((int)times[0].AsDouble(), (int)times[1].AsDouble());
         if (fish.ContainsKey("wait") && fish["wait"].AsGodotArray() is { Count: 2 } w) data.Wait = (w[0].AsDouble(), w[1].AsDouble());
         if (d.ContainsKey("junk_finds")) data.JunkFinds = Strings(d["junk_finds"]);
         foreach (var v in d.ContainsKey("kinds") ? d["kinds"].AsGodotArray() : new Godot.Collections.Array())
@@ -72,6 +86,17 @@ public sealed class FishingData
             if (row.ContainsKey("splash") && row["splash"].AsGodotDictionary() is { } look && Strings(look["tones"]) is { Length: 3 } tones)
                 splash = new Body.FishSplash.Style(look["kind"].AsString(), tones.Select(t => new Color(t)).ToArray());
             data.Waters.Add(new Water(row["id"].AsString(), row["name"].AsString(), Num(row, "weight", 1), Strings(row["say"]), splash, Drops(row, "finds"), Drops(row, "larder")));
+        }
+        var chests = Part("chests");
+        data.ChestChance = Num(chests, "chance", data.ChestChance);
+        data.ChestLuck = Num(chests, "luck", data.ChestLuck);
+        data.ChestLiking = Num(chests, "liking", data.ChestLiking);
+        if (chests.ContainsKey("seconds")) foreach (var (k, v) in chests["seconds"].AsGodotDictionary()) data.CurseSeconds[k.AsString()] = v.AsDouble();
+        foreach (var v in chests.ContainsKey("kinds") ? chests["kinds"].AsGodotArray() : new Godot.Collections.Array())
+        {
+            var c = v.AsGodotDictionary();
+            data.Chests.Add(new Chest(c["id"].AsString(), c["name"].AsString(), c.ContainsKey("a") ? c["a"].AsString() : "a", c["rarity"].AsString(), Strings(c["of"]),
+                c.ContainsKey("likes") ? Strings(c["likes"]) : System.Array.Empty<string>(), Strings(c["say"]), c.ContainsKey("curse") ? c["curse"].AsString() : ""));
         }
         foreach (var (k, v) in Part("say")) data.Lines[k.AsString()] = Strings(v);
         return data;

@@ -17,6 +17,9 @@ public partial class BodySprite
     Vector2 _hangAt;                         // where it is fastened, from the find's middle, in the find's own pixels
     Vector2 _hangMin, _hangMax;              // how far its swing reaches past the find's own picture (left/up, right/down), window px
     FindFx _fx = null!;
+    readonly ChestFx _chest = new();
+    /// <summary>What a cursed chest gives off (ChestFx.cs).</summary>
+    public ChestFx Chest => _chest;
     Color _fxColour = Colors.White;
     int _fxLevel;
 
@@ -47,6 +50,7 @@ public partial class BodySprite
         AddChild(_hang);                                                      // over the find; behind her body with it
         _feed = new Sprite2D { Centered = true, TextureFilter = TextureFilterEnum.Nearest, Visible = false };
         AddChild(_feed);
+        AddChild(_chest);
         _digRng.Randomize();
         LoadCook();
         LoadFish();

@@ -18,7 +18,8 @@
     {"id": "crystal", "name": "crystal", "weight": 6, "say": ["ooooh. everything is sparkly.", "a crystal lake. I want to keep the whole lake."], "splash": {"kind": "spark", "tones": ["ffffff", "e0b4ff", "8c5cd0"]}},
     {"id": "void", "name": "void", "weight": 2, "say": ["there is no bottom. there is no anything.", "the void. hello, void. any fish?"], "splash": {"kind": "mote", "tones": ["e8c8ff", "9a54e0", "45207c"]}},
     {"id": "radiant", "name": "radiant", "weight": 2, "say": ["so bright! I should have brought a hat.", "the water is made of light. how does that even work."], "splash": {"kind": "spark", "tones": ["ffffff", "ffe878", "e0a028"]}},
-    {"id": "ice", "name": "ice", "weight": 12, "say": ["ice fishing! my tail is cold already.", "a little round hole. who lives down there?"], "splash": {"kind": "chip", "tones": ["ffffff", "c8ecff", "6ca8d0"]}, "finds": {"chance": 0.06, "of": ["bone", "skull", "mammoth_tusk"]}, "larder": {"chance": 0.2, "of": ["acorn"]}}
+    {"id": "ice", "name": "ice", "weight": 12, "say": ["ice fishing! my tail is cold already.", "a little round hole. who lives down there?"], "splash": {"kind": "chip", "tones": ["ffffff", "c8ecff", "6ca8d0"]}, "finds": {"chance": 0.06, "of": ["bone", "skull", "mammoth_tusk"]}, "larder": {"chance": 0.2, "of": ["acorn"]}},
+    {"id": "wreck", "name": "shipwreck", "weight": 12, "say": ["a shipwreck! somebody parked very badly.", "there is a light on in there. nobody is home. ...right?"], "splash": {"kind": "drop", "tones": ["f0fff8", "88d8c0", "1c7468"]}, "finds": {"chance": 0.15, "of": ["gold_coin", "coin_pile", "amphora", "compass", "goblet", "gold_ring", "doubloon"]}}
   ],
   "kinds": [
     {"id": "minnow", "name": "minnow", "rarity": "common", "water": "river", "meat": 1, "say": ["a minnow! small. but mine.", "it is very little. we do not tell it that.", "a snack with a tail."]},
@@ -74,8 +75,31 @@
     {"id": "bonefish", "name": "bonefish", "rarity": "uncommon", "water": "tar", "meat": 0, "gift": {"from": ["gem", "treasure"], "at_least": "common", "luck": 1}, "say": ["a fish with nothing on it. it is still swimming. off you go, you have been through enough.", "somebody already ate this one. it did not mind."]},
     {"id": "oilfin", "name": "oilfin", "rarity": "rare", "water": "tar", "meat": 1, "say": ["black fish, rainbow fins! like a puddle that learned to swim.", "an oilfin! every time it turns it is another colour."]},
     {"id": "skull_crab", "name": "skull crab", "rarity": "rare", "water": "tar", "meat": 1, "upright": true, "say": ["a crab that lives in a SKULL. best house. best crab.", "it looked at me through somebody else's eyes. brr. I love it."]},
-    {"id": "pitch_drake", "name": "pitch drake", "rarity": "legendary", "water": "tar", "meat": 0, "gift": {"from": ["gem", "treasure"], "at_least": "rare", "luck": 5}, "say": ["half fish, half dragon, all tar. with a little fire inside. ...hello, cousin. mind the tail.", "he dripped on my feet and growled. family. back in you go, stay warm."]}
+    {"id": "pitch_drake", "name": "pitch drake", "rarity": "legendary", "water": "tar", "meat": 0, "gift": {"from": ["gem", "treasure"], "at_least": "rare", "luck": 5}, "say": ["half fish, half dragon, all tar. with a little fire inside. ...hello, cousin. mind the tail.", "he dripped on my feet and growled. family. back in you go, stay warm."]},
+    {"id": "copperbeard", "name": "copperbeard", "rarity": "rare", "water": "river", "meat": 2, "say": ["a fish with a BEARD. a copper one. very distinguished.", "copperbeard! it looks like it has opinions about the weather."]},
+    {"id": "lime_chevron", "name": "lime chevron", "rarity": "uncommon", "water": "jungle", "meat": 1, "say": ["green stripes, pointy stripes. it is dressed for a party.", "a lime chevron! the arrows show you which way the fish goes."]},
+    {"id": "squall_marlin", "name": "squall marlin", "rarity": "rare", "water": "ocean", "meat": 2, "say": ["it has a SWORD. on its FACE.", "a squall marlin! the storm sent its best fencer. I won."]},
+    {"id": "goggler", "name": "goggler", "rarity": "uncommon", "water": "oasis", "meat": 1, "say": ["it is all eyes. stop looking at me. ...no, you stop.", "a goggler! it saw the hook coming and still bit."]},
+    {"id": "ironjaw", "name": "ironjaw", "rarity": "rare", "water": "lava", "meat": 2, "say": ["those teeth! mind the claws. mine, I mean.", "an ironjaw! it bit the hook flat. I need that hook."]},
+    {"id": "puddlebelly", "name": "puddlebelly", "rarity": "uncommon", "water": "lake", "meat": 1, "say": ["so round! so wobbly! I am naming it. no. do not name it.", "a puddlebelly. it is mostly belly. I respect that."]},
+    {"id": "mossbeard", "name": "mossbeard", "rarity": "rare", "water": "swamp", "meat": 2, "say": ["there is a garden growing on this fish.", "a mossbeard! older than the swamp. it told me so with its face."]},
+    {"id": "tusker", "name": "tusker", "rarity": "uncommon", "water": "wreck", "meat": 2, "say": ["tusks! on a fish! it has been eating the ship.", "a tusker. so THAT is where the holes come from."]},
+    {"id": "wrecklamp", "name": "wrecklamp", "rarity": "rare", "water": "wreck", "meat": 2, "say": ["it brought its own lamp! very sensible, down there.", "a wrecklamp! that was the light in the window."]},
+    {"id": "splashjack", "name": "splashjack", "rarity": "common", "water": "wreck", "meat": 1, "say": ["a splashjack! I am wet to the horns.", "small fish. enormous splash.", "splashjack! it did that on purpose."]}
   ],
+  "_chests": "Chests on the line, at any water (Brain.Chests.cs; the curses in BodyController.Chest.cs): 'chance' per bite, 'luck' = how much likelier the rarer ones are, 'liking' = how much likelier at a water the chest 'likes'. They open like a loot box: 'rarity' sets how much is in it, 'of' = the kinds of find. 'curse' = the trouble it makes first, 'seconds' = how long that goes on (rage goes off by itself after about 8).",
+  "chests": { "chance": 0.07, "luck": 2, "liking": 4, "seconds": { "sorrow": 9, "rage": 30, "tipsy": 6 }, "kinds": [
+      {"id": "castaway", "name": "castaway's box", "a": "a", "rarity": "common", "of": ["junk", "treasure", "keepsake"], "say": ["a castaway's box. held together with string and hope.", "somebody packed this in a hurry. let me see."]},
+      {"id": "barnacled", "name": "barnacled chest", "a": "a", "rarity": "common", "of": ["treasure", "junk", "fossil"], "likes": ["wreck"], "say": ["it is full of barnacles! and one crab. hello, crab.", "a barnacled chest. crusty outside. inside...?"]},
+      {"id": "bone", "name": "bone chest", "a": "a", "rarity": "uncommon", "of": ["fossil"], "likes": ["tar", "swamp"], "say": ["a chest with ribs. it is smiling. good.", "a bone chest! do not worry, I asked. nobody is using it."]},
+      {"id": "coral", "name": "coral chest", "a": "a", "rarity": "uncommon", "of": ["gem"], "likes": ["ocean"], "say": ["it GREW like that? a coral chest!", "so pretty that I hardly want to open it. hardly."]},
+      {"id": "tipsy", "name": "tipsy chest", "a": "a", "rarity": "uncommon", "of": ["treasure", "keepsake"], "curse": "tipsy", "say": ["this one is... foaming. and humming?", "who put a lid on a drink?"]},
+      {"id": "ashen", "name": "ashen chest", "a": "an", "rarity": "rare", "of": ["ore", "gem"], "likes": ["lava"], "say": ["an ashen chest! still warm. ow. very warm.", "it glows in the cracks. I like it already."]},
+      {"id": "sorrow", "name": "chest of sorrow", "a": "a", "rarity": "rare", "of": ["treasure", "gem", "keepsake"], "curse": "sorrow", "say": ["oh no. it looks so sad.", "a chest with a face. and the face is not well."]},
+      {"id": "ghost", "name": "ghost chest", "a": "a", "rarity": "epic", "of": ["treasure", "gem", "keepsake"], "likes": ["void", "wreck"], "say": ["I can see my claws THROUGH it.", "a ghost chest! it is cold, and it says oooo."]},
+      {"id": "rage", "name": "chest of rage", "a": "a", "rarity": "epic", "of": ["treasure", "gem", "ore"], "curse": "rage", "say": ["it is growling. why is it growling.", "this one is hot. and cross. mostly cross."]},
+      {"id": "captain", "name": "captain's chest", "a": "a", "rarity": "legendary", "of": ["treasure", "gem"], "likes": ["wreck"], "say": ["the CAPTAIN'S chest! gold corners! gold everything!", "...oh. oh, this is the big one."]}
+  ] },
   "say": {
     "fossil": ["not a fish. {a}! and it is OLD.", "the hook found {a}. finders keepers, says the hook.", "{a}! it has been waiting down there for somebody with a string."],
     "larder_seaweed": ["seaweed! I will wrap something in it.", "it is a plant. a wet one. into the larder.", "that is the slipperiest thing I ever caught."],
@@ -87,6 +111,20 @@
     "helped": ["together!", "got it, thanks to you.", "teamwork!"],
     "slipped": ["...it got away.", "gone. it was THIS big.", "that one does not count."],
     "junk": ["a {fish}. in a pond. who does this.", "I have caught a {fish}. very rare. very wet.", "a {fish}. still counts."],
+    "chest_up": ["that is not a fish. that is FURNITURE.", "heavy! heavy! ...a chest!", "a chest! on MY hook!", "the fish are sending me boxes now. good."],
+    "sorrow_begin": ["it is crying! please do not cry. somebody pat it!", "there, there. ...it is raining on me. pet it, quick!"],
+    "sorrow_help": ["yes, like that.", "it likes you.", "there, there."],
+    "sorrow_better": ["it stopped! it is smiling. a bit.", "look, it feels better. it wants to give us something."],
+    "sorrow_alone": ["whoa! slippery! ...I have it. I have it.", "wah! wet floor! ...still got it."],
+    "rage_begin": ["it is getting HOT. water! throw water on it!", "it is going to blow! cool it down!"],
+    "rage_help": ["tssss. more!", "that helps! again!", "it is hissing. good hissing."],
+    "rage_better": ["phew. it is only grumbling now.", "all cooled down. who was a cross box?"],
+    "rage_blast": ["...ow. my eyebrows. do I have eyebrows?", "it went BOOM. my treasure is everywhere!"],
+    "tipsy_begin": ["why is it singing. ...why am I swaying?", "la la laaa. *hic*. it started it."],
+    "tipsy_help": ["*hic*!", "hup! *hic*!"],
+    "tipsy_alone": ["okay. standing. standing is good.", "is the floor done? good. open up."],
+    "scatter_done": ["got it all. every last bit.", "all picked up. boom or no boom."],
+    "scatter_clicked": ["you got the last one! teamwork.", "quick claws! that is everything."],
     "done": ["that is enough fish for one kobold.", "packing up. good pond.", "bucket, you did well."]
   }
 }

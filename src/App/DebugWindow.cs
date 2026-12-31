@@ -489,6 +489,14 @@ public partial class DebugWindow : Window
         Button(catches, "One she lets go", () => Run(() => _brain.DebugFish("golden_carp")));
         Button(catches, "A dead weight", () => Run(() => _brain.DebugFish("boot")));
         Button(catches, "It gets away", () => Run(() => _brain.DebugFish("slipped")));
+        var chests = Group(fishing, "A chest on the line");
+        Button(chests, "Any chest", () => Run(() => _brain.DebugFish("chest")));
+        foreach (var chest in _brain.FishingData.Chests)
+        {
+            var id = chest.Picture;
+            Button(chests, chest.Name + (chest.Curse.Length > 0 ? " (cursed)" : ""), () => Run(() => _brain.DebugFish(id)));
+        }
+        Button(chests, "Touch the cursed one over her head (as a click)", () => Run(_brain.DebugTouchChest));
         foreach (var water in _brain.FishingData.Waters)
         {
             var there = Group(fishing, $"At the {water.Name}");

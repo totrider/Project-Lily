@@ -23,7 +23,7 @@ public partial class BodyController
         double PonderSeconds = 0, Action? Pondering = null, double VerdictSeconds = 0, Action? Judged = null, Color Glow = default, bool Dust = false,
         IReadOnlyList<DigItem>? Loot = null, Texture2D? Opened = null, Action? Opening = null, Action? Emptied = null,
         IReadOnlyList<Texture2D>? Feed = null, bool Quiet = false, double OpeningSeconds = 0,
-        Action? Unearthed = null, DigLock Lock = DigLock.None);
+        Action? Unearthed = null, DigLock Lock = DigLock.None, ChestCurse? Curse = null);
 
     /// <summary>From when on it is a scene, to the end of it: her last swing, the moment she holds the thing up, or the opening of the box
     /// (her cube: the first thing that goes in). <see cref="DigPlan.Unearthed"/> = the last strike has brought the find up.</summary>
@@ -34,7 +34,8 @@ public partial class BodyController
         if (plan.Lock != at || !_digging || _dig != plan) return;
         var seconds = plan.HoldSeconds + plan.PonderSeconds + plan.VerdictSeconds + plan.OpeningSeconds + (plan.Feed?.Count ?? 0) * 0.5;
         foreach (var item in plan.Loot ?? Array.Empty<DigItem>()) seconds += item.HoldSeconds + 1;
-        BeginScene(new Scene(DigSceneName, seconds / Math.Max(0.1f, DigSpeed) + 30));
+        BeginScene(new Scene(DigSceneName, (seconds + (plan.Curse?.Seconds ?? 0)) / Math.Max(0.1f, DigSpeed) + 30,
+            plan.Curse == null ? null : pressed => { if (pressed && !TouchChest()) Bounce(); }));
     }
 
     const string DigSceneName = "dig";
@@ -257,7 +258,18 @@ public partial class BodyController
         }));
         var hold = Math.Max(0.2, plan.HoldSeconds);
         _tween.TweenMethod(Callable.From<float>(t => _sprite.MoveFind(show + new Vector2(0, Mathf.Sin(t * Mathf.Tau * 0.6f) * bob))), 0f, (float)hold, hold / speed);
-        if (plan.Loot is { Count: > 0 } loot)
+        if (plan.Loot is { Count: > 0 } inside)
+        {
+            if (plan.Curse is { } curse)
+                _tween.Finished += () =>
+                {
+                    if (!_digging || _dig != plan) return;
+                    Haunt(plan, curse, show, bob, more => { _tween = CreateTween(); Open(more == null ? inside : new List<DigItem>(inside) { more }); });
+                };
+            else Open(inside);
+            return;
+        }
+        void Open(IReadOnlyList<DigItem> loot)
         {
             // a loot box: it rattles, flies open, and what is in it comes out one thing at a time, each straight into her pouch
             bool Live() => _digging && _dig == plan;
@@ -397,7 +409,6 @@ public partial class BodyController
             _tween.TweenCallback(Callable.From(() => { if (!Live()) return; _sprite.HideFind(); ArmsDown(); plan.Emptied?.Invoke(); }));
             _tween.TweenInterval(0.35 / speed);
             _tween.Finished += () => FinishDig(plan);
-            return;
         }
         if (plan.PonderSeconds > 0)
         {
@@ -569,6 +580,7 @@ public partial class BodyController
         var plan = _dig;
         _dig = null;
         FindLift = 0;
+        EndHaunt();
         _findTween?.Kill();
         _findTween = null;
         _sprite.HideFind();

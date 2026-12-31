@@ -152,6 +152,7 @@ public partial class AppQuietTest : Node
         ("camp", TestCamp),
         ("buffs", TestBuffs),
         ("fishing", TestFishing),
+        ("seachest", TestSeaChests),
         ("hunt", TestHunt),
         ("target", TestTarget),
         ("plants", TestPlants),
@@ -3760,7 +3761,8 @@ public partial class AppQuietTest : Node
 
         // the debug menu can ask for a rarity or a category
         Check(!_body.Digging && brain.DebugDig("nonsense").StartsWith("no find") && !_body.Digging, "an unknown name: she says so and does not dig");
-        brain.DebugDig("legendary");
+        // (a quiet one, the dragon skull, gets no cry: any other)
+        brain.DebugDig(finds.All.First(f => f is { Rarity: 4, Quiet: false, Made: false, Gift: false, Sky: false }).Id);
         await WaitUntil(() => brain.LastFind is { Rarity: 4 }, 40);
         Check(brain.LastFind is { Rarity: 4 } && finds.Rarities[4].Exclaim.Any(bubble.Text.StartsWith), $"asked for a legendary find: she gets one, with a cry ({brain.LastFind?.Id}: {bubble.Text})");
         await WaitUntil(() => !_body.Digging, 40);

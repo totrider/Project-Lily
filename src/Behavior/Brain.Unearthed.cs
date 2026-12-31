@@ -30,11 +30,11 @@ public partial class Brain
     }
 
     /// <summary>The dig is over before she got round to these: they count, and what she keeps is hers.</summary>
-    void DigCut(IEnumerable<Finds.Find> unseen)
+    void DigCut(IEnumerable<Finds.Find> unseen, bool xp = true)
     {
         foreach (var find in unseen)
         {
-            GainXp(Finds.XpOf(find, Collection.Count(find.Id) == 0 && Owed.For(DigScene)?.Finds.Contains(find.Id) == true, DigLevel));
+            if (xp) GainXp(Finds.XpOf(find, Collection.Count(find.Id) == 0 && Owed.For(DigScene)?.Finds.Contains(find.Id) == true, DigLevel));
             EarnFind(find);
         }
         HandOverLate(DigScene);

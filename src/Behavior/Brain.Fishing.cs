@@ -96,6 +96,7 @@ public partial class Brain
             var lost = MomentLine("fish_slip", SlipNodChance) ?? FishLine("slipped");
             return new BodyController.FishCatch(null, false, 0, Fight: _rng.RandfRange(0.8f, 1.5f), Landed: () => Say(lost, "dig_toss"));
         }
+        if (junk.Length == 0 && ChestCatch(luck, forced) is { } chest) return chest;
         if (forced.Length == 0 && junk.Length == 0 && FishingData.JunkFinds.Length > 0 && _rng.Randf() < FishingData.Junk)
             junk = FishingData.JunkFinds[_rng.RandiRange(0, FishingData.JunkFinds.Length - 1)];
         if (junk.Length > 0 && Finds.ById(junk) is { } thing)
@@ -213,7 +214,7 @@ public partial class Brain
             },
             Cast: () => { if (!_bubble.Showing) Say("cast", 0.9); },
             Bite: () => { if (!_bubble.Showing) Say("bite", FishingData.Window); },
-            Ended: done => { if (done) SayAfter(FishLine("done")); }, Splash: water?.Splash));
+            Ended: done => { if (done && !LastCatch.StartsWith("seachest_")) SayAfter(FishLine("done")); }, Splash: water?.Splash));
     }
 
     /// <summary>What she has caught; for the debug window.</summary>

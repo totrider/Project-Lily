@@ -53,9 +53,10 @@ public partial class BombWindow : OverlayWindow
     readonly Timer _glint = new() { OneShot = true };
     readonly RandomNumberGenerator _dice = new();
     readonly List<Bit> _bits = new();
-    readonly Texture2D?[] _bomb = new Texture2D?[8], _hot = new Texture2D?[8], _warm = new Texture2D?[8], _white = new Texture2D?[8], _flame = new Texture2D?[6], _blast = new Texture2D?[Steps], _clods = new Texture2D?[3];
+    readonly Texture2D?[] _bomb = new Texture2D?[8], _hot = new Texture2D?[8], _warm = new Texture2D?[8], _white = new Texture2D?[8], _flame = new Texture2D?[6], _blast = new Texture2D?[Steps], _airBlast = new Texture2D?[Steps], _clods = new Texture2D?[3];
     readonly Texture2D? _crater;
     Vector2 _at, _from;
+    float _high;                                 // how far above the ground it went off (a chest over her head); 0 = on it, with a crater
     float _clock, _to, _turn, _spin, _spark, _ground;
     float _burning, _burnt, _beat, _puff;        // seconds it has burnt; how much of the wick is gone (0..1); beats of the flash so far
     bool _inUse, _shown;
@@ -75,7 +76,7 @@ public partial class BombWindow : OverlayWindow
     static float Art => BodySprite.ArtScale;
 
     /// <summary>All its pictures are there.</summary>
-    public bool Loaded => _crater != null && new[] { _bomb, _warm, _hot, _white, _flame, _blast, _clods }.All(row => row.All(p => p != null));
+    public bool Loaded => _crater != null && new[] { _bomb, _warm, _hot, _white, _flame, _blast, _airBlast, _clods }.All(row => row.All(p => p != null));
     public static Texture2D? Shard(int n) => BodySprite.Part($"bombbit_shard_{n & 3:00}.png");
 
     public BombWindow()
@@ -93,6 +94,7 @@ public partial class BombWindow : OverlayWindow
         Fill(_white, "white");
         Fill(_flame, "spark");
         Fill(_blast, "blast");
+        Fill(_airBlast, "airblast");
         Fill(_clods, "clod");
         _crater = BodySprite.Part("bombbit_crater_00.png");
     }
@@ -123,7 +125,7 @@ public partial class BombWindow : OverlayWindow
     void Clear()
     {
         (State, Lit, _clock, _turn, _spin) = ("", false, 0, 0, 0);
-        _burning = _burnt = _beat = _puff = 0;
+        _burning = _burnt = _beat = _puff = _high = 0;
         Gems.Clear();
         _bits.Clear();
         _glint.Stop();
@@ -216,11 +218,21 @@ public partial class BombWindow : OverlayWindow
             _bits.Add(new Bit { At = Tip, Vel = Vector2.FromAngle(_dice.Randf() * Mathf.Tau) * _dice.RandfRange(0.3f, 1) * fast * Art, Life = _dice.RandfRange(0.18f, 0.5f), Fall = 130, Colour = Fire[_dice.RandiRange(0, 3)] });
     }
 
+    /// <summary>No bomb of its own: something else goes off here (desktop px, in the air). What flew out is for <see cref="Rain"/>.</summary>
+    public void Burst(Vector2 at)
+    {
+        if (!_inUse) return;
+        _high = Math.Max(0, _ground - at.Y);
+        _at = at;
+        SetProcess(true);
+        Bang();
+    }
+
     void Bang()
     {
         (State, Lit, _clock) = ("blast", false, 0);
-        _at = new Vector2(_at.X, _ground);
-        for (var i = 0; i < Effects.Few(22); i++)
+        _at = new Vector2(_at.X, _ground - _high);
+        for (var i = 0; i < (_high > 0 ? 0 : Effects.Few(22)); i++)
             _bits.Add(new Bit
             {
                 At = _at - new Vector2(_dice.RandfRange(-14, 14), 6) * Art, Vel = Vector2.FromAngle(-_dice.RandfRange(0.25f, 0.75f) * Mathf.Pi) * _dice.RandfRange(110, 230) * Art,
@@ -228,6 +240,7 @@ public partial class BombWindow : OverlayWindow
             });
         for (var i = 0; i < Effects.Few(26); i++)
             _bits.Add(new Bit { At = _at - new Vector2(0, 12) * Art, Vel = Vector2.FromAngle(-_dice.Randf() * Mathf.Pi) * _dice.RandfRange(90, 260) * Art, Life = _dice.RandfRange(0.3f, 0.8f), Fall = 120, Colour = Fire[_dice.RandiRange(0, 3)] });
+        _at.Y = _ground;
         Banged?.Invoke(_at);
     }
 
@@ -262,7 +275,7 @@ public partial class BombWindow : OverlayWindow
         const float down = 0.8f;                                              // then one little bounce
         if (gem.Fly > down) return rest - new Vector2(0, 5 * Art * Mathf.Sin((gem.Fly - down) / (1 - down) * Mathf.Pi));
         var t = gem.Fly / down;
-        return new Vector2(Mathf.Lerp(_at.X, rest.X, t), rest.Y - gem.High * Art * 4 * t * (1 - t));
+        return new Vector2(Mathf.Lerp(_at.X, rest.X, t), rest.Y - _high * (1 - t) - gem.High * Art * 4 * t * (1 - t));
     }
 
     public override void _Process(double delta)
@@ -351,7 +364,7 @@ public partial class BombWindow : OverlayWindow
         if (State is "held" or "air" or "lies") Add(_at, Wick + 14);
         if (State == "blast")
         {
-            box = new Rect2(_at - new Vector2(80, 124) * Art, new Vector2(160, 124) * Art);
+            box = new Rect2(_at - new Vector2(80, 124) * Art - new Vector2(0, _high), new Vector2(160, 124) * Art + new Vector2(0, _high));
             foreach (var b in _bits) Add(b.At, 6);
         }
         foreach (var g in Gems.Where(g => g.Out)) Add(Place(g), g.Lies ? 12 : 16);
@@ -428,7 +441,7 @@ public partial class BombWindow : OverlayWindow
         public override void _Draw()
         {
             var step = Of.State == "blast" ? (int)(Of._clock / StepSeconds) : -1;
-            if (Of.State == "gems" || step >= 2) Stand(Of._crater, Of._at);
+            if (Of._high <= 0 && (Of.State == "gems" || step >= 2)) Stand(Of._crater, Of._at);
             foreach (var g in Of.Gems)
                 if (g.Out && g.Late <= 0) Put(g.Picture, Of.Place(g), g.Gone >= 0 ? 1 + 0.3f * g.Gone : 1, g.Gone >= 0 ? 1 - g.Gone : 1);
             if (Of.State is "held" or "air" or "lies")
@@ -443,7 +456,12 @@ public partial class BombWindow : OverlayWindow
                 Put(new[] { Of._bomb, Of._warm, Of._hot, Of._white }[glow][turn], at, swell);
                 Cords(at - Of._at);
             }
-            if (step is >= 0 and < Steps) Stand(Of._blast[step], Of._at, step < Steps - 3 ? 1 : 1 - 0.25f * (step - Steps + 4));
+            if (step is >= 0 and < Steps)
+            {
+                var alpha = step < Steps - 3 ? 1 : 1 - 0.25f * (step - Steps + 4);
+                if (Of._high > 0) Put(Of._airBlast[step], Of._at - new Vector2(0, Of._high), 1, alpha);
+                else Stand(Of._blast[step], Of._at, alpha);
+            }
             foreach (var b in Of._bits)
             {
                 if (b.Picture != null) { Put(b.Picture, b.At); continue; }

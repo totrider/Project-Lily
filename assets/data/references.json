@@ -931,6 +931,9 @@
     {"id": "year_monkey", "franchise": "Year of the animal", "subtlety": "subtle", "on": "idle", "animal": "monkey", "say": ["it's the year of the monkey. climbs things, takes things, laughs about it. can't think who that sounds like."]},
     {"id": "year_rooster", "franchise": "Year of the animal", "subtlety": "subtle", "on": "idle", "animal": "rooster", "say": ["it's the year of the rooster. a whole year of somebody shouting at sunrise. I'm sleeping in."]},
     {"id": "year_dog", "franchise": "Year of the animal", "subtlety": "subtle", "on": "idle", "animal": "dog", "say": ["it's the year of the dog. cheerful, loyal, buries its treasure. we'd get along."]},
-    {"id": "year_pig", "franchise": "Year of the animal", "subtlety": "subtle", "on": "idle", "animal": "pig", "say": ["it's the year of the pig. eats well, naps well, regrets nothing. I'm taking notes."]}
+    {"id": "year_pig", "franchise": "Year of the animal", "subtlety": "subtle", "on": "idle", "animal": "pig", "say": ["it's the year of the pig. eats well, naps well, regrets nothing. I'm taking notes."]},
+    {"id": "potc_wreck", "franchise": "Pirates of the Caribbean", "subtlety": "subtle", "on": "fish_wreck", "say": ["wherever that ship was going, its captain is still telling everybody he meant to park it there."]},
+    {"id": "dad_fish_wreck", "franchise": "Dad jokes", "subtlety": "subtle", "on": "fish_wreck", "say": ["I'd feel bad for the ship, but it hit rock bottom.", "nice ship. it's a bit of a wreck, though."]},
+    {"id": "dad_fish_chest", "franchise": "Dad jokes", "subtlety": "subtle", "on": "fish_chest", "say": ["well, that's a weight off my chest. on my hook.", "I got something off its chest. it's the chest."]}
   ]
 }

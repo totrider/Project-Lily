@@ -459,6 +459,10 @@ public partial class AppMain : Node
                 AddChild(bombs);
                 bombs.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseBombs(bombs);
+                var scatter = new BombWindow();                          // where a raging chest from the pond goes off
+                AddChild(scatter);
+                scatter.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseChestBlast(scatter);
                 var crew = new CrewWindow();
                 AddChild(crew);
                 crew.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);

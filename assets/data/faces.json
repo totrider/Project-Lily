@@ -166,5 +166,17 @@
   "chat_thinking": { "faces": ["curious", "look_u", "hum_a"], "seconds": 0 },
   "chat_answer": { "faces": ["normal", "content", "proud"], "seconds": 4 },
   "chat_answer.gremlin": { "faces": ["proud", "fang_l"], "seconds": 4 },
-  "chat_problem": { "faces": ["oops", "sweat", "crestfallen"], "seconds": 5 }
+  "chat_problem": { "faces": ["oops", "sweat", "crestfallen"], "seconds": 5 },
+  "fish_chest": { "faces": ["gasp", "proud"], "seconds": 5 },
+  "chest_sorrow_begin": { "faces": ["crestfallen", "sweat"], "seconds": 0 },
+  "chest_sorrow_help": { "faces": ["content"], "seconds": 2 },
+  "chest_sorrow_better": { "faces": ["content", "blush"], "seconds": 4 },
+  "chest_sorrow_alone": { "faces": ["oops", "flinch"], "seconds": 3 },
+  "chest_rage_begin": { "faces": ["sweat", "flinch"], "seconds": 0 },
+  "chest_rage_help": { "faces": ["flinch"], "seconds": 2 },
+  "chest_rage_better": { "faces": ["content", "proud"], "seconds": 4 },
+  "chest_rage_blast": { "faces": ["scream", "dizzy"], "seconds": 3 },
+  "chest_tipsy_begin": { "faces": ["dizzy", "blush"], "seconds": 0 },
+  "chest_tipsy_help": { "faces": ["dizzy"], "seconds": 2 },
+  "chest_tipsy_alone": { "faces": ["oops", "normal"], "seconds": 3 }
 }

@@ -45,7 +45,8 @@ public partial class AppQuietTest
 
     /// <summary>
     /// Every frame of her fishing as a picture, both windows laid over each other (for looking at the motion: real graphics, run with
-    /// --fixed-fps 25 on a desktop nobody sees). LILY_FISH_SHOTS = folder; LILY_FISH_WHAT = "rod,line,bobber,catch;..." (names without their slot).
+    /// --fixed-fps 25 on a desktop nobody sees). LILY_FISH_SHOTS = folder; LILY_FISH_WHAT = "rod,line,bobber,catch;..." (names without their slot;
+    /// a fifth word "touch" clicks a cursed chest over her head). A chest is filmed until it is empty, or all it threw about is gathered.
     /// </summary>
     async Task FilmFishing(Brain brain, FishingWindow pond, string dir)
     {
@@ -57,9 +58,27 @@ public partial class AppQuietTest
             _body.WearRod("rod_" + p[0], "line_" + p[1], "bobber_" + p[2]);
             brain.DebugFish(p[3]);
             var n = 0;
-            while (_body.Fishing)
+            var stage = new Rect2I(_win.Position - new Vector2I(420, 160), new Vector2I(1100, 560));
+            while (_body.Fishing || _body.Digging || brain.Scatter?.InUse == true)
             {
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                if (!_body.Fishing)
+                {
+                    // the chest over her head, and what it throws about
+                    if (n++ % 3 != 0) continue;
+                    if (p.Length > 4 && _body.ChestCursed.Length > 0 && n % 24 == 1) _body.TouchChest();
+                    var shot = Image.CreateEmpty(stage.Size.X, stage.Size.Y, false, Image.Format.Rgba8);
+                    shot.Fill(new Color("3b4354"));
+                    foreach (var w in new[] { _win, brain.Scatter?.InUse == true ? brain.Scatter : null })
+                    {
+                        if (w == null) continue;
+                        var part = w.GetTexture().GetImage();
+                        part.Convert(Image.Format.Rgba8);
+                        shot.BlendRect(part, new Rect2I(Vector2I.Zero, part.GetSize()), w.Position - stage.Position);
+                    }
+                    shot.SavePng($"{dir}/{p[0]}_{p[3]}_{n:0000}_{(_body.ChestCursed.Length > 0 ? _body.ChestCursed : "open")}.png");
+                    continue;
+                }
                 if (_body.FishBiting && _body.FishStage == "bite" && GD.Randf() < 0.03f) _body.HelpFish();
                 if (!pond.InUse || pond.Size.X < 50) continue;
                 Image her = _win.GetTexture().GetImage(), water = pond.GetTexture().GetImage();
@@ -134,11 +153,16 @@ public partial class AppQuietTest
         var data = brain.FishingData;
         if (OS.GetEnvironment("LILY_FISH_SHOTS") is { Length: > 0 } shots)
         {
+            var scatter = new BombWindow();
+            AddChild(scatter);
+            scatter.Open(Screen.Position);
+            brain.UseChestBlast(scatter);
             await FilmFishing(brain, pond, shots);
+            scatter.QueueFree();
             pond.QueueFree(); brain.QueueFree(); bubble.QueueFree();
             return;
         }
-        Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 50 && data.Waters.Count == 16
+        Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 50 && data.Waters.Count == 17
             && data.Kinds.All(f => (f.Meat == 0) == (f.Thanks != null))
             && data.Waters.All(w => data.Kinds.Any(f => f.Water == w.Id) && BodySprite.Part($"fish_pond_{w.Id}_11.png") != null
                 && brain.CookingData.Groups["any_fish"].Of.Contains(FishingData.Fillet(w.Id)))

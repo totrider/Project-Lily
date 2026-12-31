@@ -150,6 +150,11 @@ PUFFS += [(a + _rng.uniform(-0.1, 0.1), _rng.uniform(0.42, 0.62), _rng.uniform(0
 PUFFS += [(a, 0.16, 1.15, 0.45) for a in (0.7, 2.4)]
 
 
+# the same in the air (a chest that goes off over her head): puffs all the way round, no dust
+AIR = [(a + 0.17, PUFFS[(i * 4) % 11][1] * (0.82, 1.0, 0.9)[i % 3], PUFFS[(i * 7) % 11][2] * (1.05, 0.8, 0.95)[i % 3], PUFFS[(i * 3) % 11][3]) for i, a in enumerate(np.linspace(0.0, 2 * np.pi, 14)[:-1])]
+AIR += [(a, 0.46 + 0.08 * (i % 2), 1.0 - 0.12 * (i % 2), 0.12 * (i % 3)) for i, a in enumerate(np.linspace(0.5, 0.5 + 2 * np.pi, 7)[:-1])] + [(0.0, 0.0, 1.15, 0.0)]
+
+
 def puff(r, x, y, size, heat, mat="smoke"):
     """A round, soft billow: lit from the upper left, its middle still burning as far as the heat reaches. heat: per pixel."""
     dx, dy = (r.xx - x) / size, (r.yy - y) / size
@@ -190,33 +195,36 @@ def cloud(r, balls, heat, thin):
     r.swap(m & fire, "smoke", "fire")
 
 
-def blast(k):
+def blast(k, air=False):
     """A ball of fire that bulges and breaks into puffs; it cools from the outside, rises as smoke, and the puffs shrink away.
     Dust rolls along the ground to both sides."""
     t = (k + 0.6) / STEPS
-    r = Relief(BW, BH)
-    x0, y0 = BW / 2, BH - 1
+    up = 0 if air else 1                         # how far above the point its middle is
+    r = Relief(BW, 128 if air else BH)
+    x0, y0 = BW / 2, 64 if air else BH - 1
     if k == 0:                                   # the flash: a star of light
-        a = np.arctan2(r.yy - y0 + 12, r.xx - x0)
-        d = np.hypot(r.xx - x0, (r.yy - y0 + 12))
+        a = np.arctan2(r.yy - y0 + 12 * up, r.xx - x0)
+        d = np.hypot(r.xx - x0, (r.yy - y0 + 12 * up))
         spikes = 23 + 13 * np.abs(np.cos(a * 4.5 + 0.4)) ** 5 + 5 * (noise(a * 3 + 20, a * 0, 3) - 0.5)
         r.lay(d < spikes, "fire", np.clip(8.6 - 5.2 * d / spikes, 2, 6).astype(int))
         return cut(r)
     out = 1 - (1 - min(1, t * 1.7)) ** 2.4
-    from_middle = np.hypot(r.xx - x0, (r.yy - y0 + 14) * 1.05)
+    from_middle = np.hypot(r.xx - x0, (r.yy - y0 + 14 * up) * 1.05)
     warm = (0.80 - t) * 1.9 - from_middle / 46 + (noise(r.xx / 6 + 3, r.yy / 6 + t * 9, 6) - 0.5) * 0.35
     order = []
-    for i, (a, far, big, early) in enumerate(PUFFS):
+    for i, (a, far, big, early) in enumerate(AIR if air else PUFFS):
         age = max(0, t - 0.42 + early * 0.3) / 0.62
         size = 17 * big * (0.5 + 0.6 * out) * (1 - age ** 1.5)
         reach = 45 * out * far * (1 + 0.16 * age)
-        x, y = x0 + np.cos(a) * reach * 1.1, y0 - 11 - np.sin(a) * reach * 0.95 - 20 * age * (0.5 + 0.5 * np.sin(a))
+        x, y = x0 + np.cos(a) * reach * 1.1, y0 - 11 * up - np.sin(a) * reach * 0.95 - 20 * age * (0.5 + 0.5 * np.sin(a))
         order.append((far, i, x, y, size))
     if t > 0.55:
         cloud(r, [(x, y, size) for _, _, x, y, size in order if size > 1.4], warm, (t - 0.55) / 0.45)
     else:
         for far, i, x, y, size in sorted(order, reverse=True):      # the outer ones behind
             puff(r, x, y, size, warm)
+    if air:
+        return cut(r)
     run = 68 * (1 - (1 - min(1, t * 1.25)) ** 2)
     cold = np.full(r.xx.shape, -1.0)
     for side in (-1, 1):
@@ -281,6 +289,7 @@ def pictures():
         yield f"bombbit_spark_{k:02d}", spark(k)
     for k in range(STEPS):
         yield f"bombbit_blast_{k:02d}", blast(k)
+        yield f"bombbit_airblast_{k:02d}", blast(k, True)
     yield "bombbit_crater_00", crater()
     for k in range(3):
         yield f"bombbit_clod_{k:02d}", clod(k)

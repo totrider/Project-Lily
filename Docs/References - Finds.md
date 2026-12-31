@@ -123,3 +123,9 @@ Original drawings in `lily_finds.py` (`PLUSH`). The user's rules from review: no
 | plush_diver_sister | BioShock 2 (Big Sister: steel helmet, one red eye in brass, basket with pink bows, blue tank with a red wheel, needle) | epic |
 | plush_diver_welder | BioShock (Rosie: riveted steel helmet, one yellow window behind two bars, hoses, green gloves) | rare |
 | plush_bigbird | Final Fantasy (chocobo chick) | legendary |
+
+## Chests and fish on the fishing line (fishing.json, 2026-12-31)
+
+All after Sea of Thieves, the look only; originals, never named: the chests `castaway`, `barnacled`, `coral`, `ashen`, `bone`, `captain`, `ghost`, and its three
+cursed ones `sorrow` (weeps), `rage` (heats up and goes off), `tipsy` (the bearer sways). The fish copperbeard, lime_chevron, squall_marlin, goggler, ironjaw,
+puddlebelly, mossbeard, tusker, wrecklamp and splashjack have the fat jaws and loud patterns of its fish, but copy none of them.

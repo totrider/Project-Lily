@@ -1061,7 +1061,65 @@ def ice(r, f):
                     r.dot("p snow", 4, (x2 - 1, y2), (x2 + 1, y2), (x2, y2 - 1), (x2, y2 + 1))
 
 
-PONDS = {p.__name__: p for p in (river, lake, ocean, swamp, oasis, cave, deepwater, quicksand, crystal, lava, slime, void, radiant, ice, tar, jungle)}
+def wreck(r, f):
+    """The stern half of an old ship, run aground and leaning: a lit cabin window, a stump of mast, what is left of the sail."""
+    flap = 1.4 * wind(f, 30)
+    def ship(r):
+        wood(r, [(33, 46, 2.3), (31, 24, 1.9), (28, 3, 1.3)], "p dead", 3)                                  # the mast
+        wood(r, [(14, 17, 0.9), (30, 12, 1.4), (47, 10, 0.9)], "p dead", 5)                                 # the yard
+        sail = r.poly([(16, 17), (45, 11), (44, 20), (47 + flap, 26), (42, 25), (41 + flap, 33), (37, 27), (34, 30), (31, 25), (27 - flap, 33), (24, 26), (20 + flap, 29), (18, 23)])
+        r.lay(sail, "p bone", cut(0.42 + 0.22 * np.sin(r.xx * 0.55 - TAU * f / LOOP) - 0.012 * (r.yy - 14) + 0.1 * (noise(r.xx / 3.0, r.yy / 3.0, 6) - 0.5)))
+        for x, y in ((24, 21), (38, 18), (40, 19)):
+            r.lay(sail & (np.hypot(r.xx - x, (r.yy - y) * 0.8) < 1.6), "p dead", 0, line=False, inner=None, shadow=0)
+        for a, b in (((29, 5), (49, 44)), ((29, 5), (8, 32))):                                              # stays, one of them slack
+            r.stroke([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 3), b], "straw", 3)
+        hull = r.poly([(2, 30), (13, 33), (14, 40), (30, 43), (46, 43), (57, 40), (54, 52), (47, 62), (12, 63), (6, 54), (3, 42)])
+        lean = r.yy - 0.08 * (r.xx - 30)
+        plank = np.floor(lean / 3.6)
+        grain = noise(r.xx / 6.0 + plank * 9, r.yy / 1.2, 12) - 0.5
+        r.lay(hull, "p bark", cut(0.56 - 0.012 * (r.yy - 36) - 0.007 * (r.xx - 24) + 0.24 * grain + 0.1 * (noise(plank, plank * 3, 4) - 0.5) - 0.3 * (lean % 3.6 < 0.9)))
+        for pts in ([(1, 30), (14, 33.5)], [(14, 40), (30, 43.5), (47, 43.5), (58, 40)]):                      # the rails
+            r.tube([(x, y, 1.5) for x, y in pts], "gilt" if pts[0][0] == 1 else "p dead", lambda t, u, a, b: 0.16 * (noise(a / 2.0, b, 8) - 0.5) - (0.12 if pts[0][0] == 1 else 0))
+        hole = r.poly([(35, 50), (39, 47), (43, 49), (47, 48), (48, 53), (45, 58), (39, 59), (34, 55)])     # what she ran on to
+        r.lay(hull & hole, "p dead", 0, inner=None, shadow=0)
+        for pts in ([(38, 47), (37, 53), (38, 60)], [(43, 48), (43, 54), (42, 60)]):
+            r.tube([(x, y, 1.0) for x, y in pts], "p bark", lift=-0.12)
+        r.lay(r.poly([(5, 37), (11, 38), (11, 45), (5, 44)]), "gilt", cut(0.5 - 0.03 * (r.xx - 8)))          # the cabin's window
+        r.lay(r.poly([(6, 38.5), (10, 39.2), (10, 44), (6, 43.2)]), "lamplight", 5 if swing(f, 0.1, 2) > -0.6 else 4, line=False, inner=None, shadow=0)
+        r.stroke([(8, 38), (8, 44)], "gilt", 2)
+        r.stroke([(5, 41), (11, 42)], "gilt", 2)
+        for x, y in ((18, 47), (26, 48)):                                                                    # gun ports
+            r.lay(r.poly([(x, y), (x + 4, y + 0.4), (x + 4, y + 4.4), (x, y + 4)]), "p dead", 0, inner=None, shadow=0)
+            r.stroke([(x, y), (x + 4, y)], "p bark", 5)
+        for x, n in ((15, 5), (22, 8), (31, 6), (50, 7), (54, 4)):                                           # weed on the rail
+            r.tube([(x, 41, 0.9), (x + 1 + flap * 0.4, 41 + n / 2, 0.8), (x + flap * 0.6, 41 + n, 0.5)], "p moss", shadow=0)
+        for x, y in ((9, 58), (13, 56), (16, 60), (25, 59), (29, 57), (49, 57)):
+            r.tube([(x, y, 1.5)], "p bone", shadow=0)
+            r.dot("p dead", 1, (x, y))
+    low = pond(r, f, "p sand", "w lagoon", "sand", 33, ship, light=3.6, calm=0.9, deepen=1.7)
+    ship(r)
+    for k in range(-2, 50):                                          # the water laps at her
+        y = 62 + 1.0 * math.sin(k * 0.7 + TAU * f / LOOP)
+        if (k + 5 * f // LOOP) % 5:
+            r.dot("w lagoon", 6, (6 + k, y))
+    # washed up: a barrel, a gold cup of coins, an anchor half in the sand
+    r.tube([(92, 58, 3.4), (96, 57.6, 4.4), (101, 57, 3.6)], "p bark", lambda t, u, a, b: -0.22 * (np.abs(t % 3.4 - 1.7) < 0.4) + 0.1 * (noise(t, u * 5, 4) - 0.5))
+    for x in (93.6, 99):
+        r.stroke([(x, 53.6), (x + 0.8, 57), (x, 61.4)], "iron", 4)
+    r.stroke([(18, 70), (12, 78)], "iron", 4)
+    r.tube([[(19, 69, 1.2), (12, 77, 1.4)], [(5, 74, 0.8), (7, 78, 1.3), (12, 78.4, 1.6), (18, 78, 1.3), (21, 74, 0.8)], [(14, 68, 0.9), (23, 71, 0.9)]], "iron", lift=0.06)
+    for x, y in ((84, 77), (87, 78), (90, 77), (86, 76), (96, 75), (76, 78)):
+        r.tube([(x, y, 1.2)], "gilt", lift=0.14, shadow=0)
+        r.dot("gilt", 6, (x - 0.6, y - 0.6))
+    stones(r, "p stone", ((104, 71, 10, 7), (108, 75, 7, 4), (30, 79, 9, 4)), 52)
+    r.dot("p sand", 2, (40, 78), (60, 78), (70, 77), (102, 65), (62, 57), (78, 57))
+    r.dot("p sand", 6, (33, 77), (55, 77), (66, 78), (84, 58))
+    def after(out):
+        glow(out, 8, 41, 11, (255, 200, 90), 0.36 + 0.07 * swing(f, 0.1, 2))
+    return after
+
+
+PONDS = {p.__name__: p for p in (river, lake, ocean, swamp, oasis, cave, deepwater, quicksand, crystal, lava, slime, void, radiant, ice, tar, jungle, wreck)}
 
 
 def draw(water, frame):

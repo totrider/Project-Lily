@@ -1,6 +1,7 @@
-"""Fat-jawed fish and odd treasure chests for the fishing ponds and loot boxes, for review (nothing in the game yet).
+"""Fat-jawed fish and the treasure chests that come up on her fishing line (assets/data/fishing.json "chests").
 Originals that nod to a pirate game: big heads, heavy jaws, ragged fins in a colour that clashes with the body.
-Usage: python -I lily_pirate_sea.py <out_dir>   -> pirate_fish.png, pirate_chests.png
+Usage: python -I lily_pirate_sea.py <out_dir>   -> pirate_fish.png, pirate_chests.png (review sheets)
+The game's pictures are written by lily_waters.py: fish_<id>_00, find_seachest_<id>[_open|_on]_00 (a chest's pictures all have one size).
 """
 import math
 import os
@@ -36,7 +37,7 @@ MAT.update({
     "c_tear": ("f0fcff", "98dcff", "4ca4e8", "1c5490"), "c_weed": ("98d868", "509c3c", "306c30", "103014"), "c_ruby": ("ffb0b0", "f03048", "a81430", "480414"),
     "c_foam": ("ffffff", "fff4d4", "e4cc9c", "7c5c2c"),
 })
-OX, OY = 6, 6                                      # everything is drawn this far in and cut to size afterwards
+OX, OY = 6, 16                                     # everything is drawn this far in and cut to size afterwards
 
 
 def fin(cv, pts, mat, rays=(), clip=None):
@@ -395,10 +396,6 @@ def sorrow(cv, on_=False):                        # it weeps. it does not stop w
         cv.px[poly((15, 25), (17, 23), (23, 23), (25, 25), (22, 27), (18, 27))] = (16, 24, 36, 255)
         for x in (12, 26):
             cv.paint(line([(x, 13), (x, 20), (x - (1 if x < 20 else -1), 28)], 3), "c_tear", rim=1)
-        cv.paint(ell(-1, 27, 41, 33), "c_tear")
-        cv.px[line([(6, 30), (13, 29)]) | line([(26, 31), (34, 30)])] = (255, 255, 255, 255)
-        for x, y in ((8, 18), (32, 20), (3, 23), (38, 24)):
-            cv.paint(ell(x, y, x + 1, y + 2), "c_tear", rim=1)
     else:
         cv.paint(ell(12, 14, 14, 17), "c_tear", rim=1)
 
@@ -477,7 +474,19 @@ MOODY = {"Chest of sorrow": ("quiet", "weeping"), "Chest of rage": ("simmering",
 
 
 def drawn(fn, *args):
-    """The picture, cut to what is on it. Drawn a little inside the canvas, so nothing is lost at the top or left."""
+    """The picture, cut to what is on it."""
+    return trimmed(raw(fn, *args))
+
+
+def trimmed(*pictures):
+    """Cut to what is on any of them, all alike; one picture comes back alone."""
+    ys, xs = np.nonzero(np.any([p[..., 3] > 0 for p in pictures], 0))
+    out = [p[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy() for p in pictures]
+    return out[0] if len(out) == 1 else out
+
+
+def raw(fn, *args):
+    """The whole canvas. Drawn a little inside it, so nothing is lost at the top or left."""
     import lily_pixels as lp
     lid, box = LID, BOX
     keep = {n: getattr(lp, n) for n in ("ell", "poly", "rect", "line")}
@@ -510,8 +519,61 @@ def drawn(fn, *args):
         fn(cv, *args)
     finally:
         g.update(old), g.update(form=old_form, dots=old_dots, LID=lid, BOX=box)
-    ys, xs = np.nonzero(real[..., 3])
-    return real[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+    return real
+
+
+def opened(px):
+    """A chest thrown open: its lid tipped back (seen flatter, higher up), the dark inside, and gold up to the brim."""
+    seam = OY + 16                                  # the first row of the box
+    lid, out = px[:seam], np.zeros_like(px)
+    out[seam:] = px[seam:]
+    rows = np.nonzero(lid[..., 3].any(1))[0]
+    top, high = rows[0], seam - rows[0]
+    flat, gap = max(6, round(high * 0.62)), 7
+    for y in range(flat):
+        out[seam - gap - flat + y] = lid[top + min(high - 1, int((y + 0.5) * high / flat))]
+    x0, x1 = OX + 5, OX + 35
+    dark, edge = (22, 14, 22, 255), (52, 34, 40, 255)
+    out[seam - gap:seam, x0:x1 + 1] = dark
+    out[seam - gap, x0:x1 + 1] = edge
+    out[seam - gap:seam, [x0, x1]] = edge
+    for x in range(x0 + 1, x1):                     # a heap of coins, a stone or two, higher in the middle
+        h = 2.2 + 2.6 * math.sin(math.pi * (x - x0) / (x1 - x0)) + (0.9 if x % 4 < 2 else 0)
+        for k in range(int(h)):
+            out[seam - 1 - k, x] = col("c_gold", 0 if k == int(h) - 1 and x % 4 == 1 else 1 if (x + k) % 3 else 2)
+    for x, y, mat in ((x0 + 9, 5, "c_ruby"), (x0 + 20, 5, "c_corblue"), (x0 + 15, 6, "c_weed")):
+        out[seam - y, x:x + 2] = col(mat, 0)
+        out[seam - y + 1, x:x + 2] = col(mat, 1)
+    out[seam, x0:x1 + 1] = np.where((out[seam, x0:x1 + 1, 3:] > 0), out[seam, x0:x1 + 1], edge)
+    return out
+
+
+def wreck_fillet(cv):                             # a thick dark-red steak with a bite of old rope round it, salt on the skin
+    meat = poly((1, 6), (5, 3), (11, 2), (15, 5), (14, 10), (9, 13), (3, 12))
+    cv.paint(meat, "p_red")
+    for x in (5, 9, 13):
+        cv.px[line([(x, 3), (x - 2, 7), (x, 12)]) & meat] = col("p_pale", 1)
+    cv.px[line([(2, 13), (8, 14), (14, 11)], 2)] = col("p_violet", 2)
+    cv.paint(line([(7, 2), (6, 7), (8, 13)], 2), "twine_", rim=1)
+    cv.paint(ell(4, 6, 8, 9), "twine_", rim=1)
+    dots(cv, [(12, 4), (3, 9), (11, 8)], "bobwhite", 0)
+
+
+IDS = {"lime chevron": "lime_chevron", "squall marlin": "squall_marlin"}
+CHEST_IDS = {"Castaway's box": "castaway", "Barnacled chest": "barnacled", "Coral chest": "coral", "Ashen chest": "ashen", "Bone chest": "bone",
+             "Captain's chest": "captain", "Ghost chest": "ghost", "Chest of sorrow": "sorrow", "Chest of rage": "rage", "Tipsy chest": "tipsy"}
+
+
+def write_parts(out):
+    def save(name, px):
+        Image.fromarray(np.ascontiguousarray(px), "RGBA").save(os.path.join(out, name + ".png"))
+    for name, fn, _ in FISH:
+        save(f"fish_{IDS.get(name, name)}_00", drawn(fn))
+    for name, fn in CHESTS:
+        shut = raw(fn, False)
+        states = [("", shut), ("_open", opened(shut))] + ([("_on", raw(fn, True))] if name in MOODY else [])
+        for (state, _), px in zip(states, trimmed(*[p for _, p in states])):
+            save(f"find_seachest_{CHEST_IDS[name]}{state}_00", px)
 
 
 BG, INK = "3b4354", (236, 226, 207, 255)
@@ -546,7 +608,7 @@ def fish_sheet(path):
 
 
 def chest_sheet(path):
-    img, words = page(1660, 1220), [(20, 14, "CHESTS (big); the last three are cursed, each in two moods"), ]
+    img, words = page(1660, 1380), [(20, 14, "CHESTS (big); the last three are cursed, each in two moods"), ]
     cells = [(n, f, False, "") for n, f in CHESTS if n not in MOODY] + [(n, f, s, ": " + MOODY[n][s]) for n, f in CHESTS if n in MOODY for s in (False, True)]
     for i, (name, fn, s, mood) in enumerate(cells):
         px = drawn(fn, s)
@@ -554,6 +616,9 @@ def chest_sheet(path):
         x, y = 20 + i % 5 * 328, 44 + i // 5 * 270
         lf.over(img, lf.big(px, 6), x, y + 226 - px.shape[0] * 6)
         words.append((x, y + 236, name + mood))
+    for i, (name, fn) in enumerate(CHESTS):
+        lf.over(img, lf.big(trimmed(opened(raw(fn, False))), 3), 20 + i * 164, 1230)
+    words.append((20, 1212, "OPEN"))
     words.append((20, 850, "IN HER HANDS, at the size in the game"))
     for i, (fn, s) in enumerate(((captain, False), (sorrow, True), (rage, True), (grog, True), (ghost, False), (coral, False))):
         lily, box = lf.big(her("present_00.png"), 2), lf.big(drawn(fn, s), 2)

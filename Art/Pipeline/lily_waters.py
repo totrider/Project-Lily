@@ -630,8 +630,10 @@ def write_parts(out):
     def save(name, px):
         Image.fromarray(np.ascontiguousarray(px), "RGBA").save(os.path.join(out, name + ".png"))
 
+    import lily_pirate_sea
     import lily_ponds
-    for water, _, fillet, kinds in WATERS + STRANGE + DESERT + MYSTIC + ICE + TAR:
+    lily_pirate_sea.write_parts(out)                 # the fat-jawed fish of every water, and the chests
+    for water, _, fillet, kinds in WATERS + STRANGE + DESERT + MYSTIC + ICE + TAR + WRECK:
         for f in range(lily_ponds.LOOP):
             save(f"fish_pond_{water}_{f:02d}", lily_ponds.draw(water, f))
         save(f"ingredient_fillet_{water}_00", cut(fillet, 16, 16))
@@ -724,6 +726,9 @@ NEW.update({"arctic char": (arctic_char, (26, 13)), "icefish": (icefish, (26, 14
 ICE = (("ice", "uncommon", ice_fillet, (("arctic char", "uncommon"), ("icefish", "rare"), ("narwhal", "legendary"))),)
 TAR = (("tar", "rare", more.tar_fillet, (("tar tadpole", "common"), ("bonefish", "uncommon"), ("oilfin", "rare"), ("skull crab", "rare"), ("pitch drake", "legendary"))),
        ("jungle", "rare", more.jungle_fillet, (("lungfish", "common"), ("piranha", "uncommon"), ("nautiloid", "uncommon"), ("dunkleosteus", "epic"), ("plesiosaur", "legendary"))))
+
+
+WRECK = (("wreck", "uncommon", lambda cv: __import__("lily_pirate_sea").wreck_fillet(cv), ()),)      # its fish: lily_pirate_sea.py
 
 
 WATERS = (  # name, how often, pond, fillet, fish as (name, rarity)
