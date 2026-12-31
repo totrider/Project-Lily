@@ -6,7 +6,7 @@ is here. The user sees it as a **spider / crab, not a beetle** (the first propos
 in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
 
 ## Look: a machine of our own, made after her
-**Now: the chest spider** (2026-12-31, ninth round, awaiting the user's review): `python -I Art\Pipeline\lily_chest_spider.py
+**Now: the chest spider** (2026-12-31, tenth round, awaiting the user's review): `python -I Art\Pipeline\lily_chest_spider.py
 Art\Work\walker` -> `chest_spider_sheet.png`, stills only. The user: the one-block body read as "crab bot"; a front head and a
 rear body like a spider's are wanted back.
 - **Head** in front, small: the one great eye on the outside, moving ears, snout, both arms (hands must meet). **No tube or long waist between the parts
@@ -15,6 +15,9 @@ rear body like a spider's are wanted back.
   **Rear body**: the big plated treasure chest with teal straps, brass rim and emerald lock, her cockpit inside; its lid tips back
   behind the seat like a hood, so the head and eye stay where they are. Four high arched legs, a tail with an emerald.
 - Still a creature of our own: the rear stays a chest (not a smooth pod), the eye a dragon's, the front a snout.
+- **The tail is the backbone (the user's idea, tenth round):** one keel in a smooth curve from the hub under the head, beneath the chest
+  and out behind (`KEEL`, tan plates underneath, brass clamp on the strap, emerald at the end). The chest's lower back corner is cut to lie on
+  it and its lid slopes to the back, so it is no even capsule. Shy: the chest sinks behind the head.
 - Side view: the head overlaps the front of the chest; the machine stays short.
 
 **Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py
@@ -68,4 +71,4 @@ Rare: a few times a month at most. In her agent outfit it salutes her.
 - Window edges and their moves are known (`IDesktopSensor`); walking up a side is new. The seated pose exists (`sitA` / `sitB`).
 
 ## Steps, each needing the user's go-ahead
-1. A static sheet (ninth round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
+1. A static sheet (tenth round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.

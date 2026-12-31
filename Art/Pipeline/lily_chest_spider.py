@@ -40,8 +40,9 @@ def plates(cv, mask, x0, x1, y0, y1):
     return inner
 
 
-def chest(cv, x0, x1, rim, bottom, height, opened=False, rider=None, hinge=False):
-    """The rear body. Shut: a domed lid. Open: the lid leans back behind the seat and shows its lining."""
+def chest(cv, x0, x1, rim, bottom, height, opened=False, rider=None, slope=0.0, cut=None):
+    """The rear body. Shut: a domed lid. Open: the lid leans back behind the seat and shows its lining.
+    slope: the lid falls away toward the right (the back, seen from the side); cut: rows below this line are left out."""
     mid, half = (x0 + x1) / 2, (x1 - x0) / 2
     if opened:
         back = (np.abs((XX - mid) / half) ** 3 + np.abs((YY - rim) / height) ** 3 <= 1) & (YY <= rim)
@@ -64,17 +65,52 @@ def chest(cv, x0, x1, rim, bottom, height, opened=False, rider=None, hinge=False
             form(cv, [(mid + s * 13, rim, 0.9), (mid + s * 14, rim - 6, 0.9)], "sb_dark")
             form(cv, [(mid + s * 14, rim - 8, 1.7)], "sb_gem")
     else:
-        top = (np.abs((XX - mid) / (half + 1)) ** 2.8 + np.abs((YY - rim) / height) ** 2.3 <= 1) & (YY <= rim)
+        tall = height * (1 - slope * np.clip((XX - mid) / half, -1, 1))
+        top = (np.abs((XX - mid) / (half + 1)) ** 2.8 + np.abs((YY - rim) / tall) ** 2.3 <= 1) & (YY <= rim)
         top &= np.roll(top, 1, 1) | np.roll(top, -1, 1)
         inner = plates(cv, top, x0, x1, rim - height, rim)
         for a, b, y in ((-9, 1, 4), (4, 5, 4)):
             cv.px[inner & (XX >= mid + a) & (XX <= mid + b) & (YY == rim - height + y)] = GLINT
     low = (np.abs((XX - mid) / half) ** 5 + np.clip((YY - rim) / (bottom - rim), 0, 9) ** 3.2 <= 1) & (YY >= rim)
+    if cut is not None:
+        low &= YY <= cut
     plates(cv, low, x0, x1, rim - 4, bottom)
     for i, t in enumerate((0, 1, 2)):                                                # rim
         cv.px[low & (YY == rim + i)] = c("sb_gold", t)
     form(cv, [(mid, rim + 3, 3.4)], "sb_gold")
     form(cv, [(mid, rim + 3, 1.7)], "sb_gem", outline=False)
+
+
+KEEL = [(47, 70, 4), (58, 71, 5.4), (71, 69, 5.6), (84, 62, 5.2), (96, 51, 4.5), (106, 41, 3.7), (114, 34, 2.8), (120, 30, 1.8)]
+
+
+def keel_line():
+    """The keel's middle, as a row for every column."""
+    k = sb.smooth(KEEL)
+    return np.interp(XX, k[:, 0], k[:, 1])
+
+
+def keel(cv, clamps):
+    """The backbone: from under the head, beneath the chest and out behind as the tail, in one curve. Tan plates underneath, an
+    emerald at the end; brass clamps where the chest's straps are fastened to it."""
+    x, y, _ = KEEL[-1]
+    form(cv, [(x + 1, y - 0.5, 1.8), (x + 3.5, y - 3, 2.4), (x + 7, y - 7, 0.5)], "sb_gem")
+    m = form(cv, KEEL, "sb_red")
+    k = sb.smooth(KEEL)
+    low = m & (YY > keel_line() + 1.4)
+    cv.px[low] = c("sb_tan", 1)
+    cv.px[low & (XX > 78)] = c("sb_tan", 2)
+    cv.px[low & grow(m & ~low)] = c("sb_red", 3)
+    for i in range(16, len(k) - 6, 8):                                               # its plates
+        (x, y, rad), (nx, ny, _) = k[i], k[i + 1]
+        n = max(0.1, np.hypot(nx - x, ny - y))
+        for t in np.linspace(-rad, rad, 14):
+            px, py = x - (ny - y) / n * t, y + (nx - x) / n * t
+            put(cv, px, py, c("sb_red" if t < 1.4 else "sb_tan", 2))
+    for x in clamps:
+        y = np.interp(x, k[:, 0], k[:, 1])
+        form(cv, [(x, y - 5, 2.6), (x + 0.6, y - 1, 2.6)], "sb_gold")
+        put(cv, x, y - 3, c("sb_gold", 2))
 
 
 def head(cv, x, y, rx, ry):
@@ -96,8 +132,8 @@ def head(cv, x, y, rx, ry):
 
 def front(mood):
     cv, sink = blank(), 11 if mood == "shy" else 0
-    hy, rim = 57 + sink, 24 + sink
-    tail(cv, [(92, 46 + sink, 4), (104, 46 + sink, 3.6), (113, 39 + sink, 2.8), (114, 29 + sink, 1.9)])
+    hy, rim = 57 + sink, 24 + sink + (11 if mood == "shy" else 0)
+    tail(cv, [(88, 50 + sink, 4.4), (101, 45 + sink, 3.8), (111, 36 + sink, 3), (117, 26 + sink, 1.8)])
     if mood == "shy":
         leg(cv, (46, 68), (19, 58), (9, 78), (6, GR - 4), far=True)
     else:
@@ -145,10 +181,10 @@ def small_ear(cv, x, y, up, f=list):
 def side():
     """Facing left: the chest sits right against the back of the head; the legs share one hub where the two meet."""
     cv = blank()
-    tail(cv, [(98, 48, 4.4), (109, 47, 3.8), (116, 39, 2.9), (116, 29, 1.9)])
-    leg(cv, (50, 62), (34, 50), (27, 74), (25, GR - 4), far=True, both=False)
-    leg(cv, (60, 62), (88, 50), (101, 73), (104, GR - 4), far=True, both=False)
-    chest(cv, 50, 102, 24, 62, 24)
+    leg(cv, (50, 64), (40, 52), (33, 74), (31, GR - 4), far=True, both=False)
+    leg(cv, (62, 66), (84, 60), (98, 75), (102, GR - 4), far=True, both=False)
+    chest(cv, 50, 105, 24, 78, 23, slope=0.2, cut=keel_line())
+    keel(cv, (64, 92))
     x, y = 39, 57
     collar = (((XX - x - 3) / 21) ** 2 + ((YY - y) / 19) ** 2 <= 1) & (XX > x + 10)   # a thin dark joint, no tube
     paint(cv, collar, np.where(YY < y - 8, 0, 1), "sb_dark")
@@ -169,12 +205,12 @@ def side():
     for dx, dy in ((0, 0), (1, 0), (0, 1), (1, -1)):
         put(cv, 22 + dx, 45 + dy, (255, 255, 255, 255))
     cv.px[on & (YY <= 43)] = c("sb_red", 1)
-    leg(cv, (64, 67), (78, 54), (88, 77), (91, GR), both=False)
-    leg(cv, (55, 67), (48, 55), (43, 77), (41, GR), both=False)
-    form(cv, [(59, 67, 5)], "sb_red")                                                 # the hub both near legs turn in
-    form(cv, [(59, 67, 2.4)], "sb_dark")
-    form(cv, [(31, 69, 3.8)], "sb_dark")
-    arm(cv, (31, 69), (24, 78), (13, 77), 168, spread=34)
+    leg(cv, (62, 69), (75, 57), (83, 78), (86, GR), both=False)
+    leg(cv, (56, 69), (51, 56), (47, 77), (46, GR), both=False)
+    form(cv, [(59, 69, 5)], "sb_red")                                                 # the hub both near legs turn in
+    form(cv, [(59, 69, 2.4)], "sb_dark")
+    form(cv, [(30, 69, 3.8)], "sb_dark")
+    arm(cv, (30, 69), (23, 77), (12, 76), 168, spread=34)
     return cv
 
 
