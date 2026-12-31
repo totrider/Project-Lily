@@ -35,8 +35,9 @@ public sealed class WieldRig
         IReadOnlyDictionary<string, float> Angles, string? Asleep, Vector2 AsleepGrip, Vector2? Muzzle = null, float Beside = 0f, bool Bare = false,
         bool Pair = false, string? Other = null, int Stretch = 0, bool Glows = false,
         Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default, bool TakesShield = false, bool Flail = false,
-        (string File, int Frames, float Fps)? Wave = null);
+        (string File, int Frames, float Fps)? Wave = null, (string File, int Frames, float Fps)? Burn = null);
     // Wave = its picture with the banner in the wind: a sheet, one wave from left to right, a row per strength.
+    // Burn = its picture with its rockets lit, the same way: the first row while it is swung fast, the second as they die down.
     // Flail = what hangs from it does the hitting, not the weapon itself.
     // TakesShield = her far hand is free for a shield while she holds it (one-handed weapons and wands).
     // Planted = a set-down instrument: its picture stays there (from the near shoulder of the ready stance) while her hand moves.
@@ -73,6 +74,13 @@ public sealed class WieldRig
     public WieldRig(Godot.Collections.Dictionary cfg)
     {
         static Vector2 V(Variant v) { var a = v.AsGodotArray(); return new Vector2((float)a[0].AsDouble(), (float)a[1].AsDouble()); }
+        // a sheet of pictures of the whole weapon: its file, how many side by side, how fast
+        static (string, int, float)? Sheet(Godot.Collections.Dictionary d, string k)
+        {
+            if (Nil(d, k)) return null;
+            var s = d[k].AsGodotDictionary();
+            return (s["file"].AsString(), (int)s["frames"].AsDouble(), (float)s["fps"].AsDouble());
+        }
         static bool Nil(Godot.Collections.Dictionary d, string k) => !d.ContainsKey(k) || d[k].VariantType == Variant.Type.Nil;
         FreeHand = V(cfg["free"]);
         Beside = (float)cfg["beside"].AsDouble();
@@ -116,7 +124,7 @@ public sealed class WieldRig
                 !Nil(w, "pair") && w["pair"].AsBool(), Nil(w, "other") ? null : w["other"].AsString(), Nil(w, "stretch") ? 0 : (int)w["stretch"].AsDouble(), !Nil(w, "glows") && w["glows"].AsBool(),
                 Nil(w, "planted") ? null : V(w["planted"]), Nil(w, "held") ? null : w["held"].AsGodotDictionary()["id"].AsString(),
                 Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]), !Nil(w, "shield") && w["shield"].AsBool(), !Nil(w, "flail") && w["flail"].AsBool(),
-                Nil(w, "wave") ? null : (w["wave"].AsGodotDictionary()["file"].AsString(), (int)w["wave"].AsGodotDictionary()["frames"].AsDouble(), (float)w["wave"].AsGodotDictionary()["fps"].AsDouble()));
+                Sheet(w, "wave"), Sheet(w, "burn"));
         }
         Weapons = weapons;
         var shields = new Dictionary<string, (string, Vector2)>();

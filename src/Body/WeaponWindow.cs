@@ -139,10 +139,17 @@ public partial class WeaponWindow : OverlayWindow
     /// <summary>Which picture of the wave shows, or -1 while the banner is still.</summary>
     public int WaveFrame { get; private set; } = -1;
 
-    /// <summary>The pictures of its banner in the wind (null = it has none).</summary>
-    public void SetWave(Texture2D? sheet, int frames, float fps)
+    bool _burns;
+    ulong _burnt;
+    /// <summary>How long its rockets go on roaring after the fast part of a swing (it is over in a blink), and then take to die down, seconds.</summary>
+    public float BurnOn { get; set; } = 0.2f;
+    public float BurnOut { get; set; } = 0.3f;
+
+    /// <summary>The pictures of its banner in the wind (null = it has none). burns = they are its rockets instead: lit by a fast swing, by themselves.</summary>
+    public void SetWave(Texture2D? sheet, int frames, float fps, bool burns = false)
     {
         _calm = _weapon.Texture;
+        (_burns, _burnt) = (burns && sheet != null, 0);
         (Wave, WaveFrame, _waves, _waveFps) = (0, -1, Math.Max(1, frames), fps);
         _waving = sheet == null || _calm == null ? null : new AtlasTexture { Atlas = sheet, Region = new Rect2(Vector2.Zero, _calm.GetSize()) };
     }
@@ -151,6 +158,13 @@ public partial class WeaponWindow : OverlayWindow
     void Blow()
     {
         if (_waving == null) return;
+        if (_burns)
+        {
+            var at = Time.GetTicksMsec();
+            if (TrailOn) _burnt = at;
+            var since = (at - _burnt) / 1000f;
+            Wave = _burnt == 0 || since >= BurnOn + BurnOut ? 0 : since < BurnOn ? 1 : 2;
+        }
         if (Wave <= 0)
         {
             if (WaveFrame >= 0) _weapon.Texture = _calm;
@@ -223,6 +237,7 @@ public partial class WeaponWindow : OverlayWindow
     {
         if (!Active) return;
         _weapon.Texture = picture;
+        if (_waving != null) (_calm, WaveFrame) = (picture, -1);
         _weapon.Offset = -grip;
         _grip = grip;
         Swaps++;
@@ -544,6 +559,7 @@ public partial class WeaponWindow : OverlayWindow
         Planted = null;
         Stuck = null;
         _waving = null;
+        _burns = false;
         (Wave, WaveFrame) = (0, -1);
         _plant = 0f;
         _held.Texture = null;

@@ -335,7 +335,8 @@ public partial class BodyController
             }
             window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
             window.FistShown = !weapon.Bare;
-            window.SetWave(weapon.Wave is { } blows ? BodySprite.Part(blows.File) : null, weapon.Wave?.Frames ?? 1, weapon.Wave?.Fps ?? 1f);
+            var sheet = weapon.Wave ?? weapon.Burn;
+            window.SetWave(sheet is { } blows ? BodySprite.Part(blows.File) : null, sheet?.Frames ?? 1, sheet?.Fps ?? 1f, burns: weapon.Burn != null);
             window.Flail = weapon.Flail;
             window.Chain.Floor = weapon.Flail ? home.Y + BodySprite.FeetY - window.Position.Y : float.PositiveInfinity;     // (an anvil does not sink into the ground)
             TakeShield(plan, data, weapon, window);
@@ -730,6 +731,7 @@ public partial class BodyController
         }
         if (DartWindow.Spells.TryGetValue(plan.Weapon, out var colours)) dart.Spell = colours;
         var (special, puff) = PrepareSpell(dart, plan.Weapon, ref dir, aimed);
+        if (special is { Look: "dot" } && _darts.Any(d => d.DotLeads)) return;                                 // (the pointer is running after it: she keeps the button down)
         dart.SpellSize = DartWindow.IsWand(plan.Weapon) ? 0.7f : 1f;
         dart.Lightning = DartWindow.IsLightning(plan.Weapon);
         if (plan.DartFixed && pointer != null) { var spot = pointer(); pointer = () => spot; }      // (the place it was aimed at, and not where that is by the time it arrives)
@@ -740,6 +742,7 @@ public partial class BodyController
             plan.DartHit?.Invoke(at, dir);
             SpellLanding = null;
         }, DartWindow.AmmoOf(plan.Weapon), plan.ShotBlue?.Invoke());
+        if (special is { Look: "dot" }) foreach (var other in _darts) if (other != dart) other.DotOut();      // (one wand, one dot: the last one goes out)
         if (puff) dart.Fizzle();
     }
 

@@ -118,7 +118,7 @@ public partial class Brain
     }
 
     /// <summary>The words the debug buttons use for a kind of weapon: "gun" (the foam guns only), "hole" (the hole gun), "flinger" (the junk flinger), "great" or "small".</summary>
-    static bool IsWeaponKind(string what) => what is "small" or "great" or "gun" or "hole" or "flinger" or "cast" or "play" or "wand" or "staff";
+    static bool IsWeaponKind(string what) => what is "small" or "great" or "gun" or "hole" or "flinger" or "cast" or "play" or "wand" or "staff" or "scifi_small" or "scifi_great";
 
     /// <summary>Debug: is this weapon of that kind? The foam guns, the hole gun and the junk flinger are three kinds, never mixed in one pick.</summary>
     bool SizeIs(Finds.Find f, string what) => what switch
@@ -127,6 +127,7 @@ public partial class Brain
         "hole" => f.Id == "w_portal_gun",
         "flinger" => f.Id == "w_gravity_gun",
         "cast" => _body.WieldClass(f.Id) == "cast",
+        "scifi_small" or "scifi_great" => f.Id.StartsWith("w_scifi_") && _body.WieldAsleep(f.Id) != null && SizeIs(f, what[6..]),      // (the ones that light up in her hands)
         "wand" => DartWindow.IsWand(f.Id),
         "staff" => _body.WieldClass(f.Id) == "cast" && !DartWindow.IsWand(f.Id),
         "play" => _body.WieldClass(f.Id) == "play",

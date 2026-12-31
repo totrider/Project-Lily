@@ -19311,7 +19311,14 @@
           "rest": -35.0,
           "ease": -22.0
         },
-        "shield": true
+        "shield": true,
+        "asleep": {
+          "id": "w_scifi_sword_off",
+          "grip": [
+            66.5,
+            12.5
+          ]
+        }
       },
       "w_scifi_dagger": {
         "class": "one",
@@ -19337,7 +19344,14 @@
           "rest": -52.0,
           "ease": -22.0
         },
-        "shield": true
+        "shield": true,
+        "asleep": {
+          "id": "w_scifi_dagger_off",
+          "grip": [
+            44.5,
+            11.5
+          ]
+        }
       },
       "w_scifi_axe": {
         "class": "one",
@@ -19363,7 +19377,14 @@
           "rest": -29.0,
           "ease": -22.0
         },
-        "shield": true
+        "shield": true,
+        "asleep": {
+          "id": "w_scifi_axe_off",
+          "grip": [
+            52.5,
+            26.5
+          ]
+        }
       },
       "w_scifi_mace": {
         "class": "one",
@@ -19389,7 +19410,14 @@
           "rest": -41.5,
           "ease": -22.0
         },
-        "shield": true
+        "shield": true,
+        "asleep": {
+          "id": "w_scifi_mace_off",
+          "grip": [
+            56.5,
+            9.5
+          ]
+        }
       },
       "w_scifi_spear": {
         "class": "two",
@@ -19415,7 +19443,14 @@
           "rest": -29.5,
           "ease": -22.0
         },
-        "beside": 9.0
+        "beside": 9.0,
+        "asleep": {
+          "id": "w_scifi_spear_off",
+          "grip": [
+            82.5,
+            11.5
+          ]
+        }
       },
       "w_scifi_longsword": {
         "class": "two",
@@ -19441,7 +19476,14 @@
           "rest": -25.0,
           "ease": -22.0
         },
-        "beside": 6.0
+        "beside": 6.0,
+        "asleep": {
+          "id": "w_scifi_longsword_off",
+          "grip": [
+            70.5,
+            19.5
+          ]
+        }
       },
       "w_scifi_greatsword": {
         "class": "great",
@@ -19467,7 +19509,14 @@
           "rest": -17.0,
           "ease": -17.0
         },
-        "beside": 8.0
+        "beside": 8.0,
+        "asleep": {
+          "id": "w_scifi_greatsword_off",
+          "grip": [
+            114.5,
+            20.5
+          ]
+        }
       },
       "w_scifi_hammer": {
         "class": "great",
@@ -19489,11 +19538,23 @@
         ],
         "angles": {
           "slam": -8.5,
-          "trail": 191.5,
+          "trail": 199.0,
           "rest": -7.5,
           "ease": -7.5
         },
-        "beside": 7.0
+        "beside": 7.0,
+        "burn": {
+          "file": "wieldpart_scifi_hammer_burn_00.png",
+          "frames": 4,
+          "fps": 16
+        },
+        "asleep": {
+          "id": "w_scifi_hammer_off",
+          "grip": [
+            74.5,
+            36.5
+          ]
+        }
       },
       "w_scifi_wand": {
         "class": "cast",
@@ -19520,7 +19581,14 @@
         "muzzle": [
           0.0,
           7.5
-        ]
+        ],
+        "asleep": {
+          "id": "w_scifi_wand_off",
+          "grip": [
+            39.5,
+            7.5
+          ]
+        }
       },
       "w_scifi_staff": {
         "class": "cast",
@@ -19546,7 +19614,14 @@
         "muzzle": [
           10.0,
           20.5
-        ]
+        ],
+        "asleep": {
+          "id": "w_scifi_staff_off",
+          "grip": [
+            78.5,
+            20.5
+          ]
+        }
       },
       "w_scifi_greataxe": {
         "class": "great",
@@ -19572,7 +19647,14 @@
           "rest": -9.5,
           "ease": -9.5
         },
-        "beside": 9.0
+        "beside": 9.0,
+        "asleep": {
+          "id": "w_scifi_greataxe_off",
+          "grip": [
+            75.5,
+            33.5
+          ]
+        }
       },
       "w_scifi_flail": {
         "class": "one",

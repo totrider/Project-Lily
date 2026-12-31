@@ -51,6 +51,17 @@ _DRAWN = {e[1]: e for e in ar.NORSE + ar.ROMAN + ar2.NORSE + ar2.ROMAN + ar3.JAP
 
 WEAPONS = [(f"w_{s}_{t}", _DRAWN[fn][0].split("  ")[1].replace(" (extra)", "").replace(" (one of the pair)", ""), fn, _DRAWN[fn][2], _DRAWN[fn][3], _DRAWN[fn][4]) for s, pieces in SETS.items() for t, fn in pieces.items()]
 IDS = {w[0] for w in WEAPONS}
+# the sci-fi pieces before she switches them on: only pictures, not weapons of their own (lily_wield.ASLEEP: they wake in her hands)
+OFF = {f"w_scifi_{t}": f"w_scifi_{t}_off" for t in SCIFI if t not in ("shield", "flail")}
+OFF_ROWS = [(OFF[w[0]], w[1] + ", switched off", ar7.off(w[2], *((False,) if w[2] in (ar7.s_long, ar7.s_crescent) else ())), *w[3:]) for w in WEAPONS if w[0] in OFF]
+
+
+def burns():
+    """The thruster hammer with its rockets lit: a sheet, a row per strength, each picture the same size as the weapon's own."""
+    import lily_finds as lf
+    row = next(w for w in WEAPONS if w[0] == "w_scifi_hammer")
+    draw = lambda n: lf.weapon((row[0], row[1], lambda a: ar7.s_thruster(a, n), *row[3:]))[0]
+    return np.concatenate([np.concatenate([draw(n) for n in line], axis=1) for line in ar7.BURNS], axis=0)
 
 
 def type_of(weapon):

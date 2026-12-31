@@ -50,6 +50,12 @@ public partial class BodyController
         foreach (var d in _darts.Where(d => d.Busy)) d.LetGo();
     }
 
+    /// <summary>Where the laser pointer's red dot is scurrying about (desktop px), or null while there is none.</summary>
+    public Vector2? DotAt => _darts.FirstOrDefault(d => d.DotRuns)?.Where;
+
+    /// <summary>How many red dots are running about: one wand, one dot (for the self-test).</summary>
+    public int DotsLit => _darts.Count(d => d.DotRuns);
+
     /// <summary>A shot that is still on its way (for the self-test).</summary>
     public (Vector2 At, Vector2 Dir)? ShotInFlight => _darts.FirstOrDefault(d => d.Busy && !d.Bounced)?.Flight;
 

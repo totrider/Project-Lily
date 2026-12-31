@@ -135,6 +135,11 @@ A cover for rain was left out: she has the rain cloak.
    Done: Sci-fi in the game (13; `lily_arsenals7.py`; extras moon crescent = `greataxe`, drone on a lead = a `flail` on a cable with a
    move of its own, `drone_send`; the tag on the thruster hammer hangs). The light shield's panes are see-through on her arm
    (`lily_sets.held`: a painter may return where one sees through). NOT seen on screen; recipes and lines are first picks.
-   All seven sets are in. Ideas left: the laser pointer casts a dot, the hammer's flames only while she swings, light that comes on in
-   her hands (`ASLEEP`), special wands.
+   All seven sets are in.
+   Done (2026-12-31): the sci-fi set's own tricks (test group `scifi`; quiet-tested, NOT seen on screen; every number is a first pick).
+   Lights: all but the drone and the shield come out dark and light up in her hands (`lily_sets.OFF`, pictures `find_w_scifi_*_off`, no
+   finds; what is only light is not there at all: the hot point, the moon). Hammer: its picture has no flames any more; a sheet
+   (`burn` in wield_rig, `lily_sets.burns`) is laid over it by a fast swing, by itself (`WeaponWindow.BurnOn` / `BurnOut`), in fights
+   too. Laser pointer: wands.json look `dot`, hit `chase`: the red dot lands on the pointer, runs off and the pointer runs after it for
+   1.6 s (`DartWindow.Scurry`, `Brain.ChaseDot`); the user's hand still counts, a click or Escape puts it out; one dot at a time.
 4. Done (2026-12-31): the special wands. Done (2026-12-31): shield extras 3 to 5.

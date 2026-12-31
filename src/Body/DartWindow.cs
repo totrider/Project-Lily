@@ -152,6 +152,7 @@ public partial class DartWindow : OverlayWindow
         (_ammo, _speed, _gravity) = (ammo, Flung && ammo is Ammo.Note or Ammo.Spark ? FlungSpeed : SpeedOf(ammo), GravityOf(ammo));
         if (ammo == Ammo.Spell && Wand is { } wand) _speed = wand.Speed;
         _puff = false;
+        _dotNext = 0f;
         _blue = blue ?? (++_shots & 1) == 0;                                                     // the hole gun's orbs come orange and blue in turn
         (_pos, _vel, _bounds, _pointer, _radius, _hit) = (from, dir.Normalized() * _speed, bounds, pointer, radius, hit);
         (_age, _fadeFrom, _hitDone, _spin) = (0f, -1f, false, 0f);
@@ -214,6 +215,7 @@ public partial class DartWindow : OverlayWindow
         Home(dt);
         var before = _pos;
         _pos += _vel * dt;
+        Scurry(dt);
         // the pointer (the whole way it came this frame: a fast bolt would otherwise skip over it)
         if (!_hitDone && _pointer != null && _radius > 0)
         {

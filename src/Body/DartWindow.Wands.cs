@@ -7,7 +7,7 @@ namespace Lily.Body;
 /// <summary>
 /// The special wands' spells in the air and where they strike (which is which: WandSpells; the pictures: lily_wand_spells.py): a beam of cold light,
 /// a bird of fire, a ball of vine that closes round the pointer, a green snake, a star with hearts behind it, a peppermint, a playing card that ends
-/// in flowers, and the mended wand's crooked sparks. Everything stays inside the dart's own small window.
+/// in flowers, the laser pointer's red dot, and the mended wand's crooked sparks. Everything stays inside the dart's own small window.
 /// </summary>
 public partial class DartWindow
 {
@@ -34,10 +34,54 @@ public partial class DartWindow
     /// <summary>The vine lets go early: its leaves fall now.</summary>
     public void LetGo()
     {
+        DotOut();
         if (_awake && Bounced && _hitDone && Wand is { Look: "vine" } w) _age = Math.Max(_age, _fadeFrom + w.Rest - VineFalls);
     }
 
     const float VineFalls = 0.35f, HomeTurn = 7f;
+
+    // ---- the laser pointer's dot: it does not strike, it lands, and then it scurries about like something to be chased ----
+    const float DotFades = 0.2f;
+    /// <summary>How fast the dot darts about once it has landed (px a second), and how far a dart takes it (art px): off the pointer, and off a wall.</summary>
+    public static float DotSpeed { get; set; } = 620f;
+    public static (float Near, float Far) DotReach { get; set; } = (45f, 95f);
+    public static (float Near, float Far) DotIdles { get; set; } = (6f, 22f);
+    Vector2 _dotGoal, _dotHome;
+    float _dotNext;
+
+    bool IsDot => _awake && _ammo == Ammo.Spell && !_puff && Wand is { Look: "dot" };
+    /// <summary>The dot has landed and is running about.</summary>
+    public bool DotRuns => IsDot && Bounced && _age - _fadeFrom < Wand!.Rest - DotFades;
+    /// <summary>The dot has the pointer running after it.</summary>
+    public bool DotLeads => DotRuns && _hitDone;
+    /// <summary>The button is let go: the dot goes out.</summary>
+    public void DotOut()
+    {
+        if (!IsDot) return;
+        if (!Bounced) { Struck(); _hitDone = true; }
+        _age = Math.Max(_age, _fadeFrom + Wand!.Rest - DotFades + 0.001f);
+    }
+
+    void Scurry(float dt)
+    {
+        if (!DotRuns) return;
+        var since = _age - _fadeFrom;
+        if (since <= dt || _dotNext <= 0f) (_dotHome, _dotGoal, _dotNext) = (_pos, _pos, _age + 0.12f);          // (it sits still for a moment: look at it)
+        if (_age >= _dotNext)
+        {
+            var (near, far) = _hitDone ? DotReach : DotIdles;
+            var from = _hitDone ? _pos : _dotHome;
+            var room = _bounds.Grow(-6f * BodySprite.ArtScale);
+            for (var i = 0; i < 6; i++)                                                  // (away from the edges, or it would only press against them)
+            {
+                _dotGoal = from + Vector2.FromAngle(GD.Randf() * Mathf.Tau) * Mathf.Lerp(near, far, GD.Randf()) * BodySprite.ArtScale;
+                if (room.HasPoint(_dotGoal)) break;
+            }
+            _dotGoal = new Vector2(Mathf.Clamp(_dotGoal.X, room.Position.X, room.End.X), Mathf.Clamp(_dotGoal.Y, room.Position.Y, room.End.Y));
+            _dotNext = _age + 0.16f + GD.Randf() * 0.24f;
+        }
+        _pos = _pos.MoveToward(_dotGoal, DotSpeed * BodySprite.UiFactor * dt);
+    }
 
     void Home(float dt)
     {
@@ -123,6 +167,19 @@ public partial class DartWindow
                     _art.DrawLine(Vector2.FromAngle(i * Mathf.Pi / 4f) * 4f * px, Vector2.FromAngle(i * Mathf.Pi / 4f) * (12f + 80f * t) * px, new Color(core, 1f - t / 0.18f), 1.4f * px);
                 Scatter(new[] { "flake" }, 9, 24f, 14f, t, spell.Rest, px);
                 break;
+            case "dot":
+            {
+                // light, not a thing: a thin red line while the button goes down, then only the dot, bright in the middle, trembling a little
+                var lit = Bounced ? Mathf.Clamp((spell.Rest - t) / DotFades, 0f, 1f) : 1f;
+                if (!Bounced) for (var i = 32; i > 0; i--) Dot(-dir * i, 1f, new Color(i < 12 ? core : glow, 0.9f - i * 0.02f));
+                var big = frame % 3 == 0 ? 9f : 7f;
+                Dot(Vector2.Zero, big, new Color(glow, 0.18f * lit));
+                Dot(Vector2.Zero, 5f, new Color(glow, 0.45f * lit));
+                for (var i = -2; i <= 2; i++) if (Math.Abs(i) < 2) { Dot(new Vector2(i, -2), 1f, new Color(glow, lit)); Dot(new Vector2(i, 2), 1f, new Color(glow, lit)); Dot(new Vector2(-2, i), 1f, new Color(glow, lit)); Dot(new Vector2(2, i), 1f, new Color(glow, lit)); }
+                Dot(Vector2.Zero, 3f, new Color("ff6a70", lit));
+                Dot(Vector2.Zero, 1f, new Color(core, lit));
+                break;
+            }
             case "bird":
                 if (!Bounced)
                 {

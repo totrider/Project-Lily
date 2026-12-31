@@ -10,7 +10,7 @@ namespace Lily.Behavior;
 /// </summary>
 public partial class Brain
 {
-    /// <summary>What the last special spell did to the pointer (push, up, hold, shiver, hop), for the self-test and the debug window.</summary>
+    /// <summary>What the last special spell did to the pointer (push, up, hold, shiver, hop, chase), for the self-test and the debug window.</summary>
     public string LastSpellHit { get; private set; } = "";
     public string LastMisfireLine { get; private set; } = "";
     bool _vines;
@@ -31,6 +31,7 @@ public partial class Brain
             case "up": Flick((dir + new Vector2(0, -1.6f)).Normalized(), knock); break;
             case "hold": HoldInVines(spell.Seconds * Mathf.Lerp(0.5f, 1f, Mathf.Clamp(share, 0f, 1f))); break;
             case "shiver": Shake(); break;
+            case "chase": ChaseDot(spell.Seconds * Mathf.Lerp(0.5f, 1f, Mathf.Clamp(share, 0f, 1f))); break;
             case "hop": HopPointer(spell.Distance * BodySprite.UiFactor * Mathf.Lerp(0.5f, 1f, Mathf.Clamp(share, 0f, 1f)), _ta, dir); break;
             default: Flick(dir, knock); break;
         }
@@ -46,6 +47,32 @@ public partial class Brain
         _vines = true;
         _stick = CreateTween();
         _stick.TweenMethod(Callable.From<float>(_ => _sensor.MoveCursor((int)at.X, (int)at.Y)), 0f, 1f, seconds);
+        _stick.TweenCallback(Callable.From(() => EndStick("unstuck")));
+    }
+
+    /// <summary>How eagerly the pointer runs after the red dot (a share of the way each second, the higher the closer behind it).</summary>
+    public float DotPull { get; set; } = 9f;
+
+    // the laser pointer: the dot lands on the pointer and runs off, and the pointer cannot help itself. The user's own hand still counts, and a click
+    // or Escape puts the dot out at once (as with the vine).
+    void ChaseDot(float seconds)
+    {
+        _flick?.Kill();
+        _shake?.Kill();
+        _sensor.SetCursorGrab(true);
+        _vines = true;
+        var at = PointerNow();
+        var (last, seen) = (0f, at);
+        _stick = CreateTween();
+        _stick.TweenMethod(Callable.From<float>(t =>
+        {
+            var dt = Math.Max(0f, t - last);
+            last = t;
+            at += PointerNow() - seen;                                  // (what the user moved it meanwhile)
+            if (_body.DotAt is { } dot) at = at.Lerp(dot, 1f - Mathf.Exp(-DotPull * dt));
+            _sensor.MoveCursor(Mathf.RoundToInt(at.X), Mathf.RoundToInt(at.Y));
+            seen = PointerNow();
+        }), 0f, seconds, seconds);
         _stick.TweenCallback(Callable.From(() => EndStick("unstuck")));
     }
 

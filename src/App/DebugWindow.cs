@@ -211,6 +211,8 @@ public partial class DebugWindow : Window
                 Button(box, label, () => Run(() => run(this, kind)));
             }
             if (size == "great") Button(box, "Dragon standard: plant it, cheer beside it, the banner waves", () => Run(() => _brain.DebugWield("w_roman_standard", "plant_wave")));
+            if (size == "great") Button(box, "Thruster hammer: its rockets fire as she swings", () => Run(() => _brain.DebugWield("w_scifi_hammer")));
+            Button(box, "A sci-fi one: it comes out dark and lights up in her hands", () => Run(() => _brain.DebugWield(size == "great" ? "scifi_great" : "scifi_small")));
         }
         foreach (var (title, acts) in new[] { ("Wands (a random one each press)", WandActs), ("Shields (a random one each press)", ShieldActs) })
         {
@@ -944,6 +946,8 @@ public partial class DebugWindow : Window
         ("Special: star wand (stars and hearts), at the pointer", w => w._brain.DebugMelee("w_star_wand")),
         ("Special: peppermint wand (sweets), at the pointer", w => w._brain.DebugMelee("w_mint_wand")),
         ("Special: conjurer's wand (cards; the pointer vanishes), at the pointer", w => w._brain.DebugMelee("w_conjurer_wand")),
+        ("Laser pointer: a red dot the pointer runs after, at the pointer", w => w._brain.DebugMelee("w_scifi_wand")),
+        ("Laser pointer: only the dot, straight ahead", w => w._brain.DebugWield("w_scifi_wand")),
         ("Mended wand: always another wand's spell", w => w._brain.DebugMisfire("borrow")),
         ("Mended wand: always backwards", w => w._brain.DebugMisfire("back")),
         ("Mended wand: always a puff of smoke", w => w._brain.DebugMisfire("puff")),

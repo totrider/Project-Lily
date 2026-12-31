@@ -24,6 +24,8 @@ lh.MAT.update({
     "sc_must": ("ffe07a", "e0ac34", "966a1c", "2e200c"),
     "sc_grip": ("6c6674", "403b48", "26222c", "100e14"),
     "sc_hot": ("fff8d0", "ffbe40", "f2682c", "5c1c12"),
+    "sc_unlit": ("6f98a0", "3f5f68", "2b434c", "12222a"),                                  # its lights before she switches it on
+    "sc_cold": ("a89a94", "76686a", "504448", "241c20"),
 })
 
 
@@ -236,12 +238,13 @@ def s_drone(a):
 
 
 # ---- two hands -----------------------------------------------------------------------------------------------------------------------
-def s_long(a):
-    """The hot-point sword: a long straight blade whose last third is nothing but light."""
+def s_long(a, lit=True):
+    """The hot-point sword: a long straight blade whose last third is nothing but light. Switched off, that third is not there at all."""
     c = a.h // 2
     relief(a, shape(a, [(26, c - 4), (80, c - 5), (80, c + 5), (26, c + 4)]), "sc_steel")
-    tip = shape(a, [(1, c), (10, c - 3), (30, c - 4), (34, c), (30, c + 4), (10, c + 3)])
-    a.fill(tip, "sc_light", 1), a.fill(ar.shrunk(tip, 1), "sc_light", 0)
+    if lit:
+        tip = shape(a, [(1, c), (10, c - 3), (30, c - 4), (34, c), (30, c + 4), (10, c + 3)])
+        a.fill(tip, "sc_light", 1), a.fill(ar.shrunk(tip, 1), "sc_light", 0)
     path(a, [(30, c - 4), (34, c), (30, c + 4)], "sc_light", 2), path(a, [(31, c - 4), (35, c), (31, c + 4)], "sc_deep", 3)
     rect(a, [38, c - 1, 78, c + 1], "sc_deep", 2)
     seam(a, [(36, c), (56, c)]), path(a, [(37, c), (46, c)], "sc_light", 0)
@@ -334,8 +337,9 @@ def s_cleaver(a):
     grip(a, 108, 137, c), band(a, 122, 123, c, 2), butt(a, 138, c, 3)
 
 
-def s_thruster(a):
-    """The thruster hammer: a block in front and a rocket behind it. It is always ready to leave. Remove the tag first (TAG)."""
+def s_thruster(a, burn=None):
+    """The thruster hammer: a block in front and a rocket behind it. It is always ready to leave. Remove the tag first (TAG).
+    burn = how long the flame of each of its three nozzles is (thruster_burns); at rest there is only a glow in them."""
     c = a.h // 2
     shaft(a, 14, 64, c, 1, "sc_steel")
     face = [(5, c + 21), (37, c + 21), (39, c + 24), (39, c + 29), (36, c + 31), (6, c + 31), (3, c + 29), (3, c + 24)]
@@ -351,25 +355,30 @@ def s_thruster(a):
         x = 21 + 16 * s
         shaft(a, x - 1, x + 1, c + 5, 14, "sc_steel"), band(a, x - 2, x + 2, c - 4, 1)
     core(a, 21, c - 1, 4.4)
-    for x in (13, 21, 29):                                                          # three nozzles, three small flames
+    for i, x in enumerate((13, 21, 29)):                                            # three nozzles
         plate(a, [(x - 2, c - 14), (x + 2, c - 14), (x + 3, c - 19), (x - 3, c - 19)], "sc_steel")
-        n = 9 if x == 21 else 6
+        path(a, [(x - 1, c - 19), (x + 1, c - 19)], "sc_hot", 2), a.put(x, c - 19, "sc_hot", 1)
+        n = burn[i] if burn else 0
+        if not n:
+            continue
         a.fill(shape(a, [(x - 2, c - 20), (x + 2, c - 20), (x + 1, c - 20 - n * 0.6), (x, c - 20 - n), (x - 1, c - 20 - n * 0.6)]), "sc_hot", 2)
         a.fill(shape(a, [(x - 1, c - 20), (x + 1, c - 20), (x, c - 20 - n + 3)]), "sc_hot", 1), a.put(x, c - 20, "sc_hot", 0), a.put(x, c - 21, "sc_hot", 0)
     plate(a, [(36, c - 3), (46, c - 3), (49, c), (46, c + 3), (36, c + 3)]), seam(a, [(39, c), (45, c)])
     band(a, 62, 63, c, 2), grip(a, 64, 104, c), band(a, 84, 85, c, 2), butt(a, 105, c, 3)
 
 
-def s_crescent(a):
-    """The crescent (extra): a half moon of light on a long pole. The moon is not attached to anything and nobody will tell her why."""
+def s_crescent(a, lit=True):
+    """The crescent (extra): a half moon of light on a long pole. The moon is not attached to anything and nobody will tell her why.
+    Switched off there is no moon."""
     c = a.h // 2
     shaft(a, 6, 62, c, 1, "sc_dark")
     cx = 24
     outer = curve((1, c + 15), (cx, c + 48), (47, c + 15), 30)
     inner = curve((47, c + 15), (cx, c + 38), (1, c + 15), 30)
     m = shape(a, outer + inner)
-    a.fill(m, "sc_light", 1), a.fill(ar.shrunk(m, 1), "sc_light", 0)
-    path(a, inner, "sc_light", 2)
+    if lit:
+        a.fill(m, "sc_light", 1), a.fill(ar.shrunk(m, 1), "sc_light", 0)
+        path(a, inner, "sc_light", 2)
     frame = shape(a, curve((6, c + 10), (cx, c + 27), (42, c + 10), 24) + [(36, c + 10), (31, c + 5), (31, c + 2), (17, c + 2), (17, c + 5), (12, c + 10)])
     relief(a, frame, "sc_dark")
     scales(a, shape(a, curve((12, c + 11), (cx, c + 21), (36, c + 11), 20) + [(31, c + 11), (28, c + 8), (20, c + 8), (17, c + 11)]))
@@ -379,6 +388,21 @@ def s_crescent(a):
     plate(a, [(2, c - 2), (7, c - 3), (7, c + 3), (2, c + 2)], "sc_steel"), a.put(4, c, "sc_light", 0)
     plate(a, [(40, c - 3), (50, c - 3), (52, c), (50, c + 3), (40, c + 3)], "sc_steel"), seam(a, [(43, c), (48, c)])
     band(a, 62, 63, c, 2), grip(a, 64, 104, c), band(a, 84, 85, c, 2), butt(a, 105, c, 3)
+
+
+# ---- switched off, and burning --------------------------------------------------------------------------------------------------------------
+def off(fn, *args):
+    """The same thing before she switches it on: no light in it, nothing hot (what is only light is not there: s_long, s_crescent)."""
+    def draw(a):
+        fn(a, *args)
+        for lit, dark in (("sc_light", "sc_unlit"), ("sc_hot", "sc_cold")):
+            a.mat[a.mat == lit] = dark
+    return draw
+
+
+# the thruster hammer's flames: a row while she swings it, a row as they die down, a picture per flicker (how long each nozzle's flame is)
+BURNS = [[(10, 14, 8), (7, 12, 11), (11, 14, 10), (8, 11, 7)], [(4, 6, 3), (3, 5, 5), (5, 3, 4), (3, 4, 2)]]
+BURN_FPS = 16
 
 
 # ---- the shield on her arm (as lily_sets.held_tall) --------------------------------------------------------------------------------------

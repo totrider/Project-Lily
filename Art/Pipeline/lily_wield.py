@@ -37,7 +37,7 @@ SHIELDS = lbm.SHIELDS + lily_sets.SHIELDS
 # Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
 # not a weapon of its own (the user's rule: on and off are the same weapon).
 ASLEEP = {"w_light_on": "w_light_off", "w_hidden_blade": "w_hidden_blade_off", "w_energy_sword": "w_energy_off", "w_glow_dagger": "w_glow_dagger_off",
-          **{f"w_saber_{c}": "w_saber_off" for c in ("red", "green", "blue", "yellow", "purple")}}
+          **{f"w_saber_{c}": "w_saber_off" for c in ("red", "green", "blue", "yellow", "purple")}, **lily_sets.OFF}
 
 
 def type_of(weapon):
@@ -933,6 +933,8 @@ def rig(ground=lsw.GROUND):
             d["planted"] = list(planted_at(w, ground))
         if "wave" in st:
             d["wave"] = dict(file=f"wieldpart_{st['wave']}_wave_00.png", frames=lar.WAVE_FRAMES, fps=lar.WAVE_FPS)
+        if w == "w_scifi_hammer":                                       # its rockets, lit while it is swung fast
+            d["burn"] = dict(file="wieldpart_scifi_hammer_burn_00.png", frames=len(lily_sets.ar7.BURNS[0]), fps=lily_sets.ar7.BURN_FPS)
         if "held" in st:
             _, g2, _ = weapon_parts(st["held"])
             d["held"] = {"id": st["held"], "grip": [g2[0], g2[1]]}
@@ -969,6 +971,7 @@ def write_parts(out_dir):
     for s in SHIELDS:                                           # a shield as she carries it (its find picture is the front)
         Image.fromarray(held(s)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{s[2:]}_00.png"))
     Image.fromarray(lar.standard_waves(), "RGBA").save(os.path.join(out_dir, "wieldpart_roman_standard_wave_00.png"))
+    Image.fromarray(lily_sets.burns(), "RGBA").save(os.path.join(out_dir, "wieldpart_scifi_hammer_burn_00.png"))
     lily_sled.write(out_dir, SHIELDS)                           # and lying flat: her sled, and her cover from above
     for part in sorted(lili.PARTS):
         Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))

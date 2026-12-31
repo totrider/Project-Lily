@@ -5452,7 +5452,7 @@ WEAPONS += lily_weapons2.WEAPONS
 GREAT |= lily_weapons2.GREAT
 WEAPONS += lily_basic_magic.WEAPONS                                # the basic wands, staffs and shields
 import lily_sets
-WEAPONS += lily_sets.WEAPONS                                       # the themed sets
+WEAPONS += lily_sets.WEAPONS + lily_sets.OFF_ROWS                                       # the themed sets
 HANGING.update(lily_sets.HANGING)
 import lily_wands
 WEAPONS += lily_wands.WEAPONS                                      # the special wands

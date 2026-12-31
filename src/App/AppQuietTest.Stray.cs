@@ -76,7 +76,7 @@ public partial class AppQuietTest
                 for (var i = 0; i < 3 && got == 0; i++) got = await Practise(spell.Weapon, "wand_flick", true);      // (as with the foam gun below)
                 for (var i = 0; i < 300 && brain.PointerStuck; i++) await Delay(0.01);
                 looking = false;
-                Check(got == 1 && brain.LastSpellHit == spell.Hit && flew == spell.Look && held == (spell.Hit == "hold") && grabbed == held && !_desk.CursorGrab,
+                Check(got == 1 && brain.LastSpellHit == spell.Hit && flew == spell.Look && held == (spell.Hit is "hold" or "chase") && grabbed == held && !_desk.CursorGrab,
                     $"special wands: {spell.Weapon} sends its {spell.Look}, which does '{spell.Hit}' to the pointer and lets go of it ({got}; {flew}; {brain.LastSpellHit}; held {held}; hook {grabbed}, now {_desk.CursorGrab})");
             }
             // a click frees it from the vine at once
