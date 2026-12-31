@@ -818,6 +818,8 @@ def side_clothes(px, masks, info):
             hem = mustard & grow(grow(masks["flap"])) & (yy >= 100 + dy)
             if l["hem"]:
                 to_mat(px, hem, "mustard", l["hem"])
+        if not l["belt"]:
+            return
         belt = is_mat(px, "leather") & grow(masks["belt"]) & ~masks["pouch"] & ~grow(masks["near_arm"])
         if l["belt"] != "leather":
             to_mat(px, belt, "leather", l["belt"])
@@ -865,8 +867,6 @@ def side_hat_witch(cv, info):
                   (34, 18), (30.5, 27)), "black")
     t.px[line([(38, 24), (41.5, 23)])] = col("black", 3)
     t.paint(poly((28, 32.5), (42, 32.5), (42.5, 35.5), (27.5, 35.5)), "purple", outline=False, rim=1)
-        if not l["belt"]:
-            return
     t.paint(rect(30, 32, 33, 35.5), "mustard", shade=False)
     put(t, [(31, 33), (32, 33), (31, 34), (32, 34)], "purple", 3)
     put(t, [(34, 26), (35, 25), (35, 26)], "orange")
