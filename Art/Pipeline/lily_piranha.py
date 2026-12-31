@@ -85,9 +85,14 @@ def head(r, x, y, side, tilt=20, gape=0, flat=False, mat="bulb"):
     open_ = np.radians(gape)
     if gape:
         phi = np.abs(np.arctan2(above, along - hinge))
-        wedge = (phi < open_) & (along > hinge) & (np.hypot(along, above) <= size + 0.8)
-        r.lay(wedge, "maw", np.clip(4 - (along - hinge) / 4, 1, 3).astype(int), line=False, shadow=0)
-        tongue = wedge & (above < -1) & (np.abs(above + (along - hinge) * 0.22) < 1.5) & (along < 8)
+        wedge = (phi < open_) & (along > hinge)
+        cut = wedge & (r.mat != r.id("leaf"))                 # open air between the jaws, right through the head
+        r.mat[cut], r.tone[cut] = 0, 0
+        # the inside of its cheek: deep at the hinge, reaching out along the jaws in a hollow curve
+        deep = (reach - 1) * (0.62 + 0.36 * np.clip(phi / open_, 0, 1) ** 1.6)
+        far = np.hypot(along - hinge, above)
+        r.lay(wedge & (far < deep), "maw", np.clip(1 + far / 4, 1, 3).astype(int), line=False, shadow=0)
+        tongue = wedge & (np.abs(above + (along - hinge) * 0.3) < 1.3) & (far < deep + 1) & (far > 2)
         r.lay(tongue, "maw", 6, line=False, shadow=0)
 
     def at(t, up, s):
@@ -98,12 +103,22 @@ def head(r, x, y, side, tilt=20, gape=0, flat=False, mat="bulb"):
     if gape:
         for s in (1, -1):
             r.tube([(*at(1.5, 0, s), 1.2), (*at(reach * 0.55, 0, s), 1.6), (*at(reach + 0.4, 0, s), 2.2)], "lip", lift=0.1, shadow=0, inner=1)
+        teeth = []
         for t in (5.5, 8.6, 11.6):
             for s in (1, -1):
                 px, py = at(t, -s * 2.2, s)
                 for d in (0, 1, 2):
                     qx, qy = px - ox * s * d, py - oy * s * d
-                    r.dot("tooth", 5 - (d == 2), (qx, qy), *(((qx + 1, qy),) if d == 0 else ()))
+                    teeth.append((5 - (d == 2), (qx, qy)))
+                    if d == 0:
+                        teeth.append((5, (qx + 1, qy)))
+        for _, (qx, qy) in teeth:                             # a dark line round each, so that they stand clear of whatever is behind
+            for ex, ey in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                cx, cy = int(round(qx)) + ex, int(round(qy)) + ey
+                if r.mat[cy, cx + r.left] == 0:
+                    r.dot("maw", 1, (cx, cy))
+        for tone, at_ in teeth:
+            r.dot("tooth", tone, at_)
         return
     for s in (1, -1):                                         # shut: lip on lip, the teeth of the upper jaw over the lower lip
         r.tube([(*at(1.5, s * 0.7, 0), 1.0), (*at(reach * 0.55, s * 1.4, 0), 1.7 * k), (*at(reach * k + 0.4, s * 1.7, 0), 2.1 * k)], "lip", lift=0.1, shadow=0, inner=1)
