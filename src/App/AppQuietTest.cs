@@ -3159,17 +3159,38 @@ public partial class AppQuietTest : Node
         Check(span is { } sp && sp.From > Screen.Position.X + 300 && sp.To < Screen.Position.X + 1500, $"the front window's middle is a no-go span ({span})");
         await WaitUntil(() => span is { } s2 && (_body.CentreX <= s2.From || _body.CentreX >= s2.To) && _body.IdleOnGround, 30);
         Check(span is { } s3 && (_body.CentreX <= s3.From || _body.CentreX >= s3.To), $"standing in its middle when it came to the front, she strolled out of it (now at {_body.CentreX})");
+        // a stroll to a place just beside the middle stops there, whatever the length of her steps makes of the way
+        if (span is { } edge)
+        {
+            var stops = new List<string>();
+            var into = 0;
+            foreach (var (side, border) in new[] { (-1, edge.From), (1, edge.To) })
+                foreach (var far in new[] { 130, 140, 150, 160, 170 })
+                {
+                    _body.AbortWalk();
+                    _win.Position = new Vector2I(border + side * far - _win.Size.X / 2, GroundY);
+                    _body.StartOnGround();
+                    _body.StrollForTest(border + side * 2);
+                    await Delay(0.2);
+                    await WaitUntil(() => _sprite.PlayingRaw == "idle", 15);
+                    var over = (border - _body.CentreX) * side;                  // how far she is inside
+                    stops.Add($"{over}");
+                    if (over > 0) into++;
+                }
+            Check(into == 0 && stops.Count == 10, $"a stroll to the edge of the middle does not end inside it ({string.Join(", ", stops)} px inside)");
+        }
         // while it stays in front her wandering never takes her back into the middle
         _body.WanderPause = (0.05, 0.1);
         _body.ClimbChance = 0;
         _body.SetWandering(true);
         var inside = 0;
+        var caught = new List<string>();
         for (var i = 0; i < 120; i++)
         {
             await Delay(0.25);
-            if (span is { } s4 && _body.CentreX > s4.From + 8 && _body.CentreX < s4.To - 8 && _body.IdleOnGround) inside++;
+            if (span is { } s4 && _body.CentreX > s4.From + 8 && _body.CentreX < s4.To - 8 && _body.IdleOnGround) { inside++; caught.Add($"{_body.CentreX} {_sprite.PlayingRaw}"); }
         }
-        Check(inside == 0, $"her wandering keeps out of the front window's middle (caught inside {inside} times)");
+        Check(inside == 0, $"her wandering keeps out of the front window's middle (caught inside {inside} times{(inside > 0 ? $": {string.Join(", ", caught)}; the span is {span}" : "")})");
         _body.SetWandering(false);
         _desk.Close(w);
         await WaitUntil(() => _body.IdleOnGround, 20);

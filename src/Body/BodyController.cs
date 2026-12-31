@@ -1316,11 +1316,21 @@ public partial class BodyController : Node
         }
         if (Math.Abs(target - from) < 40 || StaysPut()) { ScheduleWander(); return; }
         Took("stroll");
+        Stroll(target);
+    }
+
+    void Stroll(int target)
+    {
+        var usable = UsableRect();
+        var from = _win.Position.X;
         WalkWithTurn(target > from, from, target, usable.Position.X, usable.End.X - _win.Size.X, x =>
         {
             if (State == BodyState.Ground) _win.Position = new Vector2I(x, _win.Position.Y);
         });
     }
+
+    /// <summary>For the self-test: an ordinary stroll to this place (her middle).</summary>
+    public void StrollForTest(int centreX) => Stroll(centreX - _win.Size.X / 2);
 
     /// <summary>
     /// Walks from x <paramref name="from"/> to <paramref name="to"/>, turning as she goes: the movement starts with the turn
@@ -1356,8 +1366,21 @@ public partial class BodyController : Node
             // (ending in the side view, there is no turn back to the front at the end: the walk just stops in mid-stride)
             var tail = endInSide ? 0 : turn;
             var steps = Math.Max(1, Math.Round((dist / v - turn / 2 - tail / 2) / cycle));
-            while (steps >= 1 && (from + dir * v * (turn / 2 + tail / 2 + steps * cycle) < minX || from + dir * v * (turn / 2 + tail / 2 + steps * cycle) > maxX)) steps--;
-            if (steps >= 1) dist = v * (turn / 2 + tail / 2 + steps * cycle);
+            double Far(double n) => v * (turn / 2 + tail / 2 + n * cycle);
+            // bound for a place outside the middle of the front window, the rounding must not put her inside it
+            var half = _win.Size.X / 2;
+            var clear = State == BodyState.Ground && KeepClearSpan() is { } s && (to + half <= s.From || to + half >= s.To) ? KeepClearSpan() : null;
+            bool Fits(double n)
+            {
+                var end = from + dir * Far(n);
+                return n >= 1 && end >= minX && end <= maxX && !(clear is { } c && Math.Round(end) + half > c.From && Math.Round(end) + half < c.To);
+            }
+            // the nearest number of steps that will do, rather a shorter way than a longer one; none = the way as it was asked for
+            for (var off = 0; off <= steps; off++)
+            {
+                if (Fits(steps - off)) { dist = Far(steps - off); break; }
+                if (off == 1 && clear != null && Fits(steps + 1)) { dist = Far(steps + 1); break; }
+            }
         }
         var total = endInSide ? dist / v + turn / 2 : turn + dist / v;
 
