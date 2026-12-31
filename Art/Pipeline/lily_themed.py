@@ -68,10 +68,13 @@ def laced_boots(cv, mat, top, cuff=None):
 
 
 def wrapped(cv, side, top, bottom):
-    m = arm_mask(side, top, bottom)
+    """A bandage: the same thickness all round the arm, a touch on the slant, never reaching in over her chest."""
+    lay = LEFT if side == "L" else RIGHT
+    band = poly((10, top - 1), (23.5, top + 1), (23.5, bottom + 1), (10, bottom - 1))
+    m = arm_mask(side) & lay(band)
     cv.paint(m, "c_cream", rim=1)
-    yy, xx = np.mgrid[0:H, 0:W]
-    cv.px[m & ((yy * 2 + xx) % 6 == 0)] = col("c_cream", 2)
+    for y in range(top + 1, bottom, 2):
+        cv.px[lay(line([(14, y - .4), (23, y + 1)])) & m & ~grow(~m)] = col("c_cream", 2)
 
 
 def half_gloves(cv, mat, top=83):
@@ -115,38 +118,40 @@ def merc_bottom(mat, guard):
     return sk.behind_hands(bottom)
 
 
-def bolt(cv, side, x, y, dx, dy, length=4):
-    """A big bolt standing out of the plate: a shaft and a wider, lit head."""
+def bolt(cv, side, x, y, dx, dy, length=3):
+    """A small bolt standing out of the plate: a thin shaft and its lit head."""
     n = np.array((dx, dy), float) / np.hypot(dx, dy)
-    a, q = np.array((x, y), float), np.array((-n[1], n[0]))
-    def bar(t0, t1, w):
-        return poly(*[tuple(a + n * t + q * k) for t, k in ((t0, -w), (t0, w), (t1, w), (t1, -w))])
-    cv.paint(side(bar(-1, length, 1.0)), "c_steel", outline=True, rim=1)
-    cv.paint(side(bar(length - 1.2, length + 1.2, 2.2)), "c_steel", rim=1)
+    a = np.array((x, y), float)
+    tip = a + n * length
+    q = np.array((-n[1], n[0]))
+    cv.paint(side(line([tuple(a), tuple(tip)])), "th_iron", shade=False)
+    cv.px[side(line([tuple(a), tuple(tip)]))] = col("th_iron", 0)
+    cv.paint(side(line([tuple(tip - q), tuple(tip + q)])), "c_steel", shade=False)
+    cv.px[side(line([tuple(a), tuple(tip)]))] = col("c_steel", 1)
 
 
 def pauldron(cv, side, bolts=False):
-    """A shell that starts at her neck, runs out over the shoulder and hangs down the OUTSIDE of the arm, its rim flaring."""
-    cv.paint(side(poly((24.5, 60), (30, 58), (31, 67), (28.5, 70), (25.5, 68))), "th_brown", rim=1)        # the leather under it
-    put(cv, [(x, y) for y, x in zip(*np.nonzero(side(box(28, 67, 28, 67) | box(30, 66, 30, 66))))], "c_steel", 0)
+    """A small shell on the point of her shoulder, following it round and down the OUTSIDE of the arm."""
+    k = lambda *pts: side(poly(*[(29 + (x - 29) * .78, 56 + (y - 55) * .74) for x, y in pts]))
+    dot = lambda x, y, tone=0: put(cv, [(p, q) for q, p in zip(*np.nonzero(side(box(x, y, x, y))))], "c_steel", tone)
+    cv.paint(side(poly((25, 60), (30, 58), (31, 66), (28.5, 69), (26, 67))), "th_brown", rim=1)              # the leather under it
+    dot(28, 66), dot(30, 65)
     if bolts:
-        cv.paint(side(poly((12.5, 67), (21, 66), (22, 71), (16, 74.5), (12.5, 77))), "th_iron", rim=1)       # a second plate below
-        bolt(cv, side, 18.5, 57, -.25, -1, 6)
-        bolt(cv, side, 12, 63, -1, -.35, 5)
-    shell = side(poly((29, 54.5), (30.3, 57), (29, 60.5), (26, 63.5), (25, 66.5), (20, 67.5), (16, 69.5), (13, 72), (10.5, 71), (10.8, 66), (12.8, 60.5),
-                      (16.5, 56.5), (22, 54.6)))
-    cv.paint(shell, "th_iron", rim=2)
-    dark = side(poly((12, 72), (14.5, 67.5), (19, 65), (24, 62.5), (28, 58), (27, 64), (25, 67), (19, 68), (14, 71)))
-    cv.px[dark & shell & lo.is_mat(cv.px, "th_iron", (1, 2))] = col("th_iron", 2)
-    cv.px[side(line([(13, 65), (15, 60.5), (18.5, 58), (23, 57)])) & shell] = col("th_iron", 0)                            # light along its back
-    rim = shell & ~np.roll(shell, -1, axis=0) & side(box(0, 62, 27, H))
-    cv.px[rim] = col("c_steel", 1)
-    cv.px[side(line([(28.7, 56), (28.6, 60), (25.5, 63.5), (24.6, 66)])) & shell] = col("c_steel", 1)
+        cv.paint(k((12.5, 67), (21, 66), (22, 71), (16, 74.5), (12.5, 76)), "th_iron", rim=1)                 # a second plate below
+        bolt(cv, side, 21, 57, -.2, -1)
+        bolt(cv, side, 17, 61, -1, -.45)
+    shell = k((28, 55), (30, 57), (29, 60.5), (26, 63.5), (25, 66.5), (20, 67.5), (16, 69.5), (13, 71.5), (11, 70.5), (11.2, 66),
+              (13, 61), (16.5, 57), (22, 55))
+    cv.paint(shell, "th_iron", rim=1)
+    low_ = shell & ~np.roll(np.roll(shell, -2, axis=0), 0, axis=1)
+    cv.px[low_] = col("th_iron", 2)
+    cv.px[shell & ~np.roll(shell, -1, axis=0) & side(box(0, 0, 27, H))] = col("c_steel", 1)                  # its rim
     if bolts:
-        cv.paint(side(ell(18.5, 59.8, 23.5, 64.8)), "c_steel", rim=1)                                       # the third, end on
-        put(cv, [(x, y) for y, x in zip(*np.nonzero(side(box(21, 62, 21, 62))))], "th_iron", 2)
+        cv.paint(side(box(21, 60, 22, 61)), "c_steel", shade=False)                                         # one bolt end on
+        dot(21, 60)
     else:
-        cv.paint(side(poly((22, 61), (24, 59.5), (25.5, 61.5), (23.5, 63.2))), "c_steel", outline=False, rim=1)   # a square stud
+        cv.px[side(box(24, 60, 25, 61))] = col("c_steel", 1)                                                # a square stud
+        dot(24, 60)
 
 
 def merc_hero_extra(cv, body):
@@ -167,43 +172,41 @@ def merc_first_extra(cv, body):
     boots(cv, "th_black", top=113, cuff="th_brown", straps="c_steel")
 
 
-def soft_inside(t, mat):
-    """Dark lines only round the outside of a head of hair; where its locks overlap, the shade is enough."""
-    lined = (t.px == np.array(col(mat, 3), np.uint8)).all(-1)
-    t.px[lined & ~grow(t.px[..., 3] == 0)] = col(mat, 2)
-
-
 def swept_black(cv, head):
-    """Black hair combed up off her brow and back in a few thick locks, all leaning the same way: close to her skull on one
-    side, standing out in points on the other and behind her neck. One loose lock falls beside her eye."""
+    """Black hair slicked straight back from a widow's peak like a porcupine's quills: close to her skull, uneven points
+    leaning up and back, thin ends behind her neck, and one thin lock down one side of her face."""
     t = Canvas()
-
-    def k(root, bend, tip, w):                                 # a lock along a curve, wide at the root, ending in a point
-        root, bend, tip = ((x, y if y > 34 else 34 - (34 - y) * .78) for x, y in (root, bend, tip))       # not too tall
-        u = np.linspace(0, 1, 16)[:, None]
-        c = np.array(root) * (1 - u) ** 2 + np.array(bend) * 2 * u * (1 - u) + np.array(tip) * u ** 2
-        d = np.gradient(c, axis=0)
-        n = np.stack((d[:, 1], -d[:, 0]), -1) / np.hypot(*d.T)[:, None]          # its upper left side
-        h = w / 2 * (1 - u ** 1.8)
-        m = poly(*map(tuple, np.vstack((c + n * h, (c - n * h)[::-1]))))
-        t.paint(m, "th_hair", rim=1)
-        t.px[poly(*map(tuple, np.vstack((c - n * h * .2, (c - n * h)[::-1])))) & m] = col("th_hair", 2)
-        t.px[line([tuple(v) for v in (c + n * h * .45)[2:12]]) & m] = col("th_hair", 0)
-
-    for a in (((44, 40), (49, 44), (53, 53), 7), ((28, 40), (23, 44), (20, 51), 6), ((44, 37), (53, 38), (60, 45), 8),
-              ((28, 38), (21, 39), (16, 44), 6)):
-        k(*a)                                                   # behind her neck
-    t.paint(ell(24.5, 27, 46.5, 50) & box(0, 0, W, 36), "th_hair", rim=1)
-    for a in (((43, 35), (53, 32), (62, 35), 9), ((42, 32), (50, 25), (60, 24), 10), ((38, 31), (43, 20), (52, 14), 11),
-              ((32, 32), (34, 19), (42, 12), 11), ((28, 34), (26, 24), (31, 16), 9), ((27, 36), (22, 31), (21, 24), 7)):
-        k(*a)
-    for a in (((43, 37), (46, 31), (53, 28), 7), ((31, 37), (31, 29), (37, 22), 8), ((38, 36.5), (39, 28), (46, 21), 8)):
-        k(*a)                                                   # combed back from the hairline
-    t.paint(poly((24.6, 34), (28, 35), (26.4, 41), (25, 47), (24, 41)), "th_hair", rim=1)
-    t.paint(poly((43.5, 35), (46.6, 34), (47, 41), (46, 47), (44.6, 41)), "th_hair", rim=1)
-    soft_inside(t, "th_hair")
-    k((35, 34), (30, 36), (28.5, 46), 4)
+    quills = [  # (root, tip, half width), from one side round to the other; the low ones lie behind her cheeks
+        ((26, 44), (20.5, 51), 2.6), ((25.5, 40), (19.5, 43), 2.2), ((25, 37.5), (19.5, 35.5), 2),
+        ((25.5, 34.5), (20.5, 29), 2), ((27, 32), (24, 24), 2.2), ((30, 31), (29.5, 21.5), 2.2), ((33, 30.5), (33, 23), 2.2),
+        ((35.5, 30), (37, 19), 2.4), ((38.5, 30.5), (41.5, 22), 2.2), ((41.5, 31), (46.5, 21), 2.4), ((44, 33), (49, 27.5), 2),
+        ((45.5, 35), (53, 29), 2.2), ((46, 37.5), (51.5, 35.5), 2), ((46, 40), (52.5, 41), 2), ((45, 44), (50.5, 51), 2.6)]
+    m = poly((25, 45), (24.3, 38), (25.5, 33), (29, 29.8), (35.5, 28.6), (42, 29.8), (45.6, 33), (46.8, 38), (46, 45))
+    for (x, y), tip, w in quills:
+        d = np.array((tip[0] - x, tip[1] - y), float)
+        n = np.array((-d[1], d[0])) / np.hypot(*d) * w
+        m |= poly((x + n[0], y + n[1]), tip, (x - n[0], y - n[1]))
+    m |= poly((22.5, 41), (27, 40), (27, 53.5), (24.5, 52), (22, 53.5), (22.5, 47)) | poly((48.5, 41), (44, 40), (44, 53.5), (46.5, 52),
+                                                                                      (49, 53.5), (48.5, 47))
+    brow = poly((26.6, 41), (27.2, 37.6), (29.5, 35.6), (33, 35), (35.5, 37), (38, 35), (41.5, 35.6), (43.8, 37.6), (44.4, 41))
+    skin = head.px[..., 3] > 0
+    m &= ~brow & ~(skin & box(0, 41, W, H))                    # her brow is free, and her cheeks are in front of it
+    t.paint(m, "th_hair", shade=False)
+    inner = m & ~grow(~m)
+    for i, ((x, y), tip, w) in enumerate(quills):              # combed strands, from the hairline back into each quill
+        if y > 40:
+            continue
+        a, b = np.array((35.5 + (x - 35.5) * .7, 35.0)), np.array(tip, float)
+        at = lambda v, dx=0: (a[0] + (b[0] - a[0]) * v + dx, a[1] + (b[1] - a[1]) * v)
+        t.px[line([at(0), at(.85)]) & inner] = col("th_hair", 2)
+        t.px[line([at(.2, -1), at(.7, -1)]) & inner] = col("th_hair", 0 if i % 3 else 1)
+    t.px[skin & (t.px == np.array(col("th_hair", 3), np.uint8)).all(-1) & box(0, 42, W, H)] = 0
     cv.blit(t)
+    lock = [(33, 33), (30, 34), (27.5, 37), (26.5, 41), (27, 46), (29.5, 52)]        # the loose lock
+    cv.px[line([(x + 1, y) for x, y in lock[2:]])] = col("th_hair", 3)
+    cv.px[line([(x - 1, y) for x, y in lock[2:5]])] = col("th_hair", 3)
+    cv.px[line(lock)] = col("th_hair", 0)
+    cv.px[line(lock[4:])] = col("th_hair", 1)
 
 
 # ------------------------------------------------------------------------------- the village adventurer
