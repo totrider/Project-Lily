@@ -1,5 +1,6 @@
 """The four foam blasters drawn again (2027-01-01) after the user's own pictures: the revolver, the marksman's rifle, the burst rifle and the pump
-shotgun. No maker's marks. Muzzle left (the pictures mirrored); the game fires along the bore row (BORE). Sized against her body: the revolver a
+shotgun. No maker's marks.
+All four wear the burst rifle's colours (the user's wish): blue body, white panels, black grips with a grey inset, orange only on working parts. Muzzle left (the pictures mirrored); the game fires along the bore row (BORE). Sized against her body: the revolver a
 handgun, the marksman's rifle about as long as she is tall. Drawing only so far: lily_finds has its own older ones.
 """
 import os
@@ -80,7 +81,7 @@ def pistol(a):
         a.put(x, 1, "fslide", 0)
     P(a, [(32, 12), (41, 11), (41, 16), (44, 26), (37, 26), (33, 18)], "fgrip", 1)      # the grip with its white cheek
     L(a, [(32, 13), (33, 18), (37, 25)], "fgrip", 0), L(a, [(41, 12), (41, 16), (44, 25)], "fgrip", 2)
-    P(a, [(36, 15), (39, 15), (41, 23), (38, 23)], "fwhite", 1), a.put(38, 18, "fgrip", 2), a.put(39, 20, "fgrip", 2), a.put(39, 19, "fgrip", 2)
+    P(a, [(36, 15), (39, 15), (41, 23), (38, 23)], "fslide", 1), a.put(38, 18, "fgrip", 2), a.put(39, 20, "fgrip", 2), a.put(39, 19, "fgrip", 2)
     L(a, [(37, 26), (44, 26)], "fslide", 2)
     L(a, [(26, 18), (27, 20), (34, 20)], "fgrip", 0), R(a, [29, 14, 30, 17], "forange", 1), L(a, [(30, 14), (30, 17)], "forange", 2)
 
@@ -128,7 +129,7 @@ def burst(a):
 
 
 def dmr(a):
-    """The long one: a second blaster hangs under the front, orange slides show in the slots, a scope over a carrying bar, a hooked grey stock."""
+    """The long one: a second blaster hangs under the front, orange slides show in the slots, a scope over a carrying bar, a hooked black stock."""
     tube(a, 2, 6, 11, 16, "forange", True), a.put(4, 13, "forange", 3), a.put(4, 14, "forange", 3)
     body(a, [(6, 10), (40, 10), (40, 19), (6, 19)], low=2)                                # the front half
     R(a, [9, 15, 37, 16], "forange", 1), L(a, [(9, 15), (37, 15)], "forange", 0)         # the orange slide in its slot
@@ -137,33 +138,33 @@ def dmr(a):
     P(a, [(18, 11), (34, 11), (32, 13), (18, 13)], "fwhite", 1), L(a, [(18, 11), (34, 11)], "fwhite", 0)
     for x in (9, 12, 15):
         L(a, [(x + 1, 12), (x, 13)], "fblue", 3)
-    P(a, [(5, 18), (14, 18), (15, 20), (13, 23), (6, 23)], "fgrey", 1), L(a, [(5, 18), (14, 18)], "fgrey", 0), L(a, [(6, 23), (13, 23)], "fgrey", 2), L(a, [(8, 21), (11, 21)], "fgrey", 3)      # the folded bipod
-    P(a, [(26, 20), (33, 20), (32, 23), (31, 28), (26, 28), (27, 23)], "fslide", 1), L(a, [(26, 20), (33, 20)], "fslide", 0), L(a, [(31, 24), (31, 28)], "fslide", 2)      # the lower one's own grip
-    L(a, [(28, 24), (29, 24)], "fgrey", 1), L(a, [(28, 26), (29, 26)], "fgrey", 1), L(a, [(24, 20), (24, 22)], "forange", 1)
+    P(a, [(5, 18), (14, 18), (15, 20), (13, 23), (6, 23)], "fgrip", 1), L(a, [(5, 18), (14, 18)], "fgrip", 0), L(a, [(6, 23), (13, 23)], "fgrip", 2), L(a, [(8, 21), (11, 21)], "fgrip", 3)      # the folded bipod
+    P(a, [(26, 20), (33, 20), (32, 23), (31, 28), (26, 28), (27, 23)], "forange", 1), L(a, [(26, 20), (33, 20)], "forange", 0), L(a, [(26, 24), (26, 28)], "forange", 0), R(a, [29, 23, 31, 27], "fgrip", 1), L(a, [(31, 23), (31, 27)], "fgrip", 2)      # the lower one's own grip
+    L(a, [(24, 20), (24, 22)], "forange", 1)
     body(a, [(39, 8), (84, 8), (88, 10), (88, 17), (82, 20), (39, 20)])                   # the receiver
     L(a, [(39, 9), (39, 19)], "fblue", 3), L(a, [(42, 8), (68, 8)], "forange", 1), L(a, [(68, 10), (68, 18)], "fblue", 3)
     for x in (42, 45, 48):
         L(a, [(x + 1, 11), (x, 13)], "fblue", 3)
     P(a, [(51, 11), (66, 11), (66, 14), (53, 14)], "fwhite", 1), L(a, [(51, 11), (66, 11)], "fwhite", 0), L(a, [(53, 14), (66, 14)], "fwhite", 2), L(a, [(56, 12), (62, 12)], "fgrip", 1)
-    P(a, [(41, 18), (57, 18), (55, 22), (44, 22)], "fgrey", 1), L(a, [(41, 18), (57, 18)], "fgrey", 0), L(a, [(44, 22), (55, 22)], "fgrey", 2)      # the hand rest
+    P(a, [(41, 18), (57, 18), (55, 22), (44, 22)], "fgrip", 1), L(a, [(41, 18), (57, 18)], "fgrip", 0), L(a, [(44, 22), (55, 22)], "fgrip", 2)      # the hand rest
     P(a, [(59, 21), (67, 21), (66, 27), (58, 27)], "forange", 1), L(a, [(59, 21), (58, 27)], "forange", 0), L(a, [(67, 21), (66, 27)], "forange", 2), L(a, [(60, 23), (64, 23)], "forange", 3), L(a, [(60, 25), (64, 25)], "forange", 3)
     R(a, [71, 11, 74, 14], "forange", 1), L(a, [(71, 11), (74, 11)], "forange", 0), L(a, [(71, 14), (74, 14)], "forange", 2)      # the bolt's knob
-    L(a, [(50, 7), (52, 6), (72, 6), (74, 7)], "fgrey", 1)                                # the bar, and the scope on it
-    tube(a, 55, 70, 2, 5, "fnavy"), tube(a, 51, 56, 1, 6, "forange", True), tube(a, 69, 72, 1, 5, "forange", True), R(a, [62, 1, 64, 2], "forange", 1), L(a, [(51, 2), (51, 5)], "fclear", 0)
-    P(a, [(78, 19), (85, 18), (86, 22), (88, 30), (82, 30), (79, 24)], "fblue", 1), L(a, [(78, 20), (79, 24), (82, 29)], "fblue", 0), L(a, [(86, 22), (88, 29)], "fblue", 2)      # the grip
-    P(a, [(82, 21), (84, 21), (86, 27), (84, 28)], "fgrey", 1)
-    L(a, [(71, 21), (72, 25), (79, 25)], "fgrey", 0), R(a, [75, 21, 76, 23], "forange", 1), L(a, [(76, 21), (76, 23)], "forange", 2)
-    P(a, [(87, 9), (104, 7), (105, 8), (105, 25), (100, 25), (98, 17), (88, 17)], "fgrey", 1)      # the stock, hooking down
-    L(a, [(87, 9), (104, 7)], "fgrey", 0), L(a, [(88, 17), (98, 17), (100, 25)], "fgrey", 2), L(a, [(105, 9), (105, 24)], "fgrey", 2), L(a, [(101, 11), (101, 21)], "fgrey", 3)
+    L(a, [(50, 7), (52, 6), (72, 6), (74, 7)], "fgrip", 1)                                # the bar, and the scope on it
+    tube(a, 55, 70, 2, 5, "fblue"), tube(a, 51, 56, 1, 6, "forange", True), tube(a, 69, 72, 1, 5, "forange", True), R(a, [62, 1, 64, 2], "forange", 1), L(a, [(51, 2), (51, 5)], "fclear", 0)
+    P(a, [(78, 19), (85, 18), (86, 22), (88, 30), (82, 30), (79, 24)], "fgrip", 1), L(a, [(78, 20), (79, 24), (82, 29)], "fgrip", 0), L(a, [(86, 22), (88, 29)], "fgrip", 2)      # the grip
+    P(a, [(82, 21), (84, 21), (86, 27), (84, 28)], "fslide", 1)
+    L(a, [(71, 21), (72, 25), (79, 25)], "fgrip", 0), R(a, [75, 21, 76, 23], "forange", 1), L(a, [(76, 21), (76, 23)], "forange", 2)
+    P(a, [(87, 9), (104, 7), (105, 8), (105, 25), (100, 25), (98, 17), (88, 17)], "fgrip", 1)      # the stock, hooking down
+    L(a, [(87, 9), (104, 7)], "fgrip", 0), L(a, [(88, 17), (98, 17), (100, 25)], "fgrip", 2), L(a, [(105, 9), (105, 24)], "fgrip", 2), L(a, [(101, 11), (101, 21)], "fgrip", 3)
     R(a, [90, 10, 98, 12], "forange", 1), L(a, [(90, 10), (98, 10)], "forange", 0), L(a, [(90, 12), (98, 12)], "forange", 2)
 
 
 def shotgun(a):
-    """Blue over orange: a toothed orange rail, a white tube under the barrel with an orange pump on it, a silver port, an all-orange stock."""
+    """A toothed rail, a white tube under the barrel with an orange pump on it, white collars, a silver port. (The real one is mostly orange.)"""
     for x in range(5, 26):
-        a.put(x, 2, "forange", 1)
+        a.put(x, 2, "fblue", 1)
         if x % 2:
-            a.put(x, 1, "forange", 0)
+            a.put(x, 1, "fblue", 1)
     tube(a, 2, 6, 3, 9, "forange", True), a.put(3, 6, "forange", 3)
     tube(a, 6, 38, 10, 13, "fwhite")                                                    # the tube
     body(a, [(6, 3), (38, 3), (38, 8), (6, 8)], low=2), L(a, [(7, 9), (37, 9)], "fslide", 2)
@@ -173,15 +174,16 @@ def shotgun(a):
         for y, q in ((10, 2), (11, 1), (12, 0), (13, 1), (14, 2)):
             a.put(x + q, y, "fwhite", 0)
     body(a, [(38, 3), (60, 3), (60, 15), (38, 15)])                                      # the receiver
-    P(a, [(31, 3), (39, 3), (39, 15), (36, 15), (36, 10), (31, 9)], "forange", 1), L(a, [(31, 3), (39, 3)], "forange", 0), L(a, [(39, 4), (39, 15)], "forange", 2)      # the collar
+    P(a, [(31, 3), (39, 3), (39, 15), (36, 15), (36, 10), (31, 9)], "fwhite", 1), L(a, [(31, 3), (39, 3)], "fwhite", 0), L(a, [(39, 4), (39, 15)], "fwhite", 2)      # the collar
     R(a, [42, 5, 51, 10], "fgrip", 3), tube(a, 44, 51, 6, 8, "fslide"), R(a, [42, 7, 43, 9], "forange", 1), L(a, [(44, 9), (51, 9)], "fslide", 2)      # the port
     a.put(42, 13, "fslide", 0), a.put(55, 12, "fslide", 0), a.put(55, 6, "fgrip", 3), a.put(58, 5, "fgrip", 3)
-    P(a, [(60, 3), (67, 3), (67, 14), (60, 14)], "forange", 1), L(a, [(60, 3), (67, 3)], "forange", 0), L(a, [(60, 14), (67, 14)], "forange", 2)
-    R(a, [66, 2, 68, 14], "fblue", 1), a.put(66, 2, "fblue", 0), a.put(67, 2, "fblue", 0), L(a, [(68, 3), (68, 14)], "fblue", 2)
-    P(a, [(69, 2), (77, 2), (77, 20), (73, 20), (73, 14), (69, 12)], "forange", 1), L(a, [(69, 2), (77, 2)], "forange", 0), L(a, [(77, 3), (77, 20)], "forange", 2), L(a, [(73, 15), (73, 20)], "forange", 2)
-    R(a, [71, 5, 72, 7], "forange", 3), R(a, [74, 5, 75, 7], "forange", 3)
-    P(a, [(54, 14), (61, 14), (61, 17), (64, 26), (58, 26), (56, 19)], "forange", 1), L(a, [(56, 19), (58, 25)], "forange", 0), L(a, [(61, 17), (64, 25)], "forange", 2)      # the grip
-    L(a, [(47, 16), (48, 19), (49, 20), (56, 20)], "forange", 1), R(a, [52, 16, 52, 18], "forange", 1)
+    P(a, [(60, 3), (65, 3), (65, 14), (60, 14)], "fwhite", 1), L(a, [(60, 3), (65, 3)], "fwhite", 0), L(a, [(60, 14), (65, 14)], "fwhite", 2)
+    body(a, [(66, 2), (76, 2), (76, 20), (73, 20), (73, 14), (66, 14)], low=2), L(a, [(66, 3), (66, 13)], "fblue", 3), L(a, [(73, 15), (73, 20)], "fblue", 2)      # the stock
+    R(a, [69, 5, 70, 7], "forange", 1), R(a, [72, 5, 73, 7], "forange", 1), a.put(69, 5, "forange", 0), a.put(72, 5, "forange", 0)
+    R(a, [77, 2, 77, 20], "fgrip", 1)
+    P(a, [(54, 14), (61, 14), (61, 17), (64, 26), (58, 26), (56, 19)], "fgrip", 1), L(a, [(55, 16), (56, 19), (58, 25)], "fgrip", 0), L(a, [(61, 17), (64, 26)], "fgrip", 2)      # the grip
+    P(a, [(58, 17), (60, 17), (62, 23), (60, 24)], "fslide", 1)
+    L(a, [(47, 16), (48, 19), (49, 20), (56, 20)], "fgrip", 0), R(a, [52, 16, 52, 18], "forange", 1)
 
 
 NEW = {"w_foam_pistol": (pistol, (47, 29), (36, 17)), "w_foam_burst": (burst, (75, 31), (52, 16)), "w_foam_dmr": (dmr, (108, 33), (82, 23)),
