@@ -157,6 +157,7 @@ public partial class CharacterWindow
         _pieces.AddThemeConstantOverride("v_separation", U(6));
         things.AddChild(_pieces);
         _things = things;
+        BuildDyes(page);
         BuildCosmeticDetail(page, named);
 
         Editing = Brain.MainId(her.MainOutfit);
@@ -246,6 +247,7 @@ public partial class CharacterWindow
         CosmeticSlots.Clear();
         var detail = CosmeticPart || trying != null;
         _cosDetail.Visible = detail;
+        _dyeBox.Visible = false;
         MakeButton.Visible = CosmeticSave.Visible = false;                 // (FillCraft shows them for a thing to be made)
         if (CosmeticPart) { FillCosmetics(); return; }
         var on = items.FirstOrDefault(i => Clothes.Find(i)?.Slots.Contains(Part) == true);
@@ -253,8 +255,9 @@ public partial class CharacterWindow
         var covered = _trying.Where(InPart).ToList();          // what is tried on here stands in for the outfit's
         AddPiece(Outfits.Nothing, own?.Id, own?.Name ?? "Nothing", on == null && covered.Count == 0);
         foreach (var item in Clothes.Items.Where(i => i.Slots.Contains(Part) && !Clothes.IsOwn(i.Id) && Clothes.Installed(i.Id)))
-            AddPiece(item.Id, item.Id, item.Name, on == item.Id && !covered.Any(t => Overlaps(item.Id, t)));
+            AddPiece(item.Id, her.InItsColours(Editing, item.Id), item.Name, on != null && Clothes.BaseId(on) == item.Id && !covered.Any(t => Overlaps(item.Id, t)));
         _pieceName.Text = $"{Clothes.Slots.First(s => s.Id == Part).Name}: {(on != null ? Clothes.Find(on)!.Name : own?.Name ?? "nothing")}";
+        FillDyes();
         if (trying != null && _finds.CosmeticById(trying) is { } wanted) FillCraft(wanted, false, wanted.Recipe == null ? $"({wanted.How})" : "(to be made)");
     }
 

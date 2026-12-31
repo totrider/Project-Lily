@@ -1,7 +1,7 @@
 # Basic clothes and swatches: plan
 
-Status (2026-12-31): steps 1 and 2 done. The 17 pieces are in her wardrobe in their default colours, hers from the start (an item
-with no entry among the crafts in finds.json is never locked). Next: step 3. NOT seen on screen.
+Status (2026-12-31): steps 1 to 4 done. The 17 pieces are in her wardrobe in their default colours, hers from the start (an item
+with no entry among the crafts in finds.json is never locked), and can be dyed there. Next: step 5. NOT seen on screen.
 
 ## Goal
 
@@ -30,8 +30,11 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
 
 1. Done: review sheets.
 2. Done: into the game in default colours, with back views for the bin and the climb (`BACK_BODY`, `BACK_BENT`).
-3. Dyes in the game: colours in the saved outfit (per piece, per outfit), a sheet per piece and dye in `BodySprite`, undo.
-4. Swatch rows in the wardrobe: main and trim under the preview, shown on her at once.
+3. Done: dyes in the game. A piece in other colours than it was made in is written `basic_hoodie:berry/black` wherever an item's id
+   goes (`Clothes.Dyed`, `Clothes.BaseId`), so outfits, saving, undo and the previews carry its colours along. Code that asks for a
+   piece by its id compares `BaseId`. `Brain.SetDye`; each outfit remembers a piece's colours for when it is put back on
+   (settings.cfg [outfit] `dyes_<outfit>`).
+4. Done: two rows of colours (cloth, trim) under the things (`CharacterWindow.Dyes.cs`), shown on her at once, no sparkle.
 5. Make the plain clothes that exist already dyeable (white tee, loose tee, cap, sneakers, running shorts, kerchief).
 6. Basic headgear.
 

@@ -8,7 +8,8 @@ namespace Lily.Body;
 /// <summary>
 /// The single things she can wear (assets/data/items.json) and the outfits as sets of them (assets/data/outfits.json "items").
 /// What she has on is written as one short text, the loadout's key: "" for her own clothes, an outfit's id when it is exactly
-/// that set, else "slot=item,slot=item" for what differs from her own.
+/// that set, else "slot=item,slot=item" for what differs from her own. A piece dyed otherwise than it was made is written
+/// "item:cloth/trim" everywhere an item's id goes (<see cref="Dyed"/>), so its colours go where it goes.
 /// </summary>
 public static class Clothes
 {
@@ -72,7 +73,26 @@ public static class Clothes
         }
     }
 
-    public static Item? Find(string id) { Load(); return _byId.GetValueOrDefault(id); }
+    public static Item? Find(string id)
+    {
+        Load();
+        if (_byId.TryGetValue(id, out var item)) return item;
+        var at = id.IndexOf(':');
+        if (at < 0 || !_byId.TryGetValue(id[..at], out var plain) || plain.Dye == null) return null;
+        var dye = id[(at + 1)..].Split('/');
+        if (dye.Length != plain.Dye.Length || !dye.All(Dyes.Has)) return null;
+        return _byId[id] = plain with { Id = id, Dye = dye };
+    }
+
+    /// <summary>An item's id without its colours: the one its data and its art go by.</summary>
+    public static string BaseId(string id) => id.IndexOf(':') is var at and >= 0 ? id[..at] : id;
+
+    /// <summary>A piece in these colours (cloth, trim): the plain id when it was made in them.</summary>
+    public static string Dyed(string id, IReadOnlyList<string> dye)
+    {
+        var plain = BaseId(id);
+        return Find(plain)?.Dye is not { } made || made.SequenceEqual(dye) ? plain : $"{plain}:{string.Join("/", dye)}";
+    }
 
     /// <summary>True for a slot that is never empty (top, bottom, pouch: her own when nothing else is there).</summary>
     public static bool AlwaysFilled(string slot) { Load(); return _always.ContainsKey(slot); }
@@ -80,7 +100,7 @@ public static class Clothes
     public static bool IsOwn(string id) { Load(); return _always.ContainsValue(id); }
 
     /// <summary>True if the item is known and its pictures are installed.</summary>
-    public static bool Installed(string id) => Find(id) != null && FileAccess.FileExists($"{ItemRoot}/{id}.json");
+    public static bool Installed(string id) => Find(id) != null && FileAccess.FileExists($"{ItemRoot}/{BaseId(id)}.json");
 
     /// <summary>The items of an outfit (null: no such outfit).</summary>
     public static string[]? Set(string id) { Load(); return _sets.GetValueOrDefault(id); }
@@ -96,7 +116,7 @@ public static class Clothes
         var worn = new List<string>();
         foreach (var id in ids)
         {
-            if (!_byId.TryGetValue(id, out var item) || item.Slots.Any(taken.Contains)) continue;
+            if (Find(id) is not { } item || item.Slots.Any(taken.Contains)) continue;
             taken.UnionWith(item.Slots);
             worn.Add(id);
         }
@@ -105,7 +125,7 @@ public static class Clothes
     }
 
     static List<string> Stacked(IEnumerable<string> ids, List<string> order) =>
-        ids.OrderBy(id => Rank(_byId[id], order)).ThenBy(id => id, StringComparer.Ordinal).ToList();
+        ids.OrderBy(id => Rank(Find(id)!, order)).ThenBy(id => id, StringComparer.Ordinal).ToList();
 
     /// <summary>A thing's place in a stacking order: its first slot's, or just after the slot it lies over (a bib).</summary>
     static double Rank(Item item, List<string> order) =>
@@ -121,8 +141,8 @@ public static class Clothes
         Load();
         if (file.Contains("_side_")) return Stacked(worn, _orderSide);
         if (!IsBackView(file)) return worn.ToList();
-        if (!file.StartsWith("dive_climb_") && !file.StartsWith("climb_") && worn.Any(id => _byId[id].Slots.Contains("back")))
-            worn = worn.Where(id => !(_byId[id].Slots is ["tail"])).ToList();
+        if (!file.StartsWith("dive_climb_") && !file.StartsWith("climb_") && worn.Any(id => Find(id)!.Slots.Contains("back")))
+            worn = worn.Where(id => !(Find(id)!.Slots is ["tail"])).ToList();
         return Stacked(worn, _orderBack);
     }
 
@@ -133,10 +153,10 @@ public static class Clothes
     public static IEnumerable<(string Sheet, Item Item)> Sheets(IReadOnlyList<string> worn)
     {
         Load();
-        var belted = worn.Any(id => _byId[id].Slots.Contains("waist"));
+        var belted = worn.Any(id => Find(id)!.Slots.Contains("waist"));
         foreach (var id in worn)
         {
-            var item = _byId[id];
+            var item = Find(id)!;
             yield return (belted && item.Hung != null ? item.Hung : id, item);
             if (item.Loose != null && !worn.Contains(item.Unless!)) yield return (item.Loose, item);
         }
@@ -148,7 +168,7 @@ public static class Clothes
         var worn = Dress(ids);
         if (worn.All(IsOwn)) return "";
         foreach (var (set, items) in _sets) if (Dress(items).SequenceEqual(worn)) return set;
-        return string.Join(",", worn.Where(id => !IsOwn(id)).Select(id => $"{_byId[id].Slots[0]}={id}"));
+        return string.Join(",", worn.Where(id => !IsOwn(id)).Select(id => $"{Find(id)!.Slots[0]}={id}"));
     }
 
     /// <summary>What a key (or an outfit's id; null, "" or "own": her own) puts on; null if it names something unknown.</summary>

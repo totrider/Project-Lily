@@ -178,7 +178,7 @@ public partial class Brain
         if (OutfitPending != null || _body.Asleep) ChangeOutfit(WantedOutfit(), false);
     }
 
-    void ChangeOutfit(string want, bool sparkle)
+    void ChangeOutfit(string want, bool sparkle, bool quiet = false)
     {
         OutfitPending = null;
         _outfitPatience?.Stop();
@@ -187,7 +187,7 @@ public partial class Brain
         _wornSet = _wantedSet;
         WearPerks();
         Decide($"outfit: {(want == "" ? "her own clothes" : want)} ({OutfitWhy})");
-        if (!_outfitStarted) return;                       // dressed before she first appears: nothing to remark on
+        if (!_outfitStarted || quiet) return;              // dressed before she first appears: nothing to remark on
         if (sparkle) SayOutfit(); else _outfitSayLater?.Start(OutfitSayDelay);     // changed out of sight: she mentions it once she is about again
     }
 
@@ -283,6 +283,7 @@ public partial class Brain
             return true;
         }
         if (Clothes.Slots.All(s => s.Id != slot)) return false;
+        if (value != Outfits.Nothing) value = InItsColours(id, value);
         var item = value == Outfits.Nothing ? null : Clothes.Find(value);
         if (value != Outfits.Nothing && (item == null || !Clothes.Installed(value) || !item.Slots.Contains(slot) || Locked(value))) return false;
         var slots = item?.Slots ?? new[] { slot };
@@ -293,12 +294,45 @@ public partial class Brain
         return true;
     }
 
-    void StoreSet(string id, List<string> items)
+    /// <summary>The colours each piece last had in each outfit, so one that is put back on is as the user dyed it.</summary>
+    readonly Dictionary<(string Outfit, string Item), string> _dyes = new();
+
+    /// <summary>A piece as it is dyed in an outfit: the way it is worn there, or was last. (One named with its colours keeps them.)</summary>
+    public string InItsColours(string outfit, string item) =>
+        Clothes.BaseId(item) != item ? item
+        : OutfitItems(outfit).FirstOrDefault(i => Clothes.BaseId(i) == item) ?? _dyes.GetValueOrDefault((outfit, item), item);
+
+    /// <summary>
+    /// Dyes a piece an outfit has: <paramref name="part"/> 0 its main cloth, 1 its trim. In that outfit only; saved, and shown on
+    /// her at once if she has it on. False for a piece that is not in it or cannot be dyed, or an unknown colour.
+    /// </summary>
+    public bool SetDye(string outfit, string item, int part, string swatch)
     {
+        if (Wardrobe == null || !Dyes.Has(swatch)) return false;
+        var items = OutfitItems(outfit).ToList();
+        var at = items.FindIndex(i => Clothes.BaseId(i) == Clothes.BaseId(item));
+        if (at < 0 || Clothes.Find(items[at])?.Dye is not { } now || part < 0 || part >= now.Length) return false;
+        var dye = now.ToArray();
+        dye[part] = swatch;
+        items[at] = Clothes.Dyed(items[at], dye);
+        StoreSet(outfit, items, quiet: true);
+        return true;
+    }
+
+    void RememberDyes(string outfit, IEnumerable<string> items)
+    {
+        foreach (var item in items.Where(i => Clothes.Find(i)?.Dye != null))
+            if (Clothes.BaseId(item) is var plain && plain != item) _dyes[(outfit, plain)] = item;
+            else _dyes.Remove((outfit, plain));
+    }
+
+    void StoreSet(string id, List<string> items, bool quiet = false)
+    {
+        RememberDyes(id, items);
         var made = Wardrobe!.Find(id)?.Items;
         if (made != null && made.Length == items.Count && made.All(items.Contains) || IsMain(id) && items.Count == 0) _sets.Remove(id);
         else _sets[id] = items;
-        OutfitsChanged();
+        OutfitsChanged(quiet);
     }
 
     /// <summary>An outfit of the rules as it was made; one of her own emptied (her own clothes).</summary>
@@ -325,25 +359,35 @@ public partial class Brain
     public void RestoreOutfit(string id, IReadOnlyList<string>? record)
     {
         if (Wardrobe == null || !IsMain(id) && Wardrobe.Find(id) == null) return;
+        RememberDyes(id, record ?? Array.Empty<string>());
+        // (only colours changed: no sparkle, as when they were picked)
+        var quiet = record != null && OutfitItems(id).Select(Clothes.BaseId).ToHashSet().SetEquals(record.Select(Clothes.BaseId));
         if (record == null) _sets.Remove(id); else _sets[id] = record.ToList();
-        OutfitsChanged();
+        OutfitsChanged(quiet);
     }
 
-    void OutfitsChanged()
+    /// <param name="quiet">Only a colour is new: it is simply so, without a sparkle or a word from her.</param>
+    void OutfitsChanged(bool quiet = false)
     {
         SaveOutfits();
-        ChangeOutfit(WantedOutfit(), true);
+        ChangeOutfit(WantedOutfit(), !quiet, quiet);
         OutfitChoiceChanged?.Invoke();
     }
 
     void LoadSets(ConfigFile cfg)
     {
         _sets.Clear();
+        _dyes.Clear();
         OutfitChoice = cfg.GetValue(OutfitSection, "wear", Outfits.Auto).AsString();
         MainOutfit = Math.Clamp(cfg.GetValue(OutfitSection, "main", 0).AsInt32(), 0, MainSets - 1);
         foreach (var id in Enumerable.Range(0, MainSets).Select(MainId).Concat(Wardrobe!.All.Select(o => o.Id)))
+        {
+            // (a colour that is gone from the swatches: the piece as it was made)
+            string Known(string i) => Clothes.Find(i) == null && Clothes.Find(Clothes.BaseId(i)) is { } plain ? plain.Id : i;
+            if (cfg.HasSectionKey(OutfitSection, $"dyes_{id}")) RememberDyes(id, cfg.GetValue(OutfitSection, $"dyes_{id}").AsStringArray().Select(Known));
             if (cfg.HasSectionKey(OutfitSection, $"set_{id}"))
-                _sets[id] = cfg.GetValue(OutfitSection, $"set_{id}").AsStringArray().Where(i => Clothes.Find(i) != null || Finds.CosmeticById(i) != null).ToList();
+                _sets[id] = cfg.GetValue(OutfitSection, $"set_{id}").AsStringArray().Select(Known).Where(i => Clothes.Find(i) != null || Finds.CosmeticById(i) != null).ToList();
+        }
         // saved before the belts and the smith's apron were things of their own: an outfit keeps the look it had
         if (!cfg.GetValue(OutfitSection, "waist", false).AsBool())
             foreach (var items in _sets.Values)
@@ -390,8 +434,16 @@ public partial class Brain
         cfg.SetValue(OutfitSection, "waist", true);
         if (cfg.HasSectionKey(OutfitSection, "slots")) cfg.EraseSectionKey(OutfitSection, "slots");
         foreach (var id in Enumerable.Range(0, MainSets).Select(MainId).Concat(Wardrobe!.All.Select(o => o.Id)))
-            if (_sets.TryGetValue(id, out var items)) cfg.SetValue(OutfitSection, $"set_{id}", items.ToArray());
-            else if (cfg.HasSectionKey(OutfitSection, $"set_{id}")) cfg.EraseSectionKey(OutfitSection, $"set_{id}");
+        {
+            Keep($"set_{id}", _sets.GetValueOrDefault(id)?.ToArray());
+            var dyes = _dyes.Where(d => d.Key.Outfit == id).Select(d => d.Value).OrderBy(d => d, StringComparer.Ordinal).ToArray();
+            Keep($"dyes_{id}", dyes.Length > 0 ? dyes : null);
+        }
+        void Keep(string key, string[]? value)
+        {
+            if (value != null) cfg.SetValue(OutfitSection, key, value);
+            else if (cfg.HasSectionKey(OutfitSection, key)) cfg.EraseSectionKey(OutfitSection, key);
+        }
         cfg.SetValue(OutfitSection, "off", _outfitsOff.OrderBy(s => s, StringComparer.Ordinal).ToArray());
         cfg.SetValue(OutfitSection, "weather_id", _outfitRun.Id);
         cfg.SetValue(OutfitSection, "weather_since", _outfitRun.Since.ToString("s", System.Globalization.CultureInfo.InvariantCulture));
@@ -399,6 +451,19 @@ public partial class Brain
     }
 
     // ---- debug ----
+
+    /// <summary>For the self-test: writes her outfits to a file of its own, reads them back, and tells what came back.</summary>
+    public IReadOnlyDictionary<string, List<string>> SavedOutfits(string file)
+    {
+        var mine = _outfitFile;
+        _outfitFile = file;
+        SaveOutfits();
+        var cfg = new ConfigFile();
+        cfg.Load(file);
+        LoadSets(cfg);
+        _outfitFile = mine;
+        return _sets;
+    }
 
     /// <summary>Debug: what she wears, what she would pick and why.</summary>
     public string OutfitSummary()

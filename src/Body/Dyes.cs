@@ -31,6 +31,11 @@ public static class Dyes
     /// <summary>The names of the swatches, in the order of the file.</summary>
     public static IReadOnlyCollection<string> Names { get { Load(); return _swatches.Keys; } }
 
+    public static bool Has(string name) { Load(); return _swatches.ContainsKey(name); }
+
+    /// <summary>A swatch's four tones: highlight, base, shade, line.</summary>
+    public static IReadOnlyList<Color> Tones(string name) { Load(); return _swatches[name]; }
+
     /// <summary>Puts these swatches (main, trim) in place of the marker colours; pixels are RGBA bytes, changed in place.</summary>
     public static void Apply(byte[] pixels, IReadOnlyList<string> dye)
     {

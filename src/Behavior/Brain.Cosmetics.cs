@@ -38,7 +38,7 @@ public partial class Brain
     }
 
     /// <summary>A piece of clothing she has still to craft: it cannot be worn.</summary>
-    public bool Locked(string item) => Finds.CosmeticById(item)?.Slot == Finds.ClothesSlot && !Collection.HasPerk(item);
+    public bool Locked(string item) => Clothes.BaseId(item) is var id && Finds.CosmeticById(id)?.Slot == Finds.ClothesSlot && !Collection.HasPerk(id);
 
     /// <summary>What is split off a thing she has (the ranger trousers' belt) is hers as well, and so is a pick for the other side.</summary>
     public void GrantCompanions()

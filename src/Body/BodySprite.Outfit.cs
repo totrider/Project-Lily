@@ -25,7 +25,7 @@ public partial class BodySprite
     {
         public byte[] Pixels = Array.Empty<byte>();
         public int Width;
-        public readonly Dictionary<string, int[]> Cells = new();                       // [sheet x, sheet y, w, h, frame x, frame y]
+        public Dictionary<string, int[]> Cells = new();                       // [sheet x, sheet y, w, h, frame x, frame y]
 
         /// <summary>Puts this frame's change on <paramref name="to"/>: what is taken away (erase), or what is painted.</summary>
         public void Apply(string file, byte[] to, int width, int height, bool erase)
@@ -43,14 +43,30 @@ public partial class BodySprite
         }
     }
 
-    Sheet SheetAt(string path, string[]? dye = null)
+    /// <summary>The sheets in one pair of colours each, by path; only the last few of a piece are kept.</summary>
+    readonly Dictionary<string, List<(string Dye, Sheet Sheet)>> _dyedSheets = new();
+    const int DyedKept = 4;
+
+    Sheet SheetAt(string path, string[] dye)
+    {
+        if (!_dyedSheets.TryGetValue(path, out var kept)) _dyedSheets[path] = kept = new();
+        var key = string.Join("/", dye);
+        if (kept.FindIndex(k => k.Dye == key) is var at and >= 0) return kept[at].Sheet;
+        var plain = SheetAt(path);
+        var sheet = new Sheet { Pixels = (byte[])plain.Pixels.Clone(), Width = plain.Width, Cells = plain.Cells };
+        Dyes.Apply(sheet.Pixels, dye);
+        if (kept.Count >= DyedKept) kept.RemoveAt(0);
+        kept.Add((key, sheet));
+        return sheet;
+    }
+
+    Sheet SheetAt(string path)
     {
         if (_sheets.TryGetValue(path, out var sheet)) return sheet;
         _sheets[path] = sheet = new Sheet();
         if (!FileAccess.FileExists($"{path}.json")) return sheet;
         var img = Pixels(GD.Load<Texture2D>($"{path}.png"));
         sheet.Pixels = img.GetData();
-        if (dye != null) Dyes.Apply(sheet.Pixels, dye);
         sheet.Width = img.GetWidth();
         foreach (var (file, cell) in Json.ParseString(FileAccess.GetFileAsString($"{path}.json")).AsGodotDictionary())
             sheet.Cells[file.AsString()] = cell.AsGodotArray().Select(v => v.AsInt32()).ToArray();
@@ -62,12 +78,13 @@ public partial class BodySprite
     /// <summary>So are those of her climb up the beanstalk (lily_climb.py).</summary>
     const string ClimbSheets = "res://assets/sprites/items_climb";
 
-    /// <summary>And her dance (lily_dance.py).</summary>
-    const string DanceSheets = "res://assets/sprites/items_dance";
+    static string? OwnSheets(string file) => file.StartsWith("silly") ? SillySheets : file.StartsWith("climb_") ? ClimbSheets : null;
 
-    static string? OwnSheets(string file) => file.StartsWith("silly") ? SillySheets : file.StartsWith("climb_") ? ClimbSheets : file.StartsWith("dance") ? DanceSheets : null;
-
-    Sheet ItemSheet(string item, string file) => SheetAt($"{OwnSheets(file) ?? Clothes.ItemRoot}/{item}", Clothes.Find(item)?.Dye);
+    Sheet ItemSheet(string item, string file)
+    {
+        var path = $"{OwnSheets(file) ?? Clothes.ItemRoot}/{Clothes.BaseId(item)}";
+        return Clothes.Find(item)?.Dye is { } dye ? SheetAt(path, dye) : SheetAt(path);
+    }
 
     /// <summary>What she wears, as <see cref="Clothes.Key"/> writes it ("" = her own clothes).</summary>
     public string Outfit { get; private set; } = "";

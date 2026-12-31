@@ -8,10 +8,10 @@ public partial class BodyController
 {
     /// <summary>What she wears ("" = her own clothes).</summary>
     public string Outfit => _sprite.Outfit;
-    /// <summary>Is this item on her?</summary>
+    /// <summary>Is this item on her (in whatever colours)?</summary>
     public bool Wears(string item)
     {
-        foreach (var worn in _sprite.Worn) if (worn == item) return true;
+        foreach (var worn in _sprite.Worn) if (Clothes.BaseId(worn) == item) return true;
         return false;
     }
 

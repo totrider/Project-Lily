@@ -504,6 +504,7 @@ public partial class AppQuietTest
         Check(!brain.Locked("ranger_belt") && brain.SetOutfitPiece("main1", "waist", "ranger_belt") && _body.Outfit.Contains("ranger_belt"),
             $"waist: the trousers bring their belt, worn in its own slot ({_body.Outfit})");
         brain.SetOutfitPiece("main1", "waist", Outfits.Nothing);
+        await TestDyes(brain, window);
         brain.Skills.Set(Skills.Cooking, brain.Finds.XpAtMax - 1);
         brain.GrantCapes();
         Check(brain.Locked("cape_cooking"), "capes: not one short of it");
@@ -551,5 +552,64 @@ public partial class AppQuietTest
         window.Close();
         window.QueueFree();
         brain.Collection.Clear();
+    }
+
+    /// <summary>The colour rows of the wardrobe: per piece and per outfit, kept, undone, and all in view.</summary>
+    async Task TestDyes(Brain brain, CharacterWindow window)
+    {
+        byte[] Seen() => window.PreviewPicture!.GetImage().GetData();
+        byte[] OnHer() => _sprite.FrameImage("idle", 0).GetData();
+        bool Has(byte[] px, string swatch) => Dyes.Tones(swatch)[1] is var c
+            && Enumerable.Range(0, px.Length / 4).Any(i => px[i * 4 + 3] > 1 && px[i * 4] == c.R8 && px[i * 4 + 1] == c.G8 && px[i * 4 + 2] == c.B8);
+        void Pick(string id) => window.Pieces.First(x => x.Value == id).Button.EmitSignal(BaseButton.SignalName.Pressed);
+        void Dye(int row, string swatch) => window.DyeButtons[row][swatch].EmitSignal(BaseButton.SignalName.Pressed);
+        string? Top(string outfit) => brain.OutfitItems(outfit).FirstOrDefault(i => Clothes.Find(i)?.Slots.Contains("top") == true);
+
+        window.Edit("main1");
+        window.ShowPart("top");
+        Check(!window.DyesShown, "dyes: no colour rows while nothing on the tab can be dyed");
+        Pick("basic_hoodie");
+        await Delay(0.2);
+        Check(window.DyesShown && window.DyeButtons.Count == 2 && window.DyeButtons.All(r => r.Count == Dyes.Names.Count) && window.PieceText.Contains("sage"),
+            $"dyes: a hoodie brings a row for its cloth and one for its trim ({window.PieceText})");
+        Check(window.DyeWidth.Need <= window.DyeWidth.Room && window.GridHeight >= window.GridRows(2), $"dyes: the rows fit, with two rows of things above ({window.DyeWidth}, {window.GridHeight} of {window.GridRows(2)})");
+        var (sparkles, steps, asMade) = (_body.OutfitSparkles, window.UndoSteps, Seen());
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        Dye(0, "berry");
+        took.Stop();
+        Dye(1, "black");
+        Check(Top("main1") == "basic_hoodie:berry/black" && Has(Seen(), "berry") && !Has(Seen(), "sage") && Has(OnHer(), "berry") && !Has(OnHer(), "sage")
+            && _body.Wears("basic_hoodie") && _body.OutfitSparkles == sparkles && window.PieceText.Contains("berry and black"),
+            $"dyes: a click dyes it in the preview and on her, without a sparkle ({_body.Outfit}, {took.ElapsedMilliseconds} ms a click)");
+        Check(window.SidePreviewPicture!.GetImage().GetData() is var side && Has(side, "berry") && Dyes.Undyed(side) == 0, "dyes: from the side as well");
+        Check(new[] { "walk_side", "sitA", "climb" }.All(a => !_sprite.HasAnimation(a) || Dyes.Undyed(_sprite.FrameImage(a, 0).GetData()) == 0 && Has(_sprite.FrameImage(a, 0).GetData(), "berry")), "dyes: in her other poses too");
+
+        window.Edit("main2");
+        Pick("basic_hoodie");
+        Check(Top("main2") == "basic_hoodie" && Top("main1") == "basic_hoodie:berry/black", "dyes: the same piece in another outfit keeps its own colours");
+        Dye(0, "navy");
+        window.Edit("main1");
+        Check(Top("main2") == "basic_hoodie:navy/cream" && Top("main1") == "basic_hoodie:berry/black" && Has(Seen(), "berry"), $"dyes: and is dyed by itself ({Top("main2")})");
+
+        Pick("basic_ringer");
+        Check(Top("main1") == "basic_ringer" && window.PieceText.Contains("white and teal"), "dyes: another piece comes in its own colours");
+        Pick("basic_hoodie");
+        Check(Top("main1") == "basic_hoodie:berry/black", "dyes: put back on, the hoodie is as it was dyed");
+
+        const string file = "user://wardrobe_selftest_dyes.cfg";
+        var again = brain.SavedOutfits(file);
+        Check(again.TryGetValue("main1", out var kept) && kept.Contains("basic_hoodie:berry/black") && again.TryGetValue("main2", out var other) && other.Contains("basic_hoodie:navy/cream"),
+            $"dyes: saved with each outfit ({string.Join("; ", again.Select(o => $"{o.Key}: {string.Join(",", o.Value)}"))})");
+
+        while (window.UndoSteps > steps) window.Undo();
+        Check(Top("main1") == "basic_hoodie" && Top("main2") == null && Seen().SequenceEqual(asMade) && Has(OnHer(), "sage"),
+            "dyes: undo takes the colours back one by one, on her too");
+        Dye(0, "sage");
+        Check(window.UndoSteps == steps, "dyes: the colour it has already is no change");
+        Check(!brain.SetDye("main1", "basic_hoodie", 0, "no such colour") && !brain.SetDye("main1", "santa_hat", 0, "navy") && Clothes.Find("basic_hoodie:berry") == null,
+            "dyes: an unknown colour, or a piece that is not in the outfit, is refused");
+        brain.SetOutfitPiece("main1", "top", Outfits.Nothing);
+        brain.SetOutfitPiece("main2", "top", Outfits.Nothing);
+        window.Edit("main1");
     }
 }
