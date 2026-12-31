@@ -519,13 +519,11 @@ def tee_form(cv, info, mat):
 def loose_tee_front(cv, info):
     import lily_work as wk
     wk.dig_top(cv, info)
-    front_form(cv, info, "c_cream")
 
 
 def loose_tee_masks(cv, info):
     import lily_work as wk
-    wk.shirt_masks(cv, info, loose_tee_front, "c_cream", 0.34)
-    tee_form(cv, info, "c_cream")
+    wk.dig_top_masks(cv, info)
 
 
 def plain_tee_front(cv, info):

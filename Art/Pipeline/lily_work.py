@@ -314,10 +314,12 @@ def head_views(front, side, clear=36):
 def dig_top(cv, info):
     shirt(cv, info, poly((27, 59), (32, 57.5), (35.5, 60), (39, 57.5), (44, 59), (47, 65), (45, 78), (46, 84), (25, 84),
                          (26, 78), (24, 65)), "c_cream", 70)
+    md.front_form(cv, info, "c_cream")
 
 
 def dig_top_masks(cv, info):
     shirt_masks(cv, info, dig_top, "c_cream", 0.34)
+    md.tee_form(cv, info, "c_cream")
 
 
 def dig_fittings(cv, info):
@@ -632,11 +634,15 @@ def adv_head_side(cv, info):
 def craft_top(cv, info):
     shirt(cv, info, poly((26, 59.5), (32, 57.5), (35.5, 60), (39, 57.5), (45, 59.5), (47.5, 66), (44, 78), (45.5, 84),
                          (25.5, 84), (27, 78), (23.5, 66)), "c_teal", 72)
-    cv.px[info.arms & band(69, 70) & lo.is_mat(cv.px, "c_teal")] = col("c_teal", 0)
+    md.front_form(cv, info, "c_teal")
+    cuff = md.sleeve_part(info) & (md.sleeve_rows() >= 69) & (md.sleeve_rows() < 71)     # turned up, at the sleeve's own slant
+    cv.px[cuff & lo.is_mat(cv.px, "c_teal", (0, 1, 2))] = col("c_teal", 0)
 
 
 def craft_top_masks(cv, info):
     shirt_masks(cv, info, craft_top, "c_teal", 0.42)
+    md.tee_form(cv, info, "c_teal")
+    cv.px[ad.along_arm(info, 0.31, 0.42) & lo.is_mat(cv.px, "c_teal", (0, 1, 2))] = col("c_teal", 0)
 
 
 def craft_apron(cv, info):
@@ -1077,6 +1083,22 @@ def _back_top(mat, sleeve_end, after=None):
     return go
 
 
+def _back_shirt(mat, sleeve_end):
+    """A plain shirt from behind: it ends at her waist, where its front does, and is shaded as the tees are."""
+    def go(cv, info):
+        cloth(cv, info["torso"] & md.rows(md.SHOULDERS, 66), mat)
+        cloth(cv, info["arms"] & md.rows(md.SHOULDERS, sleeve_end), mat)
+        cv.px[info["arms"] & md.rows(sleeve_end, sleeve_end)] = col(mat, 3)
+        md.back_form(cv, info, mat)
+    return go
+
+
+def _back_apron(cv, info):
+    """Its straps cross on her back and run into the band."""
+    _back_straps("c_hide")(cv, info)
+    _back_band("c_hide")(cv, info)
+
+
 def _back_stripes(cv, info):
     body = (info["torso"] | info["arms"]) & lo.is_mat(cv.px, "c_cream")
     for y in (50, 55, 60, 65, 70):
@@ -1143,14 +1165,14 @@ def _back_guard(cv, info):
 
 
 BACK_BODY = {
-    "miner_shirt": _back_top("c_cream", 57), "miner_dungarees": _back_legs("c_earth", 104, "c_earth"), "miner_belt": _back_band("c_hide"),
+    "miner_shirt": _back_shirt("c_cream", 57), "miner_dungarees": _back_legs("c_earth", 104, "c_earth"), "miner_belt": _back_band("c_hide"),
     "miner_gloves": _back_wrists("c_hide", "c_patch"), "miner_boots": _back_boots("c_hide", "c_patch", 13),
     "chef_jacket": _back_top("c_cream", 63), "chef_trousers": _back_legs("c_steel", 104, "c_cream"),
     "chef_clogs": _back_boots("tee", "c_red", 9),
     "explorer_shirt": _back_top("c_khaki", 59), "explorer_shorts": _back_legs("c_navy", 92, "c_navy"), "explorer_belt": _back_band("c_hide"),
     "explorer_cuffs": _back_wrists("c_hide", "c_hide"), "explorer_boots": _back_boots("c_hide", "brass", 11),
     "explorer_pack": _back_pack(adv_pack_draw),
-    "smith_shirt": _back_top("c_teal", 58, _back_straps("c_copper")), "smith_trousers": _back_legs("tee", 104, "tee"), "smith_apron": _back_band("c_hide"),
+    "smith_shirt": _back_shirt("c_teal", 58), "smith_trousers": _back_legs("tee", 104, "tee"), "smith_apron": _back_apron,
     "smith_gloves": _back_wrists("c_hide", "c_copper"), "smith_boots": _back_boots("c_hide", "c_copper", 13),
     "brawler_jacket": _back_top("c_wine", 47), "brawler_trousers": _back_legs("c_navy", 99, "c_navy"), "brawler_sash": _back_band("c_gold"),
     "hand_wraps": _back_wrists("c_cream", "c_cream"), "shoulder_guard": _back_guard,
