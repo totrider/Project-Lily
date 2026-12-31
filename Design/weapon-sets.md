@@ -187,3 +187,6 @@ flowing light, a feathered beam, smoke winding round the metal. The key sword is
 `LightBlade.cs` without arts (`lily_lit.py` = the sheets, `wieldpart_lit_<name>_00.png`; if a drawing's outline changes it says so and `BOX` there is
 corrected). In a spar the flames and beams count as part of the blade, so the core blades reach further than before. Ready stance `low_one` keeps
 flames and guards clear of her face; the key sword is carried trailing. Compiled and imported, self-test NOT run (`arts`, `dig`), NOT seen on screen.
+
+**Four key swords redrawn (2026-12-31), drawings only:** plain, dawn, black and last, after the user's pictures (`Art/Pipeline/lily_keys.py`: `NEW`, `CHAINS`).
+Not in the game: `lily_finds.py` still has the old ones. To put them in: `entry()` rows in `WEAPONS`, `CHAINS` into `HANGING`.
