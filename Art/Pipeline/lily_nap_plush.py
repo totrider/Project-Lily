@@ -355,19 +355,19 @@ MINI["plush_hen"] = art([
 
 MINI["plush_hugger"] = sym([
     "....kkk",
-    "...kttt",
-    "kk.kttt",
-    "kbkttdt",
-    ".kbtttt",
-    ".kbtttt",
-    "..kttrr",
-    ".kktrnn",
-    "kttkrnn",
-    "ktkkrnn",
-    "ktk.krr",
+    "...khhh",
+    "..khhhk",
+    ".kkhhhh",
+    "kbkhhhk",
+    "bbkthhh",
+    "kkkktth",
+    "khhhkkk",
+    "hhttkrn",
+    "htkkwnn",
+    "htk.krp",
     "ktk..kk",
-    "kk.....",
-], {"k": "5a3418", "t": "e4bc8c", "d": "a87848", "b": "a87848", "r": "a81c20", "n": "240808"})
+    ".kck...",
+], {"k": "4c2618", "h": "f8e2c4", "t": "dca87c", "b": "bc8258", "r": "c83c44", "n": "300810", "c": "fffaf0", "w": "fffaf0", "p": "e46464"})
 
 MINI["plush_leaper"] = sym([
     "...kk..",

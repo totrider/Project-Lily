@@ -1906,19 +1906,10 @@ def plush_fangbunny(a):
     both(lambda sx: toy_puts(a, [(sx(9), 16), (sx(10), 16), (sx(9), 17)], "p_white", 0))
     toy_puts(a, [(19, 20), (20, 20), (19, 21), (20, 21)], "p_white", 0)                         # scut
 
-def plush_hugger(a):
-    """A head-hugger: a lumpy tan body, two long hooked front legs, two short back ones, no eyes."""
-    both(lambda sx: toy_line(a, [(sx(7), 12), (sx(2), 7), (sx(1), 4)], "p_hug", 2, 2))          # back legs
-    E(a, [5, 4, 19, 17], "p_hug")
-    E(a, [8, 2, 16, 9], "p_hug", 0)
-    stitches(a, [(12, y) for y in range(3, 11)], "p_hug", 3)
-    for x, y in ((8, 8), (15, 7), (16, 12), (9, 5)):
-        a.put(x, y, "p_hug", 2)
-    E(a, [8, 12, 16, 19], "p_red", 2)                                                       # the mouth underneath
-    E(a, [10, 13, 14, 18], "ink", 1)
-    toy_puts(a, [(10, 13), (14, 13), (10, 18), (14, 18)], "cream", 0)
-    both(lambda sx: sewn_on(a, a.mask("poly", [(sx(7), 13), (sx(3), 15), (sx(2), 20), (sx(5), 24), (sx(5), 19), (sx(9), 17)]), "p_hug", 1))
-    both(lambda sx: toy_puts(a, [(sx(5), 24), (sx(6), 24)], "cream", 1))
+def plush_hugger():
+    """A head-hugger (drawn in lily_plush_crab.py)."""
+    import lily_plush_crab
+    return lily_plush_crab.plush()
 
 
 def plush_shyghost(a):
@@ -3192,6 +3183,8 @@ BOXES = {"Banded chest (anything but gems)": chest, "Crystal coffer (crystals an
 
 
 def draw25(fn, *args, **kw):
+    if fn is plush_hugger:                                                # (a finished picture)
+        return fn()
     a = Art(PLW, PLW)
     fn(a, *args, **kw)
     return a.render()
