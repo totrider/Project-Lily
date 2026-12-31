@@ -1164,6 +1164,12 @@ void fragment() {
             all.AddRange(_findRegion);
             hull = Geometry2D.ConvexHull(all.ToArray());
         }
+        if (_seatRegion.Length > 0)
+        {
+            var all = new List<Vector2>(hull);                              // the bucket under her
+            all.AddRange(_seatRegion);
+            hull = Geometry2D.ConvexHull(all.ToArray());
+        }
         if (_zzzRegion.Length > 0)
         {
             var all = new List<Vector2>(hull);                              // the Zzz over her head while she naps

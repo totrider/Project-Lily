@@ -31,6 +31,7 @@ public partial class BodyController
 
     bool _fishing;
     FishPlan? _fish;
+    Vector2 _seatLeft;                         // the foot of her bucket as if she faced left, window px
     Tween? _bobTween, _rodTween;               // the water; the rod, line and bobber that move by themselves
     Action<bool>? _strike;                  // set while the float is under
     double _lastFish = -1e9;
@@ -182,8 +183,8 @@ public partial class BodyController
             _sprite.Play(SwingBody(right));
             swinger.HoldNothing();
             Hold(1f);
-            _sprite.ShowSeat(bucket, seatFoot);
-            _sprite.FindRegion(seatFoot + new Vector2(0, -bucket.GetHeight() * BodySprite.ArtScale / 2f), pocket);
+            _seatLeft = seatFoot;
+            _sprite.ShowSeat(bucket, new Vector2(right ? BodySprite.WindowSize.X - seatFoot.X : seatFoot.X, seatFoot.Y), right, speed);
 
             (scene.Pond, scene.PondFoot, scene.Tackle, scene.Fist) = (ponds[0], pondFoot, tackle, BodySprite.Part("wieldpart_fist_00.png"));
             (scene.Fish, scene.Shadow, scene.Room, scene.WaterAt, scene.Bend, scene.Frame) = (null, null, null, null, 0f, 0);
@@ -510,15 +511,22 @@ public partial class BodyController
         return true;
     }
 
-    void PackUp()
+    /// <param name="carriedOff">She was cut short: her bucket stays behind where it stood, instead of going along with her window.</param>
+    void PackUp(bool carriedOff = false)
     {
         _bobTween?.Kill();
         _rodTween?.Kill();
         (_bobTween, _rodTween) = (null, null);
         FishStage = "";
         _strike = null;
-        Water?.Leave(Math.Max(0.1f, FishSpeed));
-        _sprite.ShowSeat(null);
+        var speed = Math.Max(0.1f, FishSpeed);
+        Water?.Leave(speed);
+        if (!carriedOff) _sprite.SeatAway(speed);
+        else if (_sprite.SeatShowing)
+        {
+            _sprite.HideSeat();
+            Water?.LeaveSeat(BodySprite.Part("fish_bucket_00.png")!, _seatLeft, speed);
+        }
         _sprite.HideFind();
     }
 
@@ -543,11 +551,11 @@ public partial class BodyController
 
     void EndFish()
     {
-        if (!_fishing) return;
+        if (!_fishing) { _sprite.HideSeat(); return; }         // (still sinking away as she goes on to something else)
         _fishing = false;
         var plan = _fish;
         _fish = null;
-        PackUp();
+        PackUp(true);
         TakeRod();
         plan?.Ended?.Invoke(false);
         if (_dueChest is not { } due) return;
