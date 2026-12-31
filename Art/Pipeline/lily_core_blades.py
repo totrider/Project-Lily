@@ -26,7 +26,7 @@ MATS = {                                                                        
     "slate": ("7a8290", "444a58", "2a2e3a", "14161e"), "amber": ("ffc070", "e08a34", "a45a1c", "4a240a"), "bronze": ("d8a07c", "8e5a4c", "5a3438", "20101a"), "steel": ("a6a8ba", "6c6e82", "454658", "14141e"),
 }
 # what glows: asleep, low, bright, brightest
-GLOWS = {"seam": ("2f8a5c", "22b468", "4ce08c", "a8ffc4"), "edge": ("3c5c6c", "38ecd8", "8cfff0", "f0fffc"), "ember": ("a2502c", "f07020", "ffc04c", "fff4c8"), "core": ("2a8c8a", "38d4c8", "9cfff0", "ffffff"), "cyan": ("4a9a9c", "3cc8e0", "a8f6ff", "ffffff"),
+GLOWS = {"vein": ("d8a07c", "c88c84", "a468f8", "f0dcff"), "seam": ("2f8a5c", "22b468", "4ce08c", "a8ffc4"), "edge": ("3c5c6c", "38ecd8", "8cfff0", "f0fffc"), "ember": ("a2502c", "f07020", "ffc04c", "fff4c8"), "core": ("2a8c8a", "38d4c8", "9cfff0", "ffffff"), "cyan": ("4a9a9c", "3cc8e0", "a8f6ff", "ffffff"),
          "green": ("3c9a88", "2ce0a8", "a4ffd8", "ffffff"), "pink": ("7c3450", "e8408c", "ff9cc8", "fff0f8"), "violet": ("50347c", "9040f0", "cc9cff", "ffffff")}
 
 
@@ -443,7 +443,7 @@ GLOOM = (("170c48", "30107c"), ("2c18b4", "4a18ac"), ("3f26e4", "6a20d8"), ("6a4
 
 def gloom(b, t, power, u, yy):
     """The dark one's plume, as levels of GLOOM: heavy smoke that wells up behind the blade and between its prongs, churns far past the point and tears
-    into rags there; threads of violet light twist in it."""
+    into rags there; threads of violet light twist in it. Coils of it wind round the metal and creep over its edges (over = what lies in front)."""
     v = (yy - b.c).astype(float)
     a = 58 - u
     far = np.clip(-u / 76, 0, 1)
@@ -455,7 +455,17 @@ def gloom(b, t, power, u, yy):
     fine = noise(3, a2, v2, t, 6, 2.0, 60, 1)
     curl = noise(4, a2, v2, t, 15, 4.2, 60, 1)
     surge = 1 + 0.12 * math.sin(t * math.tau) + 0.06 * math.sin(2 * t * math.tau + 2)
-    w = np.interp(u, (-78 * min(1, 0.95 * surge), -56, -26, 0, 26, 48, 60), (0, 5.6, 12.5, 15.5, 16, 14, 0)) * power
+    x = u[0]
+    some = b.edge.any(0) & (x < 62)                                                     # the blade's own outline, evened out: the smoke hugs it
+    top = np.interp(x, x[some], b.edge.argmax(0)[some] - b.c)
+    low = np.interp(x, x[some], b.h - 1 - b.edge[::-1].argmax(0)[some] - b.c)
+    even = lambda q: np.convolve(np.pad(q, 6, "edge"), np.ones(13) / 13, "valid")
+    top, low = even(top), even(low)
+    middle, girth = (top + low) / 2, (low - top) / 2
+    near = np.clip((x + 14) / 20, 0, 1)                                                 # 1 along the metal, 0 out past the point
+    w = np.interp(x, (-78 * min(1, 0.95 * surge), -56, -26, 0, 70), (0, 5.6, 12.5, 13.5, 13.5)) * (1 - near) + (girth + 5.5) * near
+    w = w * np.clip((66 - x) / 12, 0, 1) ** 0.5 * power
+    v2 = v2 - middle * near
     n = 0.62 * puff + 0.38 * fine
     with np.errstate(divide="ignore", invalid="ignore"):
         i = 1 - np.abs(v2 - 1.0) / np.maximum(w, 0.01) + (n - 0.5) * (1.3 + 0.7 * far)
@@ -478,7 +488,24 @@ def gloom(b, t, power, u, yy):
             px, py = int(round(X + b.pad + j)), int(round(Y + b.c - side * 0.4 * j))
             if life < 0.88 and power > 0.6 and 0 <= px < b.w and 0 <= py < b.h:
                 k[py, px] = max(k[py, px], 4 if life < 0.45 else 3)
-    return k, far
+    over = np.zeros(u.shape)
+    metal = b.on | around(b.on)
+    lick = noise(5, a2, v + 0.35 * a, t, 7, 2.4, 56, 1)
+    for period, start in ((74, 0.0), (47, 0.45)):                                       # the coils: in front on the way down, behind on the way back up
+        turn = ((a + 22 * (push - 0.5) + 10 * (roll - 0.5)) / period - t + start) * math.tau
+        reach = girth + 4.5
+        ring = reach * np.sin(turn) + 5 * (roll - 0.5)
+        thick = (1.2 + 7.5 * np.clip(puff - 0.22, 0, 1)) * np.clip((66 - u) / 10, 0, 1) * np.clip((u + 16) / 12, 0, 1) * power
+        d = np.abs(v - middle - ring) / np.sqrt(1 + (reach * np.cos(turn) * math.tau / period) ** 2)
+        c = 1 - d / np.maximum(thick, 0.01) + 1.5 * (lick - 0.5) + 0.7 * (fine - 0.5)
+        tone = np.where((c > 0) & (thick > 0.8) & (d < thick * 1.8), 2 + (c > 0.2) + (c > 0.55) + (c > 0.95), 0)
+        front = np.cos(turn) > -0.12
+        np.maximum(over, np.where(front & metal, tone, 0), out=over)
+        k = np.where(~metal, np.maximum(k, np.where(front, tone, np.minimum(tone, 3))), k)
+    rim = np.clip(soft(~metal, 1) * 2, 0, 1) * (u < 60) * (u > -4) * power                  # and it creeps in over the edges
+    creep = rim + 1.5 * (puff - 0.5) + 1.2 * (lick - 0.5)
+    np.maximum(over, np.where(metal & (rim > 0.2) & (creep > 0.7), 2 + (creep > 0.9) + (creep > 1.2), 0), out=over)
+    return k, over, far
 
 
 def dark(open_):
@@ -497,13 +524,13 @@ def dark(open_):
     b.shape([(55, -6), (62, -14), (68, -18), (78, -21), (74.4, -16.8), (67, -13.6), (62.6, -7.6), (60, -4)], "black", "dark")
     b.run([(59, -8), (64, -13.6), (69, -16.4), (75, -18.4)], "black", 1, "pink")
     b.shape([(26, 7.6), (29, 4.8), (33.4, 4.6), (35, 6.2), (55, 5.4), (64, 2), (64, 5), (56, 8.4), (37, 9.2), (31.6, 12.2)], "black", "dark", aura=True)    # the lower prong
-    b.run([(29, 7.4), (31.6, 6.8), (32, 8.6), (31, 9.4)], "bronze", 0)
+    b.run([(29, 7.4), (31.6, 6.8), (32, 8.6), (31, 9.4)], "bronze", 0, "vein")
     for x in (38, 43, 48):
-        b.run([(x, 7.8), (x + 1.6, 6.2)], "bronze", 0)
+        b.run([(x, 7.8), (x + 1.6, 6.2)], "bronze", 0, "vein")
     b.shape([(-1, 0), (8, -5), (16, -8.4), (24, -9.4), (32, -8.8), (40, -7.4), (48, -7.2), (52, -8.4), (54.8, -10.4), (56.6, -7.8), (62, -7), (66, -3), (60, -1.4), (34, -1.4), (28, -0.8),
              (26, 0.6), (23, -0.8), (14, -0.8), (11, 3), (7, -0.2)], "black", "dark", aura=True)
     b.run([(9, -4.4), (16, -6.8), (24, -7.8), (32, -7.2), (42, -5.8), (54, -6.6)], "steel", 2)
-    b.run([(8, -2), (13, -2.6), (17, -4.4), (22, -6), (27, -5.4), (25, -4)], "bronze", 0), b.run([(14, -2), (19, -3), (24, -3), (30, -4.4)], "bronze", 1)
+    b.run([(8, -2), (13, -2.6), (17, -4.4), (22, -6), (27, -5.4), (25, -4)], "bronze", 0, "vein"), b.run([(14, -2), (19, -3), (24, -3), (30, -4.4)], "bronze", 1, "vein")
     for x in (35, 40.5, 46, 51.5):
         b.shape([(x - 1.2, -4), (x, -5), (x + 1.2, -4), (x, -2.8)], "bronze", cut=False)
     b.shape([(24.6, 1.6), (33, -2), (66, -3.6), (68, 4), (40, 4.6), (34, 2)], "bronze")
@@ -565,22 +592,34 @@ def frame(id_, n=0, power=1.0):
     lay(b.on, b.px, 255)
     if power <= 0:
         return np.round(out).astype(np.uint8)
-    if hot is not None:
-        hot, over = hot
-    if hot is not None:                                                                 # the fire lights the metal beside it
-        lay(b.on | around(b.on), rgb("ff7a20"), 95 * np.clip(soft((hot > 2) & ~b.on, 2) * 1.3 - 0.15, 0, 1) * power)
-        for k, c in enumerate(FIRE):
-            lay((over == k + 1) & (b.on | around(b.on)), rgb(c), (150, 200, 235, 250, 250, 255, 255, 255)[k] * power)
+    def front():
+        """What burns lights the metal beside it, and some of it lies in front."""
+        fire_ = id_ == "w_core_fire"
+        lay(b.on | around(b.on), rgb("ff7a20" if fire_ else "5a34ff"), (95 if fire_ else 80) * np.clip(soft((hot[0] > 2) & ~b.on, 2) * 1.3 - 0.15, 0, 1) * power)
+        for k, c in enumerate(FIRE if fire_ else [q[0] for q in GLOOM]):
+            lay((hot[1] == k + 1) & (b.on | around(b.on)), rgb(c), ((150, 200, 235, 250, 250, 255, 255, 255) if fire_ else (150, 190, 215, 235, 245, 255))[k] * power)
+
+    dark_ = id_ == "w_core_dark"
+    if hot is not None and not dark_:
+        front()
     # the light runs from the crystal outward: a slow wave along the energy lines, and it falls on what is beside them
     wave = 0.5 + 0.5 * np.sin((np.abs(u - b.heart) / 26 - t) * math.tau)
-    for name in set(b.glow[b.glow != ""]):
+    if dark_:                                                                           # the dark one's run with its smoke: bright heads with a tail, off the wheel to the point
+        run = (np.abs(u - b.heart) + 0.5 * np.abs(yy - b.c)) / 52
+        wheel = np.hypot(u - b.heart, yy - b.c) < 9.4
+        run = np.where(wheel, np.arctan2(yy - b.c, u - b.heart) / math.tau * 2, run)      # and round the wheel
+        wave = np.maximum(((run - t) % 1) ** 2.2, 0.8 * ((run - t + 0.55) % 1) ** 3)
+        wave = np.where((b.glow == "violet"), 0.45 + 0.55 * max(((-t) % 1) ** 2, ((0.45 - t) % 1) ** 2), wave)
+    for name in sorted(set(b.glow[b.glow != ""])):
         m = b.glow == name
         ramp = [rgb(c) for c in GLOWS[name]]
         spill = np.clip(soft(m, 2) * 1.5, 0, 0.5) * (0.7 + 0.3 * wave) * power
         lay(b.on & ~m, ramp[1], 255 * spill)
-        k = (0.35 + 0.65 * wave)[..., None]
+        k = (wave if dark_ else 0.35 + 0.65 * wave)[..., None]
         col = np.where(k < 0.7, ramp[1] + (ramp[2] - ramp[1]) * (k / 0.7), ramp[2] + (ramp[3] - ramp[2]) * ((k - 0.7) / 0.3))
         lay(m, col, 255 * min(1, power))
+    if dark_:
+        front()
     return np.clip(np.round(out), 0, 255).astype(np.uint8)
 
 
@@ -615,12 +654,13 @@ def aura(id_, b, t, power, u, yy, lay):
         for k, c in enumerate(ENERGY):
             lay(hot == k + 1, rgb(c), (150, 200, 225, 245, 255)[k])
     else:
-        hot, far = gloom(b, t, power, u, yy)
+        hot, over, far = gloom(b, t, power, u, yy)
         near = np.clip(soft(hot > 0, 4) * 1.2, 0, 1)
         lay((hot == 0) & (near > 0.05), rgb("4420e0"), 100 * near * power)
+        f = np.clip(far * 1.5 - 0.25, 0, 1)[..., None]
         for k, (c, end) in enumerate(GLOOM):
-            f = np.clip(far * 1.5 - 0.25, 0, 1)[..., None]
             lay(hot == k + 1, rgb(c) * (1 - f) + rgb(end) * f, (185, 205, 220, 235, 245, 255)[k])
+        return hot, over
 
 
 if __name__ == "__main__":
