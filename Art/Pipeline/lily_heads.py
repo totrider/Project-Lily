@@ -30,10 +30,68 @@ def front_canvas(shape):
     return out
 
 
-def front(plain, wanted):
-    """plain: the generator's open-eyed smiling head; wanted: the generator's head in the state asked for (canvas pixels)."""
-    out = front_canvas(wanted.shape)
+# her brow as drawn, left eye, canvas pixels (the right one is its mirror image)
+BROW = ((29, 38), (30, 38), (31, 38), (28, 39), (29, 39), (30, 39), (31, 39), (32, 39))
+_EYE_TONES = ((42, 16, 20), (255, 255, 255), (255, 250, 242), (230, 214, 204), (123, 232, 154), (27, 125, 66))
+_EYES = (slice(36, 48), slice(22, 50))       # where an eye of any state is drawn
+
+
+def brows(px, source=None):
+    """Her brows onto px, both sides, taken from the approved head."""
+    source = front_canvas(px.shape) if source is None else source
+    for x, y in BROW:
+        for at in (x, px.shape[1] - 1 - x):
+            px[y, at] = source[y, at]
+
+
+def blank_eyes(head):
+    """The approved head without its eyes and brows: skin, lit on her left and shaded on her right like the rest."""
+    out = head.copy()
+    for y in range(38, 46):
+        for x in range(24, 48):
+            if tuple(out[y, x, :3]) in _EYE_TONES:
+                out[y, x] = (238, 106, 77, 255) if x <= 27 else (178, 51, 42, 255) if x >= 44 else (217, 67, 46, 255)
+    return out
+
+
+_MOUTH = (slice(51, 59), slice(26, 46))     # where a mouth of any kind is drawn
+_LIP, _FANG, _CHIN = (122, 37, 48), (255, 250, 242), (246, 216, 187, 255)
+
+
+def clear_mouth(head):
+    """The approved head without its smile (mouth line and fangs): hers is wider than the generator's, and its end showed
+    beside other mouths."""
+    out = head.copy()
+    ys, xs = _MOUTH
+    for y in range(ys.start, ys.stop):
+        for x in range(xs.start, xs.stop):
+            if tuple(out[y, x, :3]) in (_LIP, _FANG):
+                out[y, x] = _CHIN
+    return out
+
+
+def front(plain, wanted, bare=None, state="open", eyes="E1", mute=None):
+    """plain: the generator's open-eyed smiling head; wanted: the generator's head in the state asked for; bare: that same
+    head without eyes (canvas pixels). Any other eyes than the open ones go onto the approved head with its own taken off:
+    hers sit a little differently from the generator's, and what was left of them showed as stray marks."""
+    drawn = front_canvas(wanted.shape)
+    out = drawn
     changed = (plain != wanted).any(axis=-1)
+    if bare is not None and changed[_EYES].any():
+        out = blank_eyes(drawn)
+        changed[_EYES] = False
+        own = np.zeros(changed.shape, dtype=bool)
+        own[_EYES] = (wanted[_EYES] != bare[_EYES]).any(axis=-1)
+        if state in ("half", "closed", "squint"):
+            own[:42 if state == "half" else 41] = False                    # the generator's open-eye line above the lid would double her brow
+        out[own] = wanted[own]
+        if eyes != "none" and state in ("half", "closed", "squint"):
+            brows(out, drawn)
+    if mute is not None and changed[_MOUTH].any():       # mute: the wanted head with no mouth
+        out = clear_mouth(out)
+        own = np.zeros(changed.shape, dtype=bool)
+        own[_MOUTH] = (wanted[_MOUTH] != mute[_MOUTH]).any(axis=-1)
+        out[own] = wanted[own]
     out[changed] = wanted[changed]
     return out
 

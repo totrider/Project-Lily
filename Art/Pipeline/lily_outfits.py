@@ -332,14 +332,61 @@ def party_hat(cv, a, b, pom, tilt=0, streamers=None, cx=35.5, by=35.5, rise=0.0)
         put(cv, [(tip[0] + 3, tip[1] - 1), (tip[0] + 4, tip[1]), (tip[0] + 5, tip[1] + 1), (tip[0] + 5, tip[1] + 2)], streamers[1])
 
 
+def tinsel(cv, pts, mat="mustard"):
+    """A garland along pts: two pixels thick, with glints above and darker tufts below so it reads as tinsel."""
+    m = line(pts, 2)
+    cv.px[m] = col(mat)
+    ys, xs = np.nonzero(m)
+    for y, x in zip(ys, xs):
+        if (x + 2 * y) % 5 == 0:
+            cv.px[y, x] = col(mat, 0)
+        elif (x + 2 * y) % 5 == 2:
+            cv.px[y, x] = col(mat, 3)
+
+
+TURN_DEG = None      # how far the turn pose being dressed has turned (degrees); None outside the turn poses
+
+# the garland fitted to her neck: (left end, right end, the lowest point). The front's shape is used for every view, its
+# width taken from the neck's own outline in each pose, so it sits as close in the turned views as from the front.
+GARLAND_FRONT = 30, 41, 35
+GARLAND_TURNED = ((8.0, (27, 36, 31)), (15.0, (26, 34, 30)), (22.0, (27, 36, 31)), (33.0, (26, 35, 30)))     # (from these degrees up, fit)
+GARLAND_TURNED_FAR = ((45.0, (33, 44, 38)), (57.0, (32, 43, 37)))  # from TURN_SPLIT on (the side painter's columns)
+
+
+def _garland_line(cv, pts, mat="mustard"):
+    cv.px[line(pts, 2)] = col(mat)
+    put(cv, [p for p in pts[1:-1:2]], mat, 0)
+    put(cv, [(x, y + 1) for x, y in pts[2:-1:2]], mat, 3)
+
+
+def _garland_loop(cv, fit, mat="mustard"):
+    x0, x1, low = fit
+    f0, f1, fm = GARLAND_FRONT
+    def at(x):
+        # each side is moved as it is, never squeezed: squeezing turns the front's curved sides into straight bars
+        return x + (x0 - f0 if x < fm else x1 - f1 if x > fm else low - fm)
+    above = cv.px[:60].copy()      # turned, the chain starts lower on her neck than from the front (the user's edit)
+    pts = [(30, 57), (29, 59), (30, 62), (32, 64), (35, 65), (38, 64), (41, 62), (42, 59), (41, 57)]
+    cv.px[line([(at(x), y) for x, y in pts], 2)] = col(mat)
+    put(cv, [(at(x), y) for x, y in ((31, 61), (34, 65), (38, 63), (41, 60))], mat, 0)
+    put(cv, [(at(x), y) for x, y in ((32, 65), (36, 66), (40, 63))], mat, 3)
+    for end, out, far in ((x0, -1, 0), (x1, 1, 1)):       # a curly end below each side
+        a, b = end + out * (1 + far), end + out * (2 + far)
+        put(cv, [(a, 63), (b, 65), (a, 67), (b, 69)], mat)
+        put(cv, [(b, 64), (a, 68)], mat, 3)
+    if fit != GARLAND_FRONT:
+        # the outermost pixel of each side's bulge stays (the far side's is hidden once she is turned far enough)
+        bulge = [at(29), at(42)] if TURN_DEG is not None and TURN_DEG < 45.0 else [at(29)]
+        kept = [(x, cv.px[59, x].copy()) for x in bulge]
+        cv.px[:60] = above
+        for x, pixel in kept:
+            cv.px[59, x] = pixel
+
+
 def garland(cv, mat="mustard"):
     """A streamer round the neck, hanging in a loop with two curly ends."""
-    pts = [(30, 57), (29, 59), (30, 62), (32, 64), (35, 65), (38, 64), (41, 62), (42, 59), (41, 57)]
-    cv.px[line(pts, 2)] = col(mat)
-    put(cv, [(31, 61), (34, 65), (38, 63), (41, 60)], mat, 0)
-    put(cv, [(32, 65), (36, 66), (40, 63)], mat, 3)
-    put(cv, [(29, 63), (28, 65), (29, 67), (28, 69), (43, 63), (44, 65), (43, 67), (44, 69)], mat)
-    put(cv, [(28, 64), (29, 68), (44, 64), (43, 68)], mat, 3)
+    turned = [fit for deg, fit in GARLAND_TURNED if TURN_DEG is not None and TURN_DEG >= deg]
+    _garland_loop(cv, turned[-1] if turned else GARLAND_FRONT, mat)
 
 
 def bunny_ear(cv, x, y, mat="fur", lean=1, back=0.0, flop=0.0, tie=True):
@@ -1018,9 +1065,11 @@ def side_neck(fn):
 
 
 def _side_garland(t):
-    t.px[line([(36, 60), (40, 62.5), (46, 60)], 2)] = col("mustard")
-    put(t, [(38, 62), (43, 62)], "mustard", 0)
-    put(t, [(38, 64), (37, 66), (38, 68), (41, 64), (42, 66)], "mustard")
+    """In profile one band from the back of her neck to her chest; in the turn poses nearly there, still a sag."""
+    if TURN_DEG is not None and TURN_DEG < 70.0:
+        _garland_loop(t, [fit for deg, fit in GARLAND_TURNED_FAR if TURN_DEG >= deg][-1])
+    else:
+        _garland_line(t, [(43, 60), (41, 62), (38, 63), (35, 64), (33, 64)])
 
 
 def _side_collar(t):
@@ -1467,6 +1516,8 @@ def wear_turn(px, head, pouch, masks, axis, degrees):
     o = ACTIVE
     S = o["side"] or {}
     px = px.copy()
+    global TURN_DEG
+    TURN_DEG = degrees
     facing = degrees < TURN_SPLIT
     info = Ctx()
     info.masks, info.joints, info.pouch, info.base = masks, None, pouch, px.copy()
@@ -1511,6 +1562,7 @@ def wear_turn(px, head, pouch, masks, axis, degrees):
                 kill |= m & np.roll(ctx.outside, hs, axis=1)
             cv.px[kill] = 0
         cv.blit(t)
+    TURN_DEG = None
     return cv.px
 
 
@@ -1649,21 +1701,22 @@ def _draw_body(*args, **kw):
     info.sit = a["legs_override"] is not None
     poses = a["arm_pose"] or lb.ARM_POSES[a["arms"]]
     info.poses = poses
-    hl, hr = lb.arm_parts(**poses["L"])["hand"], mirror(lb.arm_parts(**poses["R"])["hand"])
+    at = {k: lb.arm_parts(**poses[k], dy=SH) for k in ("L", "R")}     # on the canvas: a raised hand is above the grid's top
+    hl, hr = at["L"]["hand"], mirror(at["R"]["hand"])
     if "L" in a["hide_arms"]:               # that arm is a separate part (the hanging rig): its hand is not on this drawing
         hl = np.zeros_like(hl)
     if "R" in a["hide_arms"]:
         hr = np.zeros_like(hr)
-    info.hands = np.roll(grow(grow(hl | hr)), SH, axis=0)
+    info.hands = grow(grow(hl | hr))
     if info.sit and not a["hands_front"]:   # her flat hands beside her hips are drawn with her legs: gloves cover them too
         sitting = a["legs_override"]()
         flat = np.roll(sitting["hands"], SH, axis=0)
         info.hands |= flat | (grow(flat) & ~np.roll(sitting["mask"], SH, axis=0))       # with their outline, but none of her thighs
-    ml = lb.arm_parts(**poses["L"])["mask"] & ~hl           # her arms in this pose, without the hands, and the tail
-    mr = mirror(lb.arm_parts(**poses["R"])["mask"]) & ~hr
+    ml = at["L"]["mask"] & ~hl           # her arms in this pose, without the hands, and the tail
+    mr = mirror(at["R"]["mask"]) & ~hr
     ml = np.zeros_like(ml) if "L" in a["hide_arms"] else ml
     mr = np.zeros_like(mr) if "R" in a["hide_arms"] else mr
-    info.arms = np.roll(ml | mr, SH, axis=0)
+    info.arms = ml | mr
     tpath = lb.cubic(*(a["tail_pts"] or lb.TAILS[a["tail_style"]]), n=80)
     info.tail_whole = np.roll(lb.smooth_tube(tpath, 6.4, 1.4), SH, axis=0)
     info.tailm = info.tail_whole & box(49, 0, W, H)          # what shows of it beside her
@@ -1734,8 +1787,8 @@ def _draw_arm(pose, side="L", front=False):
             cloth = retint(cv.px, (along >= start) & (along < end), mat, spec.get("net") and _net)
             cv.px[cloth & (along >= end - 0.05) & ~is_mat(cv.px, mat, (3,))] = col(mat, 3)       # its hem
     if "hand" in spec:
-        hand = lb.arm_parts(**pose, deltoid=False)["hand"]
-        hand = np.roll(grow(grow(mirror(hand) if side == "R" else hand)), SH, axis=0)
+        hand = lb.arm_parts(**pose, deltoid=False, dy=SH)["hand"]
+        hand = grow(grow(mirror(hand) if side == "R" else hand))
         if spec.get("net"):
             retint(cv.px, hand, spec["hand"], _net)
         else:
@@ -1751,8 +1804,8 @@ def _draw_arm(pose, side="L", front=False):
             p[:, 0] = W - 1 - p[:, 0]
         spec["bell"](cv, p, side)
     if "paw" in spec:
-        hand = lb.arm_parts(**pose, deltoid=False)["hand"]
-        hand = np.roll(mirror(hand) if side == "R" else hand, SH, axis=0)
+        hand = lb.arm_parts(**pose, deltoid=False, dy=SH)["hand"]
+        hand = mirror(hand) if side == "R" else hand
         ys, xs = np.nonzero(hand)
         if len(ys):
             _paw(cv, float(np.median(xs)), float(np.median(ys)), grow(grow(hand)), spec["paw"])
@@ -1811,9 +1864,9 @@ def _along_arm(pose, side):
     """For every canvas pixel, how far along the arm its nearest point of the arm's curve is."""
     pts = np.array(lb.cubic(ARM_ROOT, pose["c1"], pose["c2"], pose["wrist"], n=60), float)
     yy, xx = np.mgrid[0:H, 0:W]
-    d = (xx[..., None] + 0.5 - pts[:, 0]) ** 2 + (yy[..., None] + 0.5 - pts[:, 1]) ** 2
+    d = (xx[..., None] + 0.5 - pts[:, 0]) ** 2 + (yy[..., None] - SH + 0.5 - pts[:, 1]) ** 2
     t = d.argmin(-1) / (len(pts) - 1)
-    return np.roll(t[:, ::-1] if side == "R" else t, SH, axis=0)
+    return t[:, ::-1] if side == "R" else t
 
 
 def _dress_bow_arm(cv, part, mask, shoulder_y, elbow_y, wrist_y, near=True):

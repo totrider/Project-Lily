@@ -38,7 +38,8 @@ NECK = {
         20: ((5, "acgccccccccccaeeeeedda........."),), 21: ((5, ".aaccccccaaaaceeeeeeda........."),),
         22: ((5, "...aaaaaa.accceeeeeeea........."),), 23: ((5, "..........accceeeeeeda........."),),
         24: ((5, "...........accceeeeeda........."),), 25: ((5, "...........accceeeeedda........"),),
-        26: ((17, "aaaaaaaaeda."),),
+        26: ((16, "accceeeeedda."),),     # no line across: the neck runs into the shoulder
+        27: ((16, "acc"),), 28: ((16, "ac"),), 29: ((15, "acc"),),     # ...and the throat into the chest, with no notch
     },
 }
 

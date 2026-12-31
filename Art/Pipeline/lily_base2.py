@@ -167,13 +167,15 @@ TAILS = {
 }
 
 
-def arm_parts(c1, c2, wrist, curl, hs=1.0, claw_len=3, deltoid=True, tube=True):
+def arm_parts(c1, c2, wrist, curl, hs=1.0, claw_len=3, deltoid=True, tube=True, dy=0):
     """One arm (in left-side coordinates) as part of the body silhouette: deltoid merging into the shoulder, then ONE
     smooth curve down to the wrist (bowed outward by `bow` pixels, no separate elbow kink), then a hand in SIDE
     PROFILE (as in the reference's front view). The hand is built along the arm's own direction so it continues the arm
     instead of kinking, and it curls toward the body by `curl` pixels, with its claws following the curve.
-    Returns a dict with the silhouette mask, the hand mask, the claw pixels and the cream palm-edge pixels."""
-    sh = (26.0, 47.0)
+    Returns a dict with the silhouette mask, the hand mask, the claw pixels and the cream palm-edge pixels.
+    dy draws it that many rows lower (a raised hand reaches above the design grid's top row)."""
+    sh = (26.0, 47.0 + dy)
+    c1, c2, wrist = ((p[0], p[1] + dy) for p in (c1, c2, wrist))
     path = cubic(sh, c1, c2, wrist, 26)
     n = len(path)
     arm = stamp([(x, y, 1.5 + 2.2 * (1 - i / (n - 1)) ** 1.4) for i, (x, y) in enumerate(path)])
@@ -226,20 +228,19 @@ def draw_arm(pose, side="L", front=False):
     front=True is for an arm drawn in FRONT of the body (one that hangs down beside it): it has no outline round its root,
     so it runs on from the shoulder under it, and it carries the shoulder's scale flakes, which it covers."""
     A = Canvas()
-    arm = arm_parts(**pose, deltoid=False)
+    arm = arm_parts(**pose, deltoid=False, dy=BODY_SHIFT)     # straight onto the canvas: nothing is cut off at the top
     A.paint(arm["mask"], "red", rim=2)
     if front:
         yy, xx = np.mgrid[0:H, 0:W]
-        near = (xx - 26.0) ** 2 + (yy - 47.0) ** 2 <= 5.0 ** 2
+        near = (xx - 26.0) ** 2 + (yy - 47.0 - BODY_SHIFT) ** 2 <= 5.0 ** 2
         A.px[near & ~arm["mask"]] = 0
         A.px[near & arm["mask"]] = (*rgb(MAT["red"][1]), 255)
-        lily_scales.paint(A, lily_scales.FRONT_SHOULDER_L, mask=arm["mask"])
+        lily_scales.paint(A, lily_scales.FRONT_SHOULDER_L, (0, BODY_SHIFT), mask=arm["mask"])
     for x, y in arm["cream"]:
         if arm["hand"][y, x]:
             A.px[y, x] = (*rgb(MAT["cream"][1]), 255)
     for x, y in arm["claws"]:
         A.px[y, x] = (*rgb(MAT["claw"][1]), 255)
-    A.px[:] = np.roll(A.px, BODY_SHIFT, axis=0)
     if side == "R":
         A.px[:] = A.px[:, ::-1]
     return A
@@ -338,6 +339,9 @@ def lift_px(px, y0, lift):
     dst = out[y0 - lift:H - lift]
     dst[seg[..., 3] > 0] = seg[seg[..., 3] > 0]
     return out
+
+
+ARM_UP = 47.0        # a wrist above this row (the shoulders') is a raised arm
 
 
 def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", feet_dx=-2.0, seam=False,
@@ -443,13 +447,22 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
     cv.paint(rect(32, 38, 39, 45), "red", outline=False)
     cv.paint(rect(33, 38, 38, 45), "cream", outline=False, shade=False)
     # scale flakes: the shoulders, and the hips (not on a hand or arm hanging over them, nor on the tail beside them)
-    lily_scales.paint(cv, lily_scales.FRONT_SHOULDER_L)
-    lily_scales.paint(cv, lily_scales.FRONT_SHOULDER_R)
+    for side, flakes in (("L", lily_scales.FRONT_SHOULDER_L), ("R", lily_scales.FRONT_SHOULDER_R)):
+        if poses[side]["wrist"][1] >= ARM_UP:     # a raised arm turns the shoulder into an armpit: no scales there
+            lily_scales.paint(cv, flakes)
     hips = (torso | u_l | mirror(u_r) | (sit["mask"] if sit else False)) & ~(arm_l["mask"] | mirror(arm_r["mask"]))
     lily_scales.paint(cv, lily_scales.FRONT_HIP_L, mask=hips)
     lily_scales.paint(cv, lily_scales.FRONT_HIP_R, mask=hips)
     cv.px[:] = np.roll(cv.px, BODY_SHIFT, axis=0)
+    for side in ("L", "R"):     # hands raised above the design grid's top row were cut off there: draw that part again
+        if side not in hide_arms and poses[side]["wrist"][1] < 12.0:
+            whole = draw_arm(poses[side], side).px
+            cols = whole[..., 3].any(axis=0)
+            cv.px[:BODY_SHIFT + 3, cols] = whole[:BODY_SHIFT + 3, cols]
     lily_neck.paint(cv.px, "FRONT")
+    if poses["R"]["wrist"][1] < ARM_UP:      # the drawn neck has two of that shoulder's flakes in it (lily_neck.py)
+        near = cv.px[55:68, 36:52]
+        near[(near[..., :3] == rgb(MAT["patch"][1])).all(axis=-1) & (near[..., 3] > 0)] = (*rgb(MAT["red"][1]), 255)
     return cv
 
 
@@ -660,7 +673,9 @@ def draw_head(k, eyes="E1", iris="I4", state="open", mouth="smile"):
     if APPROVED and k == HEAD_SCALE and iris == "I4":
         import lily_heads
         plain = draw_head_drawn(k, "E1", iris, "open", "smile").px
-        old.px[:] = lily_heads.front(plain, old.px)
+        bare = draw_head_drawn(k, "none", iris, state, mouth).px
+        mute = draw_head_drawn(k, eyes, iris, state, "none").px
+        old.px[:] = lily_heads.front(plain, old.px, bare, state, eyes, mute)
         return old
     if not USE_TEMPLATE or not os.path.exists(HEAD_TEMPLATE):
         return old

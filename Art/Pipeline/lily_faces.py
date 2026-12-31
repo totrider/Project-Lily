@@ -53,7 +53,8 @@ def put(px, x0, y0, rows, flip=False):
 # ---------------------------------------------------------------------------------------------- eyes
 OPEN = {40: (29, 31), 41: (28, 32), 42: (27, 34), 43: (27, 34), 44: (28, 33), 45: (29, 32)}       # row -> first, last column
 WIDE = {40: (28, 33), 41: (27, 34), 42: (27, 34), 43: (27, 34), 44: (27, 34), 45: (27, 34), 46: (28, 33)}
-ARCH = [(29, 38), (30, 38), (31, 38), (28, 39), (29, 39), (30, 39), (31, 39), (28, 40), (32, 40), (27, 41), (33, 41)]
+ARCH = [(29, 38), (30, 38), (31, 38), (28, 39), (29, 39), (30, 39), (31, 39), (32, 39),       # her brow as drawn, and
+        (28, 40), (32, 40), (33, 40), (27, 41), (33, 41)]                                       # the lid's corners
 ARCH_WIDE = [(28, 38), (29, 38), (30, 38), (31, 38)] + [(x, 39) for x in range(27, 34)] + [(26, 40), (34, 40)]
 
 
@@ -103,8 +104,10 @@ def eye(px, right, gaze=(0, 0), top=(40, 40), bot=(46, 46), wide=False, pupil=(2
     for dx, dy in shine:
         cells[(int(cxi + (dx if plus else -dx)), int(round(cyi + dy)))] = "W"
     if arch:
+        lowered = min(top) > 41
         for p in (ARCH_WIDE if wide else ARCH):
-            cells[p] = "K"
+            if not (lowered and p[1] >= 40):      # under a lowered lid the open eye's corners would read as a second brow
+                cells[p] = "K"
     for (x, y), ch in cells.items():
         px[y, W - 1 - x if right else x] = PAL[ch]
 
@@ -189,6 +192,8 @@ def paint_eye(px, right, spec):
         eye(px, right, **arg)
     else:
         put(px, 25, 37, EYE_ART[arg], flip=right)
+        if arg not in ("gt", "spiral"):      # these two reach up into the brow's rows
+            put(px, 28, 38, [".KKK.", "KKKKK"], flip=right)
 
 
 # ---------------------------------------------------------------------------------------------- mouths
