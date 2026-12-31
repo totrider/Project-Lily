@@ -111,6 +111,9 @@ Original drawings in `lily_finds.py` (`PLUSH`). The user's rules from review: no
 | plush_hen | Zelda (cucco) | uncommon |
 | plush_fangbunny | Monty Python (killer rabbit) | rare |
 | dino_shell_rex, _longneck, _threehorn, _raptor, _flyer, _plated | the six baby dinosaurs of the dinosaur egg (a light Jurassic Park nod; only from that egg) | rare, the last two epic |
+| plush_cosmonaut | the soft toys cosmonauts hang up to see when weightlessness begins (only from the space capsule) | rare |
+| gold_record | the Voyager golden record (only from the satellite) | epic |
+| lost_glove | the spare glove lost on the first American spacewalk (only from the toolbox) | uncommon |
 | plush_leaper | Alien (the leathery egg's facehugger, as a soft toy; only from that egg) | epic |
 | plush_hugger | Half-Life (headcrab) | uncommon |
 | plush_shyghost | Super Mario (Boo) | rare |

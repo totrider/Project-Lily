@@ -9,8 +9,9 @@ public partial class BodyController
 {
     const float BroodBeside = 42, BroodWatch = 72, BroodHigh = 35;       // where she hops up from, where she watches from, how high she sits (art px)
 
-    /// <summary><see cref="Side"/>: which side of it she comes from and goes back to (-1 = left). <see cref="On"/>: she sits on it.</summary>
-    public sealed record BroodPlan(Vector2 Foot, int Side, Func<bool> There, Action On, Action<bool> Ended);
+    /// <summary><see cref="Side"/>: which side of it she comes from and goes back to (-1 = left). <see cref="On"/>: she sits on it. The rest in art px: where she
+    /// hops up from, how high she sits and how far beside its middle (the car of the space junk).</summary>
+    public sealed record BroodPlan(Vector2 Foot, int Side, Func<bool> There, Action On, Action<bool> Ended, float Beside = BroodBeside, float High = BroodHigh, float Off = 0);
 
     BroodPlan? _brood;
 
@@ -29,7 +30,7 @@ public partial class BodyController
         var usable = UsableRect();
         if (!IdleOnGround || _chaseActive || _leapActive || _tumbleActive || _walking || _turning || _sit != null
             || plan.Foot.X < usable.Position.X || plan.Foot.X >= usable.End.X) return false;
-        var home = BroodX(plan, BroodBeside);
+        var home = BroodX(plan, plan.Beside);
         StopTween();
         _wander.Stop();
         _planting = true;
@@ -43,7 +44,7 @@ public partial class BodyController
             if (_turning && waits > 0) { GetTree().CreateTimer(0.1).Timeout += () => Arrive(waits - 1); return; }
             if (!plan.There()) { BroodOver(); return; }                    // (it hatched before she got there)
             _tending = true;                                               // (UpdateAnimation leaves her poses alone from here)
-            BroodHop(plan, "up", (int)(plan.Foot.X - _win.Size.X / 2f), 0, BroodHigh, 14, () =>
+            BroodHop(plan, "up", (int)(plan.Foot.X + plan.Off * BodySprite.ArtScale - _win.Size.X / 2f), 0, plan.High, 14, () =>
             {
                 Brooding = "sit";
                 _sprite.Play("sitB");
@@ -82,8 +83,8 @@ public partial class BodyController
     /// <summary>The egg moves under her: so far off the ground it is just now (art px).</summary>
     public void BroodLift(float up)
     {
-        if (Brooding != "sit") return;
-        var y = GroundY() - (int)((BroodHigh + up) * BodySprite.ArtScale);
+        if (_brood is not { } plan || Brooding != "sit") return;
+        var y = GroundY() - (int)((plan.High + up) * BodySprite.ArtScale);
         if (y != _win.Position.Y) _win.Position = new Vector2I(_win.Position.X, y);
     }
 
@@ -91,7 +92,7 @@ public partial class BodyController
     public bool BroodDown(Action watching)
     {
         if (_brood is not { } plan || Brooding != "sit") return false;
-        BroodHop(plan, "down", BroodX(plan, BroodWatch), BroodHigh, 0, 16, () =>
+        BroodHop(plan, "down", BroodX(plan, BroodWatch), plan.High, 0, 16, () =>
         {
             LandSquash(0.4f);
             Brooding = "watch";

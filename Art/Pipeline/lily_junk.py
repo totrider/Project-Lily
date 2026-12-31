@@ -126,6 +126,7 @@ def car():
         Part("back wheel", at(disc(3.6, 1.2, 2), (20.5, -1.6, 10.6)), "j steel", hub, shine=0.3),
         Part("wheel", join(tyre(-20, -1.6, 9.8), tyre(-20, -1.6, -9.8)), "j dark", shine=0.15),
         Part("wheel", at(disc(3.6, 1.2, 2), (-20, -1.6, 10.6)), "j steel", hub, shine=0.3),
+        Part("back wheel", rod((20.5, -1.6, -9), (20.5, -1.6, 9), 1.0), "j steel"), Part("wheel", rod((-20, -1.6, -9), (-20, -1.6, 9), 1.0), "j steel"),
         Part("screen", less(at(box(0.6, 5.2, 9.2, 0.5), (-7.6, 11.4, 0), (0, 0, -32)), at(box(2, 3.4, 7.4, 0.8), (-7.6, 11.6, 0), (0, 0, -32))), "j steel", shine=0.3),
         Part("driver", suit, "j white", lambda q, v: [(np.abs(q[:, 1] - 12) < 0.8, "j dark", 0)], shine=0.1),
         Part("driver", at(ball(5.4), (6.8, 17.6, 3)), "j white", shine=0.3),
@@ -174,8 +175,8 @@ def beeper():
     return [
         Part("ball", ball_, "j steel", skin, shine=0.75, tight=20, lift=0.05),
         Part("ball", at(ring(11.5, 0.75), (0, 0, 0), (0, 0, -20)), "j steel", shine=0.5),
-        Part("whisker", join(*[rod(a, tuple(np.array(a) * 0.5 + np.array(b) * 0.5), 1.4, 0.8) for a, b in zip(roots, tips)]), "j steel", shine=0.4),
-        Part("whisker", join(*[rods([tuple(np.array(a) * 0.6 + np.array(b) * 0.4), b], 0.62) for a, b in zip(roots, tips)]), "j straw", shine=0.3),
+        *[Part(f"whisker{k}", rod(a, tuple(np.array(a) * 0.5 + np.array(b) * 0.5), 1.4, 0.8), "j steel", shine=0.4) for k, (a, b) in enumerate(zip(roots, tips), 1)],
+        *[Part(f"whisker{k}", rods([tuple(np.array(a) * 0.6 + np.array(b) * 0.4), b], 0.62), "j straw", shine=0.3) for k, (a, b) in enumerate(zip(roots, tips), 1)],
         Part("lamp", at(ball(1.9), (-4, 3, 10.6)), "j red", shine=0.6, tight=10, lift=0.15),
     ]
 
@@ -247,6 +248,11 @@ LIES = {"satellite": ((4, -26, 17), 15, 0), "engine": ((-90, -52, 13), 14, 2), "
         "beeper": ((4, -26, 14), 14.5, -6), "toolbox": ((4, -24, -7), 11, 0), "helmet": ((-4, 18, 10), 16, 0), "slab": ((0, -28, 0), 21, 0)}
 
 
+# what is seen once it is open: the part with the hole in it, the dark inside, the hole
+HOLES = {"satellite": ("body", box(8.2, 10.4, 7.6, 1), at(ball(8.6), (0, -1, 10.5))),
+         "capsule": ("shell", spun([(4.6, 11), (13.6, -9)]), at(egg(5.6, 6.4, 6), (-6.6, -2, 9.4)))}
+
+
 # ---- the small ones, to keep --------------------------------------------------------------------------------------------------------
 
 def record():
@@ -256,21 +262,6 @@ def record():
         rays = (np.abs((a * 57.3 + 360 + 9) % 60 - 30) < 9) & (r < 5) & (r > 2)
         return [(r > 6, None, 0.42 * shine - 0.24 + 0.10 * np.sign(np.sin(r * 2.1))), (r < 1.2, "j dark", -0.5), (rays, None, -0.4), ((np.abs(r - 6.1) < 0.6), None, -0.3)]
     return [Part("record", less(disc(12.4, 0.8, 2), at(ball(2), (12.5, 5, 0))), "j foil", grooves, shine=0.1, lift=0.14)]
-
-
-def plant():
-    leaf = lambda pos, rot, s=1.0: at(egg(6.4 * s, 0.9, 2.4 * s), pos, rot)
-    vein = lambda q, v: []
-    face = lambda q, v: [((np.abs(np.abs(q[:, 0] + 0.4) - 2.6) < 0.75) & (np.abs(q[:, 1] + 6) < 1.0) & (q[:, 2] > 0), "j dark", -0.5),
-                         ((np.abs(q[:, 0] + 0.4) < 1.1) & (np.abs(q[:, 1] + 8.7) < 0.45) & (q[:, 2] > 0), "j dark", -0.5)]
-    return [
-        Part("pot", spun([(7.4, -2), (5.4, -12)]), "j clay", face, shine=0.2),
-        Part("pot", at(disc(8.4, 1.9, 1, 0.8), (0, -1.6, 0)), "j clay", shine=0.3, lift=0.05),
-        Part("soil", at(egg(6.6, 1.6, 6.6), (0, 0.2, 0)), "j soot"),
-        Part("leaf", leaf((-5.4, 5, 1), (8, 0, -36)), "j leaf", vein, shine=0.3, lift=0.08), Part("leaf", leaf((5.6, 4.6, 1), (8, 0, 34)), "j leaf", vein, shine=0.3, lift=0.08),
-        Part("leaf", leaf((-3, 8.4, -1), (12, 0, -64)), "j leaf", vein, shine=0.3, lift=0.1), Part("leaf", leaf((3.6, 8.8, -1), (12, 0, 62)), "j leaf", vein, shine=0.3, lift=0.1),
-        Part("leaf", leaf((-5, 1.9, 5), (24, 20, -8), 0.8), "j leaf", vein, shine=0.3, lift=0.12), Part("leaf", leaf((5, 2.0, 5), (24, -20, 10), 0.8), "j leaf", vein, shine=0.3, lift=0.12),
-    ]
 
 
 def glove():
@@ -293,7 +284,7 @@ def bear():
     ]
 
 
-SMALL = {"record": (record, (0, -20, 0)), "plant": (plant, (0, 0, 7)), "glove": (glove, (-14, -14, 13)), "bear": (bear, (-6, -14, 0))}
+SMALL = {"record": (record, (0, -20, 0)), "glove": (glove, (-14, -14, 13)), "bear": (bear, (-6, -14, 0))}
 
 
 # ---- where it lies ------------------------------------------------------------------------------------------------------------------
@@ -324,9 +315,9 @@ def lying(name, without=(), only=None, spin=(0, 0, 0), opened=False):
     """The thing as it lies, without the parts that have come off; or one of those alone (only), turned on."""
     rot, high, dx = LIES[name]
     parts = [q for q in LARGE[name]() if q.name not in without and (only is None or q.name == only)]
-    if opened:
-        hole = at(ball(8.6), (0, -1, 10.5))
-        parts = [Part("in", box(8.2, 10.4, 7.6, 1), "j dark", lift=-0.12)] + [Part(q.name, less(q.form, hole) if q.mat == "j foil" else q.form, q.mat, q.paint, q.shine, q.rough, q.grain, q.tight, q.lift, q.own) for q in parts]
+    if opened and name in HOLES:
+        where, inside, hole = HOLES[name]
+        parts = [Part("in", inside, "j dark", lift=-0.12)] + [Part(q.name, less(q.form, hole) if q.name == where else q.form, q.mat, q.paint, q.shine, q.rough, q.grain, q.tight, q.lift, q.own) for q in parts]
     return render(parts, CW, CH, (CW / 2 + dx, CH - 3 - high), tuple(a + b for a, b in zip(rot, spin)))
 
 
@@ -550,7 +541,7 @@ def act(p):
 
 NAMES = {"satellite": "1  satellite: foil, a dish, a torn wing", "engine": "2  rocket engine, blued by the heat", "car": "3  a red car, nobody in the suit", "capsule": "4  capsule and its parachute",
          "beeper": "5  the very first one (it still beeps)", "toolbox": "6  a toolbox lost on a walk outside", "helmet": "7  helmet with a sprout in it", "slab": "8  a black slab (she only stares)"}
-KEEP = {"record": "gold record", "plant": "potted plant", "glove": "lost glove", "bear": "cosmonaut's bear"}
+KEEP = {"record": "gold record", "glove": "lost glove", "bear": "cosmonaut's bear"}
 
 
 CUT = (32, 40)                                             # empty rows over the pieces

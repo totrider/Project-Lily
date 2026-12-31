@@ -97,14 +97,17 @@ public partial class AppQuietTest
             Check(!_body.InScene && _body.Planting && leaper.MousePassthrough, "egg: she can be picked up, and there is nothing to click yet");
             float most = 0, least = 0;
             bool filled = false, above = false;
+            var pace = (Engine.TimeScale, rock.Speed);
             await WaitUntil(() =>
             {
+                if (rock.EggShot >= tape.Beats["leap"] - 40) (Engine.TimeScale, rock.Speed) = (1, 1);      // (the leap is over in a blink: at full speed a busy machine never sees her far back)
                 most = Math.Max(most, _sprite.Lean * side);
                 least = Math.Min(least, _sprite.Lean * side);
                 above |= rock.EggShot < tape.Beats["splat"] && leaper.Guest is { } g && Math.Abs(g.GetCenter().X - _body.CentreX) < 40 * art && g.End.Y < rock.Foot.Y - 70 * art;
                 filled |= rock.Lying.Count > 0;
                 return rock.EggShot >= tape.Beats["splat"];
             }, 20);
+            (Engine.TimeScale, rock.Speed) = pace;
             Check(-least > 0.25f && most > 0.1f, $"egg: she leans in, and far back under the leap ({most:0.00}, {least:0.00})");
             Check(above && filled, "egg: it goes by over her head, and something is left in the egg");
             Check(brain.LastFaceMoment.StartsWith("meteor_miss:") && leaper.Guest is { } down && (down.GetCenter().X - _body.CentreX) * side > 60 * art, "egg: it comes down well behind her");

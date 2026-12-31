@@ -13,12 +13,16 @@ public sealed class MeteorData
 
     /// <summary><see cref="Crop"/>: it seeds this tiberium field (plants.json); "" = it is cracked open. <see cref="Night"/>: the hours it comes in, null = any.
     /// <see cref="Egg"/>: it opens by itself (Brain.Egg.cs), <see cref="Poke"/> = copper for a click on what was in it. <see cref="Maybe"/>: a find and its chance.
+    /// <see cref="Pieces"/>: space junk, one of these (Brain.Junk.cs).
     /// <see cref="Babies"/>: a dinosaur's egg is in it (Brain.Dino.cs), with one of these; <see cref="Gifts"/> = the kinds of thing it brings her.</summary>
     public sealed record Kind(string Id, double Weight, (int Least, int Most) Pays, string[] Finds, int Gems, double Luck, int Strikes, string Crop, (int From, int To)? Night, bool Egg, (int Least, int Most) Poke, (string Find, double Chance)[] Maybe,
-        (string Id, double Weight)[] Babies, string[] Gifts)
+        (string Id, double Weight)[] Babies, string[] Gifts, Piece[] Pieces)
     {
         public bool At(int hour) => Night is not { } n || (n.From <= n.To ? hour >= n.From && hour < n.To : hour >= n.From || hour < n.To);
     }
+
+    /// <summary>One of the things that fall out of orbit: <see cref="Keep"/> = what it is known for (one of these), <see cref="Also"/> = one find of each of these categories.</summary>
+    public sealed record Piece(string Id, double Weight, string[] Keep, string[] Also, double Luck);
 
     public (double Min, double Max) Every = (5400, 10800);
     public double Retry = 120, Present = 300, Fetch = 10, Move = 60, Cool = 9;
@@ -26,6 +30,9 @@ public sealed class MeteorData
     public float Elsewhere = 0.35f;
     public double Saving = 2;
     public int Pokes = 3;
+    /// <summary>Space junk: the chance of a second one of what a piece is known for; clicks until the slab goes without her.</summary>
+    public float Again = 0.25f;
+    public int Knocks = 4;
     /// <summary>The dinosaur's egg: seconds of sitting until it hatches, what a click is worth, how often it is looked at; how long the baby stays (s).</summary>
     public double Warm = 45, WarmClick = 4, Tick = 1;
     public (double Min, double Max) Follow = (150, 270);
@@ -46,6 +53,7 @@ public sealed class MeteorData
         data.Elsewhere = d["elsewhere"].AsSingle();
         data.Saving = d["saving"].AsDouble();
         data.Pokes = d["pokes"].AsInt32();
+        (data.Again, data.Knocks) = (d["again"].AsSingle(), d["knocks"].AsInt32());
         (data.Warm, data.WarmClick) = (d["warm_seconds"].AsDouble(), d["warm_click"].AsDouble());
         var follow = d["follow_seconds"].AsGodotArray();
         data.Follow = (follow[0].AsDouble(), follow[1].AsDouble());
@@ -60,7 +68,12 @@ public sealed class MeteorData
                 k.ContainsKey("egg") && k["egg"].AsBool(), k.ContainsKey("poke") ? Pair("poke") : (0, 0),
                 k.ContainsKey("maybe") ? k["maybe"].AsGodotDictionary().Select(m => (m.Key.AsString(), m.Value.AsDouble())).ToArray() : Array.Empty<(string, double)>(),
                 k.ContainsKey("babies") ? k["babies"].AsGodotDictionary().Select(m => (m.Key.AsString(), m.Value.AsDouble())).ToArray() : Array.Empty<(string, double)>(),
-                k.ContainsKey("gifts") ? k["gifts"].AsGodotArray().Select(x => x.AsString()).ToArray() : Array.Empty<string>()));
+                k.ContainsKey("gifts") ? k["gifts"].AsGodotArray().Select(x => x.AsString()).ToArray() : Array.Empty<string>(),
+                k.ContainsKey("pieces") ? k["pieces"].AsGodotArray().Select(x => x.AsGodotDictionary()).Select(x =>
+                {
+                    string[] Names(string key) => x.ContainsKey(key) ? x[key].AsGodotArray().Select(n => n.AsString()).ToArray() : Array.Empty<string>();
+                    return new Piece(x["id"].AsString(), x["weight"].AsDouble(), Names("keep"), Names("also"), x.ContainsKey("luck") ? x["luck"].AsDouble() : 1);
+                }).ToArray() : Array.Empty<Piece>()));
         }
         foreach (var (moment, lines) in d["say"].AsGodotDictionary()) data.Lines[moment.AsString()] = lines.AsGodotArray().Select(x => x.AsString()).ToArray();
         return data;
@@ -93,7 +106,7 @@ public partial class Brain
     public MeteorData MeteorData { get; set; } = MeteorData.Load();
     /// <summary>The one that is here; null = none.</summary>
     public MeteorData.Kind? Meteor { get; private set; }
-    /// <summary>"" (none), "coming", "hot", "cool", "hatching" (tiberium), "opening" (the leathery egg), "dino" (<see cref="DinoPhase"/>), "open", "done" (what is left of it fades).</summary>
+    /// <summary>"" (none), "coming", "hot", "cool", "hatching" (tiberium), "opening" (the leathery egg), "staring" (the slab), "dino" (<see cref="DinoPhase"/>), "open", "done" (what is left of it fades).</summary>
     public string MeteorPhase { get; private set; } = "";
     public bool MeteorHere => MeteorPhase is not ("" or "done");
     public bool MeteorsOn => _meteorsOn;
@@ -172,7 +185,7 @@ public partial class Brain
 
     // ---- it comes --------------------------------------------------------------------------------
 
-    bool MeteorCan(MeteorData.Kind k) => _meteor!.Has(k.Id) && _sky!.Has(k.Id) && (!k.Egg || _leaper?.Has() == true) && DinoCan(k)
+    bool MeteorCan(MeteorData.Kind k) => _meteor!.Has(k.Id) && _sky!.Has(k.Id) && (!k.Egg || _leaper?.Has() == true) && DinoCan(k) && JunkCan(k)
         && (k.Crop.Length == 0 || (_plantsOn && _plot != null && _field != null && PlantData.Crops.Any(c => c.Id == k.Crop && c.Field != null)));
 
     MeteorData.Kind? RollMeteor()
@@ -206,7 +219,8 @@ public partial class Brain
         return RollMeteor() is { } kind && MeteorComes(kind);
     }
 
-    int MeteorWidth => Mathf.RoundToInt(MeteorWindow.Wide * BodySprite.ArtScale);
+    int MeteorWidth => WidthOf(Meteor);
+    static int WidthOf(MeteorData.Kind? kind) => Mathf.RoundToInt((kind is { Pieces.Length: > 0 } ? JunkArt.Wide - 16 : MeteorWindow.Wide) * BodySprite.ArtScale);
 
     /// <summary>Beside her, not on her, or anywhere on another monitor, where the taskbar is free. Null = nowhere.</summary>
     Vector2? MeteorSpot(bool elsewhere, MeteorData.Kind kind)
@@ -214,20 +228,21 @@ public partial class Brain
         var art = BodySprite.ArtScale;
         var screen = _body.UsableRect();
         var spots = new List<Vector2>();
+        var wide = WidthOf(kind);
         if (elsewhere)
         {
             foreach (var other in _body.Screens().Where(s => s.Position != screen.Position))
                 for (var x = other.Position.X + 60 * art; x < other.End.X - 60 * art; x += 24 * art)
-                    if (new Vector2(x, other.End.Y) is var at && _body.FieldSpotClear(at, MeteorWidth, at)) spots.Add(at);
+                    if (new Vector2(x, other.End.Y) is var at && _body.FieldSpotClear(at, wide, at)) spots.Add(at);
         }
         else for (var far = MeteorData.Beside.Least; far <= MeteorData.Beside.Most; far += 10)
             foreach (var side in new[] { -1, 1 })
             {
                 var at = new Vector2(_body.CentreX + side * far * art, screen.End.Y);
-                if (screen.HasPoint(new Vector2I((int)at.X, screen.End.Y - 1)) && _body.FieldSpotClear(at, MeteorWidth, at)) spots.Add(at);
+                if (screen.HasPoint(new Vector2I((int)at.X, screen.End.Y - 1)) && _body.FieldSpotClear(at, wide, at)) spots.Add(at);
             }
         if (kind.Egg) spots.RemoveAll(at => EggSide(at) == 0);
-        if (kind.Babies.Length > 0) spots.RemoveAll(at => BroodSide(at) == 0);
+        if (kind.Babies.Length > 0 || kind.Pieces.Length > 0) spots.RemoveAll(at => BroodSide(at) == 0);
         return spots.Count == 0 ? null : spots[_rng.RandiRange(0, spots.Count - 1)];
     }
 
@@ -272,6 +287,7 @@ public partial class Brain
         for (var i = 0; i < kind.Gems; i++)
             if (Finds.Toward(Finds.Pick(_rng.Randf, category: "gem", luck: kind.Luck), Collection, _rng.Randf, new[] { "gem" }) is { } gem) finds.Add(gem.Id);
         if (kind.Babies.Length > 0) finds.AddRange(DinoFinds(kind));
+        finds.AddRange(JunkFinds(kind));
         foreach (var (find, chance) in kind.Maybe) if (_rng.Randf() < chance && Finds.ById(find) != null) finds.Add(find);
         return new Owed.Prize(Roll(kind.Pays), finds.ToArray());
     }
@@ -285,7 +301,8 @@ public partial class Brain
             foot = near;
         }
         var run = ++_meteorRun;
-        if (!_body.Watch(new BodyController.WatchPlan(foot.X, 36, moment =>
+        kind = PickJunk(kind);
+        if (!_body.Watch(new BodyController.WatchPlan(foot.X, JunkEdge(_body.CentreX < foot.X ? -1 : 1, 22) + 14, moment =>
             {
                 if (moment != "touch") return;
                 SayMeteor("hot");
@@ -295,7 +312,7 @@ public partial class Brain
             {
                 if (MeteorPhase == "coming") _meteorWatched = false;     // it comes down without her
                 if (done && run == _meteorRun) GoToMeteor();
-            }, far))) return false;
+            }, far))) { Junk = ""; return false; }
         HandOverLate(MeteorScene);                                       // (left over from before a restart)
         Owed.Promise(MeteorScene, MeteorPrize(kind));
         (Meteor, MeteorPhase, _meteorFoot) = (kind, "coming", foot);
@@ -401,10 +418,11 @@ public partial class Brain
         if (MeteorPhase == "open") return BeginHaul();
         if (MeteorPhase != "cool") return false;
         if (kind.Egg) return BeginEgg();
+        if (JunkFirst(out var began)) return began;
         MoodTick();
         var again = _meteorBlows > 0;
         if (!_body.ChopField(new BodyController.ChopPlan(
-            () => MeteorPhase == "cool" ? new BodyController.ChopTarget(_meteorFoot.X, 17 * BodySprite.ArtScale, Math.Max(1, kind.Strikes - _meteorBlows), _body.CentreX < _meteorFoot.X, () => MeteorPhase == "cool") : null,
+            () => MeteorPhase == "cool" ? new BodyController.ChopTarget(_meteorFoot.X, (Junk.Length > 0 ? (JunkEdge(MeteorSide, 0) - 12) / 0.45f : 17) * BodySprite.ArtScale, Math.Max(1, kind.Strikes - _meteorBlows), _body.CentreX < _meteorFoot.X, () => MeteorPhase == "cool") : null,
             _ => HitMeteor(),
             done => { SyncMeteor(); if (done && MeteorPhase == "open") BeginHaul(); if (done && MeteorPhase == "dino") GoToMeteor(); }))) return false;
         SayMeteor(again ? "back" : "crack");
@@ -414,7 +432,10 @@ public partial class Brain
     /// <summary>One blow, hers or the user's: its share of the Drack, and the last one opens it. False if there is nothing to hit.</summary>
     bool HitMeteor()
     {
-        if (MeteorPhase != "cool" || Meteor is not { } kind || _meteor == null) return false;
+        if (MeteorPhase is not ("cool" or "staring") || Meteor is not { } kind || _meteor == null) return false;
+        if (PokeJunk()) return true;
+        if (MeteorPhase != "cool") return false;
+        _meteor.Fling = -MeteorSide;
         var left = Math.Max(1, kind.Strikes - _meteorBlows);
         _meteorBlows++;
         if (kind.Egg) { if (left > 1) _meteor.KnockEgg(); else OpenEgg(); return true; }
@@ -429,12 +450,18 @@ public partial class Brain
         if (kind.Babies.Length > 0) { BeginNest(); return true; }
         MeteorPhase = "open";
         _meteor.Crack(4);
-        var finds = (Owed.For(MeteorScene)?.Finds ?? Array.Empty<string>()).Where(id => BodySprite.FindPicture(id) != null).ToList();
-        if (finds.Count == 0) { FinishMeteor(); return true; }
-        var places = LootPlaces(finds.Count);
-        for (var i = 0; i < finds.Count; i++) _meteor.Spill(BodySprite.FindPicture(finds[i])!, finds[i], places[i], 0.15f + 0.3f * i);
-        Changed?.Invoke();
+        SpillMeteor();
         return true;
+    }
+
+    /// <summary>What was in it hops out beside it.</summary>
+    void SpillMeteor()
+    {
+        var finds = (Owed.For(MeteorScene)?.Finds ?? Array.Empty<string>()).Where(id => BodySprite.FindPicture(id) != null).ToList();
+        if (finds.Count == 0) { FinishMeteor(); return; }
+        var places = LootPlaces(finds.Count);
+        for (var i = 0; i < finds.Count; i++) _meteor!.Spill(BodySprite.FindPicture(finds[i])!, finds[i], places[i], 0.15f + 0.3f * i);
+        Changed?.Invoke();
     }
 
     /// <summary>Beside the crater: the side she is on first, places nothing covers before the others.</summary>
@@ -443,7 +470,7 @@ public partial class Brain
         var art = BodySprite.ArtScale;
         var screen = _body.UsableRect();
         var side = _body.CentreX < _meteorFoot.X ? -1 : 1;
-        var all = new[] { 52, -54, 70, -72, 86, -88 }.Select(d => _meteorFoot.X + side * d * art).Where(x => x > screen.Position.X + 12 * art && x < screen.End.X - 12 * art)
+        var all = new[] { 52, -54, 70, -72, 86, -88 }.Select(d => side * d).Select(d => _meteorFoot.X + (d + Math.Sign(d) * Math.Max(0, JunkEdge(Math.Sign(d), 0) + 16 - 52)) * art).Where(x => x > screen.Position.X + 12 * art && x < screen.End.X - 12 * art)
             .OrderBy(x => _body.PlantSpotClear(new Vector2(x, _meteorFoot.Y), GemWidth) ? 0 : 1).ToList();
         while (all.Count < count) all.Add(_meteorFoot.X);
         return all.Take(count).ToArray();
@@ -522,6 +549,7 @@ public partial class Brain
         EndMeteor(0);
         _body.MeteorGone();
         _body.PeerOver(false);
+        if (Junk.Length > 0) _body.BroodOver();
     }
 
     void EndMeteor(double seconds)
@@ -534,7 +562,7 @@ public partial class Brain
         void Clear()
         {
             if (MeteorPhase != "done" || run != _meteorRun) return;
-            (MeteorPhase, Meteor) = ("", null);
+            (MeteorPhase, Meteor, Junk) = ("", null, "");
             if (seconds > 0) { _meteor?.Leave(); _leaper?.Leave(); }
         }
         if (seconds > 0) { GetTree().CreateTimer(seconds / Math.Max(0.1f, _body.PlantSpeed)).Timeout += Clear; return; }
@@ -617,7 +645,7 @@ public partial class Brain
     void SayMeteor(string moment, string thing = "")
     {
         if (_body.Asleep || _body.Napping || Trip != Expedition.Home) return;
-        var lines = (Meteor is { } kind ? MeteorData.Lines.GetValueOrDefault($"{moment}_{kind.Id}") : null) ?? MeteorData.Lines.GetValueOrDefault(moment);
+        var lines = (Junk.Length > 0 ? MeteorData.Lines.GetValueOrDefault($"{moment}_{Junk}") : null) ?? (Meteor is { } kind ? MeteorData.Lines.GetValueOrDefault($"{moment}_{kind.Id}") : null) ?? MeteorData.Lines.GetValueOrDefault(moment);
         if (lines is not { Length: > 0 }) return;
         SayAfter((MomentLine("meteor_" + moment) ?? lines[_rng.RandiRange(0, lines.Length - 1)]).Replace("{thing}", thing), 5);
     }
@@ -625,7 +653,7 @@ public partial class Brain
     /// <summary>For the debug window.</summary>
     public string MeteorSummary() => MeteorPhase.Length == 0
         ? $"none here; meteors are {(_meteorsOn ? "on" : "off (settings)")}, {(_meteorWanted ? "one is due on her next pause" : $"the next is due in {(_meteorDue?.TimeLeft ?? 0) / 60:0} min")}; just now: {(MeteorWaits is { Length: > 0 } why ? why : "it could come")}"
-        : $"{Meteor?.Id}: {MeteorPhase}{(DinoPhase.Length > 0 ? $" ({Dino}, {DinoPhase}, warmth {DinoWarmth:0} of {MeteorData.Warm:0})" : "")}, {_meteorBlows} blows{(_meteor!.Out ? "" : " (hidden: something has the spot)")}; still owed: {Drack.Words(Owed.For(MeteorScene)?.Copper ?? 0)}, {string.Join(", ", Owed.For(MeteorScene)?.Finds ?? Array.Empty<string>())}";
+        : $"{Meteor?.Id}{(Junk.Length > 0 ? $" ({Junk})" : "")}: {MeteorPhase}{(DinoPhase.Length > 0 ? $" ({Dino}, {DinoPhase}, warmth {DinoWarmth:0} of {MeteorData.Warm:0})" : "")}, {_meteorBlows} blows{(_meteor!.Out ? "" : " (hidden: something has the spot)")}; still owed: {Drack.Words(Owed.For(MeteorScene)?.Copper ?? 0)}, {string.Join(", ", Owed.For(MeteorScene)?.Finds ?? Array.Empty<string>())}";
 
     /// <summary>Debug: one comes down now. "" = her own dice.</summary>
     public string DebugMeteor(string id = "", bool? elsewhere = null)
@@ -637,7 +665,7 @@ public partial class Brain
         var kind = id.Length > 0 ? MeteorData.Kinds.FirstOrDefault(k => k.Id == id) : RollMeteor();
         if (kind == null || !MeteorCan(kind)) return "that kind cannot come (pictures missing, or plants are switched off)";
         if (elsewhere == true && _body.Screens().Count < 2) return "only one monitor";
-        return MeteorComes(kind, elsewhere) ? $"look up: {kind.Id}, {MeteorSky.Angles[_sky!.Angle]} degrees off straight down, {(int)_sky.From.DistanceTo(_meteorFoot)} px to go{(_meteorFar ? ", onto another monitor" : "")}" : "no room beside her, or she is on the move (the taskbar may still be being looked at: press again)";
+        return MeteorComes(kind, elsewhere) ? $"look up: {kind.Id}{(Junk.Length > 0 ? $" ({Junk})" : "")}, {MeteorSky.Angles[_sky!.Angle]} degrees off straight down, {(int)_sky.From.DistanceTo(_meteorFoot)} px to go{(_meteorFar ? ", onto another monitor" : "")}" : "no room beside her, or she is on the move (the taskbar may still be being looked at: press again)";
     }
 
     /// <summary>Debug: as if the user had clicked the rock.</summary>

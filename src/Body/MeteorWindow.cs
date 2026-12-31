@@ -80,6 +80,8 @@ public partial class MeteorWindow : OverlayWindow
         AddChild(_painter);
         AddChild(_glint);
         _glint.Timeout += Glitter;
+        AddChild(_beep);
+        _beep.Timeout += Beep;
         SetProcess(false);
         _dice.Randomize();
         Has("stone");
@@ -92,7 +94,8 @@ public partial class MeteorWindow : OverlayWindow
         _kind = kind;
         _crater = BodySprite.Part("meteor_crater_00.png");
         if (IsEgg) return HasEgg() && _crater != null;
-        if (kind == "dino") kind = "stone";                     // (what is in that one shows only when it breaks: NestWindow)
+        if (kind == "junk" && !DressJunk()) return false;
+        if (kind is "dino" or "junk") kind = "stone";            // (what is in the first shows only when it breaks: NestWindow; the second is MeteorWindow.Junk.cs)
         Fill(_rock, "meteor_rock" + kind);
         Fill(_hot, "meteor_hot" + kind);
         Fill(_chips, "meteor_chip" + kind);
@@ -109,6 +112,7 @@ public partial class MeteorWindow : OverlayWindow
         (Foot, Stage, Heat, Out, State, _clock, _jolt, _fade) = (foot, 0, 0, true, "mark", 0, 0, 0);
         (Rooted, Rooting, _comes, _bare) = (0, false, seconds, false);
         ResetEgg();
+        ResetJunk();
         var (half, high) = ((int)(104 * Art), (int)(150 * Art));
         var fit = Fit(new Rect2I((int)foot.X - half, (int)foot.Y - high, half * 2, high));
         Position = fit.Position;
@@ -131,6 +135,7 @@ public partial class MeteorWindow : OverlayWindow
         Cancel();
         _bits.Clear();
         Lying.Clear();
+        ResetJunk();
         _glint.Stop();
         SetProcess(false);
         _shown = false;
@@ -160,6 +165,7 @@ public partial class MeteorWindow : OverlayWindow
         if (State != "rock") return;
         Stage = Math.Clamp(stage, 0, 4);
         _jolt = 1;
+        if (IsJunk) KnockJunk();
         Chips(Stage == 4 ? 16 : 7);
         SetProcess(true);
     }
@@ -265,11 +271,12 @@ public partial class MeteorWindow : OverlayWindow
         _clock += dt;
         _jolt = Math.Max(0, _jolt - dt * 6);
         if (!TickEgg(dt)) return;
+        var junkMoves = TickJunk(dt);
         if (Rooting && (Rooted = Math.Min(1, Rooted + dt / RootSeconds)) >= 1) Rooting = false;
         if (State == "rock" && Heat > 0)
         {
             Heat = Math.Max(0, Heat - dt / CoolSeconds);
-            if ((_puff -= dt) <= 0)
+            if ((_puff -= dt) <= 0 && !(IsJunk && Junk == "slab"))      // (that one is not even warm)
             {
                 _puff = Effects.Every(0.16f + 0.5f * (1 - Heat));
                 _bits.Add(new Bit { At = Foot + new Vector2(_dice.RandfRange(-11, 11), -26) * Art, Vel = new Vector2(_dice.RandfRange(-4, 4), _dice.RandfRange(-20, -12)) * Art, Life = _dice.RandfRange(0.8f, 1.4f), Smoke = true });
@@ -301,7 +308,7 @@ public partial class MeteorWindow : OverlayWindow
         }
         _bits.RemoveAll(b => b.Age >= b.Life);
         if (State == "leave" && (_fade += dt / FadeSeconds) >= 1) { PutAway(); return; }
-        if (State is "rock" or "bare" && Heat <= 0 && !Rooting && !_eggPlays && _jolt <= 0 && _bits.Count == 0 && Lying.All(l => l.Lies))
+        if (State is "rock" or "bare" && Heat <= 0 && !Rooting && !_eggPlays && !junkMoves && _jolt <= 0 && _bits.Count == 0 && Lying.All(l => l.Lies))
         {
             SetProcess(false);
             if (_kind != "stone" && !_bare || Lying.Count > 0) _glint.Start(_dice.RandfRange(1.6f, 4.5f));
@@ -324,7 +331,7 @@ public partial class MeteorWindow : OverlayWindow
     // ---- what is let through, and clicks --------------------------------------------------------
 
     bool RockThere => State == "rock" && Heat <= 0 && Stage < 4 && Out && !EggOpen;
-    float Tall => IsEgg ? EggHigh : State == "rock" && Stage < 4 ? 44 : 28;
+    float Tall => IsEgg ? EggHigh : IsJunk ? 30 : State == "rock" && Stage < 4 ? 44 : 28;
 
     public void Refresh()
     {
@@ -335,6 +342,7 @@ public partial class MeteorWindow : OverlayWindow
         Rect2? box = null;
         void Add(Rect2 r) => box = box?.Merge(r) ?? r;
         if (Out && State is not "mark") Add(new Rect2(Foot - new Vector2(Wide / 2f, Tall) * Art, new Vector2(Wide, Tall) * Art));
+        if (Out && IsJunk && State is not "mark") AddJunk(Add);
         if (Out && Rooted > 0) Add(new Rect2(Foot - new Vector2(74, 28) * Art, new Vector2(148, 28) * Art));
         if (State == "mark") Add(new Rect2(Foot - new Vector2(40, 10) * Art, new Vector2(80, 10) * Art));
         foreach (var b in _bits) if (Out) Add(new Rect2(b.At - Vector2.One * 6 * Art, Vector2.One * 12 * Art));
@@ -359,7 +367,7 @@ public partial class MeteorWindow : OverlayWindow
         if (!InUse || !Out) return;
         var hit = Lying.Where(l => l.Lies && Place(l).DistanceTo(place) <= 14 * Art).OrderBy(l => Place(l).DistanceTo(place)).FirstOrDefault();
         if (hit != null) LootClicked?.Invoke(hit);
-        else if (RockThere && new Rect2(Foot - new Vector2(24, IsEgg ? 56 : 44) * Art, new Vector2(48, IsEgg ? 56 : 44) * Art).HasPoint(place)) RockClicked?.Invoke();
+        else if (RockThere && (IsJunk ? JunkBox : new Rect2(Foot - new Vector2(24, IsEgg ? 56 : 44) * Art, new Vector2(48, IsEgg ? 56 : 44) * Art)).HasPoint(place)) RockClicked?.Invoke();
     }
 
     sealed partial class Painter : Node2D
@@ -395,11 +403,12 @@ public partial class MeteorWindow : OverlayWindow
             var shake = Of._jolt > 0 ? new Vector2(Mathf.Round(Mathf.Sin(Of._jolt * 14) * 1.4f), 0) * Art : Vector2.Zero;
             var at = Of.Foot - new Vector2(0, High * Art / 2) + shake;
             if (Of.IsEgg) DrawEgg(shake, fade);
+            else if (Of.IsJunk) DrawJunk(shake, fade);
             else Put(Of._bare || (Of.State == "leave" && Of.Stage < 4) ? Of._crater : Of._rock[Of.Stage], at, 1, fade);
             // a plain stone cools through red (its yellow turned olive over the dark crust); the others only fade, each in its own light
             var ember = Math.Clamp(Of.Heat * 1.35f, 0, 1);
             var red = Of._kind is "stone" or "dino" ? new Color(1, 0.3f + 0.7f * ember, 0.12f + 0.88f * ember) : Colors.White;
-            if (!Of.IsEgg && Of.State == "rock" && Of.Heat > 0 && Of.Stage < 4)
+            if (!Of.IsEgg && !Of.IsJunk && Of.State == "rock" && Of.Heat > 0 && Of.Stage < 4)
                 Put(Of._hot[Of.Stage], at, 1, ember * (0.93f + 0.07f * Mathf.Sin(Of._clock * 5)), red);
             if (Of.Rooted > 0) Put(Of._roots[Math.Min(7, (int)(Of.Rooted * 8))], Of.Foot - new Vector2(0, High * Art / 2), 1, fade);
             foreach (var l in Of.Lying)

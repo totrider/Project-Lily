@@ -28,6 +28,7 @@ get tiberium, with room for other things. Built 2026-12-31. NOT seen on screen; 
 | blue | 8 | a blue tiberium field |
 | dino | 9 | a dinosaur's egg (below): one find it brings (gem, treasure, ore, fossil or plushie, luck 2), the shell, 80-160 copper |
 | egg | 7 | the leathery egg (below): a gem (luck 3), 150-300 copper, 12 % the leaper plushie; 15-35 copper for each of the first three clicks on what jumps out |
+| junk | 16 | space junk (below): what the piece is known for and other finds, 90-200 copper |
 
 A new kind = a row there, its pictures in `lily_meteor.py`, its fire colours in `MeteorSky.Tones`.
 
@@ -70,6 +71,33 @@ A nod to Alien. It comes down like a stone and lies there as an egg, red hot, th
 - Debug: Meteors > 'Dinosaur egg: with the ... in it', '... on to the next part'. Test group `meteordino`. To film it: `LILY_DINO_SHOTS=<dir>`,
   `LILY_DINO_WHAT=rex,l` with `--selftest --only=meteordino --fixed-fps 25`, real graphics on a hidden desktop (`FilmDino`).
 
+## Space junk (2026-12-31; NOT seen on screen, looked at on a hidden desktop)
+Something somebody built: it blinks before it falls and comes down head over heels. Eight pieces (`pieces` in meteors.json: weight, `keep` = what
+it is known for, `also` = one find of each of these categories, `luck`). A second one of a `keep` comes only with the chance `again` 0.25.
+
+| Piece | Weight | Blows | What is in it |
+|---|---|---|---|
+| satellite | 18 | 4 | gold record, ore |
+| toolbox | 16 | 4 | lost glove, resource |
+| engine | 14 | 3 | two ores (luck 4) |
+| capsule | 14 | 4 | cosmonaut bear, keepsake |
+| helmet (a sprout in it) | 14 | 3 | keepsake, gem |
+| beeper (the first satellite; it still beeps) | 12 | 4 | gem, ore |
+| car (red, an empty suit at the wheel) | 10 | 4 | a die, treasure |
+| slab (black) | 5 | none | treasure, gem (luck 8) |
+
+- Every blow, hers or a click, knocks a part off; it flies away from her, lies a while and fades. The last one opens it.
+- The car: she has to sit on it first (bonnet or boot, about 6 s, a click only jolts it), then the pickaxe.
+- The slab is not hot and is never hit. She walks up and stares, it hums, she leans in; she looks away, and it is gone and has left its things.
+  Picked up, she comes back to it. Clicks make it hum; four (`knocks`) without her there and it goes.
+- Not a scene. Hidden or full-screen: all of it hers at once.
+- Turned down by the user: a worried pot plant as a find (removed 2026-12-31). No heart cube either, there is a plushie of it.
+- `Brain.Junk.cs`, `MeteorWindow.Junk.cs`, `JunkArt.cs` (= junk.json); a line's name may end in `_<piece>`, then `_<kind>`. Art: `lily_junk.py`
+  (the pieces, `<out>` = sheet and story), `lily_junk_export.py` (pictures and junk.json, about 1.5 minutes, only if a script changed), both on
+  `lily_solid.py` (solids turned any way, lit once, brought down to pixels: use it for anything built by somebody).
+- Debug: Meteors > 'Space junk: the ...'. Test group `meteorjunk`. To film it: `LILY_JUNK_SHOTS=<dir>`, `LILY_JUNK_WHAT=car,l` as for the
+  dinosaur egg.
+
 ## Rules
 - Every 90-180 minutes, on a pause of hers on the ground, while the user has been there in the last 5 minutes. Not with a plant in the ground,
   the shop here, her away, the introduction running or something full-screen in front. While one is here: no new patch, no shop, no trip.
@@ -87,18 +115,13 @@ A nod to Alien. It comes down like a stone and lies there as an egg, red hot, th
 - Shared: `ChopField` for the pickaxe, and `Reach` / `Caught` of the rootlings, which now serve whoever is `CatchOwner`.
 - Art `Art/Pipeline/lily_meteor.py` (`<out> --sheet`, `--gif`, `--hatching`). In the tiberium rocks the crystals stand in a glowing cleft (`GROWN`): the
   stone's near lip closes over their feet and veins run on through it (the user: not "plastered on"). The stone uses the bomb flower's blast, the others have their own.
-- Debug section 'Meteors' (each kind, hit the rock, dice, status). Test groups `meteor`, `meteorways`, `meteoregg`, `meteordino`.
+- Debug section 'Meteors' (each kind, hit the rock, dice, status). Test groups `meteor`, `meteorways`, `meteoregg`, `meteordino`, `meteorjunk`.
 
 ## Ideas (2026-12-31)
 Review sheet of the first three: `python -I Art/Pipeline/lily_meteor_ideas.py <out>` (stills only; the user has not picked yet).
 Liked by the user:
 - **Dinosaur egg:** built, see above. (`lily_dinos.py <out>` = the review sheet and walks, `lily_dino_scene.py <out> [0-5]` = the story as a preview.)
-- **Space junk:** drawn 2026-12-31, awaiting the user's pick; nothing in the game. Eight that can come down: satellite, rocket engine, red car with an
-  empty suit at the wheel, capsule with parachute, the first satellite (beeps), toolbox, helmet with a sprout in it, black slab (she only
-  stares). To keep: gold record, potted plant, glove, cosmonaut's bear. It tumbles down burning, she knocks it apart part by part with her
-  pickaxe, the last blow opens it and the find is tossed to her. No heart cube, there is a plushie of it already.
-  `lily_junk.py <out>` = sheet and story (`space_junk.png`, `.gif`); each piece is a list of parts in `lily_solid.py` (solids that can be turned
-  any way, lit once, brought down to pixels: use it for anything built by somebody).
+- **Space junk:** built, see above.
 - **Leathery egg:** built, see above.
 
 Suggested, no answer yet: tiny dinosaurs that panic at the light ("not again"), a dinosaur in a glass helmet, a comet of ice, a meteor shower,

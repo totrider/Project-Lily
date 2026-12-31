@@ -172,6 +172,7 @@ public partial class AppQuietTest : Node
         ("meteorways", TestMeteorWays),
         ("meteoregg", TestMeteorEgg),
         ("meteordino", TestMeteorDino),
+        ("meteorjunk", TestMeteorJunk),
         ("rootlings", TestRootlings),
         ("moon", TestHarvestMoon),
         ("scene", TestScene),

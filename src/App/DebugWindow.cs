@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using Godot;
 using Lily.Behavior;
 using Lily.Body;
@@ -583,6 +583,11 @@ public partial class DebugWindow : Window
         {
             var id = baby.Id;
             Button(space, $"Dinosaur egg: with the {id} in it", () => Run(() => _brain.DebugDino(id)));
+        }
+        foreach (var piece in _brain.MeteorData.Kinds.SelectMany(k => k.Pieces))
+        {
+            var id = piece.Id;
+            Button(space, $"Space junk: the {id}", () => Run(() => _brain.DebugJunk(id)));
         }
         Button(space, "Dinosaur egg: on to the next part", () => Run(_brain.DebugDinoNext));
         Button(space, "Hit the rock (as if clicked)", () => Run(_brain.DebugHitMeteor));

@@ -11,7 +11,7 @@ public partial class BodyController
     const float PeerBeside = 100;                 // her middle from the egg's, art px: where the scene begins
 
     /// <summary><see cref="Side"/>: which side of it she stands on (-1 = left). <see cref="Ready"/>: she is there and looks at it.</summary>
-    public sealed record PeerPlan(Vector2 Foot, int Side, Func<bool> There, Action Ready, Action<bool> Ended);
+    public sealed record PeerPlan(Vector2 Foot, int Side, Func<bool> There, Action Ready, Action<bool> Ended, float Beside = PeerBeside);
 
     PeerPlan? _peer;
 
@@ -26,7 +26,7 @@ public partial class BodyController
         if (!IdleOnGround || _chaseActive || _leapActive || _tumbleActive || _walking || _turning || _sit != null
             || plan.Foot.X < usable.Position.X || plan.Foot.X >= usable.End.X) return false;
         var most = Math.Max(usable.Position.X, usable.End.X - wide);
-        var home = Math.Clamp((int)(plan.Foot.X + plan.Side * PeerBeside * BodySprite.ArtScale - wide / 2f), usable.Position.X, most);
+        var home = Math.Clamp((int)(plan.Foot.X + plan.Side * plan.Beside * BodySprite.ArtScale - wide / 2f), usable.Position.X, most);
         StopTween();
         _wander.Stop();
         _planting = true;
@@ -81,6 +81,17 @@ public partial class BodyController
         var x = plan.Foot.X + way * Mathf.Lerp(now.X, next.X, part) * BodySprite.ArtScale - _win.Size.X / 2f;
         var at = new Vector2I(Math.Clamp(Mathf.RoundToInt(x), usable.Position.X, Math.Max(usable.Position.X, usable.End.X - _win.Size.X)), GroundY());
         if (at != _win.Position) _win.Position = at;
+    }
+
+    /// <summary>Not a scene off the tape but one thing at a time: she looks at it ("to"), away from it or to the front, and leans that far toward it (degrees) within so many seconds.</summary>
+    public void PeerLook(string pose, float lean, double seconds)
+    {
+        if (_peer is not { } plan || Peering != "scene" || State != BodyState.Ground) return;
+        PeerPose(pose, 0);
+        var (from, to) = (_sprite.Lean, (plan.Side < 0 ? 1 : -1) * Mathf.DegToRad(lean));
+        _tween?.Kill();
+        _tween = CreateTween();
+        _tween.TweenMethod(Callable.From<float>(f => { if (_peer == plan) _sprite.SetLean(Mathf.Lerp(from, to, f)); }), 0f, 1f, seconds / Math.Max(0.1f, PlantSpeed));
     }
 
     /// <summary>It is over, or was called off: she is free again.</summary>

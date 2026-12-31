@@ -32,6 +32,7 @@ public partial class MeteorSky : OverlayWindow
         ["tib"] = new Color[] { new("fbfff0"), new("d0ffa4"), new("98fc6c"), new("58e044") },
         ["blue"] = new Color[] { new("f8ffff"), new("c0f0ff"), new("84d8ff"), new("4cacfc") },
         ["egg"] = new Color[] { new("fbffe0"), new("e4f48c"), new("b8d850"), new("e08c34") },
+        ["junk"] = new Color[] { new("fff6e0"), new("ffd88c"), new("ffac54"), new("f07c34") },
         ["star"] = new Color[] { new("ffffff"), new("fff8c4"), new("ffec88"), new("ffd44c") },
     };
 
@@ -40,6 +41,7 @@ public partial class MeteorSky : OverlayWindow
     readonly List<Bit> _bits = new();
     readonly Texture2D?[] _fall = new Texture2D?[5], _blast = new Texture2D?[Steps], _puff = new Texture2D?[5], _sign = new Texture2D?[6], _clods = new Texture2D?[3];
     string _kind = "stone";
+    Texture2D? _tumble;
     Vector2 _from, _foot;
     int _angle;
     float _clock, _trail;
@@ -50,6 +52,8 @@ public partial class MeteorSky : OverlayWindow
     public string State { get; private set; } = "";
     public bool InUse => State.Length > 0;
     public float Speed { get; set; } = 1;
+    /// <summary>Which piece of space junk comes down, when it is one; set before <see cref="Begin"/>.</summary>
+    public string Junk { get; set; } = "satellite";
     /// <summary>Where the light is, and which of <see cref="Angles"/> it comes in at.</summary>
     public Vector2 From => _from;
     public int Angle => _angle;
@@ -82,7 +86,8 @@ public partial class MeteorSky : OverlayWindow
     void Dress(string kind)
     {
         _kind = kind;
-        if (kind is "egg" or "dino") kind = "stone";                  // (on its way it is one more burning rock)
+        _tumble = kind == "junk" ? BodySprite.Part($"meteor_junkfall{Junk}_00.png") : null;
+        if (kind is "egg" or "dino" or "junk") kind = "stone";                  // (on its way it is one more burning rock)
         Fill(_fall, "meteor_fall" + kind);
         Fill(_blast, kind == "stone" ? "bombbit_blast" : "meteor_blast" + kind);
     }
@@ -91,7 +96,7 @@ public partial class MeteorSky : OverlayWindow
     public bool Has(string kind)
     {
         Dress(kind);
-        return new[] { _fall, _blast, _puff, _sign, _clods }.All(row => row.All(p => p != null));
+        return new[] { _fall, _blast, _puff, _sign, _clods }.All(row => row.All(p => p != null)) && (kind != "junk" || _tumble != null);
     }
 
     /// <summary>A light appears at <paramref name="from"/>; what it is comes down at <paramref name="foot"/> (desktop px, on the ground) along <see cref="Angles"/>[<paramref name="angle"/>].</summary>
@@ -211,7 +216,7 @@ public partial class MeteorSky : OverlayWindow
         Rect2? box = null;
         void Add(Vector2 at, float half) { var r = new Rect2(at - Vector2.One * half * Art, Vector2.One * half * 2 * Art); box = box?.Merge(r) ?? r; }
         if (State == "sign") Add(_from, 25);
-        if (State == "fall") { Add(At, 30); Add(At + (_from - _foot).Normalized() * 90 * Art, 30); }
+        if (State == "fall") { Add(At, _tumble != null ? 47 : 30); Add(At + (_from - _foot).Normalized() * 90 * Art, 30); }
         if (State == "blast") box = new Rect2(_foot - new Vector2(82, 124) * Art, new Vector2(164, 124) * Art);
         foreach (var b in _bits) Add(b.At, b.Puff ? 13 : 6);
         if (box is not { } all) return;
@@ -242,6 +247,7 @@ public partial class MeteorSky : OverlayWindow
                 // it twinkles as it grows, and flares up just before it falls
                 var t = Of._clock / SignSeconds;
                 var size = t * 5.4f + 0.7f * Mathf.Sin(Of._clock * 9) * Mathf.Sin(Of._clock * 3.7f + 1);
+                if (Of._kind != "junk" || Of._clock % 0.5f < 0.34f)      // (what somebody built blinks)
                 Put(Of._sign[Math.Clamp((int)size, 0, 5)], Of._from, Tone(Of._kind, t > 0.9f ? 0 : 1) with { A = Math.Min(1, 0.35f + t * 3) });
             }
             if (Of.State == "fall" && Of._fall[Of._angle] is { } rock)
@@ -250,6 +256,12 @@ public partial class MeteorSky : OverlayWindow
                 DrawSetTransform((Of.At - Of.Position).Round(), 0, new Vector2(left ? -Art : Art, Art));
                 DrawTextureRectRegion(rock, new Rect2(-Heart, Vector2.One * FallCell), new Rect2((int)(Of._clock * 18) % 4 * FallCell, 0, FallCell, FallCell));
                 DrawSetTransform(Vector2.Zero);
+                if (Of._tumble is { } junk)                                      // head over heels in the middle of the fire
+                {
+                    const int cell = JunkArt.FallCell;
+                    var turn = (int)(Of._clock * 18) % JunkArt.Falls;
+                    DrawTextureRectRegion(junk, new Rect2((Of.At - Of.Position - Vector2.One * cell * Art / 2).Round(), Vector2.One * cell * Art), new Rect2((left ? JunkArt.Falls - 1 - turn : turn) * cell, 0, cell, cell));
+                }
             }
             var step = Of.State == "blast" ? (int)(Of._clock / StepSeconds) : -1;
             if (step is >= 0 and < Steps && Of._blast[step] is { } blast)
