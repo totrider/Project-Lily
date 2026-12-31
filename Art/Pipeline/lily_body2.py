@@ -42,6 +42,10 @@ PALM = [".....#.....", "...##c##...", "..#c#c#c#..", "..#c#b#c#..", "..#h#b#b#..
         "..#hbttbb#.", "...#hbts#..", "...#hbbs#.."]                          # raised, open, the thumb toward her head
 REACH = [".......#......", "..##..#c#.....", ".#cc#.#b#.....", "..##hh#hb#....", ".###bhhhb##...", "#ccbbbttbh###.", ".###bttttbhhh#",
          "..###bttbbbbhh", ".#ccbbbsbbbbbb", "..#####ssbbbbb", "........##sbbb", "..........##sb"]          # the same hand reaching out sideways
+FOLD = ["#hbssssssss........", "#hhhhhhhhh####.....", "#hhbbbbbbbhhhb##...", "#hbbbbbbbbbbbbbcc#.", ".#bbbbbbbbbbbb###..",
+        "..#sbbbbbbbbbbbcc#.", "...##sssss#ssb###..", ".....#####.###....."]         # forearm and hand folded in front of her chest
+WAIST = ["#######.......", "hhhhhhh###....", "bbbbhhhhbb###.", "bbbbbbbbbbbcc#", "sbbbbbbbbb###.", "##ssbbbbbbbcc#",
+         ".##ssssss####.", "...######....."]                                          # a hand laid on her waist
 REST_L = ["...#hhbs#..", "...#hhbs#..", "..#hhbbs#..", "..#hbbbbs#.", ".#hhbbbbs#.", ".#hbsbbsb##", ".#hb#bb#bs#", ".#hb#bb#bs#",
           "..#c#cc#c#.", "..#c#cc#c#.", "...##cc##..", ".....##...."]            # propped on the edge beside her
 REST_R = ["..#hbbs#...", "..#hbbs#...", "..#hbbss#..", ".#hbbbbs#..", ".#hbbbbss#.", "##bsbbsbs#.", "#hb#bb#bs#.", "#hb#bb#bs#.",
@@ -237,11 +241,11 @@ def direction(pose):
 
 def kind(pose):
     """rest = hanging at her side (the approved arm), up = the hand points up (open palm),
-    reach = it points out to the side, else the generated hand."""
+    reach = it points out to the side, in = toward her, down = it hangs from a half raised arm, else the generated hand."""
     if pose["wrist"][1] >= 62 and 13.5 < pose["c2"][0] < 21 and pose["wrist"][0] > 15:
         return "rest"
     dx, dy = direction(pose)
-    return "up" if dy < -0.8 else "reach" if dx < -0.7 else "free"
+    return "up" if dy < -0.8 else "reach" if dx < -0.7 else "in" if dx > 0.7 else "down" if dy > 0.8 else "free"
 
 
 def raise_hands(px, poses, hide=(), dy=0):
@@ -249,7 +253,12 @@ def raise_hands(px, poses, hide=(), dy=0):
     import lily_base2 as lb
     for s in "LR":
         pose = poses[s]
-        if s in hide or not HANDS or kind(pose) not in ("up", "reach"):
+        if s in hide or not HANDS or kind(pose) not in ("up", "reach", "in"):
+            continue
+        if kind(pose) == "in":
+            wx, wy = int(round(pose["wrist"][0])), int(round(pose["wrist"][1]))
+            rows, x0 = (FOLD, wx - 4) if wy < 57 else (WAIST, wx - 2)
+            put(px, x0 if s == "L" else W - x0 - len(rows[0]), wy + dy - 2, rows if s == "L" else _swap(rows))
             continue
         if kind(pose) == "reach":                       # nothing of her but that hand is out there
             wx, wy = int(round(pose["wrist"][0])), int(round(pose["wrist"][1] + dy))
@@ -323,6 +332,16 @@ def loose_arm(pose, s):
         A.px[:] = A.px[:, ::-1]
         relight(A.px, 0, H, 0, W)
         hand = mirror(hand)
+    if kind(pose) == "down":                            # her standing hand, hung from this wrist
+        to = int(round(pose["wrist"][1])) - 1
+        dx = int(round(pose["wrist"][0] - HOME["L"][0]))
+        A.px[to:] = 0
+        b = body()
+        for y in range(79, 89):
+            for x in range(ARM[y][0], ARM[y][1] + 1):
+                X, m = (x, dx) if s == "L" else (113 - x, -dx)
+                if to + y - 79 < H and b[y - FY, X - FX, 3]:
+                    A.px[to + y - 79, X - FX + m] = b[y - FY, X - FX]
     return A.px, hand
 
 
@@ -338,7 +357,7 @@ def reshape(cv, tail, poses, feet_dx=-2.0, lift_l=0, lift_r=0, hide=(), sit=None
     px[41:] = tail[41:]
     px[84:, :38] = 0                                   # nothing of the tail's root shows between her legs
     kinds = {s: "hidden" if s in hide else kind(poses[s]) for s in "LR"}
-    keep_to = {s: (63 if kinds[s] in ("free", "reach") or (kinds[s] == "up" and poses[s]["c1"][1] > 47.5) else 60) for s in "LR"}
+    keep_to = {s: (63 if kinds[s] in ("free", "reach", "in", "down") or (kinds[s] == "up" and poses[s]["c1"][1] > 47.5) else 60) for s in "LR"}
     for s in "LR":                                     # shoulders and raised arms: as generated
         half = slice(0, 36) if s == "L" else slice(36, W)
         rows = slice(0, keep_to[s] - FY)
@@ -371,7 +390,7 @@ def reshape(cv, tail, poses, feet_dx=-2.0, lift_l=0, lift_r=0, hide=(), sit=None
             px[on] = layer[on]
             arms |= on_arm
             own_arms[s] = on_arm
-        elif kinds[s] == "free" or (kinds[s] in ("up", "reach") and max(p[1] for p in arm_path(poses[s])) > 51):     # (one held up stays above her chest)
+        elif kinds[s] in ("free", "in", "down") or (kinds[s] in ("up", "reach") and max(p[1] for p in arm_path(poses[s])) > 51):     # (one held up stays above her chest)
             layer, hand = loose_arm(poses[s], s)
             on = layer[..., 3] > 0
             yy, xx = np.mgrid[0:H, 0:W]
