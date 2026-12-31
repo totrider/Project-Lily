@@ -304,6 +304,61 @@ def wave_sword(a):
     L(a, [(116, c - 2), (118, c - 4), (120, c - 2), (123, c)], "rgold", 0), L(a, [(116, c + 2), (118, c + 4), (120, c + 2)], "rgold", 2), a.put(119, c, "rgold", 2)
 
 
+def measured(fn, c, along, across):
+    """The same drawing with other measures: every point moves before it is drawn, so lines stay one pixel wide. along = (column, new
+    column) pairs, across = the same for rows, counted from the grip row c. Nowhere may it grow (gaps between the columns)."""
+    def to(v, keys, base=0):
+        return int(round(base + float(np.interp(v, [k[0] for k in keys], [k[1] for k in keys]))))
+
+    class Moved:
+        def __init__(self, a):
+            self.a = a
+
+        def __getattr__(self, name):
+            return getattr(self.a, name)
+
+        def xy(self, x, y):
+            return to(x, along), to(y - c, across, c)
+
+        def put(self, x, y, *tone):
+            self.a.put(*self.xy(x, y), *tone)
+
+        def mask(self, kind, pts, *width):
+            if kind in ("poly", "line"):
+                pts = [self.xy(x, y) for x, y in pts]
+            else:
+                pts = [*self.xy(pts[0], pts[1]), *self.xy(pts[2], pts[3])]
+            return self.a.mask(kind, pts, *width)
+
+    return lambda a: fn(Moved(a))
+
+
+# The water and wave swords are one-handed and belong to one hero: as long as each other, about 0.8 of whoever holds them (measured on
+# the user's pictures, the grip as the yardstick). They are drawn large above and brought to that length here.
+def water_short(a):
+    c = 23
+    measured(water_sword, c, [(0, 0), (1, 1), (42, 35), (61, 53), (75, 64), (91, 75), (105, 86), (111, 90), (118, 97)],
+             [(-23, -16), (-14, -11), (-5, -5), (0, 0), (7, 7), (13, 12), (20, 19)])(a)
+    for x, y, mat, tone in ((66, -6, "rgold", 0), (67, -6, "rgold", 0), (68, -6, "rgold", 1), (66, -5, "rgold", 1), (67, -5, "rnavy", 2), (68, -5, "rgold", 2)):
+        a.put(x, c + y, mat, tone)                                                     # the eye again, in a dark ring
+    for x, y in ((65, -6), (69, -6), (65, -5), (69, -5)):
+        a.put(x, c + y, "rnavy", 1)
+    for x in (66, 67, 68):
+        a.put(x, c - 7, "rnavy", 2)
+    a.mat[c - 3:c + 4, 88:] = ""
+    lf.loop(a, 90, c, 2, 2, "tin", 1)                                                  # the ring, whole
+    for x in range(76, 86):                                                            # the antlers' ends curl up
+        for y in range(1, c - 7):
+            if a.mat[y, x] != "":
+                a.mat[y - 1, x], a.tone[y - 1, x] = a.mat[y, x], a.tone[y, x]
+                a.mat[y, x] = ""
+
+
+def wave_short(a):
+    measured(wave_sword, 16, [(0, 0), (1, 1), (11, 9), (34, 26), (61, 43), (78, 56), (98, 71), (113, 81), (124, 89), (128, 93)],
+             [(-17, -13), (-6, -5), (-1, -1), (0, 0), (1, 1), (5, 5), (17, 14)])(a)
+
+
 def ch_spike_beast(a):
     """The beast's head on the gun sword's chain: a long spike of a snout, a jagged mane, claws under the jaw, in dark silver."""
     P(a, [(1, 3), (6, 4), (8, 2), (13, 2), (15, 6), (13, 9), (9, 9), (6, 7)], "rgun", 1)
@@ -335,8 +390,8 @@ def ch_red_cloth(a):
 NEW = {                                                                                # id -> painter, canvas, the point her fist closes round, what hangs
     "w_spirit_sword": (crystal_sword, (94, 41), (73, 20), None),
     "w_gunblade": (gun_sword, (102, 26), (87, 13), ((97, 22), ch_spike_beast, 6, "rgun", (17, 14), "chain")),
-    "w_water_sword": (water_sword, (118, 40), (98, 23), ((111, 26), ch_red_cloth, 0, "rcloth", (13, 22), "cord")),
-    "w_wave_sword": (wave_sword, (128, 36), (110, 16), None),
+    "w_water_sword": (water_short, (97, 40), (80, 23), ((90, 26), ch_red_cloth, 0, "rcloth", (13, 22), "cord")),
+    "w_wave_sword": (wave_short, (94, 36), (76, 16), None),
 }
 
 

@@ -3953,7 +3953,7 @@
     },
     "w_water_sword": {
       "at": [
-        111,
+        90,
         26
       ],
       "top": [
@@ -14519,18 +14519,18 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          98.5,
+          80.5,
           23.5
         ],
         "angles": {
-          "slam": -22.5,
-          "trail": 205.0,
-          "rest": -21.5,
-          "ease": -21.5,
-          "through": -23.5,
-          "follow": -22.0,
-          "low": -22.5,
-          "coil": -18.5
+          "slam": -28.5,
+          "trail": 211.5,
+          "rest": -27.5,
+          "ease": -22.0,
+          "through": -30.0,
+          "follow": -28.0,
+          "low": -29.0,
+          "coil": -23.5
         },
         "shield": true
       },
@@ -14666,18 +14666,18 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          110.5,
+          76.5,
           16.5
         ],
         "angles": {
-          "slam": -22.0,
-          "trail": 200.5,
-          "rest": -21.0,
-          "ease": -21.0,
-          "through": -22.5,
-          "follow": -21.5,
-          "low": -22.0,
-          "coil": -18.5
+          "slam": -33.0,
+          "trail": 211.5,
+          "rest": -32.0,
+          "ease": -22.0,
+          "through": -34.0,
+          "follow": -32.5,
+          "low": -33.0,
+          "coil": -27.5
         },
         "shield": true
       },

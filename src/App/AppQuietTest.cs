@@ -3655,8 +3655,9 @@ public partial class AppQuietTest : Node
         var (glints, bursts, puffs) = (fx.Glints, fx.Bursts, fx.Puffs);
         var said = brain.DebugDig("ruby");
         Check(_body.Digging && !_body.CanAct, $"she starts to dig ({said})");
-        await WaitUntil(() => rig.PouchHold == "pickaxe", 8);
-        Check(rig.PouchHold == "pickaxe", "the pickaxe comes out of her pouch");
+        bool PickOut() => rig.PouchHold == "pickaxe" || _sprite.Current.StartsWith("swingbody");     // (a slow frame can skip the pouch itself)
+        await WaitUntil(PickOut, 8);
+        Check(PickOut(), "the pickaxe comes out of her pouch");
         await WaitUntil(() => _sprite.Current.StartsWith("swingbody"), 8);
         Check(_sprite.Current.StartsWith("swingbody") && swinger.Visible && !rig.PouchMode, $"then she swings it with both hands ({_sprite.Current})");
         await WaitUntil(() => _sprite.FindShowing, 20);

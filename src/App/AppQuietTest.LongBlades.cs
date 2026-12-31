@@ -28,7 +28,7 @@ public partial class AppQuietTest
         Check(missing.Count == 0, $"long blades: every weapon knows the angles its attacks ask for ({string.Join(", ", missing.Take(5))})");
 
         foreach (var id in new[] { "w_water_sword", "w_wave_sword" })
-            Check(_body.WieldClass(id) == "one" && rig.Weapons[id].TakesShield && !brain.Finds.All.First(f => f.Id == id).Great, $"long blades: {id} is a one-handed sword, however long, and a shield goes with it");
+            Check(_body.WieldClass(id) == "one" && rig.Weapons[id].TakesShield && !brain.Finds.All.First(f => f.Id == id).Great, $"long blades: {id} is a one-handed sword and a shield goes with it");
 
         foreach (var (id, move) in new[] { ("w_water_sword", "slash"), ("w_water_sword", "rising_cut"), ("w_spirit_sword", "backslash"), ("w_gunblade", "slash"), ("w_wave_sword", "slash") })
         {
