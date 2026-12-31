@@ -5,6 +5,7 @@ import lily_basics as bs
 import lily_hats as ht
 import lily_work as wk
 import lily_ragcoat_items as rc
+import lily_merc as mc
 import lily_royal as ry
 import lily_lunar_items as lu
 import lily_capes as cp
@@ -200,6 +201,11 @@ item("tattered_coat", "back", behind=rc.coat_behind, body=rc.coat_front, side=di
      turn_neck=rc.coat_collar, turn_body=[rc.coat_sleeves], arm=dict(upper=("rc_black", 0.9)))
 ITEMS["tattered_coat"].update(own_front=True, over="top")
 item("black_mane", "head", **rc.hair_views())
+
+# ---- the mercenary sets (lily_merc); the blue one's hair is yellow_spikes
+for id, slot, front, masks, arm in mc.PIECES:
+    piece(id, slot, front, masks, arm=arm, arms_front=id in mc.HANDS_IN_FRONT)
+item("swept_quills", "head", **mc.hair_views())
 
 # ---- Chinese New Year (lily_lunar_items)
 for id, slots, front, masks, arm, in_front in lu.PIECES:

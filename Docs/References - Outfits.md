@@ -51,6 +51,8 @@ sheet are neutral. Pictures are kept privately (Soldier outfit; Feena; Tomb expl
 | tomb_survivor | Lara Croft, 2013 game | worn grey tank over a light undershirt, jade pendant, quiver strap, bandaged arms, cargo trousers with a torn knee, red climbing axe, loose tail of hair |
 | tomb_jungle | Lara Croft, Shadow of the Tomb Raider | the same with a blue tank, one bandaged upper arm, coil of rope at the hip, dark arrows, black boots |
 
+In the game as pieces (2026-12-31, `Art/Pipeline/lily_merc.py`): blue = `yellow_spikes`, `merc_knit`, `merc_trousers`, `merc_guard`, `merc_bracer`, `merc_boots`, `merc_plate`; black = `swept_quills`, `elite_knit`, `elite_trousers`, `merc_guard`, `elite_gloves`, `elite_boots`, `elite_plates`. Names in the game stay neutral. The other themed sets are still front views only.
+
 First review (2026-12-31), redrawn after it:
 - Shoulder plates start at the neck and hang down the OUTSIDE of the arm, never folding in over the chest; the bolts stand out
   of the plate as shafts with heads.

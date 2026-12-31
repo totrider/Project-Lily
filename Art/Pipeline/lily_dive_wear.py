@@ -11,6 +11,7 @@ import lily_basics as bs
 import lily_royal as ry
 import lily_lunar_items as lu
 import lily_ragcoat_items as rc
+import lily_merc as mc
 import lily_capes as cp
 import lily_adventure as ad
 import lily_work as wk
@@ -312,6 +313,9 @@ BODY.update(rc.BACK_BODY)
 OVER_TAIL.update(rc.BACK_OVER_TAIL)
 BENT.update(rc.BACK_BENT)
 HEADS.update(rc.BACK_HEADS)
+BODY.update(mc.BACK_BODY)
+BENT.update(mc.BACK_BENT)
+HEADS.update(mc.BACK_HEADS)
 OVER_TAIL.update(cp.BACK_OVER_TAIL)
 BENT_OVER_TAIL.update(cp.BENT_OVER_TAIL)
 
