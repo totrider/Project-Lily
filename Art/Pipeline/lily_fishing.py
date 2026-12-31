@@ -71,87 +71,13 @@ def eye(cv, x, y):
 
 # ---- the fish: each its own silhouette, all facing left ---------------------------------------------------------------------
 
-def minnow(cv):                                   # 16 x 8: a sliver
-    cv.paint(poly((10, 4), (15, 1), (13, 4), (15, 7)), "minnow")
-    cv.paint(ell(1, 2, 11, 6), "minnow")
-    cv.px[line([(4, 4), (11, 4)])] = col("minnow", 2)
-    eye(cv, 3, 3)
+FISH = ("minnow", "perch", "catfish", "pufferfish", "koi", "golden_carp")      # the first ones, for the sheet (drawn by lily_fish.py)
 
 
-def perch(cv):                                    # 20 x 14: deep body, a spiny back fin, dark bars
-    cv.paint(poly((7, 4), (8, 1), (10, 3), (11, 0), (13, 3), (14, 1), (15, 5)), "perchfin")
-    cv.paint(poly((13, 7), (19, 3), (17, 7), (19, 12)), "perchfin")
-    cv.paint(poly((8, 10), (12, 13), (13, 10)), "perchfin")
-    body = ell(1, 3, 15, 11)
-    cv.paint(body, "perch")
-    for x in (7, 10, 13):
-        cv.px[4:10, x][body[4:10, x]] = col("perch", 3)
-    eye(cv, 4, 6)
-
-
-def catfish(cv):                                  # 22 x 13: flat broad head, long whiskers, thin tail
-    cv.paint(poly((14, 6), (21, 2), (19, 7), (21, 11), (14, 9)), "catfish")
-    cv.paint(poly((9, 4), (12, 1), (13, 5)), "catfish")
-    cv.paint(ell(2, 4, 12, 11) | poly((6, 4), (17, 7), (17, 9), (7, 11)), "catfish")
-    cv.paint(ell(3, 8, 11, 11), "belly", outline=False, shade=False)
-    for path in ([(3, 7), (1, 6), (0, 3)], [(3, 9), (1, 10), (0, 12)], [(5, 10), (5, 12)]):
-        cv.px[line(path)] = col("catfish", 3)
-    eye(cv, 5, 6)
-
-
-def puffer(cv):                                   # 18 x 16: a round spiky ball with a tiny tail
-    cv.paint(poly((13, 8), (17, 5), (17, 11)), "perchfin")
-    cv.paint(ell(2, 2, 14, 14), "puffer")
-    cv.paint(ell(3, 9, 13, 14), "belly", outline=False, shade=False)
-    for x, y in ((8, 0), (13, 2), (15, 6), (15, 11), (12, 15), (7, 15), (2, 13), (0, 8), (2, 2), (4, 1), (11, 0)):
-        dots(cv, [(x, y)], "puffer", 3)
-    for x, y in ((7, 4), (11, 5), (10, 8), (6, 8), (12, 9)):
-        dots(cv, [(x, y)], "puffer", 2)
-    eye(cv, 5, 6)
-    dots(cv, [(2, 9), (3, 9)], "dragonfin", 2)    # a small pout
-
-
-def koi(cv):                                      # 24 x 16: long flowing fins, orange patches
-    cv.paint(poly((14, 8), (19, 2), (23, 1), (20, 7), (23, 9), (21, 14), (17, 12)), "koi")
-    cv.paint(poly((7, 5), (11, 1), (15, 3), (14, 6)), "koiorange")
-    cv.paint(poly((7, 10), (9, 15), (13, 14), (11, 10)), "koi")
-    body = ell(1, 4, 17, 11)
-    cv.paint(body, "koi")
-    for patch in (ell(3, 3, 8, 7), ell(10, 6, 14, 10), ell(17, 2, 21, 6)):
-        m = patch & (body | (cv.px[..., 3] > 0))
-        cv.px[m] = col("koiorange", 1)
-    dots(cv, [(1, 9), (0, 10)], "koiorange", 3)   # a barbel
-    eye(cv, 4, 7)
-
-
-def golden(cv):                                   # 28 x 20: a serpentine dragon carp, a crest, long barbels, horns
-    spine = [(4, 9), (8, 8), (12, 10), (15, 13), (19, 13), (22, 10), (23, 7)]
-    body = ell(1, 5, 10, 13)
-    for i in range(len(spine) - 1):
-        (x0, y0), (x1, y1) = spine[i], spine[i + 1]
-        for k in range(5):
-            x, y, r = x0 + (x1 - x0) * k / 5, y0 + (y1 - y0) * k / 5, 3.6 - 0.45 * i
-            body |= ell(int(round(x - r)), int(round(y - r)), int(round(x + r)), int(round(y + r)))
-    cv.paint(poly((22, 8), (19, 2), (23, 4), (27, 1), (26, 6), (27, 11), (23, 9)), "dragonfin")
-    cv.paint(poly((7, 6), (9, 1), (11, 5), (13, 3), (14, 8), (17, 8), (16, 12)), "dragonfin")
-    cv.paint(poly((10, 12), (9, 18), (14, 15)), "dragonfin")
-    cv.paint(body, "dragon")
-    for x, y in ((11, 10), (14, 12), (17, 13), (20, 12), (13, 10), (16, 11), (19, 11)):
-        dots(cv, [(x, y)], "dragon", 2)
-    cv.px[line([(6, 6), (8, 3), (8, 1)])] = col("bobwhite", 1)       # horn
-    for path in ([(2, 10), (0, 13), (2, 16), (1, 18)], [(3, 11), (5, 15), (4, 17)]):
-        cv.px[line(path)] = col("dragon", 3)
-    eye(cv, 4, 8)
-
-
-FISH = (  # name, rarity, painter, size
-    ("minnow", "common", minnow, (16, 8)),
-    ("perch", "common", perch, (20, 14)),
-    ("catfish", "uncommon", catfish, (22, 13)),
-    ("pufferfish", "rare", puffer, (18, 16)),
-    ("koi", "epic", koi, (24, 16)),
-    ("golden dragon carp", "legendary", golden, (28, 20)),
-)
+def hanging(name):
+    """A fish as it hangs by its mouth."""
+    import lily_fish
+    return np.ascontiguousarray(np.rot90(lily_fish.draw(name), k=-1))
 
 
 # ---- the gear ----------------------------------------------------------------------------------------------------------------
@@ -311,10 +237,10 @@ def scene(frame, dipped, caught=None, pond_px=None, gear=None):
             lg.lay(out, [tip, (at[0] + tie[0] - surface[0], at[1] + tie[1] - surface[1] + 1)], strip)
             lg.stamp(out, bob, surface, at)
         else:
-            _, _, draw, (fw, fh) = next(f for f in FISH if f[0] == caught)
+            px = hanging(caught)
             end = (int(tip[0]) - 0.5, int(tip[1]) + 16)
             lg.lay(out, [tip, (end[0], end[1] + 2)], strip)
-            lg.stamp(out, np.rot90(cut(draw, fw, fh), k=-1), (fh / 2, 0), end)
+            lg.stamp(out, px, (px.shape[1] / 2, 0), end)
         return np.clip(np.round(out), 0, 255).astype(np.uint8)
 
     img = Image.fromarray(out, "RGBA")
@@ -326,12 +252,11 @@ def scene(frame, dipped, caught=None, pond_px=None, gear=None):
         out = np.array(img)
         lf.over(out, cut(float_, 7, 11, dipped), at[0] - 3, at[1] - (2 if not dipped else 5))
     else:
-        name, _, draw, (fw, fh) = next(f for f in FISH if f[0] == caught)
-        fish = np.rot90(cut(draw, fw, fh), k=-1)                   # hanging by the mouth
+        fish = hanging(caught)
         at = (int(tip[0]) - 1, int(tip[1]) + 16)
         d.line([tip, (at[0], at[1] + 1)], fill=thread)
         out = np.array(img)
-        lf.over(out, np.ascontiguousarray(fish), at[0] - fh // 2, at[1])
+        lf.over(out, fish, at[0] - fish.shape[1] // 2, at[1])
     return out
 
 
@@ -353,7 +278,7 @@ def sheet(path):
     row("FISHING: waiting / a bite (the float goes under) / the catch",
         [("waiting", scene(0, False)), ("bite!", scene(1, True)), ("got it", scene(2, False, "perch"))], 3, 10)
     row("the same at game size", [("", scene(0, False)), ("", scene(2, False, "koi"))], 2, 30)
-    row("the fish", [(f"{n} ({r})", cut(draw, *size)) for n, r, draw, size in FISH], 7)
+    row("the fish", [(n, np.rot90(hanging(n))) for n in FISH], 3)
     junk = []
     for name in ("boot", "fish_bone"):
         p = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "sprites", "lily", f"find_{name}_00.png")
@@ -382,9 +307,6 @@ def sheet(path):
             d.text((x, y + dy), text, fill=INK)
         y += h
     im.save(path)
-
-
-IDS = ("minnow", "perch", "catfish", "pufferfish", "koi", "golden_carp")     # FISH in the game (assets/data/fishing.json)
 
 
 def write_parts(out):

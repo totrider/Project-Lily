@@ -71,7 +71,8 @@ public partial class BodyController
     const double PondRound = 1.7;                                            // seconds for once round
     const float FloatUp = 8.5f;                                              // the water's surface there, above her feet
     const float Shown = 0.62f;                                               // how far up she holds the rod with a catch on it (it hangs clear of her)
-    const float HangRope = 22f, BobRope = 9f, BobAbove = 13f;                // the line with a catch and without; the bobber's knot above the catch
+    const float HangRope = 22f, HangShort = 15f, HangLow = 68f;              // the line with a catch: shorter for a long one, which would trail in the pond
+    const float BobRope = 9f, BobAbove = 13f;                                // the line without a catch; the bobber's knot above the catch
 
     /// <summary>She fishes where she stands (on the ground only). False if she cannot right now or has no art for it.</summary>
     public bool Fish(FishPlan plan)
@@ -360,7 +361,7 @@ public partial class BodyController
             Phase("fling", 0.35 + Math.Max(got.HoldSeconds, top + 1.2), (t, dt) =>
             {
                 Hold(t < 0.2f ? Mathf.Lerp(held, 1.2f, Mathf.Sin(t / 0.2f * Mathf.Pi / 2f)) : Mathf.Lerp(1.2f, Shown, Mathf.SmoothStep(0f, 1f, Mathf.Clamp((t - 0.25f) / 0.6f, 0f, 1f))));
-                line.Rope = Reel(line.Rope, t, top, HangRope);
+                line.Rope = Reel(line.Rope, t, top, Mathf.Clamp(HangLow - length, HangShort, HangRope));
                 if (t < top + 0.4f) clock += dt / GearArt.FrameSeconds * 2f;
                 if (!told && t >= 0.35f) 
                 {
