@@ -520,6 +520,8 @@ public partial class DebugWindow : Window
         Button(garden, "Sunflower: full grown and shining", () => Run(_brain.DebugShine));
         Button(garden, "Sunflower: a sun now", () => Run(_brain.DebugSun));
         Button(garden, "Sunflower: a sun is caught (as if clicked)", () => Run(_brain.DebugCatchSun));
+        Button(garden, "Rootlings: she plucks them and leads them", () => Run(() => _brain.DebugCrew(true)));
+        Button(garden, "Rootlings: only let them stand there", () => Run(() => _brain.DebugCrew(false)));
         Button(garden, "Bomb flower: she plucks it", () => Run(() => _brain.DebugBomb(true)));
         Button(garden, "Bomb flower: only let it stand there", () => Run(() => _brain.DebugBomb(false)));
         Button(garden, "Dandelion: she blows it bare", () => Run(() => _brain.DebugDandelion(true)));

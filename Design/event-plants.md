@@ -46,7 +46,7 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 | Sleepy poppies | she smells them, sways and naps beside them, dreaming | Drack in her blanket | **built 2026-12-31** (below) |
 | Dandelion | she blows it bare; seeds ride the wind and cling to the pointer until it is shaken | Drack, a share a seed, and a wish: the next patch is an event plant | **built 2026-12-31** (below) |
 | Bomb flower | she plucks it, is proud of it, notices the fuse and throws it (scene until it has left her hands) | gems from the ground and Drack | **built 2026-12-31** (below) |
-| Little carrot people (Pikmin nod) | she pulls up a row of sprouts, they follow her and carry things home | what they carry | idea (the user's, for later) |
+| Rootlings (Pikmin nod, the user's idea) | she plucks five little root people, leads them, sends them off; they carry things home | two finds and a big coin | **built 2026-12-31** (below) |
 
 Art: `Art/Pipeline/lily_event_plants.py Art/Work/plants` draws `event_plants_sheet.png`. Own designs that nod to the originals.
 Drawn with `Art/Pipeline/lily_relief.py` (six tones, one light, texture: rings, wrinkles, veined torn leaves, crystal faces). The first round, flat shapes in three tones, was rejected as rough and blocky: use this for organic things.
@@ -72,6 +72,13 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - New picture names here must start with `tib` (`BodySprite.Load`, `notFrames`): anything else in her folder ending in `_NN.png` counts as a frame of her body, and her window grows to its size.
 - Debug: Plants > a button per kind, "the field full grown now", "a crystal shatters". Test group `tiberium`.
 - No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
+
+### Rootlings: how they are built (2026-12-31; test group `rootlings`; not seen on screen)
+- Art `Art/Pipeline/lily_rootlings.py` (`Art/Work/plants --sheet` draws `rootlings.png`): carrot, radish, beet, parsnip, blue turnip; each a silhouette of its own, a leaf / bud / flower on its head (one step per delivery). Faces are painted after the clean-up pass, or it eats the eyes.
+- `Body/CrewWindow.cs`: all five, what they carry and the number over it, in one window over the ground of the whole screen; let through only where something stands. They move by themselves: jump out, follow in a line, run off the edge, carry home, cheer, dig in. Per frame only while something moves.
+- `Behavior/Brain.Rootlings.cs`: phases ground (she plucks them one by one, `Gather`), follow (`BodyController.Lead.cs`: whistle, a stretch out and part of it back, sent off), fetch (three for one find, two for the other, then all five for the coin). She gathers what they brought, or the user clicks it; a click on one of them makes it jump.
+- Not a scene. Settled at the watering, each thing paid as it is taken. Picked up: those in the ground wait, those at her heels wait, those sent off carry on alone. Hidden or full-screen once one is out: all of it is hers at once. Nobody comes: after a while they climb out / set off by themselves, and what lies under something is hers.
+- Data: plants.json `crew`; lines `crew_*`; debug: Plants > 'Rootlings: ...'.
 
 ### Bomb flower: how it is built (2026-12-31; test group `bomb`; not seen on screen)
 - Art `Art/Pipeline/lily_bomb.py` (`--sheet`): `plant_bomb_flower_*`, `bombbit_*` (ripe = nodding; bomb, warm, hot and white in eight turns; the fire on the wick; blast, crater, clods, bits of gem). Preview: `Art/Work/plants/bomb_flower.gif`.

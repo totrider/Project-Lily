@@ -456,6 +456,10 @@ public partial class AppMain : Node
                 AddChild(bombs);
                 bombs.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseBombs(bombs);
+                var crew = new CrewWindow();
+                AddChild(crew);
+                crew.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseCrew(crew);
                 brain.StartScenes(new Owed(), settingsPath);
                 brain.StartPlants(plot, settingsPath);
                 tray.HiddenChanged += _ => brain.SyncPlants();

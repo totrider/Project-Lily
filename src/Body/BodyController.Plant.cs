@@ -262,6 +262,7 @@ public partial class BodyController
         EndBomb();
         EndChop();
         EndGather();
+        EndLead();
         EndClimb(false);
         EndBonk(false);
         EndDance(false);

@@ -892,6 +892,8 @@
     {"id": "horrors_water", "franchise": "Little Shop of Horrors", "subtlety": "subtle", "on": "plant_water", "say": ["you get water. if you ask for anything else, we're done."]},
     {"id": "gotg_grow", "franchise": "Guardians of the Galaxy", "subtlety": "subtle", "on": "plant_grow", "say": ["I asked its name. it only ever says the one thing."]},
     {"id": "hp_pick", "franchise": "Harry Potter", "subtlety": "subtle", "on": "plant_pick", "say": ["ears covered... and pull! ...no screaming. good. normal {crop}."]},
+    {"id": "pikmin_crew_pluck", "franchise": "Pikmin", "subtlety": "subtle", "on": "plant_crew_pluck", "say": ["plucked! and THIS one is following me. finally!"]},
+    {"id": "pikmin_crew_send", "franchise": "Pikmin", "subtlety": "subtle", "on": "plant_crew_send", "say": ["back before sunset, everyone! I mean it. BEFORE sunset."]},
     {"id": "pikmin_pick", "franchise": "Pikmin", "subtlety": "subtle", "on": "plant_pick", "say": ["plucked it! it isn't following me. rude."]},
     {"id": "zelda_pick", "franchise": "The Legend of Zelda", "subtlety": "subtle", "on": "plant_pick", "say": ["I cut the grass too. no money in it. somebody lied to me."]},
     {"id": "bb_cook", "franchise": "Breaking Bad", "subtlety": "overt", "on": "cook_start", "say": ["we need to cook. ...{dish}. we need to cook {dish}."]},
