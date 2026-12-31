@@ -235,8 +235,14 @@ def egg(stage, who=None):
 
 # ---- the other egg ---------------------------------------------------------------------------------------------------------------
 
+CELLS = {}
+
+
 def cells(r, seed=4, cw=5.6, ch=5.0):
     """Pebbles: how far each pixel is from a crease, and where it sits on its own pebble."""
+    key = (r.h, r.w, seed, cw, ch)
+    if key in CELLS:
+        return CELLS[key]
     best = np.full((2, r.h, r.w), 99.0)
     off = np.zeros((r.h, r.w))
     rng = np.random.default_rng(seed)
@@ -249,7 +255,8 @@ def cells(r, seed=4, cw=5.6, ch=5.0):
             best[1] = np.where(near, best[0], np.minimum(best[1], d))
             off = np.where(near, (r.xx - x) / cw * 0.6 + (r.yy - y) / ch, off)
             best[0] = np.where(near, d, best[0])
-    return best[1] - best[0], off
+    CELLS[key] = best[1] - best[0], off
+    return CELLS[key]
 
 
 def pebbled(r, rows, keep=None, seed=4):

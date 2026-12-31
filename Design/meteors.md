@@ -62,6 +62,8 @@ Liked by the user:
   a gold record, a potted plant, a black slab she only stares at; no heart cube, there is a plushie of it already).
 - **Leathery egg** (Alien; the user's version): it opens like a flower, she leans in, the thing jumps, just misses her face, hits the ground
   and scurries away. Then she finds something stuck inside the sac. It never gets onto her face.
+  Moving preview: `python -I Art/Pipeline/lily_leathery.py <out>` (every part is drawn by its own numbers: how far the petals are open,
+  the fingers, the creature's heading, its gait). She bends back under it; it comes down well clear of her. Not in the game.
 
 Suggested, no answer yet: tiny dinosaurs that panic at the light ("not again"), a dinosaur in a glass helmet, a comet of ice, a meteor shower,
 a slime one, moon cheese, an empty baby's pod, a small blue troublemaker, black goo, a folding robot, a strange colour, a hammer she cannot

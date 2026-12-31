@@ -1,0 +1,386 @@
+"""The leathery egg and what jumps out of it, moving (Design/meteors.md, 'Ideas'; a preview, nothing in the game).
+Usage: python -I lily_leathery.py <out_dir>   writes leathery_scene.gif, leathery_loops.gif and leathery_frames.png
+"""
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from PIL import Image
+
+import lily_meteor_ideas as mi
+from lily_meteor_ideas import back, finger, game, ground, oval, pebbled, petal, sac, seam, tail
+from lily_relief import Relief
+
+EW, EH = 72, 74                                                            # the egg's canvas; it stands on row EH - 2
+EB = EH - 2
+CW = 116                                                                   # the creature's leap canvas, its middle in the middle
+
+
+def mix(a, b, t):
+    return [tuple(p + (q - p) * t for p, q in zip(u, v)) for u, v in zip(a, b)]
+
+
+def ease(t):
+    t = min(max(t, 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+# ---- the egg ---------------------------------------------------------------------------------------------------------------------
+
+def root(r, pts):
+    r.tube(pts, "root", lambda t, u, xx, yy: np.where(np.floor(t) % 3 == 0, -0.2, 0.06))
+
+
+def egg(opened=0.0, fingers=0.0, wave=0.0, shove=0.0, swell=0.0, find=False, drip=0.0):
+    """opened 0..1 (a little over = the petals' overshoot), fingers 0..1 how far they are out, wave = their phase,
+    shove = pixels its top is pushed aside from within, swell = one deep breath."""
+    r = Relief(EW, EH)
+    x, b = EW // 2, EB
+    k = 1 + 0.05 * swell
+    rows = [(x + shove, b - 40 - swell, 7.6 * k), (x + shove * 0.7, b - 32, 12.2 * k), (x + shove * 0.3, b - 20, 15.6 * k), (x, b - 13, 13.4)]
+    root(r, [(x - 14, b - 6, 1.9), (x - 21, b - 5, 1.8), (x - 25, b - 1.6, 1.5), (x - 28.4, b - 3, 0.8)])
+    root(r, [(x + 14, b - 6, 1.9), (x + 21, b - 6, 1.8), (x + 25, b - 1.8, 1.5), (x + 28, b - 2, 0.8)])
+    if opened < 0.3:                                                      # shut; the seams part
+        pebbled(r, rows)
+        top, dx = b - 47.5 - swell, shove
+        gap = opened / 0.3
+        for pts, w in (([(0, 1), (-5, 4), (-8.6, 11), (-10, 18)], 1.7), ([(0, 1), (5.4, 4), (9.4, 11), (11, 17)], 1.4), ([(0, 1), (0, 7), (-0.6, 13), (-1, 20)], 2.1)):
+            pts = [(x + dx * (1 - q / 60) + p, top + q) for p, q in pts]
+            seam(r, pts, w + 0.9 * gap)
+            if gap > 0.3:
+                m = r.tube([(px, py, (0.6 + 1.0 * gap) * n) for (px, py), n in zip(pts, (0.7, 1.1, 0.9, 0.3))], "flesh", lift=-0.2, line=False, shadow=0)
+                r.tone[m] = np.minimum(r.tone[m], 3)
+    else:
+        t = (opened - 0.3) / 0.7
+        crease = mi.cells(r)[0]
+        rim = b - 36
+        petal(r, mix([(x, rim + 5), (x, rim - 4), (x, rim - 11)], [(x, rim + 5), (x - 1, rim - 7), (x + 1, rim - 21)], t), wide=11.5, lift=-0.04)
+        for s in (-1, 1):
+            pts = mix([(x + s * 7, rim + 6), (x + s * 7, rim - 3), (x + s * 2, rim - 12)], [(x + s * 7, rim + 5), (x + s * 14, rim - 4), (x + s * 21, rim - 17)], t)
+            m = petal(r, pts, wide=5.0 + 2.0 * ease(t * 1.6), lift=0.02 if s < 0 else -0.08)
+            away = np.abs(r.xx - x - s * 1.0) - (2.5 + 26 * t)                                     # how far round its outside it still is
+            r.swap(m & (away > -1.6), "flesh", "lip"), r.swap(m & (away > 0), "lip", "hide")
+            hidden = m & (r.mat == r.id("hide"))
+            r.tone[hidden] = np.clip(r.tone[hidden] - np.where(crease[hidden] < 0.12, 2, 1), 1, 5)
+        r.lay(oval(r, x, rim + 2, 12.4, 5) < 1, "flesh", np.where(oval(r, x, rim + 3.4, 9.6, 3.4) < 1, 1, 2), line=False)
+        if fingers > 0.02:
+            for q, (dx, up, out) in enumerate(((-8, 10, -6), (-4, 15, -3), (1, 16, 1), (5, 14, 4), (9, 9, 6))):
+                w = np.sin(wave + q * 1.15)
+                up = up * fingers * (1 + 0.10 * w)
+                finger(r, [(x + dx * 0.7, rim + 5), (x + dx + w * 0.6, rim + 2 - up * 0.62), (x + dx + out * fingers + w * 2.2, rim + 2 - up - max(w, 0))], 1.0, -0.04 * (q % 2))
+        if find:
+            r.crystal(x + 1, rim + 6, 12, 19, 9, "cell", seed=2)
+            r.stroke([(x - 3, rim + 2), (x - 1, rim - 5), (x + 3, rim - 7)], "slime", 5), r.stroke([(x + 5, rim + 2), (x + 6, rim - 4), (x + 4, rim - 6)], "slime", 4)
+        lip = rim + 2 + 5.0 * np.sqrt(np.clip(1 - ((r.xx - x) / 13.0) ** 2, 0, 1))
+        pebbled(r, rows, r.yy > lip)
+        r.lay((np.abs(r.yy - lip - 0.6) < 0.9) & (np.abs(r.xx - x) < 13.4), "flesh", 5, line=False, shadow=1)
+        front = -18 * np.cos(min(t, 1.12) * np.pi * 0.98)                   # the near petal: up, towards us, down
+        if front < -4:                                                    # its outside: hide with an orange edge
+            m = petal(r, [(x, rim + 8), (x, rim + 5 + front * 0.4), (x + 1, rim + 4 + front)], "lip", wide=10.5, peak=0.3)
+            inner = Relief(EW, EH)
+            i = inner.leaf([(x, rim + 9), (x, rim + 6 + front * 0.4), (x + 1, rim + 6 + front)], 8.6, "hide", vein=3.4, peak=0.3)
+            r.swap(m & i, "lip", "hide")
+            m &= i
+            r.tone[m] = np.clip(np.where(crease[m] < 0.12, 1, 3 - np.floor((r.xx[m] - x) / 5)), 1, 5)
+        elif front < 5:                                                   # straight at us: only its edge
+            r.tube([(x - 9, rim + 7, 1.6), (x, rim + 8 + front * 0.3, 2.8), (x + 9, rim + 7, 1.6)], "flesh", lift=0.05)
+        else:
+            petal(r, [(x + 1, rim + 4), (x - 1, rim + 3 + front * 0.45), (x + 2, rim + 3 + front)], wide=11.0, lift=0.05, peak=0.14)
+        for n, (sx, y0) in enumerate(((x + 2, rim + 3 + max(front, 6)), (x + 9, rim + 7), (x - 12, rim + 6))):
+            u = (drip + n * 0.37) % 1.0                                   # slime: it grows, lets go and falls
+            y0, n1 = int(y0), int(1 + min(u / 0.7, 1) * (5 + n))
+            if t > 0.5:
+                if u < 0.7:
+                    r.stroke([(sx, y0), (sx, y0 + n1)], "slime", 5), r.dot("slime", 6, (sx, y0 + n1)), r.dot("slime", 3, (sx + 1, y0 + n1))
+                else:
+                    y = y0 + n1 + int(((u - 0.7) / 0.3) ** 2 * 22)
+                    r.stroke([(sx, y0), (sx, y0 + 1)], "slime", 5)
+                    if y < b:
+                        r.dot("slime", 6, (sx, y)), r.dot("slime", 4, (sx, y + 1))
+    for q in (-12, -6, 3, 10):
+        root(r, [(x + q * 0.9, b - 4, 1.7), (x + q * 1.25, b - 2, 1.6), (x + q * 1.5 + 2, b - 1.4, 0.9)])
+    return ground(r, b)
+
+
+# ---- the creature, facing left -------------------------------------------------------------------------------------------------------
+
+LEAP = [([(37, 22), (39, 11), (31, 3)], 1), ([(32, 22), (27, 11), (17, 5)], 1), ([(28, 25), (17, 18), (6, 16)], 1), ([(27, 28), (15, 27), (4, 30)], 1),
+        ([(27, 32), (16, 36), (7, 43)], -1), ([(29, 35), (21, 44), (14, 54)], -1), ([(33, 37), (30, 49), (24, 60)], -1), ([(38, 37), (41, 49), (37, 60)], -1)]
+
+
+def turned(p, about, a):
+    c, s = np.cos(a), np.sin(a)
+    x, y = p[0] - about[0], p[1] - about[1]
+    return (about[0] + x * c - y * s, about[1] + x * s + y * c) + tuple(p[2:])
+
+
+def eyes(r, at, shut=False):
+    for x, y in at:
+        x, y = int(round(x)), int(round(y))
+        if shut:
+            r.dot("crawler", 5, *[(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+            r.dot("rubber", 0, (x - 1, y - 1), (x, y), (x + 1, y + 1), (x + 1, y - 1), (x - 1, y + 1))
+        else:
+            r.lay(oval(r, x + 0.5, y + 0.5, 1.9, 1.9) < 1, "crawler", 5, line=False, shadow=0)
+            r.dot("rubber", 0, (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)), r.dot("white", 6, (x, y))
+
+
+def leap(heading=0.0, sweep=0.0, lash=0.0):
+    """In the air, seen from above. heading: radians, + = climbing; sweep: + = fingers trailing, - = reaching ahead; lash: the tail's phase."""
+    r = Relief(CW, CW)
+    mid = (36, 30)
+
+    def put(pts):
+        return [(p[0] - mid[0] + CW / 2, p[1] - mid[1] + CW / 2) + tuple(p[2:]) for p in (turned(q, mid, heading) for q in pts)]
+    w = np.sin(lash) * 6
+    v = np.sin(lash - 1.1) * 8
+    tail(r, put([(48, 33, 3.6), (58, 36 + w * 0.3, 3.0), (69, 35 + w, 2.5), (79, 31 + v, 2.0), (83, 22 + v, 1.6), (77, 16 + v, 1.2), (72, 20 + v, 0.7)]))
+    for n, (pts, side) in enumerate(LEAP):
+        a = sweep * side * (0.75 + 0.25 * ((n % 4) / 3))
+        base, knee, tip = pts
+        finger(r, put([base, turned(knee, base, a), turned(turned(tip, base, a), turned(knee, base, a), a * 0.45)]), 1.1)
+    sac(r, put([(43, 27, 4.2), (49, 24.6, 5.4), (55, 25.4, 4.4)])), sac(r, put([(42, 37, 4.2), (48, 41.4, 5.4), (55, 43, 4.4)]), -0.1)
+    r.tube(put([(28, 29, 6.6), (36, 29.5, 8.0), (44, 31, 5.8)]), "crawler", lift=-0.12)
+    back(r, put([(25, 28.6, 3.8), (35, 29.4, 5.0), (44, 31, 4.6), (50, 34, 3.4)]), 0.04)
+    eyes(r, put([(23.4, 25), (23.4, 30)]))
+    r.tidy()
+    return np.array(r.picture())
+
+
+SW, SH = 96, 64                                                            # splat and run canvas; ground row SH - 2
+
+
+def splat(hit=0.0, fall=0.0, shake=0.0, dazed=True):
+    """hit 1 = the moment it strikes, flat and wide; fall 0..1 = the fingers in the air come down; shake = shivers, px."""
+    r = Relief(SW, SH)
+    b, ox = SH - 2, 6 + shake
+    fl, wide = 1 - 0.42 * hit, 1 + 0.12 * hit
+
+    def put(pts):
+        return [(ox + 38 + (p[0] - 38) * wide, b - p[1] * fl) + tuple(p[2:]) for p in pts]
+    grow = 0.55 + 0.45 * (1 - hit)
+    r.lay((oval(r, ox + 40, b, 37 * grow + 6 * fall, 3.8) < 1 + 0.08 * np.sin(r.xx / 2.7)) & (r.yy < b), "slime", np.where(r.yy < b - 1, 5, 3))
+    tail(r, put([(48, 6, 3.4), (58, 7, 2.8), (67, 14 - 7 * fall, 2.3), (69, 25 - 16 * fall, 1.8), (61, 30 - 16 * fall, 1.4), (56, 25 - 12 * fall, 0.8)]))
+    for n, pts in enumerate(([(26, 9), (19, 22), (10, 31)], [(32, 10), (29, 25), (22, 37)], [(37, 10), (39, 25), (36, 38)], [(42, 9), (47, 21), (47, 32)])):
+        side = -1 if n < 2 else 1
+        down = [pts[0], (pts[0][0] + side * (13 - n % 2 * 3), 15), (pts[0][0] + side * (20 - n % 2 * 5), 2)]
+        f = ease(fall * 1.5 - 0.15 * n)
+        tw = np.sin(n * 2.1 + shake * 2.5) * 1.6 * (1 - f)
+        cur = mix(pts, down, f)
+        finger(r, put([cur[0], cur[1], (cur[2][0] + tw, cur[2][1])]), 1.0, -0.12)
+    sac(r, put([(42, 7, 3.6), (49, 6, 4.8), (56, 4.4, 3.4)]))
+    r.tube(put([(24, 5, 5.0), (34, 6.4, 7.0), (43, 5.4, 5.2)]), "crawler", lift=-0.1)
+    back(r, put([(22, 7.4, 3.4), (33, 9.4, 4.0), (43, 7.6, 3.4)]), 0.05)
+    for pts in ([(24, 4), (13, 7), (3, 1.4)], [(29, 3), (21, 5), (13, 1.2)], [(35, 3), (32, 5), (26, 1.2)], [(40, 3), (47, 6), (56, 1.2)]):
+        finger(r, put(pts))
+    r.mat[b:, :], r.tone[b:, :] = r.mat[b:, :], r.tone[b:, :]
+    eyes(r, put([(20, 8), (25, 8)]), dazed)
+    return ground(r, b)
+
+
+NEAR = ([(24, 27), (11, 19), (3, 0)], [(29, 28), (20, 25), (14, 0)], [(36, 28), (39, 26), (33, 0)], [(41, 27), (52, 25), (55, 0)])
+FAR = ([(27, 24), (19, 13), (14, 0)], [(32, 24), (24, 14.5), (21, 0)], [(39, 24), (50, 14.5), (48, 0)], [(43, 25), (57, 17), (61, 0)])
+STRIDE, STANCE = 7.0, 0.6
+
+
+def run(p=0.0, crouch=0.0):
+    """One step of the scurry; p 0..1 is the cycle. While a fingertip stands it slides back under the body as fast as it goes ahead."""
+    r = Relief(SW, SH)
+    b, ox = SH - 2, 6
+    low = 13 * crouch + 0.9 * np.sin(p * 4 * np.pi)
+    y0 = b - 48 + low                                                     # the still was drawn with its ground at row 48
+    d = p * 2 * np.pi
+    w = lambda q: 2.6 * np.sin(d - q)
+
+    def leg(pts, n, far):
+        u = (p + n * 0.5 + (0.25 if far else 0.0) + n * 0.06) % 1.0
+        if crouch > 0.9:
+            dx, up = 0, 0
+        elif u < STANCE:
+            dx, up = STRIDE * (2 * u / STANCE - 1), 0
+        else:
+            q = (u - STANCE) / (1 - STANCE)
+            dx, up = STRIDE * (1 - 2 * ease(q)), 7 * np.sin(q * np.pi)
+        g = b - (6 if far else 1.6)
+        (bx, by), (kx, ky), (tx, _) = pts
+        finger(r, [(ox + bx, y0 + by), (ox + kx + dx * 0.45, y0 + ky - low * 0.3 - up * 0.5), (ox + tx + dx, g - up)], 0.95 if far else 1.05, -0.2 if far else 0.0)
+
+    tail(r, [(ox + 50, y0 + 25, 3.6), (ox + 59, y0 + 22 + w(0.6), 3.0), (ox + 68, y0 + 24 + w(1.4), 2.5), (ox + 77, y0 + 22 + w(2.2), 2.0),
+             (ox + 81, y0 + 14 + w(2.8), 1.6), (ox + 76, y0 + 9 + w(3.2), 1.2), (ox + 71, y0 + 12 + w(3.4), 0.7)])
+    for n, pts in enumerate(FAR):
+        leg(pts, n, True)
+    r.tube([(ox + 24, y0 + 26, 5.0), (ox + 34, y0 + 24, 7.6), (ox + 45, y0 + 25, 5.4)], "crawler", lift=-0.1)
+    back(r, [(ox + 23, y0 + 23, 3.4), (ox + 33, y0 + 19.6, 4.2), (ox + 43, y0 + 21, 4.0), (ox + 50, y0 + 24.6, 3.2)], 0.05)
+    sac(r, [(ox + 42, y0 + 27, 4.0), (ox + 47, y0 + 30, 4.8), (ox + 52, y0 + 31, 3.6)])
+    for n, pts in enumerate(NEAR):
+        leg(pts, n, False)
+    eyes(r, [(ox + 20, y0 + 24), (ox + 24, y0 + 24)])
+    return ground(r, b)
+
+
+# ---- the scene -------------------------------------------------------------------------------------------------------------------------
+
+BG = (88, 96, 114, 255)
+W, H, BASE = 340, 176, 168
+
+
+def lay(im, pic, x, y):
+    im.alpha_composite(Image.fromarray(np.ascontiguousarray(pic), "RGBA"), (int(x), int(y))) if x >= 0 and y >= 0 else _clip(im, pic, int(x), int(y))
+
+
+def _clip(im, pic, x, y):
+    cut = pic[max(0, -y):, max(0, -x):]
+    if cut.size:
+        im.alpha_composite(Image.fromarray(np.ascontiguousarray(cut), "RGBA"), (max(x, 0), max(y, 0)))
+
+
+def lily(im, name, x, lean=0.0, mirror=False):
+    """Her own frame, leaning about her soles the way the game does it."""
+    p = game(name)
+    if mirror:
+        p = p[:, ::-1]
+    row = np.nonzero(game("idle_00")[..., 3].any(1))[0].max() + 1
+    i = Image.fromarray(np.ascontiguousarray(p), "RGBA")
+    if lean:
+        i = i.rotate(lean, Image.NEAREST, center=(i.width / 2, row))
+    lay(im, np.array(i), x - i.width // 2, BASE - row)
+
+
+def above(pic, row):
+    """Only what is above this row of it: the rest is still in the egg."""
+    pic = pic.copy()
+    pic[max(row, 0):] = 0
+    return pic
+
+
+def splash(im, x, t, seed=3):
+    """Drops thrown up where it lands."""
+    rng = np.random.default_rng(seed)
+    a = np.array(im)
+    for n in range(13):
+        vx, vy = rng.uniform(-3.4, 3.4), rng.uniform(1.5, 4.6)
+        px, py = x + vx * t * 1.3, BASE - 3 - (vy * t - 0.30 * t * t) * 1.6
+        if py < BASE - 1 and 2 < px < W - 3:
+            q, j = int(px), int(py)
+            a[j - 1:j + 2, q] = a[j, q - 1:q + 2] = (44, 68, 24, 255)
+            a[j, q] = (200, 236, 144, 255)
+    im.paste(Image.fromarray(a, "RGBA"))
+
+
+def scene(part=0, parts=1):
+    """(number, picture, milliseconds) one after the other; with parts, only every parts-th, so several processes can share the work."""
+    ex, lx, land = 270, 170, 48                                           # egg, her, where it comes down
+    out = []
+    drip, count = [0.0], [0]
+
+    def shot(e, her=("walkp_side_00", 0.0, True), extra=None, ms=50, front=False):
+        count[0] += 1
+        drip[0] += 0.035
+        if count[0] % parts != part:
+            return
+        im = Image.new("RGBA", (W, H), BG)
+        a = np.array(im)
+        a[BASE:, :] = (52, 58, 72, 255)
+        im = Image.fromarray(a, "RGBA")
+        lily(im, her[0], lx, her[1], her[2])
+        lay(im, egg(**e), ex - EW // 2, BASE - EB)
+        if extra:
+            extra(im)
+        if front:                                                         # it is still inside: the near wall is before it
+            near = egg(**e).copy()
+            near[:EB - 31] = 0
+            lay(im, near, ex - EW // 2, BASE - EB)
+        out.append((count[0], im, ms))
+
+    shut = {}
+    shot(shut, ms=700)
+    for jolts in ((1, 2, 1, -1, -2, -1, 0, 1, 0), (-1, -2, -3, -1, 1, 3, 2, 0, -1, 0)):
+        for q in jolts:
+            shot(dict(shove=q, swell=abs(q) * 0.3))
+        shot(shut, ms=450)
+    for q in range(10):                                                    # one deep breath
+        shot(dict(swell=np.sin(q / 9 * np.pi) * 1.6))
+    for t in (0.06, 0.12, 0.18, 0.24, 0.29, 0.29, 0.34, 0.42, 0.52, 0.63, 0.75, 0.87, 0.97, 1.05, 1.07, 1.04, 1.0):
+        shot(dict(opened=t, drip=drip[0]))
+    for q in range(8):
+        shot(dict(opened=1, fingers=ease(q / 7) * 0.9, wave=q * 0.5, drip=drip[0]), ("walkp_side_00", -q * 0.9, True))
+    for q in range(26):                                                    # they feel about; she leans in to look
+        shot(dict(opened=1, fingers=0.9, wave=3.5 + q * 0.42, drip=drip[0]), ("walkp_side_00", -7 - 3 * ease(q / 20), True))
+    for f in (0.6, 0.3, 0.12, 0.05, 0.05):                                 # gone: it gathers itself
+        shot(dict(opened=1, fingers=f, wave=14, swell=0.8 * (1 - f), drip=drip[0]), ("walkp_side_00", -10, True))
+    n = 15
+    x0, y0, x1, y1, top = ex - 6, BASE - 30, land + 8, BASE - 12, BASE - 134
+    a_ = 0.44                                                             # the top of the arc comes a little before half way
+    pos = []
+    for q in range(n + 1):
+        t = q / n
+        y = top + (y0 - top) * ((a_ - t) / a_) ** 2 if t < a_ else top + (y1 - top) * ((t - a_) / (1 - a_)) ** 2
+        pos.append((x0 + (x1 - x0) * t, y))
+    for q in range(n):
+        (px, py), (qx, qy) = pos[q], pos[q + 1]
+        head = np.clip(np.arctan2(py - qy, px - qx), -1.15, 1.25)
+        sweep = 1.25 - 1.65 * ease(q / 6) + 0.35 * ease((q - 10) / 4)
+        her = ("walkp_side_00", -10 + 34 * ease(q / 5) - 30 * ease((q - 6) / 4), True)      # she bends over backwards, it goes by over her
+        shot(dict(opened=1 + 0.06 * max(0, 3 - q), find=True, drip=drip[0]), her, lambda im, h=head, w=sweep, q=q, px=px, py=py: lay(im, above(leap(h, w, q * 0.8), BASE - 31 - int(py - CW // 2)) if q < 3 else leap(h, w, q * 0.8), px - CW // 2, py - CW // 2), 45, front=q < 3)
+    at = land - 44
+    sway = lambda q: ("walkp_side_00", 10 * np.cos(q * 0.9) * np.exp(-q * 0.35), True)
+    for q, hit in enumerate((1.0, 0.8, 0.35, 0.0, -0.12, 0.0)):
+        shot(dict(opened=1, find=True, drip=drip[0]), sway(q), lambda im, h=hit, q=q: (lay(im, splat(h), at, BASE - SH + 2), splash(im, land, q + 1)))
+    up = ("walk_side_00", 0.0, False)                                      # and looks after it
+    for q in range(16):
+        shot(dict(opened=1, find=True, drip=drip[0]), sway(q + 6) if q < 6 else ("idle_00", 0.0, False) if q < 9 else up,
+             lambda im, q=q: (lay(im, splat(0, shake=(0.5 if q % 2 else -0.5) if q > 9 else 0, dazed=q < 10), at, BASE - SH + 2), splash(im, land, q + 7) if q < 6 else None))
+    for q in range(7):
+        shot(dict(opened=1, find=True, drip=drip[0]), up, lambda im, q=q: lay(im, splat(0, fall=q / 6, dazed=False), at, BASE - SH + 2))
+    for c in (0.9, 0.55, 0.2):
+        shot(dict(opened=1, find=True, drip=drip[0]), up, lambda im, c=c: lay(im, run(0, c), at, BASE - SH + 2))
+    step = 2 * STRIDE / STANCE / 6
+    for q in range(24):
+        shot(dict(opened=1, find=True, drip=drip[0]), up, lambda im, q=q: lay(im, run((q % 6) / 6), at - q * step, BASE - SH + 2))
+    for q in range(24):
+        shot(dict(opened=1, find=True, drip=drip[0]), ("walkp_side_00", 0.0, True) if q > 11 else ("idle_00", 0.0, False) if q > 8 else up)
+    return out
+
+
+def loops(part=0, parts=1):
+    """Every movement by itself, over and over."""
+    pics = []
+    for q in range(part, 48, parts):
+        im = Image.new("RGBA", (430, 124), BG)
+        o = 0.5 - 0.5 * np.cos(q / 48 * 2 * np.pi)
+        lay(im, egg(1.05 * ease(o * 1.3), drip=q / 24), 4, 40)
+        lay(im, egg(1, fingers=0.9, wave=q / 48 * 6 * np.pi, drip=q / 24), 78, 40)
+        lay(im, leap(0.0, -0.1 + 0.35 * np.sin(q / 16 * 2 * np.pi), q / 16 * 2 * np.pi), 160, 4)
+        lay(im, run((q % 6) / 6), 300, 50)
+        pics.append((q, im, 50))
+    return pics
+
+
+def save(pics, path, z):
+    fr = [i.convert("RGB").resize((i.width * z, i.height * z), 0) for i, _ in pics]
+    both = Image.new("RGB", (fr[0].width, fr[0].height * 3))
+    for n, k in enumerate((0, len(fr) // 2, len(fr) * 2 // 3)):
+        both.paste(fr[k], (0, n * fr[0].height))
+    pal = both.quantize(255, dither=0)
+    fr = [f.quantize(palette=pal, dither=0) for f in fr]
+    fr[0].save(path, save_all=True, append_images=fr[1:], duration=[ms for _, ms in pics], loop=0, disposal=1)
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    with ProcessPoolExecutor(6) as pool:
+        jobs = [[pool.submit(f, k, 6) for k in range(6)] for f in (scene, loops)]
+        pics, turns = [[(i, ms) for _, i, ms in sorted((t for j in js for t in j.result()), key=lambda t: t[0])] for js in jobs]
+    print(len(pics), "frames,", sum(ms for _, ms in pics) / 1000, "s")
+    save(pics, os.path.join(out, "leathery_scene.gif"), 3)
+    save(turns, os.path.join(out, "leathery_loops.gif"), 3)
+    pick = pics[1:]
+    cols = 7
+    show = [pick[int(k)][0] for k in np.linspace(0, len(pick) - 1, 42)]
+    sheet = Image.new("RGB", (cols * (W + 4), 6 * (H + 4)))
+    for n, i in enumerate(show):
+        sheet.paste(i.convert("RGB"), ((n % cols) * (W + 4), (n // cols) * (H + 4)))
+    sheet.save(os.path.join(out, "leathery_frames.png"))
