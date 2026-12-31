@@ -25,11 +25,12 @@ rear body like a spider's are wanted back.
   (`sway()`: a wave running out to the tip; the part under the chest never moves). From the front it sways beside the chest, above the
   far knee, and does not cross behind the chest to the other side. The front views' chest is still the old even one.
 - **Dance test (the user's idea: the crab rave):** `python -I Art\Pipeline\lily_chest_rave.py Art\Work\walker` -> `chest_rave.gif`, alone and
-  with Lily aboard. Second go, after the frames of the real dance (the first had both arms up and was half as fast; the user: arms not
-  right): **one arm folds up beside the body, claw in the air, while the other punches straight out sideways, then they swap; the body
-  leans toward the raised claw; left and right fit in one beat (125 a minute), each pose snapped to and held.** Knees lower than in the
-  stills, or they hide the arms. The parts work as a rig: feet stay planted, knees are worked out per frame (`step()`). The arms are
-  drawn longer than in the stills (pistons or longer for good: not decided). Could be something it does in the event (not decided).
+  with Lily aboard. Third go; the user corrected the arms twice. **The move: it rears up on stretched legs and throws both claws in the
+  air (one straight up, one up and out), crashes almost to the floor with both claws down on it (one reaching out to the side), up
+  again, then down on the other side.** Up and down = one beat (125 a minute), each pose snapped to and held. Not the move: claws held
+  up all the time, or one up while the other punches sideways (that is another shot of the same video). Arms swing by joint angles,
+  feet stay planted, knees are worked out per frame (`step()`). The arms are drawn longer than in the stills (pistons or longer for
+  good: not decided). Could be something it does in the event (not decided).
 - Side view: the head overlaps the front of the chest; the machine stays short.
 
 **Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py
