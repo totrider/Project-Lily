@@ -4279,24 +4279,6 @@ def w_evil_sword(a, look=(0, 0), lid="open"):
     a.put(141, c, "gore", 1), a.put(142, c - 1, "gore", 0), a.put(140, c, "gore", 1)
 
 
-def w_long_katana(a):
-    """A sword far longer than the one who carries it."""
-    c, n = a.h // 2, 86
-    for x in range(0, n):                                                              # one long, gentle curve
-        y = int(round(c - 10 * (1 - x / (n - 1)) ** 1.7))
-        a.put(x, y - 1, "iron", 0)
-        if x > 1:
-            a.put(x, y, "iron", 1)
-        if x > 6:
-            a.put(x, y + 1, "iron", 2)
-        if x > 30 and x % 2:
-            a.put(x, y, "white", 0)                                                    # the temper line
-    R(a, [n, c - 3, n + 1, c + 3], "gold", 1)
-    hbar(a, n + 2, n + 19, c, 1, "black")
-    for x in range(n + 4, n + 19, 3):
-        a.put(x, c, "gold", 0)
-
-
 # ---- third batch: more swords after the user's reference pictures -----------------------------------------------------------
 
 def ribbon(a, x0, x1, mid, half, mat, edge=None):
@@ -4554,7 +4536,7 @@ import lily_lit                                                   # the core bla
 import lily_gilded
 import lily_keys                                                 # four key swords
 HANGING.update(lily_keys.CHAINS)
-import lily_redraws3                                             # slab sword, bone blade, hunter's hammer, twin-bladed and forest sword
+import lily_redraws3                                             # slab sword, bone blade, hunter's hammer, twin-bladed and forest sword, very long katana
 HANGING.update(lily_redraws3.CHAINS)
 import lily_light_third                                          # and the third: an open frame of light round the same beam
 SHIFT = {}                                                      # id -> (columns cut off at the left, columns added at column 50) by weapon()
@@ -4634,7 +4616,7 @@ WEAPONS = [
     lily_redraws3.entry("w_forest_sword", "Forest sword", 35),
     lily_gilded.entry("w_gilded_sword", "Gilded sword", 35),
     lily_redraws2.entry("w_fairy_sword", "Great fairy sword", 35),
-    ("w_long_katana", "Very long katana", w_long_katana, (108, 31), (96, 15), 35),
+    lily_redraws3.entry("w_long_katana", "Very long katana", 35),
     ("w_evil_sword", "Living sword", w_evil_sword, (148, 51), (130, 25), 35),
     lily_redraws.entry("w_spirit_sword", "Crystal sword", 35),
     lily_redraws.entry("w_water_sword", "Water sword", 35),

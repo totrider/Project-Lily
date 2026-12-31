@@ -10299,10 +10299,10 @@
         {
           "frame": 5,
           "at": [
-            17,
-            -12
+            19,
+            9
           ],
-          "angle": -3.0,
+          "angle": 2.0,
           "of": null,
           "plus": 0.0,
           "seconds": 0.24,
@@ -10314,7 +10314,7 @@
             10
           ],
           "flip": false,
-          "arc": true,
+          "arc": false,
           "up": 0.0,
           "fwd": 0.0,
           "roll": 0.0
@@ -15073,18 +15073,18 @@
         "recover": 0.8,
         "weight": 1.0,
         "grip": [
-          96.5,
-          15.5
+          117.5,
+          21.5
         ],
         "angles": {
-          "slam": -31.5,
-          "trail": 197.5,
-          "rest": -30.5,
+          "slam": -29.0,
+          "trail": 190.5,
+          "rest": -28.0,
           "ease": -22.0,
-          "through": -32.5,
-          "follow": -31.0,
-          "low": -32.0,
-          "coil": -27.5
+          "through": -29.5,
+          "follow": -28.5,
+          "low": -29.0,
+          "coil": -25.5
         }
       },
       "w_evil_sword": {

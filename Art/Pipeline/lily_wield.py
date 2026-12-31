@@ -593,9 +593,9 @@ ATTACKS = {
         K(*SLAM_AT, ("slam", 6), 0.08, "in", fwd=40, roll=360, name="lands", arc=True),
         K(*SLAM_AT, ("slam", 6), 0.24, fwd=40, roll=360, name="held"),
     ],
-    # A long blade thrust: the arm drawn straight back behind her head, the blade level over her shoulder, then out.
+    # A long blade thrust: the arm drawn far back at chest height, so the blade stays under her chin, then out.
     "long_thrust": [
-        K(5, 17, -12, -3, 0.24, "out", other="free", free_at=(-9, 10), name="draws back", arc=True),
+        K(5, 19, 9, 2, 0.24, "out", other="free", free_at=(-9, 10), name="draws back"),
         K(4, -22, -1, 2, 0.05, "in", hit=True, other="free", free_at=(8, 13), name="THRUST"),
         K(4, -22, -1, 2, 0.16, other="free", free_at=(8, 13), name="held"),
     ],
