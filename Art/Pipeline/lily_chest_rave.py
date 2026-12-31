@@ -2,9 +2,8 @@
 for its legs, arms, ears and tail. Each pose is snapped to and held, the feet stay planted. Alone and with Lily aboard.
 rave: it rears up on stretched legs and throws both claws in the air (one straight up, one up and out), then crashes almost to the floor
 and both claws come down on it, one reaching out to the side; the next time on the other side. Up and down fit in one beat.
-shuffle: one arm folds up beside the body, claw in the air, while the other punches straight out sideways, then they swap; the body leans
-toward the raised claw. Left and right fit in one beat.
-Usage: python -I lily_chest_rave.py <out_dir>   -> chest_rave.gif, chest_shuffle.gif and a strip of each. Nothing here goes into the game yet.
+sway: the calm one (the user's pick from the first go): it sways to one side per beat, both claws in the air, pumping in turn.
+Usage: python -I lily_chest_rave.py <out_dir>   -> chest_rave.gif, chest_sway.gif and a strip of each. Nothing here goes into the game yet.
 """
 import os
 import sys
@@ -22,12 +21,13 @@ CX, GR = cs.CX, cs.GR
 PER_BEAT, MS = 12, 40                                                       # 125 beats a minute
 # hip, knee, ankle, foot at rest, left side: lower knees than in the stills, or they hide the arms
 FAR, NEAR = ((46, 60), (21, 54), (12, 74), (9, GR - 4)), ((47, 67), (30, 62), (21, 79), (18, GR))
+# the calm sway: slower, its legs as high as in the stills
+SWAY_BEAT, SWAY_MS = 8, 60
+SWAY_FAR, SWAY_NEAR = ((46, 58), (20, 42), (13, 72), (10, GR - 4)), ((47, 65), (29, 53), (20, 77), (17, GR))
 # the left arm as angles of upper arm, forearm and claw (90 = up, 180 = straight out, 270 = down); it swings round its joints
 UP_STRAIGHT, UP_OUT = np.array((116, 97, 92)), np.array((142, 128, 150))
 DOWN_OUT, DOWN_NEAR = np.array((165, 206, 245)), np.array((132, 252, 268))
 UPPER, FORE, HAND = 17, 18, 11
-# the shuffle's left arm: elbow, wrist, where the claw points, folded up / punched out
-FOLD, PUNCH = ((33, 58), (32, 41), 92), ((33, 53), (15, 46), 174)
 FLOOR = GR + 1                                                                        # where the claws' tips come down
 
 
@@ -58,25 +58,25 @@ def step(cv, rest, side, dx, dy, lift, far):
     return pts[3][:2]
 
 
-def shuffle(frame, aboard):
-    """The quick one: left and right fit in one beat."""
-    b = 2 * frame / PER_BEAT                                                          # one step to a side = 1
-    swing = -np.tanh(2.4 * np.cos(np.pi * b)) / np.tanh(2.4)                          # -1 left, 1 right: snaps over, then holds
+def sway(frame, aboard):
+    """The calm one: a sway to one side per beat, both claws in the air all the time."""
+    b = frame / SWAY_BEAT
+    swing = -np.cos(np.pi * b)                                                        # -1 left, 1 right: there on the beat
     dx, dy = round(8 * swing), round(5 * abs(np.cos(np.pi * b)) - 4)                 # low as it lands, high in between
     lifts = max(0, np.sin(np.pi * b)), max(0, -np.sin(np.pi * b))                    # the two crossed pairs of legs take turns
     cv, feet = cs.blank(), []
     layer = cs.blank()
-    cs.keel(layer, (), cs.sway(cs.FRONT_TAIL, cs.FRONT_FROM, np.pi * b, amount=0.6, lift=0.35), first=6)
+    cs.keel(layer, (), cs.sway(cs.FRONT_TAIL, cs.FRONT_FROM, 2 * np.pi * b, amount=0.6, lift=0.25), first=6)
     lay(cv, layer, dx, dy)
     for s in (0, 1):
-        feet.append(step(cv, FAR, s, dx, dy, lifts[1 - s], True))
+        feet.append(step(cv, SWAY_FAR, s, dx, dy, lifts[1 - s], True))
     layer = cs.blank()
     sink = round(1 + np.cos(2 * np.pi * b - 0.9))                                    # she bounces in her seat a moment later
     cs.chest(layer, CX - 29, CX + 29, 24, 58, 44 if aboard else 24, opened=aboard,
              rider=sb.lily_seated()[:35 - sink] if aboard else None)
     lay(cv, layer, dx, dy)
     for s in (0, 1):
-        feet.append(step(cv, NEAR, s, dx, dy, lifts[s], False))
+        feet.append(step(cv, SWAY_NEAR, s, dx, dy, lifts[s], False))
     layer, hy = cs.blank(), 57
     cs.head(layer, CX, hy, 23, 19)
     flop = 26 * np.sin(np.pi * b)
@@ -84,12 +84,12 @@ def shuffle(frame, aboard):
     cs.small_ear(layer, CX - 19, hy - 11, 42 - flop, cs.flip)
     cs.eye(layer, hy - 8, r=8.5, look=(round(2 * swing), 0), upper=0.12 + 0.2 * abs(np.cos(np.pi * b)), lower=0.12)
     cs.snout(layer, hy + 8)
-    sy = hy + 5
-    for q, f in enumerate((list, cs.flip)):
-        up = 0.5 + 0.5 * swing * (1 if q else -1)                                     # 1 = this claw is the raised one
-        elbow, wrist = (tuple(np.array(FOLD[k]) * up + np.array(PUNCH[k]) * (1 - up)) for k in (0, 1))
-        cs.form(layer, f([(48, sy, 4)]), "sb_dark")
-        cs.arm(layer, (48, sy), elbow, wrist, FOLD[2] * up + PUNCH[2] * (1 - up), spread=26 + 22 * abs(swing), right=bool(q))
+    y = hy + 9
+    for s, f in enumerate((list, cs.flip)):                                           # claws in the air, pumping in turn
+        cs.form(layer, f([(49, y, 4)]), "sb_dark")
+        pump = np.sin(np.pi * b + np.pi * s)
+        snap = 24 + 30 * (0.5 + 0.5 * np.cos(2 * np.pi * b))
+        cs.arm(layer, (49, y), (34, y - 11 - 3 * pump), (26 - 2 * pump, y - 30 - 6 * pump), 104 + 12 * pump, spread=snap, right=bool(s))
     lay(cv, layer, dx + round(2 * swing), dy)
     return cv.px, feet, None
 
@@ -139,7 +139,8 @@ def rave(frame, aboard):
     return cv.px, feet, tips
 
 
-DANCES = (("rave", "Crab rave", rave, 2), ("shuffle", "Side shuffle", shuffle, 1))        # file, title, how, beats in a loop
+DANCES = (("rave", "Crab rave", rave, 2 * PER_BEAT, MS),                             # file, title, how, frames in a loop, their time
+          ("sway", "Calm sway", sway, 2 * SWAY_BEAT, SWAY_MS))
 
 
 def check(name, rows):
@@ -158,7 +159,7 @@ def check(name, rows):
                 assert (tips[at] > FLOOR - 3).all(), f"{name}: a claw stays off the floor: {tips[at]}"
 
 
-def save(out, file, title, rows):
+def save(out, file, title, rows, ms):
     font = ImageFont.truetype("arial.ttf", 20)
     z, w, h, top = 4, 140, cs.H, 34
     gif = []
@@ -179,18 +180,18 @@ def save(out, file, title, rows):
         strip.paste(g.resize((g.width // 2, g.height // 2), 0), (k % 4 * (g.width // 2), k // 4 * (g.height // 2)))
     pal = gif[0].quantize(255, dither=0)
     gif = [g.quantize(palette=pal, dither=0) for g in gif]
-    gif[0].save(os.path.join(out, f"chest_{file}.gif"), save_all=True, append_images=gif[1:], duration=MS, loop=0)
+    gif[0].save(os.path.join(out, f"chest_{file}.gif"), save_all=True, append_images=gif[1:], duration=ms, loop=0)
     strip.save(os.path.join(out, f"chest_{file}_strip.png"))
 
 
 def main(out):
     os.makedirs(out, exist_ok=True)
     with ProcessPoolExecutor(6) as pool:
-        jobs = [[[pool.submit(how, i, aboard) for i in range(beats * PER_BEAT)] for aboard in (False, True)] for _, _, how, beats in DANCES]
-        for (file, title, _, _), pair in zip(DANCES, jobs):
+        jobs = [[[pool.submit(how, i, aboard) for i in range(n)] for aboard in (False, True)] for _, _, how, n, _ in DANCES]
+        for (file, title, _, _, ms), pair in zip(DANCES, jobs):
             rows = [[j.result() for j in row] for row in pair]
             check(title, rows)
-            save(out, file, title, rows)
+            save(out, file, title, rows, ms)
 
 
 if __name__ == "__main__":

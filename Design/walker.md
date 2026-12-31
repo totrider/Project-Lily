@@ -24,12 +24,12 @@ rear body like a spider's are wanted back.
   Art\Pipeline\lily_chest_motion.py Art\Work\walker` -> `chest_tail_motion.gif`: side and front on the same beat, calm and happy
   (`sway()`: a wave running out to the tip; the part under the chest never moves). From the front it sways beside the chest, above the
   far knee, and does not cross behind the chest to the other side. The front views' chest is still the old even one.
-- **Two dances (the user's idea, the crab rave; they like both and want both used):** `python -I Art\Pipeline\lily_chest_rave.py
-  Art\Work\walker` -> `chest_rave.gif` and `chest_shuffle.gif`, each alone and with Lily aboard, 125 beats a minute.
+- **Two dances (the user's idea, the crab rave; they want both used):** `python -I Art\Pipeline\lily_chest_rave.py Art\Work\walker` ->
+  `chest_rave.gif` and `chest_sway.gif`, each alone and with Lily aboard, 125 beats a minute.
   **Rave** (big): it rears up on stretched legs and throws both claws in the air (one straight up, one up and out), crashes almost to
   the floor with both claws down on it (one reaching out to the side), up again, then down on the other side; up and down = one beat.
-  **Side shuffle** (quick): one arm folds up, claw in the air, while the other punches straight out sideways, then they swap; the body
-  leans toward the raised claw; left and right = one beat. Each pose is snapped to and held, never claws merely held up and bobbing.
+  **Calm sway** (slower, the very first go, kept exactly as it was): it sways to one side per beat with both claws in the air, pumping
+  in turn. A quick side-to-side shuffle in between was not wanted and is out.
   Feet stay planted, knees are worked out per frame (`step()`). The arms are drawn longer than in the stills (pistons or longer for
   good: not decided). When it dances which one in the event is not decided.
 - Side view: the head overlaps the front of the chest; the machine stays short.
