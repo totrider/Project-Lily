@@ -23,20 +23,45 @@ W, H = 88, 40                                    # the row in the ground
 BASE = H - 3
 ROW = (-28, -14, 0, 14, 28)                      # where they stand in it (BodyController's art px from its middle)
 
-ramp("carrot", "6a1e08", "a83c0c", "d45c14", "f07c20", "fc9c38", "ffc068", "ffe4b0")
-ramp("radish", "5c0820", "98142c", "c8283c", "e84854", "f87478", "ffa8a4", "ffe0dc")
-ramp("radish tip", "78505c", "b08890", "d4b0b4", "ecd0d0", "f8e4e2", "fff2f0", "ffffff")
-ramp("beet", "2c0a38", "4c1858", "702878", "943c98", "b85cb8", "dc90d8", "f8d0f4")
-ramp("parsnip", "7c5c34", "b08c58", "d4b47c", "ecd4a0", "f8e8c0", "fff6dc", "ffffff")
-ramp("turnip", "0c2c58", "184c88", "2870b8", "4094dc", "6cb8f4", "a4d8ff", "e0f4ff")
+ramp("carrot", "3c0c24", "7c1c28", "b8401c", "ec7420", "fca03c", "ffcc6c", "fff0c0")
+ramp("radish", "300828", "6c1040", "ac1c48", "e43c4c", "fa6c68", "ffa894", "ffe4d8")
+ramp("radish tip", "5c3454", "9c7088", "cca0ac", "ecd0d0", "f8e4e2", "fff2f0", "ffffff")
+ramp("beet", "1c0a38", "381860", "5c2488", "8c34a4", "b858c4", "e08ce4", "fcd0f8")
+ramp("parsnip", "5c3c44", "94685c", "c89c7c", "ecd0a4", "faeac8", "fff8e4", "ffffff")
+ramp("turnip", "141444", "2c3088", "3850b8", "3c88dc", "60b4f8", "a0e0ff", "e4fcff")
 ramp("sprig", "143c14", "20601c", "34842c", "50a83c", "78c850", "a8e478", "dcfcb4")
-ramp("eye", "1c1420", "a8a8c0", "d0d0e0", "f0f0f8", "ffffff", "ffffff", "ffffff")
-ramp("petal white", "8c7c94", "c0b0c8", "dcd0e0", "f0e8f2", "fcf8fc", "ffffff", "ffffff")
-ramp("petal pink", "8c3c64", "c4648c", "e48cac", "f8b0c8", "ffd0de", "ffe8f0", "ffffff")
-ramp("petal gold", "8c5c08", "c48c14", "e8b428", "fcd448", "ffe87c", "fff4b4", "fffce4")
-ramp("petal sky", "34588c", "5c88c0", "84b0e0", "acd0f4", "cce4fc", "e8f4ff", "ffffff")
-PETALS = {"carrot": "petal white", "radish": "petal pink", "beet": "petal gold", "parsnip": "petal gold", "turnip": "petal sky"}
+ramp("eye", "1c1420", "8c8cac", "bcbcd4", "f0f0f8", "ffffff", "ffffff", "ffffff")
+ramp("petal white", "8c7c94", "c0b0c8", "d0c4dc", "ece4f2", "fcf8fc", "ffffff", "ffffff")
+ramp("petal violet", "2c1458", "4c2490", "6c3cc0", "8c58e0", "ac80f4", "ccacff", "ecdcff")
+ramp("petal orange", "742404", "b04408", "dc6c10", "f89424", "ffb84c", "ffd888", "fff0c8")
+ramp("petal pink", "6c0c3c", "a81c5c", "d43880", "f05ca0", "ff8cc0", "ffbcdc", "ffe8f4")
+ramp("petal yellow", "7c5404", "b88408", "e0b014", "f8d434", "ffe868", "fff4a4", "fffce0")
+ramp("bud plum", "240c30", "44184c", "68286c", "8c3c8c", "b05cac", "d48cd0", "f4c8f0")
+ramp("bud crimson", "4c0420", "801034", "b01c4c", "d83868", "f46890", "ffa0b8", "ffdce4")
+ramp("pollen", "7c4404", "c07c0c", "e4a414", "fccc2c", "ffe45c", "fff49c", "fffce0")
+ramp("pollen dark", "2c1004", "502408", "74380c", "985018", "bc6c28", "dc9048", "f8c080")
 ramp("ruby eye", "4c0410", "940c20", "cc1c30", "f03848", "ff7478", "ffb8b4", "ffffff")
+# the flower, its middle and the bud: every kind has its own
+PETALS = {"carrot": "petal white", "radish": "petal violet", "beet": "petal orange", "parsnip": "petal pink", "turnip": "petal yellow"}
+POLLEN = {k: "pollen" for k in KINDS} | {"turnip": "pollen dark", "beet": "pollen dark"}
+BUDS = {"carrot": "petal white", "radish": "bud plum", "beet": "bud crimson", "parsnip": "petal pink", "turnip": "petal yellow"}
+
+
+def bloom(r, cx, cy, kind, wide, deep, raised, turn=0.0):
+    """A flower as an open dish in perspective. wide, deep: its two half axes on the picture (x, y), deep pointing away from us;
+    raised: where its middle bulges to. The petals behind are drawn first and look shorter, those in front lie over them."""
+    mat = PETALS[kind]
+    turns = sorted((np.sin(a), a) for a in (turn + k * 2 * np.pi / 5 for k in range(5)))[::-1]
+    for back, a in turns:
+        dx, dy = np.cos(a) * wide[0] + np.sin(a) * deep[0], np.cos(a) * wide[1] + np.sin(a) * deep[1]
+        size = 1.0 - 0.13 * back                                 # nearer = larger
+        flat = 0.72 + 0.28 * abs(np.cos(a)) if np.hypot(*deep) > 3.4 else 0.62
+        r.tube([(cx + dx * 0.3, cy + dy * 0.3, 1.1), (cx + dx * 0.72 * size, cy + dy * 0.72 * size, 2.3 * flat * size), (cx + dx * size, cy + dy * size, 2.0 * flat * size)],
+               mat, lift=(-0.1 if mat == "petal white" else -0.12) - 0.12 * back, shadow=0, inner=2)
+    r.tube([(cx + raised[0] - wide[0] * 0.12, cy + raised[1] - wide[1] * 0.12, 1.6), (cx + raised[0] + wide[0] * 0.12, cy + raised[1] + wide[1] * 0.12, 1.6)],
+           POLLEN[kind], lambda t, u, px, py: np.where((px + py) % 2 == 0, 0.08, -0.08), lift=0.06, shadow=0, inner=1)
+
+
 # A big head on a slim pear of a body, thin limbs, and a stalk that grows out of the head in the head's own colour. body: (aside, up from
 # the ground, radius) from the top down; eyes: how high; apart: from the middle; each kind has something the others have not (odd)
 BODY = {
@@ -51,8 +76,8 @@ TOP = {k: max(up + r for _, up, r in b["body"]) for k, b in BODY.items()}
 
 def stalk(x, y, sway=0.0, bent=0.0, tall=1.0, wide=2.7):
     """Out of the head at (x, y), back and up (they face left); bent: laid back flat, out of the way of a load."""
-    end = (x + 5.5 + sway + 3 * bent, y - 17 * tall * (1 - 0.66 * bent))
-    return [(x, y + 3.5, wide), (x + 0.2 + 0.6 * bent, y - 1.2, wide * 0.62), (x + 1.0 + sway * 0.4 + 2.4 * bent, y - 8 * tall * (1 - 0.45 * bent), 1.15), (*end, 0.8)]
+    end = (x + 5.5 + sway + 3 * bent, y - 13.5 * tall * (1 - 0.6 * bent))
+    return [(x, y + 3.5, wide), (x + 0.2 + 0.6 * bent, y - 1.2, wide * 0.62), (x + 1.0 + sway * 0.4 + 2.4 * bent, y - 6.5 * tall * (1 - 0.4 * bent), 1.15), (*end, 0.8)]
 
 
 def green(r, stem, kind):
@@ -68,18 +93,20 @@ def tuft(r, end, kind, tip, bent=0.0):
     """What is at the end of the stalk: a leaf, a bud or a flower."""
     ex, ey = end
     if tip == "leaf":
-        r.leaf([(ex - 0.6, ey + 0.4), (ex + 3, ey - 3.2 + 2.4 * bent), (ex + 7.6, ey - 3.6 + 4.6 * bent)], 2.7, "sprig", seed=len(kind), vein=3.0, peak=0.45)
+        r.leaf([(ex - 0.6, ey + 0.4), (ex + 3, ey - 3.4 + 2.4 * bent), (ex + 9.6 - 1.6 * bent, ey - 4.4 + 5 * bent)], 3.2, "sprig", seed=len(kind), vein=3.0, peak=0.45)
         return
-    mat = PETALS[kind]
-    if tip == "bud":
-        r.tube([(ex, ey - 0.4, 1.9), (ex + 1.6, ey - 3 + bent, 2.7), (ex + 3.2, ey - 5.6 + 2 * bent, 1.0)], mat)
-        r.tube([[(ex - 1.4, ey - 0.8, 0.8), (ex, ey + 0.2, 1.3)], [(ex, ey + 0.2, 1.3), (ex + 2.0, ey + 0.2, 0.8)]], "sprig")
+    if tip == "bud":                             # an egg lying back in its green sepals, a crease where the petals close
+        dx, dy = 0.75 + 0.2 * bent, -0.66 + 0.35 * bent
+        at = lambda d, o=0.0: (ex + dx * d - dy * o, ey + dy * d + dx * o)
+        r.tube([(*at(1.4), 2.6), (*at(4.0), 3.4), (*at(6.8), 2.1)], BUDS[kind], lift=0.03)
+        r.stroke([at(2.4, 0.4), at(6.4, 0.2)], BUDS[kind], 2)
+        r.tube([[(*at(-0.4), 1.0), (*at(0.4, -1.8), 0.8), (*at(1.8, -2.9), 0.5)], [(*at(-0.4), 1.0), (*at(0.4, 1.8), 0.8), (*at(1.8, 2.9), 0.5)]], "sprig", shadow=0)
         return
-    cx, cy = ex + 1, ey - 1.5
-    for k in range(5):
-        a = k * (2 * np.pi) / 5 - np.pi / 2
-        r.tube([(cx + 3.5 * np.cos(a), cy + 3.3 * np.sin(a), 2.2)], mat, lift=0.04, shadow=0)
-    r.tube([(cx, cy, 1.7)], "petal white" if mat == "petal gold" else "petal gold", lift=0.12)
+    # it looks up and a little toward us, tipped back over the end of the stalk
+    if bent:
+        bloom(r, ex + 0.6, ey - 0.6, kind, (4.6, 2.2), (1.6, -3.4), (0.3, -0.7), 0.35)
+    else:
+        bloom(r, ex + 1.8, ey - 2.4, kind, (5.4, 2.6), (2.2, -4.4), (0.3, -0.6), 0.35)
 
 
 def rootling(kind, tip, pose):
@@ -98,8 +125,8 @@ def rootling(kind, tip, pose):
         else:
             a = step * np.pi / 2 + (0 if s > 0 else np.pi)
             fx, fy = x + s * lx * 0.4 + 3.6 * np.cos(a), g_ - max(0, 2.6 * np.sin(a))
-        r.tube([(x + s * lx, g - lh - 1.5 - bob, b["leg"] + 0.2), ((x + s * lx + fx) / 2, (g - lh + fy) / 2 - bob, b["leg"]), (fx, fy - 0.6, b["leg"])], mat, lift=-0.12 if s < 0 else -0.02, shadow=0)
-        r.tube([(fx + 0.3, fy - 0.2, b["leg"] + 0.25), (fx - 1.5, fy - 0.1, b["leg"] + 0.05)], mat, shadow=0)
+        r.tube([(x + s * lx, g - lh - 1.5 - bob, b["leg"] + 0.2), ((x + s * lx + fx) / 2, (g - lh + fy) / 2 - bob, b["leg"]), (fx, fy - 0.6, b["leg"])], mat, lift=-0.3 if s < 0 else -0.22, shadow=0)
+        r.tube([(fx + 0.3, fy - 0.2, b["leg"] + 0.25), (fx - 1.5, fy - 0.1, b["leg"] + 0.05)], mat, lift=-0.16, shadow=0)
     ax, ah = b["arms"]
     head = b["body"][0]
     hy, hr = g - head[1] - bob, max(w for _, _, w in b["body"])
@@ -114,7 +141,7 @@ def rootling(kind, tip, pose):
             pts = [(px, py, 0.9), (px + s * 2.2 + sw * 0.4, py + 2, 0.75), (px + s * 2.0 + sw, py + 4.2, 0.95)]
         else:
             pts = [(px, py, 0.9), (px + s * 2.6, py + 1.8, 0.75), (px + s * 3.2, py + 4.6, 0.95)]
-        r.tube(pts, mat, lift=-0.04, shadow=0)
+        r.tube(pts, mat, lift=-0.04 if up else -0.16, shadow=0)
 
     odd = b["odd"]
     if odd == "ears":                            # two broad ears
@@ -129,8 +156,9 @@ def rootling(kind, tip, pose):
     bent = 1 if pose >= 8 else 0
     stem = stalk(x + lean, g - TOP[kind] - bob, sway, bent, 1.0, min(3.4, head[2] * 0.52))
     top = g - TOP[kind] - bob
-    rings = lambda t, u, px, py: np.where((py > top + 1) & (np.floor(t) % 4 == 3) & (np.abs(u) > 0.5 + 0.4 * noise(t / 3, u * 0 + 3, 4)), -0.17, 0)
-    r.tube([[(x + o + lean * min(1, h / 16), g - h - bob, w) for o, h, w in b["body"]], stem], mat, rings if kind in ("carrot", "parsnip") else None, gain=1.0, lift=0.0 if kind == "parsnip" else -0.13)
+    ring = lambda t, u, py: np.where((py > top + 1) & (np.floor(t) % 4 == 3) & (np.abs(u) > 0.5 + 0.4 * noise(t / 3, u * 0 + 3, 4)), -0.17, 0) if kind in ("carrot", "parsnip") else 0
+    fall = lambda py: -0.27 * np.clip((py - hy - 1) / (g - hy), 0, 1)      # light from above: down the body into the deeper, cooler tones
+    r.tube([[(x + o + lean * min(1, h / 16), g - h - bob, w) for o, h, w in b["body"]], stem], mat, lambda t, u, px, py: ring(t, u, py) + fall(py), gain=1.0, lift=0.0 if kind == "parsnip" else -0.15)
     if kind == "radish":                         # its lower end is white, and so is the turnip's belly
         r.swap(r.yy > g - 9.5 - bob + 1.4 * noise(r.xx / 2.2, r.yy * 0, 8), mat, "radish tip")
     if kind == "turnip":
@@ -140,28 +168,34 @@ def rootling(kind, tip, pose):
     tuft(r, stem[-1][:2], kind, tip, bent)
     r.tidy()
     # the face looks where it goes
-    ex, ey, d = x - 1.2 + lean, g - b["eyes"] - bob, b["apart"]
+    ex, ey, d = x - 0.7 + lean, g - b["eyes"] - bob, head[2] - 0.4
     for s in (-1, 1):
         cx = ex + s * d
         if pose in (1, 7):                       # shut, or happy arches
-            q = 1 if pose == 7 else 0
+            q, cx = (1 if pose == 7 else 0), cx - s * 1.2
             r.dot(mat, 0, (cx - 1.5, ey + q), (cx - 0.5, ey), (cx + 0.5, ey), (cx + 1.5, ey + q))
             continue
-        left, eye_top = int(round(cx - 1.5)), int(round(ey - 1.5))
-        disc = (r.xx >= left) & (r.xx <= left + 3) & (r.yy >= eye_top) & (r.yy <= eye_top + 3)
-        disc &= ~(((r.xx == left) | (r.xx == left + 3)) & ((r.yy == eye_top) | (r.yy == eye_top + 3)))
-        rim = grown(disc) & ~disc & (r.mat > 0) & (r.tone > 0)
-        r.tone[rim] = np.where(odd == "ruby", np.minimum(r.tone[rim], 2), np.clip(r.tone[rim], 2, 3))
+        left, eye_top = int(round(cx - 1.5)), int(round(ey - 2))          # they stick out at the sides of the head
+        disc = (r.xx >= left) & (r.xx <= left + 3) & (r.yy >= eye_top) & (r.yy <= eye_top + 4)
+        disc &= ~(((r.xx == left) | (r.xx == left + 3)) & ((r.yy == eye_top) | (r.yy == eye_top + 4)))
+        rim = grown(disc) & ~disc
+        out = rim & (r.mat == 0)
+        r.mat[out], r.tone[out] = r.id(mat), 0
+        r.tone[rim & ~out] = np.where(r.tone[rim & ~out] > 0, np.clip(r.tone[rim & ~out], 1, 2 if odd == "ruby" else 3), 0)
+        low = disc & (r.yy >= eye_top + 4) | disc & (r.yy == eye_top + 3) & ((r.xx == left) | (r.xx == left + 3))
         if odd == "ruby":
             r.mat[disc], r.tone[disc] = r.id("ruby eye"), 3
+            r.tone[low] = 1
             r.dot("ruby eye", 6, (left + 1, eye_top + 1))
-            r.dot("ruby eye", 1, (left + 1, eye_top + 3), (left + 2, eye_top + 3), (left + 3, eye_top + 2))
+            r.dot("ruby eye", 4, (left + 2, eye_top + 1), (left + 1, eye_top + 2))
             continue
         r.mat[disc], r.tone[disc] = r.id("eye"), 4
-        r.dot("eye", 0, *[(left + i, eye_top + j) for i in (1, 2) for j in (1, 2)])
-    my = ey + 3.6
+        r.tone[low] = 2
+        r.dot("eye", 0, *[(left + 1 + i, eye_top + j) for i in (0, 1) for j in (1, 2, 3)][:6])
+        r.dot("eye", 4, (left + (1 if s > 0 else 2), eye_top + 1))
+    my, ex = round(ey + 3.6), float(np.floor(ex))
     if odd == "nose":                            # pointed, straight ahead
-        r.tube([(ex - 0.6, ey + 2.6, 1.3), (ex - 3.0, ey + 2.9, 0.9), (ex - 6.6, ey + 2.6, 0.55)], mat, lift=0.1, inner=2, shadow=0)
+        r.tube([(ex - 0.4, ey + 2.6, 1.3), (ex - 2.6, ey + 3.4, 0.7)], mat, lift=0.12, inner=2, shadow=1)
         my += 1.4
     if pose in (6, 7):
         r.dot(mat, 0, (ex - 1, my), (ex, my), (ex + 1, my), (ex, my + 1))
@@ -186,7 +220,7 @@ def planted(kind, tip, sway):
     r.tube([[(x, g - 2.4, wide), (x, g - 1.2, wide)], stem], kind, lift=0.0 if kind == "parsnip" else -0.1)
     green(r, stem, kind)
     (ex, ey), t = end, sway * 0.5
-    mat = PETALS[kind]
+    mat = BUDS[kind]
     if tip == "leaf":
         r.leaf([(ex, ey + 1), (ex + t * 0.5, ey - 5), (ex + t, ey - 12)], 3.5, "sprig", seed=len(kind), vein=3.0, peak=0.45, lift=0.05)
     elif tip == "bud":
@@ -195,9 +229,7 @@ def planted(kind, tip, sway):
         r.tube([[(ex - 2.6, ey - 2.4, 0.7), (ex, ey - 0.2, 1.4)], [(ex, ey - 0.2, 1.4), (ex + 2.6, ey - 2.4, 0.7)]], "sprig")
     else:                                        # seen from the side: flat and open
         r.tube([(ex, ey, 1.2), (ex, ey - 1, 1.6)], "sprig")
-        for dx, dy, w in ((-3.6, -4.4, 1.5), (3.6, -4.4, 1.5), (0, -4.9, 1.6), (-5, -2.8, 1.8), (5, -2.8, 1.8), (-1.6, -2.2, 1.9), (1.8, -2.2, 1.9)):
-            r.tube([(ex + dx * 0.4, ey + dy, w * 0.8), (ex + dx, ey + dy + t * dx * 0.08, w)], mat, lift=0.05, shadow=0)
-        r.tube([(ex - 1.3, ey - 4, 1.1), (ex + 1.3, ey - 4, 1.1)], "petal white" if mat == "petal gold" else "petal gold", lift=0.1, shadow=0)
+        bloom(r, ex, ey - 3.4, kind, (5.8, t), (0.2, -2.9), (0, -0.9), -np.pi / 2)
     for dx, up, w in ((-wide - 0.8, 0.6, 1.6), (wide + 0.8, 0.6, 1.6), (-2.2, -0.4, 1.2), (2.4, -0.4, 1.2)):
         r.tube([(x + dx, g - up, w)], "earth", shadow=0)
     r.tidy()
