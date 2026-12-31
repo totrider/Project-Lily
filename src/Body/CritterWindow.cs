@@ -155,6 +155,14 @@ public partial class CritterWindow : OverlayWindow
         Go(Doing.Leaving, _pos + new Vector2(side * 320, -120 * Art), 1.1f);
     }
 
+    /// <summary>It has flown into something: back the way it came.</summary>
+    public void Recoil()
+    {
+        if (Now is Doing.Away or Doing.Leaving) return;
+        _painter.FacingRight = !_painter.FacingRight;
+        FlyOff();
+    }
+
     public void PutAway()
     {
         Cancel();

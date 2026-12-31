@@ -941,6 +941,11 @@ public partial class DebugWindow : Window
         ("Practise with a shield on her arm", w => w._brain.DebugWield("shield")),
         ("Show: a block", w => w._brain.DebugWield("shield", "block")),
         ("Show: a bash", w => w._brain.DebugWield("shield", "bash")),
+        ("Her own pie lands on it (held over her head)", w => w._brain.DebugShieldUse("cover")),
+        ("Her boomerang comes home and clangs off it", w => w._brain.DebugShieldUse("return")),
+        ("She guards her fries with it: leave the gull alone", w => w._brain.DebugShieldUse("gull")),
+        ("The magpie flies into it", w => w._brain.DebugShieldUse("thief")),
+        ("Sled: thrown hard, she slides on it", w => w._brain.DebugShieldUse("sled")),
         ("Forge one and hold it up", w => w._brain.DebugForge("shield")),
     };
 

@@ -25,6 +25,7 @@ public partial class Brain
         _body.Handled += OnHandled;
         _body.SatDown += OnSatDown;
         _body.SitEnded += OnSitEnded;
+        InitShieldExtras();
     }
 
     void ExitFaces()
@@ -33,6 +34,7 @@ public partial class Brain
         _body.Handled -= OnHandled;
         _body.SatDown -= OnSatDown;
         _body.SitEnded -= OnSitEnded;
+        ExitShieldExtras();
     }
 
     /// <summary>Gives her the face of a moment. False when the file has nothing for it.</summary>
@@ -65,7 +67,7 @@ public partial class Brain
         if (Pesters && _remarks.HandledSay.TryGetValue("release_dizzy", out var lines)) Say(lines, turn: Turn.Skip);
     }
 
-    void OnTumbleEndedFace() => Face("tumble_end");
+    void OnTumbleEndedFace() { if (!_body.RodeSled) Face("tumble_end"); }
 
     void OnSatDown() => Face("sit");
 

@@ -106,6 +106,7 @@
   "target_great": { "faces": ["proud", "gotcha"], "seconds": 5 },
   "target_good": { "faces": ["content"], "seconds": 4 },
   "target_poor": { "faces": ["oops", "pout"], "seconds": 4 },
+  "shield_smug": { "faces": ["proud", "sly", "gotcha"], "seconds": 5 },
   "arrow_self": { "faces": ["dizzy", "oops"], "seconds": 4 },
   "steal_start": { "faces": ["sly"], "seconds": 0 },
   "steal_done": { "faces": ["gotcha", "whistle", "proud"], "seconds": 5 },

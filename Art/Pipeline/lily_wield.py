@@ -20,6 +20,7 @@ import lily_bow as lbow
 import lily_finds as lf
 import lily_instruments as lili
 import lily_sets
+import lily_sled
 import lily_wands
 import lily_side as ls
 import lily_swing as lsw
@@ -938,6 +939,7 @@ def write_parts(out_dir):
     Image.fromarray(fist()[0], "RGBA").save(os.path.join(out_dir, "wieldpart_fist_00.png"))
     for s in SHIELDS:                                           # a shield as she carries it (its find picture is the front)
         Image.fromarray(held(s)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{s[2:]}_00.png"))
+    lily_sled.write(out_dir, SHIELDS)                           # and lying flat: her sled, and her cover from above
     for part in sorted(lili.PARTS):
         Image.fromarray(weapon_parts(part)[0], "RGBA").save(os.path.join(out_dir, f"wieldpart_{part[2:]}_00.png"))
 

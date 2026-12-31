@@ -70,7 +70,7 @@ Drawn by `DartWindow.Wands.cs` inside the shot's own window; hits `Brain.Wands.c
 the limits of spar and practice hold); misfires `BodyController.Wands.cs`. A new special wand = a drawing, its row in `lily_wands._ROWS`,
 in `DartWindow.Spells` and in wands.json. Debug: Mischief and weapons > Wands. Test group `stray`.
 
-## What shields do (1 and 2 are built, 3 to 5 are proposals)
+## What shields do (all five are built; NOT seen on screen)
 
 1. **Block the pointer.** In a spar a pointer that rushes at her bounces off (same limits as spar).
 2. **Bash:** a short shove with the shield at a pointer close in front of her, between two attacks. In practice she shows a block
@@ -78,7 +78,14 @@ in `DartWindow.Spells` and in wands.json. Debug: Mischief and weapons > Wands. T
 3. **Protect her:** her own trap going off on her (pie, bucket, balloon) or a boomerang arrow coming home lands on the shield.
    She must have one, it does not always work, and she is very smug about it.
 4. **Guard her food:** she holds it over her snack against the seagull and the magpie.
-5. **Sled:** thrown hard, she may land on it and slide instead of tumbling. The most work, the most fun. Last.
+5. **Sled:** thrown hard, she may land on it and slide instead of tumbling.
+   She rides it standing, arms out; off the end of a window she sails on, the edge of the desktop sends her back.
+
+3 to 5 (2026-12-31): chances, numbers and lines `assets/data/shields.json` (first picks); when and why `Brain.ShieldExtras.cs`; holding one up
+`BodyController.Cover.cs` (over her head with both hands, or on her arm at one side), the ride `BodyController.Sled.cs` with its dust
+`SledTrail.cs`; the picture is drawn in her own window (`BodySprite.Cover.cs`). A shield lying flat (`wieldpart_flat_*`, sled and cover from above)
+is worked out from its front picture by `lily_sled.py`, so a new shield needs no drawing. A click on the gull before its patience is out still
+counts and still pays. Debug: Mischief and weapons > Shields. Test group `shieldextras` (all other tests run with `Brain.ShieldLuck` 0).
 
 A cover for rain was left out: she has the rain cloak.
 
@@ -127,4 +134,4 @@ A cover for rain was left out: she has the rain cloak.
    (`lily_sets.held`: a painter may return where one sees through). NOT seen on screen; recipes and lines are first picks.
    All seven sets are in. Ideas left: the laser pointer casts a dot, the hammer's flames only while she swings, light that comes on in
    her hands (`ASLEEP`), special wands.
-4. Done (2026-12-31): the special wands. Shield extras 3 to 5 whenever they fit in.
+4. Done (2026-12-31): the special wands. Done (2026-12-31): shield extras 3 to 5.

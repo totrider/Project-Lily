@@ -36,6 +36,9 @@ public partial class TrapWindow : OverlayWindow
     /// <summary>How fast the springing plays (the self-test speeds it up).</summary>
     public float Speed { get; set; } = 1f;
 
+    /// <summary>How long the last throw is in the air, seconds as the self-test's speed makes them.</summary>
+    public float FlightSeconds => _flight / Math.Max(0.1f, Speed);
+
     static float Art => BodySprite.ArtScale;
 
     // the party popper: its cone turns about the fork of the twig; as drawn it points up and to the right (picture spots, art px)

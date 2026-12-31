@@ -22,7 +22,7 @@ public partial class Brain
     public Pantry Pantry { get; set; } = new();
     /// <summary>True from the moment the gull is called until it has been shooed or has its prize.</summary>
     public bool GullAbout { get; private set; }
-    /// <summary>How the last gull visit ended: "shooed", "stolen"; "" before any.</summary>
+    /// <summary>How the last gull visit ended: "shooed", "blocked" (by her shield), "stolen"; "" before any.</summary>
     public string LastGull { get; private set; } = "";
     /// <summary>The gull about now, or the last one, was the golden one; and what that left besides its coins ("" = nothing).</summary>
     public bool GullGolden { get; private set; }
@@ -79,7 +79,8 @@ public partial class Brain
     BodyController.DivePlan DivePlanFor(FoodData.Food? food)
     {
         var picture = food == null ? null : BodySprite.FoodPicture(food.Id);
-        var gullComes = food != null && picture != null && _gull != null && _rng.Randf() < food.Gull;
+        var gullComes = food != null && picture != null && _gull != null && (_gullNext || _rng.Randf() < food.Gull);
+        _gullNext = false;
         var (inside, held) = (false, false);
         var into = MomentLine("food_dive") ?? FoodLine("dive");
         var found = food == null ? "" : FoodLine("found", food);
@@ -124,7 +125,7 @@ public partial class Brain
                 _heldFood = null;                                                      // cut short or not, what was not snatched is hers
                 if (Owed.For(DiveScene) != null) { Pantry.Add(kept.Id); Owed.Settle(DiveScene); }
                 Practise(Skills.Scavenging, "dive");
-                var tucked = (done || !held) && LastGull != "shooed" ? FoodLine("tucked", kept) : "";
+                var tucked = (done || !held) && LastGull is not ("shooed" or "blocked") ? FoodLine("tucked", kept) : "";
                 if (LastGull == "shooed" && GullGolden && _bubble.HasWaiting) haul = "";       // (she has better things to tell; it is hers all the same)
                 if ($"{tucked} {haul}".Trim() is { Length: > 0 } words) SayAfter(words);
                 Changed?.Invoke();
@@ -157,6 +158,7 @@ public partial class Brain
         if (_gull == null || _gull.Now != CritterWindow.Doing.Away) return;
         var room = _body.UsableRect();
         var side = _rng.Randf() < 0.5f ? -1 : 1;
+        _gullSide = side;
         // its bill just short of the food, whose bottom edge is at 'at'
         var beak = CritterWindow.BeakOf(PlainGull, "fly2");
         var target = (Vector2)_body.WindowPosition + at + new Vector2(side * (beak.X + 5), -beak.Y - 6) * BodySprite.ArtScale;
@@ -177,6 +179,7 @@ public partial class Brain
     {
         if (!GullAbout || _gull == null || _heldFood is not { } food) return;
         GullAbout = false;
+        if (ShieldFromGull(food)) return;
         _heldFood = null;
         Owed.Settle(DiveScene);
         LastGull = "stolen";

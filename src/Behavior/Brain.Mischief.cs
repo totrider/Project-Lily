@@ -573,12 +573,14 @@ public partial class Brain
                 // she aims beside the pointer; it goes past, comes round, and then it is the pointer's turn from behind. Or hers.
                 var line = p - from;
                 var side = new Vector2(-line.Y, line.X).Normalized() * (_rng.Randf() < 0.5f ? -1 : 1) * _rng.RandfRange(70f, 120f);
-                var self = _rng.Randf() < kind.SelfChance;
+                var self = _shieldSure == "return" || _rng.Randf() < kind.SelfChance;
+                var shield = self ? ShieldForReturn() : null;
                 Func<Vector2> home = self ? () => (Vector2)_body.EyePoint : Pointer;
                 _arrow.FireBoomerang(from, p + side - from, (p + side - from).Length() + _rng.RandfRange(250f, 450f), speed, home, self ? 30f : _rng.RandfRange(38f, 50f), ScreensBounds(),
                     dir =>
                     {
                         if (!self) { Hit(dir); return; }
+                        if (shield != null && ReturnBlocked(shield, kind, dir)) return;
                         _arrow.Stop();                                    // it found her instead
                         LastArrowEvent = "self";
                         Say(kind.SelfLines.Length > 0 ? kind.SelfLines : _remarks.PokeMissSay);

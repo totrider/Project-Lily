@@ -43,6 +43,7 @@ public partial class AppQuietTest : Node
         _body.UsableRect = () => Screen;
         _body.Monitors = () => _body.Screens();   // no taskbar, except where a test makes one
         Engine.TimeScale = 4;
+        Lily.Behavior.Brain.ShieldLuck = 0;          // no shield in the way of a throw or a thief: only its own test has that
         Lily.Behavior.Brain.MoodDefault = false;     // her mood leans the dice: only the mood test has one
         _body.SitChance = 0;                      // she only sits where a test asks for it
         _body.HideChance = 0;                     // and only hides where a test asks for it
@@ -120,6 +121,7 @@ public partial class AppQuietTest : Node
         ("mischief", TestMischief),
         ("stray", TestStray),
         ("shield", TestShield),
+        ("shieldextras", TestShieldExtras),
         ("swinggrab", TestSwingGrab),
         ("arrowkinds", TestArrowKinds),
         ("chasespeed", TestChaseSpeed),

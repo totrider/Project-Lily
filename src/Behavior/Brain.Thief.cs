@@ -38,7 +38,7 @@ public partial class Brain
     const string Squirrel = "squirrel";
     /// <summary>What the bird is after or has in its beak (null: no thief about).</summary>
     public Finds.Find? ThiefLoot { get; private set; }
-    /// <summary>How the last visit ended: "caught" (by her), "helped" (by the user), "lost"; "" before any.</summary>
+    /// <summary>How the last visit ended: "caught" (by her), "helped" (by the user), "blocked" (by her shield), "lost"; "" before any.</summary>
     public string LastThief { get; private set; } = "";
     public string LastThiefLine { get; private set; } = "";
     /// <summary>What the last beaten bird left behind ("" before any).</summary>
@@ -145,7 +145,7 @@ public partial class Brain
 
     void OnThiefSwooped()
     {
-        if (ThiefLoot == null) return;
+        if (ThiefLoot == null || ShieldFromThief()) return;
         _critter!.Carry((ThiefIsSquirrel ? BodySprite.Part($"ingredient_{Acorn}_00.png") : BodySprite.FindPicture(ThiefLoot.Id))!);
         var room = _body.UsableRect();
         _critter.Hop(Math.Clamp(_body.CentreX + _thiefWay * 150 * BodySprite.ArtScale, room.Position.X + 40, room.End.X - 40));

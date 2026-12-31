@@ -152,7 +152,7 @@ public partial class Brain
 
     void OnThrowEnded()
     {
-        if (_tumbleKind == "thrown" && Pesters) SayReference("landed_hard", HardLandingChance);
+        if (_tumbleKind == "thrown" && Pesters && !_body.RodeSled) SayReference("landed_hard", HardLandingChance);
         _tumbleKind = "";
     }
 

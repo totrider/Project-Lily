@@ -220,8 +220,9 @@ public partial class Brain
         var target = caught ? (Vector2)head : poked is { } at ? (Vector2)at
             : kind.Ranged || kind.Aims ? (Vector2)_body.Pointer() : new Vector2(foot.X + side * 70, foot.Y + 160);
         if (!_trap.Active) _trap.Arm(kind.Id, foot);
-        _trap.Spring(foot, target, ground);
         LastTrapCaughtHer = caught;
+        if (caught && ShieldFromTrap(kind.Id, foot, ground)) { Changed?.Invoke(); return; }
+        _trap.Spring(foot, target, ground);
         LastTrapLine = TrapLine(caught ? kind.Caught : poked != null ? kind.Poked : kind.Delighted);
         if (caught) _body.StartTumble(new Vector2(side * 260f, -420f), side * 7f);
         SayWithFace(LastTrapLine, caught ? "dig_junk" : "dig_legendary");

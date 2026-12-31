@@ -1,0 +1,23 @@
+{
+  "_about": "What her shields do outside a fight (Brain.ShieldExtras.cs). She must have one; every chance is per occasion, and one of her shields is picked at random. {name} = the shield, {thing} = what she was guarding. 'cover': her own trap goes off on her ('traps' = the kinds a shield helps against) and it lands on the shield over her head. 'return': her boomerang arrow comes home to her own head. 'guard': the gull after her dumpster food once its patience is out (a click before that still counts and still pays), and the magpie or the squirrel at the moment it snatches. 'sled': thrown sideways faster than 'min_speed' (pixels a second on an ordinary screen) she lands on it and slides, no faster than 'max_speed', losing 'friction' a second; 'on' = her feet on it, 'bump' = the edge of the screen, 'off' = at the end. 'seconds' = how long she holds it up.",
+  "cover": {
+    "chance": 0.45, "seconds": 1.6, "traps": ["bucket", "balloon", "pie"],
+    "say": ["ha! caught by my own trap? me? please.", "I rigged it. of COURSE I brought a {name}.", "and THAT is why you carry a {name}.", "not a drop. not one crumb. look at me.", "nice try, me.", "dry scales! perfect scales! thank you, {name}."]
+  },
+  "return": {
+    "chance": 0.6, "seconds": 1.1,
+    "say": ["clang. I knew it would do that.", "ah-ah. not today, boomerang.", "I threw it, I know where it lives.", "behind you, me! ...yes, thank you, me."]
+  },
+  "guard": {
+    "chance": 0.35, "seconds": 1.2,
+    "gull": ["my {thing}. MY shield. your loss, bird.", "bonk! the {thing} is not for beaks.", "you flew into a {name}. think about that on the way home.", "guarded! this is what heroes do all day, I am sure of it."],
+    "thief": ["clonk! hands off my {thing}. beaks too.", "a {name}, birdie. they stop thieves.", "I heard you coming. everyone heard you coming.", "straight into the {name}! the {thing} stays right here."],
+    "squirrel": ["clonk! my acorn, fluffy.", "too slow, bushy. the acorn has a bodyguard.", "that was my {name} you ran into. sorry. not sorry."]
+  },
+  "sled": {
+    "chance": 0.4, "min_speed": 700, "max_speed": 1500, "friction": 620,
+    "on": ["wheeee!", "coming throuuugh!", "I meant to do this!", "best! shield! ever!"],
+    "bump": ["oof! and back!", "wall!"],
+    "off": ["and THAT is how you land.", "again! throw me again!", "ten out of ten. the {name} agrees.", "you throw, I arrive in style.", "shields: also a sled. nobody tells you these things."]
+  }
+}

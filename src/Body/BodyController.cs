@@ -171,6 +171,7 @@ public partial class BodyController : Node
     void UpdateAnimation()
     {
         if (_turning && State is BodyState.Ground or BodyState.Perched) return;     // the turn frame is showing
+        if (_covering || _sledFlat != null) return;                                                     // holding a shield up, or riding one
         if (_jumping || _shooting || _hookActive || _pouching || _digging || _wielding || _diving || _cooking || _fishing || _tending) return;                                         // the jump holds her side pose; the shot plays its own animations
         if (_sit != null && State is BodyState.Perched or BodyState.Ground) return;                    // sitting (or getting up): the sit animations are showing
         if (_nap != NapPhase.None && State == BodyState.Ground) return;                                // napping: the nap animations are showing
@@ -765,10 +766,10 @@ public partial class BodyController : Node
 
     /// <summary>True when she stands on the ground doing nothing: the only time she may go after the pointer.</summary>
     /// <summary>On the ground and free to go: standing, or roaming (a roaming walk is simply cut short). Not while jumping or being carried.</summary>
-    public bool IdleOnGround => !Asleep && !Listening && !HeldStill && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting && !InScene;
+    public bool IdleOnGround => !Asleep && !_covering && !Listening && !HeldStill && !Napping && State == BodyState.Ground && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting && !InScene;
 
     /// <summary>Free to do something to the pointer: on the ground or standing/sitting on a window (not jumping, falling, carried or hidden).</summary>
-    public bool CanAct => !Asleep && !Listening && !HeldStill && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting && !InScene;
+    public bool CanAct => !Asleep && !_covering && !Listening && !HeldStill && !Napping && State is BodyState.Ground or BodyState.Perched && !_jumping && !_shooting && !_hiding && !_hookActive && !_pouching && !_digging && !_wielding && !_propping && !_holing && !_diving && !_cooking && !_fishing && !_planting && !_targeting && !InScene;
 
     /// <summary>The usable width of her screen, and her window's width, for choosing where to walk.</summary>
     public int WindowWidth => _win.Size.X;
@@ -1430,6 +1431,7 @@ public partial class BodyController : Node
         _wander.Stop();
         Perch = WindowId.None;
         _tumbleMode = mode;
+        _sledAsked = false;
         _tPos = centre; _tVel = vel; _tOmega = omega; _tAngle = angle;
         _tScale = scale; _tGlow = glow;
         _tTime = 0; _tRest = 0; _suckProgress = 0; _suckInside = 0;
@@ -1527,6 +1529,7 @@ public partial class BodyController : Node
         if (low.Y >= surface)
         {
             inContact = true;
+            if (TrySled(surface, onto)) return;
             ResolveContact(low - _tPos, low.Y - surface);
         }
         PlaceTumble();
@@ -1810,6 +1813,7 @@ public partial class BodyController : Node
     {
         if (_glide != Vector2.Zero) GlideStep(delta);
         if (_tumbleActive) { TumbleStep(delta); return; }
+        if (_sledding) { SledStep(delta); return; }
         if (_leapActive) { LeapStep(delta); return; }
         if (_hookActive) { HookStep(delta); return; }
         if (_chaseActive) { ChaseStep(delta); return; }
@@ -1903,6 +1907,8 @@ public partial class BodyController : Node
         EndFish();
         EndTarget();
         EndPlant();
+        EndCover();
+        EndSled();
         if (!_holeSwitch) CutScene();       // (stepping out onto a ledge is still the same trip)
         cutLeap?.Invoke(false, false);      // a leap that was cut short: its caller hears that it is over (see CutLeap)
         cutDrop?.Invoke(false);
