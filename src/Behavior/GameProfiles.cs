@@ -130,7 +130,7 @@ public sealed class GameTags
     {
         if (tags.Count == 0) return new List<string>();
         var weight = tags.Select((t, i) => (t, w: tags.Count - i)).ToDictionary(x => x.t, x => x.w);
-        return finds.All.Where(f => !f.Made)
+        return finds.All.Where(f => !f.Made && !f.Sky)
             .Select(f => (f.Id, Score: Of(f).Sum(t => weight.GetValueOrDefault(t))))
             .Where(x => x.Score > 0)
             .OrderByDescending(x => x.Score).ThenBy(x => x.Id, StringComparer.Ordinal)

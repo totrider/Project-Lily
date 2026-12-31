@@ -21,6 +21,7 @@ public sealed class MeteorData
     public double Retry = 120, Present = 300, Fetch = 10, Move = 60, Cool = 9;
     public (int Least, int Most) Beside = (100, 240);
     public float Elsewhere = 0.35f;
+    public double Saving = 2;
     public List<Kind> Kinds { get; } = new();
     public Dictionary<string, string[]> Lines { get; } = new();
 
@@ -36,6 +37,7 @@ public sealed class MeteorData
         var beside = d["beside"].AsGodotArray();
         data.Beside = (beside[0].AsInt32(), beside[1].AsInt32());
         data.Elsewhere = d["elsewhere"].AsSingle();
+        data.Saving = d["saving"].AsDouble();
         foreach (var v in d["kinds"].AsGodotArray())
         {
             var k = v.AsGodotDictionary();
@@ -162,8 +164,11 @@ public partial class Brain
     {
         var hour = MeteorHour();
         var kinds = MeteorData.Kinds.Where(k => k.At(hour) && MeteorCan(k)).ToList();
-        var roll = _rng.Randf() * kinds.Sum(k => k.Weight);
-        return kinds.FirstOrDefault(k => (roll -= k.Weight) <= 0) ?? kinds.LastOrDefault();
+        // digging never brings up what only falls from the sky, so while she saves up for something that takes it, its meteor is likelier
+        var lacks = Finds.Goals(Collection).SelectMany(g => Finds.StillToFind(g, Collection)).Where(m => m.Thing.Sky).Select(m => m.Thing.Id).ToHashSet();
+        double Weight(MeteorData.Kind k) => k.Weight * (k.Finds.Any(lacks.Contains) ? MeteorData.Saving : 1);
+        var roll = _rng.Randf() * kinds.Sum(Weight);
+        return kinds.FirstOrDefault(k => (roll -= Weight(k)) <= 0) ?? kinds.LastOrDefault();
     }
 
     /// <summary>Why none can come down just now; "" = it can.</summary>

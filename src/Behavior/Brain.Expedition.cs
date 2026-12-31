@@ -264,7 +264,7 @@ public partial class Brain
     List<Finds.Find> Haul()
     {
         var count = _haulCount;
-        var pool = Finds.All.Where(f => !f.Made && BodySprite.FindPicture(f.Id) != null).ToList();
+        var pool = Finds.All.Where(f => !f.Made && !f.Sky && BodySprite.FindPicture(f.Id) != null).ToList();
         var haul = new List<Finds.Find>();
         while (haul.Count < count && pool.Count > 0)
         {

@@ -62,6 +62,19 @@ public partial class AppQuietTest
         var night = brain.DebugMeteorDice();
         Check(day.Contains("stone") && day.Contains("tib") && !day.Contains("star") && night.Contains("star"), $"meteor: stars only fall at night ({night})");
 
+        // the meteorite comes with a meteor and in no other way of finding things; saving up for something of it makes its meteor likelier
+        var fromSky = brain.Finds.ById("meteorite")!;
+        var toss = new RandomNumberGenerator { Seed = 5 };
+        Check(fromSky.Sky && !fromSky.Made && Enumerable.Range(0, 3000).All(_ => brain.Finds.Pick(toss.Randf, category: "ore", rarity: fromSky.Rarity, favours: new[] { "meteorite" })!.Id != "meteorite"), "meteor: a meteorite is never dug up");
+        int Stones() => Enumerable.Range(0, 20).Sum(_ => System.Text.RegularExpressions.Regex.Match(brain.DebugMeteorDice(), @"(\d+) stone") is { Success: true } m ? int.Parse(m.Groups[1].Value) : 0);
+        have.Clear();
+        var usual = Stones();
+        have.SetSaved("w_egyptian_dagger", true);
+        var saving = Stones();
+        Check(saving > usual * 1.15 && Enumerable.Range(0, 200).All(_ => brain.Finds.Wanted(fromSky.Rarity, have, toss.Randf)?.Id != "meteorite"), $"meteor: saving up for star iron brings more of them, not from the ground ({usual} then {saving} of 2000)");
+        have.SetSaved("w_egyptian_dagger", false);
+        Check(brain.Finds.Line(fromSky, 1, toss.Randf).Contains(fromSky.Trivia[0]) && fromSky.Found!.Any(f => brain.Finds.Line(fromSky, 1, () => 0).Contains(f.Replace("{a}", "a").Replace("{name}", "meteorite"))), "meteor: with words of its own for the first");
+
         bool Owes() => brain.Owed.For("meteor") != null;
         var art = BodySprite.ArtScale;
         async Task Come(string kind, int x = 600)

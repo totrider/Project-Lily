@@ -93,13 +93,13 @@ public sealed partial class Finds
         .Where(t => t.Thing is { Made: false } && t.More > 0).Select(t => (t.Thing!, t.More)).ToList();
 
     /// <summary>
-    /// Something of this rarity that she still lacks for one of her goals: a goal at random, then a thing at random, so a long
+    /// Something of this rarity that she still lacks for one of her goals (not what only falls from the sky): a goal at random, then a thing at random, so a long
     /// list does not thin it out. <paramref name="batch"/> = what comes up together with it and is not in her collection yet.
     /// </summary>
     public Find? Wanted(int rarity, Collection has, Func<float> roll, IReadOnlyCollection<string>? among = null, IReadOnlyCollection<Find>? batch = null)
     {
         var lists = Goals(has).Select(g => StillToFind(g, has)
-            .Where(m => m.Thing.Rarity == rarity && (among == null || among.Contains(m.Thing.Category))
+            .Where(m => m.Thing.Rarity == rarity && !m.Thing.Sky && (among == null || among.Contains(m.Thing.Category))
                 && m.More > (batch?.Count(b => b.Id == m.Thing.Id) ?? 0))
             .Select(m => m.Thing).ToList()).Where(l => l.Count > 0).ToList();
         if (lists.Count == 0) return null;

@@ -17,7 +17,7 @@ from PIL import Image
 
 import lily_bomb as lb
 import lily_event_plants as ep
-from lily_relief import LIGHT, RAMPS, Relief, noise, ramp
+from lily_relief import LIGHT, RAMPS, Relief, grown, noise, ramp
 
 W, H = 92, 58
 BASE = H - 1
@@ -28,7 +28,7 @@ ANGLES = (10, 26, 41, 55, 67)                   # degrees off straight down it c
 STEPS = lb.STEPS
 KINDS = ("stone", "geode", "tib", "blue", "star")
 
-ramp("crust", "120e14", "241c22", "3a2e34", "54444a", "746066", "9a8486", "c8b4ac")          # the plain stone, burnt brown-grey
+ramp("crust", "0c0a0b", "191415", "272021", "3a3030", "504343", "6b5a58", "8e7a76")          # the plain stone: a fresh fall is burnt dark brown to black
 ramp("iron", "2a2c38", "4c5264", "707a8e", "98a2b4", "bcc6d2", "dce4ea", "ffffff")           # its fresh inside
 ramp("chalk", "3a2e2c", "6a5850", "907c6e", "b4a08c", "d0bea8", "e8dac4", "fbf4e6")          # the geode's pale rind
 ramp("amethyst", "24083c", "461468", "6e2a9c", "9a4ccc", "c480ee", "e6b8ff", "fdf0ff")
@@ -646,6 +646,55 @@ def hatching(out, kind, seconds=15.0, ms=60):
                 put(p, spot - p.width / 2, ground - p.height)
         frames.append(im.convert("RGB"))
     ep.save_gif(os.path.join(out, f"meteor_hatching_{kind}.gif"), frames, 3, ms)
+
+
+def meteorite():
+    """The find that is in the plain stone (find_meteorite, called by lily_finds.py): a piece of it, sawn through. Pitted burnt crust
+    behind, and a polished face of iron with the criss-cross only iron from space has."""
+    w, h = 21, 19
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    crust, iron = RAMPS["crust"], RAMPS["iron"]
+    out = np.zeros((h, w, 4), np.uint8)
+    inner = lambda m: m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
+
+    cx, cy = 9.6, 9.0
+    a = np.arctan2(cy - yy, xx - cx)
+    reach = 8.6 * (1 + 0.10 * np.cos(2 * (a - 0.35)) + 0.05 * np.cos(3 * a + 1.0) + 0.02 * np.cos(5 * a + 2))
+    d = np.hypot(xx - cx, (cy - yy) * 1.08) / reach
+    stone = d < 1
+    high = np.sqrt(np.maximum(1 - np.minimum(d, 1) ** 2, 0)) * 6
+    for px, py, s in ((5, 5, 2.6), (10, 2.6, 2.2), (3, 10.5, 2.0)):
+        q = np.hypot(xx - px, yy - py) / s
+        high -= np.where(q < 1, (1 - q * q) * s * 0.7, 0)
+    gy, gx = np.gradient(high)
+    lit = (-gx * LIGHT[0] - gy * LIGHT[1] + LIGHT[2]) / np.sqrt(gx * gx + gy * gy + 1)
+    tone = 1 + np.floor(np.clip(0.34 + 0.5 * lit + (noise(xx / 1.7, yy / 1.7, 8) - 0.5) * 0.12, 0, 0.999) * 6).astype(int)
+    out[stone, :3], out[stone, 3] = crust[np.clip(tone, 1, 6)][stone], 255
+    for x, y in ((5, 5), (9, 3), (3, 10)):                              # thumb marks
+        out[y, x, :3], out[y, x + 1, :3], out[y + 1, x:x + 2, :3] = crust[2], crust[3], crust[6]
+
+    fx, fy = 12.0, 10.6                                                 # the sawn face
+    u = (xx - fx) * np.cos(-0.5) + (yy - fy) * np.sin(-0.5)
+    q = -(xx - fx) * np.sin(-0.5) + (yy - fy) * np.cos(-0.5)
+    face = (np.hypot(u / 7.0, q / 6.0) / (1 + 0.05 * np.cos(3 * np.arctan2(q, u) + 0.6)) < 1) & stone
+    tone = np.where(xx + yy > fx + fy + 4, 2, 3)
+    for lines, bright in ((((13, 8, 9, 11), (16, 11, 14, 14), (9, 8, 8, 9)), 4), (((7, 9, 12, 14), (12, 6, 18, 12)), 5)):
+        for x0, y0, x1, y1 in lines:                                    # beams of the one iron in the other
+            k = max(abs(x1 - x0), abs(y1 - y0))
+            for i in range(k + 1):
+                x, y = x0 + (i if x1 > x0 else -i), y0 + (y1 - y0) * i // k
+                tone[y, x] = bright - (x + y > fx + fy + 4)
+    out[face, :3] = iron[tone][face]
+    ring = face & ~inner(face)
+    up = ring & (xx - fx + yy - fy < 0)
+    out[up, :3], out[ring & ~up, :3] = iron[5], iron[2]
+    for x, y in ((9, 8), (15, 9)):
+        out[y, x, :3] = iron[6]
+    out[grown(face) & stone & ~face, :3] = crust[2]
+    line = stone & ~inner(stone)
+    top = line & ((xx - cx) * 0.6 + (yy - cy) < -5.5)
+    out[line, :3], out[top, :3] = crust[0], crust[2]
+    return out
 
 
 if __name__ == "__main__":

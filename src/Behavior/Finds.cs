@@ -23,10 +23,11 @@ public sealed partial class Finds
     public sealed record Find(string Id, string Name, string A, string Category, int Rarity, double Appeal, bool Junk, double Weight, string[] Trivia, string[] Say,
         string[] Kept, string[] Tossed, IReadOnlyDictionary<string, int>? Recipe = null, bool Made = false, bool Great = false,
         string[]? Spar = null, string[]? SparAfter = null, int Sides = 0, string[]? Hit = null, string[]? Miss = null, string[]? Trip = null, string[]? TripAfter = null, bool Starter = false, string ListedIn = "", bool Quiet = false,
-        string[]? Admire = null, string[]? Toss = null, string[]? Fetched = null, bool Gift = false)
+        string[]? Admire = null, string[]? Toss = null, string[]? Fetched = null, bool Gift = false, bool Sky = false, string[]? Found = null)
     {
         public bool Gem => Category == "gem";
         // Gift: never dug up, it comes from one place only: the mandrake root from its plant (Brain.Mandrake.cs), or the year's plushie, given to her in the red envelope, the other animals' sold by the shop during the festival (Brain.Shop.Lunar.cs); never dug up, though others of its category are; it counts as Made.
+        // Sky: it falls from the sky (Brain.Meteor.cs), so it is in no dig, box or haul; otherwise a find like any other (the shop may have one). Found = its own words for the first of it.
         /// <summary>A joke she can only buy on a joke day: never dug up or made, and the inventory does not show it before she has seen it.</summary>
         public bool Joke => Category == "joke";
         /// <summary>The inventory tab it is listed under: its category, unless the data says otherwise (the dice are tools there, but are dug up as keepsakes).</summary>
@@ -573,7 +574,7 @@ public sealed partial class Finds
                 }
                 list.Add(new Find(e["id"].AsString(), e["name"].AsString(), e.ContainsKey("a") ? e["a"].AsString() : "a", category, rarity,
                     Math.Clamp(Num(e, "appeal", kind?.Appeal ?? 1), 0, 1), junk, Num(e, "weight", 1), Strings(e, "trivia"), Strings(e, "say"),
-                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true || e.ContainsKey("gift"), e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after"), e.ContainsKey("starter") && e["starter"].AsBool(), e.ContainsKey("listed_in") ? e["listed_in"].AsString() : kind?.ListedIn ?? "", e.ContainsKey("quiet") && e["quiet"].AsBool(), Strings(e, "admire"), Strings(e, "toss"), Strings(e, "fetched"), Gift: e.ContainsKey("gift")));
+                    Strings(e, "kept"), Strings(e, "tossed"), recipe, kind?.Made == true || e.ContainsKey("gift"), e.ContainsKey("great") && e["great"].AsBool(), Strings(e, "spar"), Strings(e, "spar_after"), (int)Num(e, "sides", 0), Strings(e, "hit"), Strings(e, "miss"), Strings(e, "trip"), Strings(e, "trip_after"), e.ContainsKey("starter") && e["starter"].AsBool(), e.ContainsKey("listed_in") ? e["listed_in"].AsString() : kind?.ListedIn ?? "", e.ContainsKey("quiet") && e["quiet"].AsBool(), Strings(e, "admire"), Strings(e, "toss"), Strings(e, "fetched"), Gift: e.ContainsKey("gift"), Sky: e.ContainsKey("sky") && e["sky"].AsBool(), Found: Strings(e, "found")));
             }
         f.All = list;
         if (d.ContainsKey("wish"))
@@ -694,7 +695,7 @@ public sealed partial class Finds
         IReadOnlyCollection<string>? among = null)
     {
         // made things (weapons) never come up unless their own category is asked for by name
-        var pool = All.Where(x => !x.Gift && (category == null ? !x.Made : x.Category == category) && (among == null || among.Contains(x.Category))).ToList();
+        var pool = All.Where(x => !x.Gift && !x.Sky && (category == null ? !x.Made : x.Category == category) && (among == null || among.Contains(x.Category))).ToList();
         if (pool.Count == 0) return null;
         var want = rarity ?? RollRarity(roll, luck);
         var tiers = pool.Select(x => x.Rarity).Distinct().ToList();
@@ -746,7 +747,7 @@ public sealed partial class Finds
         if (find.Trivia.Length == 0) body = One(find.Say, roll);
         else
         {
-            var head = One(count > 1 && _again.Length > 0 ? _again : _found, roll)
+            var head = One(count > 1 && _again.Length > 0 ? _again : find.Found is { Length: > 0 } own ? own : _found, roll)
                 .Replace("{name}", find.Name).Replace("{a}", find.A).Replace("{count}", count.ToString());
             body = $"{head} {find.Trivia[Math.Max(0, count - 1) % find.Trivia.Length]}";
         }

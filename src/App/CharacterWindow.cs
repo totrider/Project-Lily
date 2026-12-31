@@ -574,6 +574,7 @@ public partial class CharacterWindow : Window
         _kind.Text = $"{rarity.Id}   {(count > 0 ? $"she has {count}" : known ? "none left" : made ? "not made yet" : seen ? "seen in the shop, never had one" : "not found yet")}{(count > 0 ? "" : _have.IsSaved(find.Id) ? "   saving up" : _finds.GoalOf(find.Id, _have) is { } bigger ? $"   for the {bigger.Name}" : "")}";
         var lines = new List<string>();
         if (known && find.Trivia.Concat(find.Say).FirstOrDefault() is { } fact) lines.Add(fact.Replace("[", "[lb]"));
+        if (find.Sky) lines.Add($"[color={Hex(Faint)}]it is not dug up: a meteor brings it, and now and then the shop has one[/color]");
         if (find.Recipe is { Count: > 0 } recipe && count == 0)
         {
             var parts = recipe.Select(r =>

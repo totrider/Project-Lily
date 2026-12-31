@@ -996,15 +996,9 @@ def g_iron(a, m):
 
 
 def g_meteorite(a, m):
-    """A pitted rock still trailing the fire it fell with."""
-    P(a, [(4, 7), (10, 3), (16, 0), (13, 6), (16, 5), (12, 12)], "orange", 1)
-    P(a, [(6, 8), (14, 2), (11, 8), (10, 11)], "citrine", 1)
-    light(a, "citrine", [(8, 8), (13, 3)])
-    P(a, [(1, 9), (4, 7), (8, 6), (11, 9), (12, 13), (9, 16), (4, 16), (1, 13)], m, 1)
-    light(a, m, [(2, 9), (4, 8), (8, 7)])
-    light(a, m, [(11, 10), (11, 13), (9, 15), (5, 15)], 2)
-    for x, y in ((4, 10), (7, 12), (5, 13), (9, 10)):
-        a.put(x, y, m, 3), a.put(x + 1, y, m, 3), a.put(x, y + 1, m, 0)
+    """A cut piece of the stone that comes down in the meteor event, drawn there with that stone's colours."""
+    import lily_meteor
+    return lily_meteor.meteorite()
 
 
 def g_uraninite(a, m):

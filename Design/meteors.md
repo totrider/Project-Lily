@@ -29,6 +29,11 @@ get tiberium, with room for other things. Built 2026-12-31. NOT seen on screen; 
 
 A new kind = a row there, its pictures in `lily_meteor.py`, its fire colours in `MeteorSky.Tones`.
 
+The meteorite (since 2026-12-31, the user's idea) comes with the stone one and is no longer dug up, boxed or brought home from a trip
+(`"sky": true` on a find in finds.json, `Find.Sky`; the shop may still have one). It is a cut piece of the very stone that lands: the same burnt
+crust, criss-cross iron inside (`meteorite()` in `lily_meteor.py`). While she saves up for something that takes it the stone kind is twice as
+likely (`saving`), since digs cannot turn into it.
+
 ## Rules
 - Every 90-180 minutes, on a pause of hers on the ground, while the user has been there in the last 5 minutes. Not with a plant in the ground,
   the shop here, her away, the introduction running or something full-screen in front. While one is here: no new patch, no shop, no trip.
