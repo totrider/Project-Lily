@@ -122,7 +122,7 @@ def hilt_purple(a, x, c):                                                       
     ribs(a, x + 13, x + 23, c, 2, step=3), bar(a, x + 18, x + 18, c, 2, "lbrass"), bar(a, x + 24, x + 27, c, 3, "lbrass"), bar(a, x + 25, x + 25, c, 3, "lsteel")
 
 
-HILTS = {"red": (hilt_red, 74, 104, 19), "green": (hilt_green, 60, 84, 13), "blue": (hilt_blue, 74, 105, 20), "yellow": (hilt_yellow, 74, 108, 16), "purple": (hilt_purple, 74, 103, 18)}
+HILTS = {"red": (hilt_red, 75, 105, 19), "green": (hilt_green, 81, 105, 13), "blue": (hilt_blue, 74, 105, 20), "yellow": (hilt_yellow, 78, 112, 16), "purple": (hilt_purple, 76, 105, 18)}     # drawing, the blade's mouth, the canvas, from the mouth to her fist: mouth + fist is 94 for all, so she reaches equally far with each
 MID = 8                                                                                # the row of the blade; the canvas is twice that and one
 
 
