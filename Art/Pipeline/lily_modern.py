@@ -178,9 +178,10 @@ def kicked(info):
     return out & ~part(info, "torso", "bust")
 
 
-def wrap(cv, info, front, legs=False, loose=False, ragged=True):
+def wrap(cv, info, front, legs=False, loose=False, ragged=True, seam=True):
     """Every row of the front design, laid round her body as it stands in this frame. legs: it goes round her legs too;
-    loose: it hangs free (a skirt) and keeps its own width, else it follows her outline."""
+    loose: it hangs free (a skirt) and keeps its own width, else it follows her outline; seam: its side seam shows where it
+    goes round her hip (not on a belt, which is one strap all the way round)."""
     import lily_tq as tq
     tex = texture(front)
     turn = np.radians(SIDE_ANGLE if info.joints is not None else tq.TURN)
@@ -227,7 +228,7 @@ def wrap(cv, info, front, legs=False, loose=False, ragged=True):
                 phi = np.pi - phi                               # stays ragged all the way round
             lat = half * np.clip(phi / (np.pi / 2), -1, 1)           # unrolled, so a side seam stays a thin line
             inner = max(0.0, half - 2.5)                        # (round the back: its cloth, not its outline)
-            sx = int(np.clip(np.floor(mid + np.clip(lat, -inner if u > 0.1 else -half, inner if u < 0.9 else half)), 0, W - 1))
+            sx = int(np.clip(np.floor(mid + np.clip(lat, -inner if u > 0.1 or not seam else -half, inner if u < 0.9 or not seam else half)), 0, W - 1))
             if not tex[src, sx, 3] and abs(lat) > 0.45 * half and not (loose and not solid):          # round the side: the cloth carries on
                 step = 1 if sx < mid else -1
                 while not tex[src, sx, 3] and abs(sx - mid) > 1:
@@ -254,6 +255,23 @@ def wrap(cv, info, front, legs=False, loose=False, ragged=True):
         if (x == W - 1 or outer[y, x + 1]) and (loose or x == W - 1 or empty[y, x + 1]):
             cv.px[y, x] = edge[y][1]
     return painted
+
+
+def buckle(cv, info, y0, y1, mat, prong, half=2.0):
+    """A stiff plate on the middle of a belt on a side or turn frame: it stays square and upright and only gets narrower
+    as she turns. Laid round her with the strap it followed her outline and leaned."""
+    import lily_tq as tq
+    dy = info.sd[1]
+    turn = np.radians(SIDE_ANGLE if info.joints is not None else tq.TURN)
+    x = carried_x(info, 35.5, int(y1) - 1)
+    w = max(1.0, half * np.cos(turn))
+    m = rect(x - w, y0 + dy, x + w, y1 + dy) & part(info, "torso", "bust") & ~arms_of(info)
+    cv.paint(m, mat, rim=1)
+    ys, xs = np.nonzero(m)
+    if len(xs) and xs.max() - xs.min() >= 3:
+        mid = (ys.min() + ys.max()) // 2
+        for px in range((xs.min() + xs.max()) // 2, (xs.min() + xs.max() + 1) // 2 + 1):
+            cv.px[mid, px] = col(prong, 3)
 
 
 def sleeve_rows():
@@ -414,7 +432,7 @@ def studded_front(cv, info):
 
 
 def studded_masks(cv, info):
-    wrap(cv, info, studded_front)
+    wrap(cv, info, studded_front, seam=False)
 
 
 def plain_tee_front(cv, info):

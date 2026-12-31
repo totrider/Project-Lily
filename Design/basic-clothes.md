@@ -42,3 +42,11 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
 - Trousers reach the edge of her thigh and rump, right up to the tail; the dark line there is the cloth's colour, not her red.
 - Bands round a leg sit above the knee and go straight across the thigh, the same thickness in every view.
 - The bandana turned is as wide as her neck, never over a shoulder.
+- What goes round her when she turns is worked out from her hips with the arm taken away: what lies behind her is left out.
+- A buckle is a stiff plate: square and upright in every view, only narrower (`lily_modern.buckle`); the strap alone is wrapped.
+
+## Belt over a loincloth (the user's decision, built)
+With something in the waist slot a loincloth shows without its own belt and buckle and hangs from the new one; nothing is blocked
+or taken off. One more sheet per loincloth, `<id>_hung` (`lily_items.HUNG`), named in items.json as `hung` and swapped in by
+`Clothes.Sheets`. A new loincloth of her own cut needs both.
+From the side the cloth's edge follows the round of her near thigh right up to the belt (the user: never a square step there).

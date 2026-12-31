@@ -63,10 +63,13 @@ def hips(cv, torso):
         lo.pattern(cv, m, l["dots"], lambda x, y: (x * 3 + y * 5) % 11 == 0, tone=0)
         cv.px[line([(52.5, 77), (41, 81), (29, 86), (19, 90)])] = lo.col("aqua", 1)
     else:
-        cv.paint(line([(20, 68), (28, 73), (35.5, 74), (43, 73), (51, 68)], 4), l["belt"], clip=torso)
-        cv.paint(poly((29, 75), (42, 75), (44, 88), (35.5, 92), (27, 88)), l["panel"])
+        if l["belt"]:
+            cv.paint(line([(20, 68), (28, 73), (35.5, 74), (43, 73), (51, 68)], 4), l["belt"], clip=torso)
+        top = 75 if l["belt"] else 68           # without its own belt it hangs from the one she wears
+        back = poly((29, top), (42, top), (44, 88), (35.5, 92), (27, 88))
+        cv.paint(back, l["panel"])
         if l["dots"]:
-            lo.pattern(cv, poly((29, 75), (42, 75), (44, 88), (35.5, 92), (27, 88)), l["dots"],
+            lo.pattern(cv, back, l["dots"],
                        lambda x, y: (x + 2 * y) % 5 == 0 and y % 2 == 0, tone=0)
         if l["hem"]:
             cv.px[line([(27, 88), (35, 92), (44, 88)])] = lo.col(l["hem"], 1)
@@ -90,8 +93,10 @@ def hips_bent(cv, hips_m, rim):
         else:
             lo.pattern(cv, m, l["dots"], lambda x, y: (x * 3 + y * 5) % 11 == 0, tone=0)
     else:
-        cv.paint(line([(CX - 16, rim - 5), (CX, rim - 2), (CX + 16, rim - 5)], 4), l["belt"], clip=hips_m)
-        flap = poly((CX - 7, rim - 1), (CX + 7, rim - 1), (CX + 9, rim + 10), (CX, rim + 14), (CX - 9, rim + 10))
+        if l["belt"]:
+            cv.paint(line([(CX - 16, rim - 5), (CX, rim - 2), (CX + 16, rim - 5)], 4), l["belt"], clip=hips_m)
+        top = rim - 1 if l["belt"] else rim - 7
+        flap = poly((CX - 7, top), (CX + 7, top), (CX + 9, rim + 10), (CX, rim + 14), (CX - 9, rim + 10))
         cv.paint(flap, l["panel"])
         if l["dots"]:
             lo.pattern(cv, flap, l["dots"], lambda x, y: (x + 2 * y) % 5 == 0 and y % 2 == 0, tone=0)

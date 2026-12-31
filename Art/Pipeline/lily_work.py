@@ -330,7 +330,7 @@ def miner_belt(cv, info):
 
 def miner_belt_masks(cv, info):
     strip(cv, info, "c_hide", 82, 85.5)
-    dot(cv, fore(info, ad.hips_of(info)) & band(82, 85, info.sd[1]), "brass", 0.2)
+    md.buckle(cv, info, 81.5, 86, "brass", "c_hide")
 
 
 def dig_bottom(cv, info):
@@ -580,7 +580,7 @@ def adv_bottom_masks(cv, info):
 
 def adv_belt_masks(cv, info):
     strip(cv, info, "c_hide", 82, 85.5)
-    dot(cv, fore(info, ad.hips_of(info)) & band(83, 91, info.sd[1]), "brass", 0.3)
+    md.buckle(cv, info, 81.5, 86, "brass", "c_hide")
 
 
 def adv_cuffs(cv, info):
@@ -837,7 +837,7 @@ def wading_belt(cv, info):
 
 def wading_belt_masks(cv, info):
     strip(cv, info, "c_hide", 83, 87)
-    dot(cv, fore(info, ad.hips_of(info)) & band(83, 86, info.sd[1]), "c_steel", 0.2)
+    md.buckle(cv, info, 82.5, 87.5, "c_steel", "c_hide")
 
 
 def fish_bottom(cv, info):

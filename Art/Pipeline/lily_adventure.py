@@ -74,8 +74,12 @@ def tunic_masks(cv, info):
     sleeve(cv, info, "tunic", 0.0, 0.42)
 
 
-def belt_front(cv, info):
+def belt_strap(cv, info):
     cv.paint(on_body(rect(25.5, 79, 45.5, 83.5), info), "boot", rim=1)
+
+
+def belt_front(cv, info):
+    belt_strap(cv, info)
     cv.paint(rect(33.5, 78.5, 37.5, 84), "brass", rim=1)
     put(cv, [(35, 81), (36, 81)], "boot", 3)
 
@@ -96,7 +100,8 @@ def ranger_belt_front(cv, info):
 
 
 def ranger_belt_masks(cv, info):
-    wrap(cv, info, belt_front)
+    wrap(cv, info, belt_strap, seam=False)
+    md.buckle(cv, info, 78.5, 84, "brass", "boot")
     info_ = lo.Ctx()
     info_.arms, info_.hands = arms_of(info), np.zeros((H, W), bool)
     belt_pocket(cv, info_, info.sd[0] + 1, info.sd[1])
@@ -233,7 +238,7 @@ def war_belt(cv, info):
 
 
 def war_belt_masks(cv, info):
-    wrap(cv, info, war_belt)
+    wrap(cv, info, war_belt, seam=False)
 
 
 def faulds_front(cv, info):

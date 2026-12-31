@@ -113,7 +113,7 @@ public partial class BodySprite
         {
             var sheet = ItemSheet(name, file);
             if (!sheet.Cells.ContainsKey(file)) continue;
-            changed |= !Clothes.IsOwn(item.Id);
+            changed |= !Clothes.IsOwn(item.Id) || name != item.Id;
             sheets.Add(sheet);
         }
         // nothing but her own things touch this picture, and all of them that do are on: it is her own frame

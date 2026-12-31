@@ -164,6 +164,11 @@ public partial class AppQuietTest
             Check(Art("rain_cloak").Contains("rain_cloak_down") && !Art("rain_cloak", "rain_hood").Contains("rain_cloak_down") && Art("rain_cloak", "santa_hat").Contains("rain_cloak_down")
                 && Clothes.Installed("rain_cloak") && FileAccess.FileExists($"{Clothes.ItemRoot}/rain_cloak_down.json"),
                 "slots: the cloak's hood hangs down her back unless the rain hood is up");
+            Check(Art("studded_belt").Contains("own_bottom_hung") && !Art("studded_belt").Contains("own_bottom") && !Art("santa_hat").Contains("own_bottom_hung")
+                && Art("ranger_belt", "sailor_bottom").Contains("sailor_bottom_hung") && Clothes.Key(new[] { "studded_belt" }) == "waist=studded_belt",
+                "slots: with a belt on, a loincloth hangs from that belt instead of its own");
+            Check(Clothes.Items.Where(i => i.Hung != null).ToList() is { Count: 9 } cloths && cloths.All(i => FileAccess.FileExists($"{Clothes.ItemRoot}/{i.Hung}.json")
+                && FileAccess.FileExists($"{Clothes.ItemRoot}_silly/{i.Hung}.json")), "slots: every loincloth is drawn without its belt too");
             var cloaked = Clothes.Dress(new[] { "rain_cloak" });
             bool OverHerClothes(string file) => Clothes.Laid(cloaked, file) is var l && l.IndexOf("rain_cloak") > l.IndexOf("own_pouch") && l.IndexOf("rain_cloak") > l.IndexOf("own_top");
             Check(OverHerClothes("dive_climb_00.png") && OverHerClothes("dive_03.png") && !OverHerClothes("dive_up_00.png") && !OverHerClothes("idle_00.png"),

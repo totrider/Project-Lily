@@ -518,7 +518,7 @@ def draw_head_details(cv, g, blink=False):
 
 LAST = {}
 JOINTS = {}          # arm joints of the last drawn frame (for things held in the hands)
-LOIN = True         # draw her own belt, buckle and loincloth (an outfit with a skirt draws its own instead)
+LOIN = True         # draw her own belt, buckle and loincloth (an outfit with a skirt draws its own instead); "cloth" = the cloth alone, up to a belt she wears
 POUCH = True        # draw the pouch (her right hip is the near one only when she faces right)
 SHADE_TOP = 62
 SHADE_HEAD = False    # cheek stipple and jaw shade: off (they read as noise)
@@ -903,14 +903,24 @@ def draw_side(walk=None, blink=False, pose=None):
     buckle = ell(CX - 9, 86.5, CX - 5, 91.5)
     flap_dx = -3.0 * lag if walk else (pose or {}).get("flap_dx", 0.0)                   # the loincloth swings forward and back, lagging the legs
     flap = poly((CX - 9, 90), (CX - 3, 89), (CX - 3 + flap_dx, 110), (CX - 8 + flap_dx, 108))
+    if LOIN == "cloth":                 # it hangs from another belt: up over her belly to that
+        flap |= poly((CX - 8, 84), (CX - 3, 84), (CX - 3, 91), (CX - 9, 91)) & (torso | grow(torso))
     if LOIN and lily_wear.BOTTOM:
-        cv.paint(belt, "leather")
         cv.paint(flap, "teal")
         cv.px[line([(CX - 8 + flap_dx, 108), (CX - 3 + flap_dx, 110)])] = (*rgb(MAT["mustard"][1]), 255)
-        cv.paint(buckle, "mustard")                                  # last: it sits on top of the cloth, as from the front
-        # the loincloth hangs BETWEEN the legs: the near leg (closer to us) is in front of it, the far leg behind it
-        back = grow(nl) & grow(flap) & (body_snap[..., 3] > 0) & (np.mgrid[0:H, 0:W][0] >= 95)
+        # the loincloth hangs BETWEEN the legs: the near leg (closer to us) is in front of it, the far leg behind it. Its edge
+        # is the round of her thigh, all the way up to the belt, with the cloth in shadow beside it
+        thigh = grow(nl) & (yy_ >= 91)
+        belly = (body_snap[..., :3] == np.array(rgb(MAT["cream"][1]))).all(axis=-1)      # (no dot of it between the two)
+        back = thigh & grow(flap) & (body_snap[..., 3] > 0) & ~belly
         cv.px[back] = body_snap[back]
+        behind = grow(flap) & (yy_ >= 95) & (np.cumsum(nl, axis=1) > 0)      # nor does any of it peep out behind her knee
+        cv.px[behind] = body_snap[behind]
+        shown = grow(flap) & ~thigh & (cv.px[..., 2].astype(int) > cv.px[..., 0].astype(int) + 10) & (yy_ >= 91)
+        cv.px[shown & grow(thigh) & np.roll(shown, 1, 1) & np.roll(shown, 2, 1)] = (*rgb(MAT["teal"][2]), 255)
+        if LOIN != "cloth":
+            cv.paint(belt, "leather")
+            cv.paint(buckle, "mustard")                              # last: it sits on top of the cloth, as from the front
     # pouch on the near hip
     # (it is on her right hip: only drawn in the version that faces right; POUCH is switched by lily_anim)
     px_ = CX + 2.0 + (0.8 * math.sin(TAU * walk["f"]) if walk else 0.0)

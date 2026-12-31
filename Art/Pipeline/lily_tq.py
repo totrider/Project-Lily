@@ -246,22 +246,33 @@ def draw_body(pouch=False, tail_scale=1.0):
             return 91.5 - 9.0 * abs(lat) / 15.5
 
         pts = [(on_front(l, belt_y(l)), belt_y(l)) for l in np.linspace(-halfwidth(84), halfwidth(84), 15)]
-        pts += [(on_back(l, 83.5), 83.5) for l in np.linspace(halfwidth(84), 3.0, 5)]
+        for l in np.linspace(halfwidth(84), 3.0, 12):                # its back shows only past the edge of her hip: what is
+            x = on_back(l, 83.5)                                     # behind her is left out, not laid back over her belly
+            if x <= pts[-1][0]:
+                break
+            pts.append((x, 83.5))
         belt = line(pts, 4) & (torso | grow(torso))
-        cv.paint(belt, Wr["belt"])
+        if Wr["belt"]:
+            cv.paint(belt, Wr["belt"])
         if Wr["belt_stripes"]:
             line_c = np.array(tone(Wr["belt"], 3), np.uint8)
             cv.px[belt & ~(cv.px == line_c).all(axis=-1) & ((xx - int(round(bx))) % 4 < 2)] = tone(Wr["belt_stripes"], 1)
         # --- loincloth: hangs from the buckle between the legs, in front of the far leg and behind the near one
         flap = poly((bx - 3.4, 92), (bx + 3.6, 92), (bx + 4.2, 105), (bx + 0.2, 110), (bx - 3.6, 105))
+        if not Wr["belt"]:                                           # it hangs from another belt: up over her belly to that
+            tx = on_front(0.0, 84)
+            flap |= poly((tx - 3.4, 84), (tx + 3.6, 84), (bx + 3.6, 93), (bx - 3.4, 93))
         body_snap = cv.px.copy()
         cv.paint(flap, Wr["panel"])
         if Wr["panel_dots"]:
             cv.px[flap & ~grow(~flap) & ((xx - int(round(bx)) + 2 * yy) % 5 == 0) & (yy % 2 == 0)] = tone(Wr["panel_dots"], 0)
         if Wr["hem"]:
             cv.px[line([(bx - 3.6, 105), (bx + 0.2, 110), (bx + 4.2, 105)])] = tone(Wr["hem"], 1)
-        nl_front = grow(near_leg) & grow(flap) & (body_snap[..., 3] > 0) & (xx > bx + 1.5) & (yy >= 96)
+        nl_front = grow(near_leg) & grow(flap) & (body_snap[..., 3] > 0) & (xx > bx + 1.5) & (yy >= 92)
+        nl_front &= ~(body_snap == (*rgb(MAT["cream"][1]), 255)).all(axis=-1)                # not a dot of her belly between them
         cv.px[nl_front] = body_snap[nl_front]
+        beside = grow(flap) & ~nl_front & grow(nl_front) & (cv.px != body_snap).any(-1) & (yy < 104)      # the cloth in shadow beside her thigh
+        cv.px[beside] = tone(Wr["panel"], 3)
         if Wr["buckle"] == "heart":
             stamp_heart(cv, int(round(bx)) - 2, 88)
         elif Wr["buckle"]:

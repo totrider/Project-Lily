@@ -555,14 +555,19 @@ canvas_front, canvas_masks = shoes(115, 13.0, 117)
 ankle_front, ankle_masks = shoes(111, 8.5, 115)
 
 
-def belt_front(cv, info):
+def belt_strap(cv, info):
     cv.paint(on_body(rect(25.5, 82.5, 45.5, 85.5), info), A, rim=1)
+
+
+def belt_front(cv, info):
+    belt_strap(cv, info)
     cv.paint(on_body(rect(33.5, 82, 37.5, 86), info), B, rim=1)
     put(cv, [(35, 84), (36, 84)], A, 3)
 
 
 def belt_masks(cv, info):
-    wrap(cv, info, belt_front)
+    wrap(cv, info, belt_strap, seam=False)
+    md.buckle(cv, info, 82, 86, B, A)
 
 
 def bandana_front(cv, info):
@@ -684,7 +689,7 @@ def wearing(li, pieces, view):
     lit = bare.copy()
     build.same_light(bare, mine, [])
     layers = []
-    for id in build.for_frame(build.loadout(list(pieces)), "walk_side_00.png" if n > 1 else "idle_00.png"):
+    for id in li.hung(build.for_frame(build.loadout(list(pieces)), "walk_side_00.png" if n > 1 else "idle_00.png")):
         px = seen(id)
         build.same_light(lit.copy(), mine, [px])
         l = build.layer(bare, px)

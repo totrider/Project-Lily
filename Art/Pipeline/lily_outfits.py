@@ -151,10 +151,12 @@ def wrap_top(cv, mat, stripes=None):
 def belt_panel(cv, body, belt="leather", panel="teal", hem="mustard", buckle="mustard", stripes=None, dots=None):
     """Her own cut (low V belt, short panel) in other materials."""
     b = line([(20, 66.5), (26, 70.5), (30, 73.5), (35.5, 75.5), (41, 73.5), (45, 70.5), (51, 66.5)], 4)
-    cv.paint(b, belt, clip=body)
+    if belt:
+        cv.paint(b, belt, clip=body)
     if stripes:
         pattern(cv, b & body, stripes, lambda x, y: x % 4 < 2)
-    p = poly((31, 76), (40, 76), (41, 89), (35.5, 94), (30, 89))
+    top = 76 if belt else 68                    # without a belt of its own it hangs from the one she wears, higher up
+    p = poly((31, top), (40, top), (41, 89), (35.5, 94), (30, 89))
     cv.paint(p, panel)
     if dots:
         pattern(cv, p, dots, lambda x, y: (x + 2 * y) % 5 == 0 and y % 2 == 0, tone=0)
@@ -786,7 +788,7 @@ def side_clothes(px, masks, info):
     for k in KEEP:
         keep |= (px[..., :3] == k).all(axis=-1)
     tealish = (px[..., 3] > 0) & (b > r + 10) & ~keep & (yy >= 60 + info.hd[1])
-    flap = grow(masks["flap"]) & (yy >= 88 + dy)
+    flap = grow(masks["flap"]) & (yy >= (82 if l and l["kind"] == "panel" and not l["belt"] else 88) + dy)
     for part, mat, dots, stripes, (ax, ay) in ((tealish & ~flap, c and c["mat"], c and c["dots"], c and c["stripes"], (hx, hy)),
                                                (tealish & flap, l and l.get("panel"), l and l.get("dots"), None, (dx, dy))):
         if not mat:
@@ -863,6 +865,8 @@ def side_hat_witch(cv, info):
                   (34, 18), (30.5, 27)), "black")
     t.px[line([(38, 24), (41.5, 23)])] = col("black", 3)
     t.paint(poly((28, 32.5), (42, 32.5), (42.5, 35.5), (27.5, 35.5)), "purple", outline=False, rim=1)
+        if not l["belt"]:
+            return
     t.paint(rect(30, 32, 33, 35.5), "mustard", shade=False)
     put(t, [(31, 33), (32, 33), (31, 34), (32, 34)], "purple", 3)
     put(t, [(34, 26), (35, 25), (35, 26)], "orange")
@@ -1579,7 +1583,8 @@ def activate(outfit):
     import side_lighting as sl
     _OWN_SIDE.update(draw_side=ls.draw_side, light_pass=sl.light_pass)
     _DRAWS.clear()
-    ls.LOIN = not (o["loin"] and o["loin"]["kind"] != "panel")
+    l = o["loin"]
+    ls.LOIN = True if not l else l["kind"] == "panel" and (True if l["belt"] else "cloth")
 
     def draw_side(*args, **kw):
         cv = _OWN_SIDE["draw_side"](*args, **kw)

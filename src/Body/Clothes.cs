@@ -16,8 +16,10 @@ public static class Clothes
     public const string SetsPath = "res://assets/data/outfits.json";
     public const string ItemRoot = "res://assets/sprites/items";
 
-    /// <summary><paramref name="Loose"/>: one more sheet the item shows while <paramref name="Unless"/> is not worn.</summary>
-    public sealed record Item(string Id, string Name, string[] Slots, string? Loose = null, string? Unless = null, string? Over = null);
+    /// <summary><paramref name="Loose"/>: one more sheet the item shows while <paramref name="Unless"/> is not worn.
+    /// <paramref name="Hung"/>: the sheet it shows instead while something is worn round the waist (a loincloth without its own
+    /// belt and buckle: it hangs from that belt).</summary>
+    public sealed record Item(string Id, string Name, string[] Slots, string? Loose = null, string? Unless = null, string? Over = null, string? Hung = null);
     public sealed record Slot(string Id, string Name);
 
     public static IReadOnlyList<Slot> Slots { get { Load(); return _slots; } }
@@ -54,6 +56,7 @@ public static class Clothes
                 item = item with { Loose = loose["sheet"].AsString(), Unless = loose["unless"].AsString() };
             }
             if (d.ContainsKey("over")) item = item with { Over = d["over"].AsString() };
+            if (d.ContainsKey("hung")) item = item with { Hung = d["hung"].AsString() };
             _items.Add(item);
             _byId[item.Id] = item;
         }
@@ -128,10 +131,11 @@ public static class Clothes
     public static IEnumerable<(string Sheet, Item Item)> Sheets(IReadOnlyList<string> worn)
     {
         Load();
+        var belted = worn.Any(id => _byId[id].Slots.Contains("waist"));
         foreach (var id in worn)
         {
             var item = _byId[id];
-            yield return (id, item);
+            yield return (belted && item.Hung != null ? item.Hung : id, item);
             if (item.Loose != null && !worn.Contains(item.Unless!)) yield return (item.Loose, item);
         }
     }

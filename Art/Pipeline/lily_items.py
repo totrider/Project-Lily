@@ -45,6 +45,12 @@ for outfit, id in BOTTOMS.items():
     hips = (lo.SIDE.get(outfit) or {}).get("loin")
     item(id, "bottom", loin=o["loin"], arms_front=o["arms_front"], side=dict(loin=hips) if hips else None)
 
+# her own cut and its variants once more without their belt and buckle: what shows while a belt is worn (items.json "hung"),
+# so that the cloth hangs from that belt and she never has two on
+HUNG = {"own_bottom": lo.L(), **{id: of(outfit)["loin"] for outfit, id in BOTTOMS.items() if of(outfit)["loin"]["kind"] == "panel"}}
+for id, l in list(HUNG.items()):
+    item(id + "_hung", "bottom", loin=dict(l, belt=None, buckle=None, stripes=None))
+
 # ---- heads
 for outfit, id in dict(christmas="santa_hat", halloween="witch_hat", new_year="navy_party_hat", birthday="pink_party_hat",
                        easter="bunny_ears", midsummer="wreath", frost="earmuffs").items():
@@ -258,3 +264,9 @@ ORDER = ["back", "legs", "feet", "bottom", "top", "waist", "pouch", "arms", "tai
 ORDER_SIDE = ["legs", "feet", "bottom", "top", "waist", "pouch", "back", "arms", "tail", "neck", "face", "head"]
 # seen from behind (lily_dive.py: the climb and the dive) the cape covers her top, belt, pouch and tail
 ORDER_BACK = ["legs", "feet", "bottom", "top", "waist", "pouch", "arms", "tail", "back", "neck", "face", "head"]
+
+
+def hung(ids):
+    """These worn things as they are drawn: with something round her waist, a loincloth hangs from that."""
+    belted = any("waist" in ITEMS[i]["slots"].split() for i in ids)
+    return [i + "_hung" if belted and i in HUNG else i for i in ids]
