@@ -4,14 +4,15 @@ Usage: python -I lily_leathery.py <out_dir>   writes leathery_scene.gif, leather
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 
 import lily_meteor_ideas as mi
-from lily_meteor_ideas import back, finger, game, ground, oval, pebbled, petal, sac, seam, tail
-from lily_relief import Relief
+from lily_meteor_ideas import back, finger, game, ground, oval, pebbled, sac, tail
+from lily_relief import LIGHT, Relief
 
 EW, EH = 72, 74                                                            # the egg's canvas; it stands on row EH - 2
 EB = EH - 2
@@ -33,72 +34,147 @@ def root(r, pts):
     r.tube(pts, "root", lambda t, u, xx, yy: np.where(np.floor(t) % 3 == 0, -0.2, 0.06))
 
 
-def egg(opened=0.0, fingers=0.0, wave=0.0, shove=0.0, swell=0.0, find=False, drip=0.0):
+RIM, DEEP = 14.3, 18.6                                                     # the cap: how wide its rim is, how high it stands
+TILT = np.radians(23)                                                      # we look down on it a little
+YAW = np.radians(9)                                                        # and it does not stand square to us
+# where each petal sits, how far it leans out, how much of its curl it loses, when it starts
+PETALS = {"back": (180, 30, 0.50, 0.16), "left": (-90, 47, 0.62, 0.08), "right": (90, 42, 0.58, 0.0), "front": (0, 138, 1.05, 0.24)}
+LATE = 0.26                                                                # the last one starts this much after the first
+
+
+@lru_cache(64)
+def shell(which, opened):
+    """One petal: a quarter of the egg's top, hinged where the seams end. The fold starts at its tip and runs down to the hinge.
+    -> per sample: screen x, y (from the rim's middle), depth, outward normal as we see it, u (0 hinge, 1 tip), across (-1..1), px to its edge."""
+    az, lean, uncurl, late = PETALS[which]
+    p = max(opened * (1 + LATE) - late, 0.0)
+    mid = np.radians(az) + YAW
+    u = np.linspace(0, 1, 84)[:, None]
+    v = np.linspace(-1, 1, 91)[None, :]
+    a = u * np.pi / 2
+    phi = mid + v * np.pi / 4
+    rad = RIM * np.cos(a) ** 1.3                                           # an egg's top, a little pointed
+    P = np.stack([rad * np.sin(phi), DEEP * np.sin(a) * np.ones_like(v), rad * np.cos(phi)], -1)
+    if p > 0:
+        far = np.clip(p * 1.7 - 0.7 * (1 - u), 0, max(p, 1.0))                  # the tip is ahead, the hinge follows
+        far = np.where(far < 1, far * far * (3 - 2 * np.minimum(far, 1)), far)
+        grip = np.clip(u / 0.30, 0, 1)
+        turn = far * (np.radians(lean) * grip * (2 - grip) + uncurl * a)
+        out = np.array([np.sin(mid), 0, np.cos(mid)])
+        d = np.diff(P, axis=0, prepend=P[:1])
+        o, h = d @ out, d[..., 1]                                          # how each little step goes: outward, up
+        side = d - o[..., None] * out - h[..., None] * np.array([0, 1, 0])
+        c, s = np.cos(turn), np.sin(turn)
+        d = (o * c + h * s)[..., None] * out + (h * c - o * s)[..., None] * np.array([0, 1, 0]) + side
+        P = P[:1] + np.cumsum(d, axis=0)
+    n = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
+    c, s = np.cos(TILT), np.sin(TILT)
+    seen = lambda q: (q[..., 0], -(q[..., 1] * c - q[..., 2] * s), q[..., 2] * c + q[..., 1] * s)
+    x, y, z = seen(P)
+    return x, y, z, np.stack(seen(n), -1), u * np.ones_like(v), v * np.ones_like(u), (1 - np.abs(v)) * rad * np.pi / 4
+
+
+def put_petal(r, which, opened, x, y, shove=0.0):
+    sx, sy, z, n, u, v, edge = shell(which, opened)
+    i = np.floor(x + sx + shove * (0.75 + 0.25 * np.clip(-sy / 14, 0, 1))).astype(int)
+    j = np.floor(y + sy).astype(int)
+    keep = (i >= 0) & (i < r.w) & (j >= 0) & (j < r.h)
+    order = np.argsort(z[keep])
+    at = (j[keep][order], i[keep][order])
+
+    def field(q):
+        f = np.zeros((r.h, r.w))
+        f[at] = q[keep][order]
+        return f
+    m = np.zeros((r.h, r.w), bool)
+    m[at] = True
+    outside = field(n[..., 2]) > 0
+    sign = np.where(outside, 1, -1)
+    light = sum(field(n[..., k]) * sign * LIGHT[k] for k in range(3))
+    U, V, E = field(u), field(v), field(edge)
+    crease, off = mi.cells(Relief(64, 48), 9)
+    ti, tj = np.clip(32 + V * 10 * np.cos(U * 1.3), 0, 63).astype(int), np.clip(40 - U * 20, 0, 47).astype(int)
+    hide = 0.27 + 0.36 * light + np.where(crease[tj, ti] < 0.12, -0.20, 0.07 - off[tj, ti] * 0.26)
+    lips = 0.42 + 0.42 * light + np.where(E < 1.0, -0.10, 0.08)
+    ribs = np.where(np.floor((V + 1) * 5.5) % 2 == 0, 0.05, -0.05)
+    skin = 0.36 + 0.44 * light + ribs * (U < 0.85) - 0.22 * np.clip(0.35 - U, 0, 1) + np.where(E < 1.5, 0.16, 0)
+    if opened > 0:
+        r.lay(m, "hide", mi.t6(skin))
+    else:                                                                  # shut: no line where it grows out of the egg
+        r.lay(m, "hide", mi.t6(skin), inner=None, shadow=0)
+    r.swap(m & ~outside, "hide", "flesh")
+    r.swap(m & outside & (E < 2.1), "hide", "lip")
+    for mat, val in (("hide", hide), ("lip", lips)):
+        k = m & outside & (r.mat == r.id(mat)) & (r.tone > 0)
+        r.tone[k] = mi.t6(val)[k]
+    if opened < 0.12:
+        r.tone[m & outside & (E < 0.75) & (U < 0.97)] = 1                  # the slit between the lips
+    return m
+
+
+def strands(r, opened, x, y):
+    """Slime that still ties two lips together: it sags, thins and lets go."""
+    names = ["front", "right", "back", "left"]
+    for k in (0, 3, 1):
+        a, b = shell(names[k], opened), shell(names[(k + 1) % 4], opened)
+        for at in (34, 58):
+            p, q = (a[0][at, -1], a[1][at, -1]), (b[0][at, 0], b[1][at, 0])
+            far = np.hypot(p[0] - q[0], p[1] - q[1])
+            if 2.5 < far < 13:
+                sag = 1 + far * 0.22
+                r.stroke([(x + p[0] + (q[0] - p[0]) * t, y + p[1] + (q[1] - p[1]) * t + sag * 4 * t * (1 - t)) for t in np.linspace(0, 1, 7)], "slime", 5 if far < 9 else 4)
+
+
+def egg(opened=0.0, fingers=0.0, wave=0.0, shove=0.0, swell=0.0, find=False, drip=0.0, near=False):
     """opened 0..1 (a little over = the petals' overshoot), fingers 0..1 how far they are out, wave = their phase,
-    shove = pixels its top is pushed aside from within, swell = one deep breath."""
+    shove = pixels its top is pushed aside from within, swell = one deep breath; near = only what is in front of the hollow."""
     r = Relief(EW, EH)
     x, b = EW // 2, EB
     k = 1 + 0.05 * swell
-    rows = [(x + shove, b - 40 - swell, 7.6 * k), (x + shove * 0.7, b - 32, 12.2 * k), (x + shove * 0.3, b - 20, 15.6 * k), (x, b - 13, 13.4)]
-    root(r, [(x - 14, b - 6, 1.9), (x - 21, b - 5, 1.8), (x - 25, b - 1.6, 1.5), (x - 28.4, b - 3, 0.8)])
-    root(r, [(x + 14, b - 6, 1.9), (x + 21, b - 6, 1.8), (x + 25, b - 1.8, 1.5), (x + 28, b - 2, 0.8)])
-    if opened < 0.3:                                                      # shut; the seams part
-        pebbled(r, rows)
-        top, dx = b - 47.5 - swell, shove
-        gap = opened / 0.3
-        for pts, w in (([(0, 1), (-5, 4), (-8.6, 11), (-10, 18)], 1.7), ([(0, 1), (5.4, 4), (9.4, 11), (11, 17)], 1.4), ([(0, 1), (0, 7), (-0.6, 13), (-1, 20)], 2.1)):
-            pts = [(x + dx * (1 - q / 60) + p, top + q) for p, q in pts]
-            seam(r, pts, w + 0.9 * gap)
-            if gap > 0.3:
-                m = r.tube([(px, py, (0.6 + 1.0 * gap) * n) for (px, py), n in zip(pts, (0.7, 1.1, 0.9, 0.3))], "flesh", lift=-0.2, line=False, shadow=0)
-                r.tone[m] = np.minimum(r.tone[m], 3)
-    else:
-        t = (opened - 0.3) / 0.7
-        crease = mi.cells(r)[0]
-        rim = b - 36
-        petal(r, mix([(x, rim + 5), (x, rim - 4), (x, rim - 11)], [(x, rim + 5), (x - 1, rim - 7), (x + 1, rim - 21)], t), wide=11.5, lift=-0.04)
-        for s in (-1, 1):
-            pts = mix([(x + s * 7, rim + 6), (x + s * 7, rim - 3), (x + s * 2, rim - 12)], [(x + s * 7, rim + 5), (x + s * 14, rim - 4), (x + s * 21, rim - 17)], t)
-            m = petal(r, pts, wide=5.0 + 2.0 * ease(t * 1.6), lift=0.02 if s < 0 else -0.08)
-            away = np.abs(r.xx - x - s * 1.0) - (2.5 + 26 * t)                                     # how far round its outside it still is
-            r.swap(m & (away > -1.6), "flesh", "lip"), r.swap(m & (away > 0), "lip", "hide")
-            hidden = m & (r.mat == r.id("hide"))
-            r.tone[hidden] = np.clip(r.tone[hidden] - np.where(crease[hidden] < 0.12, 2, 1), 1, 5)
-        r.lay(oval(r, x, rim + 2, 12.4, 5) < 1, "flesh", np.where(oval(r, x, rim + 3.4, 9.6, 3.4) < 1, 1, 2), line=False)
+    rows = [(x + shove, b - 40 - swell, 7.6 * k), (x + shove * 0.7, b - 31, 14.0 * k), (x + shove * 0.3, b - 20, 15.6 * k), (x, b - 13, 13.4)]
+    y = b - 33.5 - swell * 0.7                                             # the middle of the rim
+    if not near:
+        root(r, [(x - 14, b - 6, 1.9), (x - 21, b - 5, 1.8), (x - 25, b - 1.6, 1.5), (x - 28.4, b - 3, 0.8)])
+        root(r, [(x + 14, b - 6, 1.9), (x + 21, b - 6, 1.8), (x + 25, b - 1.8, 1.5), (x + 28, b - 2, 0.8)])
+        d = oval(r, x + shove * 0.75, y, RIM, RIM * np.sin(TILT))
+        r.lay(d < 1, "flesh", np.where(d < 0.8, 1, 2), line=False)
+        put_petal(r, "back", opened, x, y, shove)
+        sides = put_petal(r, "left", opened, x, y, shove) | put_petal(r, "right", opened, x, y, shove)
         if fingers > 0.02:
             for q, (dx, up, out) in enumerate(((-8, 10, -6), (-4, 15, -3), (1, 16, 1), (5, 14, 4), (9, 9, 6))):
                 w = np.sin(wave + q * 1.15)
                 up = up * fingers * (1 + 0.10 * w)
-                finger(r, [(x + dx * 0.7, rim + 5), (x + dx + w * 0.6, rim + 2 - up * 0.62), (x + dx + out * fingers + w * 2.2, rim + 2 - up - max(w, 0))], 1.0, -0.04 * (q % 2))
+                finger(r, [(x + dx * 0.7, y + 3), (x + dx + w * 0.6, y - up * 0.62), (x + dx + out * fingers + w * 2.2, y - up - max(w, 0))], 1.0, -0.04 * (q % 2))
         if find:
-            r.crystal(x + 1, rim + 6, 12, 19, 9, "cell", seed=2)
-            r.stroke([(x - 3, rim + 2), (x - 1, rim - 5), (x + 3, rim - 7)], "slime", 5), r.stroke([(x + 5, rim + 2), (x + 6, rim - 4), (x + 4, rim - 6)], "slime", 4)
-        lip = rim + 2 + 5.0 * np.sqrt(np.clip(1 - ((r.xx - x) / 13.0) ** 2, 0, 1))
-        pebbled(r, rows, r.yy > lip)
-        r.lay((np.abs(r.yy - lip - 0.6) < 0.9) & (np.abs(r.xx - x) < 13.4), "flesh", 5, line=False, shadow=1)
-        front = -18 * np.cos(min(t, 1.12) * np.pi * 0.98)                   # the near petal: up, towards us, down
-        if front < -4:                                                    # its outside: hide with an orange edge
-            m = petal(r, [(x, rim + 8), (x, rim + 5 + front * 0.4), (x + 1, rim + 4 + front)], "lip", wide=10.5, peak=0.3)
-            inner = Relief(EW, EH)
-            i = inner.leaf([(x, rim + 9), (x, rim + 6 + front * 0.4), (x + 1, rim + 6 + front)], 8.6, "hide", vein=3.4, peak=0.3)
-            r.swap(m & i, "lip", "hide")
-            m &= i
-            r.tone[m] = np.clip(np.where(crease[m] < 0.12, 1, 3 - np.floor((r.xx[m] - x) / 5)), 1, 5)
-        elif front < 5:                                                   # straight at us: only its edge
-            r.tube([(x - 9, rim + 7, 1.6), (x, rim + 8 + front * 0.3, 2.8), (x + 9, rim + 7, 1.6)], "flesh", lift=0.05)
-        else:
-            petal(r, [(x + 1, rim + 4), (x - 1, rim + 3 + front * 0.45), (x + 2, rim + 3 + front)], wide=11.0, lift=0.05, peak=0.14)
-        for n, (sx, y0) in enumerate(((x + 2, rim + 3 + max(front, 6)), (x + 9, rim + 7), (x - 12, rim + 6))):
-            u = (drip + n * 0.37) % 1.0                                   # slime: it grows, lets go and falls
-            y0, n1 = int(y0), int(1 + min(u / 0.7, 1) * (5 + n))
-            if t > 0.5:
-                if u < 0.7:
-                    r.stroke([(sx, y0), (sx, y0 + n1)], "slime", 5), r.dot("slime", 6, (sx, y0 + n1)), r.dot("slime", 3, (sx + 1, y0 + n1))
-                else:
-                    y = y0 + n1 + int(((u - 0.7) / 0.3) ** 2 * 22)
-                    r.stroke([(sx, y0), (sx, y0 + 1)], "slime", 5)
-                    if y < b:
-                        r.dot("slime", 6, (sx, y)), r.dot("slime", 4, (sx, y + 1))
+            r.crystal(x + 1, y + 3, 12, 19, 9, "cell", seed=2)
+            r.stroke([(x - 3, y), (x - 1, y - 7), (x + 3, y - 9)], "slime", 5), r.stroke([(x + 5, y), (x + 6, y - 6), (x + 4, y - 8)], "slime", 4)
+    else:
+        sides = np.zeros((r.h, r.w), bool)
+    lip = y + RIM * np.sin(TILT) * np.sqrt(np.clip(1 - ((r.xx - x - shove * 0.75) / (RIM + 0.4)) ** 2, 0, 1))
+    pebbled(r, rows, (r.yy > lip) & ~(sides & (np.abs(r.xx - x) > 9)), inner=None)
+    before = r.mat.copy(), r.tone.copy()
+    if opened > 0.7:
+        r.lay((np.abs(r.yy - lip - 0.4) < 0.8) & (np.abs(r.xx - x) < RIM) & ~sides, "flesh", 4, line=False, shadow=1)
+    m = put_petal(r, "front", opened, x, y, shove)
+    if opened < 0.55:                                                      # it still grows out of the wall: no line along its hinge
+        k = (r.yy > lip) & ~m
+        r.mat[k], r.tone[k] = before[0][k], before[1][k]
+    if 0 < opened < 1:
+        strands(r, opened, x, y)
+    if opened > 0.8:
+        fx, fy = shell("front", opened)[:2]
+        n = np.argmax(fy)
+        for n, (sx, y0) in enumerate(((x + fx.flat[n], y + fy.flat[n]), (x + 9, y + 5), (x - 11, y + 4))):
+            t = (drip + n * 0.37) % 1.0                                    # slime: it grows, lets go and falls
+            sx, y0, n1 = int(sx), int(y0), int(1 + min(t / 0.7, 1) * (5 + n))
+            if t < 0.7:
+                r.stroke([(sx, y0), (sx, y0 + n1)], "slime", 5), r.dot("slime", 6, (sx, y0 + n1)), r.dot("slime", 3, (sx + 1, y0 + n1))
+            else:
+                q = y0 + n1 + int(((t - 0.7) / 0.3) ** 2 * 22)
+                r.stroke([(sx, y0), (sx, y0 + 1)], "slime", 5)
+                if q < b:
+                    r.dot("slime", 6, (sx, q)), r.dot("slime", 4, (sx, q + 1))
     for q in (-12, -6, 3, 10):
         root(r, [(x + q * 0.9, b - 4, 1.7), (x + q * 1.25, b - 2, 1.6), (x + q * 1.5 + 2, b - 1.4, 0.9)])
     return ground(r, b)
@@ -289,8 +365,7 @@ def scene(part=0, parts=1):
         if extra:
             extra(im)
         if front:                                                         # it is still inside: the near wall is before it
-            near = egg(**e).copy()
-            near[:EB - 31] = 0
+            near = egg(**e, near=True)
             lay(im, near, ex - EW // 2, BASE - EB)
         out.append((count[0], im, ms))
 
@@ -302,7 +377,7 @@ def scene(part=0, parts=1):
         shot(shut, ms=450)
     for q in range(10):                                                    # one deep breath
         shot(dict(swell=np.sin(q / 9 * np.pi) * 1.6))
-    for t in (0.06, 0.12, 0.18, 0.24, 0.29, 0.29, 0.34, 0.42, 0.52, 0.63, 0.75, 0.87, 0.97, 1.05, 1.07, 1.04, 1.0):
+    for t in (0.05, 0.10, 0.14, 0.17, 0.19, 0.20, 0.20, 0.21, 0.24, 0.28, 0.32, 0.36, 0.40, 0.44, 0.48, 0.52, 0.56, 0.60, 0.64, 0.69, 0.74, 0.80, 0.87, 0.94, 1.0, 1.04, 1.06, 1.05, 1.02, 1.0):
         shot(dict(opened=t, drip=drip[0]))
     for q in range(8):
         shot(dict(opened=1, fingers=ease(q / 7) * 0.9, wave=q * 0.5, drip=drip[0]), ("walkp_side_00", -q * 0.9, True))

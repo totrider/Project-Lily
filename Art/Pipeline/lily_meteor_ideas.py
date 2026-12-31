@@ -259,13 +259,13 @@ def cells(r, seed=4, cw=5.6, ch=5.0):
     return CELLS[key]
 
 
-def pebbled(r, rows, keep=None, seed=4):
+def pebbled(r, rows, keep=None, seed=4, **kw):
     """A form in wet, pebbled hide with rusty patches."""
     probe = Relief(r.w, r.h)
     crease, off = cells(r, seed)
     m = probe.tube(rows, "hide", lambda t, u, x, y: np.where(crease < 0.12, -0.20, 0.07 - off * 0.26), gain=0.72, lift=-0.15)
     keep = m if keep is None else m & keep
-    r.lay(keep, "hide", probe.tone)
+    r.lay(keep, "hide", probe.tone, **kw)
     r.swap(keep & (noise(r.xx / 8.0 + 3, r.yy / 6.0, 12) > 0.60), "hide", "rust")
     return m
 
