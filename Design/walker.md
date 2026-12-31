@@ -6,7 +6,16 @@ is here. The user sees it as a **spider / crab, not a beetle** (the first propos
 in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
 
 ## Look: a machine of our own, made after her
-**Now: the walking strongbox** (2026-12-31, seventh round, awaiting the user's review): `python -I Art\Pipeline\lily_strongbox.py
+**Now: the chest spider** (2026-12-31, eighth round, awaiting the user's review): `python -I Art\Pipeline\lily_chest_spider.py
+Art\Work\walker` -> `chest_spider_sheet.png`, stills only. The user: the one-block body read as "crab bot"; a front head and a
+rear body like a spider's are wanted back.
+- **Head** in front, small: the one great eye on the outside, moving ears, snout, both arms (hands must meet). A narrow dark **waist**.
+  **Rear body**: the big plated treasure chest with teal straps, brass rim and emerald lock, her cockpit inside; its lid tips back
+  behind the seat like a hood, so the head and eye stay where they are. Four high arched legs, a tail with an emerald.
+- Still a creature of our own: the rear stays a chest (not a smooth pod), the eye a dragon's, the front a snout.
+- First side view: head, waist and chest in a row.
+
+**Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py
 Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the game yet. Suggested name: **Latch** (not confirmed).
 - The user's review of the crabs: Hoarder was closest but too crab-like; metal plates in her orange red as the main colour, with
   her teal, emerald, dark claws and tan as accents.
@@ -30,7 +39,6 @@ Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the ga
   The front legs stand further out, so the belly shows.
 - Seventh round (the user: the arms stood too wide apart to hold something with both hands): the shoulders sit on the hull's front in
   dark sockets, 38 px apart instead of 58; new pose `holding`, a big gem in both hands. Any later view must let the hands meet.
-- Open: whether the lid stays up as a roof during the ride or tips back like a hood.
 - Dropped: the three crabs in brass and copper (`lily_walker.py`, `walker_sheet.png`).
 
 ## Moving about
@@ -58,4 +66,4 @@ Rare: a few times a month at most. In her agent outfit it salutes her.
 - Window edges and their moves are known (`IDesktopSensor`); walking up a side is new. The seated pose exists (`sitA` / `sitB`).
 
 ## Steps, each needing the user's go-ahead
-1. A static sheet (seventh round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
+1. A static sheet (eighth round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.

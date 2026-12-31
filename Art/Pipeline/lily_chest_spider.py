@@ -1,0 +1,210 @@
+"""The visiting machine, eighth round (Design/walker.md): two body parts like a spider. A small head in front carries the one great
+eye, the ears, the snout and the arms; behind a narrow waist sits the big plated treasure chest with her cockpit in it.
+Original design; parts and colours from lily_strongbox.py.
+Usage: python -I lily_chest_spider.py <out_dir>   -> chest_spider_sheet.png. Nothing here goes into the game yet.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+import lily_strongbox as sb
+from lily_strongbox import CX, GLINT, GR, H, UP, W, XX, YY, arm, blank, c, ear, eye, flip, form, grow, paint, put, snout, tail
+
+
+def leg(cv, hip, knee, ankle, foot, far=False, k=0.8, both=True):
+    """A spider's arch: up from the hip to a high knee, then a long shin down to three dark claws."""
+    plate = "sb_far" if far else "sb_red"
+    for f in ((list, flip) if both else (list,)):
+        for dx in (-3.8, 3.4, -0.2):
+            form(cv, f([(foot[0] + dx * 0.5, foot[1] - 2, 1.4), (foot[0] + dx, foot[1], 0.8)]), "sb_dark")
+        form(cv, f([(*ankle, 2 * k), (foot[0], foot[1] - 3, 2.2 * k)]), "sb_dark")
+        form(cv, f([(*knee, 3.4 * k), ((knee[0] + ankle[0]) / 2, (knee[1] + ankle[1]) / 2, 4 * k), (*ankle, 2.4 * k)]), plate)
+        form(cv, f([(*hip, 3.4 * k), ((hip[0] + knee[0]) / 2, (hip[1] + knee[1]) / 2, 4.6 * k), (*knee, 4 * k)]), plate)
+        form(cv, f([(*knee, 2.2 * k)]), "sb_dark" if far else "sb_teal")
+
+
+def plates(cv, mask, x0, x1, y0, y1):
+    """Shades a chest part as metal and lays the two teal straps over it."""
+    u, v = (XX - (x0 + x1) / 2) / (x1 - x0) * 2, (YY - y0) / max(1, y1 - y0)
+    paint(cv, mask, np.where((v < 0.25) & (u < 0.7), 0, np.where((v > 0.8) | (u > 0.78), 2, 1)), "sb_red")
+    inner = mask & ~grow(~mask)
+    for s in (-0.52, 0.52):
+        x = round((x0 + x1) / 2 + s * (x1 - x0) / 2)
+        cv.px[mask & (np.abs(XX - x) <= 3)] = c("sb_red", 3)
+        for d, t in ((-2, 0), (-1, 1), (0, 1), (1, 1), (2, 2)):
+            cv.px[mask & (XX == x + d)] = c("sb_teal", t)
+    return inner
+
+
+def chest(cv, x0, x1, rim, bottom, height, opened=False, rider=None, hinge=False):
+    """The rear body. Shut: a domed lid. Open: the lid leans back behind the seat and shows its lining."""
+    mid, half = (x0 + x1) / 2, (x1 - x0) / 2
+    if opened:
+        back = (np.abs((XX - mid) / half) ** 3 + np.abs((YY - rim) / height) ** 3 <= 1) & (YY <= rim)
+        back &= np.roll(back, 1, 1) | np.roll(back, -1, 1)
+        paint(cv, back, np.where(XX > mid + half * 0.8, 2, 1), "sb_red")
+        lining = back & (np.abs((XX - mid) / (half - 4)) ** 3 + np.abs((YY - rim) / (height - 4)) ** 3 <= 1)
+        cv.px[lining] = c("sb_tan", 1)
+        cv.px[lining & (((XX - int(mid) + YY) % 9 == 0) | ((XX - int(mid) - YY) % 9 == 0))] = c("sb_tan", 2)
+        cv.px[lining & grow(~lining)] = c("sb_dark", 2)
+        form(cv, [(mid, rim, 13), (mid, rim - 15, 11.5), (mid, rim - 19, 10)], "sb_teal", clip=YY <= rim, lo=-0.6)
+        if rider is not None:
+            h, w = rider.shape[:2]
+            part = cv.px[rim + UP - h:rim + UP, int(mid) - w // 2:int(mid) - w // 2 + w]
+            on = rider[..., 3] > 0
+            part[on] = rider[on]
+        for s in (-1, 1):
+            form(cv, [(mid + s * 21, rim - 4, 3.6)], "sb_gold")                      # gauges
+            cv.px[np.hypot(XX - mid - s * 21, YY - rim + 4) <= 2.4] = (255, 246, 226, 255)
+            put(cv, mid + s * 21, rim - 4, c("sb_red", 1)); put(cv, mid + s * 21 + 1, rim - 5, c("sb_red", 1))
+            form(cv, [(mid + s * 13, rim, 0.9), (mid + s * 14, rim - 6, 0.9)], "sb_dark")
+            form(cv, [(mid + s * 14, rim - 8, 1.7)], "sb_gem")
+    else:
+        top = (np.abs((XX - mid) / (half + 1)) ** 2.8 + np.abs((YY - rim) / height) ** 2.3 <= 1) & (YY <= rim)
+        top &= np.roll(top, 1, 1) | np.roll(top, -1, 1)
+        inner = plates(cv, top, x0, x1, rim - height, rim)
+        for a, b, y in ((-9, 1, 4), (4, 5, 4)):
+            cv.px[inner & (XX >= mid + a) & (XX <= mid + b) & (YY == rim - height + y)] = GLINT
+    low = (np.abs((XX - mid) / half) ** 5 + np.clip((YY - rim) / (bottom - rim), 0, 9) ** 3.2 <= 1) & (YY >= rim)
+    plates(cv, low, x0, x1, rim - 4, bottom)
+    for i, t in enumerate((0, 1, 2)):                                                # rim
+        cv.px[low & (YY == rim + i)] = c("sb_gold", t)
+    form(cv, [(mid, rim + 3, 3.4)], "sb_gold")
+    form(cv, [(mid, rim + 3, 1.7)], "sb_gem", outline=False)
+
+
+def head(cv, x, y, rx, ry):
+    """A rounded helmet over a tan jaw plate, a teal seam between them."""
+    nx, ny = (XX - x) / rx, (YY - y) / ry
+    m = np.abs(nx) ** 2.2 + np.abs(ny) ** 2.2 <= 1
+    m &= np.roll(m, 1, 1) | np.roll(m, -1, 1)
+    lit = np.hypot(nx + 0.4, ny + 0.5)
+    paint(cv, m, np.where(lit < 0.6, 0, np.where(lit > 1.25, 2, 1)), "sb_red")
+    keel = m & (((XX - x) / (rx * 0.6)) ** 2 + ((YY - y - ry) / (ry * 0.55)) ** 2 <= 1)
+    cv.px[keel] = c("sb_tan", 1)
+    cv.px[keel & (XX > x + rx * 0.25)] = c("sb_tan", 2)
+    cv.px[keel & grow(m & ~keel)] = c("sb_red", 3)
+    seam = np.round(y + ry * 0.2 + 2 * (1 - nx ** 2))
+    cv.px[m & (YY == seam)] = c("sb_teal", 0)
+    cv.px[m & (YY == seam + 1)] = c("sb_teal", 1)
+    cv.px[m & (YY == seam + 2)] = c("sb_teal", 2)
+
+
+def front(mood):
+    cv, sink = blank(), 11 if mood == "shy" else 0
+    hy, rim = 57 + sink, 24 + sink
+    tail(cv, [(92, 46 + sink, 4), (104, 46 + sink, 3.6), (113, 39 + sink, 2.8), (114, 29 + sink, 1.9)])
+    if mood == "shy":
+        leg(cv, (46, 68), (19, 58), (9, 78), (6, GR - 4), far=True)
+    else:
+        leg(cv, (46, 58), (17, 43), (7, 72), (4, GR - 4), far=True)
+    chest(cv, CX - 29, CX + 29, rim, rim + 34, 44 if mood == "aboard" else 24, opened=mood == "aboard",
+          rider=sb.lily_seated()[:35] if mood == "aboard" else None)
+    if mood == "shy":
+        leg(cv, (47, 77), (29, 67), (21, 82), (19, GR))
+    else:
+        leg(cv, (47, 65), (29, 53), (20, 77), (17, GR))
+    ups = {"curious": (58, 14), "holding": (40, 40), "aboard": (60, 60), "shy": (-24, -24)}[mood]
+    head(cv, CX, hy, 23, 19)
+    for f, right, up in ((list, False, ups[0]), (flip, True, ups[1])):
+        small_ear(cv, CX - 19, hy - 11, up, f)
+    eye(cv, hy - 8, r=8.5, look={"curious": (-2, 0), "holding": (0, 3)}.get(mood, (0, 0)),
+        upper={"shy": 0.5, "curious": 0.18, "holding": 0.2}.get(mood, 0.04), lower=0.2 if mood == "shy" else 0)
+    snout(cv, hy + 8)
+    y, sh = hy + 9, 49
+    for f in (list, flip):
+        form(cv, f([(sh, y, 4)]), "sb_dark")
+    if mood == "curious":
+        arm(cv, (sh, y), (38, y + 5), (31, y - 6), 105)
+        arm(cv, (sh, y), (43, y + 11), (54, y + 9), 25, spread=26, right=True)
+    elif mood == "holding":
+        form(cv, [(CX, y + 21, 2.6), (CX, y + 16, 6), (CX, y + 12, 3)], "sb_gem")
+        for right in (False, True):
+            arm(cv, (sh, y), (41, y + 11), (51, y + 17), 10, spread=34, right=right)
+    elif mood == "aboard":
+        for right in (False, True):
+            arm(cv, (sh, y), (38, y + 4), (33, y - 9), 105, spread=48, right=right)
+    else:
+        for right in (False, True):
+            arm(cv, (sh, y), (41, y + 3), (50, y - 7), 45, spread=30, right=right)
+    return cv
+
+
+def small_ear(cv, x, y, up, f=list):
+    a = np.radians(up)
+    dx, dy = -np.cos(a), -np.sin(a)
+    form(cv, f([(x, y, 2), (x + dx * 5, y + dy * 5, 3.2), (x + dx * 9, y + dy * 9, 2), (x + dx * 13, y + dy * 13, 0.5)]), "sb_red")
+    form(cv, f([(x + dx * 4, y + dy * 4 + 0.5, 1.3), (x + dx * 9, y + dy * 9, 0.6)]), "sb_teal", outline=False)
+    form(cv, f([(x, y, 1.6)]), "sb_dark")
+
+
+def side():
+    """Facing left: head, waist, chest."""
+    cv = blank()
+    tail(cv, [(108, 48, 4.4), (118, 47, 3.8), (125, 39, 2.9), (125, 29, 1.9)])
+    leg(cv, (52, 60), (30, 46), (17, 72), (13, GR - 4), far=True, both=False)
+    leg(cv, (64, 60), (92, 48), (108, 72), (112, GR - 4), far=True, both=False)
+    form(cv, [(48, 58, 6), (58, 57, 4.6), (68, 54, 6)], "sb_dark")                    # the waist
+    for x in (54, 58, 62):
+        cv.px[(XX == x) & (np.abs(YY - 57) <= 4)] = c("sb_dark", 0)
+    chest(cv, 62, 113, 24, 60, 24)
+    x, y = 36, 57
+    head(cv, x, y, 20, 18)
+    small_ear(cv, 45, 46, 128)
+    form(cv, [(24, 67, 3.4), (11, 70, 2.6)], "sb_tan")                                # snout, sticking out
+    form(cv, [(26, 61, 5), (17, 63.5, 4.2), (9, 64.5, 3.8)], "sb_red")
+    put(cv, 7, 63, c("sb_in", 2)); put(cv, 8, 63, c("sb_in", 2))
+    for tx in (9, 13):
+        put(cv, tx, 69, c("sb_tan", 0))
+    form(cv, [(25, 49, 9.6)], "sb_red", hi=0.45, lo=-0.35)                             # the eye bulges forward
+    d = np.hypot((XX - 22) / 0.8, YY - 49)
+    cv.px[d <= 8.6] = c("sb_dark", 2)
+    on = d <= 7.6
+    cv.px[on] = c("sb_gem", 1)
+    cv.px[on & (YY > 53)] = c("sb_gem", 2)
+    cv.px[on & (np.abs(XX - 20) / 2 + np.abs(YY - 49) / 6.6 <= 1)] = c("sb_in", 2)
+    for dx, dy in ((0, 0), (1, 0), (0, 1), (1, -1)):
+        put(cv, 22 + dx, 45 + dy, (255, 255, 255, 255))
+    cv.px[on & (YY <= 43)] = c("sb_red", 1)
+    leg(cv, (56, 65), (42, 52), (34, 77), (31, GR), both=False)
+    leg(cv, (64, 65), (80, 53), (91, 77), (94, GR), both=False)
+    form(cv, [(37, 67, 4)], "sb_dark")
+    arm(cv, (37, 67), (27, 77), (17, 77), 172, spread=34)
+    return cv
+
+
+SHOWN = (("Curious", lambda: front("curious")), ("From the side", side), ("Holding with both hands", lambda: front("holding")),
+         ("Lily aboard, lid tipped back", lambda: front("aboard")), ("Shy", lambda: front("shy")))
+
+
+def sheet(out):
+    lily = Image.open(os.path.join(HERE, "..", "..", "assets", "sprites", "lily", "idle_00.png")).convert("RGBA")
+    pad, z, n = 24, 4, len(SHOWN)
+    size = (n * W * z + (n + 1) * pad, 60 + H * z + 90 + 290)
+    im = Image.new("RGBA", size, (236, 232, 224, 255))
+    d = ImageDraw.Draw(im)
+    try:
+        font = ImageFont.truetype("arial.ttf", 22)
+    except OSError:
+        font = ImageFont.load_default()
+    base = size[1] - 24
+    d.text((pad, 60 + H * z + 22), "Game size, beside her", fill=(60, 44, 40), font=font)
+    d.line((pad, base, size[0] - pad, base), fill=(180, 170, 158), width=2)
+    for i, (name, draw) in enumerate(SHOWN):
+        p = Image.fromarray(draw().px, "RGBA")
+        x = pad + i * (W * z + pad)
+        d.text((x, 18), name, fill=(60, 44, 40), font=font)
+        d.line((x, 60 + (GR + UP + 2) * z, x + W * z, 60 + (GR + UP + 2) * z), fill=(180, 170, 158), width=2)
+        im.alpha_composite(p.resize((W * z, H * z), 0), (x, 60))
+        im.alpha_composite(lily.resize((lily.width * 2, lily.height * 2), 0), (x - 20, base - 122 * 2))
+        im.alpha_composite(p.resize((W * 2, H * 2), 0), (x + 180, base - (GR + UP + 2) * 2))
+    os.makedirs(out, exist_ok=True)
+    im.convert("RGB").save(os.path.join(out, "chest_spider_sheet.png"))
+
+
+if __name__ == "__main__":
+    sheet(sys.argv[1])
