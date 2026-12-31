@@ -24,6 +24,10 @@ rear body like a spider's are wanted back.
   Art\Pipeline\lily_chest_motion.py Art\Work\walker` -> `chest_tail_motion.gif`: side and front on the same beat, calm and happy
   (`sway()`: a wave running out to the tip; the part under the chest never moves). From the front it sways beside the chest, above the
   far knee, and does not cross behind the chest to the other side. The front views' chest is still the old even one.
+- **Dance test (the user's idea: the crab rave):** `python -I Art\Pipeline\lily_chest_rave.py Art\Work\walker` -> `chest_rave.gif`, alone and
+  with Lily aboard, 125 beats a minute, a two-beat loop. It shows the parts work as a rig: feet stay planted while the body moves
+  (knees worked out per frame, `step()`), crossed pairs of legs step in turn. The raised arms are drawn about half again as long as in
+  the still poses, or the claws vanish among the knees. Could be something it does in the event (not decided).
 - Side view: the head overlaps the front of the chest; the machine stays short.
 
 **Before it: the walking strongbox** (rounds two to seven, one block; its parts are still used): `python -I Art\Pipeline\lily_strongbox.py
