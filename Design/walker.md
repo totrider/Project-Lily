@@ -6,17 +6,20 @@ is here. The user sees it as a **spider / crab, not a beetle** (the first propos
 in its feet. NOTHING BUILT; the rest is a proposal awaiting the user's go-ahead.
 
 ## Look: a machine of our own, made after her
-First sheet drawn 2026-12-31, awaiting the user's review: `python -I Art\Pipeline\lily_walker.py Art\Work\walker` ->
-`walker_sheet.png`. An original crab, nothing in the game yet. Suggested name: **Skitter** (not confirmed).
-- All three: brass and copper shell of scales, her red horns, freckle rivets, cream belly, six jointed legs with dark claws, two
-  red pincers, and a dark glass band with two emerald lights for eyes, which can make faces.
-- **A Dome:** tall and round, jointed tail with a red tip. **B Broad:** low and wide, one great pincer and one small, sly.
-  **C Hoarder:** a hermit crab living in a treasure chest with crystals on top; no tail.
-- Not red all over and no wheels: it keeps its own colours and its own way of rolling.
+**Now: the walking strongbox** (2026-12-31, second round, awaiting the user's review): `python -I Art\Pipeline\lily_strongbox.py
+Art\Work\walker` -> `strongbox_sheet.png`. An original design; nothing in the game yet. Suggested name: **Latch** (not confirmed).
+- The user's review of the crabs: Hoarder was closest but too crab-like; metal plates in her orange red as the main colour, with
+  her teal, emerald, dark claws and tan as accents.
+- The chest IS the body. It looks out from under its own lid, and the lid shows its mood: ajar = curious, wide open with its
+  hoard showing = excited, shut and sunk on its legs with two glimmers in the crack = shy.
+- Four plated legs that bend like hers with three dark claws, no pincers; her horns on the lid, two small fangs, freckles, tan
+  belly plates, teal straps and rim, an emerald lock, a plated tail with an emerald at its end.
+- Dropped: the three crabs in brass and copper (`lily_walker.py`, `walker_sheet.png`).
 
 ## Moving about
-- Scuttles sideways on its six legs; in a hurry it tucks them in and **rolls** along the taskbar as a ball (C slides on its chest).
-- **Climbs** the screen's side edges and the sides of windows, hangs from a top edge, lets itself down on a cord.
+- Trots on its four legs; in a hurry it shuts the lid, tucks its legs in and slides along the taskbar on its belly plate.
+- **Climbs** the screen's side edges and the sides of windows with its claws, hangs from a top edge, lets itself down on a cord.
+- Lily rides on the lid; what it gives her comes out of it.
 
 ## A mind of its own, borrowed from her
 - On arrival it plugs its tail into her pouch or touches her horns and "syncs": from then on it has her traits, a little wrong.
@@ -38,4 +41,4 @@ Rare: a few times a month at most. In her agent outfit it salutes her.
 - Window edges and their moves are known (`IDesktopSensor`); walking up a side is new. The seated pose exists (`sitA` / `sitB`).
 
 ## Steps, each needing the user's go-ahead
-1. A static sheet: three crab shapes beside her (drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
+1. A static sheet (second round drawn, to be reviewed). 2. Walk, roll, climb, faces. 3. Visit, sync and lines. 4. Play. 5. The ride.
