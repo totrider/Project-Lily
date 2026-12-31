@@ -4240,19 +4240,6 @@ def key_ring(a, c, mat, grip_mat="black", spikes=None):
             a.put(int(round(x)), int(round(y)), spikes, 0), a.put(int(round(x + math.cos(math.radians(t + 30)))), int(round(y + math.sin(math.radians(t + 30)))), spikes, 1)
 
 
-def w_key_gold_d(a):
-    """The plain one's twin from the other side: a golden shaft, a silver guard."""
-    c = CY
-    hbar(a, 5, 44, c, 1, "gold")
-    R(a, [43, c - 2, 44, c + 2], "ruby", 1)
-    key_guard(a, c, "iron")
-    hbar(a, 47, 54, c, 1, "black")
-    R(a, [5, c + 2, 12, c + 7], "gold", 1)
-    for x in (7, 10):
-        clear(a, [x, c + 6, x, c + 7])
-    a.put(8, c + 4, "gold", 2), a.put(9, c + 4, "gold", 2)
-
-
 # ---- more swords of light --------------------------------------------------------------------------------------------------
 
 def light_hilt(a, hx, c, mat, trim, glass, r=6):
@@ -4352,7 +4339,6 @@ def ch_eye(a):
 # sword id -> where the chain is fastened (in the sword's picture), its charm, how many links, the links' colour
 KEYCHAINS = {
     "w_key_cross": ((155, 32), ch_cross, 8, "tin"),
-    "w_key_gold_d": ((56, CY + 4), ch_mouse("iron"), 5, "tin"),
 }
 
 
@@ -4378,6 +4364,8 @@ import lily_keys                                                 # four key swor
 HANGING.update(lily_keys.CHAINS)
 import lily_keys2                                                # and the other six
 HANGING.update(lily_keys2.CHAINS)
+import lily_beams                                                # the energy weapons, and the plain key sword's twin
+HANGING.update(lily_beams.CHAINS)
 import lily_redraws3                                             # slab sword, bone blade, hunter's hammer, twin-bladed and forest sword, very long katana
 HANGING.update(lily_redraws3.CHAINS)
 import lily_light_third                                          # and the third: an open frame of light round the same beam
@@ -4475,7 +4463,10 @@ WEAPONS = [
     lily_keys.entry("w_key_ultima", "Key sword, the finest", 35),
     lily_keys.entry("w_key_dawn", "Key sword, toward the dawn", 35),
     lily_keys2.entry("w_key_honey", "Key sword, honey", 35),
-    ("w_key_gold_d", "Key sword, the golden twin", w_key_gold_d, (PW, PH), (50, CY), 35),
+    lily_beams.entry("w_key_gold_d", "Key sword, the golden twin", 35),
+    *(lily_lit.entry(f"w_saber_{c}", f"Beam sword, {c}" + (", switched off" if off else ""), 35, asleep=off) for c in lily_beams.HILTS for off in (True, False)),
+    lily_lit.entry("w_energy_sword", "Energy sword, switched off", 10, asleep=True),
+    lily_lit.entry("w_energy_sword", "Energy sword", 10),
     lily_light_swords.entry("two", False, "w_light_two_off", "Sword of light, second stage, asleep", 35),
     lily_light_swords.entry("two", True, "w_light_two", "Sword of light, second stage", 35),
     lily_lit.entry("w_light_dark", "Sword of light, a god's", 35),

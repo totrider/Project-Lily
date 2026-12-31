@@ -4115,20 +4115,20 @@
     },
     "w_key_gold_d": {
       "at": [
-        52,
-        19
+        91,
+        18
       ],
       "top": [
         4,
         0
       ],
-      "links": 5,
+      "links": 8,
       "kind": "chain",
       "tones": [
-        "e4e8ea",
-        "aab2b8",
-        "747e86",
-        "3a4248"
+        "fff3a0",
+        "f5c832",
+        "c48a16",
+        "6e4808"
       ]
     },
     "w_norse_spear": {
@@ -15578,30 +15578,30 @@
       "w_key_gold_d": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
-          "jump_slash",
-          "rising_cut",
-          "jump_circle"
+          "front_chop",
+          "front_rise",
+          "front_thrust",
+          "front_leap",
+          "front_lift",
+          "front_circle"
         ],
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          46.5,
-          15.5
+          77.5,
+          16.5
         ],
         "angles": {
-          "slam": -54.5,
-          "trail": 239.5,
-          "rest": -52.0,
+          "slam": -31.0,
+          "trail": 201.0,
+          "rest": -30.0,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -32.5,
+          "follow": -30.5,
+          "low": -31.5,
+          "coil": -26.0
         },
         "shield": true
       },
@@ -17231,26 +17231,40 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          52.5,
-          10.5
+          89.5,
+          5.5
         ],
         "angles": {
-          "slam": -52.0,
-          "trail": 229.5,
-          "rest": -50.5,
+          "slam": -26.0,
+          "trail": 205.0,
+          "rest": -25.0,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -27.0,
+          "follow": -25.5,
+          "low": -26.5,
+          "coil": -22.0
         },
         "shield": true,
         "asleep": {
-          "id": "w_saber_off",
+          "id": "w_saber_red_off",
           "grip": [
-            9.5,
-            10.5
+            23.5,
+            5.5
           ]
+        },
+        "light": {
+          "file": "wieldpart_lit_saber_red_00.png",
+          "cell": [
+            101,
+            11
+          ],
+          "at": [
+            -90.5,
+            -5.5
+          ],
+          "fps": 12,
+          "arts": [],
+          "whole": true
         }
       },
       "w_saber_green": {
@@ -17268,26 +17282,40 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          52.5,
-          10.5
+          69.5,
+          5.5
         ],
         "angles": {
-          "slam": -52.0,
-          "trail": 229.5,
-          "rest": -50.5,
+          "slam": -35.0,
+          "trail": 213.5,
+          "rest": -34.0,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -36.5,
+          "follow": -34.5,
+          "low": -35.5,
+          "coil": -29.5
         },
         "shield": true,
         "asleep": {
-          "id": "w_saber_off",
+          "id": "w_saber_green_off",
           "grip": [
-            9.5,
-            10.5
+            14.5,
+            5.5
           ]
+        },
+        "light": {
+          "file": "wieldpart_lit_saber_green_00.png",
+          "cell": [
+            81,
+            11
+          ],
+          "at": [
+            -70.5,
+            -5.5
+          ],
+          "fps": 12,
+          "arts": [],
+          "whole": true
         }
       },
       "w_saber_blue": {
@@ -17305,26 +17333,40 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          52.5,
-          10.5
+          90.5,
+          5.5
         ],
         "angles": {
-          "slam": -52.0,
-          "trail": 229.5,
-          "rest": -50.5,
+          "slam": -26.0,
+          "trail": 204.5,
+          "rest": -25.0,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -26.5,
+          "follow": -25.5,
+          "low": -26.0,
+          "coil": -21.5
         },
         "shield": true,
         "asleep": {
-          "id": "w_saber_off",
+          "id": "w_saber_blue_off",
           "grip": [
-            9.5,
-            10.5
+            21.5,
+            5.5
           ]
+        },
+        "light": {
+          "file": "wieldpart_lit_saber_blue_00.png",
+          "cell": [
+            102,
+            11
+          ],
+          "at": [
+            -91.5,
+            -5.5
+          ],
+          "fps": 12,
+          "arts": [],
+          "whole": true
         }
       },
       "w_saber_yellow": {
@@ -17342,26 +17384,40 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          52.5,
-          10.5
+          86.5,
+          5.5
         ],
         "angles": {
-          "slam": -52.0,
-          "trail": 229.5,
-          "rest": -50.5,
+          "slam": -27.0,
+          "trail": 206.0,
+          "rest": -26.0,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -28.0,
+          "follow": -26.5,
+          "low": -27.5,
+          "coil": -22.5
         },
         "shield": true,
         "asleep": {
-          "id": "w_saber_off",
+          "id": "w_saber_yellow_off",
           "grip": [
-            9.5,
-            10.5
+            17.5,
+            5.5
           ]
+        },
+        "light": {
+          "file": "wieldpart_lit_saber_yellow_00.png",
+          "cell": [
+            105,
+            11
+          ],
+          "at": [
+            -87.5,
+            -5.5
+          ],
+          "fps": 12,
+          "arts": [],
+          "whole": true
         }
       },
       "w_saber_purple": {
@@ -17379,26 +17435,40 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          52.5,
-          10.5
+          88.5,
+          5.5
         ],
         "angles": {
-          "slam": -52.0,
-          "trail": 229.5,
-          "rest": -50.5,
+          "slam": -26.5,
+          "trail": 205.5,
+          "rest": -25.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -27.5,
+          "follow": -26.0,
+          "low": -26.5,
+          "coil": -22.0
         },
         "shield": true,
         "asleep": {
-          "id": "w_saber_off",
+          "id": "w_saber_purple_off",
           "grip": [
-            9.5,
-            10.5
+            19.5,
+            5.5
           ]
+        },
+        "light": {
+          "file": "wieldpart_lit_saber_purple_00.png",
+          "cell": [
+            100,
+            11
+          ],
+          "at": [
+            -89.5,
+            -5.5
+          ],
+          "fps": 12,
+          "arts": [],
+          "whole": true
         }
       },
       "w_king_sword": {
@@ -17532,38 +17602,52 @@
       "w_energy_sword": {
         "class": "one",
         "carry": "relaxed",
-        "stance": "forward_one",
+        "stance": "low_one",
         "attacks": [
-          "slash",
-          "backslash",
-          "thrust",
-          "jump_slash",
-          "rising_cut",
-          "jump_circle"
+          "front_chop",
+          "front_rise",
+          "front_thrust",
+          "front_leap",
+          "front_lift",
+          "front_circle"
         ],
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          52.5,
-          17.5
+          84.5,
+          20.5
         ],
         "angles": {
-          "slam": -50.0,
-          "trail": 227.0,
-          "rest": -48.5,
+          "slam": -28.0,
+          "trail": 207.0,
+          "rest": -27.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -51.0,
-          "coil": -40.0
+          "through": -29.5,
+          "follow": -27.5,
+          "low": -28.5,
+          "coil": -24.0
         },
         "shield": true,
         "asleep": {
-          "id": "w_energy_off",
+          "id": "w_energy_sword_off",
           "grip": [
-            7.5,
-            17.5
+            9.5,
+            20.5
           ]
+        },
+        "light": {
+          "file": "wieldpart_lit_energy_sword_00.png",
+          "cell": [
+            99,
+            41
+          ],
+          "at": [
+            -84.5,
+            -20.5
+          ],
+          "fps": 12,
+          "arts": [],
+          "whole": true
         }
       },
       "w_battle_pan": {

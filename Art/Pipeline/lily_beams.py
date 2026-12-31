@@ -1,7 +1,7 @@
 """Swords of light drawn again (2026-12-31): the five beam swords, each with a hilt of its own, the two-pronged energy sword (after the user's pictures), and the second plain
 key sword (the first one's drawing in other colours, after the user's picture). A blade of light is worked out, not painted: how far a pixel lies from
 its core says how white, how coloured and how see-through it is; a slow current runs along it (frame n of FRAMES), and out = 0..1 is how far it has
-shot out of the hilt. Drawing only so far: lily_finds and lily_weapons2 still have the old ones.
+shot out of the hilt. In the game: lily_finds takes them from here, lily_lit.py makes the sheets of their moving light.
 """
 import math
 import os
@@ -122,7 +122,7 @@ def hilt_purple(a, x, c):                                                       
     ribs(a, x + 13, x + 23, c, 2, step=3), bar(a, x + 18, x + 18, c, 2, "lbrass"), bar(a, x + 24, x + 27, c, 3, "lbrass"), bar(a, x + 25, x + 25, c, 3, "lsteel")
 
 
-HILTS = {"red": (hilt_red, 74, 104, 19), "green": (hilt_green, 60, 84, 13), "blue": (hilt_blue, 74, 105, 20), "yellow": (hilt_yellow, 70, 104, 16), "purple": (hilt_purple, 74, 103, 18)}
+HILTS = {"red": (hilt_red, 74, 104, 19), "green": (hilt_green, 60, 84, 13), "blue": (hilt_blue, 74, 105, 20), "yellow": (hilt_yellow, 74, 108, 16), "purple": (hilt_purple, 74, 103, 18)}
 MID = 8                                                                                # the row of the blade; the canvas is twice that and one
 
 

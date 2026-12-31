@@ -40,8 +40,8 @@ SHIELDS = lbm.SHIELDS + lily_sets.SHIELDS
 
 # Weapons that are one weapon in two states: the id the game knows -> the picture it has while asleep. The asleep picture is
 # not a weapon of its own (the user's rule: on and off are the same weapon).
-ASLEEP = {"w_light_on": "w_light_off", "w_light_two": "w_light_two_off", "w_light_true": "w_light_true_off", "w_hidden_blade": "w_hidden_blade_off", "w_energy_sword": "w_energy_off", "w_glow_dagger": "w_glow_dagger_off", **lily_lit.OFF,
-          **{f"w_saber_{c}": "w_saber_off" for c in ("red", "green", "blue", "yellow", "purple")}, **lily_sets.OFF}
+ASLEEP = {"w_light_on": "w_light_off", "w_light_two": "w_light_two_off", "w_light_true": "w_light_true_off", "w_hidden_blade": "w_hidden_blade_off", "w_glow_dagger": "w_glow_dagger_off", **lily_lit.OFF,
+          **lily_sets.OFF}
 
 
 def type_of(weapon):
@@ -806,7 +806,7 @@ BY_WEAPON = {
     "w_core_fire": dict(stance="low_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
     "w_core_light": dict(stance="low_one", attacks=["slash", "backslash", "thrust", "jump_slash", "rising_cut"]),
     "w_key_cross": dict(carry="trail", stance="low_one"),                                    # (so wide a guard hides her face over the shoulder)
-    **{w: dict(stance="low_one", attacks=FRONT) for w in ("w_key_gold", "w_key_dawn", "w_key_black", "w_key_ultima", *lily_keys2.NEW)},
+    **{w: dict(stance="low_one", attacks=FRONT) for w in ("w_key_gold", "w_key_dawn", "w_key_black", "w_key_ultima", "w_key_gold_d", *lily_keys2.NEW)},
     "w_bone_blade": dict(carry="trail"),                                                      # (over the shoulder the fin and the claws would hide her face)
     "w_hunter_hammer": dict(carry="trail"),
     "w_core_true": dict(stance="low_one"),
@@ -816,12 +816,13 @@ BY_WEAPON = {
 
 
 # the special weapons that are held and used like one of the basic types
-for _type, _ids in (("sword", ["w_energy_sword"] + [f"w_saber_{c}" for c in ("red", "green", "blue", "yellow", "purple")]),
+for _type, _ids in (("sword", [f"w_saber_{c}" for c in ("red", "green", "blue", "yellow", "purple")]),
                     ("longsword", ["w_king_sword", "w_reforged_sword", "w_wizard_sword"]),
                     ("spear", ["w_trident", "w_stretch_pole"]), ("dagger", ["w_glow_dagger", "w_wicked_knife", "w_forest_sword"]),
                     ("greatsword", ["w_sun_sword", "w_metal_axe"]), ("hammer", ["w_thunder_hammer"])):
     for _id in _ids:
         BY_WEAPON[_id] = dict(BY_TYPE[_type])
+BY_WEAPON["w_energy_sword"] = dict(stance="low_one", attacks=FRONT)                           # (its blades are as wide as a key sword's guard)
 # a short rod is carried loose, not stood beside her
 for _id in ("w_puppet_rod", "w_fire_rod"):
     BY_WEAPON[_id] = dict(carry="relaxed")
@@ -912,7 +913,7 @@ def angles_of(weapon, ground=lsw.GROUND):
     (hands at SLAM_AT), 'trail' = pointing back and down behind her until its lowest pixel is two rows off the ground (hands
     at TRAIL_AT), 'rest' = hanging from one hand at her side, point forward and down as far as the ground allows (REST_AT), 'ease' = the
     same but tilted down only a little (at most 22 degrees), and the low ends of the cuts (FLOORED)."""
-    px, grip, _ = weapon_parts(lily_lit.OFF.get(weapon, weapon))       # (a core blade by its metal: the flames may lick the ground)
+    px, grip, _ = weapon_parts(lily_lit.OFF[weapon] if weapon in lily_lit.CORES else weapon)       # (a core blade by its metal: the flames may lick the ground)
     ys, xs = np.nonzero(px[..., 3])
     dx, dy = xs + 0.5 - grip[0], ys + 0.5 - grip[1]
     st = style_of(weapon)

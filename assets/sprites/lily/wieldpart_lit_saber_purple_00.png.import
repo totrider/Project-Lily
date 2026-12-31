@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bbl16xewh0cs8"
-path="res://.godot/imported/find_w_saber_off_00.png-e055e9d6495744bceeb3b6725f8a2da1.ctex"
+uid="uid://07lp305fjx7t"
+path="res://.godot/imported/wieldpart_lit_saber_purple_00.png-e5803ea84301e3cdf292d0e28eb3a9b0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/lily/find_w_saber_off_00.png"
-dest_files=["res://.godot/imported/find_w_saber_off_00.png-e055e9d6495744bceeb3b6725f8a2da1.ctex"]
+source_file="res://assets/sprites/lily/wieldpart_lit_saber_purple_00.png"
+dest_files=["res://.godot/imported/wieldpart_lit_saber_purple_00.png-e5803ea84301e3cdf292d0e28eb3a9b0.ctex"]
 
 [params]
 

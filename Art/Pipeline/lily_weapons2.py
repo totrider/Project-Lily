@@ -60,42 +60,11 @@ BEAMS = {                      # name, gem, core, inner, edge
     "yellow": ("topaz", "fffdee", "ffe878", "e8aa14"),
     "purple": ("amethyst", "faf0ff", "d8a0ff", "9038d8"),
 }
-SW, SH = 66, 21
-
-
-def saber_hilt(a, colour=None):
-    c = a.h // 2
-    shaft(a, 46, 60, c, 2, "w2_hilt")
-    rect(a, [46, c - 3, 48, c + 3], "w2_hilt", 1), line(a, [(46, c - 3), (46, c + 3)], "w2_hilt", 0)      # the emitter's collar
-    wrapped(a, 51, 57, c, 2, "w2_black")
-    rect(a, [60, c - 3, 61, c + 3], "w2_hilt", 2)                                                       # the pommel
-    a.put(49, c - 1, "w2_kyber_" + (colour or "off"), 1)
-    a.put(50, c - 1, "w2_kyber_" + (colour or "off"), 0)
 
 
 lh.MAT["w2_kyber_off"] = ("c8d0da", "8a94a4", "5c6474", "2c3446")
 for _n, (_g, core, inner, edge) in BEAMS.items():
     lh.MAT["w2_kyber_" + _n] = (core, inner, edge, edge)
-
-
-def beam(a, colour, x0, x1, c):
-    """A blade of light: a white core inside its colour. The canvas's own outline is in the colour too, so it gets no dark
-    line round it."""
-    m = "w2_kyber_" + colour
-    for x in range(x0, x1 + 1):
-        k = x - x0                                     # the rounded tip
-        for dy in range(-2, 3):
-            d = abs(dy)
-            if k == 0 and d > 1:
-                continue
-            a.put(x, c + dy, m, 0 if d == 0 or (d == 1 and k > 1) else 1)
-
-
-def saber(colour):
-    def fn(a):
-        saber_hilt(a, colour)
-        beam(a, colour, 3, 45, a.h // 2)
-    return fn
 
 
 def drawn(fn, w, h):
@@ -369,25 +338,6 @@ lh.MAT["w2_glowblade"] = ("ffffff", "a8ecff", "46b4f4", "2a86e0")
 
 
 # ---- the rest ----------------------------------------------------------------------------------------------------------------------
-def energy_hilt(a):
-    """A crosswise grip: her fist goes round the bar between its two ends."""
-    c = a.h // 2
-    shaft(a, 49, 55, c, 2, "w2_black")
-    rect(a, [46, c - 12, 56, c - 5], "w2_hilt", 1), rect(a, [46, c + 5, 56, c + 12], "w2_hilt", 1)
-    a.put(52, c - 7, "w2_kyber_blue", 1), a.put(52, c + 7, "w2_kyber_blue", 1)
-    rect(a, [50, c - 5, 54, c + 5], "w2_black", 1)
-
-
-def energy_sword(a):
-    """Two hooked beams growing out of the two ends of that grip."""
-    c = a.h // 2
-    energy_hilt(a)
-    for s in (-1, 1):
-        poly(a, [(1, c + 3 * s), (20, c + 6 * s), (34, c + 9 * s), (44, c + 14 * s), (50, c + 13 * s),
-                 (50, c + 8 * s), (46, c + 8 * s), (42, c + 7 * s), (38, c + 4 * s), (24, c + 3 * s)], "w2_beam_h", 1)
-        line(a, [(5, c + 3 * s), (22, c + 4 * s), (36, c + 7 * s), (45, c + 11 * s), (50, c + 11 * s)], "w2_beam_h", 0)
-
-
 lh.MAT["w2_beam_h"] = ("eafaff", "7ac4ff", "3a86f0", "2458d0")
 
 
@@ -604,15 +554,12 @@ def metal_guitar(a):
 
 # what the game takes, as lily_finds.WEAPONS: id, label, drawing, canvas, where her fist closes, how far it is tipped up on the
 # sheet. The "_off" ones are not weapons of their own: the picture one has before it wakes in her hands (lily_wield.ASLEEP).
-WEAPONS = [(f"w_saber_{n}", f"Beam sword, {n}", saber(n), (SW, SH), (54, SH // 2), 35) for n in BEAMS] + [
-    ("w_saber_off", "Beam sword, switched off", saber_hilt, (SW, SH), (54, SH // 2), 35),
+WEAPONS = [                    # (the beam swords and the energy sword: lily_beams.py)
     ("w_king_sword", "King's sword", king_sword, (101, 27), (80, 13), 35),
     ("w_reforged_sword", "Reforged sword", reforged_sword, (110, 31), (85, 15), 35),
     ("w_wizard_sword", "Wizard's sword", wizard_sword, (110, 29), (87, 14), 35),
     ("w_glow_dagger", "Little elven blade, shining", elf_blade(True), (61, 25), (47, 12), 35),
     ("w_glow_dagger_off", "Little elven blade", elf_blade(False), (61, 25), (47, 12), 35),
-    ("w_energy_sword", "Energy sword", energy_sword, (64, 35), (52, 17), 10),
-    ("w_energy_off", "Energy sword, switched off", energy_hilt, (64, 35), (52, 17), 10),
     ("w_battle_pan", "Battle frying pan", frying_pan, (48, 25), (36, 12), 35),
     ("w_trident", "Sea trident", trident, (100, 25), (66, 12), 25),
     ("w_stretch_pole", "Stretching pole", pole(96), (98, 9), (62, 4), 25),
@@ -641,9 +588,6 @@ CASTERS = {"w_white_staff": ("fff2b0", "ffffff"), "w_grey_staff": ("8ac8ff", "ea
 
 # title, picture, where her fist closes, tip up on the sheet (None = no hand view), note
 ROWS = [
-    [(f"{n} beam sword  (kyber + {BEAMS[n][0]})", drawn(saber(n), SW, SH), (54, SH // 2), 35, "") for n in ("red", "green", "blue")],
-    [(f"{n} beam sword  (kyber + {BEAMS[n][0]})", drawn(saber(n), SW, SH), (54, SH // 2), 35, "") for n in ("yellow", "purple")]
-    + [("any beam sword, switched off", drawn(saber_hilt, SW, SH), (54, SH // 2), 35, "")],
     [("king's sword  (two hands)", drawn(king_sword, 101, 27), (80, 13), 35, ""),
      ("reforged sword  (two hands)", drawn(reforged_sword, 110, 31), (85, 15), 35, "")],
     [("wizard's sword  (two hands)", drawn(wizard_sword, 110, 29), (87, 14), 35, "")],
@@ -651,8 +595,7 @@ ROWS = [
      ("thunder hammer  (great)", drawn(thunder_hammer, 99, 45), (78, 22), 30, "")],
     [("wicked knife  (one hand)", drawn(wicked_knife, 69, 25), (47, 12), 35, "")],
     [("elven blade", drawn(elf_blade(False), 61, 25), (47, 12), 35, ""),
-     ("elven blade, shining", drawn(elf_blade(True), 61, 25), (47, 12), 35, ""),
-     ("energy sword  (one hand)", drawn(energy_sword, 64, 35), (52, 17), 10, "")],
+     ("elven blade, shining", drawn(elf_blade(True), 61, 25), (47, 12), 35, "")],
     [("frying pan  (one hand)", drawn(frying_pan, 48, 25), (36, 12), 35, ""),
      ("trident  (two hands)", drawn(trident, 100, 25), (66, 12), 25, "")],
     [("extending pole  (two hands)", drawn(pole(96), 98, 9), (62, 4), 25, ""),

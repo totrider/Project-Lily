@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://30anou2pseoj"
-path="res://.godot/imported/find_w_energy_off_00.png-1589e453618333841bcbf604d0595526.ctex"
+uid="uid://csejckn6ka6dm"
+path="res://.godot/imported/find_w_saber_blue_off_00.png-277101e99d91b67ae17b4fd8bfd4f91d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/lily/find_w_energy_off_00.png"
-dest_files=["res://.godot/imported/find_w_energy_off_00.png-1589e453618333841bcbf604d0595526.ctex"]
+source_file="res://assets/sprites/lily/find_w_saber_blue_off_00.png"
+dest_files=["res://.godot/imported/find_w_saber_blue_off_00.png-277101e99d91b67ae17b4fd8bfd4f91d.ctex"]
 
 [params]
 
