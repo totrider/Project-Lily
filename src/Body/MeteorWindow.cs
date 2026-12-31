@@ -23,6 +23,7 @@ public partial class MeteorWindow : OverlayWindow
         public Action? Caught;
         public Vector2 From;
         public float Toss;
+        public bool Tucked;                      // it sticks in the leathery egg (MeteorWindow.Egg.cs)
         public bool Lies => Fly >= 1 && Gone < 0 && To == null;
     }
 
@@ -89,11 +90,12 @@ public partial class MeteorWindow : OverlayWindow
     {
         static void Fill(Texture2D?[] row, string name) { for (var i = 0; i < row.Length; i++) row[i] = BodySprite.Part($"{name}_{i:00}.png"); }
         _kind = kind;
+        _crater = BodySprite.Part("meteor_crater_00.png");
+        if (IsEgg) return HasEgg() && _crater != null;
         Fill(_rock, "meteor_rock" + kind);
         Fill(_hot, "meteor_hot" + kind);
         Fill(_chips, "meteor_chip" + kind);
         Fill(_roots, "meteor_root" + kind);
-        _crater = BodySprite.Part("meteor_crater_00.png");
         return _crater != null && new[] { _rock, _hot, _chips }.All(row => row.All(p => p != null));
     }
 
@@ -105,6 +107,7 @@ public partial class MeteorWindow : OverlayWindow
         Has(kind);
         (Foot, Stage, Heat, Out, State, _clock, _jolt, _fade) = (foot, 0, 0, true, "mark", 0, 0, 0);
         (Rooted, Rooting, _comes, _bare) = (0, false, seconds, false);
+        ResetEgg();
         var (half, high) = ((int)(104 * Art), (int)(150 * Art));
         var fit = Fit(new Rect2I((int)foot.X - half, (int)foot.Y - high, half * 2, high));
         Position = fit.Position;
@@ -242,7 +245,7 @@ public partial class MeteorWindow : OverlayWindow
     /// <summary>The middle of a thing (desktop px).</summary>
     public Vector2 Place(Loot loot)
     {
-        var rest = new Vector2(loot.X, Foot.Y - loot.Picture.GetHeight() * Art / 2);
+        var rest = new Vector2(loot.X, Foot.Y - loot.Picture.GetHeight() * Art / 2 - (loot.Tucked ? 32 * Art : 0));
         if (loot.To is { } to)
         {
             var (t, end) = (loot.Toss, to());
@@ -260,6 +263,7 @@ public partial class MeteorWindow : OverlayWindow
         var dt = (float)Math.Clamp(delta, 0.001, 0.05) * Speed;
         _clock += dt;
         _jolt = Math.Max(0, _jolt - dt * 6);
+        if (!TickEgg(dt)) return;
         if (Rooting && (Rooted = Math.Min(1, Rooted + dt / RootSeconds)) >= 1) Rooting = false;
         if (State == "rock" && Heat > 0)
         {
@@ -296,7 +300,7 @@ public partial class MeteorWindow : OverlayWindow
         }
         _bits.RemoveAll(b => b.Age >= b.Life);
         if (State == "leave" && (_fade += dt / FadeSeconds) >= 1) { PutAway(); return; }
-        if (State is "rock" or "bare" && Heat <= 0 && !Rooting && _jolt <= 0 && _bits.Count == 0 && Lying.All(l => l.Lies))
+        if (State is "rock" or "bare" && Heat <= 0 && !Rooting && !_eggPlays && _jolt <= 0 && _bits.Count == 0 && Lying.All(l => l.Lies))
         {
             SetProcess(false);
             if (_kind != "stone" || Lying.Count > 0) _glint.Start(_dice.RandfRange(1.6f, 4.5f));
@@ -309,7 +313,8 @@ public partial class MeteorWindow : OverlayWindow
     {
         if (!InUse || IsProcessing()) return;
         var lying = Lying.Where(l => l.Lies).ToList();
-        if (Out)
+        if (IsEgg && !EggOpen && State == "rock") StirEgg();
+        else if (Out)
             Twinkle(lying.Count > 0 ? Place(lying[_dice.RandiRange(0, lying.Count - 1)]) + new Vector2(_dice.RandfRange(-3, 3), -3) * Art
                 : Foot + new Vector2(_dice.RandfRange(-12, 12), _dice.RandfRange(-34, -12)) * Art, 3);
         SetProcess(true);
@@ -317,7 +322,8 @@ public partial class MeteorWindow : OverlayWindow
 
     // ---- what is let through, and clicks --------------------------------------------------------
 
-    bool RockThere => State == "rock" && Heat <= 0 && Stage < 4 && Out;
+    bool RockThere => State == "rock" && Heat <= 0 && Stage < 4 && Out && !EggOpen;
+    float Tall => IsEgg ? EggHigh : State == "rock" && Stage < 4 ? 44 : 28;
 
     public void Refresh()
     {
@@ -327,7 +333,7 @@ public partial class MeteorWindow : OverlayWindow
         // no larger than what shows: this window can be clicked, so what is under it must stay within reach
         Rect2? box = null;
         void Add(Rect2 r) => box = box?.Merge(r) ?? r;
-        if (Out && State is not "mark") Add(new Rect2(Foot - new Vector2(Wide / 2f, State == "rock" && Stage < 4 ? 44 : 28) * Art, new Vector2(Wide, State == "rock" && Stage < 4 ? 44 : 28) * Art));
+        if (Out && State is not "mark") Add(new Rect2(Foot - new Vector2(Wide / 2f, Tall) * Art, new Vector2(Wide, Tall) * Art));
         if (Out && Rooted > 0) Add(new Rect2(Foot - new Vector2(74, 28) * Art, new Vector2(148, 28) * Art));
         if (State == "mark") Add(new Rect2(Foot - new Vector2(40, 10) * Art, new Vector2(80, 10) * Art));
         foreach (var b in _bits) if (Out) Add(new Rect2(b.At - Vector2.One * 6 * Art, Vector2.One * 12 * Art));
@@ -352,7 +358,7 @@ public partial class MeteorWindow : OverlayWindow
         if (!InUse || !Out) return;
         var hit = Lying.Where(l => l.Lies && Place(l).DistanceTo(place) <= 14 * Art).OrderBy(l => Place(l).DistanceTo(place)).FirstOrDefault();
         if (hit != null) LootClicked?.Invoke(hit);
-        else if (RockThere && new Rect2(Foot - new Vector2(24, 44) * Art, new Vector2(48, 44) * Art).HasPoint(place)) RockClicked?.Invoke();
+        else if (RockThere && new Rect2(Foot - new Vector2(24, IsEgg ? 56 : 44) * Art, new Vector2(48, IsEgg ? 56 : 44) * Art).HasPoint(place)) RockClicked?.Invoke();
     }
 
     sealed partial class Painter : Node2D
@@ -387,15 +393,16 @@ public partial class MeteorWindow : OverlayWindow
             }
             var shake = Of._jolt > 0 ? new Vector2(Mathf.Round(Mathf.Sin(Of._jolt * 14) * 1.4f), 0) * Art : Vector2.Zero;
             var at = Of.Foot - new Vector2(0, High * Art / 2) + shake;
-            Put(Of._bare || (Of.State == "leave" && Of.Stage < 4) ? Of._crater : Of._rock[Of.Stage], at, 1, fade);
+            if (Of.IsEgg) DrawEgg(shake, fade);
+            else Put(Of._bare || (Of.State == "leave" && Of.Stage < 4) ? Of._crater : Of._rock[Of.Stage], at, 1, fade);
             // a plain stone cools through red (its yellow turned olive over the dark crust); the others only fade, each in its own light
             var ember = Math.Clamp(Of.Heat * 1.35f, 0, 1);
             var red = Of._kind == "stone" ? new Color(1, 0.3f + 0.7f * ember, 0.12f + 0.88f * ember) : Colors.White;
-            if (Of.State == "rock" && Of.Heat > 0 && Of.Stage < 4)
+            if (!Of.IsEgg && Of.State == "rock" && Of.Heat > 0 && Of.Stage < 4)
                 Put(Of._hot[Of.Stage], at, 1, ember * (0.93f + 0.07f * Mathf.Sin(Of._clock * 5)), red);
             if (Of.Rooted > 0) Put(Of._roots[Math.Min(7, (int)(Of.Rooted * 8))], Of.Foot - new Vector2(0, High * Art / 2), 1, fade);
             foreach (var l in Of.Lying)
-                if (l.Late <= 0) Put(l.Picture, Of.Place(l), l.Gone >= 0 ? 1 + 0.3f * l.Gone : 1, l.Gone >= 0 ? Math.Max(0, 1 - l.Gone) : 1);
+                if (l.Late <= 0 && !(l is { Tucked: true, To: null, Gone: < 0 })) Put(l.Picture, Of.Place(l), l.Gone >= 0 ? 1 + 0.3f * l.Gone : 1, l.Gone >= 0 ? Math.Max(0, 1 - l.Gone) : 1);
             foreach (var b in Of._bits)
             {
                 if (b.Picture != null) { Put(b.Picture, b.At, 1, 1); continue; }

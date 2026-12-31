@@ -26,6 +26,7 @@ get tiberium, with room for other things. Built 2026-12-31. NOT seen on screen; 
 | tib | 18 | a green tiberium field |
 | star | 10 | a star fragment, 200-400 copper; only between 20 and 6 |
 | blue | 8 | a blue tiberium field |
+| egg | 7 | the leathery egg (below): a gem (luck 3), 150-300 copper, 12 % the leaper plushie; 15-35 copper for each of the first three clicks on what jumps out |
 
 A new kind = a row there, its pictures in `lily_meteor.py`, its fire colours in `MeteorSky.Tones`.
 
@@ -33,6 +34,22 @@ The meteorite (since 2026-12-31, the user's idea) comes with the stone one and i
 (`"sky": true` on a find in finds.json, `Find.Sky`; the shop may still have one). It is a cut piece of the very stone that lands: the same burnt
 crust, criss-cross iron inside (`meteorite()` in `lily_meteor.py`). While she saves up for something that takes it the stone kind is twice as
 likely (`saving`), since digs cannot turn into it.
+
+## The leathery egg (2026-12-31; the user's idea and story; NOT seen on screen)
+A nod to Alien. It comes down like a stone and lies there as an egg, red hot, then cold; now and then something in it stirs.
+1. She goes up to it and it opens like a flower: four quarters of its shell, hinged at the rim. Fingers feel about, she leans in.
+   (Four knocks from the user open it too, with or without her.)
+2. The creature leaps at her face, she bends over backwards, it goes by over her and splats down behind her. **It never gets onto her face.**
+3. It acts (the user: it must react to missing): hugs the floor, sure it has her; feels, "?"; eyes go wide; hops round, "!"; rears up to try
+   again; she walks up and bends down to it; it shrinks, its fingers run on the spot, and it bolts off the edge of the screen.
+4. The coins jump out, and what sticks in the egg is hers as with any other meteor.
+- The preview IS the scene: `lily_leathery.py` draws it, `lily_egg_export.py` writes it down as a tape (`assets/data/egg.json`: per 50 ms the
+  egg's state, every piece, how she stands and leans). To change it, change `scene()` and export again (about a minute, only if a script changed).
+- `EggTape` (the data), `MeteorWindow.Egg.cs` (the egg, and the clock), `LeaperWindow` (the creature; can be clicked from landing to gone),
+  `BodyController.Egg.cs` (she follows the tape), `Brain.Egg.cs`. It needs 262 art px of room on her side; else she stands on the other, else
+  it lands elsewhere. Drawn for her on its left, mirrored for the right.
+- Not a scene: picked up before it opens, it stays shut and she comes back; picked up later, the rest goes on without her and the find waits.
+- The plushie (`plush_leaper`) comes in no other way. Debug: Meteors > 'This kind: egg', 'Leathery egg: it opens now'. Test group `meteoregg`.
 
 ## Rules
 - Every 90-180 minutes, on a pause of hers on the ground, while the user has been there in the last 5 minutes. Not with a plant in the ground,
@@ -51,7 +68,7 @@ likely (`saving`), since digs cannot turn into it.
 - Shared: `ChopField` for the pickaxe, and `Reach` / `Caught` of the rootlings, which now serve whoever is `CatchOwner`.
 - Art `Art/Pipeline/lily_meteor.py` (`<out> --sheet`, `--gif`, `--hatching`). In the tiberium rocks the crystals stand in a glowing cleft (`GROWN`): the
   stone's near lip closes over their feet and veins run on through it (the user: not "plastered on"). The stone uses the bomb flower's blast, the others have their own.
-- Debug section 'Meteors' (each kind, hit the rock, dice, status). Test groups `meteor`, `meteorways`.
+- Debug section 'Meteors' (each kind, hit the rock, dice, status). Test groups `meteor`, `meteorways`, `meteoregg`.
 
 ## Ideas (2026-12-31; none built)
 Review sheet of the first three: `python -I Art/Pipeline/lily_meteor_ideas.py <out>` (stills only; the user has not picked yet).
@@ -60,12 +77,7 @@ Liked by the user:
   follows her for a few minutes, fetches one find and wanders off. She keeps the shell.
 - **Space junk:** a dented satellite, a lost toolbox and the like; she takes it apart. May carry nods (a red car with a dummy at the wheel,
   a gold record, a potted plant, a black slab she only stares at; no heart cube, there is a plushie of it already).
-- **Leathery egg** (Alien; the user's version): it opens like a flower, she leans in, the thing jumps, just misses her face, hits the ground
-  and scurries away. Then she finds something stuck inside the sac. It never gets onto her face.
-  Moving preview: `python -I Art/Pipeline/lily_leathery.py <out>` (every part is drawn by its own numbers: how far the petals are open (each is a quarter of the shell, hinged at the rim, folded in 3D),
-  the fingers, the creature's heading, its gait). She bends back under it; it comes down well clear of her. Not in the game.
-  After the miss it acts (the user: it must react): hugs the floor, sure it has caught a face; feels, "?"; eyes go wide; hops round, sees her, "!";
-  rears up to try again; she walks over and bends down to it; it shrinks and shivers; its fingers run on the spot, then it bolts.
+- **Leathery egg:** built, see below.
 
 Suggested, no answer yet: tiny dinosaurs that panic at the light ("not again"), a dinosaur in a glass helmet, a comet of ice, a meteor shower,
 a slime one, moon cheese, an empty baby's pod, a small blue troublemaker, black goo, a folding robot, a strange colour, a hammer she cannot

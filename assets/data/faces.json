@@ -26,6 +26,8 @@
   "meteor_fall": { "faces": ["scream", "startled"], "seconds": 0 },
   "meteor_land": { "faces": ["startled", "sparkle"], "seconds": 4 },
   "meteor_hot": { "faces": ["flinch"], "seconds": 2.5 },
+  "meteor_miss": { "faces": ["startled", "gasp"], "seconds": 2 },
+  "meteor_egg": { "faces": ["sparkle"], "seconds": 3 },
   "meteor_seed": { "faces": ["startled", "gasp"], "seconds": 4 },
   "walker_hear": { "faces": ["startled", "gasp"], "seconds": 3 },
   "walker_see": { "faces": ["startled", "gasp"], "seconds": 4 },

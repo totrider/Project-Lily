@@ -481,6 +481,10 @@ public partial class AppMain : Node
                 AddChild(sky);
                 sky.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseMeteors(meteor, sky, settingsPath);
+                var leaper = new LeaperWindow();
+                AddChild(leaper);
+                leaper.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseEgg(leaper);
                 tray.HiddenChanged += _ => brain.SyncMeteor();
                 // the walking machine that visits now and then, with a speech bubble of its own
                 var walker = new WalkerWindow();

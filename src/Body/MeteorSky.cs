@@ -31,6 +31,7 @@ public partial class MeteorSky : OverlayWindow
         ["geode"] = new Color[] { new("fff8ff"), new("f0ccff"), new("dc9cff"), new("bc68f0") },
         ["tib"] = new Color[] { new("fbfff0"), new("d0ffa4"), new("98fc6c"), new("58e044") },
         ["blue"] = new Color[] { new("f8ffff"), new("c0f0ff"), new("84d8ff"), new("4cacfc") },
+        ["egg"] = new Color[] { new("fbffe0"), new("e4f48c"), new("b8d850"), new("e08c34") },
         ["star"] = new Color[] { new("ffffff"), new("fff8c4"), new("ffec88"), new("ffd44c") },
     };
 
@@ -81,6 +82,7 @@ public partial class MeteorSky : OverlayWindow
     void Dress(string kind)
     {
         _kind = kind;
+        if (kind == "egg") kind = "stone";                  // (on its way it is one more burning rock)
         Fill(_fall, "meteor_fall" + kind);
         Fill(_blast, kind == "stone" ? "bombbit_blast" : "meteor_blast" + kind);
     }

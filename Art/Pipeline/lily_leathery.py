@@ -1,4 +1,4 @@
-"""The leathery egg and what jumps out of it, moving (Design/meteors.md, 'Ideas'; a preview, nothing in the game).
+"""The leathery egg and what jumps out of it, moving (Design/meteors.md). The game plays this very scene: lily_egg_export.py writes it down.
 Usage: python -I lily_leathery.py <out_dir>   writes leathery_scene.gif, leathery_loops.gif and leathery_frames.png
 """
 import os
@@ -330,7 +330,17 @@ BG = (88, 96, 114, 255)
 W, H, BASE = 362, 176, 168
 
 
+class Tape:
+    """In place of a picture: what was laid on it, piece by piece. it = where the creature is (its own corner, however it is turned)."""
+
+    def __init__(self):
+        self.layers, self.it = [], None
+
+
 def lay(im, pic, x, y):
+    if isinstance(im, Tape):
+        im.layers.append((np.asarray(pic), int(x), int(y)))
+        return
     im.alpha_composite(Image.fromarray(np.ascontiguousarray(pic), "RGBA"), (int(x), int(y))) if x >= 0 and y >= 0 else _clip(im, pic, int(x), int(y))
 
 
@@ -362,7 +372,7 @@ def above(pic, row):
 def splash(im, x, t, seed=3):
     """Drops thrown up where it lands."""
     rng = np.random.default_rng(seed)
-    a = np.array(im)
+    a = np.zeros((H, W, 4), np.uint8)
     for n in range(13):
         vx, vy = rng.uniform(-3.4, 3.4), rng.uniform(1.5, 4.6)
         px, py = x + vx * t * 1.3, BASE - 3 - (vy * t - 0.30 * t * t) * 1.6
@@ -370,7 +380,7 @@ def splash(im, x, t, seed=3):
             q, j = int(px), int(py)
             a[j - 1:j + 2, q] = a[j, q - 1:q + 2] = (44, 68, 24, 255)
             a[j, q] = (200, 236, 144, 255)
-    im.paste(Image.fromarray(a, "RGBA"))
+    lay(im, a, 0, 0)
 
 
 MARKS = {"?": ("0110", "1001", "0001", "0010", "0100", "0000", "0100"), "!": ("11", "11", "11", "11", "00", "11", "11")}
@@ -403,16 +413,24 @@ def puddle(im, x):
     lay(im, np.array(r.picture()), 0, 0)
 
 
-def scene(part=0, parts=1):
-    """(number, picture, milliseconds) one after the other; with parts, only every parts-th, so several processes can share the work."""
+def scene(part=0, parts=1, tape=None):
+    """(number, picture, milliseconds) one after the other; with parts, only every parts-th, so several processes can share the work.
+    With tape (a dict, filled with the number each beat starts at) not pictures but what is in them, for the game: (number, egg, still
+    inside?, her, Tape, ms), without her walk back to the egg and with a longer run."""
     ex, lx, land = 292, 192, 70                                           # egg, her, where it comes down
     out = []
     drip, count = [0.0], [0]
 
     def shot(e, her=("walkp_side_00", 0.0, True), extra=None, ms=50, front=False):
         count[0] += 1
-        drip[0] += 0.035
+        drip[0] += 0.035 if tape is None else 0.0625 * (count[0] % 2)
         if count[0] % parts != part:
+            return
+        if tape is not None:
+            on = Tape()
+            if extra:
+                extra(on)
+            out.append((count[0], e, front, (her[0], lx - ex, her[1], her[2]), on, ms))
             return
         im = Image.new("RGBA", (W, H), BG)
         a = np.array(im)
@@ -427,22 +445,36 @@ def scene(part=0, parts=1):
             lay(im, near, ex - EW // 2, BASE - EB)
         out.append((count[0], im, ms))
 
+    def at_(im, x, y):
+        if isinstance(im, Tape):
+            im.it = (len(im.layers), float(x), float(y))
+
+    def beat(name):
+        if tape is not None:
+            tape[name] = count[0] + 1
+
     shut = {}
+    beat("shut")
     shot(shut, ms=700)
+    beat("twitch")
     for jolts in ((1, 2, 1, -1, -2, -1, 0, 1, 0), (-1, -2, -3, -1, 1, 3, 2, 0, -1, 0)):
         for q in jolts:
             shot(dict(shove=q, swell=abs(q) * 0.3))
         shot(shut, ms=450)
+    beat("open")
     for q in range(10):                                                    # one deep breath
         shot(dict(swell=np.sin(q / 9 * np.pi) * 1.6))
     for t in (0.05, 0.10, 0.14, 0.17, 0.19, 0.20, 0.20, 0.21, 0.24, 0.28, 0.32, 0.36, 0.40, 0.44, 0.48, 0.52, 0.56, 0.60, 0.64, 0.69, 0.74, 0.80, 0.87, 0.94, 1.0, 1.04, 1.06, 1.05, 1.02, 1.0):
         shot(dict(opened=t, drip=drip[0]))
+    beat("fingers")
     for q in range(8):
         shot(dict(opened=1, fingers=ease(q / 7) * 0.9, wave=q * 0.5, drip=drip[0]), ("walkp_side_00", -q * 0.9, True))
     for q in range(26):                                                    # they feel about; she leans in to look
         shot(dict(opened=1, fingers=0.9, wave=3.5 + q * 0.42, drip=drip[0]), ("walkp_side_00", -7 - 3 * ease(q / 20), True))
+    beat("gather")
     for f in (0.6, 0.3, 0.12, 0.05, 0.05):                                 # gone: it gathers itself
         shot(dict(opened=1, fingers=f, wave=14, swell=0.8 * (1 - f), drip=drip[0]), ("walkp_side_00", -10, True))
+    beat("leap")
     n = 15
     x0, y0, x1, y1, top = ex - 6, BASE - 30, land + 8, BASE - 12, BASE - 134
     a_ = 0.44                                                             # the top of the arc comes a little before half way
@@ -456,7 +488,7 @@ def scene(part=0, parts=1):
         head = np.clip(np.arctan2(py - qy, px - qx), -1.15, 1.25)
         sweep = 1.25 - 1.65 * ease(q / 6) + 0.35 * ease((q - 10) / 4)
         her = ("walkp_side_00", -10 + 34 * ease(q / 5) - 30 * ease((q - 6) / 4), True)      # she bends over backwards, it goes by over her
-        shot(dict(opened=1 + 0.06 * max(0, 3 - q), find=True, drip=drip[0]), her, lambda im, h=head, w=sweep, q=q, px=px, py=py: lay(im, above(leap(h, w, q * 0.8), BASE - 31 - int(py - CW // 2)) if q < 3 else leap(h, w, q * 0.8), px - CW // 2, py - CW // 2), 45, front=q < 3)
+        shot(dict(opened=1 + 0.06 * max(0, 3 - q), find=True, drip=drip[0]), her, lambda im, h=head, w=sweep, q=q, px=px, py=py: at_(im, px, py) or lay(im, above(leap(h, w, q * 0.8), BASE - 31 - int(py - CW // 2)) if q < 3 else leap(h, w, q * 0.8), px - CW // 2, py - CW // 2), 45, front=q < 3)
     at = land - 44
     open_ = lambda: dict(opened=1, find=True, drip=drip[0])
     sway = lambda q: ("walkp_side_00", 10 * np.cos(q * 0.9) * np.exp(-q * 0.35), True)
@@ -469,48 +501,67 @@ def scene(part=0, parts=1):
             if more:
                 more(im)
             p = pic()
+            at_(im, at + x, BASE - up)
             lay(im, p[:, ::-1] if right else p, at + x - (14 if right else 0), BASE - SH + 2 - up)
             if sign:
                 mark(im, sign, at + x + (62 if right else 24), BASE - up - (52 if right else 30))
         shot(open_(), her, draw)
 
+    beat("splat")
     for q, hit in enumerate((1.0, 0.8, 0.35, 0.0, -0.12, 0.0)):            # splat
         act(lambda h=hit: splat(h), sway(q), more=lambda im, q=q: splash(im, land, q + 1))
     for q in range(5):
         act(lambda: splat(0), sway(q + 6), more=lambda im, q=q: splash(im, land, q + 7))
+    beat("hug")
     for q in range(4):                                                     # got you! it closes its fingers round... the floor
         act(lambda q=q: splat(0, fall=(q + 1) / 4, mood="happy", hug=0.25 * q), front if q > 1 else left)
     for q in range(18):
         act(lambda q=q: splat(0, 1, mood="happy", hug=0.55 + 0.45 * np.cos(q / 6 * 2 * np.pi)), left)
+    beat("hm")
     for q in range(8):                                                     # hm
         act(lambda q=q: splat(0, 1, mood="blink" if q in (0, 1, 5) else "", hug=0.4 * (1 - ease(q / 5))), left)
+    beat("feel")
     for q in range(16):                                                    # it feels: pat, pat. flat
         act(lambda q=q: splat(0, 1, mood="", pat=max(0.0, np.sin(q / 8 * 2 * np.pi))), left, sign="?" if q > 3 else None)
+    beat("oh")
     for q in range(10):                                                    # oh
         act(lambda q=q: splat(0, 1, mood="wide", look=-1 if q < 5 else 1), left)
+    beat("up")
     for c in (0.8, 0.5, 0.2, 0.0):
         act(lambda c=c: stand(crouch=c, mood="wide", look=1), left)
+    beat("turn")
     for q in range(6):                                                     # a hop round, and there she is
         act(lambda q=q: stand(crouch=0.35 if q in (0, 5) else 0, mood="wide"), left, right=q > 2, up=int(9 * np.sin(q / 5 * np.pi)))
+    beat("see")
     for q in range(12):
         act(lambda q=q: stand(mood="blink" if q == 7 else "wide", look=-1, wave=q * 0.5), left, right=True, sign="!" if q < 7 else None, up=(2, 4, 2, 0)[q] if q < 4 else 0)
+    beat("rear")
     for q in range(20):                                                    # then once more: it makes itself big
         k = ease(q / 5)
         act(lambda q=q, k=k: stand(pitch=0.62 * k, claw=k, wave=q * 0.9), left, right=True)
     walk = lambda q: ("walk_side_%02d" % (q % 12), 10 * ease(q / 11), False)
+    beat("come")
     for q in range(12):                                                    # she comes over and bends down to it
         lx = 192 - int(q * 3.4)
         k = 1 - ease((q - 4) / 6)
         act(lambda q=q, k=k: stand(pitch=0.62 * k, claw=k, wave=18 + q * 0.5 * k, mood="wide" if q > 4 else "", look=-1, crouch=0.3 * (1 - k)), walk(q), right=True)
+    beat("small")
     for q in range(16):                                                    # it gets very small
         act(lambda q=q: stand(crouch=0.3 + 0.55 * ease(q / 5), shake=(-1) ** q * 0.6 if q > 3 else 0, mood="blink" if q == 9 else "wide", look=-1 if q < 11 else 1),
             ("walk_side_00", 11 + 5 * ease(q / 8), False), right=True)
+    beat("start")
     for q in range(3):
         act(lambda: stand(mood="wide", flee=0.4), ("walk_side_00", 16, False), right=q < 1, up=(3, 6, 2)[q], sign="!")
+    beat("spin")
     for q in range(10):                                                    # its fingers run before it does
         act(lambda q=q: stand(q * 0.37 % 1, flee=1, mood="wide", look=-1), ("walk_side_00", 16 - q, False), x=min(0, 3 - q // 2), more=lambda im, q=q: dust(im, land + 8, q % 5, q // 5))
-    for q in range(12):
-        act(lambda q=q: stand(q * 0.37 % 1, flee=1, mood="wide", look=-1), ("walk_side_00", 6 - 0.6 * q, False), x=-2 - int(q * 6 + q * q * 0.9), more=lambda im, q=q: dust(im, land + 4 - q * 5, q, 7))
+    beat("bolt")
+    for q in range(12 if tape is None else 70):                            # (in the game it runs on to the edge of the screen)
+        far = 6 * q + 0.9 * q * q if q < 12 else 175 + 26 * (q - 11)
+        look = ("walk_side_00", max(0.0, 6 - 0.6 * q), False)
+        act(lambda q=q: stand((q * 0.37 if q < 12 else q * 0.375) % 1, flee=1, mood="wide", look=-1), look, x=-2 - int(far), more=(lambda im, q=q: dust(im, land + 4 - q * 5, q, 7)) if q < 9 else None)
+    if tape is not None:
+        return out
     for q in range(34):                                                    # she looks after it, then remembers the egg
         her = left if q < 12 else front if q < 16 else ("walkp_side_%02d" % ((q - 16) % 12), 0.0, True)
         lx += 3 if q >= 16 and lx < 200 else 0

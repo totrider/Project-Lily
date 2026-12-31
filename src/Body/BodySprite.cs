@@ -949,6 +949,14 @@ void fragment() {
         RestartEyes();
     }
 
+    /// <summary>One frame of an animation, held (a walk caught in mid-step).</summary>
+    public void HoldFrame(string animation, int frame)
+    {
+        if (_sprite.Animation != animation || _sprite.IsPlaying()) PlayFrom(animation, frame);
+        else if (_sprite.Frame != frame) _sprite.SetFrameAndProgress(Math.Clamp(frame, 0, _sprite.SpriteFrames.GetFrameCount(animation) - 1), 0f);
+        _sprite.Pause();
+    }
+
     Action? _onDone;
 
     /// <summary>

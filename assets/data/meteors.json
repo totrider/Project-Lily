@@ -1,5 +1,5 @@
 {
-  "_about": "Meteors (src/Behavior/Brain.Meteor.cs). every_minutes: how long until the next one is due; it then waits for a pause of hers, and for the user to have been there within present_seconds. retry_seconds: tried again when there is no room. fetch / move: how often she looks after one that lies there, and how long its place may be taken before all of it is simply hers. cool: seconds until the rock can be touched. beside: how far from her it comes down (art px). elsewhere: with more than one monitor, how often it comes down on another one than hers; she goes over to it. saving: how many times likelier a kind is while she saves up for something that takes what only it brings (a find with 'sky' in finds.json). kinds: weight = how likely among those that can come; pays = copper in all, settled when the light appears; finds = always in it; gems / luck = that many gems of her own kind of luck; strikes = blows until it is open; crop = it seeds this tiberium field instead (plants.json, which then says what it pays); night = [from, to] only between these hours.",
+  "_about": "Meteors (src/Behavior/Brain.Meteor.cs). every_minutes: how long until the next one is due; it then waits for a pause of hers, and for the user to have been there within present_seconds. retry_seconds: tried again when there is no room. fetch / move: how often she looks after one that lies there, and how long its place may be taken before all of it is simply hers. cool: seconds until the rock can be touched. beside: how far from her it comes down (art px). elsewhere: with more than one monitor, how often it comes down on another one than hers; she goes over to it. saving: how many times likelier a kind is while she saves up for something that takes what only it brings (a find with 'sky' in finds.json). kinds: weight = how likely among those that can come; pays = copper in all, settled when the light appears; finds = always in it; gems / luck = that many gems of her own kind of luck; strikes = blows until it is open; crop = it seeds this tiberium field instead (plants.json, which then says what it pays); night = [from, to] only between these hours. egg = the leathery egg (Brain.Egg.cs): strikes = knocks until it opens without her, poke = copper for each click on what jumps out of it (at most pokes times), maybe = finds with the chance that they are in it too.",
   "every_minutes": [90, 180],
   "retry_seconds": 120,
   "present_seconds": 300,
@@ -9,12 +9,14 @@
   "beside": [100, 240],
   "elsewhere": 0.35,
   "saving": 2,
+  "pokes": 3,
   "kinds": [
     {"id": "stone", "weight": 40, "pays": [120, 240], "finds": ["meteorite"], "strikes": 5},
     {"id": "geode", "weight": 24, "pays": [60, 140], "gems": 2, "luck": 2, "strikes": 4},
     {"id": "tib", "weight": 18, "crop": "tiberium"},
     {"id": "blue", "weight": 8, "crop": "tiberium_blue"},
-    {"id": "star", "weight": 10, "pays": [200, 400], "finds": ["star_shard"], "strikes": 3, "night": [20, 6]}
+    {"id": "star", "weight": 10, "pays": [200, 400], "finds": ["star_shard"], "strikes": 3, "night": [20, 6]},
+    {"id": "egg", "weight": 7, "egg": true, "pays": [150, 300], "gems": 1, "luck": 3, "strikes": 4, "poke": [15, 35], "maybe": {"plush_leaper": 0.12}}
   ],
   "say": {
     "see": ["ooh, a new star! ...it is getting bigger.", "hey, look up! something shiny is coming.", "that light was not there before. and it is not staying there either.", "is that... is that coming HERE?"],
@@ -24,13 +26,23 @@
     "land_blue": ["blue! it is BLUE! that is the good stuff!", "a blue one! do you know how rare those are?!"],
     "land_star": ["it really is a star. it has POINTS!", "I always knew they were star-shaped up close."],
     "land_far": ["it came down over THERE! wait for me!", "did you hear that? next door! I am going to look.", "wrong screen, space rock! never mind, I am coming."],
+    "land_egg": ["that is not a rock. that is an EGG. from SPACE.", "an egg! a big, leathery, slightly sticky egg! I have so many questions."],
     "hot": ["ow ow ow! hot! still hot!", "tssss! ...nobody saw that.", "HOT! okay. we wait. I am good at waiting."],
     "crack": ["cooled down. time to see what is inside!", "right. hold still, space rock.", "if it came all this way, it has brought something."],
     "back": ["my space rock! I am not done with you.", "there you are. where were we?"],
+    "back_egg": ["the egg! I did not forget you. did you do anything while I was away?", "still shut. good. I would hate to miss it."],
+    "peek": ["it moved. did you see that? something in there MOVED.", "I am only going to look. from here. ...maybe a bit closer.", "hello? is somebody in there? knock knock."],
+    "open": ["it is opening! like a flower! aww.", "ooh, it is opening. that is pretty. in a wet sort of way."],
+    "miss": ["WAH! ...it missed! HA!", "that went for my FACE! my good face!", "whoa! rude! I was only LOOKING!"],
+    "loom": ["are you quite finished?", "oh, you want to try that again? go on. try.", "boo."],
+    "bolt": ["and do not come back! ...bye, little guy.", "it ran away from ME. I am the scary one. write that down.", "wait, you forgot your... ooh. what IS that in there?"],
+    "poke": ["you got it! it dropped something!", "ha, it carries change! shake it again!"],
     "seed": ["it is cracking by itself... I did not do that!", "uh-oh. it is hatching.", "something in there wants out!"],
     "spores": ["seeds! it is throwing SEEDS!", "ooh, they are flying everywhere! grow, little ones, grow!", "it has roots now. it LIVES here now."],
     "click": ["ooh, you are helping! hit it again!", "good hit! right on the crack.", "that is the way. rocks respect a firm hand."],
+    "click_egg": ["careful! what if it knocks back?", "you are knocking on it. bold."],
     "caught": ["hey, good catch! into the pouch with it.", "you were quicker! thank you."],
+    "done_egg": ["{thing}, out of a space egg. I am washing it first. twice.", "all mine: {thing}. a little slimy. worth it."],
     "done": ["{thing}. straight from the sky, no postage.", "{thing}! space is generous today.", "all mine: {thing}. thank you, sky."]
   }
 }

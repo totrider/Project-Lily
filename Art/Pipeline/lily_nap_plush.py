@@ -369,6 +369,23 @@ MINI["plush_hugger"] = sym([
     "kk.....",
 ], {"k": "5a3418", "t": "e4bc8c", "d": "a87848", "b": "a87848", "r": "a81c20", "n": "240808"})
 
+MINI["plush_leaper"] = sym([
+    "...kk..",
+    ".k.khk.",
+    "khkkhhk",
+    "khhkhhh",
+    ".kkeeeh",
+    "kkkeweh",
+    "khheeeh",
+    ".kkhhht",
+    "kkkkhht",
+    "khhkttt",
+    ".kksshh",
+    ".ksssht",
+    ".kssstt",
+    "..kkkkk",
+], {"k": "4a2810", "h": "f0d49a", "t": "c89050", "e": "141018", "w": "ffffff", "s": "a87848"})
+
 MINI["plush_imp"] = sym([
     ".c.....",
     ".kc....",

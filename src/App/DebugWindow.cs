@@ -561,6 +561,7 @@ public partial class DebugWindow : Window
             Button(space, $"This kind: {id}", () => Run(() => _brain.DebugMeteor(id)));
         }
         Button(space, "One onto another monitor", () => Run(() => _brain.DebugMeteor("", true)));
+        Button(space, "Leathery egg: it opens now", () => Run(_brain.DebugOpenEgg));
         Button(space, "Hit the rock (as if clicked)", () => Run(_brain.DebugHitMeteor));
         Button(space, "A hundred rolls of the dice: which kinds?", () => Run(_brain.DebugMeteorDice));
         Button(space, "What is here, when is the next?", () => Run(_brain.MeteorSummary));

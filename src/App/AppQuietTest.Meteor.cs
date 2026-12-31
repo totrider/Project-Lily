@@ -50,7 +50,7 @@ public partial class AppQuietTest
 
         // ---- data, pictures, dice ----
         var data = brain.MeteorData;
-        Check(data.Kinds.Count == 5 && data.Kinds.All(k => rock.Has(k.Id) && sky.Has(k.Id)) && !_sprite.HasAnimation("meteor_rockstone"), "meteor: all its pictures are there");
+        Check(data.Kinds.Count == 6 && data.Kinds.All(k => rock.Has(k.Id) && sky.Has(k.Id)) && !_sprite.HasAnimation("meteor_rockstone"), "meteor: all its pictures are there");
         Check(data.Kinds.All(k => k.Finds.All(id => brain.Finds.ById(id) != null && BodySprite.FindPicture(id) != null) && (k.Crop.Length > 0 ? brain.PlantData.Crops.Any(c => c.Id == k.Crop && c.Field != null) : k.Strikes > 0 && k.Pays.Least > 0)), "meteor: what they bring exists");
         Check(new[] { "see", "land", "hot", "crack", "back", "seed", "click", "caught", "done" }.All(m => data.Lines.GetValueOrDefault(m) is { Length: >= 2 }), "meteor: a line for everything");
         foreach (var moment in new[] { "meteor_see", "meteor_fall", "meteor_land", "meteor_hot", "meteor_seed" })

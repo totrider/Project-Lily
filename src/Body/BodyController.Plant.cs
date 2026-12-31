@@ -270,6 +270,7 @@ public partial class BodyController
         EndGather();
         EndLead();
         EndMeteor();
+        EndPeer(false);
         CutVisit();
         EndClimb(false);
         EndBonk(false);

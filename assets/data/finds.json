@@ -917,6 +917,10 @@
       "it wants a hug. around my face. no.",
       "soft, tan and extremely clingy. I will hold it at arm's length. forever."
     ] },
+    { "id": "plush_leaper", "category": "plush", "rarity": "epic", "gift": true, "name": "leaper plushie", "say": [
+      "a soft one! eight fingers, big shiny eyes, and it only wants a hug. from a safe distance.",
+      "it was in the egg the whole time! somebody up there makes TOYS of them."
+    ], "admire": ["it sleeps on my face sometimes. by choice. MY choice.", "look at those button eyes. nobody told it that it is scary."], "toss": ["go on, leap! the way your cousin does!"], "fetched": ["missed again. it runs in the family."] },
     { "id": "plush_shyghost", "category": "plush", "rarity": "rare", "name": "shy ghost plushie", "say": [
       "a ghost hiding his eyes! I will look away. ...did you move?",
       "he is shy. I will not watch him. I will hide too, so it is fair.",
