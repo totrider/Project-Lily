@@ -499,7 +499,7 @@ void fragment() {
         var pattern = new Regex(@"^(?<anim>[A-Za-z0-9_]+)_(?<n>\d+)\.png$");
         // pictures in her folder that are not her: the rigs, the finds and the tiberium field load their own. Anything wider or taller than
         // she is belongs here, or her window grows to its size.
-        string[] notFrames = { "bowpart", "hangpart", "hookpart", "swingtool", "pouchpart", "find_", "napplush_", "pot_", "oven_", "iron_", "tib", "cowplant", "mandrake", "sunny", "peashooter", "beanstalk", "wandspell_" };
+        string[] notFrames = { "bowpart", "hangpart", "hookpart", "swingtool", "pouchpart", "find_", "napplush_", "pot_", "oven_", "iron_", "tib", "cowplant", "mandrake", "sunny", "peashooter", "beanstalk", "piranha", "wandspell_" };
         var eyePattern = new Regex(@"^eye-(?<anim>[A-Za-z0-9_]+)-(?<state>[a-z]+)_(?<n>\d+)\.png$");
         foreach (var file in DirAccess.GetFilesAt(SpriteDir))
         {
@@ -655,6 +655,8 @@ void fragment() {
     SpriteFrames _frames = null!;
     Godot.Collections.Dictionary _config = null!;
     Vector2I _frameSize;
+    /// <summary>A frame of hers (art px).</summary>
+    public Vector2I FrameSize => _frameSize;
 
     /// <summary>
     /// Works out everything that depends on the pictures themselves: each animation's outline (the window's region), how far it

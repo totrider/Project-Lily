@@ -516,6 +516,8 @@ public partial class DebugWindow : Window
         Button(purse, "Earn 37c", () => Run(() => _brain.DebugPay(37)));
         Button(purse, "Earn 2s 15c", () => Run(() => _brain.DebugPay(215)));
         Button(purse, "Earn 1g 2s 30c", () => Run(() => _brain.DebugPay(10230)));
+        Button(garden, "Piranha plant: she teaches it manners", () => Run(() => _brain.DebugPiranha(true)));
+        Button(garden, "Piranha plant: only let it stand there", () => Run(() => _brain.DebugPiranha(false)));
         Button(garden, "Beanstalk: up she goes", () => Run(() => _brain.DebugBeanstalk(false)));
         Button(garden, "Beanstalk: the same, with the golden egg", () => Run(() => _brain.DebugBeanstalk(true)));
         Button(garden, "Beanstalk: tug at her while she climbs", () => Run(_brain.DebugStalkTug));

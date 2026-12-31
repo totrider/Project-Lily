@@ -21,7 +21,7 @@ public partial class BodyController
     bool _tending;                  // at the patch: her poses are this file's
     TendPlan? _tend;
 
-    public bool Planting => _planting;
+    public bool Planting => _planting || _bonk != null;
     /// <summary>The window the patch is shown in (null = no plants).</summary>
     public PlantWindow? Plot { get; private set; }
     /// <summary>Asked first on every pause on the ground: true if she went to see to a patch.</summary>
@@ -62,7 +62,7 @@ public partial class BodyController
     public bool PlantSpotClear(Vector2 foot, int width)
     {
         // it stands in front of the window behind it: not where the user types (while she is at it, she finishes first)
-        if (!_planting && KeepClearSpan() is { } span && foot.X + width / 2f > span.From && foot.X - width / 2f < span.To) return false;
+        if (!Planting && KeepClearSpan() is { } span && foot.X + width / 2f > span.From && foot.X - width / 2f < span.To) return false;
         foreach (var raw in _screensRaw())
         {
             if (foot.X < raw.Position.X || foot.X >= raw.End.X) continue;
@@ -261,5 +261,6 @@ public partial class BodyController
         EndChop();
         EndGather();
         EndClimb(false);
+        EndBonk(false);
     }
 }

@@ -41,7 +41,7 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 | Smiling sunflower | lets little suns go, one by one; the user clicks them or she gathers them | Drack, a share per sun, and its seeds | **built 2026-12-31** (below) |
 | Pea shooter | shoots peas at the pointer, slow enough to dodge | Drack, a share per hit, the rest and peas from its pod | **built 2026-12-31** (below) |
 | Beanstalk | she climbs into a cloud and slides down again (scene) | a treasure and Drack, seldom the golden egg | **built 2026-12-31** (below) |
-| Piranha plant in a pipe | snaps at her, she bonks it with a forged weapon | coins from the pipe | idea |
+| Piranha plant in a pipe | snaps at her, she bonks it with a forged weapon (scene) | coins from the pipe and what it was hiding | **built 2026-12-31** (below) |
 | Dancing flower | she dances or plays an instrument | Drack | idea |
 | Sleepy poppies | she naps on the spot | coins in the blanket | idea |
 | Dandelion | seeds cling to the pointer | next patch is an event plant | idea |
@@ -72,6 +72,13 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - New picture names here must start with `tib` (`BodySprite.Load`, `notFrames`): anything else in her folder ending in `_NN.png` counts as a frame of her body, and her window grows to its size.
 - Debug: Plants > a button per kind, "the field full grown now", "a crystal shatters". Test group `tiberium`.
 - No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
+
+### Piranha plant: how it is built (2026-12-31)
+
+- `piranha` in plants.json, spec `pipe`: 3 bonks shake 160-300 copper out of the pipe together (a share per bonk, the last one all that is left), and one ingredient of `hides` (mushroom, chili) hops out at the end. Share of all patches 0.015; the event plants together are now 0.165. It only comes up once she has forged a weapon she can hit it with.
+- Left alone it comes up, chomps and ducks down again. When she comes it snaps at her and she hops back: up to there she can be picked up and it waits as it was. Then the scene: one of her own weapons, three blows, it lunges into each of them.
+- Which blows and how far off she stands is worked out from the attacks themselves (`BodyController.WieldBlows`: the blade's path past the lunging head), so a new weapon needs nothing. It lunges at 51 art px above the ground: lower down, thrusts and short knocks pass over its head. A blow never misses: at the latest it lands at its end.
+- `Behavior/Brain.PipePlant.cs`: moods, pictures, bonks, pay. `Body/BodyController.Bonk.cs`: her moves, on top of `Wield`. Art: `Art/Pipeline/lily_piranha.py` (`--sheet`). Debug: Plants > Piranha plant (two buttons). Test group `piranha`. It leaves the pointer alone. NOT seen on screen; pay, chance, speeds and lines are first picks.
 
 ### Beanstalk: how it is built (2026-12-31)
 

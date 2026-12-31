@@ -43,7 +43,7 @@ public partial class AppQuietTest
             && root is { Gift: true, Say.Length: > 0 } && BodySprite.FindPicture("mandrake_root") != null && crop.Pull!.Muffs.All(m => BodySprite.HasOutfit("head=" + m)),
             "mandrake: its pictures, the root as a find, and earmuffs that exist");
         Check(!Enumerable.Range(0, 1500).Any(_ => brain.Finds.Pick(GD.Randf, category: "keepsake", luck: 8)?.Id == "mandrake_root"), "mandrake: the root is never dug up");
-        Check(brain.PlantData.Crops.Where(c => c.Event).Sum(c => c.Chance) <= 0.16, "mandrake: event plants are still about one patch in seven");
+        Check(brain.PlantData.Crops.Where(c => c.Event).Sum(c => c.Chance) <= 0.18, "mandrake: event plants are still about one patch in six");
 
         int Roots() => have.Count("mandrake_root");
         bool Owes() => brain.Owed.For("plant") != null;

@@ -864,6 +864,8 @@
     {"id": "dk_banana", "franchise": "Donkey Kong", "subtlety": "subtle", "on": "plant_banana", "say": ["one banana for the hoard. if a big ape asks, you saw nothing."]},
     {"id": "sims_cow_bait", "franchise": "The Sims", "subtlety": "subtle", "on": "plant_cow_bait", "say": ["everyone says never take the cake. everyone is not hungry."]},
     {"id": "portal_cow_out", "franchise": "Portal", "subtlety": "subtle", "on": "plant_cow_gift", "say": ["so the cake was a lie. but {crop} is real."]},
+    {"id": "mario_pipe_up", "franchise": "Super Mario", "subtlety": "subtle", "on": "plant_pipe_up", "say": ["a green pipe. the trick is to stand right next to it. then it stays in. everybody knows that.", "do I hear an underground tune? ba-dum ba-dum ba-dum."]},
+    {"id": "mario_pipe_done", "franchise": "Super Mario", "subtlety": "overt", "on": "plant_pipe_done", "say": ["{crop}! do I get bigger now? ...no. still pocket size."]},
     {"id": "jack_bean_up", "franchise": "Jack and the Beanstalk", "subtlety": "subtle", "on": "plant_bean_up", "say": ["a whole cow for a handful of beans. worst deal ever, they said. HA."]},
     {"id": "jack_bean_top", "franchise": "Jack and the Beanstalk", "subtlety": "overt", "on": "plant_bean_top", "say": ["fee, fi, fo... that is not me saying that. that is coming from the kitchen.", "there is a harp here. it is singing. it is singing THIEF."]},
     {"id": "mario_bean_climb", "franchise": "Super Mario", "subtlety": "subtle", "on": "plant_bean_climb", "say": ["hit the right brick and up comes a vine. everybody knows that. coins at the top."]},
