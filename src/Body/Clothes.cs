@@ -20,8 +20,14 @@ public static class Clothes
     /// <summary><paramref name="Loose"/>: one more sheet the item shows while <paramref name="Unless"/> is not worn.
     /// <paramref name="Hung"/>: the sheet it shows instead while something is worn round the waist (a loincloth without its own
     /// belt and buckle: it hangs from that belt). <paramref name="Dye"/>: the main and trim colour of a piece that can be dyed
-    /// (<see cref="Dyes"/>).</summary>
-    public sealed record Item(string Id, string Name, string[] Slots, string? Loose = null, string? Unless = null, string? Over = null, string? Hung = null, string[]? Dye = null);
+    /// (<see cref="Dyes"/>); one that takes a single colour has no trim. <paramref name="DyeFrom"/>: the tones its art has them in, if
+    /// not the markers.</summary>
+    public sealed record Item(string Id, string Name, string[] Slots, string? Loose = null, string? Unless = null, string? Over = null, string? Hung = null, string[]? Dye = null,
+        string[][]? DyeFrom = null)
+    {
+        /// <summary>Can the user pick its colours?</summary>
+        public bool CanDye => Dye != null && Dye.All(Dyes.Has);
+    }
     public sealed record Slot(string Id, string Name);
 
     public static IReadOnlyList<Slot> Slots { get { Load(); return _slots; } }
@@ -60,6 +66,7 @@ public static class Clothes
             if (d.ContainsKey("over")) item = item with { Over = d["over"].AsString() };
             if (d.ContainsKey("hung")) item = item with { Hung = d["hung"].AsString() };
             if (d.ContainsKey("dye")) item = item with { Dye = d["dye"].AsGodotArray().Select(s => s.AsString()).ToArray() };
+            if (d.ContainsKey("dye_from")) item = item with { DyeFrom = d["dye_from"].AsGodotArray().Select(t => t.AsGodotArray().Select(s => s.AsString()).ToArray()).ToArray() };
             _items.Add(item);
             _byId[item.Id] = item;
         }
@@ -78,9 +85,9 @@ public static class Clothes
         Load();
         if (_byId.TryGetValue(id, out var item)) return item;
         var at = id.IndexOf(':');
-        if (at < 0 || !_byId.TryGetValue(id[..at], out var plain) || plain.Dye == null) return null;
+        if (at < 0 || !_byId.TryGetValue(id[..at], out var plain) || !plain.CanDye) return null;
         var dye = id[(at + 1)..].Split('/');
-        if (dye.Length != plain.Dye.Length || !dye.All(Dyes.Has)) return null;
+        if (dye.Length != plain.Dye!.Length || !dye.All(Dyes.Has)) return null;
         return _byId[id] = plain with { Id = id, Dye = dye };
     }
 
@@ -96,6 +103,9 @@ public static class Clothes
 
     /// <summary>True for a slot that is never empty (top, bottom, pouch: her own when nothing else is there).</summary>
     public static bool AlwaysFilled(string slot) { Load(); return _always.ContainsKey(slot); }
+
+    /// <summary>Her own things that fill an always filled slot when nothing else does: slot and item.</summary>
+    public static IReadOnlyDictionary<string, string> Always { get { Load(); return _always; } }
 
     public static bool IsOwn(string id) { Load(); return _always.ContainsValue(id); }
 

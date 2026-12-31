@@ -47,14 +47,14 @@ public partial class BodySprite
     readonly Dictionary<string, List<(string Dye, Sheet Sheet)>> _dyedSheets = new();
     const int DyedKept = 4;
 
-    Sheet SheetAt(string path, string[] dye)
+    Sheet SheetAt(string path, Clothes.Item item)
     {
         if (!_dyedSheets.TryGetValue(path, out var kept)) _dyedSheets[path] = kept = new();
-        var key = string.Join("/", dye);
+        var key = string.Join("/", item.Dye!);
         if (kept.FindIndex(k => k.Dye == key) is var at and >= 0) return kept[at].Sheet;
         var plain = SheetAt(path);
         var sheet = new Sheet { Pixels = (byte[])plain.Pixels.Clone(), Width = plain.Width, Cells = plain.Cells };
-        Dyes.Apply(sheet.Pixels, dye);
+        Dyes.Apply(sheet.Pixels, item);
         if (kept.Count >= DyedKept) kept.RemoveAt(0);
         kept.Add((key, sheet));
         return sheet;
@@ -83,10 +83,11 @@ public partial class BodySprite
 
     static string? OwnSheets(string file) => file.StartsWith("silly") ? SillySheets : file.StartsWith("climb_") ? ClimbSheets : file.StartsWith("dance") ? DanceSheets : null;
 
-    Sheet ItemSheet(string item, string file)
+    /// <summary>A sheet of an item (its own, or its loose or hung one), in the item's colours.</summary>
+    Sheet ItemSheet(string sheet, Clothes.Item item, string file)
     {
-        var path = $"{OwnSheets(file) ?? Clothes.ItemRoot}/{Clothes.BaseId(item)}";
-        return Clothes.Find(item)?.Dye is { } dye ? SheetAt(path, dye) : SheetAt(path);
+        var path = $"{OwnSheets(file) ?? Clothes.ItemRoot}/{Clothes.BaseId(sheet)}";
+        return item.Dye != null ? SheetAt(path, item) : SheetAt(path);
     }
 
     /// <summary>What she wears, as <see cref="Clothes.Key"/> writes it ("" = her own clothes).</summary>
@@ -135,13 +136,13 @@ public partial class BodySprite
         var changed = false;
         foreach (var (name, item) in Clothes.Sheets(Clothes.Laid(worn, file)))
         {
-            var sheet = ItemSheet(name, file);
+            var sheet = ItemSheet(name, item, file);
             if (!sheet.Cells.ContainsKey(file)) continue;
             changed |= !Clothes.IsOwn(item.Id) || name != item.Id;
             sheets.Add(sheet);
         }
         // nothing but her own things touch this picture, and all of them that do are on: it is her own frame
-        changed |= Clothes.Dress(Array.Empty<string>()).Any(mine => !worn.Contains(mine) && ItemSheet(mine, file).Cells.ContainsKey(file));
+        changed |= Clothes.Dress(Array.Empty<string>()).Any(mine => !worn.Contains(mine) && ItemSheet(mine, Clothes.Find(mine)!, file).Cells.ContainsKey(file));
         if (!changed) return own;
 
         if (!_ownPixels.TryGetValue(file, out var was))
@@ -202,7 +203,7 @@ public partial class BodySprite
     {
         if (Clothes.Find(id) is not { } item || !_ownFrames.TryGetValue("idle", out var idle) || idle.Count == 0) return null;
         var file = idle.Values.First().File;
-        var sheets = new[] { item.Loose, id }.Where(s => s != null).Select(s => ItemSheet(s!, file)).Where(s => s.Cells.ContainsKey(file)).ToList();
+        var sheets = new[] { item.Loose, id }.Where(s => s != null).Select(s => ItemSheet(s!, item, file)).Where(s => s.Cells.ContainsKey(file)).ToList();
         if (sheets.Count == 0) return null;
         var left = sheets.Min(s => s.Cells[file][4]);
         var top = sheets.Min(s => s.Cells[file][5]);
@@ -239,7 +240,7 @@ public partial class BodySprite
         foreach (var (name, item) in Clothes.Sheets(_worn))
         {
             if (!item.Slots.Any(s => s is "head" or "face" or "neck" or "back")) continue;
-            var sheet = ItemSheet(name, file);
+            var sheet = ItemSheet(name, item, file);
             if (sheet.Cells.ContainsKey(file)) (covers ??= new()).Add(sheet);
         }
         return covers;

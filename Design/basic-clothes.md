@@ -24,7 +24,10 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
   colour, when it reads a piece's sheet (`src/Body/Dyes.cs`, `BodySprite.SheetAt`). One drawing serves every swatch in every view.
 - 23 swatches and the two markers: `assets/data/swatches.json`. A piece's default main and trim: `dye` in items.json (and in
   `PIECES`, for the review sheets).
-- Clothes that exist already can be made dyeable by saying which of their materials is main and which is trim.
+- Older clothes are dyed from the colours they are drawn in: `dye_from` in items.json names the four tones of the cloth and of the
+  trim; no redrawing, and undyed they stay exactly as drawn. One entry in `dye` = cloth only, no trim row. Check that nothing else
+  on the piece shares those tones.
+- `cloths` in swatches.json are colours a piece can be made in but not dyed to (gold); such a piece gets no colour rows.
 
 ## Steps
 
@@ -35,10 +38,14 @@ Plain everyday clothes she has from the start (no crafting), and colours the use
    piece by its id compares `BaseId`. `Brain.SetDye`; each outfit remembers a piece's colours for when it is put back on
    (settings.cfg [outfit] `dyes_<outfit>`).
 4. Done: two rows of colours (cloth, trim) under the things (`CharacterWindow.Dyes.cs`), shown on her at once, no sparkle.
-5. Make the plain clothes that exist already dyeable (white tee, loose tee, cap, sneakers, running shorts, kerchief).
+5. Done: white tee, loose tee, cap, sneakers, running shorts and kerchief take dyes, and so do her own top and loincloth (teal unless
+   dyed). Her own things are listed in an outfit only while dyed; undyed they are what fills the empty slot.
+   Two bikinis, hers from the start: white with triangle cups, a halter and solid sides (takes dyes), and gold with gathered cups, an
+   opening in the middle, strings crossed at the throat and bows on the hips. Plain swimwear, always fully covering.
 6. Basic headgear.
 
 ## Rules from the reviews
+- A small piece (swimwear) is laid round her with `laid`, not `wrap`, which fills whole rows; in profile the cup is one shape (`_profile`).
 - A skirt hangs over her tail: nothing of the tail shows inside the skirt's outline (`skirt()`, and `wrap(loose=True)`).
 - Lines of the front design (pockets, fly, creases) are carried round when she turns: `lily_modern.carried`.
 - Turning, trousers are lit on both legs: `lily_work.turned_legs`. Only from the side is the far leg in the shade.

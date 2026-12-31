@@ -253,7 +253,8 @@ public partial class CharacterWindow
         var on = items.FirstOrDefault(i => Clothes.Find(i)?.Slots.Contains(Part) == true);
         var own = Clothes.Items.FirstOrDefault(i => Clothes.IsOwn(i.Id) && i.Slots.Contains(Part));
         var covered = _trying.Where(InPart).ToList();          // what is tried on here stands in for the outfit's
-        AddPiece(Outfits.Nothing, own?.Id, own?.Name ?? "Nothing", on == null && covered.Count == 0);
+        var hers = on == null || own != null && Clothes.BaseId(on) == own.Id;        // (dyed, her own thing is listed too)
+        AddPiece(Outfits.Nothing, own == null ? null : her.InItsColours(Editing, own.Id), own?.Name ?? "Nothing", hers && covered.Count == 0);
         foreach (var item in Clothes.Items.Where(i => i.Slots.Contains(Part) && !Clothes.IsOwn(i.Id) && Clothes.Installed(i.Id)))
             AddPiece(item.Id, her.InItsColours(Editing, item.Id), item.Name, on != null && Clothes.BaseId(on) == item.Id && !covered.Any(t => Overlaps(item.Id, t)));
         _pieceName.Text = $"{Clothes.Slots.First(s => s.Id == Part).Name}: {(on != null ? Clothes.Find(on)!.Name : own?.Name ?? "nothing")}";

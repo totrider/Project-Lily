@@ -13,9 +13,12 @@ public partial class CharacterWindow
 
     VBoxContainer _dyeBox = null!;
     readonly List<Dictionary<string, Button>> _dyeButtons = new();
+    readonly List<HBoxContainer> _dyeRows = new();
 
     /// <summary>The colour buttons of each row (cloth, trim) by swatch, and whether they show (for the self-test).</summary>
     public IReadOnlyList<IReadOnlyDictionary<string, Button>> DyeButtons => _dyeButtons;
+    /// <summary>How many rows show: a piece of one colour has no trim.</summary>
+    public int DyeRowsShown => DyesShown ? _dyeRows.Count(r => r.Visible) : 0;
     public bool DyesShown => _built && _dyeBox.Visible;
     /// <summary>How wide the rows are, and how much room there is for them (for the self-test).</summary>
     public (float Need, float Room) DyeWidth => (_dyeBox.GetCombinedMinimumSize().X, _things.Size.X);
@@ -47,12 +50,17 @@ public partial class CharacterWindow
                 buttons[swatch] = button;
             }
             _dyeButtons.Add(buttons);
+            _dyeRows.Add(row);
         }
     }
 
-    /// <summary>The piece of the outfit on this tab that can be dyed, as its list has it (null: none, or something is tried on over it).</summary>
-    string? Dyeable() => CosmeticPart || _trying.Any(InPart) ? null
-        : Her!.OutfitItems(Editing).FirstOrDefault(i => Clothes.Find(i) is { Dye: not null } item && item.Slots.Contains(Part));
+    /// <summary>The piece of the outfit on this tab that can be dyed, as its list has it, or her own thing there (null: none, or something is tried on over it).</summary>
+    string? Dyeable()
+    {
+        if (CosmeticPart || _trying.Any(InPart)) return null;
+        var piece = Her!.OutfitItems(Editing).FirstOrDefault(i => Clothes.Find(i)?.Slots.Contains(Part) == true) ?? Clothes.Always.GetValueOrDefault(Part);
+        return piece != null && Clothes.Find(piece)!.CanDye ? piece : null;
+    }
 
     void FillDyes()
     {
@@ -61,7 +69,8 @@ public partial class CharacterWindow
         if (piece == null) return;
         var now = Clothes.Find(piece)!.Dye!;
         var made = Clothes.Find(Clothes.BaseId(piece))!.Dye!;
-        for (var part = 0; part < _dyeButtons.Count; part++)
+        for (var part = 0; part < _dyeRows.Count; part++) _dyeRows[part].Visible = part < now.Length;
+        for (var part = 0; part < now.Length; part++)
             foreach (var (swatch, button) in _dyeButtons[part])
             {
                 var tones = Dyes.Tones(swatch);
@@ -79,6 +88,6 @@ public partial class CharacterWindow
                 }
                 button.TooltipText = $"{DyeRows[part].ToLowerInvariant()}: {swatch}{(made[part] == swatch ? " (as it was made)" : "")}";
             }
-        _pieceName.Text += $"   ({now[0]} and {now[1]})";
+        _pieceName.Text += $"   ({string.Join(" and ", now)})";
     }
 }

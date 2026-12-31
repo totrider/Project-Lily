@@ -1,5 +1,5 @@
 {
-  "about": "The single things she can wear. 'slots': where an item sits (several: it takes all of them). 'order': the slots back to front, as the layers are stacked (an item of several goes at its first). 'order_side': the same for side views ('*_side_*' frames), where a cape hangs over her clothes. 'order_back': for the frames that show her from behind (dive_*, dive_climb_*), where a cape covers her top, belt, pouch and tail. 'always': slots that are never empty, and what fills them when nothing else does. 'loose': one more sheet of art the item shows while the thing 'unless' is not worn (the cloak's hood lying down her back). 'dye': its main and trim colour (swatches.json); its art is drawn in the two marker colours. The art of an item is assets/sprites/items/<id>/ (Art/Pipeline/lily_items.py draws it under the same id); which items make up an outfit is in outfits.json.",
+  "about": "The single things she can wear. 'slots': where an item sits (several: it takes all of them). 'order': the slots back to front, as the layers are stacked (an item of several goes at its first). 'order_side': the same for side views ('*_side_*' frames), where a cape hangs over her clothes. 'order_back': for the frames that show her from behind (dive_*, dive_climb_*), where a cape covers her top, belt, pouch and tail. 'always': slots that are never empty, and what fills them when nothing else does. 'loose': one more sheet of art the item shows while the thing 'unless' is not worn (the cloak's hood lying down her back). 'dye': its main and trim colour (swatches.json); its art is drawn in the two marker colours, or in the ones 'dye_from' names (four tones each, or several fours that take the same dye), which stay as they are until it is dyed. The art of an item is assets/sprites/items/<id>/ (Art/Pipeline/lily_items.py draws it under the same id); which items make up an outfit is in outfits.json.",
   "slots": [
     {"id": "head", "name": "Head"},
     {"id": "face", "name": "Face"},
@@ -19,8 +19,8 @@
   "order_back": ["legs", "feet", "bottom", "top", "waist", "pouch", "arms", "tail", "back", "neck", "face", "head"],
   "always": {"top": "own_top", "bottom": "own_bottom", "pouch": "own_pouch"},
   "items": [
-    {"id": "own_top", "name": "Her bandeau", "slots": ["top"]},
-    {"id": "own_bottom", "name": "Her belt and cloth", "slots": ["bottom"], "hung": "own_bottom_hung"},
+    {"id": "own_top", "name": "Her bandeau", "slots": ["top"], "dye": ["teal"], "dye_from": [["59b8b0", "2c8a8a", "1f6168", "113d44"]]},
+    {"id": "own_bottom", "name": "Her belt and cloth", "slots": ["bottom"], "hung": "own_bottom_hung", "dye": ["teal", "mustard"], "dye_from": [["59b8b0", "2c8a8a", "1f6168", "113d44"], ["f6cf72", "e0a93b", "b8802a", "6e4a14"]]},
     {"id": "own_pouch", "name": "Her pouch", "slots": ["pouch"]},
     {"id": "xmas_top", "name": "Christmas top", "slots": ["top"]},
     {"id": "witch_top", "name": "Witch top", "slots": ["top"]},
@@ -73,8 +73,8 @@
     {"id": "pink_bow", "name": "Pink bow", "slots": ["tail"]},
     {"id": "aqua_bow", "name": "Blue bow", "slots": ["tail"]},
     {"id": "band_tee", "name": "Band tee", "slots": ["top"]},
-    {"id": "plain_tee", "name": "White tee", "slots": ["top"]},
-    {"id": "loose_tee", "name": "Loose tee", "slots": ["top"]},
+    {"id": "plain_tee", "name": "White tee", "slots": ["top"], "dye": ["white"], "dye_from": [["ffffff", "eef1f6", "bcc3d0", "5c6374"]]},
+    {"id": "loose_tee", "name": "Loose tee", "slots": ["top"], "dye": ["cream"], "dye_from": [["fffdf4", "f1ead8", "cdc0a4", "776a50"]]},
     {"id": "ripped_shorts", "name": "Ripped shorts", "slots": ["bottom"]},
     {"id": "studded_belt", "name": "Studded belt", "slots": ["waist"]},
     {"id": "studded_wristbands", "name": "Studded wristbands", "slots": ["arms"]},
@@ -87,12 +87,12 @@
     {"id": "goth_boots", "name": "Black boots", "slots": ["feet"]},
     {"id": "cottage_blouse", "name": "Cottage blouse", "slots": ["top"]},
     {"id": "apron_skirt", "name": "Apron skirt", "slots": ["bottom"]},
-    {"id": "kerchief", "name": "Kerchief", "slots": ["head"]},
+    {"id": "kerchief", "name": "Kerchief", "slots": ["head"], "dye": ["cream", "pink"], "dye_from": [["fffaf0", "f4e9d2", "d4c3a2", "87765a"], ["ffb3c6", "f27a9b", "d2386a", "7a2a42"]]},
     {"id": "sport_tank", "name": "Sport tank", "slots": ["top"]},
-    {"id": "running_shorts", "name": "Running shorts", "slots": ["bottom"]},
+    {"id": "running_shorts", "name": "Running shorts", "slots": ["bottom"], "dye": ["navy", "coral"], "dye_from": [["4a6aa8", "2b4478", "1c2d54", "0e1730"], ["ff9a7a", "f2665a", "c2443f", "7a2424", "ffffff", "eef1f6", "bcc3d0", "5c6374"]]},
     {"id": "sweatbands", "name": "Sweatbands", "slots": ["arms"], "over": "bottom"},
-    {"id": "sneakers", "name": "Sneakers", "slots": ["feet"]},
-    {"id": "sport_cap", "name": "Cap", "slots": ["head"]},
+    {"id": "sneakers", "name": "Sneakers", "slots": ["feet"], "dye": ["white", "coral"], "dye_from": [["ffffff", "eef1f6", "bcc3d0", "5c6374"], ["ff9a7a", "f2665a", "c2443f", "7a2424"]]},
+    {"id": "sport_cap", "name": "Cap", "slots": ["head"], "dye": ["navy", "white"], "dye_from": [["4a6aa8", "2b4478", "1c2d54", "0e1730"], ["ffffff", "eef1f6", "bcc3d0", "5c6374"]]},
     {"id": "quiver", "name": "Quiver", "slots": ["back"]},
     {"id": "ranger_tunic", "name": "Ranger tunic", "slots": ["top"]},
     {"id": "ranger_trousers", "name": "Ranger trousers", "slots": ["bottom"]},
@@ -224,6 +224,10 @@
     {"id": "basic_canvas", "name": "Canvas shoes", "slots": ["feet"], "dye": ["teal", "white"]},
     {"id": "basic_ankle", "name": "Ankle boots", "slots": ["feet"], "dye": ["brown", "sand"]},
     {"id": "basic_belt", "name": "Belt", "slots": ["waist"], "dye": ["brown", "mustard"]},
-    {"id": "basic_bandana", "name": "Bandana", "slots": ["neck"], "dye": ["teal", "white"]}
+    {"id": "basic_bandana", "name": "Bandana", "slots": ["neck"], "dye": ["teal", "white"]},
+    {"id": "bikini_top", "name": "Bikini top", "slots": ["top"], "dye": ["white", "white"]},
+    {"id": "bikini_bottom", "name": "Bikini bottom", "slots": ["bottom"], "dye": ["white", "white"]},
+    {"id": "gold_bikini_top", "name": "Gold bikini top", "slots": ["top"], "dye": ["gold", "gold"]},
+    {"id": "gold_bikini_bottom", "name": "Gold bikini bottom", "slots": ["bottom"], "dye": ["gold", "gold"]}
   ]
 }

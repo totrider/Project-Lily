@@ -283,7 +283,9 @@ public partial class Brain
             return true;
         }
         if (Clothes.Slots.All(s => s.Id != slot)) return false;
-        if (value != Outfits.Nothing) value = InItsColours(id, value);
+        // (her own things are what is left with nothing there; dyed, they are listed like the others)
+        if (value == Outfits.Nothing && Clothes.Always.TryGetValue(slot, out var hers) && InItsColours(id, hers) is var dyed && dyed != hers) value = dyed;
+        else if (value != Outfits.Nothing) value = InItsColours(id, value);
         var item = value == Outfits.Nothing ? null : Clothes.Find(value);
         if (value != Outfits.Nothing && (item == null || !Clothes.Installed(value) || !item.Slots.Contains(slot) || Locked(value))) return false;
         var slots = item?.Slots ?? new[] { slot };
@@ -311,13 +313,18 @@ public partial class Brain
         if (Wardrobe == null || !Dyes.Has(swatch)) return false;
         var items = OutfitItems(outfit).ToList();
         var at = items.FindIndex(i => Clothes.BaseId(i) == Clothes.BaseId(item));
-        if (at < 0 || Clothes.Find(items[at])?.Dye is not { } now || part < 0 || part >= now.Length) return false;
+        if (at < 0 && Clothes.IsOwn(item) && WearsOwn(items, item)) { at = items.Count; items.Add(item); }
+        if (at < 0 || Clothes.Find(items[at]) is not { CanDye: true, Dye: { } now } || part < 0 || part >= now.Length) return false;
         var dye = now.ToArray();
         dye[part] = swatch;
         items[at] = Clothes.Dyed(items[at], dye);
         StoreSet(outfit, items, quiet: true);
         return true;
     }
+
+    /// <summary>True if nothing in these items takes the place of this thing of her own.</summary>
+    static bool WearsOwn(IEnumerable<string> items, string own) =>
+        Clothes.Find(own) is { } mine && !items.Any(i => Clothes.BaseId(i) != own && Clothes.Find(i) is { } worn && worn.Slots.Any(mine.Slots.Contains));
 
     void RememberDyes(string outfit, IEnumerable<string> items)
     {
@@ -329,6 +336,10 @@ public partial class Brain
     void StoreSet(string id, List<string> items, bool quiet = false)
     {
         RememberDyes(id, items);
+        // her own things show again wherever a place comes free, as they were dyed; undyed they are not listed
+        items = items.Where(i => !Clothes.IsOwn(i)).ToList();
+        foreach (var own in Clothes.Always.Values)
+            if (_dyes.TryGetValue((id, own), out var dyed) && !items.Contains(dyed) && WearsOwn(items, own)) items.Add(dyed);
         var made = Wardrobe!.Find(id)?.Items;
         if (made != null && made.Length == items.Count && made.All(items.Contains) || IsMain(id) && items.Count == 0) _sets.Remove(id);
         else _sets[id] = items;
@@ -339,13 +350,22 @@ public partial class Brain
     public void ResetOutfit(string id)
     {
         if (Wardrobe == null || !_sets.Remove(id)) return;
+        ForgetOwnDyes(id);
         OutfitsChanged();
     }
 
     /// <summary>The same for some of its pieces only (the wardrobe's clothes, or its gear); the others stay.</summary>
     public void ResetOutfit(string id, Func<string, bool> which)
     {
-        if (CanResetOutfit(id, which)) StoreSet(id, AsReset(id, which));
+        if (!CanResetOutfit(id, which)) return;
+        var items = AsReset(id, which);
+        foreach (var own in Clothes.Always.Values.Where(which)) _dyes.Remove((id, own));
+        StoreSet(id, items);
+    }
+
+    void ForgetOwnDyes(string id)
+    {
+        foreach (var own in Clothes.Always.Values) _dyes.Remove((id, own));
     }
 
     public bool CanResetOutfit(string id, Func<string, bool> which) =>
@@ -359,7 +379,9 @@ public partial class Brain
     public void RestoreOutfit(string id, IReadOnlyList<string>? record)
     {
         if (Wardrobe == null || !IsMain(id) && Wardrobe.Find(id) == null) return;
-        RememberDyes(id, record ?? Array.Empty<string>());
+        var back = record ?? Wardrobe.Find(id)?.Items ?? Array.Empty<string>();
+        foreach (var own in Clothes.Always.Values.Where(o => WearsOwn(back, o))) _dyes.Remove((id, own));      // (undyed, if it is not listed)
+        RememberDyes(id, back);
         // (only colours changed: no sparkle, as when they were picked)
         var quiet = record != null && OutfitItems(id).Select(Clothes.BaseId).ToHashSet().SetEquals(record.Select(Clothes.BaseId));
         if (record == null) _sets.Remove(id); else _sets[id] = record.ToList();

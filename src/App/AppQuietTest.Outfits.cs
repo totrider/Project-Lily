@@ -150,13 +150,13 @@ public partial class AppQuietTest
 
         // ---- the slots: single things, mixed ----
         Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || Clothes.Installed(i.Id)), "slots: the layers of every item are installed");
-        var plain = Clothes.Items.Where(i => i.Dye != null).ToList();
+        var plain = Clothes.Items.Where(i => i.Dye != null && i.DyeFrom == null).ToList();
         var starters = plain.Select(i => i.Id).Append("plain_tee").Append("loose_tee").ToHashSet();      // hers from the start
         Check(Clothes.Items.All(i => Clothes.IsOwn(i.Id) || starters.Contains(i.Id) || Finds.Load().CosmeticById(i.Id) != null || wardrobe.All.Any(o => o.Items.Contains(i.Id))),
             "slots: every item is part of an outfit, one she crafts, or one she starts with");
         {
-            Check(plain.Count >= 17 && plain.All(i => i.Dye!.Length == 2 && i.Dye.All(Dyes.Names.Contains)) && plain.All(i => Finds.Load().CosmeticById(i.Id) == null),
-                $"plain clothes: {plain.Count} pieces, each in two known colours, none of them locked");
+            Check(plain.Count >= 21 && plain.All(i => i.Dye!.Length == 2 && i.CanDye == !i.Id.StartsWith("gold_")) && plain.All(i => Finds.Load().CosmeticById(i.Id) == null),
+                $"plain clothes: {plain.Count} pieces, each in two known colours (the gold ones stay gold), none of them locked");
             var wrong = new List<string>();
             foreach (var i in plain)
             {
@@ -169,6 +169,28 @@ public partial class AppQuietTest
             }
             _sprite.SetOutfit("own");
             Check(wrong.Count == 0, $"plain clothes: each goes on in its own colours, from the front, the side and in the wardrobe ({(wrong.Count == 0 ? "all" : string.Join("; ", wrong))})");
+        }
+        {
+            // older things, dyed from the colours they are drawn in: every one of those tones is really in the art, and gives way
+            var wrong = new List<string>();
+            var older = Clothes.Items.Where(i => i.DyeFrom != null).ToList();
+            foreach (var i in older)
+            {
+                if (!i.CanDye || i.DyeFrom!.Length != i.Dye!.Length || i.DyeFrom.Any(t => t.Length == 0 || t.Length % 4 != 0)) { wrong.Add($"{i.Id}: its data"); continue; }
+                byte[] Look(string dye) { _sprite.SetOutfit($"{i.Slots[0]}={Clothes.Dyed(i.Id, dye.Split('/'))}"); return Idle(); }
+                var made = Look(string.Join("/", i.Dye));
+                if (Clothes.IsOwn(i.Id) && !made.SequenceEqual(ownIdle)) wrong.Add($"{i.Id}: undyed it is not as it was");
+                for (var part = 0; part < i.Dye.Length; part++)
+                {
+                    var dye = i.Dye.ToArray();
+                    dye[part] = "berry";
+                    var dyed = Look(string.Join("/", dye));
+                    var changed = Enumerable.Range(0, made.Length / 4).Count(p => !made.AsSpan(p * 4, 4).SequenceEqual(dyed.AsSpan(p * 4, 4)));
+                    if (changed < 4) wrong.Add($"{i.Id}: {(part == 0 ? "cloth" : "trim")} changes {changed} pixels");
+                }
+            }
+            _sprite.SetOutfit("own");
+            Check(older.Count >= 8 && wrong.Count == 0, $"dyes: {older.Count} older things take a dye, her own top and cloth among them ({(wrong.Count == 0 ? "all" : string.Join("; ", wrong))})");
         }
         {
             var bare = Clothes.Dress(Array.Empty<string>());
@@ -561,13 +583,56 @@ public partial class AppQuietTest
         byte[] OnHer() => _sprite.FrameImage("idle", 0).GetData();
         bool Has(byte[] px, string swatch) => Dyes.Tones(swatch)[1] is var c
             && Enumerable.Range(0, px.Length / 4).Any(i => px[i * 4 + 3] > 1 && px[i * 4] == c.R8 && px[i * 4 + 1] == c.G8 && px[i * 4 + 2] == c.B8);
+        string Where(byte[] px, string swatch) => Dyes.Tones(swatch)[1] is var c && _sprite.FrameImage("idle", 0).GetWidth() is var w
+            ? string.Join(" ", Enumerable.Range(0, px.Length / 4).Where(i => px[i * 4 + 3] > 1 && px[i * 4] == c.R8 && px[i * 4 + 1] == c.G8 && px[i * 4 + 2] == c.B8).Take(6).Select(i => $"{i % w},{i / w}")) : "";
         void Pick(string id) => window.Pieces.First(x => x.Value == id).Button.EmitSignal(BaseButton.SignalName.Pressed);
         void Dye(int row, string swatch) => window.DyeButtons[row][swatch].EmitSignal(BaseButton.SignalName.Pressed);
         string? Top(string outfit) => brain.OutfitItems(outfit).FirstOrDefault(i => Clothes.Find(i)?.Slots.Contains("top") == true);
 
         window.Edit("main1");
-        window.ShowPart("top");
+        window.ShowPart("head");
         Check(!window.DyesShown, "dyes: no colour rows while nothing on the tab can be dyed");
+        window.ShowPart("top");
+        Pick("gold_bikini_top");
+        await Delay(0.1);
+        Check(Top("main1") == "gold_bikini_top" && !window.DyesShown && Has(OnHer(), "gold") && !brain.SetDye("main1", "gold_bikini_top", 0, "navy"), "dyes: the gold bikini is gold and stays so");
+        Pick("bikini_top");
+        Dye(0, "pink");
+        Check(Top("main1") == "bikini_top:pink/white" && Has(OnHer(), "pink"), $"dyes: the white one takes a dye ({Top("main1")})");
+
+        // her own top and cloth (without the wings and halo she has from the checks before)
+        brain.SetOutfitPiece("main1", "wings", Outfits.Nothing);
+        brain.SetOutfitPiece("main1", "halo", Outfits.Nothing);
+        Pick(Outfits.Nothing);
+        await Delay(0.1);
+        var own = OnHer();
+        Check(Top("main1") == null && window.DyeRowsShown == 1 && window.PieceText.Contains("teal"), $"dyes: her own top has a row for its cloth, teal ({window.PieceText})");
+        Dye(0, "berry");
+        var berry = OnHer();
+        Check(Top("main1") == "own_top:berry" && !berry.SequenceEqual(own) && Has(berry, "berry") && window.PieceText.Contains("berry"), $"dyes: and is dyed ({Top("main1")})");
+        window.ShowPart("bottom");
+        await Delay(0.1);
+        Check(window.DyeRowsShown == 2 && window.PieceText.Contains("teal and mustard"), $"dyes: her cloth has both ({window.PieceText})");
+        Dye(0, "navy");
+        Check(brain.OutfitItems("main1").Contains("own_bottom:navy/mustard") && !Has(OnHer(), "teal") && new[] { 0, 3, 6 }.All(f => !Has(_sprite.FrameImage("walk_side", f).GetData(), "teal")) && new[] { 0, 3, 6 }.Any(f => Has(_sprite.FrameImage("walk_side", f).GetData(), "navy")), $"dyes: with both dyed no teal is left on her ({string.Join(",", brain.OutfitItems("main1"))}; {Where(OnHer(), "teal")})");
+        brain.SetOutfitPiece("main1", "waist", "basic_belt");
+        Check(Has(OnHer(), "navy") && !Has(OnHer(), "teal"), "dyes: hung from a belt the cloth keeps its dye");
+        brain.SetOutfitPiece("main1", "waist", Outfits.Nothing);
+        window.ShowPart("top");
+        Pick("basic_ringer");
+        Pick(Outfits.Nothing);
+        Check(Top("main1") == "own_top:berry" && OnHer() is var back && Has(back, "berry"), $"dyes: taken off and on again it is as it was dyed ({Top("main1")})");
+        window.Undo();
+        window.Undo();
+        window.ShowPart("bottom");
+        window.Undo();
+        window.Undo();
+        Check(Top("main1") == null && OnHer().SequenceEqual(own), $"dyes: undone, she is in her own teal again ({string.Join(",", brain.OutfitItems("main1"))})");
+        window.ShowPart("top");
+        Dye(0, "berry");
+        Dye(0, "teal");
+        Check(brain.OutfitItems("main1").Count == 0 && OnHer().SequenceEqual(own), $"dyes: dyed back to teal it is not listed any more ({string.Join(",", brain.OutfitItems("main1"))})");
+
         Pick("basic_hoodie");
         await Delay(0.2);
         Check(window.DyesShown && window.DyeButtons.Count == 2 && window.DyeButtons.All(r => r.Count == Dyes.Names.Count) && window.PieceText.Contains("sage"),

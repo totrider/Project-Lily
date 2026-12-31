@@ -27,7 +27,7 @@ col, put, box = lo.col, lo.put, lo.box
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "data", "swatches.json"), encoding="utf8") as _f:
     _data = json.load(_f)
 MAT.update(zip((A, B), map(tuple, _data["markers"])))                       # colours nothing else of hers has
-SWATCHES = {k: tuple(v) for k, v in _data["swatches"].items()}              # (highlight, base, shade, line)
+SWATCHES = {k: tuple(v) for k, v in {**_data["swatches"], **_data["cloths"]}.items()}              # (highlight, base, shade, line)
 
 
 # ------------------------------------------------------------------------------- shared
@@ -660,6 +660,174 @@ def bandana_masks(cv, info):
 
 
 # id: (name, slots, front, masks, item options, default dyes)
+# ------------------------------------------------------------------------------- swimwear
+def laid(cv, info, front, span, behind=None, legs=False):
+    """Side and turn views of a small piece: the front design goes round her with each pixel at its own place on her body
+    (wrap() fills a whole row, which makes a band of everything). span: the front columns her body runs between there;
+    behind(t): the first and last row of cloth at her back, t from 0 at her side to 1 in the middle of her back."""
+    import lily_tq as tq
+    tex = md.texture(front)
+    turn = np.radians(md.SIDE_ANGLE if info.joints is not None else tq.TURN)
+    dy = info.sd[1]
+    torso = part(info, "torso", "bust")
+    base = torso | (part(info, "near_leg", "far_leg") & ~md.kicked(info) if legs else False)
+    keep = md.arms_of(info) | (part(info, "tail") & ~torso & ~part(info, "near_leg"))
+    mid, half = (span[0] + span[1]) / 2.0, (span[1] - span[0]) / 2.0
+    for y in range(max(0, dy), min(H, H + dy)):
+        src = y - dy
+        row = np.nonzero(base[y])[0]
+        if not len(row):
+            continue
+        for x in row:
+            if keep[y, x]:
+                continue
+            phi = np.arcsin(np.clip(2 * (x + 0.5 - row[0]) / (row[-1] - row[0] + 1) - 1, -1, 1)) + turn
+            if phi <= np.pi / 2:
+                sx = int(np.clip(np.floor(mid + half * phi / (np.pi / 2)), 0, W - 1))
+                if tex[src, sx, 3]:
+                    cv.px[y, x] = tex[src, sx]
+            elif behind:
+                y0, y1 = behind((phi - np.pi / 2) / (np.pi / 2))
+                if y0 <= src <= y1:
+                    cv.px[y, x] = col(A, 3 if src == int(y1) and y1 - y0 > 2 else 2 if x > row[-1] - 3 else 1)
+
+
+CHEST, HIPS = (24, 47), (21, 50)
+
+
+def bikini_cups(cv, info):
+    cv.px[on_body(box(25, 75, 46, 75), info)] = col(B, 1)
+    cv.px[on_body(box(25, 76, 46, 76), info)] = col(B, 3)
+    for side in (lambda m: m, mirror):
+        cv.paint(on_body(side(poly((30.5, 63), (33.5, 68), (35, 73), (34.5, 76), (28, 76), (25, 73.5), (25.5, 69), (28.5, 65))), info), A)
+        cv.px[on_body(side(line([(31, 64), (34, 69), (35, 73)])), info)] = col(B, 2)
+
+
+def bikini_top_front(cv, info):
+    bikini_cups(cv, info)
+    for x0, x1 in ((30, 32), (41, 39)):
+        cv.px[line([(x0, 63), (x1, 58)])] = col(B, 1)
+
+
+def _halter(cv, info, x, top):
+    """Side and turn views: the string from a cup up to the back of her neck."""
+    dy = info.sd[1]
+    near = md.carried_x(info, x, top, CHEST)
+    trunk = md.trunk(info) & ~md.arms_of(info)
+    rows = np.nonzero(trunk[58 + dy])[0]
+    if len(rows):
+        end = near + (1 if x < 36 else -1)
+        cv.px[line([(near, top + dy), (end, 58 + dy)]) & trunk] = col(B, 1)
+
+
+def _sideways(info):
+    import lily_tq as tq
+    return info.joints is not None or tq.TURN >= 60
+
+
+def _profile(cv, info, high, back, rim=None):
+    """In profile: the near cup as one shape that covers her bust, its top edge rising from `high` in front to her shoulder,
+    the band round her back (rows `back`) and the string from the shoulder up to her nape."""
+    dy, arms = info.sd[1], part(info, "near_arm")
+    body = part(info, "bust", "torso") & ~part(info, "head", "tail")
+    ys, xs = np.nonzero(body & band(high, 76, dy))
+    x0 = xs.min()
+    cup = np.zeros((H, W), bool)
+    end = max((np.nonzero(arms[y])[0][0] for y in range(high + dy, 77 + dy) if arms[y].any()), default=x0 + 14)
+    for y in range(high - 5 + dy, 77 + dy):
+        for x in range(x0, min(W, max(end, x0 + 13) + 1)):
+            cup[y, x] = body[y, x] and y >= high + dy - (x - x0) * 0.55
+    cv.paint(cup & ~arms, A)
+    if rim:
+        top = cup & ~arms & ~lo.moved(cup, (0, 1))
+        cv.px[top] = col(B, rim)
+    for y in range(back[0] + dy, back[1] + 1 + dy):
+        row = np.nonzero(body[y])[0]
+        for x in row[row > max(end, x0 + 13)]:
+            if not arms[y, x]:
+                cv.px[y, x] = col(A, 3 if y == back[1] + dy else 1)
+    rows = np.nonzero(arms.any(1))[0]
+    if len(rows):                                                   # the string: from behind the shoulder up over her neck
+        y = rows[0]
+        solid = (cv.px[..., 3] > 0) & ~arms
+        row = np.nonzero(solid[y - 1])[0]
+        if len(row):
+            cv.px[line([(row[0] + 1, y - 1), (row[-1] - 1, y - 5)]) & solid] = col(B, 1)
+
+
+def bikini_top_masks(cv, info):
+    if _sideways(info):
+        return _profile(cv, info, 68, (75, 76), rim=2)
+    laid(cv, info, bikini_cups, CHEST, lambda t: (75, 76))
+    _halter(cv, info, 41, 64)
+    _halter(cv, info, 30, 64)
+
+
+def bikini_brief(cv, info):
+    m = on_body(poly((21, 86), (28, 88), (35.5, 89), (43, 88), (50, 86), (50, 90), (44, 93), (39, 98.5), (32, 98.5), (27, 93), (21, 90)), info)
+    cv.paint(m, A)
+    cv.px[on_body(line([(21, 86), (28, 88), (35, 89)]), info) & m] = col(B, 1)
+    cv.px[on_body(line([(36, 89), (43, 88), (50, 86)]), info) & m] = col(B, 1)
+
+
+def bikini_bottom_masks(cv, info):
+    laid(cv, info, bikini_brief, HIPS, lambda t: (86, 90 + 9 * t), legs=True)
+
+
+def gold_cups(cv, info):
+    m = poly((25.5, 66), (31, 64), (40, 64), (45.5, 66), (46.5, 71), (43, 76.5), (28, 76.5), (24.5, 71)) & ~ell(32.5, 60, 38.5, 70)
+    cv.paint(on_body(m, info), A)
+    for side in (lambda k: k, mirror):                                                          # gathered toward the ring
+        for pts, tone in (([(33, 71), (28, 73)], 2), ([(32, 69), (28, 70)], 0)):
+            cv.px[on_body(side(line(pts)), info) & m] = col(A, tone)
+    put(cv, [(35, 71), (36, 71)], B, 0)
+
+
+def gold_top_front(cv, info):
+    gold_cups(cv, info)
+    for x0, x1 in ((32, 39), (39, 32)):                                                         # the strings cross at her throat
+        cv.px[line([(x0, 65), (x1, 58)])] = col(B, 2)
+
+
+def gold_top_masks(cv, info):
+    if _sideways(info):
+        _profile(cv, info, 67, (71, 74))
+        cloth_ = lo.is_mat(cv.px, A, (1,))
+        xs = np.nonzero(cloth_.any(0))[0]
+        if len(xs):
+            cv.px[line([(xs[0] + 3, 71 + info.sd[1]), (xs[0] + 9, 69 + info.sd[1])]) & cloth_] = col(A, 0)
+            cv.px[line([(xs[0] + 3, 73 + info.sd[1]), (xs[0] + 9, 72 + info.sd[1])]) & cloth_] = col(A, 2)
+        return
+    laid(cv, info, gold_cups, CHEST, lambda t: (71, 74))
+    _halter(cv, info, 41, 65)
+    _halter(cv, info, 30, 65)
+
+
+def gold_brief(cv, info):
+    m = on_body(poly((26, 88), (35.5, 89.5), (45, 88), (39, 98.5), (32, 98.5)), info)
+    cv.paint(m, A)
+    for x0, x1 in ((21, 27), (50, 44)):
+        cv.px[on_body(line([(x0, 86), (x1, 88)]), info)] = col(B, 1)
+    cv.px[on_body(line([(33, 91), (35, 96)]), info) & m] = col(A, 0)
+
+
+def gold_bottom_front(cv, info):
+    gold_brief(cv, info)
+    for side in (lambda k: k, mirror):                                                          # a bow on each hip
+        for pts in ([(23, 87), (21, 91), (23, 93), (24, 88)], [(24, 88), (26, 92)], [(23, 88), (22, 96)]):
+            cv.px[on_body(side(line(pts)), info)] = col(B, 1)
+        cv.px[on_body(side(box(23, 87, 24, 88)), info)] = col(B, 0)
+
+
+def gold_bottom_masks(cv, info):
+    laid(cv, info, gold_brief, HIPS, lambda t: (86, 87 + 11 * t), legs=True)
+    x, y = int(round(md.carried_x(info, 47, 87, HIPS))), 87 + info.sd[1]
+    if x < W - 6 and not md.arms_of(info)[y, x]:
+        for pts in ([(x, y), (x - 2, y + 4), (x, y + 6), (x + 1, y + 1)], [(x + 1, y), (x + 3, y + 4), (x + 1, y + 5)], [(x, y), (x + 1, y + 9)]):
+            cv.px[line(pts) & ~md.arms_of(info)] = col(B, 1)
+        put(cv, [(x, y), (x + 1, y)], B, 0)
+
+
 PIECES = {
     "basic_ringer": ("Ringer tee", "top", ringer_front, ringer_masks, dict(arm=dict(upper=(A, 0.7))), ("white", "teal")),
     "basic_stripes": ("Striped shirt", "top", stripes_front, stripes_masks, dict(arm=dict(upper=(A, 1.0), fore=(A, 0, 0.9))), ("cream", "navy")),
@@ -678,6 +846,10 @@ PIECES = {
     "basic_ankle": ("Ankle boots", "feet", ankle_front, ankle_masks, {}, ("brown", "sand")),
     "basic_belt": ("Belt", "waist", belt_front, belt_masks, dict(arms_front=True), ("brown", "mustard")),
     "basic_bandana": ("Bandana", "neck", bandana_front, bandana_masks, {}, ("teal", "white")),
+    "bikini_top": ("Bikini top", "top", bikini_top_front, bikini_top_masks, {}, ("white", "white")),
+    "bikini_bottom": ("Bikini bottom", "bottom", bikini_brief, bikini_bottom_masks, dict(arms_front=True), ("white", "white")),
+    "gold_bikini_top": ("Gold bikini top", "top", gold_top_front, gold_top_masks, {}, ("gold", "gold")),
+    "gold_bikini_bottom": ("Gold bikini bottom", "bottom", gold_bottom_front, gold_bottom_masks, dict(arms_front=True), ("gold", "gold")),
 }
 LEGWEAR = {"basic_jeans", "basic_shorts", "basic_leggings"}        # trousers that spread over her sitting legs
 
@@ -873,6 +1045,35 @@ def bent_socks(cv, info):
         recolour(cv, leg & md.rows(top, top + 1), A, B)
 
 
+def back_bikini(y0, y1):
+    """Her back in a bikini top: the band with a bow, and the strings tied at the nape."""
+    def go(cv, info):
+        cv.px[info["torso"] & md.rows(y0, y1)] = col(A, 1)
+        cv.px[info["torso"] & md.rows(y1, y1)] = col(A, 3)
+        for x, y in ((35, y0 - 1), (35, 43)):
+            cv.px[line([(x, y), (x - 3, y + 1), (x - 3, y + 3), (x, y + 1), (x + 4, y + 3), (x + 4, y + 1), (x + 1, y)])] = col(B, 1)
+            cv.px[box(x, y, x + 1, y + 1)] = col(B, 3)
+        for a, b in (((29, 42), (34, 43)), ((42, 42), (37, 43))):
+            cv.px[line([a, b]) & info["torso"]] = col(B, 1)
+    return go
+
+
+def _seat(cv, mask, y, tied):
+    m = poly((20, y), (51, y), (51, y + 2 if tied else y + 4), (46, y + 8), (38, y + 14), (33, y + 14), (25, y + 8), (20, y + 2 if tied else y + 4)) & mask
+    cloth(cv, m, A)
+    cv.px[m & md.rows(int(y), int(y))] = col(B, 1)
+    ends = m & ~lo.moved(m, (0, -1)) & lo.moved(mask, (0, -1))
+    cv.px[ends] = col(A, 3)
+
+
+def back_brief(tied):
+    return lambda cv, info: _seat(cv, info["torso"] | info["legs"], 70, tied)
+
+
+def bent_brief(tied):
+    return lambda cv, info: _seat(cv, info["hips"], info["rim"] - 8, tied)
+
+
 PLEATS = (-0.86, -0.57, -0.29, 0.0, 0.29, 0.57, 0.86)
 BACK_BODY = {
     "basic_ringer": back_top(66, 57, cuff=2, after=_back_ring), "basic_stripes": back_top(66, 63, after=_back_stripes),
@@ -882,12 +1083,14 @@ BACK_BODY = {
     "basic_pleats": back_skirt(85, 17, (4, 3), PLEATS, light=True), "basic_long_skirt": back_skirt(97, 17, (3, 0), (-0.6, -0.2, 0.2, 0.6), B),
     "basic_sundress": back_sundress, "basic_leggings": back_trousers(98, 2), "basic_socks": back_socks,
     "basic_canvas": back_shoes(8), "basic_ankle": back_shoes(12), "basic_belt": back_belt, "basic_bandana": back_bandana,
+    "bikini_top": back_bikini(56, 57), "gold_bikini_top": back_bikini(53, 56), "bikini_bottom": back_brief(False), "gold_bikini_bottom": back_brief(True),
 }
 BACK_BENT = {
     "basic_jeans": bent_legs(20, 2), "basic_shorts": bent_legs(9, 2), "basic_leggings": bent_legs(17, 1),
     "basic_pleats": bent_skirt(10, (4, 3), PLEATS, light=True), "basic_long_skirt": bent_skirt(17, (3, 0), (-0.6, -0.2, 0.2, 0.6), B),
     "basic_sundress": bent_skirt(12, (1, 0), (-0.5, 0, 0.5), B, dots=True), "basic_socks": bent_socks,
     "basic_canvas": bent_shoes(6), "basic_ankle": bent_shoes(8), "basic_belt": ad.bent_belt(A),
+    "bikini_bottom": bent_brief(False), "gold_bikini_bottom": bent_brief(True),
 }
 
 
