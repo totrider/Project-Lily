@@ -57,13 +57,22 @@ def stalks(r, pts, mat, iris=None):
 
 
 @fish
-def crab(r):                                         # one great claw and one small, legs folded under, a bumpy shell, cross
-    legs(r, 26, 29, 11, "crab")
-    r.tube([(15, 27, 1.9), (9.4, 24, 1.8), (9.6, 17, 1.8), (15, 11.6, 1.9), (22, 10.4, 2.0)], "crab")   # it hangs on by its great claw
-    r.tube([(37, 27, 1.8), (42, 25, 1.6), (42.6, 22, 1.4)], "crab")
-    claw(r, 25.4, 9.6, -1, 3.8, "crab", "crab low")
-    claw(r, 43, 20, 1, 3.2, "crab", "crab low")
-    stalks(r, ((22, 16, 21), (30, 16, 21)), "crab")
+def crab(r):                                         # both claws up and pinching the line, legs folded under, a bumpy shell, cross
+    for side in (-1, 1):
+        for x0, y0, x1, y1, x2, y2 in ((11, 27, 18.4, 25, 20.6, 32), (10, 30, 17, 30, 17.6, 37), (8, 32, 13, 34.4, 12, 40)):      # legs
+            r.tube([(26 + side * x0, y0, 1.7), (26 + side * x1, y1, 1.5)], "crab", lift=-0.05)
+            r.tube([(26 + side * x1, y1, 1.4), (26 + side * x2, y2, 0.6)], "crab", lift=-0.05)
+        big = 1.0 if side < 0 else 0.86                               # short jointed arms, both claws on the line
+        def at(x, y):
+            return 26 + side * x, y
+        r.tube([(*at(11, 25), 1.9), (*at(15, 20.6), 2.2)], "crab")
+        r.tube([(*at(15, 19.8), 1.6), (*at(12.4, 14.4), 2.2)], "crab")
+        r.tube([(*at(12, 13), 2.6 * big), (*at(9.4, 9), 4.2 * big), (*at(7.4, 6.6), 3.4 * big)], "crab")
+        r.tube([(*at(10, 5.4), 2.0 * big), (*at(6.6, 1.4), 1.7 * big), (*at(1.6, 1.0), 0.6)], "crab")           # the upper finger
+        r.tube([(*at(6, 8.6), 1.6 * big), (*at(3.4, 7), 1.2 * big), (*at(1.4, 4.4), 0.5)], "crab")              # the lower one
+        r.dot("crab low", 5, at(2.4, 1.4), at(3.4, 1.4), at(2.2, 5.4))
+        r.dot("tooth", 5, at(5, 4), at(4, 3))
+    stalks(r, ((22, 16.6, 21), (30, 16.6, 21)), "crab")
     b = body(r, [(12.6, 24, 28), (15, 21.4, 31), (20, 19.6, 34), (26, 19, 35), (32, 19.6, 34), (37, 21.4, 31), (39.4, 24, 28)], "crab", "crab", "crab low", (-0.2, 0.52), (0.08, 0.08, 0.16), rough=0.05)
     r.tidy()
     for x, y in ((18, 23), (22, 22), (26, 21), (30, 22), (34, 23), (20, 25), (32, 25)):
