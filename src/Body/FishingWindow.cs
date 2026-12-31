@@ -21,6 +21,8 @@ public partial class FishingWindow : OverlayWindow
         public GearArt.Tackle? Tackle;           // her rod, line and bobber
         public int Frame;                        // of those that move
         public Vector2 PondFoot;                 // the middle of the pond's bottom edge
+        public Vector2 PondScale = Vector2.One;  // about its foot: it springs up out of a puddle and sinks back into one
+        public float PondAlpha = 1f;
         public GearArt.BobLook? Bob;             // null = not shown
         public Vector2 BobAt;                    // in the air: its knot; else its point on the water
         public Vector2 Hand;                     // her fist, on the rod's grip
@@ -46,8 +48,41 @@ public partial class FishingWindow : OverlayWindow
     public bool Splashing => _splash.Alive;
 
     public Scene Show { get; } = new();
-    /// <summary>True from <see cref="Begin"/> to <see cref="PutAway"/>.</summary>
+    /// <summary>True from <see cref="Begin"/> to <see cref="Leave"/>.</summary>
     public bool InUse => _inUse;
+    /// <summary>True while the pond sinks away: she has packed up, only the pond is still to be seen.</summary>
+    public bool Leaving { get; private set; }
+    /// <summary>True while the pond springs up or sinks away.</summary>
+    public bool PondMoves => _pondTween != null;
+
+    // seconds, width, height, how solid: a puddle spreads, springs up too tall, sits down a little too wide and is still...
+    static readonly (float At, float X, float Y, float Alpha)[] Coming =
+        { (0f, 0.3f, 0.04f, 0f), (0.15f, 1.05f, 0.16f, 1f), (0.35f, 0.93f, 1.15f, 1f), (0.48f, 1.04f, 0.93f, 1f), (0.6f, 1f, 1f, 1f) };
+    // ...and it draws itself up, falls flat and is gone
+    static readonly (float At, float X, float Y, float Alpha)[] Going =
+        { (0f, 1f, 1f, 1f), (0.12f, 0.95f, 1.1f, 1f), (0.32f, 1.05f, 0.14f, 1f), (0.46f, 0.3f, 0.04f, 0f) };
+    static readonly Vector2 PondMost = new(1.05f, 1.15f);        // the most it stretches: what is let through has room for it
+    Tween? _pondTween;
+
+    void MovePond((float At, float X, float Y, float Alpha)[] keys, float speed, Action then)
+    {
+        _pondTween?.Kill();
+        void Look(float t)
+        {
+            var i = 1;
+            while (i < keys.Length - 1 && t > keys[i].At) i++;
+            var (a, b) = (keys[i - 1], keys[i]);
+            var f = Mathf.SmoothStep(0f, 1f, Mathf.Clamp((t - a.At) / (b.At - a.At), 0f, 1f));
+            Show.PondScale = new Vector2(Mathf.Lerp(a.X, b.X, f), Mathf.Lerp(a.Y, b.Y, f));
+            Show.PondAlpha = Mathf.Lerp(a.Alpha, b.Alpha, f);
+            _painter.QueueRedraw();
+        }
+        Look(0f);
+        var end = keys[^1].At;
+        _pondTween = CreateTween();
+        _pondTween.TweenMethod(Callable.From<float>(Look), 0f, end, end / speed);
+        _pondTween.TweenCallback(Callable.From(() => { _pondTween = null; then(); }));
+    }
     public event Action? Clicked, Revealed;
 
     public FishingWindow()
@@ -113,8 +148,12 @@ public partial class FishingWindow : OverlayWindow
     static Vector2 TipOf(Scene s) => s.Tackle is { } t ? t.TipFrom(s.Hand / Art, s.Tilt, s.Bend) * Art : s.Hand;
 
     /// <summary>Opens over <paramref name="box"/> (desktop px); her window is at <paramref name="her"/>.</summary>
-    public void Begin(Rect2I box, Vector2I her, int herWidth, bool facingRight)
+    public void Begin(Rect2I box, Vector2I her, int herWidth, bool facingRight, float speed = 1f)
     {
+        _pondTween?.Kill();
+        _pondTween = null;
+        Leaving = false;
+        Show.PondAlpha = 0f;
         var generation = Restart();
         _inUse = true;
         Hold();
@@ -124,29 +163,56 @@ public partial class FishingWindow : OverlayWindow
         Size = cut.Size;
         (_painter.Origin, _painter.Width, _painter.Mirrored) = ((Vector2)(her - cut.Position), herWidth, facingRight);
         _painter.Scene = Show;
-        Reveal(generation);
+        Reveal(generation, speed);
     }
 
-    async void Reveal(int generation)
+    async void Reveal(int generation, float speed)
     {
-        if (!await Settle(generation)) return;
+        if (await Settle(generation)) Appear(speed);
+    }
+
+    /// <summary>All of it comes into view and the pond springs up. (The self-test calls it: without graphics no picture is ever shown.)</summary>
+    public void Appear(float speed = 1f)
+    {
+        if (!_inUse || _painter.Visible) return;
         _painter.Visible = true;
         MousePassthrough = false;
+        MovePond(Coming, speed, Redraw);
         Redraw();
         Revealed?.Invoke();
     }
 
-    public void PutAway()
+    /// <summary>She is done, or was cut short: rod, line and catch are gone at once, the pond sinks away where it is.</summary>
+    public void Leave(float speed = 1f)
     {
         if (!_inUse) return;
+        if (!_painter.Visible || Show.Pond == null) { PutAway(); return; }       // it never came into view
         _inUse = false;
+        Leaving = true;
+        MousePassthrough = true;
+        _splash.Clear();
+        SetProcess(false);
+        ClearHers();
+        MovePond(Going, speed, PutAway);
+        Region();
+    }
+
+    void ClearHers() => (Show.Tackle, Show.Fist, Show.Fish, Show.LineEnd, Show.Bob, Show.Shadow, Show.Room, Show.WaterAt) = (null, null, null, null, null, null, null, null);
+
+    /// <summary>All of it is gone at once.</summary>
+    public void PutAway()
+    {
+        if (!_inUse && !Leaving) return;
+        _inUse = Leaving = false;
+        _pondTween?.Kill();
+        _pondTween = null;
         Cancel();
         Hold();
         _splash.Clear();
         SetProcess(false);
         MousePassthrough = true;
         _painter.Visible = false;
-        (Show.Fish, Show.LineEnd, Show.Bob, Show.Shadow, Show.Room, Show.WaterAt) = (null, null, null, null, null, null);
+        ClearHers();
         Size = IdleSize;
     }
 
@@ -173,7 +239,7 @@ public partial class FishingWindow : OverlayWindow
         }
         if (Show.Pond is { } pond)
         {
-            var size = pond.GetSize() * Art;
+            var size = pond.GetSize() * Art * (PondMoves ? PondMost : Vector2.One);
             Box(Show.PondFoot - new Vector2(size.X / 2, size.Y), Show.PondFoot + new Vector2(size.X / 2, 0));
         }
         if (Show.Tackle is { } tackle)
@@ -306,7 +372,12 @@ public partial class FishingWindow : OverlayWindow
         public override void _Draw()
         {
             if (Scene is not { } s) return;
-            if (s.Pond is { } pond) Put(pond, s.PondFoot, new Vector2(pond.GetWidth() / 2f, pond.GetHeight()));
+            if (s.Pond is { } pond && s.PondAlpha > 0f)
+            {
+                DrawSetTransform(At(s.PondFoot).Round(), 0f, new Vector2(Mirrored ? -Art : Art, Art) * s.PondScale);
+                DrawTexture(pond, new Vector2(-pond.GetWidth() / 2f, -pond.GetHeight()), new Color(1, 1, 1, s.PondAlpha));
+                DrawSetTransform(Vector2.Zero);
+            }
             if (s.Shadow is { } shadow)
             {
                 // the pictures face left

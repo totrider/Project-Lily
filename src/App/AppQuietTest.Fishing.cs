@@ -59,10 +59,10 @@ public partial class AppQuietTest
             brain.DebugFish(p[3]);
             var n = 0;
             var stage = new Rect2I(_win.Position - new Vector2I(420, 160), new Vector2I(1100, 560));
-            while (_body.Fishing || _body.Digging || brain.Scatter?.InUse == true)
+            while (_body.Fishing || pond.Leaving || _body.Digging || brain.Scatter?.InUse == true)
             {
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-                if (!_body.Fishing)
+                if (!_body.Fishing && !pond.Leaving)
                 {
                     // the chest over her head, and what it throws about
                     if (n++ % 3 != 0) continue;
@@ -80,7 +80,7 @@ public partial class AppQuietTest
                     continue;
                 }
                 if (_body.FishBiting && _body.FishStage == "bite" && GD.Randf() < 0.03f) _body.HelpFish();
-                if (!pond.InUse || pond.Size.X < 50) continue;
+                if (!pond.InUse && !pond.Leaving || pond.Size.X < 50) continue;
                 Image her = _win.GetTexture().GetImage(), water = pond.GetTexture().GetImage();
                 her.Convert(Image.Format.Rgba8);
                 water.Convert(Image.Format.Rgba8);
@@ -88,7 +88,7 @@ public partial class AppQuietTest
                 all.Fill(new Color("3b4354"));
                 all.BlendRect(her, new Rect2I(Vector2I.Zero, her.GetSize()), _win.Position - pond.Position);
                 all.BlendRect(water, new Rect2I(Vector2I.Zero, water.GetSize()), Vector2I.Zero);
-                all.SavePng($"{dir}/{p[0]}_{p[3]}_{n++:000}_{_body.FishStage}.png");
+                all.SavePng($"{dir}/{p[0]}_{p[3]}_{n++:000}_{(pond.Leaving ? "leaving" : _body.FishStage)}.png");
             }
         }
         (Engine.TimeScale, _body.FishSpeed) = (scale, pace);
@@ -179,7 +179,23 @@ public partial class AppQuietTest
             .Where(m => nods.Pick(m, new DateTime(2026, 7, 1), () => 0.5f, "angelic") == null).ToList();
         Check(mute.Count == 0, $"the shark, the acorn, the old bones and the new fish have nods of their own ({string.Join(", ", mute)})");
 
+        // how small, tall and faint the pond gets while it comes or goes
+        async Task<(float Low, float High, float Faint)> WatchPond(Func<bool> going)
+        {
+            var seen = (Low: 9f, High: 0f, Faint: 9f);
+            for (var start = Time.GetTicksMsec() + 40000; !going() && Time.GetTicksMsec() < start;) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            for (var end = Time.GetTicksMsec() + 10000; going() && Time.GetTicksMsec() < end;)
+            {
+                seen = (Math.Min(seen.Low, pond.Show.PondScale.Y), Math.Max(seen.High, pond.Show.PondScale.Y), Math.Min(seen.Faint, pond.Show.PondAlpha));
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+            return seen;
+        }
         brain.DebugFish("perch");
+        await WaitUntil(() => pond.InUse, 10);
+        pond.Appear(0.2f);                                       // (slowly: one long frame must not skip the best of it)
+        var came = await WatchPond(() => pond.PondMoves);
+        Check(came.Low < 0.3f && came.High > 1.05f && came.Faint < 0.5f && pond.Show.PondScale == Vector2.One && pond.Show.PondAlpha == 1f, $"the pond spreads, springs up too tall and settles ({came})");
         await WaitUntil(() => _body.FishBiting, 30);
         Check(_body.Fishing && pond.InUse && _sprite.SeatShowing && !_body.IdleOnGround, "she sits down by her pond and the float goes under");
         Check(pond.Splashing && data.Waters.All(w => w.Splash != null), "the water splashes at the float, each water in its own way");
@@ -191,6 +207,9 @@ public partial class AppQuietTest
         Check(brain.SkillXp(Skills.Fishing) > 0, "it is out: she says what it is and gets better at fishing");
         Check(small.Stages == "fight,fling,keep,gift" && small.Bend > 6f && small.Ran > 8f, $"it pulls to and fro under the water and the rod bends ({small})");
         Check(small.Above > 4f && small.Swung > 6f && small.Stretch < 1f && small.Inside, $"it is flung up over the rod's tip, swings on the line and never leaves it, all of it in view ({small})");
+        var bare = true;
+        var went = await WatchPond(() => { bare &= !pond.Leaving || pond.Show.Tackle == null && pond.Show.Fist == null && !pond.InUse; return pond.Leaving; });
+        Check(bare && went.Low < 0.3f && went.High > 1.03f && went.Faint < 0.5f && pond.Size.X < 20, $"she puts the rod away and the pond sinks into the ground ({went})");
         await WaitUntil(() => !_body.Fishing, 30);
         Check(!_body.Fishing && !pond.InUse && !_sprite.SeatShowing && _body.IdleOnGround, "then she packs up");
 
@@ -243,8 +262,12 @@ public partial class AppQuietTest
 
         brain.DebugFish("catfish");
         await WaitUntil(() => _body.FishBiting, 30);
+        pond.Appear();
         _body.Sleep();
-        Check(!_body.Fishing && !pond.InUse && !_sprite.SeatShowing && pantry.Caught("catfish") == 0, "cut short, nothing is caught and the pond is gone");
+        Check(pond.Leaving && pond.Show.Tackle == null, "cut short, the pond still sinks away instead of being gone at once");
+        Check(!_body.Fishing && !pond.InUse && !_sprite.SeatShowing && pantry.Caught("catfish") == 0, "cut short, nothing is caught and the pond is going");
+        await WaitUntil(() => !pond.Leaving, 5);
+        Check(!pond.Leaving && pond.Size.X < 20, "and then it is gone");
         _body.Wake();
         await Delay(0.3);
 

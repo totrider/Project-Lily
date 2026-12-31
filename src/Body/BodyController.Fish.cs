@@ -193,7 +193,7 @@ public partial class BodyController
             var wide = BodySprite.WindowSize.X;
             var far = Mathf.CeilToInt(-reach) + 8;
             var box = new Rect2I(right ? her.X : her.X - far, her.Y, wide + far, BodySprite.WindowSize.Y + 8);
-            water.Begin(box, her, wide, right);
+            water.Begin(box, her, wide, right, speed);
 
             var frame = 0;
             var bob = Math.Max(1, ponds.Length / 4);         // the float goes up or down four times a round
@@ -511,7 +511,7 @@ public partial class BodyController
         (_bobTween, _rodTween) = (null, null);
         FishStage = "";
         _strike = null;
-        Water?.PutAway();
+        Water?.Leave(Math.Max(0.1f, FishSpeed));
         _sprite.ShowSeat(null);
         _sprite.HideFind();
     }
