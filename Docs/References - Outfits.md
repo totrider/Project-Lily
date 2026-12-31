@@ -103,3 +103,20 @@ style: "with all the zippers and clown shoes stuff going on".
 - **Scouter, a piece of its own, its glass dyeable (the user's wish):** a white rounded earpiece with a dark rim and a slot, a short white
   arm to a clear pane before ONE eye; green in two pictures, pink in one, with small yellow signs on the pane. The eye shows through it.
   The dye system takes a main and a trim colour (`Design/basic-clothes.md`), so the pane can be the main dye.
+
+## Cyber agent (inspired by Ghost in the Shell), wanted later (noted 2026-12-31)
+
+Nothing drawn yet. Pictures are kept privately (Cyber agent and walker, outfit 1-5). Of the versions shown, the user likes the
+body suit with the black jacket most.
+
+**What the user likes about it:** a pale fitted suit under a dark, oversized, cropped jacket; long pale legwear, heavy boots,
+fingerless gloves. Light and slim inside, dark and bulky outside.
+
+**For Lily: an original outfit in that mood, not the character's costume** (proposal, not yet confirmed). No purple bob, own cut, colours and name:
+- `agent_jacket`: short black jacket, big collar, sleeves pushed up; teal lining, a claw-print patch, brass zips.
+- `agent_suit`: closed high-necked suit in warm bone white with dark scale-shaped panels down the sides and thin ember-orange seams
+  that glow softly; short legs, so it stays in the General tier.
+- `agent_leggings`: charcoal, with one bone-white armoured knee; `agent_boots`: strapped, claws out.
+- `agent_gloves`: fingerless; `agent_visor`: a slim amber visor worn pushed up on her brow, eyes clear, horns untouched.
+- Dyes: suit main, seams and visor trim.
+The walking machine that goes with it: `Design/walker.md`.
