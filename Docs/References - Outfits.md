@@ -120,3 +120,34 @@ fingerless gloves. Light and slim inside, dark and bulky outside.
 - `agent_gloves`: fingerless; `agent_visor`: a slim amber visor worn pushed up on her brow, eyes clear, horns untouched.
 - Dyes: suit main, seams and visor trim.
 The walking machine that goes with it: `Design/walker.md`.
+
+## Tribal huntress (Aloy's Nora outfit, Horizon Zero Dawn), wanted later (noted 2026-12-31)
+
+Notes only, nothing drawn. **Wait until the reworked base body is finished in every view**, so it is not fitted twice.
+Pictures are kept privately (Tribal huntress, 1-4: aiming, front, back, figure). Left and right below are HERS.
+
+**What makes it recognisable:** soft hides and fur, with hard white machine plates tied on by blue cord; sand and brown
+cloth under one loud trim of blue with red wrapping.
+- **Hair:** copper red, long and full, the top tied back in a tail, thin plaits among the loose hair (two down the back,
+  bound at the ends), the tips paler orange.
+- **Neck:** bright blue scarf wound loosely, several rows of red and blue beads hanging over the chest.
+- **Top:** cropped sand hide with short layered sleeves, stitched and fringed edges, grey fur over both shoulders; a dark
+  brown laced waist under it.
+- **Skirt:** separate sand panels to mid thigh, ending in points, open between them; broad blue border with a thin
+  bright blue edge, wrapped in red at even gaps; rows of stitched arcs on the cloth. Dark red sash above it.
+- **At the hips:** leather quiver with blue-feathered arrows on the right, pouch and a coil of rope on the left.
+- **Arms:** brown leather wraps, grey fur, a white plate tied on along the forearm.
+- **Legs, not alike:** dark brown trousers; the right has a white plate at the knee over a fringed sand cuff, the left a
+  sand legging under a net of cord with small tassels; both end in thick shaggy fur over brown shoes.
+- **Bow:** dark limbs with white plates and blue tips, cord-bound grip, a tassel at the lower end.
+
+**For Lily (proposals, not confirmed):**
+- Keep at her size: fur shoulders, scarf with beads, pointed panels with the blue and red border, one white plate per
+  forearm, the fur at the shins. Leave out or only hint at: stitched arcs, single stitches, the net's small knots.
+- Pieces: `huntress_hair`, `huntress_beads` (scarf and beads), `huntress_hide`, `huntress_panels` (skirt and sash),
+  `huntress_bracers`, `huntress_trousers`, `huntress_leggings`. Dyes: the border as main, the wrapping as trim.
+- Copper hair lies close to her red scales: more orange, paler tips, and a dark line where it meets her skin.
+- Her own pouch sits on her RIGHT hip, where the quiver is: move the quiver to the left hip or her back.
+- The left and right legs differ, so the mirrored right-facing views need the sides swapped.
+- The bow can be a look of its own in the Gear tab (`Design/gear-slots.md`), with a tassel that moves.
+- As always: eyes visible, claws out of the shoes, original pixel art, neutral names, plate markings of our own.
