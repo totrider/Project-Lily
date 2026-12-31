@@ -192,3 +192,7 @@ flames and guards clear of her face; the key sword is carried trailing. Compiled
 All four swing low (`lily_wield.FRONT`, stance `low_one`): the hands stay at her chest, so guard and blade keep off her face; `front_leap` / `front_lift` /
 `front_circle` stand in for `jump_slash` / `rising_cut` / `jump_circle`. In a spar her arm follows the pointer, not these poses.
 Compiled and imported, self-test NOT run (`arts`, `dig`, `longblades`), NOT seen on screen.
+
+**Five more redrawn (2026-12-31), drawings only:** slab sword, bone blade, hunter's hammer, twin-bladed sword, forest sword, after the user's pictures
+(`Art/Pipeline/lily_redraws3.py`: `NEW`, `CHAINS`, `WIELD`). Not in the game: `lily_finds.py` still has the old ones. The bone blade and the hammer are to be
+carried trailing (`WIELD`): over the shoulder they hide her face. Their overhead swings still pass in front of it.
