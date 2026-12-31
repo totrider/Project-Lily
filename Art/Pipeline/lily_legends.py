@@ -88,13 +88,12 @@ def sun_sword(a):
         for y in range(-2, 3):
             if abs(x) + abs(y) < 4:
                 a.put(sx + x, c + y, "uglow", 0 if x + y < -1 else 2 if x + y > 1 else 1)
-    roll(a, 113, 119, c, 3, "ugold")
-    for x in (115, 118):
-        for y in range(-3, 4):
-            a.put(x, c + y, "ugold", 2)
-    roll(a, 120, 143, c, 2, "uleather", 3)
-    roll(a, 144, 145, c, 3, "ugold")
-    P(a, [(146, c - 2), (149, c - 2), (151, c), (149, c + 2), (146, c + 2)], "ugold", 1), L(a, [(146, c - 2), (149, c - 2)], "ugold", 0)
+    roll(a, 112, 117, c, 2, "ugold")                                                    # a gold collar, a slim wrapped grip right behind the sun, a round gold end
+    L(a, [(114, c - 2), (114, c + 2)], "ugold", 2)
+    roll(a, 118, 134, c, 1, "uleather", 3)
+    roll(a, 135, 136, c, 2, "ugold")
+    P(a, [(137, c - 1), (138, c - 2), (140, c - 2), (141, c - 1), (141, c + 1), (140, c + 2), (138, c + 2), (137, c + 1)], "ugold", 1)
+    L(a, [(138, c - 2), (140, c - 2)], "ugold", 0), L(a, [(138, c + 2), (140, c + 2)], "ugold", 2)
 
 
 def thunder_hammer(a):
@@ -229,7 +228,7 @@ def angel_joined(a):
     _wing_blade(a, m - 10, c, -1), _wing_blade(a, m + 10, c, 1)
 
 
-NEW = {"w_sun_sword": (sun_sword, (154, 53), (140, 26)), "w_thunder_hammer": (thunder_hammer, (99, 47), (79, 23)), "w_wicked_knife": (wicked_knife, (66, 37), (46, 19)),
+NEW = {"w_sun_sword": (sun_sword, (144, 53), (123, 26)), "w_thunder_hammer": (thunder_hammer, (99, 47), (79, 23)), "w_wicked_knife": (wicked_knife, (66, 37), (46, 19)),
        "w_angel_blades": (angel_blade, (56, 23), (46, 11)), "w_angel_joined": (angel_joined, (97, 23), (48, 11))}
 
 

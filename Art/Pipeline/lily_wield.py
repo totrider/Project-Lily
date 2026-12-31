@@ -122,6 +122,7 @@ STANCES = {
     "guitar_rest": K(0, -4, 14, 40, name="hugged to her"),                       # the guitar: the near hand strums, the far one frets
     "guitar_ready": K(3, -5, 13, 28, name="ready to play"),
     "great_guard": K(3, -14, 4, 56, name="point to the sky"),
+    "great_level": K(3, -19, 8, 14, name="held out ahead"),                      # ready: both arms long, for a guard that spreads as wide as a sun and is held close behind it
     "fan_rest": K(0, -14, 13, 34, other="free", name="fanning herself"),                  # an open fan: carried up before her chest
     "fan_ready": K(3, -17, 3, 40, other="free", free_at=(10, 9), name="fan spread"),      # ready: spread toward the foe, the free hand back
     "flail_ready": K(3, -16, 2, 52, other="free", free_at=(10, 9), name="beads dangling"),       # the rod up and out, so the beads hang clear of her
@@ -822,6 +823,7 @@ for _type, _ids in (("sword", [f"w_saber_{c}" for c in ("red", "green", "blue", 
                     ("greatsword", ["w_sun_sword", "w_metal_axe"]), ("hammer", ["w_thunder_hammer"])):
     for _id in _ids:
         BY_WEAPON[_id] = dict(BY_TYPE[_type])
+BY_WEAPON["w_sun_sword"].update(carry="trail", stance="great_level")                           # (its rays would lie over her face)
 BY_WEAPON["w_energy_sword"] = dict(stance="low_one", attacks=FRONT)                           # (its blades are as wide as a key sword's guard)
 # a short rod is carried loose, not stood beside her
 for _id in ("w_puppet_rod", "w_fire_rod"):
