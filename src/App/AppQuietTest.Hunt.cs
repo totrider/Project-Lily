@@ -83,6 +83,8 @@ public partial class AppQuietTest
         _body.LetGo();
         await WaitUntil(() => snare.Loot.Picture != null, 40);
         Check(_win.Position.Y == GroundY && !_body.SittingOnCrate, "she is down again and something comes out from under it");
+        await WaitUntil(() => snare.Sign.Picture == null, 60);
+        Check(snare.InUse && snare.Crate.Picture != null && snare.Crate.Scale == Vector2.One, "packing up: the sign goes into her pouch first, the crate after it");
         await WaitUntil(() => !_body.Hunting, 60);
         Check(pantry.Stock("steak") >= 2 && brain.LastLoot.Count == pantry.Stock("steak") + pantry.Stock("mince") && brain.Owed.For("hunt") == null && !snare.InUse && !_body.InScene && _body.IdleOnGround
             && brain.LastHuntLine.Length > 0, $"steak in the larder, paid once, the trap packed up ({string.Join(", ", brain.LastLoot)}: {brain.LastHuntLine})");

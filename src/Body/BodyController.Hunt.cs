@@ -702,25 +702,43 @@ public partial class BodyController
         }
     }
 
-    /// <summary>Crate, sign and all go back into her pouch.</summary>
+    /// <summary>The trap goes back into her pouch: the sign is pulled up first, then, after a beat, the crate.</summary>
     void PackTrap(HuntPlan plan)
     {
         var art = BodySprite.ArtScale;
+        var speed = Math.Max(0.1f, HuntSpeed);
         var snare = Snare!;
         bool Live() => _hunting && _hunt == plan;
-        var (crate, sign) = (snare.Crate.Foot, snare.Sign.Foot);
         var pocket = (Vector2)_win.Position + new Vector2(BodySprite.WindowSize.X / 2f, BodySprite.FeetY - 34 * art);
         snare.Cord = null;
         _tween?.Kill();
         _tween = CreateTween();
-        _tween.TweenMethod(Callable.From<float>(f =>
+
+        // a tug that lifts it a little, then an arc into the pouch, where it is gone
+        void Pocket(HuntWindow.Thing thing, float tug, double tugging, float arc, double flying)
         {
-            if (!Live()) return;
-            var up = new Vector2(0, 20 * art * Mathf.Sin(f * Mathf.Pi));
-            (snare.Crate.Foot, snare.Crate.Scale) = (crate.Lerp(pocket, f) - up, Vector2.One * (1 - 0.92f * f));
-            (snare.Sign.Foot, snare.Sign.Scale) = (sign.Lerp(pocket, f) - up, Vector2.One * (1 - 0.92f * f));
-            snare.Redraw();
-        }), 0f, 1f, 0.5 / Math.Max(0.1f, HuntSpeed));
+            var from = thing.Foot;
+            var lifted = from - new Vector2(0, tug * art);
+            _tween!.TweenMethod(Callable.From<float>(f =>
+            {
+                if (!Live()) return;
+                thing.Foot = from.Lerp(lifted, f);
+                snare.Redraw();
+            }), 0f, 1f, tugging / speed).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            _tween.TweenCallback(Callable.From(() => { if (Live()) snare.Puff(from, "dust", 4, thing == snare.Crate ? 20f : 6f); }));
+            _tween.TweenMethod(Callable.From<float>(f =>
+            {
+                if (!Live()) return;
+                thing.Foot = lifted.Lerp(pocket, f) - new Vector2(0, arc * art * Mathf.Sin(f * Mathf.Pi));
+                thing.Scale = Vector2.One * (1 - 0.92f * f);
+                snare.Redraw();
+            }), 0f, 1f, flying / speed);
+            _tween.TweenCallback(Callable.From(() => { if (Live()) { thing.Picture = null; snare.Redraw(); } }));
+        }
+
+        Pocket(snare.Sign, 4, 0.12, 14, 0.36);
+        _tween.TweenInterval(0.25 / speed);
+        Pocket(snare.Crate, 3, 0.2, 22, 0.5);
         _tween.TweenCallback(Callable.From(() =>
         {
             if (!Live()) return;
