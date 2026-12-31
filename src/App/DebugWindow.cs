@@ -571,6 +571,12 @@ public partial class DebugWindow : Window
         }
         Button(space, "One onto another monitor", () => Run(() => _brain.DebugMeteor("", true)));
         Button(space, "Leathery egg: it opens now", () => Run(_brain.DebugOpenEgg));
+        foreach (var baby in _brain.MeteorData.Kinds.SelectMany(k => k.Babies))
+        {
+            var id = baby.Id;
+            Button(space, $"Dinosaur egg: with the {id} in it", () => Run(() => _brain.DebugDino(id)));
+        }
+        Button(space, "Dinosaur egg: on to the next part", () => Run(_brain.DebugDinoNext));
         Button(space, "Hit the rock (as if clicked)", () => Run(_brain.DebugHitMeteor));
         Button(space, "A hundred rolls of the dice: which kinds?", () => Run(_brain.DebugMeteorDice));
         Button(space, "What is here, when is the next?", () => Run(_brain.MeteorSummary));

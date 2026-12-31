@@ -92,6 +92,7 @@ public partial class MeteorWindow : OverlayWindow
         _kind = kind;
         _crater = BodySprite.Part("meteor_crater_00.png");
         if (IsEgg) return HasEgg() && _crater != null;
+        if (kind == "dino") kind = "stone";                     // (what is in that one shows only when it breaks: NestWindow)
         Fill(_rock, "meteor_rock" + kind);
         Fill(_hot, "meteor_hot" + kind);
         Fill(_chips, "meteor_chip" + kind);
@@ -303,7 +304,7 @@ public partial class MeteorWindow : OverlayWindow
         if (State is "rock" or "bare" && Heat <= 0 && !Rooting && !_eggPlays && _jolt <= 0 && _bits.Count == 0 && Lying.All(l => l.Lies))
         {
             SetProcess(false);
-            if (_kind != "stone" || Lying.Count > 0) _glint.Start(_dice.RandfRange(1.6f, 4.5f));
+            if (_kind != "stone" && !_bare || Lying.Count > 0) _glint.Start(_dice.RandfRange(1.6f, 4.5f));
         }
         Refresh();
     }
@@ -397,7 +398,7 @@ public partial class MeteorWindow : OverlayWindow
             else Put(Of._bare || (Of.State == "leave" && Of.Stage < 4) ? Of._crater : Of._rock[Of.Stage], at, 1, fade);
             // a plain stone cools through red (its yellow turned olive over the dark crust); the others only fade, each in its own light
             var ember = Math.Clamp(Of.Heat * 1.35f, 0, 1);
-            var red = Of._kind == "stone" ? new Color(1, 0.3f + 0.7f * ember, 0.12f + 0.88f * ember) : Colors.White;
+            var red = Of._kind is "stone" or "dino" ? new Color(1, 0.3f + 0.7f * ember, 0.12f + 0.88f * ember) : Colors.White;
             if (!Of.IsEgg && Of.State == "rock" && Of.Heat > 0 && Of.Stage < 4)
                 Put(Of._hot[Of.Stage], at, 1, ember * (0.93f + 0.07f * Mathf.Sin(Of._clock * 5)), red);
             if (Of.Rooted > 0) Put(Of._roots[Math.Min(7, (int)(Of.Rooted * 8))], Of.Foot - new Vector2(0, High * Art / 2), 1, fade);

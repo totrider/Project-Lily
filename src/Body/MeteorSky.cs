@@ -82,7 +82,7 @@ public partial class MeteorSky : OverlayWindow
     void Dress(string kind)
     {
         _kind = kind;
-        if (kind == "egg") kind = "stone";                  // (on its way it is one more burning rock)
+        if (kind is "egg" or "dino") kind = "stone";                  // (on its way it is one more burning rock)
         Fill(_fall, "meteor_fall" + kind);
         Fill(_blast, kind == "stone" ? "bombbit_blast" : "meteor_blast" + kind);
     }

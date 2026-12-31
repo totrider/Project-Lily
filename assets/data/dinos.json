@@ -1,0 +1,130 @@
+{
+ "_about": "Written by Art/Pipeline/lily_dino_export.py, which explains it. Do not edit.",
+ "made_from": "bdb7e79178d94411",
+ "frames": {
+  "walk": [
+   0,
+   12
+  ],
+  "run": [
+   12,
+   12
+  ],
+  "idle": [
+   24,
+   8
+  ],
+  "blink": [
+   32,
+   1
+  ],
+  "air": [
+   33,
+   2
+  ],
+  "squash": [
+   35,
+   3
+  ],
+  "rise": [
+   38,
+   10
+  ],
+  "peek": [
+   48,
+   6
+  ]
+ },
+ "babies": {
+  "rex": {
+   "mouth": [
+    11,
+    22
+   ],
+   "cap": [
+    29,
+    6
+   ],
+   "box": [
+    8,
+    2,
+    42,
+    43
+   ]
+  },
+  "longneck": {
+   "mouth": [
+    12,
+    13
+   ],
+   "cap": [
+    22,
+    5
+   ],
+   "box": [
+    1,
+    0,
+    53,
+    45
+   ]
+  },
+  "threehorn": {
+   "mouth": [
+    12,
+    26
+   ],
+   "cap": null,
+   "box": [
+    6,
+    1,
+    49,
+    44
+   ]
+  },
+  "raptor": {
+   "mouth": [
+    11,
+    20
+   ],
+   "cap": [
+    29,
+    7
+   ],
+   "box": [
+    7,
+    0,
+    48,
+    45
+   ]
+  },
+  "flyer": {
+   "mouth": [
+    10,
+    20
+   ],
+   "cap": null,
+   "box": [
+    2,
+    1,
+    47,
+    44
+   ]
+  },
+  "plated": {
+   "mouth": [
+    10,
+    28
+   ],
+   "cap": [
+    20,
+    6
+   ],
+   "box": [
+    4,
+    11,
+    52,
+    34
+   ]
+  }
+ }
+}

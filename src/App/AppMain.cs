@@ -485,6 +485,10 @@ public partial class AppMain : Node
                 AddChild(leaper);
                 leaper.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 brain.UseEgg(leaper);
+                var nest = new NestWindow();
+                AddChild(nest);
+                nest.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                brain.UseNest(nest);
                 tray.HiddenChanged += _ => brain.SyncMeteor();
                 // the walking machine that visits now and then, with a speech bubble of its own
                 var walker = new WalkerWindow();

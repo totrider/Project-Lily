@@ -26,6 +26,7 @@ get tiberium, with room for other things. Built 2026-12-31. NOT seen on screen; 
 | tib | 18 | a green tiberium field |
 | star | 10 | a star fragment, 200-400 copper; only between 20 and 6 |
 | blue | 8 | a blue tiberium field |
+| dino | 9 | a dinosaur's egg (below): one find it brings (gem, treasure, ore, fossil or plushie, luck 2), the shell, 80-160 copper |
 | egg | 7 | the leathery egg (below): a gem (luck 3), 150-300 copper, 12 % the leaper plushie; 15-35 copper for each of the first three clicks on what jumps out |
 
 A new kind = a row there, its pictures in `lily_meteor.py`, its fire colours in `MeteorSky.Tones`.
@@ -51,6 +52,24 @@ A nod to Alien. It comes down like a stone and lies there as an egg, red hot, th
 - Not a scene: picked up before it opens, it stays shut and she comes back; picked up later, the rest goes on without her and the find waits.
 - The plushie (`plush_leaper`) comes in no other way. Debug: Meteors > 'This kind: egg', 'Leathery egg: it opens now'. Test group `meteoregg`.
 
+## The dinosaur egg (2026-12-31; the user's idea; NOT seen on screen, looked at on a hidden desktop)
+1. It lands as a plain burning stone. Cracked, the stone falls to pieces and a warm speckled egg stands in the crater, spotted in the colour
+   of what is in it.
+2. She hops onto it and sits there, 45 s (`warm_seconds`); every click on it is worth 4 s. At 60 % it cracks and jolts under her. Called
+   away, it keeps its warmth and she comes back; enough clicks hatch it without her.
+3. She hops down and watches: eyes in the dark, the top flies off and lands on its head (not over horns or a crest), it looks about, hops out.
+4. She holds the shell up and keeps it (`dino_shell_<id>`, one per kind, `"gift": true`, found nowhere else).
+5. It follows her for 2.5 to 4.5 minutes, whatever she does, onto the other monitor too; clicked, it hops. While it is here: no other meteor,
+   patch, shop or trip.
+6. It has an idea, runs off, comes back with a find in its mouth and tosses it to her (or the user takes it by a click), is glad, trots
+   away, looks back once and is gone.
+- Six of them: rex 22, longneck 20, threehorn 20, raptor 18, flyer 10, plated 10 (`babies`). Not a scene. Hidden, full-screen or switched off:
+  find and shell are hers at once.
+- `Brain.Dino.cs` (`DinoPhase`), `NestWindow` (egg, shell and baby; `DinoArt` = dinos.json), `BodyController.Brood.cs`. Art: `lily_dinos.py`
+  (drawings, `Pose`), `lily_dino_export.py` (sheets, shells, `assets/data/dinos.json`; `--sheet <file>` to look at them).
+- Debug: Meteors > 'Dinosaur egg: with the ... in it', '... on to the next part'. Test group `meteordino`. To film it: `LILY_DINO_SHOTS=<dir>`,
+  `LILY_DINO_WHAT=rex,l` with `--selftest --only=meteordino --fixed-fps 25`, real graphics on a hidden desktop (`FilmDino`).
+
 ## Rules
 - Every 90-180 minutes, on a pause of hers on the ground, while the user has been there in the last 5 minutes. Not with a plant in the ground,
   the shop here, her away, the introduction running or something full-screen in front. While one is here: no new patch, no shop, no trip.
@@ -68,19 +87,15 @@ A nod to Alien. It comes down like a stone and lies there as an egg, red hot, th
 - Shared: `ChopField` for the pickaxe, and `Reach` / `Caught` of the rootlings, which now serve whoever is `CatchOwner`.
 - Art `Art/Pipeline/lily_meteor.py` (`<out> --sheet`, `--gif`, `--hatching`). In the tiberium rocks the crystals stand in a glowing cleft (`GROWN`): the
   stone's near lip closes over their feet and veins run on through it (the user: not "plastered on"). The stone uses the bomb flower's blast, the others have their own.
-- Debug section 'Meteors' (each kind, hit the rock, dice, status). Test groups `meteor`, `meteorways`, `meteoregg`.
+- Debug section 'Meteors' (each kind, hit the rock, dice, status). Test groups `meteor`, `meteorways`, `meteoregg`, `meteordino`.
 
-## Ideas (2026-12-31; none built)
+## Ideas (2026-12-31)
 Review sheet of the first three: `python -I Art/Pipeline/lily_meteor_ideas.py <out>` (stills only; the user has not picked yet).
 Liked by the user:
-- **Dinosaur egg:** the shell cracks open on a warm speckled egg. She sits on it until it hatches (clicks help keep it warm); the baby
-  follows her for a few minutes, fetches one find and wanders off. She keeps the shell.
-  Review sheet 2026-12-31: `python -I Art/Pipeline/lily_dinos.py Art/Work/meteor/ideas` -> `dinos.png` (six babies about 40 art px tall, an egg in
-  each one's colour, hatching, the story as six stills). **All six may hatch (the user, 2026-12-31).** The six can walk (`dinos_walk.gif`; `Pose`, `walking`),
-  and `lily_dino_scene.py <dir> [0-5]` acts the story out with one of them (`dino_scene.gif`, 49 s). Nothing in the game: waits for the user's go-ahead.
+- **Dinosaur egg:** built, see above. (`lily_dinos.py <out>` = the review sheet and walks, `lily_dino_scene.py <out> [0-5]` = the story as a preview.)
 - **Space junk:** a dented satellite, a lost toolbox and the like; she takes it apart. May carry nods (a red car with a dummy at the wheel,
   a gold record, a potted plant, a black slab she only stares at; no heart cube, there is a plushie of it already).
-- **Leathery egg:** built, see below.
+- **Leathery egg:** built, see above.
 
 Suggested, no answer yet: tiny dinosaurs that panic at the light ("not again"), a dinosaur in a glass helmet, a comet of ice, a meteor shower,
 a slime one, moon cheese, an empty baby's pod, a small blue troublemaker, black goo, a folding robot, a strange colour, a hammer she cannot

@@ -110,6 +110,7 @@ Original drawings in `lily_finds.py` (`PLUSH`). The user's rules from review: no
 | plush_cavebug | Deep Rock Galactic (loot bug) | rare |
 | plush_hen | Zelda (cucco) | uncommon |
 | plush_fangbunny | Monty Python (killer rabbit) | rare |
+| dino_shell_rex, _longneck, _threehorn, _raptor, _flyer, _plated | the six baby dinosaurs of the dinosaur egg (a light Jurassic Park nod; only from that egg) | rare, the last two epic |
 | plush_leaper | Alien (the leathery egg's facehugger, as a soft toy; only from that egg) | epic |
 | plush_hugger | Half-Life (headcrab) | uncommon |
 | plush_shyghost | Super Mario (Boo) | rare |
