@@ -52,3 +52,16 @@ likely (`saving`), since digs cannot turn into it.
 - Art `Art/Pipeline/lily_meteor.py` (`<out> --sheet`, `--gif`, `--hatching`). In the tiberium rocks the crystals stand in a glowing cleft (`GROWN`): the
   stone's near lip closes over their feet and veins run on through it (the user: not "plastered on"). The stone uses the bomb flower's blast, the others have their own.
 - Debug section 'Meteors' (each kind, hit the rock, dice, status). Test groups `meteor`, `meteorways`.
+
+## Ideas (2026-12-31; none built, none drawn)
+Liked by the user:
+- **Dinosaur egg:** the shell cracks open on a warm speckled egg. She sits on it until it hatches (clicks help keep it warm); the baby
+  follows her for a few minutes, fetches one find and wanders off. She keeps the shell.
+- **Space junk:** a dented satellite, a lost toolbox and the like; she takes it apart. May carry nods (a red car with a dummy at the wheel,
+  a gold record, a potted plant, a white cube with a heart, a black slab she only stares at).
+- **Leathery egg** (Alien; the user's version): it opens like a flower, she leans in, the thing jumps, just misses her face, hits the ground
+  and scurries away. Then she finds something stuck inside the sac. It never gets onto her face.
+
+Suggested, no answer yet: tiny dinosaurs that panic at the light ("not again"), a dinosaur in a glass helmet, a comet of ice, a meteor shower,
+a slime one, moon cheese, an empty baby's pod, a small blue troublemaker, black goo, a folding robot, a strange colour, a hammer she cannot
+lift but the user can, a sticky rolling ball, a blob that copies things.
