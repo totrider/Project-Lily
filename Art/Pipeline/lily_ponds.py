@@ -1,8 +1,10 @@
-"""The ponds she fishes in, one per water, at her own scale: 112 x 80 art pixels, the bottom row on the ground, three frames.
+"""The ponds she fishes in, one per water, at her own scale: 112 x 80 art pixels, the bottom row on the ground, a loop of
+twelve frames (LOOP): a gust crosses each scene once a round, and everything that moves must come round again after twelve.
 The water is the lower part; tall things stand on the FAR side (left, away from her), where the rod and line do not cross.
 The float sits at about (67, 71): keep that spot open water. The trees, leaves and rocks come from lily_nature.py.
-Usage: python -I lily_ponds.py <out_dir> [water ...]   -> ponds_sheet.png (her fishing at every one), ponds_close.png (enlarged, all frames)
-The game's pictures are written by lily_waters.py (fish_pond_<water>_00..02.png).
+Usage: python -I lily_ponds.py <out_dir> [water ...]   -> ponds_sheet.png (her fishing at every one), ponds_close.png (enlarged, every
+fourth frame), <water>.gif (moving, enlarged)
+The game's pictures are written by lily_waters.py (fish_pond_<water>_00..11.png).
 """
 import math
 import os
@@ -12,7 +14,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw
 
-from lily_nature import (Bunch, bark, boulder, crag, crown, cut, fir, frond, icicle, lathe, rings, rnd, strands, tuft, wood)
+from lily_nature import (LOOP, Bunch, bark, boulder, crag, crown, cut, fir, frond, gust, icicle, lathe, merge, rings, rnd,
+                         strands, tuft, wind, wood)
 from lily_relief import Relief, grown, noise, ramp
 
 W, H = 112, 80
@@ -60,6 +63,37 @@ ramp("egg", "54442c", "8c7850", "b4a074", "d4c49c", "eee2c0", "fcf6e0", "ffffff"
 ramp("coconut", "1a0c06", "341c0e", "502e18", "704626", "90623a", "b48858", "dcb88c")
 
 
+# ---- time ----------------------------------------------------------------------------------------------------------------------
+
+def swing(f, own=0.0, times=1):
+    """-1..1 and back, `times` a round."""
+    return math.sin(TAU * (times * f / LOOP + own))
+
+
+def age(f, i=0):
+    """How far along its life (0..1) the i-th of several things is that come, go and come again."""
+    return (f + i * 5) % LOOP / LOOP
+
+
+def bubble(r, x, y, q, mat, size=2.0, rise=2.0, tone=6, **kw):
+    """Something coming up through the surface: it swells, then bursts into a widening ring."""
+    if q < 0.68:
+        k = q / 0.68
+        rad, y = 0.7 + (size - 0.7) * k, y - rise * k
+        r.tube([(x, y, rad)], mat, shadow=0, **kw)
+        r.dot(mat, 6, (x - rad * 0.4, y - rad * 0.5))
+    elif q < 0.95:
+        ripple(r, x, y, size + 5 * (q - 0.6), mat, tone if q < 0.85 else tone - 1, 0 if q < 0.8 else 1)
+
+
+def twinkle(r, x, y, q, mat):
+    """A star that opens and closes once in its life."""
+    if q < 0.15 or 0.42 < q < 0.55:
+        r.dot(mat, 5, (x, y))
+    elif q < 0.42:
+        star(r, x, y, mat, big=0.22 < q < 0.36)
+
+
 # ---- the bank every pond shares ----------------------------------------------------------------------------------------------
 
 def around(r, cx, cy, a, b, rough, seed):
@@ -81,9 +115,9 @@ def grain(kind, r, seed):
 
 
 def wave(r, f, seed, long=8.0, high=1.35):
-    """Ripples that move and come round again after three frames."""
-    a = TAU * f / 3
-    return noise(r.xx / long + 0.55 * math.cos(a) + 20, r.yy / high + 0.4 * math.sin(a) + 20, seed)
+    """Ripples that move and come round again."""
+    a = TAU * f / LOOP
+    return noise(r.xx / long + 0.42 * math.cos(a) + 20, r.yy / high + 0.3 * math.sin(a) + 20, seed)
 
 
 def pond(r, f, bank, water, kind="grass", seed=0, back=None, light=4.1, calm=1.0, wall=2, rough=0.06, glints=True, lip=None, deepen=1.5):
@@ -123,9 +157,9 @@ def pond(r, f, bank, water, kind="grass", seed=0, back=None, light=4.1, calm=1.0
     r.mat[edge], r.tone[edge] = r.id(water), 5
     if glints:
         for i, (x, y, w) in enumerate(((30, 64, 7), (50, 69, 9), (76, 63, 8), (40, 73, 6), (88, 69, 6))):
-            w = w - 3 * ((f + i) % 3)
+            w = int(round(w * (0.5 + 0.55 * swing(f, i * 0.37))))
             if w > 0:
-                glint(r, x + (f + i) % 3, y, w, water, low)
+                glint(r, int(round(x + 4 + 1.5 * swing(f, i * 0.37 + 0.2) - w / 2)), y, w, water, low)
     return low
 
 
@@ -204,13 +238,13 @@ def river(r, f):
         wood(r, [(19, 58, 4.2), (17, 50, 3.4), (18, 40, 3), (23, 30, 2.8), (25, 20, 2)], seed=1)
         wood(r, [(18.5, 40, 2.2), (13, 31, 1.7), (9, 20, 1.2)], seed=4)
         wood(r, [(23, 31, 2), (32, 24, 1.6), (39, 18, 1.1)], seed=5)
-        crown(r, [(10, 18, 7), (42, 18, 7), (18, 14, 8), (35, 13, 8), (26, 11, 9), (14, 12, 6), (38, 10, 6), (22, 7, 6), (31, 7, 6)], "p willow", 3)
+        crown(r, [(10, 18, 7), (42, 18, 7), (18, 14, 8), (35, 13, 8), (26, 11, 9), (14, 12, 6), (38, 10, 6), (22, 7, 6), (31, 7, 6)], "p willow", 3, f=f)
         strands(r, [(2 + i * 5.4, 17 + abs(i - 4.4) * 0.8, 20 + (i * 7) % 13, (i - 4.5) * 0.04) for i in range(10)], "p willow", f, 3, 2)
         strands(r, [(5 + i * 7, 11 + abs(i - 3) * 1.6, 15 + (i * 5) % 11, (i - 3) * 0.06) for i in range(7)], "p willow", f, 5, 3)
     low = pond(r, f, "p grass", "w river", "grass", 1, willow, light=4.3, calm=1.2, lip="p mud")
-    for i in range(7):                                               # the current: long threads bending round the stones
-        x = (i * 23 + f * 7) % 78 + 16
-        y = 61 + i * 5 % 13
+    for i in range(10):                                              # the current: long threads bending round the stones
+        x = int((i // 2 * 23 + i % 2 * 39 + f * 39 / LOOP) % 78 + 16)   # (two to a row: one takes the other's place)
+        y = 61 + i // 2 * 5 % 13
         for k in range(9):
             if low[y, min(W - 1, x + k)]:
                 r.dot("w river", 6 if 2 < k < 7 else 5, (x + k, y - (1 if 3 < k < 6 else 0)))
@@ -218,7 +252,7 @@ def river(r, f):
     for x, y, w, h, s in ((44, 66, 13, 8, 3), (84, 69, 12, 7, 8)):
         boulder(r, x, y, w, h, "p cobble", s, moss="p moss")
         for k in range(-w // 2 - 2, w // 2 + 3):                     # foam where the water meets it
-            if (k + f) % 4:
+            if (k + f // 3) % 4:
                 r.dot("w river", 6, (x + k, y + 1 + (abs(k) < w // 2 - 2)))
     stones(r, "p cobble", ((5, 71, 9, 6), (12, 75, 7, 4), (103, 72, 10, 7), (95, 77, 7, 4)), 20)
     meadow(r, f, "p grass", ((31, 57), (40, 56), (57, 56), (100, 63), (106, 66), (26, 77), (46, 79), (74, 79)), 3)
@@ -275,7 +309,7 @@ FROG = ("..55......",
 
 
 def cattail(r, x, base, high, f, seed, head=True, lean=0):
-    sway = math.sin(TAU * (f / 3 + seed * 0.21))
+    sway = 1.1 * wind(f, x, base - high, seed)
     pts = [(x, base, 0.8), (x + lean * 0.4, base - high * 0.5, 0.7), (x + lean + sway, base - high, 0.55)]
     r.tube(pts, "p willow", shadow=0)
     if head:
@@ -286,7 +320,7 @@ def cattail(r, x, base, high, f, seed, head=True, lean=0):
 
 def blade(r, x, base, high, lean, f, seed, tone=0.0, mat="p willow"):
     """One long reed leaf, bending over at its end."""
-    sway = math.sin(TAU * (f / 3 + seed * 0.29)) * 0.8
+    sway = 1.2 * wind(f, x + lean, base - high, seed)
     r.leaf([(x, base), (x + lean * 0.25, base - high * 0.55), (x + lean * 0.7 + sway, base - high * 0.95), (x + lean * 1.25 + sway, base - high * (0.86 if abs(lean) > 7 else 1.06))],
            1.25, mat, vein=99, lift=tone, peak=0.25, shadow=0)
 
@@ -304,18 +338,21 @@ def lake(r, f):
     # a little jetty of old planks at her side
     for x, top, base in ((90, 54, 68), (101, 55, 66)):
         r.tube([(x, base, 1.6), (x, top, 1.5)], "p dead", bark(x))
-        ripple(r, x, base + 1, 3.4, "w lake", 6, f + 1)
+        ripple(r, x, base + 1, 3.4 + 0.6 * swing(f, x * 0.1), "w lake", 6, f // 2 + 1)
     for i in range(4):
         y = 58 + i * 2
         m = r.poly([(87 - i, y), (108 + i % 2, y - 1), (108 + i % 2, y + 1), (87 - i, y + 2)])
         r.lay(m, "p dead", cut(0.62 - i * 0.05 + 0.3 * (noise(r.xx / 5.0, r.yy, i) - 0.5)), inner=1)
     r.dot("p dead", 1, (90, 61), (101, 60), (91, 65), (102, 64))
+    q = age(f, 1)                                                    # something nibbles under the pads
+    if q < 0.7:
+        ripple(r, 62, 63, 1.5 + 7 * q, "w lake", 6 if q < 0.4 else 5, 0 if q < 0.35 else 1)
     for x, y, a, way in ((46, 61, 5, 1), (28, 67, 8, -1), (42, 72, 7, 1), (80, 73, 5, -1), (55, 66, 4, 1), (33, 73, 4, 1)):
-        pad(r, x, y + (0 if (f + x) % 3 else 0), a, way)
-    stamp(r, LOTUS, 28, 67, "lotus")
-    stamp(r, BUD, 45, 72, "lotus")
+        pad(r, x + (swing(f, x * 0.013) > 0.4), y, a, way)          # they drift on their stalks
+    stamp(r, LOTUS, 28 + (swing(f, 28 * 0.013) > 0.4), 67, "lotus")
+    stamp(r, BUD, 45 + (swing(f, 42 * 0.013) > 0.4), 72, "lotus")
     # a dragonfly over the pads
-    x, y = 48 + (f == 1), 44 - (f == 2)
+    x, y = 47 + 2.4 * swing(f), 44 - 1.6 * swing(f, 0.1, 2)
     r.tube([(x, y, 0.7), (x + 6, y + 1, 0.5)], "azure", shadow=0)
     for dx, dy in (((-1, -4), (3, -5)) if f % 2 else ((-3, -2), (4, -3))):
         r.stroke([(x + 1, y - 1), (x + 1 + dx, y + dy)], "whitewash", 5)
@@ -334,7 +371,7 @@ def ocean(r, f):
         r.lay(r.poly([(17, 44), (17, 40), (18, 39), (20, 39), (21, 40), (21, 44)]), "p bark", cut(0.35 + 0 * r.xx), inner=0, shadow=0)
         r.dot("w lake", 1, (18, 30), (19, 30), (18, 31), (19, 31), (18, 32), (19, 32))
         r.dot("w lake", 5, (18, 30))
-        lathe(r, 19, [(8, 3.2), (15, 3.2)], "lamplight", lift=0.16 if f != 1 else -0.1)
+        lathe(r, 19, [(8, 3.2), (15, 3.2)], "lamplight", lift=0.02 + 0.2 * swing(f, 0.25))
         for x in (16, 19, 22):
             r.stroke([(x, 8), (x, 14)], "iron", 2)
         lathe(r, 19, [(14.6, 5.8), (17, 5.0)], "iron", lift=0.1)
@@ -347,18 +384,19 @@ def ocean(r, f):
     low = pond(r, f, "p sand", "w sea", "sand", 7, tide, light=3.9, calm=1.0, glints=False)
     light(r)
     for i, (x, y, w) in enumerate(((44, 62, 13), (70, 60, 12), (28, 68, 14), (52, 67, 12), (82, 66, 14), (38, 73, 12), (74, 73, 11))):   # small waves with a crest
-        x += (f + i) % 3 * 2 - 2
+        x = int(round(x + 2.4 * swing(f, i * 0.29)))
+        tall = 1.7 + 1.1 * swing(f, i * 0.29 + 0.2)                  # each swells as it runs up
         for k in range(w):
             u = k / (w - 1)
-            y0 = y - math.sin(math.pi * u) ** 0.8 * 2.4
+            y0 = y - math.sin(math.pi * u) ** 0.8 * tall
             r.dot("w sea", 6, (x + k, y0)) if 0.12 < u < 0.9 else None
             r.dot("w sea", 5, (x + k, y0 + 1))
             if 0.25 < u < 0.75:
                 r.dot("w sea", 2, (x + k, y0 + 2))
     for k in range(-4, 24):                                          # surf at the foot of the rock
-        y = 59 + 1.2 * math.sin(k * 0.8 + f * 2.1)
-        r.dot("w sea", 6, (14 + k, y), (14 + k, y + 1 if (k + f) % 3 else y))
-    foam = low & ~np.roll(low, -2, 0) & (noise(r.xx / 3.0 + f, r.yy * 0 + 3, 5) > 0.35)
+        y = 59 + 1.2 * math.sin(k * 0.8 + TAU * f / LOOP)
+        r.dot("w sea", 6, (14 + k, y), (14 + k, y + 1 if (k + f // 2) % 3 else y))
+    foam = low & ~np.roll(low, -2, 0) & (noise(r.xx / 3.0 + 1.1 * swing(f), r.yy * 0 + 3 + 0.8 * swing(f, 0.25), 5) > 0.35)
     r.mat[foam], r.tone[foam] = r.id("w sea"), 6
     # a scallop, a starfish, shingle
     cx, cy = 20, 78
@@ -372,12 +410,17 @@ def ocean(r, f):
     stones(r, "p stone", ((6, 73, 10, 6), (104, 70, 8, 5), (108, 73, 6, 4)), 41)
     r.dot("p sand", 2, (32, 77), (40, 78), (60, 78), (76, 77), (84, 78), (102, 65), (62, 57), (78, 57))
     r.dot("p sand", 6, (33, 77), (55, 77), (70, 78), (86, 58))
-    # a gull, far out
-    g = [(56, 18), (59, 15), (62, 17), (65, 15), (68, 18)] if f != 1 else [(56, 14), (59, 15), (62, 17), (65, 15), (68, 14)]
+    # a gull, far out: two strokes of its wings, a glide
+    t = 2.6 * math.sin(TAU * f / 4) if f < 8 else -0.8
+    x, y = 62 + 2 * swing(f), 17 + 1.2 * swing(f, 0.3) - 0.3 * t
+    g = [(x - 6, y + 0.4 - t), (x - 3, y - 2 - t * 0.3), (x, y), (x + 3, y - 2 - t * 0.3), (x + 6, y + 0.4 - t)]
     b = Bunch(r)
     b.stroke(g, 6)
-    b.stroke([(61, 18), (63, 18)], 4)
+    b.stroke([(x - 1, y + 1), (x + 1, y + 1)], 4)
     b.lay("whitewash")
+    def after(out):
+        glow(out, 19, 11, 14, (255, 236, 150), max(0.0, 0.26 + 0.24 * swing(f, 0.25)))
+    return after
 
 
 def beard(r, x, y, n, f, seed, wide=3):
@@ -386,7 +429,7 @@ def beard(r, x, y, n, f, seed, wide=3):
     for i in range(-wide - 1, wide + 2):
         q = abs(i) / (wide + 1.5)
         long = n * (1 - 0.6 * q) * g.uniform(0.45, 1.1)
-        sway = math.sin(TAU * (f / 3 + seed * 0.3 + i * 0.07)) * 1.0
+        sway = 1.1 * wind(f, x, y, seed + i * 0.2)
         x0 = x + i * 0.85
         b.stroke([(x0, y - g.uniform(0, 1.4)), (x0 + 0.3, y + long * 0.5), (x0 - i * 0.2 + sway, y + long)], g.randint(2, 6) if i % 2 else 4)
         if i % 3 == 0:
@@ -395,11 +438,12 @@ def beard(r, x, y, n, f, seed, wide=3):
 
 
 def swamp(r, f):
+    a, c = 0.6 * wind(f, 6), 0.7 * wind(f, 44)                       # the thin ends of the boughs stir
     def tree(r):
-        wood(r, [(17, 27, 2.0), (10, 23, 1.7), (6, 16, 1.2), (3, 14, 0.7)], "p dead", 3)
-        wood(r, [(8, 20, 1.2), (9, 13, 0.9), (7, 8, 0.6)], "p dead", 4)
-        wood(r, [(22, 24, 2.2), (31, 20, 1.8), (39, 22, 1.3), (46, 18, 0.7)], "p dead", 5)
-        wood(r, [(33, 20, 1.3), (37, 13, 0.9), (43, 9, 0.6)], "p dead", 6)
+        wood(r, [(17, 27, 2.0), (10, 23, 1.7), (6, 16 + a * 0.4, 1.2), (3, 14 + a, 0.7)], "p dead", 3)
+        wood(r, [(8, 20, 1.2), (9 + a * 0.4, 13, 0.9), (7 + a, 8, 0.6)], "p dead", 4)
+        wood(r, [(22, 24, 2.2), (31, 20, 1.8), (39, 22 + c * 0.3, 1.3), (46, 18 + c, 0.7)], "p dead", 5)
+        wood(r, [(33, 20, 1.3), (37 + c * 0.4, 13, 0.9), (43 + c, 9, 0.6)], "p dead", 6)
         wood(r, [(20.5, 58, 4.2), (20, 47, 3.7), (18, 36, 3.2), (21, 25, 2.8), (18, 14, 1.8), (21, 6, 1.0), (19, 2, 0.6)], "p dead", 8)
         for pts in ([(8, 59, 0.9), (13, 53, 2), (18, 44, 2.6)], [(33, 59, 0.9), (27, 53, 2), (22, 44, 2.6)], [(16, 60, 1.1), (18, 53, 2.2), (19, 44, 2.6)], [(25, 60, 1.1), (23, 54, 2.2), (21, 44, 2.6)]):
             wood(r, pts, "p dead", 7)
@@ -407,26 +451,26 @@ def swamp(r, f):
         m = around(r, 19, 40, 2.3, 3.2, 0.1, 3) < 1
         r.lay(m, "p dead", 1, line=False, inner=None, shadow=0)
         r.dot("p dead", 5, (17, 43), (18, 44), (19, 44), (20, 44), (21, 43))
-        if f:
+        if f not in (8, 9):
             r.dot("lamplight", 5, (18, 40), (20, 40))                # somebody lives there
         for i, (x, y, n, w) in enumerate(((5, 17, 17, 1), (12, 24, 13, 1), (28, 22, 21, 2), (37, 23, 15, 1), (44, 20, 10, 1), (39, 12, 7, 1), (24, 10, 8, 1))):
             beard(r, x, y, n, f, i, w)
     low = pond(r, f, "p mud", "w bog", "mud", 11, tree, light=3.5, calm=0.8, glints=False)
-    weed = low & (noise(r.xx / 5.0, r.yy / 1.8, 21) > 0.62)            # duckweed in rafts
+    weed = low & (noise(r.xx / 5.0 + 0.25 * swing(f), r.yy / 1.8, 21) > 0.62)            # duckweed in rafts
     r.lay(weed, "p moss", cut(0.55 + 0.6 * (noise(r.xx / 1.4, r.yy / 1.1, 3) - 0.5)), line=False, inner=None, shadow=0)
     tree(r)
     for i, (x, y) in enumerate(((50, 63), (84, 71), (40, 72))):      # gas coming up
-        k = (f + i) % 3
-        if k < 2:
-            r.tube([(x, y - k, 1.3 + k)], "w bog", lift=0.2, shadow=0)
-            r.dot("w bog", 6, (x - 1, y - 1 - k))
-        else:
-            ripple(r, x, y, 4, "w bog", 6)
+        bubble(r, x, y, age(f, i), "w bog", 2.6, 1.4, lift=0.2)
     # a half-sunk log with a frog on it
     wood(r, [(74, 65, 2.3), (84, 63, 2.6), (95, 61, 2.3)], "p dead", 12)
     r.tube([(95, 61, 2.2)], "p bone", lambda t, u, a, b: 0.3 * np.sin(np.hypot(a - 95, b - 61) * 3) - 0.2, shadow=0)
-    stamp(r, FROG, 83, 61, "p willow")
-    ripple(r, 85, 67, 11, "w bog", 5, f + 1)
+    frog = list(FROG)                                                # it breathes, and blinks
+    if f in (5, 6):
+        frog[1] = frog[1].replace("o", "3")
+    if swing(f, 0.1, 2) > 0:
+        frog[4], frog[5] = "6666444554", ".663.4.443"
+    stamp(r, frog, 83, 61, "p willow")
+    ripple(r, 85, 67, 11 + 0.7 * swing(f), "w bog", 5, f // 2 + 1)
     for x, y, h, w in ((101, 65, 8, 4.2), (107, 68, 5, 3.2), (97, 70, 4, 2.6)):      # toadstools
         lathe(r, x, [(y - h, 1), (y, 1.5)], "stem")
         lathe(r, x, [(y - h - w * 0.95, 0.8), (y - h - w * 0.55, w * 0.72), (y - h, w), (y - h + 1, w * 0.8)], "agaric")
@@ -439,12 +483,12 @@ def swamp(r, f):
 def palm_tree(r, f, base, bend, top, k, seed):
     (bx, by), (tx, ty) = base, top
     r.tube([(bx - 2, by, 2.6 * k), (bx, by - 3, 2.9 * k), (bend[0], bend[1], 2.1 * k), (tx, ty, 1.7 * k)], "p bark", rings(3.4, 0.2))
-    sway = math.sin(TAU * (f / 3 + seed * 0.4)) * 0.8
     leaves = ((-18, 17, 9, 3), (18, 16, 10, 2), (-7, 20, 6, 2), (8, 20, 7, 2), (-24, 5, 10, 4), (25, 6, 11, 3), (-20, -7, 6, 4), (19, -9, 6, 4), (-4, -13, 2, 4), (8, -12, 3, 5))
     if k < 0.8:                                                      # a young one has fewer
         leaves = [q for i, q in enumerate(leaves) if i not in (2, 8)]
     for dx, dy, sag, tone in leaves:
-        frond(r, (tx, ty), (tx + dx * k + sway, ty + dy * k), sag * k, "p palm", tone, 7.5 * k)
+        a = 1.5 * k * wind(f, tx + dx * 1.6, ty, dy * 0.1 + seed)     # leaf after leaf, as the gust gets to it
+        frond(r, (tx, ty), (tx + dx * k + a, ty + dy * k - 0.7 * a * (1 if dx > 0 else -1)), sag * k, "p palm", tone, 7.5 * k)
     for dx, dy in ((-2.4, 2.4), (2.6, 2.6), (0, 3.6)):
         r.tube([(tx + dx * k, ty + dy * k, 2.0 * k)], "coconut", shadow=0)
 
@@ -460,7 +504,8 @@ def oasis(r, f):
     meadow(r, f, "p palm", ((24, 78), (82, 79)), 17, 5)
     for x, y in ((46, 52), (98, 57), (104, 60)):
         flower(r, x, y, "coral")
-    star(r, 40 + f * 5, 66 + f % 2 * 3, "w oasis")
+    for i, (x, y) in enumerate(((40, 66), (54, 62), (76, 73), (48, 71))):
+        twinkle(r, x, y, age(f, i), "w oasis")
 
 
 def cave(r, f):
@@ -475,7 +520,7 @@ def cave(r, f):
         b = Bunch(r)
         for i, (x, y, n) in enumerate(((3, 12, 16), (6, 11, 9), (12, 7, 12), (30, 6, 6), (45, 9, 12), (51, 12, 15), (53, 13, 8), (18, 22, 8))):
             for s in range(n):
-                px = x + math.sin(s * 0.5 + i) * 0.6 + (math.sin(TAU * (f / 3 + i * 0.3)) if s > n * 0.6 else 0)
+                px = x + math.sin(s * 0.5 + i) * 0.6 + 1.1 * wind(f, x, y, i) * max(0, s / n - 0.35)
                 b.dot(px, y + s, 5 - s // 6)
                 if s % 3 == 1:
                     b.dot(px + (1 if s % 2 else -1), y + s, 4)
@@ -491,20 +536,25 @@ def cave(r, f):
         lathe(r, x, [(y - h - w * 0.9, 0.7), (y - h - w * 0.5, w * 0.75), (y - h, w)], "pale cap", lift=0.08)
         r.dot("pale cap", 6, (x - 1, y - h - 2))
     for i, (x, start) in enumerate(((40, 32), (74, 36))):            # drops off the ceiling
-        k = (f + i) % 3
-        if k < 2:
-            r.dot("w gloom", 6, (x, start + k * 11), (x, start + 1 + k * 11))
+        q = age(f, i)
+        if q < 0.5:                                                  # it hangs, then falls faster and faster
+            y = start + (62 - start) * (q / 0.5) ** 2
+            r.dot("w gloom", 6, (x, y), *([(x, y - 1)] if q > 0.15 else []), *([(x, y - 2)] if q > 0.35 else []))
         else:
-            ripple(r, x, 64, 5, "w gloom", 6)
-            ripple(r, x, 64, 2, "w gloom", 6)
+            if q < 0.65:
+                r.dot("w gloom", 6, (x - 2, 61), (x + 2, 60), (x, 62))
+            for a in (q - 0.46, q - 0.66):
+                if a > 0:
+                    ripple(r, x, 64, 1 + 13 * a, "w gloom", 6 if q < 0.8 else 5, 0 if q < 0.75 else 1)
     def after(out):
         for x, y in ((42, 47), (93, 57), (9, 57)):
-            glow(out, x, y, 9, (190, 240, 200), 0.32)
+            glow(out, x, y, 9, (190, 240, 200), 0.32 + 0.1 * swing(f, x * 0.07))
     return after
 
 
 def deepwater(r, f):
-    swing = (0, 1, -1)[f]
+    sway = 1.7 * swing(f)
+    flame = 0.5 * swing(f, 0.2, 2) + 0.5 * swing(f, 0.4, 3)
     def post(r):
         wood(r, [(12, 60, 2.8), (13, 40, 2.4), (11, 22, 2.2), (12, 10, 2.0)], "p dead", 2)
         wood(r, [(12, 24, 1.1), (18, 17, 1.0), (24, 14, 0.9)], "p dead", 4)
@@ -512,38 +562,36 @@ def deepwater(r, f):
         for y in (13, 15, 17):                                       # rope round the joint
             r.stroke([(9, y + 1), (15, y - 1)], "straw", 5 if y == 13 else 4)
         for i in range(4):
-            r.dot("iron", 5 if i % 2 else 3, (29 + swing * i * 0.3, 14 + i * 2), (29 + swing * i * 0.3, 15 + i * 2))
-        x = 29 + swing
+            r.dot("iron", 5 if i % 2 else 3, (29 + sway * i * 0.25, 14 + i * 2), (29 + sway * i * 0.25, 15 + i * 2))
+        x = 29 + round(sway)
         lathe(r, x, [(21, 0.9), (22, 1.6), (25, 5.2), (26, 5.2)], "iron", lift=0.08)
-        lathe(r, x, [(26, 3.6), (36, 3.6)], "lamplight", lambda t, u, a, b: 0.3 * np.exp(-((t - 6) / 3) ** 2) + 0.05, lift=0.05 if f != 2 else -0.05)
+        lathe(r, x, [(26, 3.6), (36, 3.6)], "lamplight", lambda t, u, a, b: 0.3 * np.exp(-((t - 6) / 3) ** 2) + 0.05, lift=0.02 + 0.08 * flame)
         for k in (-4, 0, 4):
             r.stroke([(x + k, 26), (x + k, 36)], "iron", 2)
         lathe(r, x, [(36, 4.6), (38, 5.2), (39, 3.4)], "iron")
     low = pond(r, f, "iron", "w abyss", "rock", 21, post, light=3.6, calm=0.5, glints=False, rough=0.08)
     for a, down in ((0.86, 1), (0.62, 1), (0.36, 1)):                # it goes down in steps
-        m = low & (around(r, 58, 67, 47.5 * a, 9.0 * a, 0.09, 31 + f * 0) < 1)
+        m = low & (around(r, 58, 67, 47.5 * a, 9.0 * a, 0.09, 31) < 1)
         r.tone[m] = np.maximum(r.tone[m] - down, 1)
         rim = m & grown(~m) & (r.yy > 67)
         r.tone[rim] = np.minimum(r.tone[rim] + 1, 5)
     m = low & (around(r, 58, 67, 14, 2.6, 0.1, 5) < 1)
     r.tone[m] = 0
     for i in range(9):                                               # the lamp on the water, broken by the ripples
-        w = 5 - abs(i - 3) // 2 - i // 4
-        x = 30 + (f + i) % 3 - 1
-        if (i + f) % 4 and w > 0:
+        w = int(round(4.6 - abs(i - 3) / 2 - i / 4 + 1.3 * swing(f, i * 0.31)))
+        x = int(round(30 + sway * 0.6 + 1.2 * swing(f, i * 0.23)))
+        if w > 0 and i not in (2, 5, 7):
             r.dot("lamplight", 4 if i < 5 else 3, *[(x + k, 59 + i) for k in range(-w, w + 1) if low[59 + i, x + k]])
     post(r)
     stones(r, "iron", ((4, 69, 12, 9), (14, 75, 12, 7), (28, 78, 10, 5), (45, 79, 12, 4), (77, 79, 11, 5), (94, 77, 12, 7), (106, 71, 11, 9), (103, 61, 10, 7), (91, 58, 8, 4), (24, 59, 9, 5)), 70)
     for i, (x, y) in enumerate(((50, 66), (76, 69), (84, 63))):      # eyes far down
-        if (f + i) % 3:
+        if (f + i * 5) % LOOP not in (0, 1, 4):
             r.dot("w crystal", 4, (x, y), (x + 4, y))
             r.dot("w crystal", 2, (x + 1, y), (x + 5, y))
     for i, (x, y) in enumerate(((46, 72), (88, 67), (80, 73))):      # air from below
-        k = (f + i) % 3
-        if k < 2:
-            r.tube([(x, y - k, 0.9 + 0.7 * k)], "w abyss", lift=0.3, shadow=0)
+        bubble(r, x, y, age(f, i), "w abyss", 1.8, 2.5, 5, lift=0.3)
     def after(out):
-        glow(out, 29 + swing, 31, 17, (255, 220, 110), 0.42 if f != 2 else 0.3)
+        glow(out, 29 + round(sway), 31, 17, (255, 220, 110), 0.38 + 0.08 * flame)
     return after
 
 
@@ -573,15 +621,16 @@ def quicksand(r, f):
     x, y = (r.xx - 60) / 45, (r.yy - 67.5) / 9.2
     d, a = np.hypot(x, y), np.arctan2(y, x)
     pit = around(r, 57, 66.4, 47, 9.8, 0.05, 25) < 1
-    turn = np.cos(a * 2 + 7.5 * np.sqrt(d) + TAU * f / 3)
+    turn = np.cos(a * 2 + 7.5 * np.sqrt(d) + TAU * f / LOOP)
     v = 0.18 + 0.62 * np.clip(d, 0, 1) ** 0.6 + 0.24 * turn + 0.12 * (noise(r.xx / 3.0, r.yy / 1.3, 3) - 0.5) + 0.12 * np.sign(y) * (d > 0.35)
     r.lay(pit, "w quick", cut(v), line=False, inner=2, shadow=0)
     eye_ = np.hypot((r.xx - 60) / 6.5, (r.yy - 68) / 1.7) < 1
     r.lay(eye_, "w quick", 1, line=False, inner=None, shadow=0)
     r.tone[eye_ & (r.yy < 68.5)] = 0
     for i in range(5):                                               # grains rolling down the near side
-        q = TAU * (i / 5 + f / 15)
-        r.dot("w quick", 6, (60 + 26 * math.cos(q), 67.5 + 5.6 * math.sin(q)))
+        q = TAU * (i + f / LOOP) / 5
+        for wide in (1.0, 0.62):
+            r.dot("w quick", 6, (60 + 30 * wide * math.cos(q + wide * 3), 67.5 + 6 * wide * math.sin(q + wide * 3)))
     desert(r)
     # what did not get out: a rib cage and a horned skull, going under
     for i, (x, h) in enumerate(((44, 9), (38.5, 13), (33, 13), (27.5, 10))):
@@ -610,11 +659,11 @@ def tar(r, f):
                    lambda t, u, a, b: 0.12 * (noise(u * 3, t / 5.0, 4) - 0.5) - 0.2 * (noise(a / 2.0, b / 3.0, 9) > 0.86))
     low = pond(r, f, "p mud", "w tar", "mud", 27, ribs, light=2.8, calm=0.6, glints=False, deepen=0.6)
     for i, (x, y, w, s) in enumerate(((22, 70, 20, 1), (56, 62, 16, 2), (40, 74, 22, 3), (78, 71, 16, 4))):    # a slow oily shine, coloured at its edge
-        q = np.hypot((r.xx - x - w / 2 - (f - 1)) / (w / 2), (r.yy - y - 0.8 * np.sin(r.xx * 0.3 + i)) / 1.5)
+        q = np.hypot((r.xx - x - w / 2 - 2 * swing(f, i * 0.2)) / (w / 2), (r.yy - y - 0.8 * np.sin(r.xx * 0.3 + i + TAU * f / LOOP)) / 1.5)
         for lo, hi, mat, t in ((0.0, 0.5, "w tar", 5), (0.5, 0.75, "w void", 4), (0.75, 1.0, "w lagoon", 2)):
             m = low & (q >= lo) & (q < hi)
             r.mat[m], r.tone[m] = r.id(mat), t
-        glint(r, x + 4 + f, y, w // 3, "w tar", low)
+        glint(r, int(round(x + 5 + 2 * swing(f, i * 0.2))), y, w // 3, "w tar", low)
     ribs(r)
     for x in (52, 43, 33, 22):                                       # tar climbing their feet
         r.tube([(x - 4, 63.5, 0.8), (x, 62.4, 1.8), (x + 4, 63.5, 0.8)], "w tar", lift=-0.12, shadow=0)
@@ -631,12 +680,7 @@ def tar(r, f):
     r.stroke([(96, 52), (98, 55), (97, 58)], "p bone", 2)
     r.lay(low & (np.hypot((r.xx - 88) / 15, (r.yy - 69) / 2.2) < 1), "w tar", cut(0.42 + 0.3 * (r.yy < 68.2)), line=False, inner=None, shadow=0)
     for i, (x, y) in enumerate(((58, 66), (72, 74), (34, 68))):      # a bubble swells and bursts
-        k = (f + i) % 3
-        if k < 2:
-            r.tube([(x, y - k, 1.6 + 1.2 * k)], "w tar", lift=-0.14, shadow=0)
-            r.dot("w tar", 6, (x - 1, y - 1.6 * k - 1))
-        else:
-            ripple(r, x, y, 5, "w tar", 5)
+        bubble(r, x, y, age(f, i), "w tar", 3.2, 1.2, 5, lift=-0.14)
     stones(r, "p basalt", ((6, 71, 11, 7), (16, 76, 9, 5), (104, 73, 10, 7), (94, 78, 8, 4)), 90)
     meadow(r, f, "p beard", ((10, 62), (62, 57), (102, 64), (28, 78), (54, 79), (78, 79)), 6, 6)
 
@@ -644,9 +688,9 @@ def tar(r, f):
 def jungle(r, f):
     def ferns(r):
         r.tube([(17, 60, 4.4), (17, 50, 3.4), (18, 36, 3.0), (20, 21, 3.0)], "p bark", lambda t, u, a, b: 0.34 * (noise(u * 3.4, t / 2.2, 2) - 0.5) - 0.2 * ((t + 3 * np.abs(u)) % 5 < 1.2))
-        sway = math.sin(TAU * f / 3) * 0.8
         for dx, dy, sag, tone in ((-17, 17, 10, 2), (20, 17, 11, 2), (-7, 19, 7, 2), (9, 21, 8, 2), (-20, 5, 9, 3), (29, 7, 12, 3), (-18, -6, 6, 4), (24, -7, 7, 4), (-7, -14, 3, 4), (10, -15, 4, 5)):
-            frond(r, (20, 19), (20 + dx + sway, 19 + dy), sag, "p fern", tone, 6.5)
+            a = 1.4 * wind(f, 20 + dx * 1.6, 19, dy * 0.1)
+            frond(r, (20, 19), (20 + dx + a, 19 + dy - 0.7 * a * (1 if dx > 0 else -1)), sag, "p fern", tone, 6.5)
         for x, y, w in ((17, 15, 1), (23, 14, -1)):                   # young leaves, still rolled up
             a = np.linspace(0, 1, 16)
             r.tube([(x + w * (2.4 * math.sin(q * 5.2) * (1 - q * 0.7)), y - 7 * min(1, q * 1.6) + 2.5 * max(0, q - 0.5), 0.75) for q in a], "p moss", shadow=0)
@@ -654,8 +698,10 @@ def jungle(r, f):
     pond(r, f, "p moss", "w lagoon", "grass", 33, ferns, light=4.0, calm=0.9, lip="p mud")
     ferns(r)
     for dx, dy, sag, tone in ((-13, 1, 7, 2), (15, 0, 8, 2), (-11, -7, 5, 3), (13, -8, 5, 3), (-4, -13, 2, 4), (5, -13, 2, 4)):
-        frond(r, (41, 59), (41 + dx, 59 + dy), sag, "p palm", tone, 5)
+        a = 1.2 * wind(f, 41 + dx, 59, dy * 0.1)
+        frond(r, (41, 59), (41 + dx + a, 59 + dy - 0.5 * a * (1 if dx > 0 else -1)), sag, "p palm", tone, 5)
     for i, (x, y, dx, dy, w) in enumerate(((6, 66, -4, -13, 3.6), (7, 67, 7, -12, 3.8), (6, 68, 11, -4, 3.2))):      # broad leaves close by
+        dx, dy = dx + 1.1 * wind(f, x + dx, y, i), dy + 0.5 * wind(f, x + dx, y, i + 1)
         r.tube([(x, y, 0.7), (x + dx * 0.4, y + dy * 0.7, 0.6)], "p palm", shadow=0)
         r.leaf([(x + dx * 0.3, y + dy * 0.6), (x + dx * 0.8, y + dy), (x + dx * 1.5, y + dy * 0.8)], w, "p palm", vein=3, torn=1.4, seed=i, lift=0.05)
     # a nest nobody is watching
@@ -671,20 +717,37 @@ def jungle(r, f):
         lathe(r, x, [(y - 5, 0.8), (y - 3.8, 2.0), (y - 1.6, 3.1), (y + 1.6, 3.6), (y + 5, 3.2)], "egg", lambda t, u, a, b_: -0.26 * (noise(a / 1.5, b_ / 1.5, 12) > 0.76), lift=-0.05, bend=lambda yy: lean * (y - yy) * 0.2, inner=0)
     b.tone = np.where(r.yy >= 57.5, back, 0)
     b.lay("straw", inner=1)
-    ripple(r, 36.5, 67.5, 9 + f, "w lagoon", 6, f + 1)
-    if f != 1:                                                       # and something is looking out of the water
-        stamp(r, ("..55......55..", ".6o54....46o4.", "45544444444443", ".333343343322."), 37, 67, "p fern", "p basalt")
-        r.dot("lamplight", 5, (32, 64), (41, 64))
+    ripple(r, 36.5, 67.5, 8.5 + 3.5 * f / LOOP, "w lagoon", 6 if f < 8 else 5, f // 2 + 1)
+    down = {8: 1, 9: 2, 10: 2, 11: 1}.get(f, 0)                      # and something is looking out of the water, blinks, ducks, comes up
+    rows = ("..55......55..", ".6o54....46o4." if f not in (3, 4) else ".6354....4634.", "45544444444443", ".333343343322.")
+    stamp(r, rows[:4 - down], 37, 67, "p fern", "p basalt")
+    if down < 2:
+        if f not in (3, 4):
+            r.dot("lamplight", 5, (32, 64 + down), (41, 64 + down))
         r.dot("w lagoon", 6, *[(x, 68) for x in range(29, 46) if x % 5])
     stones(r, "p stone", ((16, 75, 11, 6), (25, 78, 7, 4), (103, 73, 11, 7)), 100, moss="p moss")
     for x, y in ((62, 77), (72, 78)):                                # something large has walked here
         r.dot("p moss", 1, (x, y), (x + 1, y), (x - 2, y - 1), (x + 3, y - 1), (x, y - 1), (x + 1, y - 1))
     meadow(r, f, "p moss", ((58, 57), (74, 57), (104, 64), (44, 79), (86, 79)), 8, 6)
     # a morning butterfly
-    x, y = 58 + f * 2, 40 - (f == 1) * 2
-    w = 2 if f != 1 else 1
+    x, y = int(round(61 + 5 * swing(f))), int(round(40 + 2.4 * swing(f, 0.1, 2) - (f % 2)))
+    w = 1 + (f % 3 > 0)
     r.dot("azure", 4, *[(x + s * k, y - k // 2 - j) for s in (-1, 1) for k in range(1, w + 1) for j in (0, 1)])
     r.dot("azure", 1, (x, y), (x, y - 1))
+
+
+def shard(r, x, y, h, w, mat, lean=0.0, shine=0.0):
+    """A loose crystal, pointed at both ends: three faces above, three below. shine: how brightly it catches the light now."""
+    a, b = w / 2, h / 2
+    def at(u, v):
+        return (x + u + lean * v / b, y + v)
+    pts = [at(0.1 * w, -b), at(-a, -b * 0.34), at(-a, b * 0.2), at(-0.1 * w, b), at(a, b * 0.3), at(a, -b * 0.24)]
+    whole = r.poly(pts)
+    u = r.xx - x - lean * (r.yy - y) / b
+    face = np.where(u < -a * 0.34, 0, np.where(u < a * 0.4, 1, 2))
+    v = np.choose(face, (0.74, 0.54, 0.26)) + 0.24 * (noise(u * 1.4 + 3, r.yy / 5.0, int(w * 7 + h)) - 0.5) + 0.3 * shine * (face < 2)
+    v = v + np.where(r.yy < y - b * 0.3, 0.22, np.where(r.yy > y + b * 0.24, -0.2, 0))
+    r.lay(whole, mat, cut(v))
 
 
 def crystal(r, f):
@@ -692,6 +755,11 @@ def crystal(r, f):
         for x, y, a, h, w, mat, s in ((13, 60, -13, 36, 8, "prism", 1), (31, 60, 17, 36, 8, "azure", 2), (9, 61, -20, 19, 5, "azure", 3), (40, 60, 27, 22, 5, "prism", 4),
                                       (20, 61, 1, 57, 12, "azure", 5), (27, 61, 9, 30, 7, "prism", 6), (13, 62, -8, 22, 6, "azure", 7), (34, 61, 14, 15, 5, "azure", 8), (20, 62, -3, 14, 5, "prism", 9)):
             r.crystal(x, y, a, h, w, mat, s)
+        gem = (r.mat == r.id("azure")) | (r.mat == r.id("prism"))    # light climbs them, slanting
+        band = np.abs(r.yy + (r.xx - 20) * 0.5 - (68 - 88 * f / LOOP))
+        r.tone[gem & (band < 3.6) & (r.tone > 0)] += 1
+        r.tone[gem & (band < 1.4) & (r.tone > 1)] += 1
+        r.tone = np.minimum(r.tone, 6)
     low = pond(r, f, "p stone", "w crystal", "rock", 37, spires, light=4.3, calm=0.8, rough=0.08)
     for x0 in (40, 52):                                              # light lying across it
         m = low & (np.abs(r.xx + (r.yy - 58) * 1.1 - x0 - 14) < (5 if x0 == 40 else 2))
@@ -701,19 +769,30 @@ def crystal(r, f):
     for x, y, a, h, w, mat, s in ((97, 68, -12, 14, 5, "azure", 11), (104, 69, 14, 15, 5, "azure", 12), (101, 70, 2, 25, 7, "prism", 13),
                                   (11, 77, -14, 12, 4, "prism", 14), (15, 78, 12, 9, 4, "azure", 15), (82, 78, 10, 8, 4, "azure", 16), (78, 78, -14, 6, 3, "prism", 17)):
         r.crystal(x, y, a, h, w, mat, s)
-    for i, (x, y) in enumerate(((17, 12), (36, 30), (100, 48), (56, 64), (8, 34))):
-        if (f + i) % 3 == 0:
-            star(r, x, y, "w crystal")
+    # loose ones that float over the pool, bobbing one after another, each with its light on the water
+    for i, (x, y, h, w, mat, lean) in enumerate(((49, 34, 17, 7, "azure", 1.0), (57, 48, 10, 4.6, "prism", -0.8), (42, 14, 11, 5, "prism", -0.6), (55, 20, 7, 3.6, "azure", 0.5), (5, 20, 9, 4, "azure", -0.4))):
+        o = 2.2 * swing(f, i * 0.29)
+        layer = Relief(W, H)
+        shard(layer, x, y, h, w, mat, lean, max(0.0, swing(f, i * 0.41 + 0.1)))
+        merge(r, layer, 0, o)
+        if i in (0, 1, 3):
+            glint(r, int(x - w / 2 - (o > 0)), 62 + i * 2, int(w + 2 * (o > 0)), "w crystal", low)
+        for k in (0, 1):                                             # dust falling off them
+            q = (f / LOOP + i * 0.31 + k * 0.5) % 1
+            r.dot(mat, 6 if q < 0.5 else 4, (x + (1 if k else -1) * w * 0.3, y + h / 2 + 2 + q * 7))
+    for i, (x, y) in enumerate(((17, 12), (36, 30), (100, 48), (66, 64), (8, 34))):
+        twinkle(r, x, y, age(f, i), "w crystal")
     def after(out):
-        glow(out, 20, 46, 25, (150, 220, 255), 0.22 + 0.05 * f)
+        glow(out, 20, 46, 25, (150, 220, 255), 0.27 + 0.07 * swing(f))
+        glow(out, 49, 34 + 2.2 * swing(f), 13, (150, 220, 255), 0.2)
     return after
 
 
 def fall(r, f, path, mat, seed=0, speed=1.0, still=0.0):
-    """Something thick pouring down along a path (x, y, half): long streaks that move with it."""
+    """Something thick pouring down along a path (x, y, half): long streaks that move with it (speed: whole numbers)."""
 
     def tex(t, u, x, y):
-        q = (t / 13.0 - speed * f / 3)
+        q = (t / 13.0 - speed * f / LOOP)
         s = 0.5 + 0.5 * np.cos(TAU * (q + noise(np.round(u * 3.2) * 3.3, 0 * t, seed)))
         return 0.34 * s ** 2 - 0.1 + 0.12 * (noise(u * 3.6, 0 * t, seed + 2) - 0.5)
     r.tube(path, mat, tex, gain=0.75, lift=0.08 + still)
@@ -722,7 +801,7 @@ def fall(r, f, path, mat, seed=0, speed=1.0, still=0.0):
 
 def splash(r, f, spots, mat):
     for i, (x, y, rad) in enumerate(spots):
-        k = (f + i) % 3
+        k = 1 + 1.2 * swing(f, i * 0.38)
         r.tube([(x - rad, y, 0.8), (x, y - 1 - k, rad * 0.5 + 0.6), (x + rad, y, 0.8)], mat, lift=0.24, shadow=0, inner=4)
 
 
@@ -739,28 +818,26 @@ def lava(r, f):
             r.lay(np.hypot(u, 0) * 0 + np.abs(r.yy - top - 0.6) * 1.0 + np.abs(u) * 1.2 < 2.0, "p basalt", cut(0.86 + 0.2 * (noise(r.xx / 2.0, r.yy, i) - 0.5)), inner=1, shadow=0)
     low = pond(r, f, "p basalt", "w lava", "rock", 41, None, light=4.3, calm=1.1, glints=False, deepen=0.9, rough=0.08)
     # cooled crust: plates drifting on it with the glow in the cracks between them
-    plates = noise((r.xx + f * 1.5) / 7.0, r.yy / 2.3, 14)
+    plates = noise((r.xx + 2.6 * swing(f)) / 7.0, (r.yy + 0.5 * swing(f, 0.25)) / 2.3, 14)
     crust = low & (plates > 0.66) & (np.abs(r.xx - 67) > 8) & (r.xx > 48)
     r.lay(crust, "p basalt", cut(0.42 + 0.7 * (plates - 0.75) + 0.3 * (noise(r.xx / 1.8, r.yy / 1.2, 3) - 0.5)), line=False, inner=None, shadow=0)
     rim = low & grown(crust) & ~crust
     r.tone[rim] = 6
     cliff(r)
-    fall(r, f, [(20, 7, 3.4), (28, 8, 3.8), (34, 14, 4.2), (37, 26, 4.4), (38, 44, 4.8), (38, 63, 5.6)], "w lava", 3)
+    fall(r, f, [(20, 7, 3.4), (28, 8, 3.8), (34, 14, 4.2), (37, 26, 4.4), (38, 44, 4.8), (38, 63, 5.6)], "w lava", 3, 2)
     fall(r, f, [(8, 34, 1.4), (12, 36, 1.5), (14, 44, 1.6), (15, 58, 2.0)], "w lava", 6)
     splash(r, f, ((29, 65, 4), (47, 65, 4), (34, 67, 5), (42, 68, 5), (38, 69, 5)), "w lava")
     splash(r, f, ((15, 60, 3),), "w lava")
     for i, (x, y) in enumerate(((26, 56), (50, 55), (55, 60), (47, 44), (52, 36), (72, 52))):       # sparks
-        k = (f + i) % 3
-        if k:
-            r.dot("w lava", 6 if k == 1 else 4, (x + k, y - k * 4), (x + k, y - k * 4 - 1))
+        for q in (age(f, i), age(f + 6, i)):
+            if q < 0.8:
+                p = (x + 2.5 * math.sin(q * 5 + i), y - 16 * q)
+                r.dot("w lava", 6 if q < 0.35 else 5 if q < 0.6 else 3, p, *([(p[0], p[1] + 1)] if q < 0.4 else []))
     for i, (x, y) in enumerate(((58, 63), (84, 72))):
-        k = (f + i) % 3
-        if k:
-            r.tube([(x, y - k, 1.2 + k)], "w lava", lift=0.1, shadow=0)
-            r.dot("w lava", 6, (x - 1, y - k - 1))
+        bubble(r, x, y, age(f, i), "w lava", 3.0, 1.6, lift=0.1)
     stones(r, "p basalt", ((5, 71, 13, 9), (17, 76, 11, 6), (31, 79, 9, 4), (52, 79, 11, 4), (90, 78, 11, 6), (98, 72, 11, 13), (106, 73, 10, 9), (103, 62, 8, 5)), 120)
     def after(out):
-        glow(out, 38, 60, 24, (255, 120, 20), 0.3)
+        glow(out, 38, 60, 24, (255, 120, 20), 0.3 + 0.06 * swing(f, 0, 2))
     return after
 
 
@@ -798,18 +875,22 @@ def slime(r, f):
     r.lay(np.hypot((r.xx - 34.4) / 3.8, (r.yy - 34) / 8.6) < 1, "w abyss", cut(0.16 + 0.2 * (r.xx > 35)), line=False, inner=None, shadow=0)
     fall(r, f, [(33, 40, 2.2), (37, 40, 3.0), (42, 45, 4.0), (44, 54, 4.4), (45, 64, 5.4)], "w slime", 3)
     for i, (x, y, n) in enumerate(((33, 44, 5), (30, 44, 3))):        # strings off the lip
-        n += (f + i) % 3 * 2
-        r.tube([(x, y, 1.0), (x, y + n, 0.6), (x, y + n + 2, 1.3)], "w slime", shadow=0, lift=0.05)
+        q = age(f, i)                                                # they stretch, let a drop go and shrink back
+        long = n + (7 * (q / 0.6) ** 2 if q < 0.6 else 7 * (1 - q))
+        r.tube([(x, y, 1.0), (x, y + long, 0.6), (x, y + long + 2, 1.3 if q < 0.6 else 0.7)], "w slime", shadow=0, lift=0.05)
+        if q >= 0.6 and y + n + 11 + 40 * (q - 0.6) ** 1.5 < 63:
+            r.tube([(x, y + n + 11 + 40 * (q - 0.6) ** 1.5, 1.2)], "w slime", shadow=0, lift=0.1)
     splash(r, f, ((37, 65, 4), (53, 65, 4), (42, 68, 5), (49, 68, 5)), "w slime")
     for i, (x, y, rad) in enumerate(((82, 68, 4.6), (90, 71, 2.6), (75, 62, 2.4), (28, 70, 3.2), (59, 63, 1.8), (22, 65, 1.8))):
-        k = (f + i) % 3
-        if k < 2:
+        q = age(f, i)
+        if q < 0.75:
+            rad, k = rad * min(1, 0.45 + q), 2 * q
             r.tube([(x, y - k, rad)], "w slime", lambda t, u, a, b: 0.12 * (np.abs(u) > 2), lift=0.04, shadow=0)
             m = np.hypot(r.xx - x, r.yy - y + k)
             r.tone[(m < rad - 1) & (r.xx > x) & (r.yy > y - k)] = 4      # see-through at its far side
             r.dot("w slime", 6, (x - rad * 0.45, y - k - rad * 0.45), (x - rad * 0.45 + 1, y - k - rad * 0.45))
         else:
-            ripple(r, x, y, rad + 1.5, "w slime", 6)
+            ripple(r, x, y, rad + 9 * (q - 0.7), "w slime", 6 if q < 0.88 else 5, 0 if q < 0.8 else 1)
     stones(r, "p stone", ((5, 71, 12, 8), (16, 76, 10, 6), (34, 79, 9, 4), (92, 78, 10, 5), (105, 73, 11, 8), (102, 62, 8, 5)), 130)
     for x, y, n in ((104, 66, 5), (8, 65, 5), (93, 73, 4)):
         r.tube([(x - 3, y, 0.8), (x, y - 0.6, 1.8), (x + 3, y, 0.9)], "w slime", lift=0.08)
@@ -821,7 +902,7 @@ def void(r, f):
     # not water at all: a slow whirl of light a long way down
     x, y = (r.xx - 58) / 44, (r.yy - 67) / 8.6
     d, a = np.hypot(x, y), np.arctan2(y, x)
-    arm = np.cos(a * 2 - 6.5 * d - TAU * f / 3)
+    arm = np.cos(a * 2 - 6.5 * d - TAU * f / LOOP)
     n = noise(r.xx / 5.0, r.yy / 1.8, 6)
     v = 0.04 + 0.6 * np.clip(arm, 0, 1) ** 1.6 * np.clip(1.15 - d, 0, 1) * (0.55 + 0.8 * n) + 0.5 * np.exp(-(d / 0.16) ** 2)
     r.tone[low] = cut(v)[low]
@@ -829,28 +910,30 @@ def void(r, f):
     r.mat[pink] = r.id("prism")
     r.tone[pink] = np.maximum(r.tone[pink] - 1, 1)
     for i, (sx, sy) in enumerate(((20, 65), (31, 61), (40, 73), (52, 62), (78, 62), (90, 66), (84, 72), (27, 70), (97, 64))):
-        k = (f + i) % 3
-        if k:
-            r.dot("w crystal", 6 if k == 2 else 4, (sx, sy))
-    sx, sy = ((34, 68), (80, 67), (48, 64))[f]
-    star(r, sx, sy, "w crystal")
+        k = swing(f, i * 0.31)
+        if k > -0.5:
+            r.dot("w crystal", 6 if k > 0.4 else 4, (sx, sy))
+    for i, (sx, sy) in enumerate(((34, 68), (80, 67), (48, 64))):
+        twinkle(r, sx, sy, age(f, i), "w crystal")
     # rocks that fell upward, the biggest with a dead little tree on it
     def isle(cx, cy, a, b, seed):
-        o = math.sin(TAU * (f / 3 + seed * 0.23)) * 1.0
-        low_ = [(cx + a * q, cy + o + b * h) for q, h in ((0.98, 0.02), (0.84, 0.3), (0.56, 0.42), (0.4, 0.76), (0.08, 1.0), (-0.14, 0.7), (-0.42, 0.62), (-0.7, 0.3), (-0.98, 0.02))]
-        crag(r, r.poly(low_), "voidstone", seed, 5, 1.6, soft=3, lift=-0.06)
-        face = around(r, cx, cy + o, a, max(1.3, a * 0.2), 0.12, seed)      # its top, seen a little from above
-        r.lay(face < 1, "voidstone", cut(0.7 + 0.3 * (noise(r.xx / 2.4, r.yy, seed) - 0.5) - 0.012 * (r.xx - cx)), inner=1, shadow=0)
+        o = round(1.9 * swing(f, seed * 0.23))
+        rock = Relief(W, H)
+        low_ = [(cx + a * q, cy + b * h) for q, h in ((0.98, 0.02), (0.84, 0.3), (0.56, 0.42), (0.4, 0.76), (0.08, 1.0), (-0.14, 0.7), (-0.42, 0.62), (-0.7, 0.3), (-0.98, 0.02))]
+        crag(rock, rock.poly(low_), "voidstone", seed, 5, 1.6, soft=3, lift=-0.06)
+        face = around(rock, cx, cy, a, max(1.3, a * 0.2), 0.12, seed)      # its top, seen a little from above
+        rock.lay(face < 1, "voidstone", cut(0.7 + 0.3 * (noise(r.xx / 2.4, r.yy, seed) - 0.5) - 0.012 * (r.xx - cx)), inner=1, shadow=0)
         for q in (-0.7, 0.2, 0.62):
             if a > 4:
-                tuft(r, cx + a * q, cy + o, 3, 3, "prism", f, seed)
+                tuft(rock, cx + a * q, cy, 3, 3, "prism", f, seed)
+        merge(r, rock, 0, o)
         return o
     o = isle(17, 27, 14, 19, 3)
     wood(r, [(15, 27 + o, 2.0), (14, 20 + o, 1.4), (17, 13 + o, 1.1), (15, 6 + o, 0.6)], "voidstone", 2)
     wood(r, [(15, 18 + o, 1.0), (9, 13 + o, 0.8), (6, 8 + o, 0.5)], "voidstone", 3)
     wood(r, [(16.4, 14 + o, 0.9), (22, 11 + o, 0.7), (25, 6 + o, 0.5)], "voidstone", 4)
     for i, (px, py) in enumerate(((6, 7), (15, 5), (25, 5), (10, 12), (21, 10))):
-        r.dot("prism", 5 if (f + i) % 3 else 3, (px, py + o), (px + 1, py + o - 1))
+        r.dot("prism", 5 if swing(f, i * 0.23) > -0.4 else 3, (px, py + o), (px + 1, py + o - 1))
     isle(42, 22, 7, 9, 5)
     isle(37, 44, 5, 7, 6)
     isle(5, 48, 4, 5, 8)
@@ -858,10 +941,11 @@ def void(r, f):
     isle(103, 50, 4, 5, 10)
     stones(r, "voidstone", ((5, 69, 11, 11), (13, 75, 11, 8), (26, 78, 9, 6), (47, 79, 10, 4), (80, 79, 10, 5), (95, 77, 11, 8), (106, 71, 10, 12), (98, 60, 9, 6), (22, 59, 10, 6), (37, 57, 8, 4), (72, 57, 8, 4)), 140)
     for i, (px, py) in enumerate(((28, 50), (50, 40), (12, 54), (66, 46), (90, 44), (47, 52))):
-        k = (f + i) % 3
-        r.dot("w void", 5 + (k == 1), (px, py - k * 3))
+        for q in (age(f, i), age(f + 6, i)):
+            if q < 0.9:
+                r.dot("w void", 6 if 0.2 < q < 0.6 else 4, (px + 1.4 * math.sin(q * 6 + i), py + 4 - q * 14))
     def after(out):
-        glow(out, 58, 66, 30, (150, 80, 230), 0.18)
+        glow(out, 58, 66, 30, (150, 80, 230), 0.18 + 0.05 * swing(f))
     return after
 
 
@@ -889,23 +973,24 @@ def radiant(r, f):
                     b.dot(x - 1, y, 4)
                     b.dot(x - 1, y - 1, 5)
         b.lay("p willow", inner=1)
-        ring = np.hypot((r.xx - 14) / 8, (r.yy - 4 - 0.6 * math.sin(TAU * f / 3)) / 3.4)
+        ring = np.hypot((r.xx - 14) / 8, (r.yy - 4 - round(1.3 * swing(f))) / 3.4)
         r.lay((ring < 1) & (ring > 0.62), "w gold", cut(0.72 - 0.05 * (r.yy - 4) - 0.02 * (r.xx - 14)), shadow=0)
     low = pond(r, f, "cloud", "w gold", "smooth", 51, temple, light=4.3, calm=1.1, rough=0.05, lip="cloud", deepen=1.2)
     temple(r)
     # its bank is cloud: heaps of it, the near ones over the far ones
     back = ((4, 61, 4), (24, 58, 4), (29, 60, 3), (46, 57, 3.6), (52, 58, 3), (100, 61, 4.4), (92, 58, 3.4))
     front = ((3, 68, 4), (108, 68, 4), (7, 72, 5.4), (104, 72, 5.6), (17, 75, 5), (96, 75, 5), (30, 77, 4.4), (84, 77, 4.6), (42, 78, 3.4), (72, 78, 3.6), (52, 78, 3), (62, 78, 3.2), (12, 77, 4), (100, 77, 4), (24, 78, 3.4), (90, 78, 3.4))
-    for x, y, rad in back:
+    for i, (x, y, rad) in enumerate(back):
+        x, rad = x + 0.9 * swing(f, i * 0.21), rad + 0.25 * swing(f, i * 0.33)
         r.tube([[(x, y, rad)], [(x - rad, y + 1, rad * 0.6)], [(x + rad, y + 1, rad * 0.65)]], "cloud", lift=-0.02, inner=2)
-    for x, y, rad in front:
+    for i, (x, y, rad) in enumerate(front):
+        x, rad = x + 0.9 * swing(f, i * 0.27), rad + 0.25 * swing(f, i * 0.37)
         r.tube([[(x, y, rad)], [(x - rad * 0.9, y + 1, rad * 0.6)], [(x + rad * 0.9, y + 1, rad * 0.65)]], "cloud", lift=-0.02, inner=2)
     close(r)
     for i, (x, y) in enumerate(((32, 12), (54, 24), (84, 36), (102, 20), (46, 44), (28, 30))):
-        if (f + i) % 3 != 1:
-            star(r, x, y - (f + i) % 3, "w gold", big=(f + i) % 3 == 0)
-    b = Bunch(r)                                                     # a feather coming down
-    x, y = 60 + f * 2, 40 + f * 3
+        twinkle(r, x, round(y - 4 * age(f, i)), age(f, i), "w gold")
+    b = Bunch(r)                                                     # a feather that will not come down
+    x, y = round(59 + 4 * swing(f)), round(42 + 2.5 * swing(f, 0.25, 2))
     for k in range(8):
         b.dot(x + k, y - 0.09 * (k - 1) ** 2 + 2, 5)
         if 1 < k < 7:
@@ -917,15 +1002,15 @@ def radiant(r, f):
             m = (np.abs(xx + (yy - 60) * 0.28 - x) < w * (0.5 + yy / 120)) & (yy < 66) & (yy > 4 + i * 5)
             fade = np.floor(np.clip((yy - 4 - i * 5) / 40, 0, 1) * 5) / 5
             clear = out[..., 3] == 0
-            lay_light(out, np.where(m & clear, fade * (0.3 + 0.06 * ((f + i) % 3)), 0), (255, 240, 170))
-        glow(out, 14, 4, 13, (255, 240, 160), 0.35)
+            lay_light(out, np.where(m & clear, fade * (0.36 + 0.09 * swing(f, i * 0.3)), 0), (255, 240, 170))
+        glow(out, 14, 4 + round(1.3 * swing(f)), 13, (255, 240, 160), 0.35)
     return after
 
 
 def ice(r, f):
     def firs(r):
-        fir(r, 36, 55, 32, 9, 4)
-        fir(r, 14, 57, 53, 13, 2)
+        fir(r, 36, 55, 32, 9, 4, f=f)
+        fir(r, 14, 57, 53, 13, 2, f=f)
     out = (around(r, 55.5, 66.3, 54, 12.4, 0.04, 53) < 1) | (around(r, 30, 60, 28, 9, 0.1, 54) < 1)
     r.lay(out & (r.yy <= 78), "p snow", cut(0.74 - 0.2 * (r.yy - 62) / 16 + 0.26 * (noise(r.xx / 9.0, r.yy / 3.4, 4) - 0.5)))
     field = around(r, 58, 66.6, 45, 8.4, 0.09, 55) < 1                # swept ice
@@ -944,7 +1029,7 @@ def ice(r, f):
     low = hole & np.roll(hole, 2, 0)
     n = wave(r, f, 8, 5.0, 1.2)
     r.lay(low, "w abyss", cut(0.36 - 0.03 * (r.yy - 66) + 0.2 * (n > 0.6) + 0.16 * (n > 0.78)), line=False, inner=None, shadow=0)
-    glint(r, 58 + f, 72, 6, "w abyss", low)
+    glint(r, int(round(60 + 3 * swing(f))), 72, 6, "w abyss", low)
     # the block she cut out, and shavings
     for m, v in ((r.poly([(39, 68), (47, 66), (53, 68), (45, 70)]), 0.95), (r.poly([(39, 68), (45, 70), (45, 76), (39, 74)]), 0.62), (r.poly([(45, 70), (53, 68), (53, 74), (45, 76)]), 0.36)):
         r.lay(m, "ice blue", cut(v + 0.24 * (noise(r.xx / 2.0, r.yy / 2.0, 3) - 0.5)), inner=2, shadow=0)
@@ -959,20 +1044,28 @@ def ice(r, f):
     for x, y, w in ((9, 70, 8), (22, 74, 7), (101, 65, 7), (94, 74, 7), (82, 76, 6), (31, 73, 4)):          # drifts
         r.tube([(x - w, y + 1.5, 1.4), (x - w * 0.2, y - 0.4, 3.4), (x + w, y + 1.6, 1.2)], "p snow", lambda t, u, a, b: 0.1 * (noise(a / 3, b / 2, 7) - 0.5), lift=0.12, inner=3)
     close(r)
-    for i, (x, y) in enumerate(((50, 6), (62, 30), (4, 18), (82, 12), (98, 40), (54, 44), (32, 4), (76, 46), (44, 24), (104, 10))):
-        y2 = y + (f * 5 + i * 2) % 15
-        x2 = x + (f + i) % 3 - 1
-        if r.mat[y2, x2] == 0:
-            r.dot("p snow", 5, (x2, y2))
-            if i % 3 == 0:
-                r.dot("p snow", 4, (x2 - 1, y2), (x2 + 1, y2), (x2, y2 - 1), (x2, y2 + 1))
+    for i, (x, y, far) in enumerate(((27, 32, 24), (7, 44, 13), (43, 46, 9), (20, 24, 30))):     # the gust shakes some snow off the boughs
+        q = (f / LOOP - 0.12 - i * 0.2) % 1
+        if q < 0.6:
+            y2 = y + far * (q / 0.6) ** 1.5
+            r.dot("p snow", 6, (x + q * 3, y2), (x + 1 + q * 3, y2 + (q > 0.2)))
+            r.dot("p snow", 5, (x - 1 + q * 4, y2 - 2 - 3 * q), (x + 2 + q * 2, y2 - 3 - 4 * q))
+    for i, x in enumerate((3, 32, 44, 51, 57, 64, 73, 80, 88, 97, 106)):     # and it is snowing: columns of flakes, each taking the next one's place
+        gap = (31, 44, 25, 52, 37, 29, 47)[i % 7]                    # (the wider apart the faster: near and far ones)
+        for j in range(-1, 4):
+            y2 = round((i * 17) % gap + (j + f / LOOP) * gap)
+            x2 = round(x + 1.6 * swing(f, i * 0.3) )
+            if 0 <= y2 < 78 and 0 <= x2 < W and r.mat[y2, x2] == 0:
+                r.dot("p snow", 5, (x2, y2))
+                if i % 4 == 1:
+                    r.dot("p snow", 4, (x2 - 1, y2), (x2 + 1, y2), (x2, y2 - 1), (x2, y2 + 1))
 
 
 PONDS = {p.__name__: p for p in (river, lake, ocean, swamp, oasis, cave, deepwater, quicksand, crystal, lava, slime, void, radiant, ice, tar, jungle)}
 
 
 def draw(water, frame):
-    """The pond of a water as pixels, 80 rows of 112."""
+    """The pond of a water as pixels, 80 rows of 112; frame 0..LOOP - 1."""
     r = Relief(W, H)
     after = PONDS[water](r, frame)
     r.tidy()
@@ -991,7 +1084,7 @@ def paste(im, px, x, y, k):
 
 def sheets(path, names):
     import lily_fishing as fish
-    made = {n: [draw(n, f) for f in range(3)] for n in names}
+    made = {n: [draw(n, f) for f in range(LOOP)] for n in names}
     per_row, k = 3, 3
     rows = (len(names) + per_row - 1) // per_row
     im = Image.new("RGBA", (per_row * 740, rows * 420), (59, 67, 84, 255))
@@ -1006,9 +1099,16 @@ def sheets(path, names):
     d = ImageDraw.Draw(im)
     for i, n in enumerate(names):
         for f in range(3):
-            paste(im, made[n][f], f * (W * k + 12) + 6, i * (H * k + 24) + 18, k)
+            paste(im, made[n][f * 4], f * (W * k + 12) + 6, i * (H * k + 24) + 18, k)
         d.text((8, i * (H * k + 24) + 4), n.upper(), fill=(236, 226, 207, 255))
     im.save(os.path.join(path, "ponds_close.png"))
+    for n in names:
+        rolls = []
+        for px in made[n]:
+            im = Image.new("RGBA", (W * 5, H * 5), (59, 67, 84, 255))
+            paste(im, px, 0, 0, 5)
+            rolls.append(im.convert("RGB"))
+        rolls[0].save(os.path.join(path, n + ".gif"), save_all=True, append_images=rolls[1:], duration=140, loop=0)
 
 
 if __name__ == "__main__":

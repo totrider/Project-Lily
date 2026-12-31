@@ -140,7 +140,7 @@ public partial class AppQuietTest
         }
         Check(brain.Finds.ById(FishingData.Rod) is { Made: true, Recipe.Count: > 0 } && data.Kinds.Count >= 50 && data.Waters.Count == 16
             && data.Kinds.All(f => (f.Meat == 0) == (f.Thanks != null))
-            && data.Waters.All(w => data.Kinds.Any(f => f.Water == w.Id) && BodySprite.Part($"fish_pond_{w.Id}_02.png") != null
+            && data.Waters.All(w => data.Kinds.Any(f => f.Water == w.Id) && BodySprite.Part($"fish_pond_{w.Id}_11.png") != null
                 && brain.CookingData.Groups["any_fish"].Of.Contains(FishingData.Fillet(w.Id)))
             && data.Kinds.All(f => data.Waters.Any(w => w.Id == f.Water))
             && data.Kinds.All(f => BodySprite.Part($"fish_{f.Id}_00.png") != null && brain.Finds.Rarities.Any(r => r.Id == f.Rarity) && f.Say.Length > 0)

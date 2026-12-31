@@ -82,6 +82,11 @@ class Relief:
         self.tone[mask] = np.clip(np.broadcast_to(tone, mask.shape)[mask], 1, 6)
         return mask
 
+    def near(self, x, y, r):
+        """The part of the canvas within r of a point, as slices (working there only is many times faster than on all of it)."""
+        x, r = x + self.left, r + 1
+        return (slice(max(0, int(np.floor(y - r))), max(0, int(np.ceil(y + r)) + 1)), slice(max(0, int(np.floor(x - r))), max(0, int(np.ceil(x + r)) + 1)))
+
     def tube(self, points, mat, tex=None, gain=1.0, lift=0.0, flat=1.0, **kw):
         """A form that swells and tapers. tex(t, u, x, y) -> added light; t along it in px, u across it -1..1."""
         parts = points if isinstance(points[0], list) else [points]
@@ -94,17 +99,18 @@ class Relief:
             along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c[:, :2], axis=0).T))]) if len(c) > 1 else np.zeros(1)
             for (x, y, r), (tx, ty), t in zip(c, step, along):
                 r = max(r, 0.55)
-                dx, dy = self.xx - x, self.yy - y
+                w = self.near(x, y, r)
+                dx, dy = self.xx[w] - x, self.yy[w] - y
                 d2 = dx * dx + dy * dy
                 high = np.sqrt(np.maximum(r * r - d2, 0)) + 0.001 * r
-                best = (d2 <= r * r) & (high > z)
+                best = (d2 <= r * r) & (high > z[w])
                 n = max(1e-6, np.hypot(tx, ty))
                 nz = np.sqrt(np.maximum(1 - d2 / (r * r), 0)) * flat
                 v = (dx / r * LIGHT[0] + dy / r * LIGHT[1] + nz * LIGHT[2])
-                z = np.where(best, high, z)
-                val = np.where(best, v, val)
-                t_ = np.where(best, t, t_)
-                u_ = np.where(best, (dx * -ty + dy * tx) / n / r, u_)
+                z[w][best] = high[best]
+                val[w][best] = v[best]
+                t_[w][best] = t
+                u_[w][best] = ((dx * -ty + dy * tx) / n / r)[best]
         mask = z >= 0
         v = 0.46 + 0.52 * val * gain + lift
         if tex is not None:
@@ -121,13 +127,14 @@ class Relief:
         t_, s_, facing = np.zeros_like(d), np.zeros_like(d), np.zeros_like(d)
         for (x, y, _), (tx, ty), t in zip(c, step, along):
             n = max(1e-6, np.hypot(tx, ty))
-            dx, dy = self.xx - x, self.yy - y
+            w = self.near(x, y, max(wide, 0.62))
+            dx, dy = self.xx[w] - x, self.yy[w] - y
             here = np.hypot(dx, dy)
-            near = here < d
-            d = np.where(near, here, d)
-            t_ = np.where(near, t, t_)
-            s_ = np.where(near, (dx * -ty + dy * tx) / n, s_)
-            facing = np.where(near, (-ty / n) * LIGHT[0] + (tx / n) * LIGHT[1], facing)
+            near = here < d[w]
+            d[w][near] = here[near]
+            t_[w][near] = t
+            s_[w][near] = ((dx * -ty + dy * tx) / n)[near]
+            facing[w][near] = (-ty / n) * LIGHT[0] + (tx / n) * LIGHT[1]
         k = t_ / length
         full = np.where(k < peak, np.sin(np.clip(k / peak, 0, 1) * np.pi / 2) ** 0.8, np.cos(np.clip((k - peak) / (1 - peak), 0, 1) * np.pi / 2) ** 0.85) * wide
         side = np.sign(s_)

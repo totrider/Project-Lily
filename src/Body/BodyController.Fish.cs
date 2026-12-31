@@ -67,6 +67,8 @@ public partial class BodyController
     // frame px from her near shoulder, facing left
     static readonly Vector2 HandLow = new(-16, 9), HandUp = new(-8, 2);
     const float PondX = -104, PondHalf = 56, FloatX = -92.5f;                // (the ponds are 112 wide: lily_ponds.py)
+    const int PondLoop = 12, PondLight = 3;                                  // its pictures, and how many of them performance mode shows
+    const double PondRound = 1.7;                                            // seconds for once round
     const float FloatUp = 8.5f;                                              // the water's surface there, above her feet
     const float Shown = 0.62f;                                               // how far up she holds the rod with a catch on it (it hangs clear of her)
     const float HangRope = 22f, BobRope = 9f, BobAbove = 13f;                // the line with a catch and without; the bobber's knot above the catch
@@ -75,10 +77,12 @@ public partial class BodyController
     public bool Fish(FishPlan plan)
     {
         var bucket = BodySprite.Part("fish_bucket_00.png");
-        var ponds = new[] { 0, 1, 2 }.Select(i => BodySprite.Part($"fish_pond_{plan.Water}_{i:00}.png")).ToArray();
+        // the pond is a loop of pictures; performance mode shows a few of them, slower
+        var skip = Effects.Light ? PondLoop / PondLight : 1;
+        var ponds = Enumerable.Range(0, PondLoop / skip).Select(i => BodySprite.Part($"fish_pond_{plan.Water}_{i * skip:00}.png")).TakeWhile(p => p != null).ToArray();
         if (!IdleOnGround || _digging || _chaseActive || _leapActive || _tumbleActive || _walking || _turning || _sit != null || Water == null
             || _sprite.Swinger is not { Loaded: true } swinger || !_sprite.HasAnimation("swingbody_side") || _sprite.FrameCount("swingbody_side") <= SwingRig.SeatStill
-            || bucket == null || ponds[0] == null || ponds[1] == null || ponds[2] == null) return false;
+            || bucket == null || ponds.Length == 0) return false;
 
         var shoulder = swinger.Shoulder(SwingRig.SeatStill);
         // which way there is room for the pond beside her
@@ -191,13 +195,14 @@ public partial class BodyController
             water.Begin(box, her, wide, right);
 
             var frame = 0;
+            var bob = Math.Max(1, ponds.Length / 4);         // the float goes up or down four times a round
             _bobTween = CreateTween().SetLoops();
-            _bobTween.TweenInterval(0.45);
+            _bobTween.TweenInterval(PondRound / ponds.Length);
             _bobTween.TweenCallback(Callable.From(() =>
             {
                 if (!Live()) return;
                 scene.Pond = ponds[++frame % ponds.Length];
-                if (afloat) Bob(GearArt.BobLook.Sit, at + new Vector2(0, frame % 2));
+                if (afloat && frame % bob == 0) Bob(GearArt.BobLook.Sit, at + new Vector2(0, frame / bob % 2));
                 water.Redraw();
             }));
             if (tackle.Moves && !Effects.Light)

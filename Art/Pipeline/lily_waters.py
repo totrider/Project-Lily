@@ -626,13 +626,13 @@ MYSTIC = (
 
 
 def write_parts(out):
-    """fish_<id>_00 for every fish, fish_pond_<water>_00..02 and ingredient_fillet_<water>_00."""
+    """fish_<id>_00 for every fish, fish_pond_<water>_00..11 and ingredient_fillet_<water>_00."""
     def save(name, px):
         Image.fromarray(np.ascontiguousarray(px), "RGBA").save(os.path.join(out, name + ".png"))
 
     import lily_ponds
     for water, _, fillet, kinds in WATERS + STRANGE + DESERT + MYSTIC + ICE + TAR:
-        for f in range(3):
+        for f in range(lily_ponds.LOOP):
             save(f"fish_pond_{water}_{f:02d}", lily_ponds.draw(water, f))
         save(f"ingredient_fillet_{water}_00", cut(fillet, 16, 16))
         for name, _ in kinds:

@@ -36,6 +36,30 @@ def cut(v):
     return 1 + np.floor(np.clip(v, 0, 0.999) * 6).astype(int)
 
 
+LOOP = 12                                    # pictures in one round of a moving scene
+
+
+def gust(f, x, y=0.0):
+    """How hard the wind blows at a place, 0..1: a gust that crosses the picture from left to right once a round."""
+    return max(0.0, math.cos(2 * math.pi * (f / LOOP - x / 120.0 - y / 300.0))) ** 2
+
+
+def wind(f, x, y=0.0, own=0.0):
+    """How many pixels a light thing's free end is blown aside: the gust, and a tremble of its own (`own` = which one it is)."""
+    return 1.9 * gust(f, x, y) - 0.6 + 0.2 * math.sin(2 * math.pi * (f / LOOP + own * 0.37))
+
+
+def merge(r, other, dx=0, dy=0):
+    """Lays a finished layer on r, moved by whole pixels: a thing that floats keeps its texture, which would swim if drawn anew."""
+    dx, dy = int(round(dx)), int(round(dy))
+    ys, xs = np.nonzero(other.mat)
+    ty, tx = ys + dy, xs + dx
+    ok = (ty >= 0) & (ty < r.h) & (tx >= 0) & (tx < r.w)
+    ys, xs, ty, tx = ys[ok], xs[ok], ty[ok], tx[ok]
+    ids = np.array([0] + [r.id(n) for n in other.names[1:]])
+    r.mat[ty, tx], r.tone[ty, tx] = ids[other.mat[ys, xs]], other.tone[ys, xs]
+
+
 class Bunch:
     """Many thin strokes that belong together: laid down in one go, with one outline round the lot."""
 
@@ -77,18 +101,21 @@ def wood(r, pts, mat="p bark", seed=0, **kw):
 
 # ---- leaves ------------------------------------------------------------------------------------------------------------------
 
-def crown(r, clumps, mat, seed=0, lift=0.0, leafy=0.55):
-    """A tree's crown out of leaf clumps (x, y, radius), the back ones first. Ragged edges, leaves catching the light."""
+def crown(r, clumps, mat, seed=0, lift=0.0, leafy=0.55, f=None):
+    """A tree's crown out of leaf clumps (x, y, radius), the back ones first. Ragged edges, leaves catching the light.
+    With a frame `f` the wind goes through it: clump after clump gives way, whole pixels, its leaves moving with it."""
     xs, ys = [c[0] for c in clumps], [c[1] for c in clumps]
     top, high = min(ys), max(1.0, max(ys) - min(ys))
     for i, (x, y, rad) in enumerate(clumps):
-        dx, dy = r.xx - x, (r.yy - y) * 1.18
+        go = 0 if f is None else round(0.9 * wind(f, x, y, i))
+        xx = r.xx - go
+        dx, dy = xx - x, (r.yy - y) * 1.18
         d = np.hypot(dx, dy)
-        rag = noise(r.xx / 1.9 + i * 7, r.yy / 1.6, seed) - 0.5
+        rag = noise(xx / 1.9 + i * 7, r.yy / 1.6, seed) - 0.5
         mask = d < rad * (1 + leafy * rag)
         k = np.clip(d / rad, 0, 1)
         light = (dx / rad * LIGHT[0] + dy / rad * LIGHT[1]) + np.sqrt(1 - k * k) * LIGHT[2]
-        speck = noise(r.xx / 1.7 + 3 * i, r.yy / 1.3 + 40, seed + 5)
+        speck = noise(xx / 1.7 + 3 * i, r.yy / 1.3 + 40, seed + 5)
         v = 0.4 + 0.42 * light + 0.36 * (speck - 0.5) - 0.14 * (y - top) / high + lift
         r.lay(mask, mat, cut(v), inner=1, shadow=1)
 
@@ -97,12 +124,12 @@ def strands(r, starts, mat, f, tone, seed=0, spread=0.25, leaves=2):
     """Hanging willow branches: (x, y, length, way), each a thin line set with narrow leaves, swaying a little at its end."""
     b, g = Bunch(r), rnd(seed)
     for i, (x, y, n, way) in enumerate(starts):
-        sway = 1.1 * math.sin(2 * math.pi * (f / 3 + i * 0.17))
+        sway = 1.3 * wind(f, x, y, i)
         t0 = tone + g.choice((-1, 0, 0, 1))
         pts = []
         for s in range(int(n) + 1):
             k = s / n
-            pts.append((x + way * spread * n * (1 - (1 - k) ** 2) + sway * k * k, y + s))
+            pts.append((x + way * spread * n * (1 - (1 - k) ** 2) + sway * k ** 1.6 + 0.5 * k * math.sin(2 * math.pi * (f / LOOP - k * 0.7 + i * 0.3)), y + s))
         for s, (px, py) in enumerate(pts):
             t = t0 + (1 if s < n * 0.3 else 0) - (1 if s > n * 0.75 else 0)
             b.dot(px, py, t)
@@ -145,7 +172,7 @@ def tuft(r, x, y, n, high, mat, f=0, seed=0, lean=0.0, tone=4, wide=1.0, line=Tr
     for i in order:
         s = (i - (n - 1) / 2) / max(1, (n - 1) / 2)
         h = high * (1 - 0.4 * abs(s)) * g.uniform(0.8, 1.1)
-        end = x + (s * (high * 0.6 + 1.4) + lean * high) * wide + 0.8 * math.sin(2 * math.pi * (f / 3 + i * 0.3 + x * 0.1))
+        end = x + (s * (high * 0.6 + 1.4) + lean * high) * wide + 0.8 * wind(f, x, y, i) * min(1.4, high / 5)
         root = x + s * n * 0.22
         pts = [(root + (end - root) * k ** 1.9, y - h * k) for k in np.linspace(0, 1, 6)]
         b.stroke(pts, tone + (1 if s < 0 else -1 if s > 0.4 else 0))
@@ -154,8 +181,11 @@ def tuft(r, x, y, n, high, mat, f=0, seed=0, lean=0.0, tone=4, wide=1.0, line=Tr
     return b.lay(mat, line=line, inner=None, shadow=1)
 
 
-def fir(r, x, base, high, half, seed=0, snow=True):
-    """A fir: whorls of drooping boughs with needles, the middle ones pointing at the viewer, snow lying on them."""
+def fir(r, x, base, high, half, seed=0, snow=True, f=None):
+    """A fir: whorls of drooping boughs with needles, the middle ones pointing at the viewer, snow lying on them.
+    With a frame `f` it leans in the wind, the top the most, and its boughs nod."""
+    blow = 0.0 if f is None else 0.9 * wind(f, x)
+    x0 = x
     r.tube([(x, base, 1.7), (x, base - high * 0.5, 1.3)], "p bark", bark(seed))
     g = rnd(seed)
     tiers = max(4, int(high / 6.5))
@@ -163,11 +193,15 @@ def fir(r, x, base, high, half, seed=0, snow=True):
         q = k / (tiers - 1)
         y0 = base - high * (0.13 + 0.82 * q)
         w = half * (1 - q) ** 0.85 + 1.6
+        x = x0 + blow * q ** 1.5
         b, lies = Bunch(r), []
         for s in sorted((-1, -0.66, -0.33, 0.0, 0.33, 0.66, 1), key=lambda s: -abs(s)):
             w1 = w * g.uniform(0.86, 1.08)
             drop = 2.4 + w * 0.2 + (1 - abs(s)) * (2 + w * 0.14)
             pts = [(x + s * w1 * j, y0 - 2.5 * (1 - j) + drop * j ** 1.5 - 1.0 * j ** 4) for j in np.linspace(0, 1, 10)]
+            if f is not None:                                       # the outer half of a bough gives way
+                nod = 0.9 * wind(f, x + s * w1, y0 * 0.6, k + s) - 0.2
+                pts = [(px, py + nod * j ** 2 * abs(s)) for (px, py), j in zip(pts, np.linspace(0, 1, 10))]
             tone = 4 if s < -0.2 else 3 if s < 0.4 else 2
             for j, (px, py) in enumerate(pts):
                 b.stroke([(px, py), (px + s * 1.4, py + 2.6)], tone - (j % 2))
