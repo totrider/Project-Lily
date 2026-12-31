@@ -1,11 +1,12 @@
 """Meteors (an event of its own: something comes down from the sky and strikes the ground beside her).
 Kinds: stone (an ordinary one), geode (gems inside), tib and blue (they seed a tiberium field), star (a fragment of a star).
-For each kind: meteor_fall<kind>_00..03 = falling to the right, 26.6 degrees off straight down, its tail behind it (the middle of the rock is at FALL);
+For each kind: meteor_fall<kind>_00..04 = falling to the right, one for each of ANGLES, four pictures side by side that go round (the middle of the rock is at FALL);
 meteor_rock<kind>_00..04 = in its crater: whole, cracked a little, more, nearly through, open (middle bottom = the ground);
 meteor_hot<kind>_00..03 = the same rock still glowing, laid over it and faded as it cools; meteor_chip<kind>_00..02 = bits of it;
 meteor_blast<kind>_00..08 = the strike in its colour (the plain stone uses the bomb's).
+The tiberium ones: meteor_root<kind>_00..07 = roots that break out of the stone and dig in, laid over it.
 For all: meteor_crater_00 = what is left, meteor_puff_00..04 = smoke of the trail, thinner and thinner, meteor_sign_00..05 = the light in the sky.
-Usage: python -I lily_meteor.py <out_dir> [--sheet | --gif]
+Usage: python -I lily_meteor.py <out_dir> [--sheet | --gif [kinds] | --hatching [kinds]]
 """
 import os
 import sys
@@ -21,9 +22,9 @@ from lily_relief import LIGHT, RAMPS, Relief, noise, ramp
 W, H = 92, 58
 BASE = H - 1
 MID = W / 2 - 0.5
-FW, FH = 92, 132                                # the falling one
-FALL = (68, 108)                                # the middle of the rock in that picture
-SLANT = np.arctan(0.5)
+FW = FH = 150                                   # the falling one
+FALL = (122, 122)                               # the middle of the rock in that picture
+ANGLES = (10, 26, 41, 55, 67)                   # degrees off straight down it can come in at (MeteorSky.Angles)
 STEPS = lb.STEPS
 KINDS = ("stone", "geode", "tib", "blue", "star")
 
@@ -102,14 +103,71 @@ def body(r, kind, x, y, turn=0.0, size=1.0, mat=None, heat=False, keep=None):
     return m, ax, ay
 
 
-def growths(r, kind, x, y, behind, size=1.0):
-    """What sticks out of a tiberium meteor: crystals it has carried here."""
-    sets = dict(tib=((-1, 7, -9, 17, 7.6, 1), (13, -3, 66, 13, 7.0, 1), (6, 5, 20, 27, 10.5, 1), (12, 0, 44, 15, 7.6, 0), (4, 5, 4, 10, 6.4, 0)),
-                blue=((-15, 3, -62, 12, 5.0, 1), (-7, 9, -24, 17, 6.4, 1), (3, 10, 6, 21, 7.0, 1), (12, 6, 36, 14, 5.6, 1), (17, 0, 74, 9, 4.4, 1),
-                      (-3, 5, -12, 11, 5.4, 0), (7, 4, 22, 9, 4.8, 0)))
-    for i, (gx, gy, lean, long, wide, back) in enumerate(sets.get(kind, ())):
-        if back == behind:
-            r.crystal(x + gx * size, y - gy * size, lean, long * size, wide * size, HEART[kind], seed=i + 2)
+# The tiberium ones have been split by what grows in them. rift: the line of the split in the rock's own directions (up positive, from its
+# middle) and its half width there; crystals: where along it (0..1), lean, length, width, 1 = behind the others;
+# veins: light that runs from it through the stone.
+GROWN = dict(
+    tib=dict(rift=[(-13, 10, 0.6), (-8, 8.5, 2.2), (-2, 8, 3.0), (4, 5, 3.6), (9, 0, 3.2), (12, -6, 0.8)],
+             crystals=((0.30, -16, 9, 5.0, 1), (0.52, 6, 19, 7.6, 1), (0.70, 30, 22, 8.4, 1),
+                       (0.42, -8, 6, 4.4, 0), (0.62, 20, 10, 5.8, 0), (0.80, 48, 10, 5.4, 0)),
+             veins=[[(-8, 7), (-10, 2), (-8, -3), (-10, -8)], [(0, 5), (-2, 0), (1, -5), (-1, -12)], [(-2, 0), (-5, -4), (-5, -8)], [(7, -2), (5, -7), (7, -12)]]),
+    blue=dict(rift=[(-17, 3, 0.5), (-10, 5.5, 2.2), (-3, 6.6, 2.8), (4, 6.4, 2.6), (11, 4.6, 2.0), (17, 1, 0.5)],
+              crystals=((0.24, -24, 11, 4.6, 1), (0.38, -9, 20, 6.0, 1), (0.52, 5, 14, 5.2, 1), (0.76, 24, 11, 4.6, 1),
+                        (0.31, -17, 7, 4.2, 0), (0.46, -2, 8, 4.6, 0), (0.70, 14, 6, 4.0, 0)),
+              veins=[[(-11, 3), (-13, -1), (-11, -5)], [(-4, 4), (-3, 0), (-6, -4), (-5, -9)], [(5, 4), (7, 0), (5, -4), (6, -9)], [(7, 0), (11, -2), (13, -5)]]))
+
+
+def growths(r, kind, x, y, stage=0, size=1.0):
+    """What a tiberium meteor carries: crystals that have forced the stone apart. They stand in a glowing cleft, the stone's near lip
+    closes over their feet, and their light runs on through the rock in fine veins (brighter the nearer it is to breaking)."""
+    if kind not in GROWN:
+        return
+    from lily_relief import curve
+    g, skin, glow = GROWN[kind], SKIN[kind], ep.GLOW[kind]
+    line = curve([(x + a * size, y - b * size, w * size) for a, b, w in g["rift"]], 24)
+    d2 = (r.xx[..., None] - line[:, 0]) ** 2 + (r.yy[..., None] - line[:, 1]) ** 2
+    near = d2.argmin(-1)
+    dist, wide, below = np.sqrt(d2.min(-1)), line[near, 2], r.yy - line[near, 1]
+    stone = r.mat == r.id(skin)
+    ragged = (noise(r.xx / 2.2, r.yy / 2.2, 61) - 0.5) * 2.2
+    for i, vein in enumerate(g["veins"]):                                # first the veins: thin, waning away from the cleft
+        pts = curve([(x + a * size, y - b * size, 0) for a, b in vein], 12)
+        for q, (vx, vy, _) in enumerate(pts):
+            k = q / len(pts)
+            if k > 0.62 + 0.16 * stage and noise(q / 1.7 + i * 5, 0, 9) > 0.45:
+                continue
+            px, py = int(round(vx)), int(round(vy))
+            if not (0 <= py < r.h and 0 <= px < r.w and stone[py, px]):
+                continue
+            if px > 0 and stone[py, px - 1] and r.mat[py, px - 1] == r.id(skin):
+                r.tone[py, px - 1] = max(1, r.tone[py, px - 1] - 1)
+            r.dot(glow, int(np.clip(5 + stage * 0.5 - 2.6 * k, 2, 6)), (px, py))
+            if stage >= 2 and k < 0.3 * stage:
+                r.dot(glow, 3 + stage // 3, (px + 1, py))
+    split = dist < wide + 1.6 + ragged * 0.5
+    r.lay(split & stone, skin, np.where(below < 0, 5, 1), line=False, shadow=0)             # its far wall, lit
+    r.lay((dist < wide + ragged * 0.4) & stone, glow, np.clip(5 - dist, 2, 5).astype(int), inner=1, shadow=0)
+    for back in (1, 0):
+        for i, (at, lean, long, across, behind) in enumerate(g["crystals"]):
+            if behind != back:
+                continue
+            cx, cy, w = line[int(at * (len(line) - 1))]
+            a = np.radians(lean)
+            down = (-0.4 if back else 0.5) * w
+            r.crystal(cx - np.sin(a) * 2.0 * size, cy + down + np.cos(a) * 2.0 * size, lean, (long + 2.5) * size, across * size, kind, seed=i + 2, off=0.13 if lean >= 0 else -0.1)
+    # the near lip: broken stone in front of their feet, its edge lit from inside
+    lip = below - wide * 0.75 - ragged
+    front = stone & (lip > 0) & (below > 0) & (dist < wide + 6.5)
+    keep = r.mat.copy(), r.tone.copy()
+    body(r, kind, x, y, 0, size, keep=front)
+    r.mat[~front], r.tone[~front] = keep[0][~front], keep[1][~front]
+    veins = front & (keep[0] == r.id(glow)) & (lip > 1.2)                 # (the veins run on over it)
+    r.mat[veins], r.tone[veins] = keep[0][veins], keep[1][veins]
+    edge = front & (lip <= 1.15) & (wide > 1.7)
+    r.tone[edge] = 6
+    r.swap(edge & (noise(r.xx / 2.4, r.yy / 2.4, 63) > 0.5), skin, glow, 5)
+    r.tone[front & (lip > 1.15) & (lip < 2.3) & (wide > 1.7) & (r.mat == r.id(skin))] += 1
+    r.tone = np.minimum(r.tone, 6)
 
 
 CRACKS = dict(stone=[[(-3, 16), (-1, 10), (-5, 5), (-2, 0), (-4, -6), (-1, -12)], [(-5, 5), (-10, 4), (-15, 0)], [(-2, 0), (4, 2), (9, -2), (15, -1)]],
@@ -189,7 +247,8 @@ def opened(r, kind, x, y):
     """Its top has come off and lies beside it: the lower part stands there like a cup, what it holds showing."""
     cut = y - dict(stone=1, geode=1, tib=-1, blue=2, star=-4)[kind]
     probe = Relief(W, H)
-    m, _, _ = body(probe, kind, x - 5, y)
+    aside = 0 if kind in GROWN else 5                                    # (roots hold that one where it is)
+    m, _, _ = body(probe, kind, x - aside, y)
     row = np.nonzero(m[int(cut)])[0]
     left, right = row[0], row[-1]
     cx, half = (left + right) / 2, (right - left) / 2 + 0.5
@@ -198,7 +257,7 @@ def opened(r, kind, x, y):
     tall = 4.6
     d = np.hypot((r.xx - cx) / half, (r.yy - cut) / tall)
     back = (r.yy > cut - np.sqrt(1 - e * e) * tall + jag * 0.6 - 0.5) & (np.abs(r.xx - cx) <= half) & (r.yy < cut + 3)
-    inside = {"geode": "agate", "stone": "iron"}.get(kind, HEART[kind])
+    inside = ep.GLOW[kind] if kind in GROWN else {"geode": "agate", "stone": "iron"}.get(kind, HEART[kind])
     r.lay(back, inside, np.where(d > 0.92, 5, np.where(d > 0.74, 3, 2)), shadow=0)
     if kind == "stone":
         r.swap(back & (noise(r.xx / 1.9 + 7, r.yy / 1.9, 8) > 0.66), "iron", "crust")
@@ -211,13 +270,55 @@ def opened(r, kind, x, y):
         for i, (at, lean, long) in enumerate(((-0.66, -26, 9), (0.7, 26, 9), (-0.3, -10, 13), (0.36, 12, 12), (0.02, 2, 10))):
             r.crystal(cx + at * half * 0.8, cut + 2.5, lean, long, 5.2, HEART[kind], seed=i + 4)
     front = r.yy > cut + np.sqrt(1 - e * e) * tall * 0.75 + jag
-    body(r, kind, x - 5, y, keep=front)
+    body(r, kind, x - aside, y, keep=front)
     edge = m & front & (r.yy < cut + np.sqrt(1 - e * e) * tall * 0.75 + jag + 1.4)
     r.mat[edge], r.tone[edge] = r.id(inside), np.where(e < 0.3, 6, 4)[edge]
+    if kind in GROWN:
+        return
     # the piece that came off, tipped over against the rim
     lx, ly, size = MID + 25, BASE - 9.0, 0.60
     body(r, "geode" if kind == "star" else kind, lx, ly, -1.1, size, mat=SKIN[kind])
     lining(r, kind, lx - 2.4, ly - 0.6, 7.2, 6.4, 7)
+
+
+RW = 148                                        # the roots reach further than the crater
+# each: where it breaks out of the stone (from the rock's middle, up positive), where it goes over the rim, how far out it digs in, how high
+# it arches on the way, how thick it is, when it starts (0..1)
+ROOTS = dict(
+    tib=((-9, -3, -26, -62, 5.5, 2.6, 0.0), (6, -6, 24, 56, 6.5, 2.6, 0.12), (-2, -7, -13, -33, 3.0, 2.0, 0.3), (0, -8, 9, 30, 3.5, 1.8, 0.4), (11, -2, 30, 44, 4.0, 1.6, 0.5)),
+    blue=((-12, 0, -27, -54, 6.5, 2.4, 0.1), (9, 0, 26, 64, 5.0, 2.6, 0.0), (-5, -3, -15, -36, 3.5, 1.9, 0.35), (4, -4, 14, 34, 3.0, 2.0, 0.25), (-15, -2, -32, -45, 4.0, 1.5, 0.5)))
+ROOTING = 8
+
+
+def rooted(kind, k):
+    """What is in the stone goes to ground: roots break out where its veins end, creep over the rim and dig in. k: 0..ROOTING-1.
+    Laid over the rock, whole or broken."""
+    from lily_relief import curve
+    r = Relief(RW, H)
+    mid, y = RW / 2 - 0.5, middle(kind)[1]
+    for i, (sx, up, rim, far, arch, thick, late) in enumerate(ROOTS[kind]):
+        grown = np.clip(((k + 1) / ROOTING - late * 0.7) / (1 - 0.7 * late), 0, 1)
+        if grown <= 0.02:
+            continue
+        s = np.sign(far)
+        pts = [(mid + sx, y - up, thick * 0.6), (mid + sx + (rim - sx) * 0.42, y - up + (BASE - 8 - y + up) * 0.62, thick), (mid + rim, BASE - 7, thick * 0.95), (mid + rim + (far - rim) * 0.36, BASE - 2.5, thick * 0.85),
+               (mid + rim + (far - rim) * 0.66, BASE - arch, thick * 0.7), (mid + far * 0.95, BASE - 1.5, thick * 0.5), (mid + far, BASE + 2, 0.6)]
+        c = curve(pts, 14)
+        n = max(3, int(len(c) * grown))
+        c = c[:n]
+        taper = np.clip((n - 1 - np.arange(n)) / 9.0, 0, 1) if grown < 1 else np.ones(n)
+        c[:, 2] = np.maximum(c[:, 2] * (0.35 + 0.65 * taper) * (0.7 + 0.3 * grown), 0.6)
+        wob = (noise(np.arange(n) / 6.0 + i * 7, 0, 4) - 0.5) * 1.2
+        c[:, 1] += np.where((np.arange(n) > 14) & (np.arange(n) < 74), wob, 0)
+        m = r.tube([tuple(q) for q in c[::3]] + [tuple(c[-1])], "bark", lambda t, u, xx, yy: (noise(t / 2.4, u * 2, i) - 0.4) * 0.3, lift=0.12, shadow=0)
+        lit = m & (noise(r.xx / 2.3, r.yy / 1.3, i + 30) > 0.64)
+        r.swap(lit, "bark", ep.GLOW[kind])
+        r.tone[lit] = np.clip(r.tone[lit] + 1, 3, 5)
+        if grown < 1:                                                    # its tip is all light
+            tx, ty, _ = c[-1]
+            r.dot(ep.GLOW[kind], 6, (tx, ty)), r.dot(ep.GLOW[kind], 5, (tx - s, ty), (tx - 2 * s, ty))
+    r.ground(BASE)
+    return np.array(r.picture())
 
 
 def rock(kind, stage):
@@ -225,10 +326,10 @@ def rock(kind, stage):
     ground_back(r)
     x, y = middle(kind)
     if stage < 4:
-        growths(r, kind, x, y, 1)
         body(r, kind, x, y)
-        cracks(r, kind, x, y, stage)
-        growths(r, kind, x, y, 0)
+        growths(r, kind, x, y, stage)
+        if kind not in GROWN:
+            cracks(r, kind, x, y, stage)
     else:
         opened(r, kind, x, y)
     ground_front(r)
@@ -243,14 +344,18 @@ def hot(kind, stage):
     m, _, _ = body(r, kind, x, y, mat=FIRE[kind], heat=True)
     r.mat[r.tone == 0], r.tone[r.tone == 0] = 0, 0                        # the cold one's outline stays
     px = np.array(r.picture())
-    if stage:
+    if kind in GROWN:                                                     # its crystals and veins shine through
+        c = Relief(W, H)
+        body(c, kind, x, y)
+        growths(c, kind, x, y, stage)
+        px[c.mat != c.id(SKIN[kind])] = 0
+    elif stage:
         c = Relief(W, H)
         c.lay(m, SKIN[kind], 3)
         before = c.tone.copy(), c.mat.copy()
         cracks(c, kind, x, y, stage)
         px[(c.tone != before[0]) | (c.mat != before[1])] = 0
     cover = Relief(W, H)
-    growths(cover, kind, x, y, 0)
     ground_front(cover)
     px[cover.mat > 0] = 0
     return px
@@ -270,11 +375,11 @@ def chip(kind, k):
 
 # ---- in the sky ----------------------------------------------------------------------------------------------------------------
 
-def fall(kind, k):
+def fall(kind, k, angle=26):
     """The rock in front of a long flame whose tongues run back along it. Four pictures that go round."""
     r = Relief(FW, FH)
     x, y = FALL
-    ux, uy = -np.sin(SLANT), -np.cos(SLANT)                              # back along the way it came
+    ux, uy = -np.sin(np.radians(angle)), -np.cos(np.radians(angle))                              # back along the way it came
     dx, dy = r.xx - x, r.yy - y
     s, c = dx * ux + dy * uy, dx * -uy + dy * ux
     long, wide = 112.0, 15.5
@@ -289,7 +394,6 @@ def fall(kind, k):
     v = 1.16 - 0.62 * d ** 1.5 - 0.72 * t + (noise(s / 9 - run * 0, c / 3.2 + 40, 13) - 0.5) * 0.22
     r.lay(m, FIRE[kind], np.clip(np.floor(v * 6), 1, 6).astype(int), line=False, shadow=0)
     size = 0.84
-    growths(r, kind, x, y, 1, size)
     rim, _, _ = body(r, kind, x, y, k * 0.0, size, mat=SKIN[kind])
     around = np.zeros_like(rim)
     around[1:-1, 1:-1] = rim[2:, 1:-1] | rim[:-2, 1:-1] | rim[1:-1, 2:] | rim[1:-1, :-2]
@@ -358,8 +462,11 @@ def crater():
 
 def pictures(kinds=KINDS):
     for kind in kinds:
-        for k in range(4):
-            yield f"meteor_fall{kind}_{k:02d}", fall(kind, k)
+        for n, angle in enumerate(ANGLES):
+            yield f"meteor_fall{kind}_{n:02d}", np.concatenate([fall(kind, k, angle) for k in range(4)], 1)
+        if kind in GROWN:
+            for k in range(ROOTING):
+                yield f"meteor_root{kind}_{k:02d}", rooted(kind, k)
         for k in range(5):
             yield f"meteor_rock{kind}_{k:02d}", rock(kind, k)
         for k in range(4):
@@ -440,7 +547,7 @@ def gif(out, kind, seconds=11.0, ms=60):
         elif t < lands:
             q = ((t - falls) / (lands - falls)) ** 1.25
             x, y = sx + (spot - sx) * q, sy + (ground - 16 - sy) * q
-            put(pics[f"meteor_fall{kind}_{f % 4:02d}"], x - FALL[0], y - FALL[1])
+            put(pics[f"meteor_fall{kind}_01"].crop((f % 4 * FW, 0, f % 4 * FW + FW, FH)), x - FALL[0], y - FALL[1])
         else:
             age = t - lands
             stage = sum(t > c for c in cracks_at)
@@ -470,9 +577,82 @@ def gif(out, kind, seconds=11.0, ms=60):
     ep.save_gif(os.path.join(out, f"meteor_{kind}.gif"), frames, 3, ms)
 
 
+def hatching(out, kind, seconds=15.0, ms=60):
+    """A tiberium one from the sky to a field: flat angle, roots, spores, crystals (roughly as the game plays it)."""
+    import lily_tiberium as lt
+    w, h, ground, spot = 330, 190, 168, 190
+    angle = ANGLES[3]
+    pics = {n: image(p) for n, p in pictures([kind])}
+    places = [(0, spot), (3, spot + 46), (1, spot - 56), (2, spot + 88), (4, spot - 96)]
+    grown = {(i, st): image(lt.light(lt.pod(i, st, kind), kind, lt.BASE)[0]) for i, _ in places for st in ("mound", "closed", *lt.STEPS)}
+    deeps = {(i, k): image(lt.light(ep.deep(lt.CELL, [(lt.CELL // 2, lt.SHAPES[i][0], lt.SHAPES[i][3])], kind, k), kind)[0]) for i, _ in places for k in lt.DEEP}
+    glow = [tuple(int(v) for v in c) for c in RAMPS[ep.GLOW[kind]]]
+    falls, lands, hatch = 1.0, 1.9, 3.6
+    roots_at, opens = hatch + 1.6, hatch + 4.4
+    order = ("mound", "closed", *lt.STEPS)
+    frames = []
+    for f in range(int(seconds * 1000 / ms)):
+        t = f * ms / 1000
+        im = Image.new("RGBA", (w, h), (74, 92, 112, 255))
+        im.paste((38, 44, 56, 255), (0, ground, w, h))
+        def put(p, x, y, alpha=1.0):
+            if alpha < 1:
+                p = p.copy()
+                p.putalpha(p.getchannel("A").point(lambda v: int(v * max(0, alpha))))
+            im.paste(p, (int(round(x)), int(round(y))), p)
+        a = np.radians(angle)
+        far = (ground - 16 - 12) / np.cos(a)
+        sx, sy = spot - far * np.sin(a), 12
+        if t < falls:
+            p = pics[f"meteor_sign_{min(5, int(t / falls * 6)):02d}"]
+            solid = Image.new("RGBA", p.size, (*glow[5], 255))
+            solid.putalpha(p.getchannel("A"))
+            put(solid, max(4, sx) - 22, sy - 22)
+        elif t < lands:
+            q = ((t - falls) / (lands - falls)) ** 1.25
+            put(pics[f"meteor_fall{kind}_03"].crop((f % 4 * FW, 0, f % 4 * FW + FW, FH)), sx + (spot - sx) * q - FALL[0], sy + (ground - 16 - sy) * q - FALL[1])
+        else:
+            for n, (i, x) in enumerate(places):
+                born = roots_at if n == 0 else opens + (1.6 if n < 3 else 3.6)
+                if t < born:
+                    continue
+                step = int(max(0, t - (opens if n == 0 else born)) / 0.85)
+                put(deeps[i, lt.DEEP[min(3, int((t - born) / 0.7))]], x - lt.CELL / 2, ground)
+                put(grown[i, order[min(len(order) - 1, step)]], x - lt.CELL / 2, ground - lt.BASE - 1)
+            shell = opens + 2.4
+            if t < shell + 0.8:
+                fade = 1 if t < shell else 1 - (t - shell) / 0.8
+                stage = 4 if t > opens else min(3, int(max(0, t - hatch) / 0.5) + (t > hatch))
+                put(pics["meteor_crater_00" if t > shell else f"meteor_rock{kind}_{stage:02d}"], spot - W / 2, ground - H, fade)
+                if t < hatch:
+                    put(pics[f"meteor_hot{kind}_00"], spot - W / 2, ground - H, 1.1 - (t - lands) / 1.6)
+                if t > roots_at:
+                    put(pics[f"meteor_root{kind}_{min(ROOTING - 1, int((t - roots_at) / 2.4 * ROOTING)):02d}"], spot - RW / 2, ground - H, fade)
+            for n, (i, x) in enumerate(places[1:]):
+                q = (t - opens - (0, 0.12, 2.0, 2.2)[n]) / 1.6
+                if 0 <= q < 1:
+                    for back in range(7, -1, -1):
+                        z = max(0, q - back * 0.022)
+                        rise = np.sin(z / 0.38 * np.pi / 2) * 52 if z < 0.38 else 52 - (52 + 24) * ((z - 0.38) / 0.62) ** 1.8
+                        tx, ty = int(spot + (x - spot) * z ** 0.85), int(ground - 26 - rise)
+                        reach = 9 if back == 0 else 1 if back < 3 else 0
+                        for u in range(-3, 4):
+                            for v in range(-3, 4):
+                                if u * u + v * v <= reach:
+                                    im.putpixel((tx + u, ty + v), (*glow[(2 if u * u + v * v > 5 else 6 if u + v < -1 else 5 if u + v < 2 else 4) if back == 0 else 5 if back < 3 and u == v == 0 else 3], 255))
+            if (t - lands) / 0.085 < STEPS:
+                p = pics[f"meteor_blast{kind}_{int((t - lands) / 0.085):02d}"]
+                put(p, spot - p.width / 2, ground - p.height)
+        frames.append(im.convert("RGB"))
+    ep.save_gif(os.path.join(out, f"meteor_hatching_{kind}.gif"), frames, 3, ms)
+
+
 if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
-    if "--gif" in sys.argv:
+    if "--hatching" in sys.argv:
+        for each in sys.argv[sys.argv.index("--hatching") + 1:] or GROWN:
+            hatching(sys.argv[1], each)
+    elif "--gif" in sys.argv:
         for each in sys.argv[sys.argv.index("--gif") + 1:] or KINDS:
             gif(sys.argv[1], each)
     else:

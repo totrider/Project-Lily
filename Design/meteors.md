@@ -4,14 +4,18 @@ The user's idea (2026-12-30): an event of its own, nothing to do with planting. 
 get tiberium, with room for other things. Built 2026-12-31. NOT seen on screen; all times, shares, pay and lines are first picks.
 
 ## What happens
-1. A light in the meteor's colour twinkles and grows high up, off to the side. She looks up. A soft glow shows where it will land.
-2. It falls at a slant with a burning tail and leaves smoke; she ducks. The strike: a blast in its colour, earth thrown up, and she is rocked.
+1. A light in the meteor's colour twinkles and grows at the upper edge of a screen. She looks up. A soft glow shows where it will land.
+2. It comes in at one of five angles (10, 26, 41, 55, 67 degrees off straight down; each is drawn, nothing is turned) from either side with a burning tail and leaves smoke; she ducks. (`MeteorPath`: the line is followed back up as far as any monitor shows it, so a flat one crosses over from the
+   monitor beside it; never through her.) The strike: a blast in its colour, earth thrown up, and she is rocked.
    A pointer close by is knocked away only where practice shots may (`StrayMayHit`: signed, cheeky or gremlin, no streamer mode).
 3. The rock lies in its crater glowing and cools for 9 s. She walks up, touches it and jumps back: hot!
 4. Cold, she cracks it with her pickaxe; clicks crack it too. Every blow pays its share of the Drack. Open, what was in it hops out; she
    catches it and shows it over her head, or the user clicks it.
-5. A tiberium one is not cracked: it hatches by itself and seeds a field where it lies. From there on it is a field like any other
-   (`Brain.Tiberium.cs`), and its promise moves over to the plant's.
+5. A tiberium one is not cracked: the veins in it light up, roots break out of the stone, creep over the rim and go down into the taskbar;
+   then it breaks open and flings out spores in high arcs, three and a little later the rest, and a crystal pod grows where each lands. Its
+   own middle grows up out of the shell until that falls to pieces. From the roots on it is a field like any other (`Brain.Tiberium.cs`,
+   `_sown`), and its promise has moved over to the plant's.
+6. With more than one monitor, `elsewhere` (0.35) of them come down on another one than hers: she only watches, then runs over to it.
 
 ## Kinds (`assets/data/meteors.json`, which explains every number)
 | id | weight | gives |
@@ -27,7 +31,7 @@ A new kind = a row there, its pictures in `lily_meteor.py`, its fire colours in 
 ## Rules
 - Every 90-180 minutes, on a pause of hers on the ground, while the user has been there in the last 5 minutes. Not with a plant in the ground,
   the shop here, her away, the introduction running or something full-screen in front. While one is here: no new patch, no shop, no trip.
-- It lands 100-190 art px from her where the taskbar is free. No room = tried again after 2 minutes.
+- It lands 100-240 art px from her (or anywhere on the other monitor) where the taskbar is free. No room = tried again after 2 minutes.
 - What it gives is settled when the light appears (`Owed`, scene `meteor`) and always paid. Every share comes off the promise first.
 - NOT a scene: she can be picked up at any time. It comes down without her, waits, and on a pause she goes back to it (from another monitor or
   a window too). A find in the air drops back to where it lay.
@@ -39,5 +43,6 @@ A new kind = a row there, its pictures in `lily_meteor.py`, its fire colours in 
 - `Behavior/Brain.Meteor.cs` (+ `MeteorData`), `Body/MeteorSky.cs` (light, fall, smoke, blast; clicks go through),
   `Body/MeteorWindow.cs` (glow, rock, cracks, loot; can be clicked once cold), `Body/BodyController.Meteor.cs` (`Watch`, `Haul`).
 - Shared: `ChopField` for the pickaxe, and `Reach` / `Caught` of the rootlings, which now serve whoever is `CatchOwner`.
-- Art `Art/Pipeline/lily_meteor.py` (`<out> --sheet`, `--gif`). The stone uses the bomb flower's blast, the others have their own.
-- Debug section 'Meteors' (each kind, hit the rock, dice, status). Test group `meteor`.
+- Art `Art/Pipeline/lily_meteor.py` (`<out> --sheet`, `--gif`, `--hatching`). In the tiberium rocks the crystals stand in a glowing cleft (`GROWN`): the
+  stone's near lip closes over their feet and veins run on through it (the user: not "plastered on"). The stone uses the bomb flower's blast, the others have their own.
+- Debug section 'Meteors' (each kind, hit the rock, dice, status). Test groups `meteor`, `meteorways`.

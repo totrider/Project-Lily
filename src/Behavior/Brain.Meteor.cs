@@ -19,6 +19,8 @@ public sealed class MeteorData
 
     public (double Min, double Max) Every = (5400, 10800);
     public double Retry = 120, Present = 300, Fetch = 10, Move = 60, Cool = 9;
+    public (int Least, int Most) Beside = (100, 240);
+    public float Elsewhere = 0.35f;
     public List<Kind> Kinds { get; } = new();
     public Dictionary<string, string[]> Lines { get; } = new();
 
@@ -31,6 +33,9 @@ public sealed class MeteorData
         var every = d["every_minutes"].AsGodotArray();
         data.Every = (every[0].AsDouble() * 60, every[1].AsDouble() * 60);
         (data.Retry, data.Present, data.Fetch, data.Move, data.Cool) = (d["retry_seconds"].AsDouble(), d["present_seconds"].AsDouble(), d["fetch"].AsDouble(), d["move"].AsDouble(), d["cool"].AsDouble());
+        var beside = d["beside"].AsGodotArray();
+        data.Beside = (beside[0].AsInt32(), beside[1].AsInt32());
+        data.Elsewhere = d["elsewhere"].AsSingle();
         foreach (var v in d["kinds"].AsGodotArray())
         {
             var k = v.AsGodotDictionary();
@@ -62,7 +67,8 @@ public partial class Brain
     Timer? _meteorDue, _meteorCare;
     string _meteorSettings = "";
     bool _meteorsOn = true, _meteorWanted, _meteorThanked, _meteorWatched;
-    int _meteorBlows, _meteorEarned;
+    bool _meteorFar;                             // it comes down on another monitor than hers
+    int _meteorBlows, _meteorEarned, _meteorRun;
     double _meteorTaken;
     Vector2 _meteorFoot;
     readonly List<string> _meteorNames = new();
@@ -181,13 +187,19 @@ public partial class Brain
 
     int MeteorWidth => Mathf.RoundToInt(MeteorWindow.Wide * BodySprite.ArtScale);
 
-    /// <summary>Beside her, not on her, where the taskbar is free. Null = nowhere.</summary>
-    Vector2? MeteorSpot()
+    /// <summary>Beside her, not on her, or anywhere on another monitor, where the taskbar is free. Null = nowhere.</summary>
+    Vector2? MeteorSpot(bool elsewhere)
     {
         var art = BodySprite.ArtScale;
         var screen = _body.UsableRect();
         var spots = new List<Vector2>();
-        for (var far = 100; far <= 190; far += 10)
+        if (elsewhere)
+        {
+            foreach (var other in _body.Screens().Where(s => s.Position != screen.Position))
+                for (var x = other.Position.X + 60 * art; x < other.End.X - 60 * art; x += 24 * art)
+                    if (new Vector2(x, other.End.Y) is var at && _body.FieldSpotClear(at, MeteorWidth, at)) spots.Add(at);
+        }
+        else for (var far = MeteorData.Beside.Least; far <= MeteorData.Beside.Most; far += 10)
             foreach (var side in new[] { -1, 1 })
             {
                 var at = new Vector2(_body.CentreX + side * far * art, screen.End.Y);
@@ -196,18 +208,38 @@ public partial class Brain
         return spots.Count == 0 ? null : spots[_rng.RandiRange(0, spots.Count - 1)];
     }
 
-    /// <summary>The place in the sky it comes from: high up, from beyond where it lands if there is room, so that it does not pass over her.</summary>
-    Vector2 MeteorSource(Vector2 foot)
+    /// <summary>
+    /// The way it comes: one of the angles it is drawn at, from either side, followed back up as far as there is any monitor to see it on. So
+    /// it starts at the upper edge of a screen, or comes across from the one beside it. Not straight through her.
+    /// </summary>
+    (Vector2 From, int Angle) MeteorPath(Vector2 foot)
     {
         var art = BodySprite.ArtScale;
-        var screen = _body.UsableRect();
-        var side = foot.X > _body.CentreX ? 1 : -1;
-        var high = Math.Max(120 * art, screen.Size.Y - (MeteorSky.Lying + 26) * art);
-        float Room(int s) => (s > 0 ? screen.End.X - foot.X : foot.X - screen.Position.X) - 30 * art;
-        if (Room(side) < high * MeteorSky.Slant && Room(-side) > Room(side)) side = -side;
-        var aside = Math.Min(high * MeteorSky.Slant, Math.Max(20 * art, Room(side)));      // (a narrow screen: it appears lower down)
-        high = aside / MeteorSky.Slant;
-        return new Vector2(foot.X + side * aside, foot.Y - MeteorSky.Lying * art - high);
+        var monitors = _body.Monitors();
+        var home = monitors.FirstOrDefault(m => foot.X >= m.Position.X && foot.X < m.End.X, _body.UsableRect());
+        var end = foot - new Vector2(0, MeteorSky.Lying * art);
+        var her = new Vector2(_body.CentreX, _body.WindowPosition.Y + BodySprite.FeetY - 45 * art);
+        var edge = (int)(27 * art);
+        var ways = new List<(Vector2 From, int Angle, float Weight)>();
+        (Vector2, int)? steep = null;
+        for (var n = 0; n < MeteorSky.Angles.Length; n++)
+            foreach (var side in new[] { -1, 1 })
+            {
+                var a = Mathf.DegToRad(MeteorSky.Angles[n]);
+                var back = new Vector2(side * Mathf.Sin(a), -Mathf.Cos(a));
+                var far = 0f;
+                for (var s = 60 * art; s < 1700 * art; s += 6 * art)
+                    if (monitors.Any(m => m.Grow(-edge).HasPoint((Vector2I)(end + back * s)))) far = s;
+                if (far <= 0) continue;
+                var from = end + back * far;
+                if (n == 0 && (steep == null || side == Math.Sign(foot.X - her.X))) steep = (from, n);
+                var along = Math.Clamp((her - end).Dot(back), 0, far);
+                if ((end + back * along).DistanceTo(her) < 58 * art || foot.Y - from.Y < home.Size.Y * 0.55f) continue;
+                ways.Add((from, n, home.HasPoint((Vector2I)from) ? 1 : 1.6f));
+            }
+        var roll = _rng.Randf() * ways.Sum(w => w.Weight);
+        foreach (var way in ways) if ((roll -= way.Weight) <= 0) return (way.From, way.Angle);
+        return steep ?? (end - new Vector2(0, 300 * art), 0);
     }
 
     Owed.Prize MeteorPrize(MeteorData.Kind kind)
@@ -219,9 +251,15 @@ public partial class Brain
         return new Owed.Prize(Roll(kind.Pays), finds.ToArray());
     }
 
-    bool MeteorComes(MeteorData.Kind kind)
+    bool MeteorComes(MeteorData.Kind kind, bool? elsewhere = null)
     {
-        if (MeteorSpot() is not { } foot) return false;
+        var far = elsewhere ?? (_body.Screens().Count > 1 && _rng.Randf() < MeteorData.Elsewhere);
+        if (MeteorSpot(far) is not { } foot)
+        {
+            if (elsewhere != null || !far || MeteorSpot(far = false) is not { } near) return false;
+            foot = near;
+        }
+        var run = ++_meteorRun;
         if (!_body.Watch(new BodyController.WatchPlan(foot.X, 36, moment =>
             {
                 if (moment != "touch") return;
@@ -231,18 +269,20 @@ public partial class Brain
             done =>
             {
                 if (MeteorPhase == "coming") _meteorWatched = false;     // it comes down without her
-                if (done && MeteorPhase == "cool") BeginMeteor();
-            }))) return false;
+                if (done && run == _meteorRun) GoToMeteor();
+            }, far))) return false;
         HandOverLate(MeteorScene);                                       // (left over from before a restart)
         Owed.Promise(MeteorScene, MeteorPrize(kind));
         (Meteor, MeteorPhase, _meteorFoot) = (kind, "coming", foot);
+        _meteorFar = far;
         (_meteorBlows, _meteorEarned, _meteorTaken, _meteorThanked, _meteorWatched) = (0, 0, 0, false, true);
         _meteorNames.Clear();
         _meteorDue!.Stop();
         var speed = Math.Max(0.1f, _body.PlantSpeed);
         (_meteor!.Speed, _meteor.CoolSeconds, _sky!.Speed) = (speed, (float)MeteorData.Cool, speed);
-        _meteor.Begin(kind.Id, foot);
-        _sky.Begin(kind.Id, MeteorSource(foot), foot);
+        var (from, angle) = MeteorPath(foot);
+        _sky.Begin(kind.Id, from, foot, angle);
+        _meteor.Begin(kind.Id, foot, MeteorSky.SignSeconds + _sky.FallSeconds);
         RaiseMeteor();
         _meteorCare!.Start(MeteorData.Fetch / speed);
         SayMeteor("see");
@@ -265,7 +305,7 @@ public partial class Brain
         if (!MeteorHere) return;
         RaiseMeteor();
         Face("meteor_land");
-        SayMeteor("land");
+        SayMeteor(_meteorFar ? "land_far" : "land");
         Changed?.Invoke();
     }
 
@@ -275,7 +315,7 @@ public partial class Brain
         if (kind.Crop.Length > 0) { Hatch(0); return; }
         MeteorPhase = "cool";
         Changed?.Invoke();
-        if (!_busy) BeginMeteor();
+        GoToMeteor();
     }
 
     // ---- a tiberium one hatches ------------------------------------------------------------------
@@ -292,7 +332,10 @@ public partial class Brain
         };
     }
 
-    /// <summary>It bursts, and what was in it takes root right there: from here on it is a tiberium field like any other.</summary>
+    /// <summary>
+    /// What is in it takes root: out through the stone, over the rim, down into the taskbar. Then the stone breaks open and flings out spores;
+    /// from here on it is a tiberium field like any other, and its middle grows up out of the shell until that falls to pieces.
+    /// </summary>
     void SeedField()
     {
         if (Meteor is not { } kind || Owed.For(MeteorScene) is not { } prize) return;
@@ -300,13 +343,26 @@ public partial class Brain
         HandOverLate(PlantScene);
         Owed.Promise(PlantScene, prize);
         Owed.Settle(MeteorScene);
-        _meteor!.Burst();
         (Crop, PlantStage) = (kind.Crop, 0);
         if (PlantPicture(0) is { } seeds) PlacePatch(_meteorFoot, seeds);
         _sprout!.Stop();
-        BeginField(field);
+        BeginField(field, true);
         SyncPlants();
-        EndMeteor(3);
+        _meteor!.TakeRoot();
+        var run = _meteorRun;
+        void Later(double seconds, Action then) => GetTree().CreateTimer(seconds / Math.Max(0.1f, _body.PlantSpeed)).Timeout += () => { if (run == _meteorRun) then(); };
+        for (var i = 0; i < 4; i++)
+        {
+            var deep = i;
+            Later(0.9 + 0.55 * i, () => { if (_sown && PlantStage == 1 && _field is { InUse: true }) { _field.Pods[0].Roots = deep; _field.Refresh(); } });
+        }
+        Later(3.0, () =>
+        {
+            if (MeteorPhase == "done") { _meteor!.Crack(4); SayMeteor("spores"); }
+            OpenField(field, _meteorFoot - new Vector2(0, 26 * BodySprite.ArtScale));      // (it opens whether the stone still shows or not)
+        });
+        Later(3.0 + field.Step * 2.3, () => _meteor!.Burst());
+        EndMeteor(3.6 + field.Step * 2.3);
     }
 
     // ---- cracking it -----------------------------------------------------------------------------
@@ -433,17 +489,19 @@ public partial class Brain
         if (MeteorPhase.Length == 0) return;
         if (MeteorHere) HandOverLate(MeteorScene);
         EndMeteor(0);
+        _body.MeteorGone();
     }
 
     void EndMeteor(double seconds)
     {
+        var run = _meteorRun;
         MeteorPhase = "done";
         _meteorCare!.Stop();
         NextMeteor();
         Changed?.Invoke();
         void Clear()
         {
-            if (MeteorPhase != "done") return;
+            if (MeteorPhase != "done" || run != _meteorRun) return;
             (MeteorPhase, Meteor) = ("", null);
             if (seconds > 0) _meteor?.Leave();
         }
@@ -487,12 +545,21 @@ public partial class Brain
     }
 
     /// <summary>On a pause: from another monitor she goes back to it.</summary>
+    /// <summary>She goes at it, or over to where it is. In the middle of a turn or a step she cannot start yet: asked again for a few seconds.</summary>
+    void GoToMeteor(int tries = 12)
+    {
+        if (!MeteorHere || MeteorPhase is not ("hot" or "cool" or "open") || tries <= 0) return;
+        if (!_busy && (BeginMeteor() || ReturnToMeteor())) return;
+        var run = _meteorRun;
+        GetTree().CreateTimer(0.4 / Math.Max(0.1f, _body.PlantSpeed)).Timeout += () => { if (run == _meteorRun && !_body.Planting && IsInstanceValid(this)) GoToMeteor(tries - 1); };
+    }
+
     bool ReturnToMeteor()
     {
-        if (MeteorPhase is not ("cool" or "open") || !_body.IdleOnGround) return false;
+        if (!MeteorHere || MeteorPhase == "coming" || !_body.IdleOnGround) return false;
         bool Holds(Rect2I r) => _meteorFoot.X >= r.Position.X && _meteorFoot.X < r.End.X;
         if (Holds(_body.UsableRect())) return false;
-        foreach (var screen in _body.Screens()) if (Holds(screen)) return _body.CrossToScreen(screen, 1.6f, () => { });
+        foreach (var screen in _body.Screens()) if (Holds(screen)) return _body.CrossToScreen(screen, 1.6f, () => GoToMeteor());
         return false;
     }
 
@@ -517,7 +584,7 @@ public partial class Brain
         : $"{Meteor?.Id}: {MeteorPhase}, {_meteorBlows} blows{(_meteor!.Out ? "" : " (hidden: something has the spot)")}; still owed: {Drack.Words(Owed.For(MeteorScene)?.Copper ?? 0)}, {string.Join(", ", Owed.For(MeteorScene)?.Finds ?? Array.Empty<string>())}";
 
     /// <summary>Debug: one comes down now. "" = her own dice.</summary>
-    public string DebugMeteor(string id = "")
+    public string DebugMeteor(string id = "", bool? elsewhere = null)
     {
         if (_meteor == null) return "no meteors in this mode";
         if (MeteorPhase == "done") EndMeteor(0);
@@ -525,7 +592,8 @@ public partial class Brain
         if (MeteorWaits is { Length: > 0 } why) return why;
         var kind = id.Length > 0 ? MeteorData.Kinds.FirstOrDefault(k => k.Id == id) : RollMeteor();
         if (kind == null || !MeteorCan(kind)) return "that kind cannot come (pictures missing, or plants are switched off)";
-        return MeteorComes(kind) ? $"look up: {kind.Id}" : "no room beside her, or she is on the move (the taskbar may still be being looked at: press again)";
+        if (elsewhere == true && _body.Screens().Count < 2) return "only one monitor";
+        return MeteorComes(kind, elsewhere) ? $"look up: {kind.Id}, {MeteorSky.Angles[_sky!.Angle]} degrees off straight down, {(int)_sky.From.DistanceTo(_meteorFoot)} px to go{(_meteorFar ? ", onto another monitor" : "")}" : "no room beside her, or she is on the move (the taskbar may still be being looked at: press again)";
     }
 
     /// <summary>Debug: as if the user had clicked the rock.</summary>

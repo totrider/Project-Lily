@@ -30,6 +30,8 @@ public partial class FieldWindow : OverlayWindow
         public bool Out = true;
         /// <summary>Harvested; <see cref="Gone"/> = given up, because its place stayed taken.</summary>
         public bool Cut, Gone;
+        /// <summary>How deep its roots are when they run ahead of it (0..3); -1 = as its growth says.</summary>
+        public int Roots = -1;
         public double Taken;                     // seconds its place has been taken
 
         public int Half => IsTree ? 30 : FieldArt.Shapes[Shape].Half;
@@ -44,6 +46,8 @@ public partial class FieldWindow : OverlayWindow
         public Vector2 At, Vel, To;
         public float Age, Life, Spin;
         public int What;                         // 0 splinter, 1 spore on its way to a place, 2 spore that drifts off, 3 mote
+        public float High;                       // of a spore that was flung: the top of its arc (px above where it began); 0 = it floats
+        public readonly List<Vector2> Tail = new();   // where a flung one was a moment ago, the newest last
     }
 
     const float Climb = 0.9f, Sheen = 1.0f, Breath = 0.9f;
@@ -235,8 +239,8 @@ public partial class FieldWindow : OverlayWindow
         var draw = pod.Swell < -0.2f ? 0 : 1 + Mathf.RoundToInt(Mathf.Clamp(pod.Swell, 0, 1) * (tree[3] - 2));
         Put(pod.Tree, shown && rows > 0, new Rect2(draw * tree[0], 0, tree[0], Math.Max(1, rows)), ground - rows * Art);
         var deep = FieldArt.Deep;
-        var grown = pod.IsTree || pod.Cut ? deep[2] - 1 : Math.Clamp((pod.Step - 1) * (deep[2] - 1) / Math.Max(1, FieldArt.Full - 1), 0, deep[2] - 1);
-        Put(pod.Deep, shown && !pod.IsTree && pod.Step > 0, new Rect2(grown * deep[0], 0, deep[0], deep[1]), 0);
+        var grown = pod.IsTree || pod.Cut ? deep[2] - 1 : Math.Clamp(Math.Max(pod.Roots, (pod.Step - 1) * (deep[2] - 1) / Math.Max(1, FieldArt.Full - 1)), 0, deep[2] - 1);
+        Put(pod.Deep, shown && !pod.IsTree && (pod.Step > 0 || pod.Roots >= 0), new Rect2(grown * deep[0], 0, deep[0], deep[1]), 0);
         Put(pod.TreeDeep, shown && pod.IsTree && pod.Shown > 0.3f, new Rect2(0, 0, FieldArt.TreeDeep, deep[1]), 0);
     }
 
@@ -327,6 +331,19 @@ public partial class FieldWindow : OverlayWindow
         for (var i = 0; i < Effects.Few(18); i++) DriftOff(Crown, 1);
     }
 
+    /// <summary>Spores are flung out of <paramref name="mouth"/> (desktop px), one to each place (desktop x) in a high arc, the rest a cloud that blows away.</summary>
+    public void Spew(Vector2 mouth, IEnumerable<float> places)
+    {
+        if (!_inUse) return;
+        foreach (var x in places)
+            Fly(new Bit
+            {
+                What = 1, At = mouth, Vel = mouth, To = new Vector2(x, _foot.Y - 4 * Art), Spin = _dice.Randf(),
+                High = _dice.RandfRange(38, 62) * Art, Life = _dice.RandfRange(1.3f, 1.7f) + Math.Abs(x - mouth.X) / (260 * Art),
+            });
+        for (var i = 0; i < Effects.Few(22); i++) DriftOff(mouth, 1.6f);
+    }
+
     void DriftOff(Vector2 from, float hard)
     {
         var a = _dice.RandfRange(-2.6f, -0.5f);
@@ -383,6 +400,15 @@ public partial class FieldWindow : OverlayWindow
                     break;
                 case 1:                                                       // up out of the crown, over, and down where it takes root
                     var q = Math.Min(1, b.Age / b.Life);
+                    if (b.High > 0)                                            // flung: up fast, over the top, and down where it takes root
+                    {
+                        var up = 0.38f;
+                        var rise = q < up ? Mathf.Sin(q / up * Mathf.Pi / 2) * b.High : b.High - (b.High + b.To.Y - b.Vel.Y) * Mathf.Pow((q - up) / (1 - up), 1.8f);
+                        if (b.Tail.Count == 0 || b.Tail[^1].DistanceTo(b.At) > 3.5f * Art) b.Tail.Add(b.At);
+                        if (b.Tail.Count > 7) b.Tail.RemoveAt(0);
+                        b.At = new Vector2(Mathf.Lerp(b.Vel.X, b.To.X, Mathf.Pow(q, 0.85f)) + Art * Mathf.Sin(q * 12 + b.Spin * 6), b.Vel.Y - rise);
+                        break;
+                    }
                     b.At = new Vector2(Mathf.Lerp(b.Vel.X, b.To.X, Mathf.Pow(q, 0.9f)) + 2 * Art * Mathf.Sin(q * 14 + b.Spin * 6),
                         b.Vel.Y - 20 * Art * Mathf.Sin(Math.Min(1, q * 1.5f) * Mathf.Pi / 1.5f) + (b.To.Y - b.Vel.Y) * Mathf.Pow(q, 2.2f));
                     break;
@@ -483,6 +509,18 @@ public partial class FieldWindow : OverlayWindow
                     var side = Bits.GetHeight();
                     var at = (b.At - Field.Position).Round() - Vector2.One * side * Art / 2f;
                     DrawTextureRectRegion(Bits, new Rect2(at, Vector2.One * side * Art), new Rect2(n * side, 0, side, side), new Color(1, 1, 1, Math.Min(1, (1 - q) * 3) * Field._fade));
+                }
+                else if (b.What == 1 && b.High > 0)
+                {
+                    // a seed with light round it, and sparks along the way it came
+                    for (var i = 0; i < b.Tail.Count; i++)
+                    {
+                        var k = (i + 1f) / b.Tail.Count;
+                        Dot(b.Tail[i], 0, 0, Tone(k > 0.6f ? 5 : 3, 0.25f + 0.6f * k));
+                        if (k > 0.6f) foreach (var (x, y) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) }) Dot(b.Tail[i], x, y, Tone(3, 0.6f * k));
+                    }
+                    for (var x = -4; x <= 4; x++) for (var y = -4; y <= 4; y++)
+                        if (x * x + y * y is var d && d < 18) Dot(b.At, x, y, d > 9 ? Tone(4, 0.3f) : d > 5 ? Tone(2) : Tone(x + y < -1 ? 6 : x + y < 2 ? 5 : 4));
                 }
                 else if (b.What == 1)
                 {

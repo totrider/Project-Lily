@@ -8,8 +8,8 @@ namespace Lily.Body;
 // tending a plant (Planting), not as a scene: called away, the meteor waits for her. Cracking it is ChopField (BodyController.Chop.cs).
 public partial class BodyController
 {
-    /// <summary><see cref="X"/>: where it comes down (desktop px). <see cref="Moment"/>: "touch" (ouch), "over" as they come. <see cref="Shy"/>: how near she goes (art px from its middle).</summary>
-    public sealed record WatchPlan(float X, float Shy, Action<string> Moment, Action<bool> Ended);
+    /// <summary><see cref="X"/>: where it comes down (desktop px). <see cref="Moment"/>: "touch" (ouch), "over" as they come. <see cref="Shy"/>: how near she goes (art px from its middle). <see cref="Far"/>: on another monitor, so she only watches; what she does about it is for the asker.</summary>
+    public sealed record WatchPlan(float X, float Shy, Action<string> Moment, Action<bool> Ended, bool Far = false);
 
     /// <summary><see cref="Next"/> = what to fetch now (null = nothing left); <see cref="Offer"/> = she stands there: it is to come to her (Reach / Caught), false = it cannot.</summary>
     public sealed record HaulPlan(Func<GatherTarget?> Next, Func<bool> Offer, Action<bool> Ended);
@@ -46,7 +46,7 @@ public partial class BodyController
     /// <summary>Here it comes: down she goes, away from it.</summary>
     public void MeteorFalls()
     {
-        if (_watch is not { } plan || Meteoring != "look") return;
+        if (_watch is not { Far: false } plan || Meteoring != "look") return;
         Meteoring = "duck";
         var way = plan.X > CentreX ? 1 : -1;
         _tween?.Kill();
@@ -62,6 +62,14 @@ public partial class BodyController
         var way = plan.X > CentreX ? 1 : -1;
         _tween?.Kill();
         _tween = CreateTween();
+        if (plan.Far)                                                                // over there: a start, and she is off
+        {
+            Over(plan, 0.15, f => _sprite.SetLean(way * Mathf.Lerp(-0.06f, 0.1f, f)));
+            Over(plan, 0.4, f => _sprite.SetLean(way * 0.1f * (1 - f)));
+            _tween.TweenInterval(0.6 / Math.Max(0.1f, PlantSpeed));
+            Then(plan, () => EndWatch(plan));
+            return;
+        }
         Over(plan, 0.12, f => { _sprite.SetLean(way * Mathf.Lerp(0.1f, 0.24f, f)); _sprite.SetSquash(1 + 0.07f * (1 - f), 1 - 0.16f * (1 - f)); });
         Over(plan, 0.7, f => _sprite.SetLean(way * 0.24f * (1 - f) * Mathf.Cos(f * 9)));
         Then(plan, () => { _sprite.SetLean(0f); _sprite.SetSquash(1f, 1f); });
@@ -103,18 +111,29 @@ public partial class BodyController
             Then(plan, () => LandSquash(0.7f));
             Over(plan, 0.3, f => _sprite.SetLean(-way * 0.19f * (1 - f)));
             _tween.TweenInterval(1.4 / speed);
-            Then(plan, () =>
-            {
-                _watch = null;
-                Meteoring = "";
-                _planting = false;
-                _sprite.SetLean(0f);
-                UpdateAnimation();
-                ScheduleWander();
-                plan.Moment("over");
-                plan.Ended(true);
-            });
+            Then(plan, () => EndWatch(plan));
         }
+    }
+
+    /// <summary>It is not coming after all (it was called off on its way): she stops staring.</summary>
+    public void MeteorGone()
+    {
+        if (_watch is not { } plan || Meteoring is not ("look" or "duck")) return;
+        _tween?.Kill();
+        _sprite.SetSquash(1f, 1f);
+        EndWatch(plan);
+    }
+
+    void EndWatch(WatchPlan plan)
+    {
+        _watch = null;
+        Meteoring = "";
+        _planting = false;
+        _sprite.SetLean(0f);
+        UpdateAnimation();
+        ScheduleWander();
+        plan.Moment("over");
+        plan.Ended(true);
     }
 
     /// <summary>She fetches what lies there: to each thing, up go her arms, it flies into them, she shows it and puts it away. False if she cannot right now.</summary>

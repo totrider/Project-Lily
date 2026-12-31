@@ -19,6 +19,7 @@ public partial class Brain
     int _fieldStep, _fieldEarned, _podsBroken;
     readonly Queue<(int Shape, float X)> _toCome = new();       // art px from the middle
     bool _clickThanked;
+    bool _sown;                                                 // a meteor's: the others come from spores it flings out, not from its roots
 
     // where the others come up when there is room: shape, art px from the middle, in the order they appear
     static readonly (int, float)[] FieldPlan = { (3, 36), (1, -50), (2, 76), (4, -84), (5, 112) };
@@ -43,10 +44,11 @@ public partial class Brain
     Owed.Prize FieldPrize(PlantData.FieldSpec spec) => new(Roll(spec.Pays),
         _rng.Randf() < spec.CrystalChance && Finds.ById(spec.Crystal) != null ? new[] { spec.Crystal } : null);
 
-    void BeginField(PlantData.FieldSpec spec)
+    void BeginField(PlantData.FieldSpec spec, bool sown = false)
     {
         if (_field == null) return;
         PlantStage = 1;
+        _sown = sown;
         (_fieldStep, _fieldEarned, _podsBroken, _clickThanked) = (0, 0, 0, false);
         _toCome.Clear();
         foreach (var pod in (spec.Tree ? TreePlan : FieldPlan).Take(spec.Pods)) _toCome.Enqueue(pod);
@@ -55,7 +57,23 @@ public partial class Brain
         _field.Add(0, PlantFoot.X, 0);
         _field.Refresh();
         RaisePlot();
+        if (!sown) NextFieldStep(spec);                          // (that one starts to grow when its stone breaks open: OpenField)
+    }
+
+    /// <summary>The stone a meteor's field came in has broken open: spores fly out of it, and from now on it all grows.</summary>
+    void OpenField(PlantData.FieldSpec spec, Vector2 mouth)
+    {
+        if (_field == null || !_sown || PlantStage != 1 || _fieldStep > 0) return;
+        FlingSpores(mouth, 3);
         NextFieldStep(spec);
+    }
+
+    void FlingSpores(Vector2 mouth, int count)
+    {
+        var places = new List<float>();
+        while (places.Count < count && _toCome.Count > 0) if (Sprung(-1) is { } x) places.Add(x);
+        _field!.Spew(mouth, places);
+        SyncField();
     }
 
     void NextFieldStep(PlantData.FieldSpec spec) => _grow!.Start(spec.Step / Math.Max(0.1f, _body.PlantSpeed));
@@ -77,6 +95,11 @@ public partial class Brain
             }
             else if (heart.IsTree && heart.Rise < 1) heart.Rise = Math.Min(1, heart.Rise + 0.25f);
             else if (heart.IsTree && _fieldStep % 4 == 0 && _toCome.Count > 0) _field.Puff(new[] { Sprung(-1), Sprung(-1) }.OfType<float>().ToList());
+        }
+        else if (_sown)
+        {
+            // a second handful a little later, out of the heart of it
+            if (_fieldStep == 2 && _toCome.Count > 0) { FlingSpores(PlantFoot - new Vector2(0, 24 * BodySprite.ArtScale), _toCome.Count); SayField("tib_spread"); }
         }
         else if (_fieldStep >= 5 && _fieldStep % 5 == 0 && _toCome.Count > 0)
         {

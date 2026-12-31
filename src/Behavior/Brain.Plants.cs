@@ -545,6 +545,7 @@ public partial class Brain
         RaiseSeeds();
         if (_plot != null) _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, _plot.GetWindowId()));
         RaiseCrew();
+        RaiseMeteor();                             // (a field grows up out of the stone it came in)
         RaiseBomb();                               // (the bomb in her hands is in front of all of it)
     }
 

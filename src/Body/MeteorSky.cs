@@ -17,10 +17,14 @@ public partial class MeteorSky : OverlayWindow
 
     const int Steps = 9;
     const float StepSeconds = 0.085f;
-    public const float SignSeconds = 2.6f, FallSeconds = 0.75f;
-    /// <summary>The middle of the rock above the ground as it lies, art px, and how far aside it comes for each pixel it falls (lily_meteor.py).</summary>
-    public const float Lying = 16, Slant = 0.5f;
-    static readonly Vector2 Heart = new(68, 108);          // the middle of the rock in the falling picture
+    public const float SignSeconds = 2.6f;
+    /// <summary>The middle of the rock above the ground as it lies, art px.</summary>
+    public const float Lying = 16;
+    /// <summary>What it can come in at, degrees off straight down: one drawing for each (ANGLES in lily_meteor.py).</summary>
+    public static readonly int[] Angles = { 10, 26, 41, 55, 67 };
+    static readonly Vector2 Heart = new(122, 122);         // the middle of the rock in the falling picture
+    const int FallCell = 150;
+    const float Reach = 92;                                // from its middle to the end of its tail, art px
     static readonly Dictionary<string, Color[]> Tones = new()
     {
         ["stone"] = new Color[] { new("fffce0"), new("ffe470"), new("ffbc34"), new("f88c1c") },
@@ -33,9 +37,10 @@ public partial class MeteorSky : OverlayWindow
     readonly Painter _painter;
     readonly RandomNumberGenerator _dice = new();
     readonly List<Bit> _bits = new();
-    readonly Texture2D?[] _fall = new Texture2D?[4], _blast = new Texture2D?[Steps], _puff = new Texture2D?[5], _sign = new Texture2D?[6], _clods = new Texture2D?[3];
+    readonly Texture2D?[] _fall = new Texture2D?[5], _blast = new Texture2D?[Steps], _puff = new Texture2D?[5], _sign = new Texture2D?[6], _clods = new Texture2D?[3];
     string _kind = "stone";
     Vector2 _from, _foot;
+    int _angle;
     float _clock, _trail;
     bool _shown;
     Rect2 _region;
@@ -44,6 +49,11 @@ public partial class MeteorSky : OverlayWindow
     public string State { get; private set; } = "";
     public bool InUse => State.Length > 0;
     public float Speed { get; set; } = 1;
+    /// <summary>Where the light is, and which of <see cref="Angles"/> it comes in at.</summary>
+    public Vector2 From => _from;
+    public int Angle => _angle;
+    /// <summary>How long the fall takes: a longer way takes longer, though not in proportion.</summary>
+    public float FallSeconds { get; private set; } = 0.75f;
     /// <summary>The middle of the light, then of the falling rock (desktop px).</summary>
     public Vector2 At { get; private set; }
     /// <summary>It lets go of the sky.</summary>
@@ -82,13 +92,15 @@ public partial class MeteorSky : OverlayWindow
         return new[] { _fall, _blast, _puff, _sign, _clods }.All(row => row.All(p => p != null));
     }
 
-    /// <summary>A light appears at <paramref name="from"/>; what it is comes down at <paramref name="foot"/> (desktop px, on the ground).</summary>
-    public void Begin(string kind, Vector2 from, Vector2 foot)
+    /// <summary>A light appears at <paramref name="from"/>; what it is comes down at <paramref name="foot"/> (desktop px, on the ground) along <see cref="Angles"/>[<paramref name="angle"/>].</summary>
+    public void Begin(string kind, Vector2 from, Vector2 foot, int angle)
     {
         var generation = Restart();
         PutAway();
         Dress(kind);
         (_from, _foot, At, _clock, _trail, State) = (from, foot, from, 0, 0, "sign");
+        _angle = angle;
+        FallSeconds = Math.Clamp(from.DistanceTo(foot) / (760 * Art), 0.7f, 1.9f);
         var side = 100 * Art;
         var box = new Rect2(new Vector2(Math.Min(from.X, foot.X) - side, from.Y - 26 * Art), new Vector2(Math.Abs(foot.X - from.X) + 2 * side, foot.Y - from.Y + 26 * Art));
         var fit = Fit(new Rect2I((Vector2I)box.Position, (Vector2I)box.Size));
@@ -150,8 +162,8 @@ public partial class MeteorSky : OverlayWindow
         At = _from.Lerp(to, Mathf.Pow(t, 1.25f));
         // smoke where the end of its tail was, and sparks torn off it
         var gap = Effects.Every(11) * Art;
-        var back = (_from - to).Normalized() * 92 * Art;
-        for (var way = At.DistanceTo(_from) - 92 * Art; _trail < way; _trail += gap)
+        var back = (_from - to).Normalized() * Reach * Art;
+        for (var way = At.DistanceTo(_from) - Reach * Art; _trail < way; _trail += gap)
         {
             var at = _from + (to - _from).Normalized() * _trail + new Vector2(_dice.RandfRange(-3, 3), _dice.RandfRange(-3, 3)) * Art;
             _bits.Add(new Bit { At = at, Vel = new Vector2(_dice.RandfRange(-3, 3), _dice.RandfRange(-9, -4)) * Art, Life = _dice.RandfRange(1.0f, 1.6f), Puff = true });
@@ -169,8 +181,8 @@ public partial class MeteorSky : OverlayWindow
     void Strike()
     {
         // the rest of the trail, down to the ground
-        var to = _foot - new Vector2(0, 40 * Art);
-        for (var far = _from.DistanceTo(to); _trail < far; _trail += Effects.Every(11) * Art)
+        var to = _foot - new Vector2(0, Lying * Art);
+        for (var far = _from.DistanceTo(to) - 24 * Art; _trail < far; _trail += Effects.Every(11) * Art)
             _bits.Add(new Bit { At = _from + (to - _from).Normalized() * _trail, Vel = new Vector2(_dice.RandfRange(-3, 3), -6) * Art, Life = _dice.RandfRange(1.1f, 1.7f), Puff = true });
         (State, _clock) = ("blast", 0);
         // earth goes up in a wide crown, more of it the way it was going
@@ -230,11 +242,11 @@ public partial class MeteorSky : OverlayWindow
                 var size = t * 5.4f + 0.7f * Mathf.Sin(Of._clock * 9) * Mathf.Sin(Of._clock * 3.7f + 1);
                 Put(Of._sign[Math.Clamp((int)size, 0, 5)], Of._from, Tone(Of._kind, t > 0.9f ? 0 : 1) with { A = Math.Min(1, 0.35f + t * 3) });
             }
-            if (Of.State == "fall" && Of._fall[(int)(Of._clock * 18) % 4] is { } rock)
+            if (Of.State == "fall" && Of._fall[Of._angle] is { } rock)
             {
                 var left = Of._foot.X < Of._from.X;
                 DrawSetTransform((Of.At - Of.Position).Round(), 0, new Vector2(left ? -Art : Art, Art));
-                DrawTexture(rock, -Heart);
+                DrawTextureRectRegion(rock, new Rect2(-Heart, Vector2.One * FallCell), new Rect2((int)(Of._clock * 18) % 4 * FallCell, 0, FallCell, FallCell));
                 DrawSetTransform(Vector2.Zero);
             }
             var step = Of.State == "blast" ? (int)(Of._clock / StepSeconds) : -1;

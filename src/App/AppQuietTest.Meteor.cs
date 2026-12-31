@@ -153,6 +153,7 @@ public partial class AppQuietTest
             await WaitUntil(() => brain.PlantStage > 0, 20);
             Check(brain.Crop == crop && brain.PlantFoot == spot && field.InUse && !Owes() && brain.Owed.For("plant") is { } moved && moved.Copper == promise.Copper && brain.Drack.Purse == 0,
                 $"meteor: {kind} seeds a field where it lies, with all it owes");
+            Check(field.Pods.Count == 1 && rock.Rooting, $"meteor: {kind} takes root before it grows");
             brain.DebugGrowField();
             Check(brain.PlantStage == 3 && brain.Standing.Any(), "meteor: the field grows as any other");
             for (var i = 0; i < 20 && brain.PlantStage == 3; i++) brain.DebugShatter();
@@ -210,7 +211,7 @@ public partial class AppQuietTest
         Check(brain.MeteorPhase == "" && !Owes() && !rock.InUse, "meteor: switched off, it is gone, and paid");
         await WaitUntil(() => _body.IdleOnGround && !_body.Planting, 20);
         await Delay(0.3);
-        Check(!_body.MeteorOnWander!(), "meteor: and none comes");
+        Check(!_body.MeteorOnWander!() && _body.Meteoring == "" && !_body.Planting, "meteor: none comes, and she has stopped staring at the sky");
 
         brain.QueueFree();
         foreach (var w in new Node[] { plot, field, roots, rock, sky, bubble }) w.QueueFree();
