@@ -43,7 +43,7 @@ def place(name, i, n, top, mid, width):
         y = FIXED if name.startswith(RAISED) else top + (37 if name.startswith("sit") else SHOULDER)
         return [[mid - 5, y, WIDE, 1, 0], [mid + 4, y, WIDE, 0, 0]]
     if name in SIDES:
-        return [[mid + 11, top + 37, FAR, 0, 1], [mid + 8, top + SHOULDER, SIDE, 0, 0]]
+        return [[mid + 6, top + 39, FAR, 0, 1], [mid + 3, top + SHOULDER + 2, SIDE, 0, 0]]
     # turning from the front to the side: the far wing goes from the other side of her to behind the near one
     early = i < n * 0.6
     far = [52, 66, FAR, 1, 1] if early else [66, 66, FAR, 0, 1]

@@ -14,7 +14,14 @@ namespace Lily.App;
 // and the Gear tab of the wardrobe.
 public partial class AppQuietTest
 {
-    async Task TestGear()
+    // four groups of their own, so they can run side by side
+    Task TestGear() => WithGear(TestBows, false);
+    Task TestGearPick() => WithGear(TestPickaxe);
+    Task TestGearClaw() => WithGear(TestClawGear);
+    Task TestGearTab() => WithGear(TestGearTab);
+
+    /// <summary>A Lily with a wardrobe of her own for one of them; <paramref name="owned"/> = every look is hers already.</summary>
+    async Task WithGear(Func<Brain, string, Task> test, bool owned = true)
     {
         _body.WanderEnabled = false;
         _body.SetWandering(false);
@@ -31,6 +38,21 @@ public partial class AppQuietTest
         DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(settings));
         brain.StartOutfits(Outfits.Load(), settings);
         brain.SetOutfitChoice(Outfits.Own);
+        if (owned) foreach (var c in brain.Finds.Cosmetics.Where(c => GearArt.IsSlot(c.Slot))) brain.Collection.SetPerk(c.Id, false);
+
+        await test(brain, Brain.MainId(brain.MainOutfit));
+
+        brain.QueueFree();
+        bubble.QueueFree();
+        _body.Wear("", false);
+        _body.WearGear(GearArt.OwnBow, GearArt.OwnString);
+        _body.WearPick("", "", "", "");
+        _body.WearClaw("", "", "", "");
+        await Delay(0.2);
+    }
+
+    async Task TestBows(Brain brain, string main)
+    {
         var rig = _sprite.Rig!;
 
         // ---- the data and its pictures ----
@@ -52,7 +74,6 @@ public partial class AppQuietTest
 
         // ---- an outfit's own gear, else the main one's ----
         foreach (var c in looks) brain.Collection.SetPerk(c.Id, false);
-        var main = Brain.MainId(brain.MainOutfit);
         Check(brain.SetOutfitPiece(main, GearArt.BowSlot, "bow_moon") && brain.SetOutfitPiece(main, GearArt.StringSlot, "string_star")
             && rig.BowLook == "bow_moon" && rig.StringLook == "string_star", $"gear: picked for the outfit she has on, she has it at once ({rig.BowLook}, {rig.StringLook})");
         Check(brain.OutfitGear("christmas", GearArt.BowSlot) == "bow_moon" && brain.OutfitGear("main2", GearArt.StringSlot) == "string_star", "gear: an outfit with none of its own goes with the main outfit's");
@@ -120,18 +141,6 @@ public partial class AppQuietTest
             return Task.CompletedTask;
         });
         Effects.Light = light;
-
-        await TestPickaxe(brain, main);
-        await TestClawGear(brain, main);
-        await TestGearTab(brain, main);
-
-        brain.QueueFree();
-        bubble.QueueFree();
-        _body.Wear("", false);
-        _body.WearGear(GearArt.OwnBow, GearArt.OwnString);
-        _body.WearPick("", "", "", "");
-        _body.WearClaw("", "", "", "");
-        await Delay(0.2);
     }
 
     async Task TestClawGear(Brain brain, string main)
@@ -306,6 +315,7 @@ public partial class AppQuietTest
         Check(watched.Ran && watched.Frames.Count > 3 && watched.Fold > 0.9f && watched.Jaw > 0.9f && watched.Hit > 0.5f && watched.Quick,
             $"pickaxe: its parts move with the swing ({watched.Frames.Count} frames, fold {watched.Fold:0.0}, jaw {watched.Jaw:0.0}, hit {watched.Hit:0.0})");
         var bits = (_sprite.Spray?.Flown ?? 0) - flown;
+        var each = bits / Math.Max(1f, _body.DigStrikes);
         Check(bits >= 10 * _body.DigStrikes, $"pickaxe: lightning and sparks fly from every strike ({bits} from {_body.DigStrikes})");
         Check(!rig.Look!.Running && !rig.Look.Visible, "pickaxe: once it is away nothing runs");
         await WaitUntil(() => _sprite.Spray!.Flying == 0, 5);
@@ -317,7 +327,7 @@ public partial class AppQuietTest
         flown = _sprite.Spray.Flown;
         var still = await Watch();
         var fewer = _sprite.Spray.Flown - flown;
-        Check(!still.Ran && still.Frames.Count == 1 && still.Hit == 0f && fewer > 0 && fewer / Math.Max(1f, _body.DigStrikes) < bits / 5f, $"pickaxe: performance mode shows the still picture and fewer bits ({fewer} from {_body.DigStrikes})");
+        Check(!still.Ran && still.Frames.Count == 1 && still.Hit == 0f && fewer > 0 && fewer / Math.Max(1f, _body.DigStrikes) < each * 0.75f, $"pickaxe: performance mode shows the still picture and fewer bits ({fewer} from {_body.DigStrikes}, was {each:0.0} each)");
         Check(rig.Look!.Pick.Core.Id == GearArt.Own(GearArt.CoreSlot), $"pickaxe: the core given during the last dig is on it now ({rig.Look.Pick.Core.Id})");
         Effects.Light = light;
     }
@@ -382,7 +392,31 @@ public partial class AppQuietTest
         Check(tabs.SequenceEqual(GearArt.RodSlots) && window.CosmeticSlots.Count == 12 && window.AimMoves && !fishes.SequenceEqual(shooting) && !Side().SequenceEqual(fishes)
             && window.Trying.Contains("rod_dragon") && window.Trying.Contains("bobber_duck") && window.CosmeticText.Contains("to make it:")
             && window.ThingTabs.Values.All(t => t.GetGlobalRect().End.X <= window.Size.X), $"gear tab: the fishing rod's three parts, and she sits with it ({window.CosmeticSlots.Count} bobbers; {window.CosmeticText.Replace("\n", " ")})");
-        window.ThingTabs["bow"].EmitSignal(BaseButton.SignalName.Pressed);
+        // with wings and a halo on, every thing's tab still opens (the rod's once died on a pose the wings had no place for)
+        var winged = new List<string>();
+        foreach (var wings in brain.Finds.Cosmetics.Where(c => c.Slot == "wings").Select(c => c.Id))
+        {
+            if (_sprite.RodPreview(Array.Empty<string>(), wings, true, GearArt.Tackled("", "", "")) is { } sits && sits(0).GetSize() != Vector2.Zero) winged.Add(wings);
+        }
+        window.ThingTabs["wings"].EmitSignal(BaseButton.SignalName.Pressed);
+        window.PickCosmetic("wings_drake");
+        var opened = new List<string>();
+        foreach (var (thing, tab) in window.ThingTabs)
+        {
+            tab.EmitSignal(BaseButton.SignalName.Pressed);
+            if (window.Thing == thing && window.PartTabs[window.Part].Visible) opened.Add(thing);
+        }
+        window.ThingTabs["rod"].EmitSignal(BaseButton.SignalName.Pressed);
+        var rodParts = window.PartTabs.Where(t => t.Value.IsVisibleInTree()).Select(t => t.Key).ToArray();
+        Check(winged.Count == 5 && opened.Count == 5 && window.Trying.Contains("wings_drake") && rodParts.SequenceEqual(GearArt.RodSlots),
+            $"gear tab: with wings on, every thing's tab opens ({winged.Count} wings; {string.Join(",", opened)}; {string.Join(",", rodParts)}; {string.Join(",", window.Trying)})");
+        using (var file = FileAccess.Open("res://assets/ui/wings.json", FileAccess.ModeFlags.Read))
+        {
+            var places = Json.ParseString(file.GetAsText()).AsGodotDictionary()["anim"].AsGodotDictionary();
+            var missing = places.Keys.Select(k => k.AsString()).Where(k => places[k].AsGodotArray().Count < _sprite.FrameCount(k)).ToArray();
+            Check(missing.Length == 0, $"wings: a place for them in every frame of the poses that have them (short: {string.Join(",", missing)})");
+        }
+        window.ShowPart(GearArt.StringSlot);
         var back = window.Part;
         window.ThingTabs["pickaxe"].EmitSignal(BaseButton.SignalName.Pressed);
         await Delay(0.1);

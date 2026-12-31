@@ -74,7 +74,9 @@ public partial class BodySprite
             var root = info["root"].AsGodotArray();
             int rootX = root[0].AsInt32(), rootY = root[1].AsInt32(), size = info["size"].AsInt32();
             var kinds = data["kinds"].AsGodotArray();
-            foreach (var entry in data["anim"].AsGodotDictionary()[animation].AsGodotArray()[frame].AsGodotArray())
+            // (a pose drawn after the wings were last exported has no place for them yet: the nearest one, or none)
+            var places = data["anim"].AsGodotDictionary().TryGetValue(animation, out var known) ? known.AsGodotArray() : new Godot.Collections.Array();
+            foreach (var entry in places.Count == 0 ? places : places[Math.Clamp(frame, 0, places.Count - 1)].AsGodotArray())
             {
                 var e = entry.AsGodotArray();                           // x, y, kind, mirrored, far
                 // a copy: flipping or shading must never touch the picture the texture holds
