@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Lily.Body;
@@ -9,7 +10,7 @@ using static Lily.Platform.NativeWindows;
 namespace Lily.App;
 
 /// <summary>
-/// Desktop test (run with: godot --path . -- --desktoptest=PARTS, PARTS being any of clickthrough,carry,perch).
+/// Desktop test (run with: godot --path . -- --desktoptest=PARTS, PARTS being any of clickthrough,confetti,carry,perch).
 /// DISRUPTIVE: "carry" drives the real mouse and "perch" opens a real Notepad window. It is not a routine test: run only
 /// the part that a change to the real-desktop code needs, once, when that change is made. Without PARTS every part runs.
 /// It works on the second monitor when there is one.
@@ -35,8 +36,9 @@ public partial class AppSelfTest : Node
             await Delay(0.5);
             bool Wanted(string part) => parts.Length == 0 || Array.IndexOf(parts, part) >= 0;
             foreach (var p in parts)
-                if (p is not ("clickthrough" or "carry" or "perch")) Check(false, $"unknown part '{p}' (use clickthrough, carry, perch)");
+                if (p is not ("clickthrough" or "confetti" or "carry" or "perch")) Check(false, $"unknown part '{p}' (use clickthrough, confetti, carry, perch)");
             if (Wanted("clickthrough")) await TestClickThrough();
+            if (Wanted("confetti")) await TestConfetti();
             if (Wanted("carry")) await TestCarry();
             if (Wanted("perch")) await TestPerchMoveMinimizeClose();
         }
@@ -84,6 +86,32 @@ public partial class AppSelfTest : Node
         var outside = WindowFromPoint(new POINT { X = p.X + 2, Y = p.Y + 2 });
         Check(inside == hwnd, $"click on the sprite reaches Lily (window under cursor {inside}, hers {hwnd})");
         Check(outside != hwnd, "click beside the sprite passes through to what is underneath");
+    }
+
+    // 1b: a party popper's confetti covers a good part of the screen, but never catches a click
+    async Task TestConfetti()
+    {
+        var screen = DisplayServer.ScreenGetUsableRect(_win.CurrentScreen);
+        var middle = (Vector2)screen.Position + (Vector2)screen.Size / 2;
+        foreach (var through in new[] { false, true })          // first without the switch: that the check can tell the two apart
+        {
+            var popper = new PopperWindow();
+            AddChild(popper);
+            if (through) popper.Open(screen.Position, _sensor); else popper.Open(screen.Position);
+            var hwnd = new IntPtr(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, popper.GetWindowId()));
+            popper.Load(middle + new Vector2(-400, 200), middle, screen);
+            await Delay(0.6);
+            popper.Fire(middle + new Vector2(-400, 200));
+            await Delay(0.5);
+            var at = new POINT { X = (int)middle.X, Y = (int)middle.Y };
+            // asked from another thread, as another program would: this one's own windows get to answer for themselves
+            var hit = await Task.Run(() => WindowFromPoint(at));
+            Check(through ? hit != hwnd : hit == hwnd, through ? "a click on the confetti goes to what is under it" : "(without the switch the confetti's window catches it)");
+            Check(IsWindowVisible(hwnd) && popper.Confetti.Any(), "the confetti is in the air");
+            popper.PutAway();
+            popper.QueueFree();
+            await Delay(0.2);
+        }
     }
 
     // 2: the real mouse can pick her up and drop her

@@ -78,6 +78,7 @@ public sealed class DesktopSensorFake : IDesktopSensor
         RecorderChanged?.Invoke();
     }
     public void ConfigureOverlayWindow(long nativeHandle) { }
+    public void LetClicksThrough(long nativeHandle) { }
     public void RaiseOverlay(long nativeHandle) { }
     public void SetWindowIcon(long nativeHandle, byte[] png) { }
 

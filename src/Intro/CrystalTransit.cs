@@ -128,7 +128,7 @@ public partial class CrystalTransit : Node
         if (_confetti == null)
         {
             AddChild(_confetti = new PopperWindow());
-            _confetti.Open(_usable().Position);
+            _confetti.Open(_usable().Position, _sensor);
         }
         var crystal = OpenCrystal();
         void Rattle()

@@ -287,6 +287,15 @@ public sealed partial class DesktopSensorWindows : IDesktopSensor
         SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
 
+    public void LetClicksThrough(long nativeHandle)
+    {
+        // Windows only skips a window in its search for what was clicked when it is both layered and transparent
+        var hwnd = new IntPtr(nativeHandle);
+        var style = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_LAYERED | WS_EX_TRANSPARENT;
+        SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(style));
+        SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);      // a layered window shows nothing until it is told how solid it is
+    }
+
     long _lastForeign;
 
     /// <summary>

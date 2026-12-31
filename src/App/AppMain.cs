@@ -366,14 +366,14 @@ public partial class AppMain : Node
                 trap.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
                 var trapShot = new PopperWindow();
                 AddChild(trapShot);
-                trapShot.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                trapShot.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position, _sensor!);
                 trap.Shot = trapShot;
                 brain.StartTraps(trap);
                 tray.HiddenChanged += hidden => { if (hidden) { trap.PutAway(); trapShot.PutAway(); } };
                 // party days: the confetti of the popper in her hand
                 var popper = new PopperWindow();
                 AddChild(popper);
-                popper.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position);
+                popper.Open(DisplayServer.ScreenGetUsableRect(_homeScreen).Position, _sensor!);
                 brain.StartParty(popper);
                 tray.HiddenChanged += hidden => { if (hidden) popper.PutAway(); };
                 // the hoard thief

@@ -96,6 +96,12 @@ public interface IDesktopSensor : IDisposable
     /// <summary>Makes Lily's own window skip the taskbar and never take focus.</summary>
     void ConfigureOverlayWindow(long nativeHandle);
 
+    /// <summary>
+    /// Clicks on this window land on whatever is under it, other programs too, however much of it is let through. (The engine's own
+    /// MousePassthrough flag only passes them on to windows of this program.) For good: not for a window that is clickable at times.
+    /// </summary>
+    void LetClicksThrough(long nativeHandle);
+
     /// <summary>Puts one of Lily's own windows in front of her other always-on-top windows, without activating it.</summary>
     void RaiseOverlay(long nativeHandle);
 
