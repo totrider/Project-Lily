@@ -64,6 +64,8 @@ Liked by the user:
   and scurries away. Then she finds something stuck inside the sac. It never gets onto her face.
   Moving preview: `python -I Art/Pipeline/lily_leathery.py <out>` (every part is drawn by its own numbers: how far the petals are open (each is a quarter of the shell, hinged at the rim, folded in 3D),
   the fingers, the creature's heading, its gait). She bends back under it; it comes down well clear of her. Not in the game.
+  After the miss it acts (the user: it must react): hugs the floor, sure it has caught a face; feels, "?"; eyes go wide; hops round, sees her, "!";
+  rears up to try again; she walks over and bends down to it; it shrinks and shivers; its fingers run on the spot, then it bolts.
 
 Suggested, no answer yet: tiny dinosaurs that panic at the light ("not again"), a dinosaur in a glass helmet, a comet of ice, a meteor shower,
 a slime one, moon cheese, an empty baby's pod, a small blue troublemaker, black goo, a folding robot, a strange colour, a hammer she cannot

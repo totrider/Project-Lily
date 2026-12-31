@@ -7,12 +7,13 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 from PIL import Image
 
 import lily_meteor_ideas as mi
 from lily_meteor_ideas import back, finger, game, ground, oval, pebbled, sac, tail
-from lily_relief import LIGHT, Relief
+from lily_relief import LIGHT, Relief, grown
 
 EW, EH = 72, 74                                                            # the egg's canvas; it stands on row EH - 2
 EB = EH - 2
@@ -192,12 +193,20 @@ def turned(p, about, a):
     return (about[0] + x * c - y * s, about[1] + x * s + y * c) + tuple(p[2:])
 
 
-def eyes(r, at, shut=False):
+def eyes(r, at, mood="", look=0):
+    """mood: "" small and sour, "dazed" crosses, "happy" two arcs, "wide" big and white with a pupil that looks (-1, 0, 1), "blink"."""
     for x, y in at:
         x, y = int(round(x)), int(round(y))
-        if shut:
+        if mood == "dazed":
             r.dot("crawler", 5, *[(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)])
             r.dot("rubber", 0, (x - 1, y - 1), (x, y), (x + 1, y + 1), (x + 1, y - 1), (x - 1, y + 1))
+        elif mood == "happy":
+            r.dot("crawler", 5, *[(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]), r.dot("rubber", 0, (x - 1, y + 1), (x, y), (x + 1, y + 1))
+        elif mood == "blink":
+            r.dot("crawler", 5, *[(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]), r.dot("rubber", 0, (x - 1, y), (x, y), (x + 1, y))
+        elif mood == "wide":
+            r.lay(oval(r, x + 0.5, y - 0.5, 2.5, 2.9) < 1, "white", 6, shadow=0)
+            r.dot("rubber", 0, (x + look, y - 1), (x + look, y))
         else:
             r.lay(oval(r, x + 0.5, y + 0.5, 1.9, 1.9) < 1, "crawler", 5, line=False, shadow=0)
             r.dot("rubber", 0, (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)), r.dot("white", 6, (x, y))
@@ -225,14 +234,15 @@ def leap(heading=0.0, sweep=0.0, lash=0.0):
     return np.array(r.picture())
 
 
-SW, SH = 96, 64                                                            # splat and run canvas; ground row SH - 2
+SW, SH = 100, 92                                                           # splat and run canvas; ground row SH - 2
 
 
-def splat(hit=0.0, fall=0.0, shake=0.0, dazed=True):
-    """hit 1 = the moment it strikes, flat and wide; fall 0..1 = the fingers in the air come down; shake = shivers, px."""
+def splat(hit=0.0, fall=0.0, shake=0.0, mood="dazed", hug=0.0, pat=0.0, look=0):
+    """hit 1 = the moment it strikes, flat and wide; fall 0..1 = the fingers in the air come down; shake = shivers, px;
+    hug 0..1 = it squeezes what it thinks it has caught; pat 0..1 = the front finger is lifted to feel."""
     r = Relief(SW, SH)
     b, ox = SH - 2, 6 + shake
-    fl, wide = 1 - 0.42 * hit, 1 + 0.12 * hit
+    fl, wide = 1 - 0.42 * hit + 0.16 * hug, 1 + 0.12 * hit - 0.13 * hug
 
     def put(pts):
         return [(ox + 38 + (p[0] - 38) * wide, b - p[1] * fl) + tuple(p[2:]) for p in pts]
@@ -250,9 +260,9 @@ def splat(hit=0.0, fall=0.0, shake=0.0, dazed=True):
     r.tube(put([(24, 5, 5.0), (34, 6.4, 7.0), (43, 5.4, 5.2)]), "crawler", lift=-0.1)
     back(r, put([(22, 7.4, 3.4), (33, 9.4, 4.0), (43, 7.6, 3.4)]), 0.05)
     for pts in ([(24, 4), (13, 7), (3, 1.4)], [(29, 3), (21, 5), (13, 1.2)], [(35, 3), (32, 5), (26, 1.2)], [(40, 3), (47, 6), (56, 1.2)]):
-        finger(r, put(pts))
-    r.mat[b:, :], r.tone[b:, :] = r.mat[b:, :], r.tone[b:, :]
-    eyes(r, put([(20, 8), (25, 8)]), dazed)
+        lift = pat if pts[2][0] == 3 else 0
+        finger(r, put([pts[0], (pts[1][0], pts[1][1] + 6 * lift), (pts[2][0] + 3 * lift, pts[2][1] + 9 * lift)]))
+    eyes(r, put([(20, 8), (25, 8)]), mood, look)
     return ground(r, b)
 
 
@@ -261,45 +271,63 @@ FAR = ([(27, 24), (19, 13), (14, 0)], [(32, 24), (24, 14.5), (21, 0)], [(39, 24)
 STRIDE, STANCE = 7.0, 0.6
 
 
-def run(p=0.0, crouch=0.0):
-    """One step of the scurry; p 0..1 is the cycle. While a fingertip stands it slides back under the body as fast as it goes ahead."""
+def stand(p=None, crouch=0.0, pitch=0.0, claw=0.0, wave=0.0, flee=0.0, shake=0.0, mood="", look=0):
+    """On its fingertips. p = the cycle of its steps (None = standing still); crouch 0..1 lowers it; pitch = how far it rears, radians;
+    claw 0..1 lifts the four front fingers to grab at the air, wave = their phase; flee 0..1 = wild steps, body low, tail straight out."""
     r = Relief(SW, SH)
-    b, ox = SH - 2, 6
-    low = 13 * crouch + 0.9 * np.sin(p * 4 * np.pi)
+    b, ox = SH - 2, 8 + shake
+    q0 = 0 if p is None else p
+    low = 13 * crouch + (0 if p is None else 0.9 * np.sin(p * 4 * np.pi)) + 5 * flee
     y0 = b - 48 + low                                                     # the still was drawn with its ground at row 48
-    d = p * 2 * np.pi
+    d = q0 * 2 * np.pi + wave * 0.6
     w = lambda q: 2.6 * np.sin(d - q)
+    stride = STRIDE * (1 + 0.5 * flee)
+
+    def put(pts):
+        return [(ox + t[0], y0 + t[1]) + tuple(t[2:]) for t in (turned(k, (46, 26), pitch) for k in pts)]
 
     def leg(pts, n, far):
-        u = (p + n * 0.5 + (0.25 if far else 0.0) + n * 0.06) % 1.0
-        if crouch > 0.9:
-            dx, up = 0, 0
+        u = (q0 + n * 0.5 + (0.25 if far else 0.0) + n * 0.06) % 1.0
+        if p is None:
+            dx, up = -3 * crouch * (n - 1.5) * 0.8, 0
         elif u < STANCE:
-            dx, up = STRIDE * (2 * u / STANCE - 1), 0
+            dx, up = stride * (2 * u / STANCE - 1), 0
         else:
             q = (u - STANCE) / (1 - STANCE)
-            dx, up = STRIDE * (1 - 2 * ease(q)), 7 * np.sin(q * np.pi)
+            dx, up = stride * (1 - 2 * ease(q)), (7 + 5 * flee) * np.sin(q * np.pi)
         g = b - (6 if far else 1.6)
-        (bx, by), (kx, ky), (tx, _) = pts
-        finger(r, [(ox + bx, y0 + by), (ox + kx + dx * 0.45, y0 + ky - low * 0.3 - up * 0.5), (ox + tx + dx, g - up)], 0.95 if far else 1.05, -0.2 if far else 0.0)
+        (base,), (kx, ky), (tx, _) = put(pts[:1]), pts[1], pts[2]
+        ground_ = [base, (ox + kx + dx * 0.45, y0 + ky - low * 0.3 - up * 0.5), (ox + tx + dx, g - up)]
+        if n < 2 and claw > 0:
+            k = np.sin(wave + n * 1.7 + (0.9 if far else 0))
+            (ax, ay), (tx_, ty_) = (((-10, 2), (-21, -7)), ((0, -13), (-9, -25)))[n] if not far else (((-6, -9), (-18, -19)), ((8, -12), (4, -25)))[n]
+            air = [base, (base[0] + ax + k, base[1] + ay), (base[0] + tx_ + 3.5 * k, base[1] + ty_ + 3 * k)]
+            ground_ = mix(ground_, air, claw)
+        finger(r, ground_, 0.95 if far else 1.05, -0.2 if far else 0.0)
 
-    tail(r, [(ox + 50, y0 + 25, 3.6), (ox + 59, y0 + 22 + w(0.6), 3.0), (ox + 68, y0 + 24 + w(1.4), 2.5), (ox + 77, y0 + 22 + w(2.2), 2.0),
-             (ox + 81, y0 + 14 + w(2.8), 1.6), (ox + 76, y0 + 9 + w(3.2), 1.2), (ox + 71, y0 + 12 + w(3.4), 0.7)])
+    curl = [(50, 25, 3.6), (59, 22 + w(0.6), 3.0), (68, 24 + w(1.4), 2.5), (77, 22 + w(2.2), 2.0), (81, 14 + w(2.8), 1.6), (76, 9 + w(3.2), 1.2), (71, 12 + w(3.4), 0.7)]
+    out = [(50, 24, 3.6), (58, 21 + w(0.6), 3.0), (66, 19 + w(1.6), 2.5), (74, 18 + w(2.6), 2.0), (80, 17 + w(3.4), 1.6), (85, 16 + w(4.2), 1.2), (90, 15 + w(5), 0.7)]
+    tail(r, put(mix(curl, out, flee)) if pitch == 0 else [(ox + t[0], y0 + t[1] + pitch * 6, t[2]) for t in curl])
     for n, pts in enumerate(FAR):
         leg(pts, n, True)
-    r.tube([(ox + 24, y0 + 26, 5.0), (ox + 34, y0 + 24, 7.6), (ox + 45, y0 + 25, 5.4)], "crawler", lift=-0.1)
-    back(r, [(ox + 23, y0 + 23, 3.4), (ox + 33, y0 + 19.6, 4.2), (ox + 43, y0 + 21, 4.0), (ox + 50, y0 + 24.6, 3.2)], 0.05)
-    sac(r, [(ox + 42, y0 + 27, 4.0), (ox + 47, y0 + 30, 4.8), (ox + 52, y0 + 31, 3.6)])
+    r.tube(put([(24, 26, 5.0), (34, 24, 7.6), (45, 25, 5.4)]), "crawler", lift=-0.1)
+    back(r, put([(23, 23, 3.4), (33, 19.6, 4.2), (43, 21, 4.0), (50, 24.6, 3.2)]), 0.05)
+    sac(r, put([(42, 27, 4.0), (47, 30, 4.8), (52, 31, 3.6)]))
     for n, pts in enumerate(NEAR):
         leg(pts, n, False)
-    eyes(r, [(ox + 20, y0 + 24), (ox + 24, y0 + 24)])
+    eyes(r, put([(20, 24), (25, 24)]), mood, look)
     return ground(r, b)
+
+
+def run(p=0.0, crouch=0.0):
+    """The scurry at its ease."""
+    return stand(p, crouch)
 
 
 # ---- the scene -------------------------------------------------------------------------------------------------------------------------
 
 BG = (88, 96, 114, 255)
-W, H, BASE = 340, 176, 168
+W, H, BASE = 362, 176, 168
 
 
 def lay(im, pic, x, y):
@@ -345,9 +373,39 @@ def splash(im, x, t, seed=3):
     im.paste(Image.fromarray(a, "RGBA"))
 
 
+MARKS = {"?": ("0110", "1001", "0001", "0010", "0100", "0000", "0100"), "!": ("11", "11", "11", "11", "00", "11", "11")}
+
+
+def mark(im, what, x, y):
+    """A sign over somebody's head."""
+    m = np.kron(np.array([[int(c) for c in row] for row in MARKS[what]]), np.ones((2, 2) if what == "?" else (2, 1), int)).astype(bool)
+    m = np.pad(m, 1)
+    pic = np.zeros(m.shape + (4,), np.uint8)
+    pic[grown(m)] = (40, 28, 32, 255)
+    pic[m] = (255, 236, 150, 255) if what == "?" else (255, 120, 90, 255)
+    lay(im, pic, x - m.shape[1] // 2, y - m.shape[0])
+
+
+def dust(im, x, t, seed=1):
+    """Puffs where it takes off."""
+    rng = np.random.default_rng(seed)
+    r = Relief(W, H)
+    for n in range(6):
+        size = rng.uniform(2.4, 4.4) * (1 - t / 9)
+        if size > 0.8:
+            r.lay(oval(r, x + rng.uniform(-14, 14) + t * rng.uniform(0.5, 2.6), BASE - 3 - rng.uniform(0, 5) - t * rng.uniform(0.3, 1.1), size, size) < 1, "steel", 5, shadow=0)
+    lay(im, np.array(r.picture()), 0, 0)
+
+
+def puddle(im, x):
+    r = Relief(W, H)
+    r.lay((oval(r, x, BASE, 34, 3.8) < 1 + 0.08 * np.sin(r.xx / 2.7)) & (r.yy < BASE), "slime", np.where(r.yy < BASE - 1, 5, 3))
+    lay(im, np.array(r.picture()), 0, 0)
+
+
 def scene(part=0, parts=1):
     """(number, picture, milliseconds) one after the other; with parts, only every parts-th, so several processes can share the work."""
-    ex, lx, land = 270, 170, 48                                           # egg, her, where it comes down
+    ex, lx, land = 292, 192, 70                                           # egg, her, where it comes down
     out = []
     drip, count = [0.0], [0]
 
@@ -400,22 +458,65 @@ def scene(part=0, parts=1):
         her = ("walkp_side_00", -10 + 34 * ease(q / 5) - 30 * ease((q - 6) / 4), True)      # she bends over backwards, it goes by over her
         shot(dict(opened=1 + 0.06 * max(0, 3 - q), find=True, drip=drip[0]), her, lambda im, h=head, w=sweep, q=q, px=px, py=py: lay(im, above(leap(h, w, q * 0.8), BASE - 31 - int(py - CW // 2)) if q < 3 else leap(h, w, q * 0.8), px - CW // 2, py - CW // 2), 45, front=q < 3)
     at = land - 44
+    open_ = lambda: dict(opened=1, find=True, drip=drip[0])
     sway = lambda q: ("walkp_side_00", 10 * np.cos(q * 0.9) * np.exp(-q * 0.35), True)
-    for q, hit in enumerate((1.0, 0.8, 0.35, 0.0, -0.12, 0.0)):
-        shot(dict(opened=1, find=True, drip=drip[0]), sway(q), lambda im, h=hit, q=q: (lay(im, splat(h), at, BASE - SH + 2), splash(im, land, q + 1)))
-    up = ("walk_side_00", 0.0, False)                                      # and looks after it
-    for q in range(16):
-        shot(dict(opened=1, find=True, drip=drip[0]), sway(q + 6) if q < 6 else ("idle_00", 0.0, False) if q < 9 else up,
-             lambda im, q=q: (lay(im, splat(0, shake=(0.5 if q % 2 else -0.5) if q > 9 else 0, dazed=q < 10), at, BASE - SH + 2), splash(im, land, q + 7) if q < 6 else None))
-    for q in range(7):
-        shot(dict(opened=1, find=True, drip=drip[0]), up, lambda im, q=q: lay(im, splat(0, fall=q / 6, dazed=False), at, BASE - SH + 2))
-    for c in (0.9, 0.55, 0.2):
-        shot(dict(opened=1, find=True, drip=drip[0]), up, lambda im, c=c: lay(im, run(0, c), at, BASE - SH + 2))
-    step = 2 * STRIDE / STANCE / 6
-    for q in range(24):
-        shot(dict(opened=1, find=True, drip=drip[0]), up, lambda im, q=q: lay(im, run((q % 6) / 6), at - q * step, BASE - SH + 2))
-    for q in range(24):
-        shot(dict(opened=1, find=True, drip=drip[0]), ("walkp_side_00", 0.0, True) if q > 11 else ("idle_00", 0.0, False) if q > 8 else up)
+    front, left = ("idle_00", 0.0, False), ("walk_side_00", 0.0, False)
+
+    def act(pic, her, x=0, right=False, up=0, sign=None, more=None):
+        """One picture of it at its place: pic draws it, right = it faces her."""
+        def draw(im):
+            puddle(im, land - 4)
+            if more:
+                more(im)
+            p = pic()
+            lay(im, p[:, ::-1] if right else p, at + x - (14 if right else 0), BASE - SH + 2 - up)
+            if sign:
+                mark(im, sign, at + x + (62 if right else 24), BASE - up - (52 if right else 30))
+        shot(open_(), her, draw)
+
+    for q, hit in enumerate((1.0, 0.8, 0.35, 0.0, -0.12, 0.0)):            # splat
+        act(lambda h=hit: splat(h), sway(q), more=lambda im, q=q: splash(im, land, q + 1))
+    for q in range(5):
+        act(lambda: splat(0), sway(q + 6), more=lambda im, q=q: splash(im, land, q + 7))
+    for q in range(4):                                                     # got you! it closes its fingers round... the floor
+        act(lambda q=q: splat(0, fall=(q + 1) / 4, mood="happy", hug=0.25 * q), front if q > 1 else left)
+    for q in range(18):
+        act(lambda q=q: splat(0, 1, mood="happy", hug=0.55 + 0.45 * np.cos(q / 6 * 2 * np.pi)), left)
+    for q in range(8):                                                     # hm
+        act(lambda q=q: splat(0, 1, mood="blink" if q in (0, 1, 5) else "", hug=0.4 * (1 - ease(q / 5))), left)
+    for q in range(16):                                                    # it feels: pat, pat. flat
+        act(lambda q=q: splat(0, 1, mood="", pat=max(0.0, np.sin(q / 8 * 2 * np.pi))), left, sign="?" if q > 3 else None)
+    for q in range(10):                                                    # oh
+        act(lambda q=q: splat(0, 1, mood="wide", look=-1 if q < 5 else 1), left)
+    for c in (0.8, 0.5, 0.2, 0.0):
+        act(lambda c=c: stand(crouch=c, mood="wide", look=1), left)
+    for q in range(6):                                                     # a hop round, and there she is
+        act(lambda q=q: stand(crouch=0.35 if q in (0, 5) else 0, mood="wide"), left, right=q > 2, up=int(9 * np.sin(q / 5 * np.pi)))
+    for q in range(12):
+        act(lambda q=q: stand(mood="blink" if q == 7 else "wide", look=-1, wave=q * 0.5), left, right=True, sign="!" if q < 7 else None, up=(2, 4, 2, 0)[q] if q < 4 else 0)
+    for q in range(20):                                                    # then once more: it makes itself big
+        k = ease(q / 5)
+        act(lambda q=q, k=k: stand(pitch=0.62 * k, claw=k, wave=q * 0.9), left, right=True)
+    walk = lambda q: ("walk_side_%02d" % (q % 12), 10 * ease(q / 11), False)
+    for q in range(12):                                                    # she comes over and bends down to it
+        lx = 192 - int(q * 3.4)
+        k = 1 - ease((q - 4) / 6)
+        act(lambda q=q, k=k: stand(pitch=0.62 * k, claw=k, wave=18 + q * 0.5 * k, mood="wide" if q > 4 else "", look=-1, crouch=0.3 * (1 - k)), walk(q), right=True)
+    for q in range(16):                                                    # it gets very small
+        act(lambda q=q: stand(crouch=0.3 + 0.55 * ease(q / 5), shake=(-1) ** q * 0.6 if q > 3 else 0, mood="blink" if q == 9 else "wide", look=-1 if q < 11 else 1),
+            ("walk_side_00", 11 + 5 * ease(q / 8), False), right=True)
+    for q in range(3):
+        act(lambda: stand(mood="wide", flee=0.4), ("walk_side_00", 16, False), right=q < 1, up=(3, 6, 2)[q], sign="!")
+    for q in range(10):                                                    # its fingers run before it does
+        act(lambda q=q: stand(q * 0.37 % 1, flee=1, mood="wide", look=-1), ("walk_side_00", 16 - q, False), x=min(0, 3 - q // 2), more=lambda im, q=q: dust(im, land + 8, q % 5, q // 5))
+    for q in range(12):
+        act(lambda q=q: stand(q * 0.37 % 1, flee=1, mood="wide", look=-1), ("walk_side_00", 6 - 0.6 * q, False), x=-2 - int(q * 6 + q * q * 0.9), more=lambda im, q=q: dust(im, land + 4 - q * 5, q, 7))
+    for q in range(34):                                                    # she looks after it, then remembers the egg
+        her = left if q < 12 else front if q < 16 else ("walkp_side_%02d" % ((q - 16) % 12), 0.0, True)
+        lx += 3 if q >= 16 and lx < 200 else 0
+        if lx >= 200:
+            her = ("walkp_side_00", 0.0, True)
+        shot(open_(), her, lambda im: puddle(im, land - 4))
     return out
 
 
@@ -428,7 +529,7 @@ def loops(part=0, parts=1):
         lay(im, egg(1.05 * ease(o * 1.3), drip=q / 24), 4, 40)
         lay(im, egg(1, fingers=0.9, wave=q / 48 * 6 * np.pi, drip=q / 24), 78, 40)
         lay(im, leap(0.0, -0.1 + 0.35 * np.sin(q / 16 * 2 * np.pi), q / 16 * 2 * np.pi), 160, 4)
-        lay(im, run((q % 6) / 6), 300, 50)
+        lay(im, run((q % 6) / 6), 300, 24)
         pics.append((q, im, 50))
     return pics
 
@@ -446,8 +547,9 @@ def save(pics, path, z):
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    with ProcessPoolExecutor(6) as pool:
-        jobs = [[pool.submit(f, k, 6) for k in range(6)] for f in (scene, loops)]
+    n = 6                                                                  # more only got in each other's way
+    with ProcessPoolExecutor(n) as pool:
+        jobs = [[pool.submit(f, k, n) for k in range(n)] for f in (scene, loops)]
         pics, turns = [[(i, ms) for _, i, ms in sorted((t for j in js for t in j.result()), key=lambda t: t[0])] for js in jobs]
     print(len(pics), "frames,", sum(ms for _, ms in pics) / 1000, "s")
     save(pics, os.path.join(out, "leathery_scene.gif"), 3)
