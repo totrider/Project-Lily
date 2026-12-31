@@ -60,6 +60,7 @@ public partial class Brain
             Disturbed(0.5);                                         // the ground went, she fell out of bed
             return;
         }
+        if (PoppiesWoke()) return;
         LastNapMoment = "nap_wake";
         var coins = false;
         if (_napCoinsSure || _coinDice.Randf() < Drack.NapChance)

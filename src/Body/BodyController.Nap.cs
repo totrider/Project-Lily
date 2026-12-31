@@ -91,6 +91,7 @@ public partial class BodyController
         {
             if (_nap != NapPhase.Up) return;
             _nap = NapPhase.None;
+            EndDoze(true);
             if (State == BodyState.Ground) { UpdateAnimation(); ScheduleWander(); }
         }, NapSpeed);
     }
@@ -105,6 +106,7 @@ public partial class BodyController
         _napTimer?.Stop();
         _sprite.ShowZzz(false); _sprite.ShowNapPlush(null);
         if (slept) NapEnded?.Invoke(true);
+        EndDoze(false);
     }
 
     bool NapOnPause() =>

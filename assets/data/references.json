@@ -864,6 +864,8 @@
     {"id": "dk_banana", "franchise": "Donkey Kong", "subtlety": "subtle", "on": "plant_banana", "say": ["one banana for the hoard. if a big ape asks, you saw nothing."]},
     {"id": "sims_cow_bait", "franchise": "The Sims", "subtlety": "subtle", "on": "plant_cow_bait", "say": ["everyone says never take the cake. everyone is not hungry."]},
     {"id": "portal_cow_out", "franchise": "Portal", "subtlety": "subtle", "on": "plant_cow_gift", "say": ["so the cake was a lie. but {crop} is real."]},
+    {"id": "oz_poppy_sway", "franchise": "The Wizard of Oz", "subtlety": "overt", "on": "plant_poppy_sway", "say": ["poppies... poppies will put her to... hey. the emerald city can wait..."]},
+    {"id": "pkmn_poppy_sway", "franchise": "Pokemon", "subtlety": "overt", "on": "plant_poppy_sway", "say": ["the wild poppies used Sleep Powder... it is super... effec..."]},
     {"id": "mario_groove_up", "franchise": "Super Mario", "subtlety": "subtle", "on": "plant_groove_up", "say": ["in some kingdoms the hills have eyes and the bushes sway to the beat. looks like one of them moved in."]},
     {"id": "mario_pipe_up", "franchise": "Super Mario", "subtlety": "subtle", "on": "plant_pipe_up", "say": ["a green pipe. the trick is to stand right next to it. then it stays in. everybody knows that.", "do I hear an underground tune? ba-dum ba-dum ba-dum."]},
     {"id": "mario_pipe_done", "franchise": "Super Mario", "subtlety": "overt", "on": "plant_pipe_done", "say": ["{crop}! do I get bigger now? ...no. still pocket size."]},

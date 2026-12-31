@@ -26,7 +26,8 @@ public partial class PlantWindow : OverlayWindow
         public float CropScale = 1f;
         public float Cry = -1f;                   // below 0 = silent; else how long it has been screaming (s)
         public Vector2 CryAt;                     // its mouth
-        public readonly List<(Texture2D Picture, Vector2 At, float Alpha)> Notes = new();     // what rises from a plant that makes music
+        public readonly List<(Texture2D Picture, Vector2 At, float Alpha)> Notes = new();     // what rises from a plant (tunes, dust, a dream), the later over the earlier
+        public float NotesWide = 34, NotesHigh = 100;      // the room they have, to either side of the plant and above the ground (art px)
         public bool Mirrored;                     // she faces right
     }
 
@@ -119,7 +120,7 @@ public partial class PlantWindow : OverlayWindow
             Box(Show.PlantFoot - new Vector2(size.X / 2, size.Y), Show.PlantFoot + new Vector2(size.X / 2, 0));
         }
         if (Show.Out && Show.Notes.Count > 0)                                // (always the same box: it does not grow with each note)
-            Box(Show.PlantFoot + new Vector2(-34, -100) * Art, Show.PlantFoot + new Vector2(34, 0) * Art);
+            Box(Show.PlantFoot + new Vector2(-Show.NotesWide, -Show.NotesHigh) * Art, Show.PlantFoot + new Vector2(Show.NotesWide, 0) * Art);
         if (Show.Can is { } can)
         {
             var reach = Vector2.One * (can.GetWidth() * Art);

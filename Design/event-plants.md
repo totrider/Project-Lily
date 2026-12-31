@@ -43,7 +43,7 @@ Agreed in chat 2026-12-30. Rare plants on the taskbar that are a small event ins
 | Beanstalk | she climbs into a cloud and slides down again (scene) | a treasure and Drack, seldom the golden egg | **built 2026-12-31** (below) |
 | Piranha plant in a pipe | snaps at her, she bonks it with a forged weapon (scene) | coins from the pipe and what it was hiding | **built 2026-12-31** (below) |
 | Dancing flower | she dances with it, or plays for it on an instrument she forged | Drack, a share a verse | **built 2026-12-31** (below) |
-| Sleepy poppies | she naps on the spot | coins in the blanket | idea |
+| Sleepy poppies | she smells them, sways and naps beside them, dreaming | Drack in her blanket | **built 2026-12-31** (below) |
 | Dandelion | seeds cling to the pointer | next patch is an event plant | idea |
 | Bomb flower | she notices the fuse and throws it | gems from the ground | idea |
 | Little carrot people (Pikmin nod) | she pulls up a row of sprouts, they follow her and carry things home | what they carry | idea (the user's, for later) |
@@ -72,6 +72,13 @@ What the references ask for: tiberium = blunt six-sided columns (never spearhead
 - New picture names here must start with `tib` (`BodySprite.Load`, `notFrames`): anything else in her folder ending in `_NN.png` counts as a frame of her body, and her window grows to its size.
 - Debug: Plants > a button per kind, "the field full grown now", "a crystal shatters". Test group `tiberium`.
 - No taskbar at the bottom = no plants at all at present (`PlantSpot`), so no tiberium either; the surface roots would do there if that rule is ever loosened.
+
+### Sleepy poppies: how they are built (2026-12-31)
+
+- `poppies` in plants.json, spec `doze`: she sleeps 45-75 s, then 180-320 copper falls out of her blanket, settled at the watering. Share of all patches 0.015; the event plants together are about 0.2 now (agreed at first: 0.1). First picks.
+- They breathe slowly and let a golden dust go; near her it drifts to her nose. A sniff, she sways, and it is an ordinary nap (blanket, plushie, Zzz, rest for her mood) with a dream cloud over her head: every 7 s another find, often one she is saving up for.
+- NOT a scene: naps stay grabbable. Woken early (picked up, hidden) she is grumpy as ever and gets nothing yet; the poppies wait and she comes back to sleep. Woken gently by opening the note she gets the coins at once. Afterwards only seed heads are left.
+- `Behavior/Brain.Poppies.cs`: the flowers, dust, dream, pay (`PoppiesWoke` takes an ordinary nap's coins and words' place). `Body/BodyController.Doze.cs`: her moves, on top of `Nap`. Dust and dream are drawn in the plant window (`Show.Notes`). Art `Art/Pipeline/lily_poppies.py` (`--sheet`). Debug: Plants > Sleepy poppies (two buttons). Test group `poppies`. NOT seen on screen.
 
 ### Dancing flower: how it is built (2026-12-31)
 

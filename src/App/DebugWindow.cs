@@ -527,6 +527,8 @@ public partial class DebugWindow : Window
         Button(purse, "Earn 37c", () => Run(() => _brain.DebugPay(37)));
         Button(purse, "Earn 2s 15c", () => Run(() => _brain.DebugPay(215)));
         Button(purse, "Earn 1g 2s 30c", () => Run(() => _brain.DebugPay(10230)));
+        Button(garden, "Sleepy poppies: she falls asleep beside them", () => Run(() => _brain.DebugPoppies(true)));
+        Button(garden, "Sleepy poppies: only let them stand there", () => Run(() => _brain.DebugPoppies(false)));
         Button(garden, "Dancing flower: she dances with it", () => Run(() => _brain.DebugGroove("dance")));
         Button(garden, "Dancing flower: she plays for it", () => Run(() => _brain.DebugGroove("play")));
         Button(garden, "Dancing flower: only let it stand there", () => Run(() => _brain.DebugGroove("")));
