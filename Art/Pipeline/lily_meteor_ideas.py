@@ -33,7 +33,7 @@ ramp("rust", "1c100c", "38241a", "583a28", "7c543a", "a07452", "c8a07c", "f8e4cc
 ramp("lip", "2c1008", "642810", "984018", "c86428", "e88c48", "f8b880", "fff0d8")
 ramp("root", "08080a", "121416", "1e2022", "302e2a", "4a4434", "7c7048", "d8cc94")
 ramp("sac", "38200e", "5c3820", "845430", "a87444", "c49460", "deb888", "fcecc8")
-ramp("plushsac", "40240f", "744028", "985c3c", "b87c58", "d09c78", "e4bc9c", "f8dcc4")
+ramp("plushsac", "40240f", "5e3a1c", "7c5028", "9c6c38", "b8884c", "d0a468", "e4c088")
 ramp("flesh", "380c18", "601c2c", "903446", "c05868", "e08890", "f6b8b4", "ffe8e0")
 ramp("slime", "2c4418", "54782c", "80a844", "a8d068", "c8ec90", "e4fcc0", "ffffff")
 ramp("crawler", "38200e", "6c4420", "9c6a34", "c4924e", "e0b674", "f4d8a0", "fff8e0")
@@ -388,57 +388,38 @@ def crawler(pose):
     return ground(r, b)
 
 
-def button(r, x, y, tall=2):
-    """An eye sewn on, two wide, with its glint."""
-    r.dot("rubber", 1, *[(x + i, y + j) for i in (0, 1) for j in range(tall + 1)]), r.dot("white", 6, (x, y))
-
-
-def smile(r, x, y):
-    r.dot("plush", 0, (x - 1, y), (x, y + 1), (x + 1, y))
-
-
 def ringed(t, u, x, y):
     return np.where(t % 3 < 1, -0.36, 0.06)
 
 
-def plush_fan():
-    """A: sits up, its fingers spread behind its head like a mane, its tail round its feet. 25 x 25 like her other plushies."""
-    r = Relief(25, 25)
-    for s in (-1, 1):
-        for x1, y1 in ((2.8, 1.8), (7.6, 3.2), (10.8, 7.6), (10.6, 13)):
-            r.tube([(12 + s * 3, 11, 1.0), (12 + s * (x1 + 3) * 0.5, (y1 + 11) * 0.5, 1.0), (12 + s * x1, y1, 1.5)], "plush", lift=-0.14)
-            r.dot("pink", 4, (12 + s * x1, y1))
-        r.tube([(12 + s * 4, 19, 2.4), (12 + s * 6.4, 21.4, 2.5)], "plushsac")
-    r.tube([(12, 19, 4.6), (12, 20.4, 4.4)], "plush")
-    r.dot("plush", 1, (10, 18), (11, 18), (13, 18), (14, 18), (10, 20), (11, 20), (13, 20), (14, 20))
-    r.tube([(12, 11.4, 5.7)], "plush")
-    r.dot("plush", 1, (12, 6), (12, 8))                                                          # the seam over its head
-    button(r, 8, 10), button(r, 15, 10), smile(r, 12, 14)
-    r.dot("pink", 4, (7, 14), (17, 14))
-    r.tube([(20, 21, 1.5), (17, 22.8, 1.5), (11, 23, 1.4), (6, 22.6, 1.0)], "plush", ringed)
-    return ground(r, 24)
+def bent(r, pts, lift=0.0, s=1.0):
+    """A stuffed finger: thin, a fat knuckle where it bends, a round tip."""
+    (x0, y0), (x1, y1), (x2, y2) = pts
+    r.tube([[(x0, y0, 0.9 * s), (x1, y1, 1.25 * s)], [(x1, y1, 1.25 * s), (x2, y2, 1.1 * s)]], "plush", lift=lift)
 
 
-def plush_egg():
-    """B: peeks out of a soft egg of its own, holding on to the edge."""
+def plates(r, x, y0, y1, wide):
+    """Its ribbed back: dark seams across, bowed, a lit plate under each."""
+    for y in range(y0, y1, 3):
+        for d in range(-wide, wide + 1):
+            yy = y - (1 if abs(d) == wide else 0)
+            r.dot("plush", 1, (x + d, yy))
+            if abs(d) < wide:
+                r.dot("plush", 5 if d < 1 else 4, (x + d, yy + 1))
+
+
+def plush_back():
+    """Lying as it would on a face, seen from above. No head: shell, eight fingers, two sacs, a long tail. 25 x 25."""
     r = Relief(25, 25)
+    r.tube([(12, 18, 1.7), (12.4, 22, 1.4), (17, 22.8, 1.2), (21.4, 21, 1.0), (21.6, 18.6, 0.7)], "plush", ringed)
     for s in (-1, 1):
-        r.leaf([(12 + s * 5, 15), (12 + s * 8, 10), (12 + s * 11, 7)], 3.6, "flesh", vein=9)
-        for x1, y1 in ((2.6, 2.2), (6.8, 4)):
-            r.tube([(12 + s * 2, 8, 1.4), (12 + s * x1, y1, 1.6)], "plush", lift=-0.10)
-            r.dot("pink", 4, (12 + s * x1, y1))
-    r.tube([(12, 10.4, 5.6)], "plush")
-    button(r, 9, 9), button(r, 14, 9), smile(r, 12, 12)
-    r.dot("pink", 4, (8, 12), (16, 12))
-    probe = Relief(25, 25)
-    m = probe.tube([(12, 17, 7.6), (12, 19, 7.4)], "hide") & (r.yy > 14.6 + 0.9 * np.sin(r.xx * 1.1))
-    r.lay(m, "hide", np.clip(probe.tone, 1, 5))
-    r.swap(m & (r.yy < 16.6 + 0.9 * np.sin(r.xx * 1.1)), "hide", "lip")
-    r.dot("hide", 1, *[(x, y) for y in (18, 20, 22) for x in range(7 + (y == 20) * 2, 19, 4)]), r.dot("hide", 5, *[(x + 1, y - 1) for y in (20, 22) for x in range(7 + (y == 20) * 2, 13, 4)])
-    for s in (-1, 1):
-        for q in (3, 6):
-            r.tube([(12 + s * q, 14.4, 1.2), (12 + s * q, 16.4, 1.3)], "plush", lift=0.05)
-    return ground(r, 24)
+        for pts in ([(1.4, 7), (3.2, 4), (5.4, 1.6)], [(3, 8.6), (7.6, 5.4), (10, 6.6)], [(3, 11), (8.2, 10), (10.4, 12)], [(3, 13), (7.6, 14.2), (9.8, 16.8)]):
+            bent(r, [(12 + s * x, y) for x, y in pts], 0.06 if s < 0 else -0.08, 0.62)
+        r.tube([(12 + s * 2.6, 16, 1.6), (12 + s * 4.6, 19, 1.9)], "plushsac", lift=-0.06 if s < 0 else -0.14)
+    r.tube([(12, 8.4, 2.9), (12, 12, 3.4), (12, 17, 2.2)], "plush")
+    plates(r, 12, 9, 18, 2)
+    r.dot("rubber", 0, (10, 7), (14, 7)), r.dot("white", 6, (10, 6), (14, 6))                      # two small beads
+    return ground(r, 25)
 
 
 # ---- space junk ------------------------------------------------------------------------------------------------------------------
@@ -592,7 +573,7 @@ ROWS = [
     ("Baby dinosaurs (which one hatches? it can be more than one)", [("A  big head, tiny arms", rex), ("B  long neck", sauropod), ("C  three horns", triceratops), ("D  downy raptor", raptor)]),
     ("The dinosaur egg", [("whole", lambda: egg(0)), ("cracking", lambda: egg(1)), ("somebody is in there", lambda: egg(2)), ("hello", lambda: egg(3))]),
     ("The leathery egg, and what jumps", [("shut", lambda: leathery(0)), ("something moves", lambda: leathery(1)), ("left inside", lambda: leathery(2)),
-                                       ("the leap", lambda: crawler("leap")), ("missed", lambda: crawler("splat")), ("off it goes", lambda: crawler("run")), ("plushie A: mane", plush_fan), ("plushie B: in its egg", plush_egg)]),
+                                       ("the leap", lambda: crawler("leap")), ("missed", lambda: crawler("splat")), ("off it goes", lambda: crawler("run")), ("rare: plushie", plush_back)]),
     ("Space junk", [("1 satellite", satellite), ("2 lost toolbox", toolbox), ("3 helmet", helmet), ("4 engine", engine), ("5 red car", car)]),
     ("", [("6 gold record", record), ("7 potted plant", plant), ("8 black slab", slab)]),
 ]
