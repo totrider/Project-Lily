@@ -1115,6 +1115,15 @@ def kerchief(cv, view, head):
     lo.flower(cv, x, int(round(ring.base(x))) - 2, "pink")
 
 
+# ---- joke glasses: each view measured off her own face -----------------------------------------------------------------
+# a frame centred on each eye as measured on the head (middle column, width; the far one first), all the same height,
+# narrower only as an eye turns away; then the row its top is on and where the arm of the glasses ends
+_JOKE = {"H20": (((29.25, 7.5), (38.75, 8.5)), 37.5, (47, 41)),
+         "H2": (((29.5, 7.0), (38.25, 8.5)), 37.5, (48, 41)),
+         "H60": (((27.0, 4.5), (33.5, 8.5)), 37.5, (46, 41)),
+         "side": (((32.25, 8.5),), 40.5, (46, 43))}
+
+
 def moustache(cv, view, head):
     if view == "front":
         import lily_outfits as lo
