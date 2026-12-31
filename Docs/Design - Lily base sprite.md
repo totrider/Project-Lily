@@ -28,3 +28,11 @@ Flaky patches: a loose cluster of separate, irregular angular plates with skin s
 ## Neck (drawn 2026-12-29)
 
 One neck shape in every view, drawn by the author over a mock-up (`Art/Base/Lily_Neck_Edit.png`): the chin is closed by its own line, the neck is slim and flares into the chest, the tan stays on the front of the throat and narrows as she turns. `Art/Pipeline/lily_neck.py` stamps the neck area in the front, turn and side generators; brows and spines from the same drawing are in the approved head images, and the profile head sits 3 px further back.
+
+## Front body by hand (2026-12-31)
+
+The front body, its arms and hands were redone on stills and approved: evened shape, rounder bust, tan along hips and inner
+thighs, tapering thighs, slim hands (gripping, propped, open palm). `Art/Pipeline/lily_body2.py` puts it into every
+front-facing frame, from `Art/Base/Lily_Front_Body_Approved.png` and `Lily_Hang_Arms_Approved.png`. It is behind a switch,
+off by default: `LILY_BODY=2` in the environment turns it on for a run. It stays off until the side and turn views match and
+the clothes fit it; then `ON` in that file is set for good. With it off every frame is as before.

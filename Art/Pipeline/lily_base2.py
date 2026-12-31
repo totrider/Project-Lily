@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 
+import lily_body2 as body2
 import lily_wear
 import lily_pixels as lp
 import lily_neck
@@ -228,6 +229,11 @@ def draw_arm(pose, side="L", front=False):
     front=True is for an arm drawn in FRONT of the body (one that hangs down beside it): it has no outline round its root,
     so it runs on from the shoulder under it, and it carries the shoulder's scale flakes, which it covers."""
     A = Canvas()
+    if body2.ON and body2.PARTS:
+        drawn = body2.hang_part(pose, front, side)
+        if drawn is not None:
+            A.px[:] = drawn
+            return A
     arm = arm_parts(**pose, deltoid=False, dy=BODY_SHIFT)     # straight onto the canvas: nothing is cut off at the top
     A.paint(arm["mask"], "red", rim=2)
     if front:
@@ -370,6 +376,7 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
     for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
         beside |= np.roll(under, (dy, dx), (0, 1))
     cv.px[beside & dark & ~tail] = (*rgb(MAT["cream"][3]), 255)
+    tail_px = cv.px.copy()
     # legs: thick at the thigh, slim below, long clawed feet (left drawn, mirrored)
     ys = np.arange(80, 105)
     hw = np.interp(ys, [80, 88, 94, 98, 101, 104], [7.2, 6.4, 5.2, 4.7, 2.9, 3.3])  # thigh, calf bulge, slim ankle
@@ -416,6 +423,9 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
     arm_details(AR, arm_r)
     cv.blit(AL)
     cv.blit(AR, mirrored=True)
+    bare = None
+    if body2.ON:                    # the body approved by hand in place of this one (lily_body2.py)
+        bare, own_arms = body2.reshape(cv, tail_px, poses, feet_dx, lift_l, lift_r, hide_arms, sit)
     body_px = cv.px.copy()          # the body with arms and hands as drawn, kept so the arm can be put back in front of the pouch
     # outfit: leather wrap top with halter straps and gem clasp, belt, teal loincloth panel
     brown = (*rgb(MAT["leather"][3]), 255)
@@ -425,7 +435,7 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
         paint_loin(cv, loin, torso)
     pouch_m = paint_pouch(cv, pouch) if lily_wear.POUCH else np.zeros((H, W), dtype=bool)   # hangs off her right hip (viewer's left), in front of the belt it is tied to
     # ...but her arm and hand are in front of the pouch: put the arm (and its outline) back where the pouch painted over it
-    back = grow(arm_l["mask"]) & pouch_m & (body_px[..., 3] > 0)
+    back = (own_arms["L"] if body2.ON else grow(arm_l["mask"])) & pouch_m & (body_px[..., 3] > 0)
     cv.px[back] = body_px[back]
     if hands_front:   # hands drawn over the chest piece and belt too (for poses where they meet in front of her)
         for arm, mir in ((arm_l, False), (arm_r, True)):
@@ -434,6 +444,8 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
                 claw_m[y, x] = True
             hm = grow(arm["hand"] | claw_m)
             hm = mirror(hm) if mir else hm
+            if body2.ON:
+                hm = own_arms["R" if mir else "L"] & (np.arange(H)[:, None] >= 70)
             keep = hm & (body_px[..., 3] > 0)
             cv.px[keep] = body_px[keep]
     if arms_front_from is not None:   # whole arms in front of the belt and loincloth from this design row down
@@ -441,6 +453,9 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
             am = grow(arm["mask"])
             am[:arms_front_from] = False
             am = mirror(am) if mir else am
+            if body2.ON:
+                am = own_arms["R" if mir else "L"].copy()
+                am[:arms_front_from] = False
             keep = am & (body_px[..., 3] > 0)
             cv.px[keep] = body_px[keep]
     # neck
@@ -451,19 +466,29 @@ def draw_body(loin="L3", pouch="P1", arms="A1b", tail_style="T2", chest="C3", fe
         if poses[side]["wrist"][1] >= ARM_UP:     # a raised arm turns the shoulder into an armpit: no scales there
             lily_scales.paint(cv, flakes)
     hips = (torso | u_l | mirror(u_r) | (sit["mask"] if sit else False)) & ~(arm_l["mask"] | mirror(arm_r["mask"]))
-    lily_scales.paint(cv, lily_scales.FRONT_HIP_L, mask=hips)
-    lily_scales.paint(cv, lily_scales.FRONT_HIP_R, mask=hips)
+    if bare is not None:
+        body2.flakes(cv, bare, sit is not None)
+    else:
+        lily_scales.paint(cv, lily_scales.FRONT_HIP_L, mask=hips)
+        lily_scales.paint(cv, lily_scales.FRONT_HIP_R, mask=hips)
     cv.px[:] = np.roll(cv.px, BODY_SHIFT, axis=0)
     for side in ("L", "R"):     # hands raised above the design grid's top row were cut off there: draw that part again
         if side not in hide_arms and poses[side]["wrist"][1] < 12.0:
             whole = draw_arm(poses[side], side).px
             cols = whole[..., 3].any(axis=0)
             cv.px[:BODY_SHIFT + 3, cols] = whole[:BODY_SHIFT + 3, cols]
+    if body2.ON:
+        body2.raise_hands(cv.px, poses, hide_arms, BODY_SHIFT)
     lily_neck.paint(cv.px, "FRONT")
+    if body2.ON:
+        body2.finish(cv.px)
     if poses["R"]["wrist"][1] < ARM_UP:      # the drawn neck has two of that shoulder's flakes in it (lily_neck.py)
         near = cv.px[55:68, 36:52]
         near[(near[..., :3] == rgb(MAT["patch"][1])).all(axis=-1) & (near[..., 3] > 0)] = (*rgb(MAT["red"][1]), 255)
     return cv
+
+
+own_draw_body = draw_body      # (an outfit wraps draw_body)
 
 
 def draw_head_drawn(k, eyes="E1", iris="I4", state="open", mouth="smile"):

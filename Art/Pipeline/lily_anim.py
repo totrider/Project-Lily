@@ -254,6 +254,7 @@ def grab_set(variant, eyes="open", rigged=True):
     if rigged:
         base_lean = swing = 0.0
     hide = ("L", "R") if rigged else ()
+    lb.body2.HANDS = rigged
     start = []
     steps = [(0.3, 1, 0, 0, 0, "open", 0.0), (0.65, 1, 0, 1, 1, "open", 0.0), (1.0, -1, -2, 3, 3, "open", 0.6), (1.0, 0, 0, 3, 2, "half", 1.0)]
     for t, hd, gdy, ll, lr, st, lean_t in steps:
@@ -275,6 +276,7 @@ def grab_set(variant, eyes="open", rigged=True):
             lift_r=int(round(2.5 - 1.5 * s)) if variant == 1 else int(round(3.0 - 0.6 * s)),
             lean=base_lean + swing * s, pivot=pivot, hide_arms=hide,
         ))
+    lb.body2.HANDS = True
     return start, loop
 
 
@@ -301,8 +303,11 @@ def hang_parts():
     def padded(cv):
         return Image.fromarray(np.pad(cv.px, ((0, 0), (PAD, PAD), (0, 0))), "RGBA")
     over = overhead_pose(1.0)
-    return {"g1_l": padded(lb.draw_arm(over["L"], "L")), "g1_r": padded(lb.draw_arm(over["R"], "R")),
+    lb.body2.PARTS = True        # (the approved arms, when that body is on)
+    parts = {"g1_l": padded(lb.draw_arm(over["L"], "L")), "g1_r": padded(lb.draw_arm(over["R"], "R")),
             "g2_grip": padded(lb.draw_arm(GRIP_ARM, "L")), "g2_limp": padded(lb.draw_arm(LIMP_ARM, "R", front=True))}
+    lb.body2.PARTS = False
+    return parts
 
 
 # Showing off what she found: standing, both arms raised over her head (they pass behind it), the thing floating just above

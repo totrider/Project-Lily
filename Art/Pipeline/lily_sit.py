@@ -91,6 +91,7 @@ def _side(variant, sw):
     for x, y in claws:
         pm[y, x] = True
     return dict(union=union | pm, paint=paint, cuts=cuts,
+                foot=(int(round(dx + 2.0)), DY),           # from where it stands
                 hand=pm & ~thigh if behind else grow(pm))     # what shows of the hand; behind, the thigh hides it
 
 
@@ -120,7 +121,8 @@ def legs(variant="A", sw_l=0.0, sw_r=0.0):
                 for x in cols_:
                     cv.px[bottom + 1:, 71 - x if flip else x, 3] = 0
 
-    return dict(mask=sl["union"] | mirror(sr["union"]), details=paint_details, hands=sl["hand"] | mirror(sr["hand"]))
+    return dict(mask=sl["union"] | mirror(sr["union"]), details=paint_details, hands=sl["hand"] | mirror(sr["hand"]),
+                variant=variant, swing=(sw_l, sw_r), feet=(sl["foot"], (-sr["foot"][0], sr["foot"][1])))
 
 
 def draw(variant="A", state="open", mouth="smile", sw_l=0.0, sw_r=0.0, tail_pts=TAIL):
