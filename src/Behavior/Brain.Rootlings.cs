@@ -9,8 +9,8 @@ namespace Lily.Behavior;
 /// <summary>
 /// The rootlings (an event plant; plants.json "crew"): a row of sprigs with a little root person under each. She plucks them one after the
 /// other, whistles, leads them a stretch and sends them off (BodyController.Lead.cs); they come home with a find for her collection each, in a
-/// party of three and one of two, and then all five with a big coin (<see cref="CrewWindow"/>). All of it is settled at the watering (Owed). She picks up what they
-/// brought, or the user clicks it; then they dig themselves in again. Once they are out they need nobody: called away, she finds it all lying there.
+/// party of three and one of two, and then all five with a big coin (<see cref="CrewWindow"/>). All of it is settled at the watering (Owed). They toss it to her: a find she catches over her
+/// head and shows, the coin goes straight into her pouch. Is she not there to catch it, they lay it down, and she picks it up later or the user clicks it; then they dig themselves in again. Once they are out they need nobody: called away, she finds it all lying there.
 /// </summary>
 public partial class Brain
 {
@@ -18,7 +18,7 @@ public partial class Brain
     int _crewPhase;                              // 0 = in the ground (some of them, or all), 1 = all out and at her heels, 2 = sent off
     int _crewDue, _crewEarned;                   // how many loads are still to be taken
     double _crewTaken, _crewIdle;
-    bool _crewClicked, _crewPoked;
+    bool _crewClicked, _crewPoked, _crewSeen;
     readonly List<string> _crewBrought = new();
 
     public CrewWindow? Crew => _crew;
@@ -36,6 +36,13 @@ public partial class Brain
     public void UseCrew(CrewWindow crew)
     {
         _crew = crew;
+        crew.Catcher = OfferLoad;
+        crew.Returning += load =>
+        {
+            // the first thing they come home with, and the coin
+            if (load.Find.Length == 0) SayField("crew_coin");
+            else if (!_crewSeen) { _crewSeen = true; SayField("crew_home"); }
+        };
         crew.Delivered += _ => { SyncCrew(); if (_crewPhase == 2) CrewHome(); };
         crew.Clicked += load =>
         {
@@ -65,7 +72,7 @@ public partial class Brain
 
     void BeginCrew()
     {
-        (_crewPhase, _crewDue, _crewEarned, _crewTaken, _crewIdle, _crewClicked, _crewPoked) = (0, 0, 0, 0, 0, false, false);
+        (_crewPhase, _crewDue, _crewEarned, _crewTaken, _crewIdle, _crewClicked, _crewPoked, _crewSeen) = (0, 0, 0, 0, 0, false, false, false);
         _crewBrought.Clear();
         PlaceCrew();
         SayPlant("crew_up");
@@ -167,7 +174,7 @@ public partial class Brain
         }
     },
     () => !CrewUp || (_crew!.Hauls.Count == 0 && _crewDue <= _crew.Loads.Count(l => l.Here)),
-    done => { SyncPlants(); if (done && LoadsLie && !_busy) BeginRootlings(); }));
+    done => { if (!done) _crew?.Miss(); SyncPlants(); if (done && LoadsLie && !_busy) BeginRootlings(); }));
 
     /// <summary>Off they go: three for one thing and two for the other, to either side; when both are home, all five for the coin.</summary>
     void SendCrew()
@@ -193,9 +200,8 @@ public partial class Brain
     void CrewHome()
     {
         if (!CrewUp || _crew!.Hauls.Count > 0) return;
-        if (!_crewCoin) { SayField("crew_coin"); return; }
+        if (!_crewCoin) return;
         _crewCoin = false;
-        SayField("crew_home");
         var screen = _body.UsableRect();
         GetTree().CreateTimer(1.8 / Math.Max(0.1f, _body.PlantSpeed)).Timeout += () =>
         {
@@ -230,12 +236,35 @@ public partial class Brain
             done => { SyncPlants(); if (done) Changed?.Invoke(); }));
     }
 
-    /// <summary>What they brought is hers: a find goes into her collection, the coin is the Drack. The last thing of all ends it.</summary>
-    void TakeLoad(CrewWindow.Load load)
+    /// <summary>They are home with something: is she there to catch it? (CrewWindow.Catcher)</summary>
+    int OfferLoad(CrewWindow.Load load)
     {
-        if (!CrewUp || _crewPhase != 2 || !load.Here) return;
-        var at = new Vector2(load.X, PlantFoot.Y - 10 * BodySprite.ArtScale);
-        _crew!.Take(load);
+        if (!CrewUp || _crewPhase != 2 || _body.ReadyToCatch is var ready && ready < 2) return CrewUp ? _body.ReadyToCatch : 0;
+        var find = load.Find.Length > 0 ? Finds.ById(load.Find) : null;
+        _crew!.Throw(load, _body.Reach(find == null ? null : load.Picture), find == null ? 0.35f : 1f, () =>
+        {
+            if (find == null) { _body.CaughtCoin(); TakeLoad(load, true); return; }
+            var tier = Finds.RarityOf(find);
+            _body.Caught(load.Picture, tier.Colour, tier.Excitement, () =>
+            {
+                var line = Finds.Line(find, Collection.Count(find.Id) + 1, _rng.Randf);
+                TakeLoad(load, true);
+                Face($"dig_{tier.Id}");
+                if (line.Length == 0 || _body.Asleep) return 2.2;
+                var seconds = SpeechBubble.ReadTime(line) + 0.3;
+                _bubble.Say(line, seconds, _body.FindLift);
+                return seconds;
+            });
+        });
+        return 2;
+    }
+
+    /// <summary>What they brought is hers: a find goes into her collection, the coin is the Drack. The last thing of all ends it.</summary>
+    void TakeLoad(CrewWindow.Load load, bool caught = false)
+    {
+        if (!CrewUp || _crewPhase != 2 || !(caught || load.Here)) return;
+        var at = new Vector2(load.X, PlantFoot.Y - (load.Up + 10) * BodySprite.ArtScale);
+        if (!caught) _crew!.Take(load);
         _crewDue--;
         if (Owed.For(PlantScene) is { } prize)
         {
@@ -253,7 +282,7 @@ public partial class Brain
                     Owed.Promise(PlantScene, prize with { Finds = left.ToArray() });
                     Collection.Add(load.Find);
                     if (Finds.ById(load.Find) is { } find) _crewBrought.Add($"{find.A} {find.Name}".Trim());
-                    Face("dig_keep");
+                    if (!caught) Face("dig_keep");
                 }
             }
         }

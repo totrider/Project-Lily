@@ -1,11 +1,13 @@
 """The rootlings (an event plant): little root people who follow whoever plucks them and carry things home.
 plant_rootlings_00..04 = seeds in a row, shoots, leaves, full grown (their sprigs in a row), the row when they are out;
 rootkin_<kind>_<leaf|bud|flower>_00 = one of them, a strip of FRAMES cells facing left: stand, blink, four steps, in the air, cheering, four steps
-with the arms up under a load; rootkin_sprig_<kind>_<leaf|bud|flower>_00..02 = still in the ground, swaying: the top of its head, the stalk and what grows on it; rootkin_coin_00 = the big coin.
+with the arms up under a load, and one such row for every bend of its stalk (SWAYS, from forward to back: the game swings it);
+rootkin_sprig_<kind>_<leaf|bud|flower>_00 = still in the ground, a cell for every bend: the top of its head, the stalk and what grows on it; rootkin_coin_00 = the big coin.
 Usage: python -I lily_rootlings.py <out_dir> [--sheet]
 """
 import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -17,8 +19,9 @@ from lily_relief import Relief, grown, noise, ramp
 
 KINDS = ("carrot", "radish", "beet", "parsnip", "turnip")
 TIPS = ("leaf", "bud", "flower")
-CW, CH = 34, 50                                  # a cell; its bottom row is the ground
+CW, CH = 44, 50                                  # a cell; its bottom row is the ground
 FRAMES = 12
+SWAYS = (-4, -3, -2, -1, 0, 1, 2, 3, 4)          # how far the end of the stalk is bent aside, art px; + = back
 W, H = 88, 40                                    # the row in the ground
 BASE = H - 3
 ROW = (-28, -14, 0, 14, 28)                      # where they stand in it (BodyController's art px from its middle)
@@ -76,8 +79,9 @@ TOP = {k: max(up + r for _, up, r in b["body"]) for k, b in BODY.items()}
 
 def stalk(x, y, sway=0.0, bent=0.0, tall=1.0, wide=2.7):
     """Out of the head at (x, y), back and up (they face left); bent: laid back flat, out of the way of a load."""
-    end = (x + 5.5 + sway + 3 * bent, y - 13.5 * tall * (1 - 0.6 * bent))
-    return [(x, y + 3.5, wide), (x + 0.2 + 0.6 * bent, y - 1.2, wide * 0.62), (x + 1.0 + sway * 0.4 + 2.4 * bent, y - 6.5 * tall * (1 - 0.4 * bent), 1.15), (*end, 0.8)]
+    # laid back it swings up and down instead of to and fro
+    end = (x + 5.5 + sway * (1 - 0.75 * bent) + 3 * bent, y - 13.5 * tall * (1 - 0.6 * bent) + (0.11 * sway * sway if not bent else 0.75 * sway))
+    return [(x, y + 3.5, wide), (x + 0.2 + 0.6 * bent, y - 1.2, wide * 0.62), (x + 1.0 + sway * 0.36 * (1 - bent) + 2.4 * bent, y - 6.5 * tall * (1 - 0.4 * bent) + 0.25 * sway * bent, 1.15), (*end, 0.8)]
 
 
 def green(r, stem, kind):
@@ -89,14 +93,14 @@ def green(r, stem, kind):
     r.mat[m & ids] = r.id("sprig")
 
 
-def tuft(r, end, kind, tip, bent=0.0):
+def tuft(r, end, kind, tip, bent=0.0, sway=0.0):
     """What is at the end of the stalk: a leaf, a bud or a flower."""
     ex, ey = end
     if tip == "leaf":
-        r.leaf([(ex - 0.6, ey + 0.4), (ex + 3, ey - 3.4 + 2.4 * bent), (ex + 9.6 - 1.6 * bent, ey - 4.4 + 5 * bent)], 3.2, "sprig", seed=len(kind), vein=3.0, peak=0.45)
+        r.leaf([(ex - 0.6, ey + 0.4), (ex + 3, ey - 3.4 + 2.4 * bent), (ex + 9.6 - 1.6 * bent - 0.12 * abs(sway), ey - 4.4 + 5 * bent + 0.6 * sway)], 3.2, "sprig", seed=len(kind), vein=3.0, peak=0.45)
         return
     if tip == "bud":                             # an egg lying back in its green sepals, a crease where the petals close
-        dx, dy = 0.75 + 0.2 * bent, -0.66 + 0.35 * bent
+        dx, dy = 0.75 + 0.2 * bent + 0.03 * sway, -0.66 + 0.35 * bent + 0.09 * sway      # (what hangs on the stalk nods with it)
         at = lambda d, o=0.0: (ex + dx * d - dy * o, ey + dy * d + dx * o)
         r.tube([(*at(1.4), 2.6), (*at(4.0), 3.4), (*at(6.8), 2.1)], BUDS[kind], lift=0.03)
         r.stroke([at(2.4, 0.4), at(6.4, 0.2)], BUDS[kind], 2)
@@ -104,12 +108,12 @@ def tuft(r, end, kind, tip, bent=0.0):
         return
     # it looks up and a little toward us, tipped back over the end of the stalk
     if bent:
-        bloom(r, ex + 0.6, ey - 0.6, kind, (4.6, 2.2), (1.6, -3.4), (0.3, -0.7), 0.35)
+        bloom(r, ex + 0.6, ey - 0.6, kind, (4.6, 2.2 + 0.4 * sway), (1.6, -3.4), (0.3, -0.7), 0.35)
     else:
-        bloom(r, ex + 1.8, ey - 2.4, kind, (5.4, 2.6), (2.2, -4.4), (0.3, -0.6), 0.35)
+        bloom(r, ex + 1.8, ey - 2.4, kind, (5.4, 2.6 + 0.45 * sway), (2.2 + 0.2 * sway, -4.4 + 0.12 * abs(sway)), (0.3, -0.6), 0.35)
 
 
-def rootling(kind, tip, pose):
+def rootling(kind, tip, pose, sway=0.0):
     """pose: 0 stand, 1 blink, 2-5 steps, 6 in the air, 7 cheering, 8-11 steps with the arms up."""
     r = Relief(CW, CH)
     b, g, x, mat = BODY[kind], CH - 1, CW / 2 - 1, kind
@@ -152,7 +156,6 @@ def rootling(kind, tip, pose):
             for dx, dy, ex_, ey_ in ((4.6, -5, 7.6, -9.2), (6.0, -3.4, 10.4, -6), (6.8, -1.4, 11.2, -2.4)):
                 r.stroke([(x + s * dx + lean, hy + dy), (x + s * ex_ + lean, hy + ey_)], mat, 1)
     arm(1)
-    sway = (0, 0, 1.2, 0, -1, 0, 0, 1, 1, 0, -1, 0)[pose] + (1.5 if pose == 6 else 0)
     bent = 1 if pose >= 8 else 0
     stem = stalk(x + lean, g - TOP[kind] - bob, sway, bent, 1.0, min(3.4, head[2] * 0.52))
     top = g - TOP[kind] - bob
@@ -165,7 +168,7 @@ def rootling(kind, tip, pose):
         r.swap((r.yy > g - 11 - bob + 1.4 * noise(r.xx / 2.4, r.yy * 0, 5)) & (r.yy < g - 4 - bob) & (np.abs(r.xx - x) < 3.4), mat, "radish tip")
     arm(-1)
     green(r, stem, kind)
-    tuft(r, stem[-1][:2], kind, tip, bent)
+    tuft(r, stem[-1][:2], kind, tip, bent, sway)
     r.tidy()
     # the face looks where it goes
     ex, ey, d = x - 0.7 + lean, g - b["eyes"] - bob, head[2] - 0.4
@@ -215,7 +218,7 @@ def planted(kind, tip, sway):
     r = Relief(CW, DEEP)
     g, x, tall = DEEP - 1, CW / 2, HIGH[kind]
     wide = 4.8 if kind == "beet" else 3.7 if kind == "parsnip" else 4.3
-    end = (x + sway, g - 6 - 11 * tall)
+    end = (x + sway, g - 6 - 11 * tall + 0.1 * sway * sway)
     stem = [(x, g - 5.6, 2.3), (x, g - 8.6, 1.15), (x + sway * 0.35, g - 6 - 7 * tall, 0.95), (*end, 0.7)]
     r.tube([[(x, g - 2.4, wide), (x, g - 1.2, wide)], stem], kind, lift=0.0 if kind == "parsnip" else -0.1)
     green(r, stem, kind)
@@ -267,25 +270,31 @@ def row(k):
     return px
 
 
+def strip(kind, tip, sways=SWAYS):
+    return np.vstack([np.hstack([rootling(kind, tip, p, s) for p in range(FRAMES)]) for s in sways])
+
+
 def pictures():
     for k in range(5):
         yield f"plant_rootlings_{k:02d}", row(k)
     for kind in KINDS:
         for tip in TIPS:
-            yield f"rootkin_{kind}_{tip}_00", np.hstack([rootling(kind, tip, p) for p in range(FRAMES)])
-            for i, sway in enumerate((-1.6, 0, 1.6)):
-                yield f"rootkin_sprig_{kind}_{tip}_{i:02d}", planted(kind, tip, sway)
+            yield f"rootkin_{kind}_{tip}_00", strip(kind, tip, (0,))
+            yield f"rootkin_sprig_{kind}_{tip}_00", np.hstack([planted(kind, tip, s) for s in SWAYS])
     yield "rootkin_coin_00", np.array(lily_drack.big_coin("gold").convert("RGBA"))
 
 
 def write(out):
+    with ProcessPoolExecutor(5) as pool:                      # (1620 drawings)
+        full = dict(zip([(k, t) for k in KINDS for t in TIPS], pool.map(strip, [k for k in KINDS for _ in TIPS], TIPS * len(KINDS))))
     for name, px in pictures():
+        px = next((p for (k, t), p in full.items() if name == f"rootkin_{k}_{t}_00"), px)
         Image.fromarray(np.ascontiguousarray(px), "RGBA").save(os.path.join(out, name + ".png"))
 
 
 def sheet(out):
     z, pics = 4, {n: Image.fromarray(np.ascontiguousarray(p)) for n, p in pictures()}
-    rows = [[f"plant_rootlings_{k:02d}" for k in range(5)]] + [[f"rootkin_{k}_{TIPS[i % 3]}_00"] for i, k in enumerate(KINDS)] + [[f"rootkin_sprig_{k}_{t}_01" for t in TIPS for k in KINDS]]
+    rows = [[f"plant_rootlings_{k:02d}" for k in range(5)]] + [[f"rootkin_{k}_{TIPS[i % 3]}_00"] for i, k in enumerate(KINDS)] + [[f"rootkin_sprig_{k}_{t}_00" for t in TIPS] for k in KINDS]
     im = Image.new("RGBA", (max(sum(pics[n].width + 6 for n in r) for r in rows) * z, sum(max(pics[n].height for n in r) + 4 for r in rows) * z), (74, 92, 112, 255))
     y = 0
     for r in rows:

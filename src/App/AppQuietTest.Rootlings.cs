@@ -83,8 +83,17 @@ public partial class AppQuietTest
         Check(brain.CrewPhase == "fetch" && crew.Hauls.Count == 2 && crew.Hauls.Select(h => h.Crew.Length).OrderBy(n => n).SequenceEqual(new[] { 2, 3 }), "rootlings: sent off, a party of three and one of two");
         await WaitUntil(() => crew.Crew.Any(k => k.Doing == CrewWindow.Doing.Carry), 20);
         Check(crew.Loads.Count > 0 && crew.Loads.All(l => !l.Lies && l.Up > 15), "rootlings: over their heads they carry it home");
-        await WaitUntil(() => crew.Loads.Count(l => l.Here) == 2, 30);
-        Check(crew.Loads.All(l => l.X > Screen.Position.X && l.X < Screen.End.X) && crew.Crew.All(k => k.Tip >= 1), "rootlings: both finds are home, and their leaves have become buds");
+        var (least, most, highest) = (0f, 0f, 0f);
+        void Look() { foreach (var k in crew.Crew.Where(k => k.Doing == CrewWindow.Doing.Carry)) (least, most) = (Math.Min(least, k.Bend), Math.Max(most, k.Bend)); }
+        await WaitUntil(() => { Look(); return crew.Loads.Any(l => l.Tossed); }, 40);
+        Check(_body.Catching == "reach" && _sprite.Current.StartsWith("present") && !crew.Loads.Any(l => l.Here), $"rootlings: home, they toss it to her and up go her arms ({_body.Catching}, {_sprite.Current})");
+        Check(most - least > 1.5f && most < 4.5f && least > -4.5f, $"rootlings: their stalks swing as they go ({least:0.0} to {most:0.0})");
+        await WaitUntil(() => { foreach (var l in crew.Loads.Where(l => l.Tossed)) highest = Math.Max(highest, l.Up); return _body.Catching == "show"; }, 10);
+        Check(_sprite.FindShowing && _body.ShownThing() != null && highest * BodySprite.ArtScale > BodySprite.Headroom - 20 && Kept() == before + 1, $"rootlings: she has it over her head and it is hers ({highest:0} up, {Kept() - before} kept)");
+        await WaitUntil(() => _body.Catching == "", 40);
+        Check(!_sprite.FindShowing && _body.ShownThing() == null && _body.Leading == "wait", "rootlings: into her pouch, and she waits for the rest");
+        await WaitUntil(() => Kept() == before + 2, 40);
+        Check(Kept() == before + 2 && !crew.Loads.Any(l => l.Here) && crew.Crew.All(k => k.Tip >= 1), "rootlings: the second one she catches too, and their leaves have become buds");
         await WaitUntil(() => crew.Hauls.Any(h => h.Crew.Length == 5), 20);
         Check(crew.Hauls.Any(h => h.Crew.Length == 5 && h.Load.Find == "") && brain.PlantStage == 3, "rootlings: all five go for the big coin");
         await WaitUntil(() => brain.PlantStage == 4, 60);
@@ -135,6 +144,31 @@ public partial class AppQuietTest
         foreach (var load in crew.Loads.ToList()) crew.Click(new Vector2(load.X, GroundY + BodySprite.FeetY - 8 * BodySprite.ArtScale));
         Check(brain.PlantStage == 4 && AllHers(before), $"rootlings: everything clicked, all of it hers ({Kept() - before}, {brain.Drack.Purse})");
         _body.LetGo();
+
+        // ---- picked up while something is on its way to her: it lands on the ground, nothing is lost ----
+        await WaitUntil(() => brain.PlantStage < 0, 30);
+        await Start(500);
+        brain.DebugTend();
+        await WaitUntil(() => crew.Loads.Any(l => l.Tossed) && _body.Catching == "reach", 120);
+        Check(_body.Grab() && _body.Catching == "" && !crew.Loads.Any(l => l.Tossed) && crew.Loads.Any(l => l.Lies) && Kept() == before, "rootlings: picked up as it flies, it comes down on the ground");
+        _body.LetGo();
+        await WaitUntil(() => _body.IdleOnGround && crew.Loads.Count(l => l.Here) == 3, 60);
+        brain.DebugTend();
+        await WaitUntil(() => brain.PlantStage == 4, 60);
+        Check(AllHers(before) && !_sprite.FindShowing, $"rootlings: and she picks it up herself ({Kept() - before}, {brain.Drack.Purse})");
+        await WaitUntil(() => brain.PlantStage < 0, 30);
+
+        // ---- picked up while she shows it: it was hers already ----
+        await Start(500);
+        brain.DebugTend();
+        await WaitUntil(() => _body.Catching == "show", 120);
+        Check(Kept() == before + 1 && _body.Grab() && _body.Catching == "" && !_sprite.FindShowing && _body.ShownThing() == null && Kept() == before + 1, "rootlings: picked up with it over her head, it is in her pouch");
+        _body.LetGo();
+        await WaitUntil(() => _body.IdleOnGround && crew.Hauls.Count == 0 && crew.Loads.Count(l => l.Here) == 2, 60);
+        brain.DebugTend();
+        await WaitUntil(() => brain.PlantStage == 4, 60);
+        Check(AllHers(before), $"rootlings: the rest of it as well ({Kept() - before}, {brain.Drack.Purse})");
+        await WaitUntil(() => brain.PlantStage < 0, 30);
 
         // ---- hidden: all of it at once ----
         await Start(500);

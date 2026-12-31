@@ -22,8 +22,8 @@ public partial class CrewWindow : OverlayWindow
     /// <summary>Where they stand in the row, art px from its middle.</summary>
     public static readonly int[] Row = { -28, -14, 0, 14, 28 };
     static readonly int[] Hands = { 26, 24, 25, 20, 25 };      // how high each holds a load, art px
-    const int Cell = 34, Tall = 50, Frames = 12;               // lily_rootlings.py
-    const float High = 92;                                     // art px of room above the ground
+    const int Cell = 44, Tall = 50, Bends = 9;                 // lily_rootlings.py: a row of poses for every bend of the stalk (-4..4 art px)
+    const float High = 158;                                    // art px of room above the ground (what they toss goes over her head)
     static readonly bool Headless = DisplayServer.GetName() == "headless";
     static readonly Color[] Soil = { new("8e6442"), new("5c3a24"), new("744c30") };
     static readonly Color[] Glint = { new("ffffff"), new("fff2b0"), new("dcfcb4") };
@@ -39,6 +39,11 @@ public partial class CrewWindow : OverlayWindow
         public float Clock, Walked, Wait, Ripe;  // Ripe: how long it has had this tip in the ground
         public Haul? Haul;
         internal float From, To;                 // a jump
+        /// <summary>How far its stalk is bent, art px: + = back, away from where it looks (in the ground: to the right).</summary>
+        public float Bend;
+        internal float BendSpeed, WasX, WasUp, Went, Climbed;
+        internal bool WasRight;
+        internal int Step;
         public bool Out => Doing is not (Doing.Planted or Doing.Gone);
     }
 
@@ -50,6 +55,8 @@ public partial class CrewWindow : OverlayWindow
         public bool Lies, Out = true;            // Out: false while something else has its place
         public float Gone = -1;                  // below 0 = still to be had, else how far it has been taken (0..1)
         internal float Fall;
+        internal Toss? Flight;
+        public bool Tossed => Flight != null;
         public bool Here => Lies && Gone < 0;
     }
 
@@ -61,6 +68,8 @@ public partial class CrewWindow : OverlayWindow
         internal float To, Wait, Run, Bear;
     }
 
+    internal sealed class Toss { public Vector2 From; public Func<Vector2> To = null!; public float Age, Shrink; public bool There; public Action Done = null!; }
+
     sealed class Bit { public Vector2 At, Vel; public float Age, Life, Fall; public Color Colour; }
 
     readonly Painter _painter;
@@ -69,9 +78,9 @@ public partial class CrewWindow : OverlayWindow
     readonly List<Bit> _bits = new();
     readonly List<Haul> _hauls = new();
     readonly List<Kin> _line = new();            // in the order they were plucked
-    readonly Texture2D?[,] _walks = new Texture2D?[5, 3], _sprigs = new Texture2D?[5, 9];      // (by kind, then tip; three pictures a sprig)
+    readonly Texture2D?[,] _walks = new Texture2D?[5, 3], _sprigs = new Texture2D?[5, 3];      // (by kind, then tip; only while they are about)
     int[] _skyline = Array.Empty<int>();
-    float _ground, _clock;
+    float _ground, _clock, _wind;
     bool _inUse, _shown, _rowOut = true;
 
     public List<Kin> Crew { get; } = new();
@@ -84,7 +93,10 @@ public partial class CrewWindow : OverlayWindow
     public float Ripen { get; set; }
     /// <summary>Who they follow (desktop px); null = they stay where they are.</summary>
     public Func<float?>? Leader { get; set; }
-    public event Action<Load>? Delivered, Clicked;
+    /// <summary>They are home with it: can it be tossed to somebody? (0 = no, they lay it down; 1 = not yet, they stand and hold it; 2 = up it goes:
+    /// whoever says so calls <see cref="Throw"/>.)</summary>
+    public Func<Load, int>? Catcher { get; set; }
+    public event Action<Load>? Delivered, Clicked, Returning;
     public event Action<Kin>? Poked;
 
     static float Art => BodySprite.ArtScale;
@@ -97,16 +109,22 @@ public partial class CrewWindow : OverlayWindow
         _tick.Timeout += Tick;
         SetProcess(false);
         _dice.Randomize();
-        for (var k = 0; k < 5; k++)
-            for (var i = 0; i < 3; i++)
-            {
-                _walks[k, i] = BodySprite.Part($"rootkin_{Kinds[k]}_{Tips[i]}_00.png");
-                for (var n = 0; n < 3; n++) _sprigs[k, i * 3 + n] = BodySprite.Part($"rootkin_sprig_{Kinds[k]}_{Tips[i]}_{n:00}.png");
-            }
+        Pictures(true);
+        Loaded = Coin != null && _walks.Cast<Texture2D?>().Concat(_sprigs.Cast<Texture2D?>()).All(p => p != null);
+        Pictures(false);
     }
 
     /// <summary>All their pictures are there.</summary>
-    public bool Loaded => Coin != null && _walks.Cast<Texture2D?>().Concat(_sprigs.Cast<Texture2D?>()).All(p => p != null);
+    public bool Loaded { get; }
+
+    void Pictures(bool here)
+    {
+        for (var k = 0; k < 5; k++)
+            for (var i = 0; i < 3; i++)
+                (_walks[k, i], _sprigs[k, i]) = here
+                    ? (BodySprite.Part($"rootkin_{Kinds[k]}_{Tips[i]}_00.png"), BodySprite.Part($"rootkin_sprig_{Kinds[k]}_{Tips[i]}_00.png")) : (null, null);
+    }
+
     public static Texture2D? Coin => BodySprite.Part("rootkin_coin_00.png");
 
     /// <summary>The row stands in the ground, its middle at <paramref name="foot"/>, on a screen that reaches from <paramref name="left"/> to <paramref name="right"/>.</summary>
@@ -115,6 +133,7 @@ public partial class CrewWindow : OverlayWindow
         var generation = Restart();
         Clear();
         _inUse = true;
+        Pictures(true);
         Hold();
         MousePassthrough = true;
         _painter.Visible = _shown = false;
@@ -154,6 +173,7 @@ public partial class CrewWindow : OverlayWindow
         Hold();
         MousePassthrough = true;
         _painter.Visible = false;
+        Pictures(false);
         Size = IdleSize;
     }
 
@@ -188,6 +208,42 @@ public partial class CrewWindow : OverlayWindow
         foreach (var kin in haul.Crew) (kin.Haul, kin.Wait) = (haul, _dice.RandfRange(0, 0.35f));
         _hauls.Add(haul);
         SetProcess(true);
+    }
+
+    /// <summary>Up it goes, in an arc to a place (the middle of the thing, desktop px, asked all the way); <paramref name="shrink"/>: how small it is there.</summary>
+    public void Throw(Load load, Func<Vector2> to, float shrink, Action done)
+    {
+        load.Flight = new Toss { From = Middle(load), To = to, Shrink = shrink, Done = done };
+        SetProcess(true);
+    }
+
+    /// <summary>Nobody is there to catch it any more: what is in the air comes down and lies there.</summary>
+    public void Miss()
+    {
+        foreach (var load in Loads.Where(l => l.Flight is { There: false }))
+        {
+            (load.Flight, load.Lies, load.Fall) = (null, true, 0);
+            load.X = Inside(load.X);
+        }
+        SetProcess(true);
+    }
+
+    Vector2 Middle(Load load) => new(load.X, _ground - (load.Up + load.Picture.GetHeight() / 2f) * Art);
+
+    /// <summary>A thing in the air. True once it can go.</summary>
+    bool Fly(Load load, float dt)
+    {
+        var f = load.Flight!;
+        f.Age += dt;
+        if (f.There) return f.Age > 0.15f;                       // (a moment on top of the one she holds up now, so that it does not blink)
+        var t = Math.Min(1, f.Age / 0.62f);
+        var to = f.To();
+        var at = f.From.Lerp(to, t) - new Vector2(0, (to.Y < f.From.Y - 40 * Art ? 16 : 40) * Art * 4 * t * (1 - t));
+        (load.X, load.Up) = (at.X, (_ground - at.Y) / Art - load.Picture.GetHeight() / 2f);
+        if (t < 1) return false;
+        (f.There, f.Age) = (true, 0);
+        f.Done();
+        return f.Shrink < 1;
     }
 
     public void Take(Load load)
@@ -231,8 +287,51 @@ public partial class CrewWindow : OverlayWindow
         if (IsProcessing()) return;
         _clock += (float)_tick.WaitTime * Speed;
         Grow((float)_tick.WaitTime * Speed);
+        Swing((float)_tick.WaitTime);
         if (Wanted()) { SetProcess(true); return; }
         Refresh();
+    }
+
+    /// <summary>The breeze at a place (art px of bend): slow waves that wander along the ground, never quite the same.</summary>
+    float Breeze(Kin kin)
+    {
+        var x = kin.X / Art;
+        return 0.9f * Mathf.Sin(_wind * 1.3f - x * 0.035f) + 0.7f * Mathf.Sin(_wind * 2.17f - x * 0.05f + kin.Kind) + 0.5f * Mathf.Sin(_wind * 0.41f + kin.Kind * 2.3f);
+    }
+
+    /// <summary>Every stalk is a little spring of its own: it trails behind a runner, whips forward when it stops, nods at each step and
+    /// each landing, and gives way to the breeze. True while one of them still swings hard. (Real seconds: the self-test's speed is not in it.)</summary>
+    bool Swing(float seconds)
+    {
+        _wind += seconds;
+        var lively = false;
+        foreach (var kin in Crew)
+        {
+            if (kin.Doing is Doing.Away or Doing.Gone) { (kin.WasX, kin.Went, kin.Climbed) = (kin.X, 0, 0); continue; }
+            if (kin.WasX == 0) kin.WasX = kin.X;
+            var planted = kin.Doing == Doing.Planted;
+            if (!planted && kin.Right != kin.WasRight) (kin.Bend, kin.BendSpeed) = (-kin.Bend, -kin.BendSpeed);      // (it turned round: what was behind is now in front)
+            kin.WasRight = kin.Right;
+            var went = (kin.X - kin.WasX) / Art / Math.Max(seconds, 0.001f) * (kin.Right ? 1 : -1) / Speed;       // art px a second, forward
+            var climbed = (kin.Up - kin.WasUp) / Math.Max(seconds, 0.001f) / Speed;
+            var jerk = Math.Clamp((went - kin.Went) * 0.35f, -30, 30);                 // set off: back; stopped: forward
+            var nod = Math.Clamp((climbed - kin.Climbed) * 0.12f, -22, 22) * (kin.Kind % 2 == 0 ? 1 : -1);
+            (kin.WasX, kin.WasUp, kin.Went, kin.Climbed) = (kin.X, kin.Up, went, climbed);
+            var step = (int)(kin.Walked / 8);
+            if (step != kin.Step) { kin.Step = step; nod += _dice.RandfRange(6, 17) * (step % 2 == 0 ? 1 : -1); }
+            kin.BendSpeed += jerk + nod;
+            var rest = (planted ? 0 : Math.Clamp(went / 55, -1.5f, 2.2f)) + Breeze(kin) * (planted ? 1.1f : 0.7f);
+            var (stiff, slack) = (11.5f - kin.Kind * 0.7f, 3.2f + kin.Tip * 0.3f);      // each its own pace
+            for (var left = seconds; left > 0; left -= 0.012f)
+            {
+                var h = Math.Min(left, 0.012f);
+                kin.BendSpeed += (stiff * stiff * (rest - kin.Bend) - slack * kin.BendSpeed) * h;
+                kin.Bend += kin.BendSpeed * h;
+            }
+            if (Math.Abs(kin.Bend) > 4.4f) (kin.Bend, kin.BendSpeed) = (Math.Clamp(kin.Bend, -4.4f, 4.4f), kin.BendSpeed * -0.2f);
+            lively |= !planted && Math.Abs(kin.BendSpeed) > 9;
+        }
+        return lively;
     }
 
     /// <summary>Left in the ground they ripen, each in its own time: leaf, bud, flower.</summary>
@@ -320,15 +419,17 @@ public partial class CrewWindow : OverlayWindow
         }
         foreach (var haul in _hauls.ToList()) { busy = true; Bring(haul, dt); if (!_inUse) return; }
         busy |= Follow(dt);
-        foreach (var load in Loads)
+        var flown = new List<Load>();
+        foreach (var load in Loads.ToList())
         {
             if (load.Gone >= 0) { load.Gone += dt / 0.4f; busy = true; continue; }
+            if (load.Flight != null) { busy = true; if (Fly(load, dt)) flown.Add(load); if (!_inUse) return; continue; }
             if (!load.Lies || load.Up <= 0) continue;
             busy = true;
             load.Fall += 420 * dt;
             load.Up = Math.Max(0, load.Up - load.Fall * dt);
         }
-        Loads.RemoveAll(l => l.Gone >= 1);
+        Loads.RemoveAll(l => l.Gone >= 1 || flown.Contains(l));
         foreach (var b in _bits)
         {
             b.Age += dt;
@@ -336,6 +437,7 @@ public partial class CrewWindow : OverlayWindow
             b.At += b.Vel * dt;
         }
         _bits.RemoveAll(b => b.Age >= b.Life || (b.Fall > 0 && b.At.Y > _ground));
+        busy |= Swing(dt / Speed);
         if (!busy && _bits.Count == 0) SetProcess(false);
         Refresh();
     }
@@ -362,6 +464,8 @@ public partial class CrewWindow : OverlayWindow
             haul.Load.Up = haul.Crew.Max(k => Hands[k.Kind]);
             Loads.Add(haul.Load);
             foreach (var kin in haul.Crew) kin.Doing = Doing.Carry;
+            Returning?.Invoke(haul.Load);
+            if (!_inUse) return;
         }
         var load = haul.Load;
         var step = Math.Min(Math.Abs(haul.To - load.X), haul.Bear * haul.Crew.Average(Quick) * Art * dt);
@@ -377,9 +481,11 @@ public partial class CrewWindow : OverlayWindow
         }
         load.Up = haul.Crew.Max(k => Hands[k.Kind]) + ((int)(haul.Crew[0].Walked / 4) & 1);
         if (Math.Abs(haul.To - load.X) > 0.5f) return;
-        // home: down with it, and hooray; what is on their heads has grown a little
+        var way = Catcher?.Invoke(load) ?? 0;
+        if (!_inUse || way == 1) return;
+        // home: up or down with it, and hooray; what is on their heads has grown a little
         _hauls.Remove(haul);
-        (load.Lies, load.Fall) = (true, 0);
+        if (way == 0) (load.Lies, load.Fall) = (true, 0);
         foreach (var kin in haul.Crew)
         {
             kin.Haul = null;
@@ -428,7 +534,7 @@ public partial class CrewWindow : OverlayWindow
         foreach (var k in Crew)
         {
             if (k.Doing == Doing.Planted) { if (_rowOut) Raise(k.X, 15, 40); }
-            else if (k.Doing is not (Doing.Away or Doing.Gone)) Raise(k.X, k.Doing == Doing.Stand ? 17 : 21, Tall + Math.Max(0, k.Up) + (k.Doing == Doing.Air ? 6 : 0));
+            else if (k.Doing is not (Doing.Away or Doing.Gone)) Raise(k.X, k.Doing == Doing.Stand ? 22 : 24, Tall + Math.Max(0, k.Up) + (k.Doing == Doing.Air ? 6 : 0));
         }
         foreach (var l in Loads.Where(l => l.Out)) Raise(l.X, l.Picture.GetWidth() / 2f + 6, l.Up + l.Picture.GetHeight() + (l.Lies ? 14 : 12));
         foreach (var b in _bits) Raise(b.At.X, 5, (_ground - b.At.Y) / Art + 6);
@@ -486,8 +592,7 @@ public partial class CrewWindow : OverlayWindow
                 if (k.Doing == Doing.Planted)
                 {
                     if (!Of._rowOut) continue;
-                    var sway = Mathf.RoundToInt(1.2f * Mathf.Sin(Of._clock * 1.7f + k.Kind * 1.9f)) + 1;
-                    if (Of._sprigs[k.Kind, k.Tip * 3 + Math.Clamp(sway, 0, 2)] is { } sprig) Put(sprig, new Rect2(0, 0, sprig.GetWidth(), sprig.GetHeight()), k.X, 2, false);
+                    if (Of._sprigs[k.Kind, k.Tip] is { } sprig) Put(sprig, new Rect2(Row(k) * Cell, 0, Cell, sprig.GetHeight()), k.X, 2, false);
                     continue;
                 }
                 if (k.Doing is Doing.Away or Doing.Gone || Of._walks[k.Kind, k.Tip] is not { } strip) continue;
@@ -500,11 +605,14 @@ public partial class CrewWindow : OverlayWindow
                     Doing.Carry => 8 + stride,
                     _ => Mathf.PosMod(Of._clock + k.Kind * 0.83f, 3.1f) < 0.16f ? 1 : 0,
                 };
-                Put(strip, new Rect2(frame * Cell, 0, Cell, Tall), k.X, k.Up, k.Right);
+                Put(strip, new Rect2(frame * Cell, Row(k) * Tall, Cell, Tall), k.X, k.Up, k.Right);
             }
             foreach (var h in Of._hauls) if (h.Step == 2) { DrawLoad(h.Load); Count(h); }      // (over their leaves)
+            foreach (var l in Of.Loads) if (l.Tossed) DrawLoad(l);
             foreach (var b in Of._bits) DrawRect(new Rect2(((b.At - Of.Position) / Art).Round() * Art, Vector2.One * Art * (b.Fall > 0 ? 2 : 1)), b.Colour);
         }
+
+        static int Row(Kin k) => Math.Clamp(Mathf.RoundToInt(k.Bend), -Bends / 2, Bends / 2) + Bends / 2;
 
         void Put(Texture2D picture, Rect2 part, float x, float up, bool flip)
         {
@@ -516,9 +624,10 @@ public partial class CrewWindow : OverlayWindow
         void DrawLoad(Load l)
         {
             var scale = Art * (l.Gone >= 0 ? 1 + 0.3f * l.Gone : 1);
+            if (l.Flight is { } f) scale *= Mathf.Lerp(1, f.Shrink, Mathf.SmoothStep(0.45f, 1, f.There ? 1 : f.Age / 0.62f));
             var size = l.Picture.GetSize() * scale;
             var up = l.Up + (l.Gone > 0 ? 18 * Mathf.Sin(l.Gone * Mathf.Pi / 2) : 0);
-            var at = new Vector2(l.X - Of.Position.X - size.X / 2, Of._ground - Of.Position.Y - size.Y - Mathf.Round(up) * Art).Round();
+            var at = new Vector2(l.X - Of.Position.X - size.X / 2, Of._ground - Of.Position.Y - size.Y - Mathf.Round(up) * Art - (l.Flight != null ? (l.Picture.GetHeight() * Art - size.Y) / 2 : 0)).Round();
             DrawTextureRect(l.Picture, new Rect2(at, size), false, new Color(1, 1, 1, l.Gone >= 0 ? 1 - l.Gone : 1));
         }
 
