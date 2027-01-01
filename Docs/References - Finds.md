@@ -100,7 +100,7 @@ star_orb_1..7 = Dragon Ball; capture_ball = Pokemon; plain_ring = Lord of the Ri
 
 ## Plushies (2026-12-27)
 
-Original drawings in `lily_finds.py` (`PLUSH`). The user's rules from review: no sewn-on labels; the chocobo nod is a chibi chirping chick, front-facing.
+Original drawings, listed in `lily_finds.py` (`PLUSH`). One look for all (2027-01-01, the user's wish): chunky lit forms, button eyes two by three with a glint, stitched felt belly; neither flat fills nor soft gradients. Most are drawn in `lily_plush_soft.py` and `lily_plush_odd.py`, whose helpers a new one should use. The user's rules from review: no sewn-on labels; the chocobo nod is a chibi chirping chick, front-facing.
 
 | Id | Original | Rarity |
 |---|---|---|

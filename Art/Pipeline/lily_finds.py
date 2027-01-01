@@ -15,6 +15,8 @@ from PIL import Image, ImageDraw
 import lily_basic
 import lily_basic_magic
 import lily_evil
+import lily_plush_odd
+import lily_plush_soft
 import lily_zodiac
 import lily_weapons2
 import lily_hook as lh
@@ -1443,196 +1445,14 @@ def RB(a, x0, y0, x1, y1, mat, tone=None):
     R(a, [2 * PC - x1, y0, 2 * PC - x0, y1], mat, tone)
 
 
-def plush_cube(a):
-    """A soft grey cube with a heart on it."""
-    R(a, [3, 3, 21, 21], "plush", 1)
-    for x in range(3, 22):
-        a.put(x, 3, "plush", 0), a.put(x, 21, "plush", 2)
-    for y in range(3, 22):
-        a.put(3, y, "plush", 0), a.put(21, y, "plush", 2)
-    for x0, y0 in ((3, 3), (16, 3), (3, 16), (16, 16)):                 # padded corners
-        R(a, [x0, y0, x0 + 5, y0 + 5], "dgrey", 1)
-        for i in range(6):
-            a.put(x0 + i, y0, "dgrey", 0), a.put(x0 + i, y0 + 5, "dgrey", 2)
-    for x0, y0, x1, y1 in ((10, 3, 14, 5), (10, 19, 14, 21), (3, 10, 5, 14), (19, 10, 21, 14)):     # edge bars
-        R(a, [x0, y0, x1, y1], "dgrey", 1)
-    for i in (6, 7, 17, 18):                                            # pink piping
-        a.put(i, 12, "pink", 1), a.put(12, i, "pink", 1)
-    E(a, [7, 7, 17, 17], "white", 0)
-    for x, y in ((10, 10), (11, 10), (13, 10), (14, 10), (9, 11), (10, 11), (11, 11), (12, 11), (13, 11), (14, 11), (15, 11),
-                 (9, 12), (10, 12), (11, 12), (12, 12), (13, 12), (14, 12), (15, 12), (10, 13), (11, 13), (12, 13), (13, 13), (14, 13),
-                 (11, 14), (12, 14), (13, 14), (12, 15)):
-        a.put(x, y, "pink", 1)
-    a.put(10, 10, "pink", 0), a.put(10, 11, "pink", 0)
-    a.put(15, 12, "pink", 2), a.put(14, 13, "pink", 2), a.put(13, 14, "pink", 2)
-    for x, y in ((3, 3), (21, 3), (3, 21), (21, 21)):                   # soft corners
-        a.mat[y, x] = ""
-    for x, y in ((9, 5), (15, 5), (9, 19), (15, 19), (5, 9), (5, 15), (19, 9), (19, 15)):          # a stitch at each pad's corner
-        a.put(x, y, "dgrey", 3)
-
-
-def plush_turret(a):
-    """A white egg on three legs with one red eye."""
-    for x0, y0, x1, y1 in ((9, 18, 5, 24), (15, 18, 19, 24), (12, 19, 12, 24)):
-        a.fill(a.mask("line", [(x0, y0), (x1, y1)], 2), "black", 1)
-    E(a, [6, 1, 18, 20], "plush")
-    for y in range(3, 19):                                              # the side shells
-        a.put(8, y, "plush", 2), a.put(16, y, "plush", 2)
-    for y in range(2, 20):                                              # the dark seam down the middle
-        a.put(12, y, "black", 1)
-    E(a, [10, 8, 14, 12], "black", 2)
-    both(lambda sx: [a.put(sx(9), y, "plush", 2) for y in (9, 10, 11)])
-    a.put(12, 10, "red", 1), a.put(11, 10, "red", 0), a.put(13, 10, "red", 2), a.put(12, 9, "red", 0), a.put(12, 11, "red", 2)
-    a.fill(a.mask("line", [(15, 3), (19, 0)], 1), "black", 1)           # the aerial
-    stitches(a, [(7, y) for y in range(5, 17)], "plush", 2)
-    stitches(a, [(17, y) for y in range(6, 16)], "plush", 3)
-
-
-def plush_dragon(a):
-    """A chubby purple dragon with orange horns, wings and belly."""
-    both(lambda sx: P(a, [(sx(7), 15), (sx(1), 10), (sx(2), 18), (sx(6), 19)], "orange"))          # wings
-    a.fill(a.mask("line", [(17, 21), (22, 20), (23, 17)], 2), "purple", 1)                         # tail
-    P(a, [(22, 17), (24, 14), (24, 18)], "orange", 0)
-    E(a, [7, 13, 17, 23], "purple")
-    E(a, [9, 15, 15, 22], "orange", 0)
-    for y in (17, 19, 21):
-        for x in range(10, 15):
-            a.put(x, y, "orange", 1)
-    both(lambda sx: E(a, sorted([sx(5), sx(10)])[:1] + [21] + sorted([sx(5), sx(10)])[1:] + [24], "purple", 2))      # feet
-    both(lambda sx: P(a, [(sx(7), 5), (sx(4), 0), (sx(10), 3)], "orange"))                         # horns
-    for y in range(0, 4):
-        a.put(12, y, "orange", 1)                                                                  # crest
-    E(a, [4, 3, 20, 14], "purple")
-    E(a, [8, 9, 16, 14], "purple", 0)                                                              # snout
-    a.put(10, 11, "purple", 3), a.put(14, 11, "purple", 3)
-    for x in range(10, 15):
-        a.put(x, 13, "purple", 2)
-    button_eye(a, 7, 7), button_eye(a, 16, 7)
-    stitches(a, [(12, y) for y in range(4, 9)], "purple", 3)
-    stitches(a, [(x, 16) for x in range(9, 16)], "orange", 3)
-    both(lambda sx: stitches(a, [(sx(3), y) for y in range(12, 18)], "orange", 3))
-
-
-def plush_bandicoot(a):
-    """An orange marsupial with a big goofy grin, blue shorts and a tuft of hair."""
-    both(lambda sx: P(a, [(sx(6), 8), (sx(2), 1), (sx(10), 5)], "orange"))                         # ears
-    both(lambda sx: [a.put(sx(x), y, "pink", 1) for x, y in ((4, 4), (5, 5), (4, 5))])
-    P(a, [(10, 5), (11, 0), (12, 3), (13, 0), (14, 5)], "rust", 1)                                  # the tuft
-    both(lambda sx: a.fill(a.mask("line", [(sx(8), 16), (sx(4), 19)], 2), "orange", 1))            # arms
-    both(lambda sx: a.put(sx(4), 19, "cream", 1))
-    E(a, [8, 14, 16, 21], "orange")
-    stitches(a, [(12, y) for y in range(16, 19)], "orange", 3)
-    R(a, [8, 19, 16, 21], "blue", 1)
-    for x in range(8, 17):
-        a.put(x, 19, "blue", 0)
-    RB(a, 7, 22, 10, 24, "brown", 1)                                                               # shoes
-    both(lambda sx: a.put(sx(8), 22, "white", 0))
-    E(a, [3, 4, 21, 16], "orange")
-    E(a, [6, 11, 18, 17], "cream")                                                                 # muzzle
-    for x in range(8, 17):                                                                         # the grin, wide open
-        a.put(x, 14, "ink", 1), a.put(x, 15, "white", 0)
-    a.put(7, 13, "ink", 1), a.put(17, 13, "ink", 1)
-    for x in (10, 12, 14):
-        a.put(x, 15, "cream", 2)
-    for x in range(9, 16):
-        a.put(x, 16, "red", 2)
-    R(a, [11, 11, 13, 12], "ink", 1)                                                               # nose
-    a.put(11, 11, "white", 0)
-    RB(a, 7, 6, 9, 9, "white", 0)                                                                  # big round eyes
-    both(lambda sx: [a.put(sx(9), y, "ink", 1) for y in (8, 9)])                                    # looking at his own nose
-    both(lambda sx: [a.put(sx(8), y, "green", 2) for y in (8, 9)])
-    both(lambda sx: [a.put(sx(x), y, "ink", 1) for x, y in ((6, 4), (7, 4), (8, 5), (9, 5))])        # eyebrows up at the outside
-
-
-def plush_creeper(a):
-    """A blocky green thing with a long face."""
-    both(lambda sx: R(a, sorted([sx(6), sx(11)])[:1] + [20] + sorted([sx(6), sx(11)])[1:] + [24], "green", 2))       # feet
-    both(lambda sx: [a.put(sx(x), 24, "ink", 1) for x in (7, 9)])
-    R(a, [9, 13, 15, 20], "green", 1)
-    R(a, [5, 0, 19, 13], "green", 1)
-    for x in range(5, 20):
-        a.put(x, 0, "green", 0), a.put(x, 13, "green", 2)
-    for i, (x, y) in enumerate(((6, 2), (9, 1), (13, 2), (17, 1), (18, 5), (6, 7), (7, 11), (17, 10), (12, 3), (10, 15), (14, 17), (11, 19), (15, 11), (8, 9))):
-        a.put(x, y, "green", 0 if i % 2 == 0 else 2)                                                 # the mottling
-    both(lambda sx: R(a, sorted([sx(7), sx(9)])[:1] + [4] + sorted([sx(7), sx(9)])[1:] + [6], "ink", 1))              # eyes
-    R(a, [11, 7, 13, 10], "ink", 1)                                                                # the mouth
-    both(lambda sx: R(a, sorted([sx(10), sx(10)])[:1] + [9] + sorted([sx(10), sx(10)])[1:] + [11], "ink", 1))
-    both(lambda sx: a.put(sx(7), 4, "black", 0))
-    for x, y in ((5, 0), (19, 0), (5, 13), (19, 13)):                                              # soft corners
-        a.mat[y, x] = ""
-    stitches(a, [(12, y) for y in range(14, 20)], "green", 3)
-    stitches(a, [(x, 1) for x in range(7, 18)], "green", 2)
-
-
-def plush_night_dragon(a):
-    """A black dragon with grey horns, bat wings and violet eyes."""
-    def wing(sx):
-        P(a, [(sx(8), 12), (sx(2), 3), (sx(0), 10), (sx(2), 11), (sx(0), 16), (sx(3), 16), (sx(4), 19), (sx(7), 17)], "dgrey", 1)
-        a.fill(a.mask("line", [(sx(8), 12), (sx(2), 3)], 2), "black", 1)                            # the arm along the top
-        a.fill(a.mask("line", [(sx(6), 11), (sx(1), 15)], 1), "dgrey", 2)                           # one finger through the membrane
-        a.put(sx(2), 3, "dgrey", 0), a.put(sx(2), 2, "dgrey", 0)                                    # the claw at the tip
-    both(wing)
-    a.fill(a.mask("line", [(16, 21), (21, 22), (23, 19)], 2), "black", 1)                          # tail
-    a.put(23, 18, "dgrey", 0), a.put(24, 17, "dgrey", 0)
-    E(a, [7, 12, 17, 23], "black")
-    for y in (15, 17, 19, 21):
-        for x in range(10, 15):
-            a.put(x, y, "dgrey", 2)
-    RB(a, 6, 22, 10, 24, "black", 2)
-    both(lambda sx: [a.put(sx(x), 24, "dgrey", 0) for x in (6, 8)])                                  # claws
-    both(lambda sx: P(a, [(sx(8), 4), (sx(5), 0), (sx(10), 3)], "dgrey", 0))                         # horns
-    E(a, [5, 2, 19, 13], "black")
-    R(a, [8, 9, 16, 13], "black", 0)                                                               # the square snout
-    a.put(9, 10, "ink", 1), a.put(15, 10, "ink", 1)
-    for x in range(9, 16):
-        a.put(x, 12, "black", 2)
-    both(lambda sx: [a.put(sx(x), 7, "violet", 1) for x in (7, 8, 9)])                               # eyes
-    both(lambda sx: [a.put(sx(x), 6, "violet", 0) for x in (7, 8)])
-    for y in (1, 2):
-        a.put(12, y, "dgrey", 0)                                                                   # back spikes
-    stitches(a, [(12, y) for y in range(3, 9)], "dgrey", 2)
-
-
-def plush_cat(a):
-    """A cream cat on two legs with a little acorn cap and a bone club on a stick: a hunter's helper."""
-    a.fill(a.mask("line", [(16, 20), (21, 19), (22, 15), (20, 13)], 2), "cream", 1)                # tail
-    a.put(20, 13, "brown", 1), a.put(21, 13, "brown", 1), a.put(21, 14, "brown", 1)
-    a.fill(a.mask("line", [(5, 20), (2, 12)], 1), "brown", 1)                                      # the club's stick
-    E(a, [0, 7, 3, 11], "bone")                                                                    # and its bone head
-    a.put(1, 8, "white", 0), a.put(0, 12, "bone", 1), a.put(3, 12, "bone", 1)
-    both(lambda sx: P(a, [(sx(7), 9), (sx(5), 2), (sx(11), 5)], "cream"))                            # ears
-    both(lambda sx: [a.put(sx(x), y, "pink", 1) for x, y in ((6, 5), (7, 5), (7, 6))])
-    both(lambda sx: a.put(sx(5), 2, "brown", 1))
-    both(lambda sx: a.fill(a.mask("line", [(sx(8), 16), (sx(5), 19)], 2), "cream", 1))             # arms
-    E(a, [8, 14, 16, 22], "cream")
-    E(a, [10, 17, 14, 21], "white", 0)
-    a.fill(a.mask("line", [(8, 15), (16, 15)], 1), "red", 1)                                       # a collar
-    a.put(12, 16, "gold", 0), a.put(12, 17, "gold", 2)                                             # with a bell
-    RB(a, 7, 22, 10, 24, "cream", 1)                                                               # feet
-    both(lambda sx: a.put(sx(8), 24, "cream", 3))
-    E(a, [5, 4, 19, 15], "cream")
-    E(a, [9, 1, 15, 5], "brown")                                                                   # the acorn cap, perched between the ears
-    for x, y in ((10, 2), (12, 3), (14, 2), (11, 4), (13, 4)):
-        a.put(x, y, "brown", 2)
-    for x in range(9, 16):
-        a.put(x, 5, "brown", 3)
-    a.put(12, 0, "brown", 1)
-    RB(a, 7, 8, 9, 10, "blue", 1)                                                                  # big eyes
-    both(lambda sx: [a.put(sx(7), 8, "white", 0), a.put(sx(8), 9, "ink", 1), a.put(sx(9), 9, "ink", 1), a.put(sx(9), 10, "blue", 2)])
-    both(lambda sx: a.put(sx(6), 12, "pink", 0))                                                    # rosy cheeks
-    a.put(12, 11, "pink", 1)                                                                       # nose and mouth
-    a.put(11, 12, "cream", 3), a.put(12, 12, "cream", 2), a.put(13, 12, "cream", 3), a.put(10, 13, "cream", 3), a.put(14, 13, "cream", 3)
-    stitches(a, [(12, y) for y in range(18, 22)], "cream", 2)
-
-
 PLUSH = [    # id, label, drawing
-    ("plush_cube", "Cube with a heart", plush_cube),
-    ("plush_turret", "White turret", plush_turret),
-    ("dragon_toy", "Purple dragon", plush_dragon),          # (keeps the id of the carved figurine it replaced)
-    ("plush_bandicoot", "Orange bandicoot", plush_bandicoot),
-    ("plush_creeper", "Green creeper", plush_creeper),
-    ("plush_night_dragon", "Black end dragon", plush_night_dragon),
-    ("plush_cat", "Hunter's cat", plush_cat),
+    ("plush_cube", "Cube with a heart", lily_plush_odd.cube),
+    ("plush_turret", "White turret", lily_plush_odd.turret),
+    ("dragon_toy", "Purple dragon", lily_plush_odd.purple_dragon),          # (keeps the id of the carved figurine it replaced)
+    ("plush_bandicoot", "Orange bandicoot", lily_plush_soft.bandicoot),
+    ("plush_creeper", "Green creeper", lily_plush_odd.creeper),
+    ("plush_night_dragon", "Black end dragon", lily_plush_odd.night_dragon),
+    ("plush_cat", "Hunter's cat", lily_plush_soft.cat),
 ]
 
 
@@ -1725,288 +1545,10 @@ def toy_line(a, pts, mat, tone=None, width=1):
     a.fill(a.mask("line", pts, width), mat, tone)
 
 
-def plush_imp(a):
-    """A round red floating imp: one big eye, stubby horns, a wide grin."""
-    both(lambda sx: P(a, [(sx(7), 6), (sx(3), 0), (sx(4), 4), (sx(5), 9)], "cream", 1))     # horns
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 1, 13, 5, 17)), "p_red", 2))      # little hands
-    sewn_on(a, a.mask("ellipse", [3, 3, 21, 23]), "p_red")
-    for x in (8, 12, 16):                                                                   # bumps on top
-        a.put(x, 3, "p_red", 0), a.put(x, 2, "p_red", 0)
-    E(a, [8, 5, 16, 13], "p_white", 0)
-    E(a, [10, 7, 14, 11], "green", 1)
-    R(a, [11, 8, 13, 10], "ink", 1)
-    a.put(11, 8, "p_white", 0)
-    R(a, [6, 15, 18, 19], "ink", 1)                                                         # the grin
-    a.mat[15, 6], a.mat[15, 18], a.mat[19, 6], a.mat[19, 18] = "p_red", "p_red", "p_red", "p_red"
-    for x in (7, 9, 11, 13, 15, 17):
-        a.put(x, 15, "p_white", 0)
-    for x in (8, 10, 12, 14, 16):
-        a.put(x, 19, "p_white", 1)
-    toy_puts(a, [(11, 18), (12, 18), (13, 18)], "pink", 1)
-    stitches(a, [(x, 21) for x in range(9, 16)], "p_red", 3)
-
-
-def plush_frogfish(a):
-    """A little fish-frog: huge yellow eyes, an orange back fin, webbed feet."""
-    P(a, [(8, 7), (9, 1), (11, 4), (12, 0), (13, 4), (15, 1), (16, 7)], "p_fin", 1)         # crest
-    E(a, [8, 13, 16, 21], "p_fish")
-    E(a, [10, 15, 14, 20], "cream", 1)
-    both(lambda sx: toy_line(a, [(sx(8), 15), (sx(4), 19)], "p_fish", 1, 2))                    # arms
-    both(lambda sx: toy_puts(a, [(sx(x), y) for x, y in ((2, 20), (3, 20), (4, 20), (2, 21), (4, 21))], "p_fin", 1))
-    both(lambda sx: toy_line(a, [(sx(9), 20), (sx(8), 23)], "p_fish", 1, 2))                    # legs
-    both(lambda sx: P(a, [(sx(9), 23), (sx(4), 24), (sx(10), 24)], "p_fin", 1))
-    sewn_on(a, a.mask("ellipse", [3, 5, 21, 15]), "p_fish")
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 3, 3, 10, 10)), "p_yellow", 1))
-    both(lambda sx: R(a, side(sx, 6, 5, 7, 8), "ink", 1))
-    both(lambda sx: a.put(sx(6), 5, "p_white", 0))
-    R(a, [6, 12, 18, 13], "ink", 1)                                                         # wide open mouth
-    toy_puts(a, [(x, 12) for x in (8, 11, 14, 17)], "p_white", 0)
-    toy_puts(a, [(11, 13), (12, 13), (13, 13)], "pink", 1)
-
-
-def plush_toothchest(a):
-    """A soft chest that bites: felt teeth, a long tongue, two button eyes on the lid."""
-    E(a, [3, 1, 21, 13], "p_wood")                                                          # domed lid
-    R(a, [3, 7, 21, 10], "p_wood", 1)
-    for x in (6, 18):
-        toy_line(a, [(x, 2), (x, 10)], "gold", 1)
-    button_eye(a, 8, 4), button_eye(a, 15, 4)
-    R(a, [4, 11, 20, 16], "ink", 1)                                                         # the maw
-    R(a, [3, 16, 21, 23], "p_wood", 1)
-    R(a, [3, 16, 21, 16], "gold", 0)
-    R(a, [3, 23, 21, 23], "p_wood", 2)
-    for x in (6, 18):
-        toy_line(a, [(x, 17), (x, 23)], "gold", 1)
-    R(a, [3, 10, 21, 10], "gold", 2)
-    for x in (4, 7, 10, 13, 16, 19):                                                        # felt teeth
-        toy_puts(a, [(x, 11), (x + 1, 11), (x, 12)], "p_white", 0)
-        toy_puts(a, [(x, 15), (x + 1, 15), (x + 1, 14)], "p_white", 1)
-    t = Art(a.w, a.h)
-    t.fill(t.mask("poly", [(9, 13), (15, 13), (15, 17), (17, 20), (16, 23), (12, 23), (11, 19), (9, 16)]), "pink", 1)
-    toy_paste(a, t)
-    stitches(a, [(13, y) for y in range(14, 22)], "pink", 3)
-    R(a, [7, 18, 9, 20], "gold", 1)
-    a.put(8, 19, "ink", 1)
-
-
-def plush_cavebug(a):
-    """A fat cave bug: a brown plated shell and a belly that glows."""
-    both(lambda sx: [toy_line(a, [(sx(5), y), (sx(1), y + 3)], "p_fur", 1, 2) for y in (13, 18)])
-    E(a, [3, 4, 21, 22], "p_bug")
-    for y in (8, 12):                                                                       # plates
-        stitches(a, [(x, y - (1 if 8 < x < 16 else 0)) for x in range(5, 20)], "p_bug", 3)
-    sewn_on(a, a.mask("ellipse", [6, 13, 18, 23]), "p_glow")
-    toy_puts(a, [(8, 15), (9, 15), (8, 16)], "p_white", 0)
-    stitches(a, [(x, 18) for x in range(8, 17)], "p_glow", 2)
-    stitches(a, [(x, 21) for x in range(9, 16)], "p_glow", 2)
-    sewn_on(a, a.mask("ellipse", [7, 7, 17, 15]), "p_fur", 1)                               # head
-    button_eye(a, 9, 9), button_eye(a, 14, 9)
-    toy_puts(a, [(11, 13), (13, 13)], "cream", 1)
-    both(lambda sx: toy_line(a, [(sx(9), 7), (sx(6), 2)], "p_fur", 2))
-    both(lambda sx: toy_puts(a, [(sx(5), 1), (sx(6), 1), (sx(5), 2)], "p_glow", 1))
-
-
-def plush_hen(a):
-    """An indignant white hen seen from the side: a round breast, a tail fan, a red comb and a cross eye."""
-    for tip in ([(15, 15), (18, 4), (20, 6), (19, 14)], [(16, 16), (22, 6), (23, 9), (20, 16)],     # tail fan
-                [(17, 17), (24, 11), (24, 14), (20, 19)]):
-        sewn_on(a, a.mask("poly", tip), "p_white", 1)
-    sewn_on(a, a.mask("ellipse", [4, 11, 21, 22]), "p_white")                                # body
-    toy_line(a, [(8, 8), (8, 15)], "p_white", 1, 7)                                              # neck into the breast
-    E(a, [4, 3, 12, 11], "p_white")                                                          # head
-    for x0, y0 in ((5, 2), (7, 0), (10, 2)):                                                 # comb: three round bumps
-        E(a, [x0, y0, x0 + 2, y0 + 2], "p_red", 1)
-    P(a, [(4, 6), (0, 8), (4, 9)], "p_fin", 1)                                               # beak
-    E(a, [3, 10, 5, 13], "p_red", 1)                                                         # wattle
-    R(a, [6, 6, 7, 7], "ink", 1)
-    a.put(6, 6, "p_white", 0)
-    toy_puts(a, [(5, 4), (6, 4), (7, 5), (8, 5)], "ink")                                         # a cross brow
-    sewn_on(a, a.mask("poly", [(10, 13), (17, 13), (20, 16), (17, 16), (18, 18), (14, 18), (11, 17)]), "p_white", 0)   # wing
-    stitches(a, [(x, 15) for x in range(11, 17)], "p_white", 3)
-    for x in (10, 15):
-        toy_line(a, [(x, 22), (x, 23)], "p_fin", 1)
-        toy_puts(a, [(x - 2, 24), (x - 1, 24), (x, 24), (x + 1, 24)], "p_fin", 1)
-
-
-def plush_fangbunny(a):
-    """A small white rabbit with red eyes and two neat fangs."""
-    both(lambda sx: E(a, side(sx, 6, 0, 10, 10), "p_white"))
-    both(lambda sx: toy_line(a, [(sx(8), 2), (sx(8), 7)], "pink", 1))
-    E(a, [7, 16, 17, 23], "p_white")
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 5, 21, 10, 24)), "p_white", 1))
-    sewn_on(a, a.mask("ellipse", [4, 6, 20, 19]), "p_white")
-    both(lambda sx: R(a, side(sx, 7, 10, 9, 11), "p_red", 1))
-    both(lambda sx: a.put(sx(7), 10, "p_white", 0))
-    both(lambda sx: toy_puts(a, [(sx(6), 8), (sx(7), 8), (sx(8), 9), (sx(9), 9)], "ink"))      # a mean brow
-    toy_puts(a, [(11, 12), (12, 12), (13, 12), (12, 13)], "pink", 1)
-    toy_puts(a, [(12, 14), (8, 14), (16, 14)] + [(x, 15) for x in range(9, 16)], "ink")        # the mouth line
-    both(lambda sx: toy_puts(a, [(sx(8), 16), (sx(11), 16), (sx(8), 17), (sx(10), 17), (sx(9), 18)], "p_white", 3))     # two fangs, well apart
-    both(lambda sx: toy_puts(a, [(sx(9), 16), (sx(10), 16), (sx(9), 17)], "p_white", 0))
-    toy_puts(a, [(19, 20), (20, 20), (19, 21), (20, 21)], "p_white", 0)                         # scut
-
 def plush_hugger():
     """A head-hugger (drawn in lily_plush_crab.py)."""
     import lily_plush_crab
     return lily_plush_crab.plush()
-
-
-def plush_shyghost(a):
-    """A shy round ghost hiding its eyes behind two stubby hands."""
-    P(a, [(16, 16), (24, 14), (21, 19), (17, 21)], "p_white", 1)                            # tail wisp
-    E(a, [3, 1, 20, 21], "p_white")
-    R(a, [9, 16, 14, 18], "ink", 1)                                                         # sheepish mouth
-    toy_puts(a, [(9, 18), (14, 18)], "p_white", 1)
-    toy_puts(a, [(11, 18), (12, 18)], "pink", 1)
-    rows = [".....##...",                                                                   # a mitten hand raised from the side,
-            "..##.#o##.",                                                                   # fingers up, its arm sticking out
-            "..#o##o#o#",                                                                   # past the body
-            "..#o##o#o#",
-            "..#ooooooo#",
-            "..#oooooo#",
-            ".#oooooo#",
-            "#ooooo##",
-            "#oooo#",
-            "#ooo#",
-            ".###"]
-    for mirrored in (False, True):
-        for dy, row in enumerate(rows):
-            for dx, c in enumerate(row):
-                if c != ".":
-                    x = dx
-                    a.put(23 - x if mirrored else x, 5 + dy, "p_white", 3 if c == "#" else 1)
-    both_brow = [(6, 3), (7, 3), (8, 4)]
-    toy_puts(a, both_brow + [(23 - x, y) for x, y in both_brow], "p_white", 3)
-    both(lambda sx: toy_puts(a, [(sx(5), 17), (sx(6), 17)], "pink", 0))
-
-
-def plush_cactus(a):
-    """A startled little cactus, mid-run: bent arms, one leg up, a face of three holes."""
-    toy_line(a, [(10, 16), (7, 19), (4, 19)], "p_cactus", 1, 3)                                 # legs
-    toy_line(a, [(14, 16), (16, 20), (15, 24)], "p_cactus", 1, 3)
-    toy_line(a, [(9, 12), (5, 12), (4, 6)], "p_cactus", 1, 3)                                   # arms: one up, one down
-    toy_line(a, [(15, 12), (19, 12), (20, 17)], "p_cactus", 1, 3)
-    R(a, [8, 3, 16, 17], "p_cactus")
-    E(a, [8, 1, 16, 7], "p_cactus", 0)
-    for x, y in ((10, 0), (12, 0), (14, 0), (13, 1), (11, 1)):
-        a.put(x, y, "p_yellow", 1)
-    both(lambda sx: E(a, side(sx, 9, 6, 11, 9), "ink", 1))
-    E(a, [11, 11, 13, 14], "ink", 1)
-    toy_puts(a, [(9, 15), (15, 4), (6, 11), (18, 12), (14, 16), (9, 4), (16, 20)], "p_yellow", 0)
-    stitches(a, [(15, y) for y in range(8, 16)], "p_cactus", 3)
-
-
-def plush_lootimp(a):
-    """A little green sneak with long ears, hugging a sack of coins bigger than itself."""
-    E(a, [9, 6, 24, 21], "p_sack")                                                          # the sack on its back
-    P(a, [(17, 7), (19, 2), (22, 3), (21, 8)], "p_sack", 1)
-    toy_line(a, [(17, 6), (22, 7)], "p_red", 1)
-    stitches(a, [(x, 14) for x in range(15, 23)], "p_sack", 3)
-    toy_puts(a, [(19, 1), (20, 1), (21, 2), (23, 22), (22, 23), (23, 23)], "gold", 0)
-    E(a, [5, 14, 13, 21], "p_wood", 1)                                                      # tunic
-    toy_line(a, [(5, 18), (13, 18)], "gold", 1)
-    toy_line(a, [(7, 20), (6, 23)], "p_gob", 1, 2), toy_line(a, [(11, 20), (12, 23)], "p_gob", 1, 2)
-    R(a, [3, 23, 7, 24], "p_fur", 1), R(a, [11, 23, 15, 24], "p_fur", 1)
-    P(a, [(5, 8), (0, 4), (2, 11), (5, 12)], "p_gob", 1), P(a, [(13, 8), (18, 4), (16, 11), (13, 12)], "p_gob", 1)
-    sewn_on(a, a.mask("ellipse", [4, 5, 14, 15]), "p_gob")
-    R(a, [6, 8, 7, 9], "p_yellow", 0), R(a, [11, 8, 12, 9], "p_yellow", 0)
-    toy_puts(a, [(7, 9), (11, 9)], "ink")
-    toy_puts(a, [(9, 10), (9, 11), (8, 11)], "p_gob", 2)
-    toy_puts(a, [(x, 13) for x in range(7, 12)], "ink")
-    a.put(8, 13, "p_white", 0)
-    toy_line(a, [(12, 15), (15, 12)], "p_gob", 1, 2)                                            # the arm over its shoulder
-
-
-def plush_fluffball(a):
-    """A brown fluffball with big eyes and little green claws."""
-    both(lambda sx: toy_line(a, [(sx(5), 15), (sx(2), 18)], "p_claw", 1, 3))
-    both(lambda sx: toy_puts(a, [(sx(1), 20), (sx(3), 21), (sx(0), 18)], "cream", 1))
-    E(a, [4, 4, 20, 21], "p_fur")
-    for x, y in ((12, 2), (8, 3), (16, 3), (5, 6), (19, 6), (3, 10), (21, 10), (3, 15), (21, 15), (5, 19), (19, 19), (9, 22), (15, 22), (12, 22)):
-        E(a, [x - 2, y - 1, x + 2, y + 2], "p_fur", 1)                                      # tufts round the edge
-    both(lambda sx: E(a, side(sx, 6, 7, 10, 13), "p_white", 0))
-    both(lambda sx: E(a, side(sx, 7, 9, 10, 13), "violet", 2))
-    both(lambda sx: toy_puts(a, [(sx(8), 10), (sx(8), 11), (sx(9), 11)], "ink"))
-    both(lambda sx: a.put(sx(8), 9, "p_white", 0))
-    toy_puts(a, [(11, 15), (12, 16), (13, 15)], "ink")
-    both(lambda sx: E(a, side(sx, 5, 21, 10, 24), "p_claw", 1))
-    both(lambda sx: toy_puts(a, [(sx(5), 24), (sx(7), 24)], "cream", 1))
-    for x, y in ((8, 5), (15, 6), (10, 18), (15, 18), (6, 16), (18, 13)):
-        toy_puts(a, [(x, y), (x + 1, y + 1)], "p_fur", 2)
-
-
-def plush_gull(a):
-    """A seagull with folded-down grey wings and a big stolen fry sticking out of its beak."""
-    both(lambda sx: P(a, [(sx(8), 13), (sx(4), 15), (sx(2), 20), (sx(3), 21), (sx(8), 19)], "p_grey", 1))
-    both(lambda sx: toy_puts(a, [(sx(2), 20), (sx(3), 20), (sx(3), 21)], "black", 1))
-    both(lambda sx: stitches(a, [(sx(x), 17) for x in range(3, 8)], "p_grey", 3))
-    E(a, [7, 11, 17, 21], "p_white")
-    sewn_on(a, a.mask("ellipse", [7, 2, 17, 13]), "p_white")
-    both(lambda sx: toy_puts(a, [(sx(9), 6), (sx(9), 7)], "ink"))
-    both(lambda sx: toy_puts(a, [(sx(8), 4), (sx(9), 5), (sx(10), 5)], "p_grey", 3))             # a shifty brow
-    P(a, [(10, 8), (14, 8), (12, 13)], "p_fin", 1)                                           # beak, orange so the fry stands out
-    f = Art(a.w, a.h)                                                                        # the fry: a thick square-cut stick
-    f.fill(f.mask("poly", [(0, 9), (1, 8), (15, 11), (15, 12), (14, 13), (0, 10)]), "p_fry", 1)
-    for x, y in ((2, 9), (3, 9), (4, 9), (5, 10), (6, 10), (7, 10), (8, 10), (9, 11), (10, 11), (11, 11), (12, 11)):
-        f.put(x, y, "p_fry", 0)
-    toy_puts(f, [(0, 9), (0, 10), (1, 8), (1, 9), (1, 10)], "p_fry", 2)                          # its crisp end
-    for y in range(a.h):                                                                     # a dark edge where it lies on the toy
-        for x in range(a.w):
-            if not f.mat[y, x] and a.mat[y, x] and any(0 <= x + dx < a.w and 0 <= y + dy < a.h and f.mat[y + dy, x + dx]
-                                                       for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                a.put(x, y, "p_fry", 3)
-    toy_paste(a, f)
-    both(lambda sx: toy_line(a, [(sx(10), 21), (sx(10), 23)], "p_fin", 1))
-    both(lambda sx: toy_puts(a, [(sx(x), 24) for x in (8, 9, 10, 11)], "p_fin", 1))
-    stitches(a, [(12, y) for y in range(15, 20)], "p_white", 3)
-
-
-def plush_moogle(a):
-    """A round white helper: a red bobble on a stalk, small purple bat wings, eyes squeezed shut."""
-    toy_line(a, [(12, 8), (13, 5), (16, 4)], "black", 2)
-    E(a, [15, 0, 21, 6], "p_red")
-    a.put(17, 1, "p_white", 0)
-    both(lambda sx: P(a, [(sx(7), 15), (sx(1), 10), (sx(0), 15), (sx(2), 15), (sx(2), 18), (sx(4), 17), (sx(5), 20), (sx(8), 18)], "p_wing", 1))
-    E(a, [8, 16, 16, 23], "p_white")
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 7, 21, 11, 24)), "p_white", 1))
-    both(lambda sx: P(a, [(sx(5), 11), (sx(5), 5), (sx(10), 8)], "p_white", 1))             # ears
-    both(lambda sx: toy_puts(a, [(sx(6), 8), (sx(6), 9), (sx(7), 9)], "pink", 1))
-    sewn_on(a, a.mask("ellipse", [4, 7, 20, 18]), "p_white")
-    both(lambda sx: toy_puts(a, [(sx(6), 12), (sx(7), 11), (sx(8), 11), (sx(9), 12)], "ink"))
-    E(a, [10, 12, 14, 15], "pink", 1)
-    a.put(11, 13, "pink", 0)
-    toy_puts(a, [(11, 17), (12, 16), (13, 17)], "p_white", 3)
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 7, 17, 10, 20)), "p_white", 0))   # paws
-
-
-def plush_bigbird(a):
-    """A chibi riding-bird chick, sitting and chirping: a big round head, shiny blue eyes, an open beak, rosy cheeks."""
-    both(lambda sx: P(a, [(sx(8), 16), (sx(3), 17), (sx(5), 18), (sx(4), 20), (sx(9), 21)], "p_yellow", 1))   # tiny wings
-    E(a, [7, 14, 17, 23], "p_yellow", 1)                                                     # a small round body
-    E(a, [9, 17, 15, 22], "p_yellow", 0)                                                     # pale tummy
-    head = a.mask("ellipse", [3, 3, 21, 17])
-    sewn_on(a, head, "p_yellow", 1)
-    for x in range(a.w):                                                                     # lit from above, a line under the chin
-        ys = [y for y in range(a.h) if head[y, x]]
-        if not ys:
-            continue
-        for y in ys[:3]:
-            a.put(x, y, "p_yellow", 0)
-        if ys[-1] >= 13:
-            a.put(x, ys[-1], "p_yellow", 3)
-    sewn_on(a, a.mask("poly", [(10, 4), (10, 1), (12, 2), (13, 0), (15, 0), (14, 2), (17, 1), (15, 4)]), "p_yellow", 0)   # one tuft
-    for x0 in (6, 15):                                                                       # tall shiny eyes
-        for dy, row in enumerate([".kk.", "kwwk", "kwkk", "bkkb", "bbwb", ".bb."]):
-            for dx, c in enumerate(row):
-                if c != ".":
-                    a.put(x0 + dx, 7 + dy, *{"k": ("ink", 1), "w": ("p_white", 0), "b": ("blue", 1)}[c])
-    P(a, [(10, 12), (12, 10), (14, 12)], "p_fin", 1)                                         # the open beak
-    R(a, [10, 13, 14, 14], "p_red", 2)
-    toy_puts(a, [(11, 14), (12, 14), (13, 14)], "pink", 1)
-    toy_puts(a, [(11, 15), (12, 15), (13, 15)], "p_fin", 2)
-    both(lambda sx: toy_puts(a, [(sx(x), 13) for x in (5, 6, 7)], "pink", 0))                    # rosy cheeks
-    for x0 in (5, 15):                                                                       # orange feet out in front, cream toes
-        sewn_on(a, a.mask("ellipse", [x0, 20, x0 + 4, 24]), "p_fin", 1)
-        toy_puts(a, [(x0 + 1, 21), (x0 + 3, 21), (x0 + 1, 22), (x0 + 3, 22)], "cream", 0)
 
 
 def round_part(a, curves, mat, tone=None, seam=True, **kw):
@@ -2130,20 +1672,21 @@ PLUSH += [    # id, label, drawing
     ("plush_diver", "Big diver", plush_diver),
     ("plush_diver_welder", "Diver, welder", plush_diver_welder),
     ("plush_diver_sister", "Tall diver", plush_diver_sister),
-    ("plush_imp", "One-eyed imp", plush_imp),
-    ("plush_frogfish", "Frog-fish", plush_frogfish),
-    ("plush_toothchest", "Biting chest", plush_toothchest),
-    ("plush_cavebug", "Glow cave bug", plush_cavebug),
-    ("plush_hen", "Cross hen", plush_hen),
-    ("plush_fangbunny", "Fanged rabbit", plush_fangbunny),
+    ("plush_imp", "One-eyed imp", lily_plush_odd.imp),
+    ("plush_frogfish", "Frog-fish", lily_plush_odd.frogfish),
+    ("plush_toothchest", "Biting chest", lily_plush_odd.toothchest),
+    ("plush_cavebug", "Glow cave bug", lily_plush_odd.cavebug),
+    ("plush_hen", "Cross hen", lily_plush_soft.hen),
+    ("plush_fangbunny", "Fanged rabbit", lily_plush_soft.fangbunny),
     ("plush_hugger", "Head-hugger", plush_hugger),
-    ("plush_shyghost", "Shy ghost", plush_shyghost),
-    ("plush_cactus", "Startled cactus", plush_cactus),
-    ("plush_lootimp", "Sack sneak", plush_lootimp),
-    ("plush_fluffball", "Clawed fluffball", plush_fluffball),
-    ("plush_gull", "Gull with a fry", plush_gull),
-    ("plush_moogle", "Bobble helper", plush_moogle),
-    ("plush_bigbird", "Big yellow chick", plush_bigbird),
+    ("plush_shyghost", "Shy ghost", lily_plush_soft.shyghost),
+    ("plush_cactus", "Startled cactus", lily_plush_odd.cactus),
+    ("plush_lootimp", "Sack sneak", lily_plush_odd.lootimp),
+    ("plush_fluffball", "Clawed fluffball", lily_plush_soft.fluffball),
+    ("plush_gull", "Gull with a fry", lily_plush_soft.gull),
+    ("plush_moogle", "Bobble helper", lily_plush_soft.moogle),
+    ("plush_cosmonaut", "Cosmonaut bear", lily_plush_soft.cosmonaut),
+    ("plush_bigbird", "Big yellow chick", lily_plush_soft.bigbird),
 ]
 
 
@@ -3121,7 +2664,7 @@ BOXES = {"Banded chest (anything but gems)": chest, "Crystal coffer (crystals an
 
 
 def draw25(fn, *args, **kw):
-    if fn in (plush_hugger, plush_ember_salamander, plush_clover_frog, plush_tide_turtle):                       # (finished pictures)
+    if fn.__module__.startswith("lily_plush_") or fn in (plush_hugger, plush_ember_salamander, plush_clover_frog, plush_tide_turtle):   # (finished pictures)
         return fn()
     a = Art(PLW, PLW)
     fn(a, *args, **kw)

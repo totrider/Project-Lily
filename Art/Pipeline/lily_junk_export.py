@@ -30,7 +30,7 @@ from lily_relief import noise
 ROOT = os.path.join(HERE, "..", "..")
 DATA = os.path.join(ROOT, "assets", "data", "junk.json")
 SCRIPTS = ["lily_junk_export.py", "lily_junk.py", "lily_solid.py", "lily_relief.py"]
-KEEP = {"record": "gold_record", "glove": "lost_glove", "bear": "plush_cosmonaut"}
+KEEP = {"record": "gold_record", "glove": "lost_glove"}             # (the capsule's bear is drawn with the plushies: lily_plush_soft.py)
 # blow by blow: what flies off (None = nothing), and what else is gone then
 BLOWS = {
     "satellite": [("dish",), ("wing",), ("torn",), ("lens",)],

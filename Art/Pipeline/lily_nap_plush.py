@@ -13,6 +13,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw
 
+import lily_plush_odd
+import lily_plush_soft
 import lily_nap as n
 
 SPRITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sprites", "lily")
@@ -624,6 +626,25 @@ def visible(picture):
     out = pose(picture)
     out[(marks[0] == marks[1]).all(axis=-1)] = 0
     return out
+
+
+def matched(small, big):
+    """The small one in the big one's colours: each of its colours becomes the nearest one the big drawing uses, no two the same,
+    the commonest choosing first. Its shape stays as it is."""
+    out = small.copy()
+    on = small[..., 3] > 0
+    have = [tuple(int(v) for v in c) for c in np.unique(big[big[..., 3] > 0][:, :3], axis=0)]
+    mine, count = np.unique(small[on][:, :3], axis=0, return_counts=True)
+    for c in mine[np.argsort(-count, kind="stable")]:
+        c = [int(v) for v in c]
+        best = min(have, key=lambda h: 2 * (h[0] - c[0]) ** 2 + 4 * (h[1] - c[1]) ** 2 + 3 * (h[2] - c[2]) ** 2)
+        have.remove(best)
+        out[on & (small[..., :3] == c).all(-1), :3] = best
+    return out
+
+
+for _id, _draw in {**lily_plush_soft.SOFT, **lily_plush_odd.ODD}.items():
+    MINI[_id] = matched(MINI[_id], _draw())
 
 
 def write(out_dir):
