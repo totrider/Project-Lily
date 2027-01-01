@@ -78,3 +78,24 @@ What the user's reference pictures (2027-01-01) show, for the lots to come:
   and the one-eyed god's spear that never misses (`w_norse_spear`). Possible new ones, nothing decided: the dragon-slayer's sword, broken and forged
   again; the cursed sword that must take a life each time it is drawn; the sword whose wounds never heal; the king's sword with twelve berserkers' spirits
   in it; the trickster's blade with runes; the sword that fights by itself.
+
+## Review of the whole arsenal (2027-01-01)
+
+Every weapon looked at enlarged and in her hand; grips, loose pixels and how much of her face is covered were measured. Sheet:
+`Art/Work/redraws/arsenal_review.png`. Nothing of this is done yet; best gain first.
+
+1. **Holds that hide her face.** Ready with any one-handed mace (all 12: five basic, seven sets) its head is right before her eye (43-94 % of the face).
+   Tip it forward and hold it further out, as already drawn for the new body (`pose_mace.gif`). The Roman standard does it while carried (72 %, eye gone).
+   The dragon ship sword's head lies over her snout (44 %), the crystal greatsword's guard too (32 %). No drawing needed, only stances in `lily_wield.py`.
+2. **Basic weapons, 35 on first drawings** (axe, mace, longsword, spear, greatsword, hammer, wand): flat beside the new daggers and swords. Worst: the
+   spears (tiny heads, one shaft for all), the steel axe (a boot), the crystal axe (no edge), the steel mace (unclear), the crystal longsword and greatsword
+   (beads on a string), the gold greatsword (a ticket). The gold longsword should follow the gold dagger. Staffs and shields hold up; steel and crystal
+   shield need a little depth.
+3. **Dwarven:** axe, great axe, hammer, spear (its hook reads as an anchor); sword and greatsword are one plank in two sizes.
+4. **Egyptian:** hooked sword (wobbly), longsword (shape unclear), axe (thin wire for a blade), dagger and spear plain.
+5. **Elven:** all one pale green, so the shapes drown; needs a second tone and gold, as in the pictures. The axe reads as cloth, the spear's blade as a rag.
+   Lily hammer, staff, shield, eagle pick: leave.
+6. **Norse:** spear (the god's own, far too plain), three axes. **Roman:** sword, long axe, shield, standard.
+7. **Small touches:** Japanese spear (stray spur on its back) and axe, sci-fi mace (cluttered).
+
+Leave alone: everything redrawn since the living sword (keys, core blades, swords of light, energy weapons, guns, staffs, wands, instruments).
