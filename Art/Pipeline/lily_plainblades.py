@@ -217,27 +217,26 @@ def dagger_steel(a):
 
 
 def dagger_gold(a):
-    """A sultan's dagger: a broad gold blade that bends like a claw, a deep line along its bend, a collar of two scrolls round its foot, a red grip with
-    gold bands, its end bent down and set with a ruby."""
+    """A flame-bladed dagger: the gold blade winds from side to side toward its point, a dark line winding with it; little wings spread from a ruby for a
+    guard, a red grip with gold bands, a ruby in the knob."""
     c = 11
     xx, yy = grid(a)
-    back, belly = curve([(26, c - 4), (17, c - 5), (7, c - 1), (0, c + 8)], 12), curve([(0, c + 8), (9, c + 5), (17, c + 5), (26, c + 4)], 12)
-    got = a.mask("poly", [(round(x), round(y)) for x, y in back + belly])
-    a.fill(got, "gld", 1)
-    mid = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.5) for p, q in zip(back, belly[::-1])]
-    line = np.interp(np.arange(a.w), [p[0] for p in mid[::-1]], [p[1] for p in mid[::-1]])
-    a.fill(got & (yy > line[xx]), "gld", 2)
-    a.fill(got & ~np.roll(got, 1, 0), "gld", 0), a.fill(got & ~np.roll(got, -1, 0) & (xx > 5), "gld", 1)
-    L(a, [(round(x), round(y)) for x, y in mid[:-3]], "gld", 3)
-    for s in (-1, 1):
-        P(a, [(25, c + s), (24, c + 5 * s), (21, c + 7 * s), (22, c + 8 * s), (27, c + 8 * s), (30, c + 5 * s), (30, c + s)], "gld", 1)
-        L(a, [(21, c + 7 * s), (24, c + 5 * s), (25, c + s)], "gld", 0), L(a, [(30, c + 3 * s), (30, c + 5 * s), (27, c + 8 * s)], "gld", 2 if s > 0 else 1), a.put(27, c + 5 * s, "gld", 3)
-    R(a, [25, c - 2, 30, c + 2], "gld", 1), ball(a, 27, c, 1.7, "ruby"), a.put(26, c - 1, "ruby", 0)
-    bar(a, 31, 39, c, 2, "ruby")
-    for x in (31, 35, 39):
+    xs = np.arange(a.w)
+    mid = np.floor(c + 1.3 * np.sin((26 - xs) * 2 * np.pi / 13) * np.clip((27 - xs) / 5, 0, 1) + 0.5)
+    half = np.floor(np.interp(xs, [0, 2, 5, 10, 20, 27], [0, 0.4, 1.3, 2.6, 3, 3]) + 0.5)
+    v, n = yy - mid[xx], half[xx]
+    got = (xx <= 27) & (abs(v) <= n)
+    a.fill(got, "gld", 1), a.fill(got & (v > 0), "gld", 2), a.fill(got & ~np.roll(got, 1, 0), "gld", 0), a.fill(got & ~np.roll(got, -1, 0) & (n > 1), "gld", 1)
+    a.fill(got & (v == 0) & (n > 1) & (xx > 7), "gld", 3)
+    for s in (-1, 1):                                                                   # wings: three feathers, the outermost longest
+        P(a, [(25, c + 2 * s), (24, c + 5 * s), (19, c + 7 * s), (18, c + 9 * s), (24, c + 9 * s), (29, c + 7 * s), (31, c + 2 * s)], "gld", 1)
+        L(a, [(24, c + 5 * s), (19, c + 7 * s), (18, c + 9 * s)], "gld", 0), L(a, [(20, c + 9 * s), (24, c + 9 * s), (29, c + 7 * s), (31, c + 3 * s)], "gld", 0 if s < 0 else 2)
+        L(a, [(21, c + 8 * s), (24, c + 8 * s), (28, c + 4 * s)], "gld", 2 if s < 0 else 3)
+    R(a, [26, c - 2, 31, c + 2], "gld", 1), ball(a, 28, c, 2.2, "ruby"), a.put(27, c - 1, "ruby", 0), a.put(28, c - 2, "ruby", 0)
+    bar(a, 32, 39, c, 2, "ruby")
+    for x in (32, 36):
         L(a, [(x, c - 2), (x, c + 2)], "gld", 1), a.put(x, c - 2, "gld", 0), a.put(x, c + 2, "gld", 2)
-    P(a, [(40, c - 3), (43, c - 2), (44, c + 1), (43, c + 5), (41, c + 5), (40, c + 3)], "gld", 1), L(a, [(40, c - 3), (43, c - 2)], "gld", 0), L(a, [(44, c + 1), (43, c + 5), (41, c + 5)], "gld", 2)
-    a.put(42, c, "ruby", 0), a.put(42, c + 1, "ruby", 1), a.put(41, c + 1, "ruby", 1), a.put(42, c + 2, "ruby", 2)
+    ball(a, 42, c, 2.5, "gld"), a.put(42, c, "ruby", 1), a.put(41, c, "ruby", 0), a.put(42, c + 1, "ruby", 2), a.put(41, c + 1, "ruby", 1)
 
 
 def dagger_gem(a):
@@ -254,7 +253,7 @@ def dagger_gem(a):
 
 
 NEW = {"w_wood_dagger": (dagger_wood, (43, 23), (33, 11)), "w_bronze_dagger": (dagger_bronze, (45, 23), (34, 11)), "w_steel_dagger": (dagger_steel, (46, 23), (34, 11)),
-       "w_gold_dagger": (dagger_gold, (46, 23), (35, 11)), "w_gem_dagger": (dagger_gem, (46, 23), (34, 11)),
+       "w_gold_dagger": (dagger_gold, (47, 23), (35, 11)), "w_gem_dagger": (dagger_gem, (46, 23), (34, 11)),
        "w_wood_sword": (sword_wood, (64, 29), (51, 14)), "w_bronze_sword": (sword_bronze, (65, 29), (51, 14)), "w_steel_sword": (sword_steel, (65, 29), (51, 14)),
        "w_gold_sword": (sword_gold, (65, 29), (51, 14)), "w_gem_sword": (sword_gem, (65, 29), (51, 14))}
 
