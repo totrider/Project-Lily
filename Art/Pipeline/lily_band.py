@@ -1,5 +1,6 @@
 """Her eleven instruments drawn again after pictures (2027-01-01). Blown and strummed ones point left; the ones that are set down and played by hand (harp,
-bongos, triangle) stand upright. Drawing only so far: the game still shows lily_instruments.py.
+bongos, triangle) stand upright. lily_instruments.py
+hands them on to the game.
 """
 import math
 import os
@@ -348,19 +349,6 @@ NEW = {"w_ocarina": (ocarina, (35, 27), (28, 16)), "w_dream_flute": (dream_flute
        "w_skull_trumpet": (skull_trumpet, (54, 24), (47, 14)), "w_wind_baton": (wind_baton, (61, 25), (47, 12)), "w_banjo": (banjo, (67, 27), (58, 15)),
        "w_lute": (lute, (69, 31), (56, 18)), "w_keytar": (keytar, (65, 21), (45, 13)), "w_harp": (harp, (37, 36), (18, 18)), "w_bongos": (bongos, (42, 40), (20, 20)),
        "w_triangle": (triangle, (27, 32), (13, 15)), "w_beater": (beater, (23, 7), (17, 3))}
-
-
-def preview(w):
-    """How four of them are to be held once they are in the game (lily_wield as it is now would put the ocarina and the triangle before her face)."""
-    def moved(keys, dx, dy, free=None):
-        return [dict(k, at=[k["at"][0] + dx, k["at"][1] + dy], **({"free_at": list(free)} if free else {})) for k in keys]
-    for name in ("tootle", "storm"):
-        w.ATTACKS[name] = moved(w.ATTACKS[name], 1, 9)
-    w.STANCES["ocarina_hold"] = moved([w.STANCES["ocarina_hold"]], 1, 9)[0]
-    w.ATTACKS["ting"] = moved(w.ATTACKS["ting"], 3, 13, (-22, 1))
-    w.STANCES["triangle_ready"] = moved([w.STANCES["triangle_ready"]], 3, 13, (-22, 1))[0]
-    w.BY_WEAPON["w_triangle"]["planted"] = (-25, 16)
-    w.BY_WEAPON["w_harp"]["planted"] = (-25, 10)
 
 
 def entry(id_, label, tilt):

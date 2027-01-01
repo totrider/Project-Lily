@@ -162,7 +162,7 @@ STANCES = {
     "flail_ready": K(3, -16, 2, 52, other="free", free_at=(10, 9), name="beads dangling"),       # the rod up and out, so the beads hang clear of her
     # the instruments: the small ones carried level, the blown ones up at her mouth
     "play_rest": K(0, -8, 16, 0, other="free", name="in her hand"),
-    "ocarina_hold": K(3, -15, -4, 0, name="at her lips"),
+    "ocarina_hold": K(3, -14, 5, 0, name="at her lips"),
     "flute_hold": K(3, -18, -11, 0, name="at her lips"),
     "horn_hold": K(3, -18, -11, -8, name="to her mouth"),
     "trumpet_hold": K(3, -19, -11, 0, name="to her mouth"),
@@ -170,7 +170,7 @@ STANCES = {
     "baton_ready": K(3, -15, 6, 35, other="free", name="ready"),
     "harp_ready": K(3, -15, 9, 0, name="hand to the strings"),
     "bongo_ready": K(6, -15, 12, 0, other="free", free_at=(-14, 12), name="hands over the drums"),
-    "triangle_ready": K(3, -16, 4, 0, other="free", free_at=(-20, -7), name="holds it up"),                    # both hands well out, the great blade standing up ahead of her
+    "triangle_ready": K(3, -13, 17, 0, other="free", free_at=(-22, 1), name="holds it up"),                    # both hands well out, the great blade standing up ahead of her
 }
 
 STANCES.update({
@@ -457,22 +457,22 @@ ATTACKS = {
     ],
     # Instruments: the note leaves on each hit.
     "tootle": [
-        K(3, -15, -4, 0, 0.3, "out", name="breathes in"),
-        K(1, -15, -3, 6, 0.14, "in", hit=True, name="note"),
-        K(3, -15, -5, -4, 0.3, name="note"),
-        K(1, -15, -3, 6, 0.3, "in", hit=True, name="note"),
-        K(3, -15, -5, 0, 0.3, name="note"),
-        K(1, -15, -3, 8, 0.3, "in", hit=True, name="note"),
-        K(3, -15, -4, 0, 0.5, "out", name="long note"),
+        K(3, -14, 5, 0, 0.3, "out", name="breathes in"),
+        K(1, -14, 6, 6, 0.14, "in", hit=True, name="note"),
+        K(3, -14, 4, -4, 0.3, name="note"),
+        K(1, -14, 6, 6, 0.3, "in", hit=True, name="note"),
+        K(3, -14, 4, 0, 0.3, name="note"),
+        K(1, -14, 6, 8, 0.3, "in", hit=True, name="note"),
+        K(3, -14, 5, 0, 0.5, "out", name="long note"),
     ],
     "storm": [
-        K(3, -15, -4, 0, 0.2, "out", name="breathes in"),
-        K(3, -15, -4, 8, 0.1, hit=True, name="note"),
-        K(3, -15, -4, -8, 0.1, name="note"),
-        K(3, -15, -4, 8, 0.1, hit=True, name="note"),
-        K(3, -15, -4, -8, 0.1, name="note"),
-        K(3, -15, -4, 8, 0.1, hit=True, name="note"),
-        K(3, -15, -4, 0, 0.4, "out", name="held"),
+        K(3, -14, 5, 0, 0.2, "out", name="breathes in"),
+        K(3, -14, 5, 8, 0.1, hit=True, name="note"),
+        K(3, -14, 5, -8, 0.1, name="note"),
+        K(3, -14, 5, 8, 0.1, hit=True, name="note"),
+        K(3, -14, 5, -8, 0.1, name="note"),
+        K(3, -14, 5, 8, 0.1, hit=True, name="note"),
+        K(3, -14, 5, 0, 0.4, "out", name="held"),
     ],
     "lullaby": [
         K(5, -18, -11, 0, 0.4, "out", name="breathes in"),
@@ -555,10 +555,10 @@ ATTACKS = {
         K(6, -15, 16, 0, 0.06, "in", hit=True, other="free", free_at=(-14, 12), name="BAM"),
     ],
     "ting": [
-        K(3, -14, 3, 10, 0.4, "out", other="free", free_at=(-20, -7), name="gets ready"),
-        K(3, -12, 1, 20, 1.8, "out", other="free", free_at=(-20, -7), name="waits. and waits."),
-        K(3, -17, 4, 0, 0.07, "in", hit=True, other="free", free_at=(-20, -7), name="ting"),
-        K(3, -15, 3, 6, 0.9, "out", other="free", free_at=(-20, -7), name="very serious"),
+        K(3, -11, 16, 10, 0.4, "out", other="free", free_at=(-22, 1), name="gets ready"),
+        K(3, -9, 14, 20, 1.8, "out", other="free", free_at=(-22, 1), name="waits. and waits."),
+        K(3, -14, 17, 0, 0.07, "in", hit=True, other="free", free_at=(-22, 1), name="ting"),
+        K(3, -12, 16, 6, 0.9, "out", other="free", free_at=(-22, 1), name="very serious"),
     ],
     "riff": [
         K(3, -5, 9, 28, 0.14, "out", name="hand up"),
@@ -936,9 +936,9 @@ for _id, _style in {
     "w_banjo": dict(carry="guitar_rest", stance="banjo_ready", attacks=["jig", "pick"], beside=-22.0),
     "w_lute": dict(carry="guitar_rest", stance="banjo_ready", attacks=["serenade", "pick"], beside=-22.0),
     "w_keytar": dict(carry="guitar_rest", stance="banjo_ready", attacks=["riff", "solo"], beside=-20.0),
-    "w_harp": dict(stance="harp_ready", attacks=["pluck"], planted=(-21, 8)),
+    "w_harp": dict(stance="harp_ready", attacks=["pluck"], planted=(-25, 10)),
     "w_bongos": dict(stance="bongo_ready", attacks=["slap"], planted=(-17, 0), floor=True),
-    "w_triangle": dict(stance="triangle_ready", attacks=["ting"], planted=(-20, -1), held="w_beater"),
+    "w_triangle": dict(stance="triangle_ready", attacks=["ting"], planted=(-25, 16), held="w_beater"),
 }.items():
     BY_WEAPON[_id] = _style
 # her guitar: not swung but played ("beside" below zero = the far hand is that far toward the head, on the neck)
