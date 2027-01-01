@@ -75,12 +75,12 @@ public partial class AppQuietTest
             Check(chance && shut && steps.Contains(5) && steps.Count >= 4 && noBeam && beams.Count == 8 && inside && bare && closed,
                 $"arts: {id} comes out shut, folds open, its beam runs all the while, and it is shut again before it goes away (steps {string.Join(" ", steps.OrderBy(s => s))}; {beams.Count} beam pictures; shut before {shut} after {closed})");
         }
-        // the sun's stone and the hammer's sign: lit from the moment she has it out, one slow swell after the other, and out when it is put away
-        foreach (var id in new[] { "w_sun_sword", "w_thunder_hammer" })
+        // the sun's stone, the hammer's sign, the staffs' crystal and balls: lit from the moment she has it out, one slow swell after the other, and out when it is put away
+        foreach (var (id, move) in new[] { ("w_sun_sword", "heavy"), ("w_thunder_hammer", "heavy"), ("w_grey_staff", "flourish"), ("w_sky_staff", "cast"), ("w_triangle_staff", "flourish"), ("w_fire_rod", "cast") })
         {
             Reset();
             await Delay(0.3);
-            brain.DebugWield(id, "heavy");
+            brain.DebugWield(id, move);
             await WaitUntil(() => _body.WieldHeld, 15);
             var line = _body.WeaponLine!;
             var (seen, dark, inside, fist) = (new HashSet<int>(), 0, true, _sprite.Wielder!.Weapons[id]);

@@ -1,5 +1,5 @@
 """The seven staffs and rods drawn again after the user's pictures (2027-01-01): white, grey and black staff, sky staff, triangle staff, puppet rod,
-fire rod. All point left. Drawing only so far.
+fire rod. All point left. Crystal, blue ball, the gap between the triangles and the red ball pulse with light (GLOWS, glow_frame; sheets by lily_lit.py).
 """
 import math
 import os
@@ -88,7 +88,7 @@ def staff_white(a):
         L(a, both(c, s, edge), "vivory", 0 if s < 0 else 2)
 
 
-def staff_grey(a):
+def staff_grey(a, air=1.0):
     """A gnarled root: the twisted shaft opens into a hand of knuckled stubs that holds a shining crystal."""
     c = 14
     path = [(20, 0), (34, 0.6), (48, -0.4), (62, 0.3), (80, -0.5), (94, 0.4), (105, 0)]
@@ -114,7 +114,7 @@ def staff_grey(a):
             L(a, [(x, y + 1) for x, y in pts], "vbark", 2)
     for x, y in ((9, -10), (20, 12), (5, 5), (19, 7), (15, 5), (16, -7)):                 # knuckles
         a.put(x, c + y, "vbark", 0), a.put(x + 1, c + y, "vbark", 2)
-    shine(a, "vgem", (206, 232, 255), (130, 80, 38))
+    shine(a, "vgem", (206, 232, 255), [v * air for v in (130, 80, 38)])
 
 
 def staff_black(a):
@@ -131,7 +131,7 @@ def staff_black(a):
     ball(a, 13, c, 3, "vglass")
 
 
-def sky_staff(a):
+def sky_staff(a, air=1.0):
     """A blue ball floats before the flared gold mouth of a turned neck; from the mouth two broad horns curl out and back, gold outside and blue within. A
     slim blue shaft with a gold foot and a dark point."""
     c, hx = a.h // 2, 29
@@ -148,10 +148,10 @@ def sky_staff(a):
     a.put(27, c, "vfire", 1), a.put(26, c, "vfire", 1)
     turned(a, c, [(99, 2), (101, 3), (104, 2)], "vgold"), turned(a, c, [(105, 1), (109, 0)], "vblack")
     ball(a, 7, c, 5.6, "vsky"), L(a, [(8, c + 3), (10, c + 2)], "vsky", 0)
-    shine(a, "vsky", (110, 200, 255), (70, 30))
+    shine(a, "vsky", (110, 200, 255), [v * air for v in (70, 30)])
 
 
-def triangle_staff(a):
+def triangle_staff(a, air=1.0):
     """Three gold triangles, upside down, with light in the gap between them, standing on their point in a cradle whose arms roll up into scrolls; a gold
     collar with set stones, a dark blue shaft."""
     c = a.h // 2
@@ -204,7 +204,7 @@ def puppet_rod(a):
     turned(a, c, [(80, 2), (83, 2), (86, 0)], "vnavy")
 
 
-def fire_rod(a):
+def fire_rod(a, air=1.0):
     """A great red ball, glowing, in a cream crown with square teeth and round red stones; a short purple grip with a white knob."""
     c = a.h // 2
     turned(a, c, [(34, 2), (37, 2), (38, 1), (62, 1)], "vpurple")
@@ -223,12 +223,40 @@ def fire_rod(a):
     ball(a, 11, c, 7.6, "vfire"), L(a, [(12, c + 5), (15, c + 3)], "vfire", 1), a.put(8, c - 2, "vfire", 0)
     ball(a, 65, c, 3, "vcream", spark=False)
     yy, xx = np.mgrid[0:a.h, 0:a.w]
-    shine(a, "vfire", (255, 74, 50), (110, 62, 26), xx < 19)
+    shine(a, "vfire", (255, 74, 50), [v * air for v in (110, 62, 26)], xx < 19)
 
 
 NEW = {"w_white_staff": (staff_white, (107, 15), (70, 7)), "w_grey_staff": (staff_grey, (107, 29), (70, 14)), "w_black_staff": (staff_black, (109, 19), (71, 9)),
        "w_sky_staff": (sky_staff, (111, 31), (70, 15)), "w_triangle_staff": (triangle_staff, (109, 31), (70, 15)), "w_puppet_rod": (puppet_rod, (88, 29), (66, 14)),
        "w_fire_rod": (fire_rod, (70, 27), (50, 13))}
+
+
+# What glows: its material, the middle of it on the canvas, how far one swell of light reaches, how far its shine falls on what lies round it, and its
+# colour when it is low and when it is full.
+GLOWS = {"w_grey_staff": ("vgem", (9, 13), 26, 15, (126, 168, 214), (250, 254, 255)), "w_sky_staff": ("vsky", (7, 15), 24, 17, (18, 74, 176), (176, 244, 255)),
+         "w_triangle_staff": ("vcyan", (7, 15), 22, 14, (14, 132, 152), (206, 255, 255)), "w_fire_rod": ("vfire", (10, 13), 34, 19, (150, 8, 14), (255, 132, 64))}
+
+
+def glow_frame(id_, t):
+    """It at moment t (0-1) of one slow swell of light that starts in the middle and runs outward; the air round it and what lies near it light up with it."""
+    fn, size, _ = NEW[id_]
+    mat, (mx, my), reach, fall_at, low, full = GLOWS[id_]
+    beat = 0.5 + 0.5 * math.cos(t * math.tau - 0.6)
+    a = lf.Art(*size)
+    fn(a, 0.45 + 1.0 * beat)
+    px = (a.done if getattr(a, "done", None) is not None else a.render()).copy()
+    yy, xx = np.mgrid[0:a.h, 0:a.w]
+    d = np.hypot(xx - mx, yy - my)
+    v = 0.5 + 0.5 * np.cos((t - d / reach) * math.tau)
+    rgb, low, full = px[..., :3].astype(float), np.array(low, float), np.array(full, float)
+    lamp = a.mat == mat
+    near = (px[..., 3] > 250) & ~lamp
+    rgb += (rgb[lamp].mean(0) * 0.5 + full * 0.5 - rgb) * (0.24 * beat * np.clip(1 - d / fall_at, 0, 1) * near)[..., None]
+    lit = rgb + (low - rgb) * (0.4 * (1 - v))[..., None]                                    # (its own shading stays: a ball keeps its roundness)
+    lit += (full - lit) * (0.72 * v * np.clip(1.05 - d / (fall_at * 0.62), 0.12, 1))[..., None]
+    rgb[lamp] = lit[lamp]
+    px[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    return px
 
 
 def entry(id_, label, tilt):

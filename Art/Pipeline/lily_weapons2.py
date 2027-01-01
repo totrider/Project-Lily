@@ -1,4 +1,4 @@
-"""Second round of special weapons: WEAPONS below is what lily_finds adds to its own; the staffs are only on the sheet so far. All point left, the grip on the
+"""Second round of special weapons: WEAPONS below is what lily_finds adds to its own. All point left, the grip on the
 canvas's middle row, as in lily_finds.WEAPONS. Usage: python -I lily_weapons2.py <out_dir>  -> sheet.png"""
 import os
 import sys
@@ -88,108 +88,6 @@ def bevel(a, profile, mat, ridge=True):
             a.put(x, c - h, mat, 0)
             if h >= 2 and ridge:
                 a.put(x, c, mat, 0)
-
-
-# ---- staffs and rods (the casting kind: she casts from the point on the grip's row) ----------------------------------------------
-def staff_white(a):
-    """Plain white, ending in an open bud of woven ribs."""
-    c = a.h // 2
-    shaft(a, 27, 104, c, 1, "white")
-    for pts in ([(1, c), (8, c - 4), (16, c - 5), (24, c - 2), (28, c)], [(1, c), (8, c + 4), (16, c + 5), (24, c + 2), (28, c)],
-                [(1, c), (9, c - 2), (15, c), (22, c + 2), (28, c)], [(1, c), (9, c + 2), (15, c), (22, c - 2), (28, c)]):
-        line(a, pts, "white", 1)
-    for x in (27, 28, 29, 30):
-        a.put(x, c - 3, "cream", 1), a.put(x, c + 3, "cream", 2)
-    rect(a, [26, c - 2, 31, c + 2], "white", 1)
-
-
-def staff_grey(a):
-    """A crooked branch whose roots close round a shining stone."""
-    c = a.h // 2
-    for x0, x1, dy in ((22, 40, 0), (41, 56, 1), (57, 80, 0), (81, 92, -1), (93, 104, 0)):
-        shaft(a, x0, x1, c + dy, 1, "leather")
-    for x in (33, 47, 66, 74, 88):
-        a.put(x, c - 1, "leather", 3), a.put(x + 1, c + 1, "leather", 0)
-    disc(a, 11, c, 4, "white", 1), disc(a, 10, c - 1, 2, "white", 0)
-    for pts in ([(24, c), (18, c - 5), (12, c - 7), (6, c - 5)], [(24, c), (19, c + 4), (13, c + 7), (7, c + 6), (5, c + 3)],
-                [(22, c), (16, c - 1), (15, c + 2)], [(14, c - 7), (11, c - 10)], [(17, c + 6), (15, c + 9)]):
-        line(a, pts, "leather", 1, 2)
-    for x, y in ((3, -4), (2, -2), (4, -8), (19, -8)):
-        a.put(x, c + y, "white", 0)
-
-
-def staff_black(a):
-    """A dark wizard's: a thin black rod swelling into two long blades that pinch a pale orb."""
-    c = a.h // 2
-    shaft(a, 34, 104, c, 1, "w2_black")
-    poly(a, [(20, c - 3), (26, c - 2), (30, c - 4), (36, c - 2), (40, c), (36, c + 2), (30, c + 4), (26, c + 2), (20, c + 3)], "w2_black", 1)
-    line(a, [(22, c), (36, c)], "w2_black", 0)
-    for s in (-1, 1):
-        poly(a, [(1, c + 7 * s), (13, c + 6 * s), (17, c + 4 * s), (21, c + 6 * s), (23, c + 2 * s), (12, c + 3 * s)], "w2_black", 1)
-        line(a, [(2, c + 7 * s), (13, c + 6 * s)], "w2_black", 0)
-    disc(a, 13, c, 3, "white", 1), a.put(12, c - 1, "white", 0), a.put(14, c + 1, "white", 2)
-
-
-def sky_staff(a):
-    """A blue shaft, a gold collar with two horns curling forward and back, a blue orb held ahead of them."""
-    c = a.h // 2
-    shaft(a, 24, 100, c, 1, "w2_royal")
-    rect(a, [101, c - 2, 103, c + 2], "w2_exgold", 1), poly(a, [(104, c - 1), (109, c), (104, c + 1)], "w2_exgold", 2)
-    rect(a, [21, c - 3, 25, c + 3], "w2_exgold", 1), rect(a, [62, c - 2, 64, c + 2], "w2_exgold", 1)
-    for s in (-1, 1):
-        for pts, tone in (([(22, c + 2 * s), (16, c + 6 * s), (12, c + 9 * s), (15, c + 11 * s), (22, c + 9 * s), (26, c + 6 * s)], 1),):
-            poly(a, pts, "w2_exgold", tone)
-        line(a, [(13, c + 9 * s), (17, c + 8 * s), (23, c + 5 * s)], "w2_royal", 1)
-        line(a, [(15, c + 11 * s), (22, c + 9 * s)], "w2_exgold", 0)
-    poly(a, [(14, c - 2), (21, c - 2), (21, c + 2), (14, c + 2)], "w2_exgold", 1)
-    disc(a, 8, c, 5.5, "w2_orb_blue", 1), disc(a, 7, c - 2, 2, "w2_orb_blue", 0), disc(a, 9, c + 2, 2, "w2_orb_blue", 2)
-
-
-def triangle_staff(a):
-    """A gold head of three small triangles, upside down: two side by side at the far end, one below them with its point on the
-    curled arms; teal in the gap. A dark blue shaft."""
-    c = a.h // 2
-    shaft(a, 26, 100, c, 1, "w2_royal")
-    rect(a, [27, c - 2, 30, c + 2], "w2_jade", 1)
-    rect(a, [101, c - 2, 104, c + 2], "w2_exgold", 1)
-    poly(a, [(1, c - 10), (1, c + 10), (18, c)], "w2_exgold", 1)
-    poly(a, [(2, c), (9, c - 4), (9, c + 4)], "w2_jade", 0)                       # the gap between the three
-    line(a, [(1, c - 10), (1, c + 10)], "w2_exgold", 0)
-    line(a, [(1, c - 10), (18, c)], "w2_exgold", 0)
-    line(a, [(1, c + 10), (18, c)], "w2_exgold", 2)
-    for s in (-1, 1):
-        line(a, [(18, c + 2 * s), (20, c + 7 * s), (24, c + 8 * s), (26, c + 6 * s), (24, c + 4 * s)], "w2_exgold", 1, 2)
-    rect(a, [17, c - 2, 25, c + 2], "w2_exgold", 1), line(a, [(17, c - 2), (25, c - 2)], "w2_exgold", 0)
-
-
-def puppet_rod(a):
-    """A teal-grey rod whose head is a banded drum between two pairs of swept fins."""
-    c = a.h // 2
-    shaft(a, 30, 76, c, 1, "w2_stone")
-    disc(a, 50, c, 3, "w2_dark", 1), disc(a, 40, c, 2, "w2_dark", 1)
-    poly(a, [(77, c - 1), (82, c - 4), (83, c), (82, c + 4), (77, c + 1)], "w2_stone", 1)
-    for s in (-1, 1):
-        poly(a, [(28, c + 2 * s), (20, c + 9 * s), (8, c + 11 * s), (15, c + 7 * s), (13, c + 5 * s), (22, c + 4 * s)], "w2_stone", 1)
-        line(a, [(9, c + 11 * s), (20, c + 9 * s), (28, c + 2 * s)], "w2_stone", 0)
-        line(a, [(15, c + 8 * s), (22, c + 6 * s)], "w2_dark", 1)
-        poly(a, [(36, c + 2 * s), (30, c + 6 * s), (23, c + 7 * s), (28, c + 4 * s), (30, c + 2 * s)], "w2_dark", 1)
-    rect(a, [6, c - 3, 30, c + 3], "w2_stone", 1), line(a, [(6, c - 3), (30, c - 3)], "w2_stone", 0)
-    for x in (9, 12, 24, 27):
-        line(a, [(x, c - 3), (x, c + 3)], "w2_dark", 1)
-    rect(a, [2, c - 1, 6, c + 1], "w2_dark", 1), a.put(1, c, "w2_orb_blue", 0)
-
-
-def fire_rod(a):
-    """A short purple rod, silver claws with little red stones round a great red orb."""
-    c = a.h // 2
-    shaft(a, 24, 74, c, 1, "w2_prism_v")
-    rect(a, [75, c - 2, 77, c + 2], "white", 1)
-    rect(a, [20, c - 4, 26, c + 4], "white", 1), line(a, [(20, c - 4), (26, c - 4)], "white", 0)
-    for s in (-1, 1):
-        poly(a, [(24, c + 3 * s), (18, c + 9 * s), (8, c + 9 * s), (13, c + 6 * s), (19, c + 4 * s)], "white", 1 if s < 0 else 2)
-        disc(a, 21, c + 4 * s, 1.5, "w2_orb_red", 1)
-    disc(a, 10, c, 8, "w2_orb_red", 1), disc(a, 8, c - 3, 3, "w2_orb_red", 0), disc(a, 12, c + 4, 3, "w2_orb_red", 2)
-    a.put(6, c - 4, "white", 0), a.put(7, c - 4, "white", 0)
 
 
 # ---- the hidden blade: a leather bracer behind her fist; awake, a thin blade stands out past it -------------------------------------
@@ -361,19 +259,12 @@ def metal_guitar(a):
 
 # what the game takes, as lily_finds.WEAPONS: id, label, drawing, canvas, where her fist closes, how far it is tipped up on the
 # sheet. The "_off" ones are not weapons of their own: the picture one has before it wakes in her hands (lily_wield.ASLEEP).
-WEAPONS = [                    # (the beam swords and the energy sword: lily_beams.py; sun sword, thunder hammer, wicked knife, angel blades: lily_legends.py)
+WEAPONS = [                    # (the beam swords and the energy sword: lily_beams.py; sun sword, thunder hammer, wicked knife, angel blades: lily_legends.py; staffs and rods: lily_staves.py)
     ("w_battle_pan", "Battle frying pan", frying_pan, (48, 25), (36, 12), 35),
     ("w_trident", "Sea trident", trident, (100, 25), (66, 12), 25),
     ("w_stretch_pole", "Stretching pole", pole(96), (98, 9), (62, 4), 25),
     ("w_metal_axe", "Metal axe", metal_axe, (111, 57), (88, 28), 40),
     ("w_metal_guitar", "Metal guitar", metal_guitar, (76, 41), (52, 20), 25),
-    ("w_white_staff", "White staff", staff_white, (107, 13), (70, 6), 65),
-    ("w_grey_staff", "Grey staff", staff_grey, (107, 23), (70, 11), 65),
-    ("w_black_staff", "Black staff", staff_black, (107, 19), (70, 9), 65),
-    ("w_sky_staff", "Sky staff", sky_staff, (111, 25), (70, 12), 65),
-    ("w_triangle_staff", "Triangle staff", triangle_staff, (107, 23), (68, 11), 65),
-    ("w_puppet_rod", "Puppet rod", puppet_rod, (85, 25), (58, 12), 45),
-    ("w_fire_rod", "Fire rod", fire_rod, (79, 21), (56, 10), 35),
     ("w_hidden_blade", "Hidden blade", hidden_blade, (53, 11), (33, 5), 20),
     ("w_hidden_blade_off", "Hidden blade, drawn in", hidden_blade_off, (53, 11), (33, 5), 20),
 ]
@@ -389,9 +280,6 @@ ROWS = [
      ("trident  (two hands)", drawn(trident, 100, 25), (66, 12), 25, "")],
     [("extending pole  (two hands)", drawn(pole(96), 98, 9), (62, 4), 25, ""),
      ("extending pole, stretching", drawn(pole(190), 192, 9), (170, 4), None, "")],
-    [("white staff  (magic)", drawn(staff_white, 107, 13), (70, 6), 65, ""),
-     ("grey staff  (magic)", drawn(staff_grey, 107, 23), (70, 11), 65, ""),
-     ("black staff  (magic)", drawn(staff_black, 107, 19), (70, 9), 65, "")],
 ]
 
 
