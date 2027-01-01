@@ -195,7 +195,7 @@ def saw_frame(n):
 
 # light from its dark edge to its white heart: where on the ramp, and the colour there
 RAMPS = {"gcyan": ((0, (8, 38, 78)), (0.25, (14, 98, 156)), (0.5, (34, 176, 222)), (0.75, (122, 236, 250)), (1, (244, 255, 255))),
-         "gcell": ((0, (92, 26, 6)), (0.25, (186, 66, 8)), (0.5, (246, 138, 16)), (0.75, (255, 212, 66)), (1, (255, 252, 214)))}
+         "gcell": ((0, (214, 122, 20)), (0.25, (246, 160, 32)), (0.5, (255, 196, 62)), (0.75, (255, 230, 132)), (1, (255, 254, 236)))}
 STEPS = 9                                                                               # shades of it: enough to be round, few enough to stay pixel art
 
 
@@ -207,8 +207,8 @@ def _light(mat, v):
 
 def glow_frame(id_, t):
     """A gun at moment t (0-1) of its light's round. Hole gun: a round glass tube, dark at its edges, with a bright core along its middle and pulses that swell it
-    on their way to the mouth. Flinger: behind the bars a cell that is white-hot along its middle and deep orange at its rims, hotter patches licking forward
-    through it, and a heart that burns from its middle outward (a fire: never all of it at once, no blinking). Both light up the air and what is near."""
+    on their way to the mouth. Flinger: behind the bars a clear amber core of light, brightest along its middle, a soft swell running through it to the
+    heart, and its shine over its own bars (even and clean: dark rims and hot patches made it lava, the user's word). Both light up the air and what is near."""
     fn, size, _ = NEW[id_]
     a = lf.Art(*size)
     fn(a)
@@ -233,15 +233,17 @@ def glow_frame(id_, t):
         mat = "gcell"
         lamp = a.mat == mat
         y, heart = yy - c, xx < 20
-        lick = 0.5 + 0.28 * np.sin(w + xx * 0.42 + 0.5 * np.sin(yy * 0.6)) + 0.22 * np.sin(2 * w + xx * 0.84 - yy * 0.3 + 1)
-        v = 0.12 + 0.62 * g(y, 5.2) + 0.34 * lick * g(y, 4.6) + 0.1 * lick
-        v -= 0.16 * g(xx - 19.5, 1.3) + 0.2 * g(xx - 35, 1.8)
-        beat = 0.5 + 0.3 * np.sin(w + 19 * 0.42) + 0.2 * np.sin(2 * w + 19 * 0.84 + 1)
+        run = (0.5 + 0.5 * np.cos(xx * 2 * np.pi / 22 + w)) ** 1.5                          # a soft swell of light on its way to the heart
+        v = 0.16 + 0.34 * (1 - (y / 8.5) ** 2) + (0.4 + 0.14 * run) * g(y, 2.6 + 0.9 * run) + 0.07 * run
+        beat = 0.5 + 0.5 * np.cos(w + 17 * 2 * np.pi / 22)
         d = np.hypot(xx - 15.6, yy - c)
-        v[heart] = (1.14 + 0.16 * beat - 0.24 * d)[heart]
+        v[heart] = (1.12 + 0.14 * beat - 0.2 * d)[heart]
         air = 0.6 * (0.6 + 0.4 * beat) * np.exp(-np.maximum(d - 3, 0) / 2.3) * (xx < 19)
-        fall = np.maximum(g(np.maximum(d - 3, 0), 3.2) * 0.42 * (0.7 + 0.3 * beat), g(np.maximum(np.abs(y) - 7, 0), 1.5) * 0.24 * (0.5 + 0.5 * lick) * ((xx > 18) & (xx < 36)))
-    glow = np.array(RAMPS[mat][3][1] if mat == "gcyan" else (255, 176, 60), float)
+        air = np.maximum(air, (0.26 + 0.12 * run) * np.exp(-np.hypot(np.maximum(np.abs(xx - 26.5) - 5, 0), np.maximum(np.abs(y) - 8, 0)) / 2.0) * (xx < 36))
+        bars = (xx > 18) & (xx < 36) & (np.abs(y) < 9)
+        fall = np.maximum(g(np.maximum(d - 3, 0), 3.4) * 0.45 * (0.7 + 0.3 * beat), bars * (0.16 + (0.5 + 0.12 * run) * g(y, 4.2)))      # it shines over its own bars
+        fall = np.maximum(fall, 0.34 * g(np.maximum(xx - 34, 0), 2.2) * g(y, 6.5) * (xx > 33))
+    glow = np.array(RAMPS[mat][3][1] if mat == "gcyan" else (255, 206, 104), float)
     solid = (px[..., 3] > 250) & ~lamp
     if mat == "gcell":
         rgb[(a.mat == "grust") & (xx > 18) & (xx < 36) & (np.abs(yy - c) < 8)] *= 0.62     # the bars stand dark against it
