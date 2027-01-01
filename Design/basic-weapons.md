@@ -70,3 +70,11 @@ What the user's reference pictures (2027-01-01) show, for the lots to come:
   ridges; the shield's wings are broad and layered, curving round the middle plate, with twisted thunderbolts between them. The set in the game is close
   already; most to gain: the shield (wings are thin sticks), the sword (plain wooden guard), the long axe (broad fan blade, square socket, short
   point behind), the standard (fuller eagle, wreath and discs on the pole). Also in the pictures: armour, two helmets, sandals, for clothes later.
+- Norse, historical (more pictures, same day; these suit the set better than the copper one): guard and knob are short thick curved bars with a beaded or
+  knotwork surface, the knob a half-round lobe on a bar; grips wound in many narrow leather turns; the bearded axe's blade is waisted, with scrolls cut
+  into it, on a slightly curved haft that widens at its end; the long axe is a broad thin fan with a knot at its neck; the great axe's blades are two wide
+  fans with a dark knotwork field each, cross-laced to the haft. The sword picture's knob has a hooked cross on it: leave that sign out, always.
+- Norse legends (a sheet of eight, drawn by somebody else: take the story, not the drawing). Already in the set: the storm god's hammer (`w_norse_mace`)
+  and the one-eyed god's spear that never misses (`w_norse_spear`). Possible new ones, nothing decided: the dragon-slayer's sword, broken and forged
+  again; the cursed sword that must take a life each time it is drawn; the sword whose wounds never heal; the king's sword with twelve berserkers' spirits
+  in it; the trickster's blade with runes; the sword that fights by itself.
