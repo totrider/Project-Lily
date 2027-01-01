@@ -37,7 +37,8 @@ public sealed class WieldRig
         Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default, bool TakesShield = false, bool Flail = false,
         (string File, int Frames, float Fps)? Wave = null, (string File, int Frames, float Fps)? Burn = null,
         (string File, Vector2 At, Vector2 Cell)? Eye = null, (string File, Vector2 Cell, Vector2 At, float Fps, string[] Arts, bool Whole, bool Lit)? Light = null,
-        (string File, int Frames, float Fps)? Act = null, bool Worn = false);
+        (string File, int Frames, float Fps)? Act = null, bool Worn = false, string? Start = null);
+    // Start = the moves by which she wakes it (a saw's starter): it wakes on the one that hits. No attack.
     // Worn = on her arm, not in her hand (a saw): it always points where her forearm points, her arm goes into it, and it goes on over her hand (stance "worn_on").
     // Light = it folds open round a beam of light and its ring shows the signs of its arts: the sheet, a cell and where its corner lies from her fist (LightBlade). No arts = only its light runs; Lit = it is never asleep.
     // Eye = it is alive: the sheet of its eye, and where a cell of it lies on the weapon's picture (WeaponEye).
@@ -138,7 +139,8 @@ public sealed class WieldRig
                 Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]), !Nil(w, "shield") && w["shield"].AsBool(), !Nil(w, "flail") && w["flail"].AsBool(),
                 Sheet(w, "wave"), Sheet(w, "burn"),
                 Nil(w, "eye") ? null : (w["eye"].AsGodotDictionary()["file"].AsString(), V(w["eye"].AsGodotDictionary()["at"]), V(w["eye"].AsGodotDictionary()["cell"])),
-                LightOf(w), Sheet(w, "act"), !Nil(w, "worn") && w["worn"].AsBool());
+                LightOf(w), Sheet(w, "act"), !Nil(w, "worn") && w["worn"].AsBool(),
+                Nil(w, "start") ? null : w["start"].AsString());
         }
         Weapons = weapons;
         var shields = new Dictionary<string, (string, Vector2)>();

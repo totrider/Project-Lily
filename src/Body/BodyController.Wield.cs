@@ -399,15 +399,25 @@ public partial class BodyController
             }));
             if (sleeps && !weapon.Glows)
             {
-                Rest(0.5);
-                _tween.TweenCallback(Callable.From(() =>                 // in her hands it wakes
+                var wakes = Callable.From(() =>                         // in her hands it wakes
                 {
                     if (!Live()) return;
                     if (folds) window.WakeLight(plan.Picture, weapon.Grip, foldSheet!, weapon.Light!.Value.Cell, weapon.Light.Value.At, weapon.Light.Value.Fps, weapon.Light.Value.Arts, weapon.Light.Value.Whole, speed);
                     else window.Swap(plan.Picture, weapon.Grip);
                     WieldAwake = true;
                     plan.Woke?.Invoke();
-                }));
+                });
+                if (weapon.Start != null && data.Attacks.TryGetValue(weapon.Start, out var starts))
+                    foreach (var key in starts)                          // (a saw: by its starter)
+                    {
+                        Move(data.HoldOf(weapon, key), key.Seconds, key.Ease);
+                        if (key.Hit) _tween.TweenCallback(wakes);
+                    }
+                else
+                {
+                    Rest(0.5);
+                    _tween.TweenCallback(wakes);
+                }
                 if (folds) Rest(LightBlade.WakeSeconds);                  // (she watches it open)
             }
             Rest(Math.Max(0.1, plan.HoldSeconds));

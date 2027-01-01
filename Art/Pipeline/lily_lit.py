@@ -1,6 +1,7 @@
 """The weapons whose light runs all the while, as the game takes them: the four core blades (lily_core_blades.py; asleep when she takes one out, it
 wakes in her hands), the crossed key sword (lily_cross_key.py; always lit) and the god's copy of the sword of light (lily_redraws2.light_dark; always
 lit: only its ring, in a slow gentle pulse), and the honey key sword, whose bees fly round their hive;
+the hole gun's tube, the junk flinger's cell and the saw's chain (lily_gadgets.py; she starts the saw by its toggle);
 and the energy weapons (lily_beams.py: switched off when she takes one out, the blade shoots out in her hands). The rows are those of lily_light_third.sheet, without arts and signs:
 as it opens / the loop / unused / the light bursting out. In the game: src/Body/LightBlade.cs.
 """
@@ -17,8 +18,10 @@ import lily_cross_key as ck
 CORES = {"w_core_fire": "fire", "w_core_light": "light", "w_core_true": "true", "w_core_dark": "dark"}
 BEES = "w_key_honey"                                                                    # no light: its bees fly, all the while (lily_keys2.py)
 BEAMS = [f"w_saber_{c}" for c in ("red", "green", "blue", "yellow", "purple")] + ["w_energy_sword"]   # come out switched off; the blade shoots out (lily_beams.py)
-IDS = list(CORES) + ["w_key_cross", "w_light_dark", BEES] + BEAMS + ["w_sun_sword", "w_thunder_hammer", "w_grey_staff", "w_sky_staff", "w_triangle_staff", "w_fire_rod"]
-OFF = {w: w + "_off" for w in list(CORES) + BEAMS}
+IDS = list(CORES) + ["w_key_cross", "w_light_dark", BEES] + BEAMS + ["w_sun_sword", "w_thunder_hammer", "w_grey_staff", "w_sky_staff", "w_triangle_staff", "w_fire_rod", "w_portal_gun", "w_gravity_gun", "w_saw_hand"]
+SAW, GUNS = "w_saw_hand", ("w_portal_gun", "w_gravity_gun")                                # lily_gadgets.py: the chain runs once she has started it; tube and cell are always lit
+SAW_FPS, CELL_FPS = 16, 10
+OFF = {w: w + "_off" for w in list(CORES) + BEAMS + [SAW]}
 SHOOTS = ((0, 0), (0, 0), (0, 0), (0, 0.12), (1, 0.3), (2, 0.52)), ((3, 0.72), (4, 0.9), (5, 1.0), (6, 1.0))      # (picture of the current, how far out): opening, then the rest of the way
 OPENS = (0, 0.12, 0.2, 0.3, 0.42, 0.55)                                                   # how strong its light is in each picture as it opens
 BURST = (0.75, 1.0, 1.3, 1.12)
@@ -40,7 +43,8 @@ BOX = {"w_core_fire": ((2, 6, 186, 55), (170, 30)), "w_core_light": ((0, 0, 192,
        "w_grey_staff": ((0, 0, 107, 29), (70, 14)),
        "w_sky_staff": ((0, 0, 111, 31), (70, 15)),
        "w_triangle_staff": ((0, 1, 109, 29), (70, 14)),
-       "w_fire_rod": ((1, 2, 69, 23), (49, 11))}
+       "w_fire_rod": ((1, 2, 69, 23), (49, 11)),
+       "w_portal_gun": ((1, 1, 58, 29), (44, 22)), "w_gravity_gun": ((0, 0, 58, 31), (49, 23)), "w_saw_hand": ((1, 1, 62, 27), (58, 17))}
 
 
 def ring_frame(n):
@@ -58,6 +62,12 @@ def glow_frame(w, n):
     import lily_legends as lg
     import lily_staves as sv
     return (sv if w in STAVES else lg).glow_frame(w, n / PULSE)
+
+
+def gadget_frame(w, n):
+    import lily_finds                                                                    # (first: it and lily_gadgets import each other)
+    import lily_gadgets as gd
+    return gd.saw_frame(n) if w == SAW else gd.glow_frame(w, n / PULSE)
 
 
 def beam_frame(w, n, out=1.0):
@@ -95,6 +105,12 @@ def pictures(w):
         import lily_beams as bm
         rows = [[beam_frame(w, *p) for p in SHOOTS[0]], [beam_frame(w, n) for n in range(bm.EFRAMES if w == "w_energy_sword" else bm.FRAMES)], [beam_frame(w, *p) for p in SHOOTS[1]]]
         at = bm.NEW[w][2]
+    elif w == SAW or w in GUNS:
+        import lily_finds
+        import lily_gadgets as gd
+        rows = [[gadget_frame(w, n) for n in (0, 0, 1, 1, 2, 3)], [gadget_frame(w, n) for n in range(6)], [gadget_frame(w, n) for n in (4, 5, 6, 8)]] if w == SAW else \
+            [[gadget_frame(w, 0)], [gadget_frame(w, n) for n in range(PULSE)], []]
+        at = gd.NEW[w][2]
     elif w == BEES:
         import lily_finds                                                                # (first: it and lily_keys2 import each other)
         import lily_keys2 as k2
@@ -116,7 +132,7 @@ def entry(w, label, tilt, asleep=False):
     (x0, y0, wide, h), at = BOX[w]
 
     def paint(a):
-        px = (glow_frame(w, 1) if w in GLOWS else beam_frame(w, 0, 0 if asleep else 1) if w in BEAMS else cb.frame(w, 0, 0) if asleep else cb.frame(w, 2) if w in CORES else ring_frame(PULSE // 4) if w == "w_light_dark" else ck.frame(2))[y0:y0 + h, x0:x0 + wide].copy()
+        px = (gadget_frame(w, 0) if w == SAW or w in GUNS else glow_frame(w, 1) if w in GLOWS else beam_frame(w, 0, 0 if asleep else 1) if w in BEAMS else cb.frame(w, 0, 0) if asleep else cb.frame(w, 2) if w in CORES else ring_frame(PULSE // 4) if w == "w_light_dark" else ck.frame(2))[y0:y0 + h, x0:x0 + wide].copy()
         px[px[..., 3] < 10] = 0
         a.done = px
     return (OFF[w] if asleep else w, label, paint, (wide, h), at, tilt)
@@ -125,7 +141,7 @@ def entry(w, label, tilt, asleep=False):
 def info(w):
     """As lily_light_third.info; no arts, and lit = it is never asleep."""
     (_, _, wide, h), at = BOX[w]
-    d = dict(file=f"wieldpart_lit_{w[2:]}_00.png", cell=[wide, h], at=[-at[0] - 0.5, -at[1] - 0.5], fps=PULSE_FPS if w == "w_light_dark" or w in GLOWS else BEE_FPS if w == BEES or w in BEAMS else 14, arts=[], whole=True)
+    d = dict(file=f"wieldpart_lit_{w[2:]}_00.png", cell=[wide, h], at=[-at[0] - 0.5, -at[1] - 0.5], fps=SAW_FPS if w == SAW else CELL_FPS if w == GUNS[1] else PULSE_FPS if w == GUNS[0] or w == "w_light_dark" or w in GLOWS else BEE_FPS if w == BEES or w in BEAMS else 14, arts=[], whole=True)
     if w not in OFF:
         d["lit"] = True
     return d

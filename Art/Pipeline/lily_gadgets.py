@@ -1,5 +1,6 @@
 """The last five forged weapons drawn again after pictures (2027-01-01): hole gun, junk flinger, red crowbar, sea trident, saw hand. All point left.
-Drawing only so far.
+Three of them move (lily_lit.py makes the sheets): light runs down the hole gun's tube, the flinger's cell burns unevenly (glow_frame), the saw's
+chain runs once she has started it (saw_frame).
 """
 import os
 import sys
@@ -183,9 +184,42 @@ def saw_hand(a, n=0):
 
 
 NEW = {"w_portal_gun": (hole_gun, (59, 31), (45, 23)), "w_gravity_gun": (junk_flinger, (58, 31), (49, 23)), "w_crowbar": (red_crowbar, (63, 24), (43, 8)),
-       "w_trident": (sea_trident, (103, 23), (68, 11)), # (the saw is worn: the middle of her hand is inside the cuff; lily_wield.worn_arm)
+       "w_trident": (sea_trident, (103, 23), (68, 11)),  # (the saw is worn: the middle of her hand is inside the cuff; lily_wield.worn_arm)
        "w_saw_hand": (saw_hand, (63, 28), (59, 18))}
-BORE = {"w_portal_gun": 15, "w_gravity_gun": 15}
+def saw_frame(n):
+    a = lf.Art(*NEW["w_saw_hand"][1])
+    saw_hand(a, n)
+    return a.render()
+
+
+def glow_frame(id_, t):
+    """A gun at moment t (0-1) of its light's round. Hole gun: brighter light runs down the tube to the mouth. Flinger: the cell burns unevenly, patches
+    of it hotter and cooler, never all at once (a fire, not a blinking lamp)."""
+    fn, size, _ = NEW[id_]
+    a = lf.Art(*size)
+    fn(a)
+    px = a.render().copy()
+    yy, xx = np.mgrid[0:a.h, 0:a.w]
+    w, rgb = t * 2 * np.pi, px[..., :3].astype(float)
+    if id_ == "w_portal_gun":
+        lamp, low, full = a.mat == "gcyan", (16, 112, 168), (240, 255, 255)
+        v = 0.5 + 0.5 * np.cos(w + xx * 2 * np.pi / 15)
+    else:
+        lamp, low, full = a.mat == "gcell", (226, 104, 10), (255, 250, 190)
+        v = 0.5 + 0.2 * np.sin(w + xx * 0.55) + 0.18 * np.sin(2 * w - xx * 0.8 + yy * 0.35) + 0.14 * np.sin(3 * w + xx * 1.3 - yy * 0.5) + 0.08 * np.sin(5 * w + yy)
+    v = np.clip(v, 0, 1)[..., None]
+    lit = rgb + (np.array(low, float) - rgb) * 0.5 * (1 - v)
+    lit += (np.array(full, float) - lit) * 0.6 * v * v
+    solid = (px[..., 3] > 250) & ~lamp                                                   # what lies against the light takes some of it on
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        by = np.roll(lamp, (dy, dx), (0, 1)) & solid
+        rgb[by] += (np.array(full, float) * 0.5 + np.array(low, float) * 0.5 - rgb[by]) * (0.13 * np.roll(v, (dy, dx), (0, 1)))[by]
+    rgb[lamp] = lit[lamp]
+    px[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    return px
+
+
+BORE = {"w_portal_gun": 14, "w_gravity_gun": 15}                                        # rows of the pictures as lily_lit cuts them out
 
 
 def entry(id_, label, tilt):

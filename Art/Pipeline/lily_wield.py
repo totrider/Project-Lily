@@ -208,7 +208,7 @@ ATTACKS = {
         W(3, 2, 84, 0.2, "out", free_at=_toggle(2, 84), name="takes the toggle"),
         W(5, 20, 76, 0.09, "in", free_at=(11, 1), name="yanks it"),
         W(3, 4, 84, 0.16, "out", free_at=_toggle(4, 84), name="once more"),
-        W(5, 30, 70, 0.09, "in", free_at=(12, -2), name="BRRRM"),
+        W(5, 30, 70, 0.09, "in", hit=True, free_at=(12, -2), name="BRRRM"),
         W(5, 50, 22, 0.2, "out", free_at=(11, 7), name="up it goes"),
         W(5, 46, 22, 0.25, free_at=(11, 7), name="held"),
     ],
@@ -872,7 +872,7 @@ BY_WEAPON = {
     "w_foam_dmr": dict(attacks=["snipe", "shoot"], recover=0.3),
     "w_foam_shotgun": dict(attacks=["pump", "shoot"], recover=0.3),
     "w_crowbar": dict(attacks=["bonk", "swat", "jab", "jump_slash"], recover=0.2),          # a club, not a blade
-    "w_saw_hand": dict(carry="worn_rest", stance="worn_ready", attacks=["saw_start", "saw_chop", "saw_rip", "saw_push", "jump_slash"], recover=0.3, bare=True, worn=True),   # over her hand: no fist, and no wrist
+    "w_saw_hand": dict(carry="worn_rest", stance="worn_ready", start="saw_start", attacks=["saw_chop", "saw_rip", "saw_push", "jump_slash"], recover=0.3, bare=True, worn=True),   # over her hand: no fist, and no wrist
     "w_long_katana": dict(carry="trail", stance="level", attacks=["sweep", "long_thrust", "jump_slash"], recover=0.8),
     "w_deity_sword": dict(stance="guard", attacks=["heavy", "thrust", "jump_slash"], recover=0.6),
     "w_hero_sword": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "chop", "jump_slash", "rising_cut", "jump_circle"]),
@@ -1061,6 +1061,8 @@ def rig(ground=lsw.GROUND):
             d["bare"] = True
         if st.get("worn"):
             d["worn"] = True
+        if st.get("start"):
+            d["start"] = st["start"]                                    # it wakes by these moves (on the one that hits), not by itself
         if takes_shield(w) and not st.get("worn"):
             d["shield"] = True
         if "beside" in st:

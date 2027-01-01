@@ -3811,85 +3811,9 @@ def grip(a, mat="leather", x0=45, x1=53, wrap=None):
             a.put(x, CY, wrap, 1), a.put(x, CY - 1, wrap, 0)
 
 
-def w_crowbar(a):
-    L(a, [(13, CY), (53, CY)], "red", 1, 3)
-    for x in range(13, 54):
-        a.put(x, CY - 1, "red", 0), a.put(x, CY + 1, "red", 2)
-    L(a, [(13, CY), (8, CY - 2), (6, CY - 7), (9, CY - 11)], "red", 1, 3)             # the hook
-    P(a, [(9, CY - 12), (14, CY - 13), (14, CY - 11), (10, CY - 9)], "tin", 1)         # its split claw, worn bright
-    a.put(12, CY - 12, "ink", 1), a.put(14, CY - 13, "tin", 0)
-    P(a, [(53, CY - 1), (57, CY + 1), (57, CY + 2), (53, CY + 1)], "tin", 1)           # the chisel end
-    for x in (22, 31, 40):
-        a.put(x, CY, "red", 2)
-
-
-def w_portal_gun(a):
-    """The hole gun, after the handheld portal device: a white egg of a shell behind, a glass tube glowing blue, a black stepped
-    barrel with two jointed black prongs hooked toward the front, a black cable looping over the top. The bore is the row CY."""
-    R(a, [24, CY - 3, 32, CY + 2], "glass")                                            # the tube between barrel and shell
-    R(a, [25, CY - 2, 32, CY + 1], "blue", 0)                                          # its blue glow
-    for x in range(25, 32):
-        a.put(x, CY, "white", 0)
-    P(a, [(44, CY + 4), (50, CY + 4), (52, CY + 11), (47, CY + 11)], "black", 1)       # the hand grip
-    E(a, [31, CY - 8, 55, CY + 7], "plush")                                            # the white egg of a shell
-    R(a, [31, CY - 4, 32, CY + 3], "black", 2)                                         # the dark socket the tube goes into
-    a.put(36, CY - 7, "white", 0), a.put(37, CY - 7, "white", 0)                       # a glint on the shell
-    P(a, [(18, CY + 4), (31, CY + 4), (32, CY + 9), (25, CY + 9)], "plush")            # the white plate under the barrel
-    a.put(25, CY + 6, "black", 1), a.put(26, CY + 6, "black", 2), a.put(25, CY + 7, "black", 2)   # its little ring mark
-    R(a, [19, CY - 6, 26, CY + 5], "black", 1)                                         # the wide ring of the barrel
-    R(a, [12, CY - 5, 18, CY + 4], "black", 1)                                         # the narrower front step
-    for x in range(12, 27):
-        a.put(x, CY - 5 if x < 19 else CY - 6, "black", 0)
-    for y in range(CY - 6, CY + 6):
-        a.put(19, y, "black", 2)                                                       # the seam between the steps
-    E(a, [11, CY - 3, 15, CY + 2], "blue", 0)                                          # the glow in the barrel's mouth
-    a.put(12, CY - 1, "white", 0), a.put(12, CY, "white", 0)
-    for pts, hook in (([(23, CY - 7), (20, CY - 12), (11, CY - 13)], [(11, CY - 13), (8, CY - 10)]),
-                      ([(23, CY + 6), (20, CY + 10), (10, CY + 11)], [(10, CY + 11), (7, CY + 8)])):
-        L(a, pts, "black", 1)                                                          # a jointed prong
-        L(a, hook, "black", 1)                                                         # and its hooked end
-        a.put(pts[0][0], pts[0][1], "black", 3)                                        # the pivot where it is fastened
-    L(a, [(27, CY - 7), (28, CY - 11), (33, CY - 12), (36, CY - 8)], "black", 2)       # the cable over the top
-
-
-def w_gravity_gun(a):
-    """The junk flinger, after the zero-point energy field manipulator: a ring with a glowing core at the front, three long
-    claws with brass tips splayed round it, the barred orange cell, the dark hex housing, the grey drum and black handle behind.
-    The bore is the row CY (the middle claw's tip is the muzzle)."""
-    P(a, [(45, CY + 4), (51, CY + 4), (53, CY + 11), (48, CY + 11)], "black", 1)       # the hand grip
-    R(a, [50, CY - 3, 56, CY + 2], "black", 1)                                         # the black barrel pointing back
-    for x in range(50, 57):
-        a.put(x, CY - 3, "black", 0)
-    R(a, [44, CY - 6, 51, CY + 5], "tin", 1)                                           # the grey drum
-    for y in range(CY - 6, CY + 6):
-        a.put(44, y, "tin", 2)
-    P(a, [(35, CY - 9), (45, CY - 9), (47, CY - 6), (47, CY + 6), (45, CY + 9), (35, CY + 9)], "dgrey", 1)   # the dark hex housing
-    for x in range(35, 46):
-        a.put(x, CY - 9, "dgrey", 0), a.put(x, CY + 9, "dgrey", 3)
-    R(a, [22, CY - 7, 37, CY + 7], "orange")                                           # the glowing cell
-    for y in (CY - 5, CY - 2, CY + 1, CY + 4):
-        R(a, [22, y, 37, y], "black", 1)                                               # its bars
-    for y in (CY - 4, CY - 1, CY + 2):
-        R(a, [23, y, 36, y], "gold", 0)                                                # the glow between them
-        R(a, [23, y + 1, 36, y + 1], "orange", 1)
-    R(a, [21, CY - 8, 22, CY + 8], "black", 1)                                         # the cell's end caps
-    R(a, [37, CY - 8, 38, CY + 8], "dgrey", 2)
-    E(a, [12, CY - 9, 25, CY + 9], "dgrey", 1)                                         # the front ring
-    E(a, [14, CY - 7, 23, CY + 7], "black", 1)
-    E(a, [15, CY - 5, 22, CY + 5], "orange")                                           # the glowing core
-    E(a, [16, CY - 3, 21, CY + 3], "gold", 0)
-    a.put(17, CY - 1, "white", 0), a.put(18, CY - 1, "white", 0)
-    for pts, tip in (([(17, CY - 9), (13, CY - 13), (6, CY - 11)], [(3, CY - 9), (4, CY - 10), (5, CY - 11)]),
-                     ([(17, CY + 9), (13, CY + 13), (6, CY + 11)], [(3, CY + 9), (4, CY + 10), (5, CY + 11)]),
-                     ([(14, CY), (8, CY)], [(5, CY), (6, CY), (7, CY)])):
-        L(a, pts, "dgrey", 1)                                                          # a long claw
-        for x, y in tip:
-            a.put(x, y, "gold", 1)                                                     # with its brass tip
-
-
 # ---- the guns: the game fires along the bore, the row GUN_BORE of the picture ----
 
-GUN_BORE = {"w_portal_gun": CY, "w_gravity_gun": CY}                 # (and the foam ones: lily_foam.BORE)
+GUN_BORE = {}                                                        # (filled from lily_foam.BORE and lily_gadgets.BORE)
 
 
 M.update({
@@ -4266,6 +4190,8 @@ HANGING.update(lily_beams.CHAINS)
 import lily_foam                                                 # the four foam blasters
 GUN_BORE.update(lily_foam.BORE)
 import lily_staves                                               # the seven staffs and rods
+import lily_gadgets                                              # hole gun, junk flinger, crowbar, sea trident, saw hand
+GUN_BORE.update(lily_gadgets.BORE)
 import lily_legends                                              # sun sword, thunder hammer, wicked knife, angel blades
 import lily_storied                                              # the king's, the reforged and the wizard's sword, the little elven blade
 import lily_redraws3                                             # slab sword, bone blade, hunter's hammer, twin-bladed and forest sword, very long katana
@@ -4331,9 +4257,9 @@ GREAT = {"w_deity_sword", "w_hunter_hammer", "w_key_cross", "w_slab_sword", "w_e
 # (and for a few, how many columns longer the grip is made).
 # The grip row is the canvas's middle row (the pickaxe's CY on the 58 x 31 ones).
 WEAPONS = [
-    ("w_crowbar", "Red crowbar", w_crowbar, (PW, PH), (50, CY), 25),
-    ("w_portal_gun", "Portal gun", w_portal_gun, (PW, PH), (48, CY + 6), 0),
-    ("w_gravity_gun", "Gravity gun", w_gravity_gun, (PW, PH), (48, CY + 6), 0),
+    lily_gadgets.entry("w_crowbar", "Red crowbar", 25),
+    lily_lit.entry("w_portal_gun", "Portal gun", 0),
+    lily_lit.entry("w_gravity_gun", "Gravity gun", 0),
     lily_redraws.entry("w_gunblade", "Gun sword", 0),
     lily_foam.entry("w_foam_pistol", "Foam revolver", 0),
     lily_foam.entry("w_foam_burst", "Foam burst rifle", 0),
@@ -4391,9 +4317,9 @@ WEAPONS = [
 ]
 
 WEAPONS += lily_basic.WEAPONS                                      # the basic weapons: each type in each material
-WEAPONS += [lily_evil.WEAPON]
+WEAPONS += [lily_lit.entry("w_saw_hand", "Saw hand, not running", 20, asleep=True), lily_lit.entry("w_saw_hand", "Saw hand", 20)]
 PLUSH += lily_zodiac.PLUSH                 # the twelve animals of the Chinese calendar
-WEAPONS += lily_weapons2.WEAPONS
+WEAPONS += lily_weapons2.WEAPONS + [lily_gadgets.entry("w_trident", "Sea trident", 25)]
 WEAPONS += [lily_lit.entry("w_sun_sword", "Sun sword", 35), lily_lit.entry("w_thunder_hammer", "Thunder hammer", 30), lily_legends.entry("w_wicked_knife", "Wicked knife", 35),
             lily_legends.entry("w_angel_blades", "Angel blades", 35), lily_legends.entry("w_angel_joined", "Angel blades, joined", 25)]
 WEAPONS += [lily_staves.entry("w_white_staff", "White staff", 65), lily_lit.entry("w_grey_staff", "Grey staff", 65), lily_staves.entry("w_black_staff", "Black staff", 65),

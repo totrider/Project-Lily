@@ -77,7 +77,7 @@ public partial class AppQuietTest
                 $"arts: {id} comes out shut, folds open, its beam runs all the while, and it is shut again before it goes away (steps {string.Join(" ", steps.OrderBy(s => s))}; {beams.Count} beam pictures; shut before {shut} after {closed})");
         }
         // the sun's stone, the hammer's sign, the staffs' crystal and balls: lit from the moment she has it out, one slow swell after the other, and out when it is put away
-        foreach (var (id, move) in new[] { ("w_sun_sword", "heavy"), ("w_thunder_hammer", "heavy"), ("w_grey_staff", "flourish"), ("w_sky_staff", "cast"), ("w_triangle_staff", "flourish"), ("w_fire_rod", "cast") })
+        foreach (var (id, move) in new[] { ("w_sun_sword", "heavy"), ("w_thunder_hammer", "heavy"), ("w_grey_staff", "flourish"), ("w_sky_staff", "cast"), ("w_triangle_staff", "flourish"), ("w_fire_rod", "cast"), ("w_portal_gun", "shoot"), ("w_gravity_gun", "shoot") })
         {
             Reset();
             await Delay(0.3);
@@ -94,6 +94,25 @@ public partial class AppQuietTest
             }
             Check(seen.Count >= 6 && dark == 0 && inside && !line.Light.On && fist.Light is { } glow && (-glow.At - fist.Grip).Length() < 1f,
                 $"{id}: its light swells and sinks all the while she holds it ({seen.Count} pictures, dark {dark}, inside {inside})");
+        }
+        // the saw: on her arm, still at first; she starts it and its chain runs until it is put away
+        Reset();
+        await Delay(0.3);
+        brain.DebugWield("w_saw_hand", "saw_chop");
+        await WaitUntil(() => _body.WieldHeld, 15);
+        {
+            var line = _body.WeaponLine!;
+            var still = !line.Light.On && !_body.WieldAwake && line.Worn && _sprite.Swinger!.Worn;
+            var (seen, apart) = (new HashSet<int>(), 0f);
+            for (var i = 0; i < 2500 && _body.Wielding && line.Active; i++)
+            {
+                if (line.Light.Lit) seen.Add(line.Light.BeamFrame);
+                var (fore, turn) = (_sprite.Swinger!.NearFore.Rotation, _sprite.Swinger.Current.Angle);
+                if (_body.WieldHeld) apart = Math.Max(apart, Math.Abs(Mathf.AngleDifference(fore - Mathf.Pi / 2f, turn)));
+                await Delay(0.01);
+            }
+            Check(still && seen.Count == 6 && apart < 0.01f && !line.Light.On && !_sprite.Swinger!.Worn,
+                $"the saw is part of her arm, still until she starts it, then its chain runs ({seen.Count} pictures, still {still}, off her arm's line by {apart:0.000})");
         }
         Reset();
         await Delay(0.3);

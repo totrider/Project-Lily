@@ -149,23 +149,6 @@ def pole(length):
     return fn
 
 
-def trident(a):
-    """The sea's trident, blocky as where it comes from: three barbed prongs, a stepped shaft."""
-    c = a.h // 2
-    for s in (-1, 1):
-        rect(a, [17, c + (4 if s > 0 else -10), 19, c + (10 if s > 0 else -4)], "w2_prism", 1)      # the fork's arms
-        rect(a, [6, c + 8 * s - 1, 18, c + 8 * s + 1], "w2_prism", 1)                                 # a side prong
-        rect(a, [6, c + 10 * s - (1 if s > 0 else -1) - 1, 9, c + 10 * s], "w2_prism", 2 if s > 0 else 0)
-        line(a, [(4, c + 8 * s), (6, c + 8 * s)], "w2_prism", 0)
-    shaft(a, 3, 24, c, 1, "w2_prism")
-    poly(a, [(1, c), (6, c - 3), (8, c - 3), (8, c + 3), (6, c + 3)], "w2_prism", 0)
-    rect(a, [20, c - 4, 25, c + 4], "w2_prism", 2), rect(a, [22, c - 1, 23, c + 1], "gold", 1)
-    shaft(a, 26, 92, c, 1, "w2_prism")
-    for x in range(30, 92, 8):
-        rect(a, [x, c - 1, x + 1, c + 1], "w2_prism", 2)
-    rect(a, [93, c - 3, 97, c + 3], "w2_prism", 1), a.put(95, c, "gold", 1)
-
-
 # ---- the loud ones ----------------------------------------------------------------------------------------------------
 lh.MAT.update({
     "w2_brass": ("fbf0c4", "d8c37a", "a08a48", "584820"),
@@ -259,9 +242,8 @@ def metal_guitar(a):
 
 # what the game takes, as lily_finds.WEAPONS: id, label, drawing, canvas, where her fist closes, how far it is tipped up on the
 # sheet. The "_off" ones are not weapons of their own: the picture one has before it wakes in her hands (lily_wield.ASLEEP).
-WEAPONS = [                    # (the beam swords and the energy sword: lily_beams.py; sun sword, thunder hammer, wicked knife, angel blades: lily_legends.py; staffs and rods: lily_staves.py)
+WEAPONS = [                    # (the beam swords and the energy sword: lily_beams.py; sea trident: lily_gadgets.py; sun sword, thunder hammer, wicked knife, angel blades: lily_legends.py; staffs and rods: lily_staves.py)
     ("w_battle_pan", "Battle frying pan", frying_pan, (48, 25), (36, 12), 35),
-    ("w_trident", "Sea trident", trident, (100, 25), (66, 12), 25),
     ("w_stretch_pole", "Stretching pole", pole(96), (98, 9), (62, 4), 25),
     ("w_metal_axe", "Metal axe", metal_axe, (111, 57), (88, 28), 40),
     ("w_metal_guitar", "Metal guitar", metal_guitar, (76, 41), (52, 20), 25),
@@ -276,8 +258,7 @@ CASTERS = {"w_white_staff": ("fff2b0", "ffffff"), "w_grey_staff": ("8ac8ff", "ea
 
 # title, picture, where her fist closes, tip up on the sheet (None = no hand view), note
 ROWS = [
-    [("frying pan  (one hand)", drawn(frying_pan, 48, 25), (36, 12), 35, ""),
-     ("trident  (two hands)", drawn(trident, 100, 25), (66, 12), 25, "")],
+    [("frying pan  (one hand)", drawn(frying_pan, 48, 25), (36, 12), 35, "")],
     [("extending pole  (two hands)", drawn(pole(96), 98, 9), (62, 4), 25, ""),
      ("extending pole, stretching", drawn(pole(190), 192, 9), (170, 4), None, "")],
 ]
