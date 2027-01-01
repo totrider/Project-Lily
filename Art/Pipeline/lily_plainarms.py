@@ -1,4 +1,4 @@
-"""The other basic weapons drawn again (2027-01-01), to go with lily_plainblades: longswords, greatswords, axes, maces, spears, great hammers, wands and two shields in
+"""The other basic weapons drawn again (2027-01-01), to go with lily_plainblades: longswords, greatswords, axes, maces, spears, great hammers, wands and five shields in
 practice wood, old bronze, a knight's steel, royal gold and cut crystal. All point left, the grip on the middle row, an axe's edge on the underside.
 Drawing only so far: the game still shows lily_basic.py.
 """
@@ -194,6 +194,10 @@ def great_wood(a):
         L(a, [(79, c - 5 * s), (89, c + 5 * s)], "sinew", 1 if s > 0 else 0, 2), L(a, [(79, c - 5 * s + 1), (89, c + 5 * s + 1)], "sinew", 2)
     bar(a, 88, 111, c, 2, "haft"), rope(a, 91, 107, c, 2)
     P(a, [(111, c - 3), (115, c - 4), (117, c - 2), (117, c + 3), (115, c + 4), (111, c + 3)], "haft", 1), L(a, [(111, c - 3), (115, c - 4)], "haft", 0), L(a, [(112, c + 3), (115, c + 4), (117, c + 3)], "haft", 2), ball(a, 115, c, 1, "train")
+    tip = (a.mat != "") & (grid(a)[0] < 15)                                                       # its end wrapped in cloth, as on the longsword
+    xx, yy = grid(a)
+    a.fill(tip, "sinew", 1), a.fill(tip & (yy < c - 5), "sinew", 0), a.fill(tip & (yy > c + 5), "sinew", 2)
+    a.fill(tip & ((xx * 3 + yy) % 12 < 2), "sinew", 3)
 
 
 def spiral(a, x, y, mat, tone, turn=1):
@@ -304,6 +308,23 @@ def great_gem(a):
     stone(a, 110, c, 4)
 
 
+# The training weapons must not hurt (the user's rule): whatever part would strike is wrapped in cloth, and nothing on them is pointed.
+def padded(a, x, y, r):
+    """A ball of rags: strips of cloth wound round it this way and that, each with its own shadow."""
+    xx, yy = grid(a)
+    u, v = (xx - x) / r, (yy - y) / r
+    got = np.hypot(u, v) <= 1
+    a.fill(got, "sinew", 1), a.fill(got & (u + v < -0.75), "sinew", 0), a.fill(got & (u + v > 0.75), "sinew", 2)
+    for k, tilt in ((-0.62, 1), (0.05, 1), (0.7, 1)):                                         # the strips wound one way, bowed over the ball
+        pts = curve([(x - r, y + r * (k + 0.42)), (x, y + r * (k - 0.1)), (x + r, y + r * (k - 0.5))], 10)
+        line = a.mask("line", pts) & got
+        a.fill(line, "sinew", 3 if k > 0 else 2), a.fill(np.roll(line, 1, 0) & got, "sinew", 0)
+    strip = np.abs(u + 0.18 + 0.35 * v * v) < 0.24                                            # and one across them, on top
+    a.fill(got & strip, "sinew", 1), a.fill(got & strip & (v < 0), "sinew", 0)
+    side = got & ~strip & (np.roll(strip, 1, 1) | np.roll(strip, -1, 1))
+    a.fill(side, "sinew", 3)
+
+
 # ---- axes: 58 x 41, the edge on the underside
 def axe_wood(a):
     """A practice axe sawn from one board, its edge wrapped in cloth, tied to a stick with the bark still on."""
@@ -409,17 +430,13 @@ def axe_gem(a):
 
 # ---- maces: 56 x 31
 def mace_wood(a):
-    """A club: a stick that swells to a heavy knotted head, blunt pegs driven into it, rope round its neck and its grip."""
+    """A practice club: a big ball of rags on a stick, tied at the neck with rope, its loose ends sticking out. It bonks, it does not hurt."""
     c = 15
-    prof = [(2, 4), (4, 6), (8, 7), (14, 7), (20, 5), (27, 3), (33, 2), (54, 2)]
-    for x, y in ((5, -7), (12, -8), (18, -7), (5, 7), (12, 8), (18, 7)):
-        s = 1 if y > 0 else -1
-        R(a, [x - 1, min(c + y, c + y + 3 * s), x + 1, max(c + y, c + y + 3 * s)], "train", 1), L(a, [(x - 1, c + y), (x - 1, c + y + 3 * s)], "train", 0), L(a, [(x + 1, c + y), (x + 1, c + y + 3 * s)], "train", 2)
-    edge(a, c, prof, "haft", ridge=False)
-    L(a, curve([(5, c - 3), (12, c - 4), (20, c - 2), (30, c)], 6), "haft", 3), L(a, curve([(7, c + 4), (14, c + 4), (22, c + 2)], 6), "haft", 3), L(a, curve([(5, c - 2), (12, c - 3), (19, c - 1)], 6), "haft", 0)
-    for x, y in ((8, 0), (15, 1)):
-        ball(a, x, c + y, 1.5, "train"), a.put(x + 1, c + y + 2, "haft", 3)
-    rope(a, 27, 31, c, 3), rope(a, 38, 49, c, 2)
+    edge(a, c, [(20, 3), (30, 2), (54, 2)], "haft", ridge=False)
+    L(a, [(30, c), (34, c)], "haft", 3)
+    P(a, [(23, c + 3), (27, c + 3), (30, c + 8), (27, c + 7), (26, c + 10), (23, c + 7)], "sinew", 1), L(a, [(27, c + 3), (30, c + 8)], "sinew", 2), L(a, [(23, c + 3), (23, c + 7)], "sinew", 0), L(a, [(25, c + 5), (26, c + 9)], "sinew", 3)
+    padded(a, 12, c, 10.5)
+    rope(a, 21, 27, c, 3), rope(a, 38, 49, c, 2)
     bar(a, 51, 54, c, 3, "haft")
 
 
@@ -501,17 +518,14 @@ def mace_gem(a):
 
 # ---- spears: 104 x 29
 def spear_wood(a):
-    """A practice spear: a blunt leaf whittled from pale wood, tied into a split pole with rope; a rag for a flag."""
+    """A practice spear: a ball of rags where the point would be, tied on with rope, the loose ends for a flag."""
     c = 14
-    bar(a, 24, 101, c, 1, "haft")
-    for x in (48, 56, 80, 88):
+    bar(a, 14, 101, c, 1, "haft")
+    for x in (40, 50, 80, 88):
         L(a, [(x, c), (x + 3, c)], "haft", 3)
-    edge(a, c, [(2, 2), (4, 3), (9, 5), (15, 5), (21, 3), (26, 2)], "train", ridge=False)
-    L(a, [(6, c), (24, c)], "train", 0), L(a, [(6, c + 1), (24, c + 1)], "train", 3)
-    for x0, x1, y in ((8, 13, -3), (12, 18, 3)):
-        L(a, [(x0, c + y), (x1, c + y)], "train", 2 if y < 0 else 3)
-    rope(a, 24, 33, c, 3)
-    P(a, [(30, c + 3), (34, c + 3), (37, c + 9), (34, c + 8), (33, c + 11), (30, c + 8)], "sinew", 1), L(a, [(34, c + 3), (37, c + 9)], "sinew", 2), L(a, [(32, c + 4), (33, c + 10)], "sinew", 2), L(a, [(30, c + 3), (30, c + 8)], "sinew", 0)
+    P(a, [(21, c + 3), (25, c + 3), (29, c + 9), (26, c + 8), (25, c + 11), (22, c + 8)], "sinew", 1), L(a, [(25, c + 3), (29, c + 9)], "sinew", 2), L(a, [(21, c + 3), (22, c + 8)], "sinew", 0), L(a, [(24, c + 5), (25, c + 10)], "sinew", 3)
+    padded(a, 10, c, 8.6)
+    rope(a, 18, 25, c, 3)
     rope(a, 60, 72, c, 2)
     bar(a, 99, 102, c, 2, "haft")
 
@@ -592,7 +606,7 @@ def drum(a, x0, x1, c, h, mat):
 
 
 def ham_wood(a):
-    """A tent-peg mallet for a giant: a whole log with its bark on, sawn ends that show the rings, two hoops of rope, a stout branch through it."""
+    """A tent-peg mallet for a giant: a whole log with its bark on, both faces padded with cloth, two hoops of rope, a stout branch through it."""
     c = 22
     bar(a, 20, 91, c, 1, "haft")
     for x in (32, 44, 52):
@@ -600,10 +614,12 @@ def ham_wood(a):
     drum(a, 4, 24, c, 16, "haft")
     for x0, y0, y1 in ((9, -14, -6), (13, -12, -3), (18, -15, -7), (11, 2, 9), (16, -2, 6), (20, 3, 12), (8, 6, 12), (21, -10, -2)):
         L(a, [(x0, c + y0), (x0 + 1, c + (y0 + y1) // 2), (x0, c + y1)], "haft", 3)
-    for y in (-16, 16):                                                                   # the sawn ends
-        P(a, [(2, c + y), (5, c + y - 3), (23, c + y - 3), (26, c + y), (23, c + y + 3), (5, c + y + 3)], "train", 1)
-        L(a, [(2, c + y), (5, c + y - 3), (23, c + y - 3)], "train", 0), L(a, [(5, c + y + 3), (23, c + y + 3), (26, c + y)], "train", 2)
-        L(a, [(8, c + y), (10, c + y - 1), (18, c + y - 1), (20, c + y), (18, c + y + 1), (10, c + y + 1), (8, c + y)], "train", 2), L(a, [(13, c + y), (15, c + y)], "train", 3)
+    for s in (-1, 1):                                                                     # both faces padded with a fat cushion of cloth
+        y0, y1 = sorted((c + 12 * s, c + 20 * s))
+        P(a, [(4, y0), (24, y0), (27, y0 + 3), (27, y1 - 3), (24, y1), (4, y1), (1, y1 - 3), (1, y0 + 3)], "sinew", 1)
+        L(a, [(1, y1 - 3), (1, y0 + 3), (4, y0), (24, y0)], "sinew", 0), L(a, [(4, y1), (24, y1), (27, y1 - 3), (27, y0 + 3)], "sinew", 2)
+        for x in range(6, 26, 5):
+            L(a, [(x + 1, y0 + 1), (x - 2, y1 - 1)], "sinew", 3), L(a, [(x + 2, y0 + 1), (x - 1, y1 - 1)], "sinew", 0)
     for y in (-9, 9):
         for k in (-1, 1):
             L(a, [(3, c + y + k), (25, c + y + k)], "sinew", 0 if k < 0 else 2, 1), L(a, [(3, c + y), (25, c + y)], "sinew", 1)
@@ -780,50 +796,162 @@ def wand_gem(a):
     cord(a, 31, 40, c, 2, "indigo"), bar(a, 41, 41, c, 3, "stl"), stone(a, 42, c, 1)
 
 
-# ---- two shields with more depth (the other three keep their first drawing): 43 x 43
-def shield_steel(a):
-    """A knight's shield: a domed blue field that catches the light at its shoulder, a thick steel rim, a raised steel cross that throws a shadow, a boss."""
-    lm.shield_steel(a)
-    c, xx, yy = a.w // 2, *grid(a)
-    on = a.mat == "bm_cloth"
-    d = np.hypot((xx - 11) / 17, (yy - 9) / 20)
-    a.fill(on, "bm_cloth", 1), a.fill(on & (d < 0.42), "bm_cloth", 0), a.fill(on & (d > 1.15), "bm_cloth", 2)
-    steel = a.mat == "stl"
-    a.fill(on & (np.roll(steel, 1, 0) | np.roll(steel, 1, 1)), "bm_cloth", 3)                   # the shadow under rim and cross
-    L(a, [(c - 2, 5), (c - 2, 13)], "stl", 0), L(a, [(c - 2, 22), (c - 2, 36)], "stl", 0), L(a, [(c + 2, 5), (c + 2, 36)], "stl", 2), L(a, [(c, 5), (c, 37)], "stl", 1), L(a, [(c - 1, 5), (c - 1, 37)], "stl", 1), L(a, [(c + 1, 5), (c + 1, 37)], "stl", 2)
-    for x, y in ((c, 8), (c, 30), (9, 17), (33, 17)):
-        ball(a, x, y, 1.2, "stl"), a.put(x + 1, y + 1, "stl", 3)
-    d = np.hypot(xx - c, yy - 17)
-    a.fill(d <= 6.3, "stl", 3), ball(a, c, 17, 5, "stl"), a.fill((d <= 3.4), "stl", 1), a.fill((d <= 3.4) & (xx - c + yy - 17 > 1.5), "stl", 2), a.fill(np.hypot(xx - c + 1.5, yy - 15.5) < 1.5, "stl", 0)
+# ---- shields: one drawing each, seen from the front (43 x 43) and, half as wide with its thick edge, as she carries it (27 x 43)
+class Face:
+    """The shield's own coordinates (43 wide, its middle at 21, 21) on a canvas where it is `k` times as wide."""
+    def __init__(self, a, k, cx):
+        self.a, self.k, self.cx = a, k, cx
+        xx, self.y = grid(a)
+        self.x = (xx - cx) / k + 21
+
+    def at(self, pts):
+        return [(self.cx + (x - 21) * self.k, y) for x, y in pts]
+
+    def poly(self, pts):
+        return self.a.mask("poly", self.at(pts))
+
+    def line(self, pts, mat, tone, on=None, width=1):
+        m = self.a.mask("line", self.at(pts), width)
+        self.a.fill(m if on is None else m & on, mat, tone)
+
+    def round(self, x, y, r):
+        return np.hypot(self.x - x, self.y - y) <= r
+
+    def knob(self, x, y, r, mat):
+        """A dome: lit at its upper left, dark at its lower right, a line of shadow round it."""
+        self.a.fill(self.round(x, y, r + 1.2), mat, 3)
+        for q, tone in ((r, 1),):
+            self.a.fill(self.round(x, y, q), mat, tone)
+        self.a.fill(self.round(x, y, r) & ((self.x - x) + (self.y - y) > r * 0.55), mat, 2)
+        self.a.fill(self.round(x - r * 0.35, y - r * 0.35, r * 0.42), mat, 0)
+
+    def rivet(self, x, y, mat):
+        px = int(round(self.cx + (x - 21) * self.k))
+        self.a.put(px, y, mat, 0), self.a.put(px + 1, y, mat, 3), self.a.put(px, y + 1, mat, 3)
+
+    def rim(self, m, wide, mat):
+        """A raised rim round the face: lit toward the upper left, shaded at the lower right, its shadow on the field. Gives the field back."""
+        if self.k < 1:
+            lm.edge(self.a, m, mat)
+        inner = lm.rounded(self.a, m, mat, wide if self.k == 1 else max(1, wide - 1), mat)
+        self.a.fill(inner & (np.roll(~inner, 1, 0) | np.roll(~inner, 1, 1)), mat, 3)
+        return inner & ~np.roll(~inner, 1, 0) & ~np.roll(~inner, 1, 1)
 
 
-def shield_gem(a):
-    """One flat six-sided stone: a broad table that mirrors the sky in two slanted bands, six bevels each with its own light, a silver frame with claws."""
-    c, m = a.w // 2, a.h // 2
-    outer = [(c, 1), (a.w - 3, 11), (a.w - 3, a.h - 12), (c, a.h - 2), (2, a.h - 12), (2, 11)]
-    P(a, outer, "stl", 1)
-    L(a, [outer[3], outer[4], outer[5], outer[0]], "stl", 0, 2), L(a, [outer[1], outer[2], outer[3]], "stl", 2, 2), L(a, [outer[0], outer[1]], "stl", 0)
-    o = [(c, 5), (a.w - 7, 13), (a.w - 7, a.h - 14), (c, a.h - 6), (6, a.h - 14), (6, 13)]
-    i = [(c, 12), (c + 9, 17), (c + 9, m + 5), (c, m + 10), (c - 9, m + 5), (c - 9, 17)]
-    P(a, o, "crystal", 1)
+def shield_wood(f):
+    """The lid of a barrel: six planks, no two alike, a rope bound round the edge, nails, her claw print on it in red paint."""
+    a = f.a
+    m = f.round(21, 21, 20.4)
+    field = f.rim(m, 3, "sinew")
+    px, py = grid(a)                                                                     # the strands of the rope lie aslant
+    a.fill(m & ~field & ((px + py) % 4 == 0), "sinew", 3)
+    a.fill(field, "train", 1)
+    for k, x in enumerate((3, 9, 15, 21, 27, 33)):
+        plank = field & (f.x >= x) & (f.x < x + 6)
+        a.fill(plank, "train", (1, 0, 1, 1, 2, 1)[k])
+        f.line([(x, 2), (x, 40)], "train", 3, field)
+        if f.k == 1:
+            f.line([(x + 1, 2), (x + 1, 40)], "train", 0, field)
+            for y0, y1, dx in (((9, 14, 3), (28, 33, 4)), ((6, 11, 4), (31, 36, 3)), ((33, 38, 3), (5, 8, 4)), ((34, 37, 4), (6, 9, 3)), ((9, 15, 4), (30, 34, 3)), ((13, 18, 3), (25, 29, 4)))[k]:
+                f.line([(x + dx, y0), (x + dx, y1)], "train", 2 if k != 4 else 3, field)
+    a.fill(field & (f.x + f.y > 60), "train", 2)
+    from lily_drack import CLAW
+    rows = CLAW.strip("\n").split("\n")
+    wide = max(map(len, rows))
+    for (py, px) in np.argwhere(field):
+        u, v = int((f.x[py, px] - 21 + wide) // 2), int((f.y[py, px] - 21 + len(rows)) // 2)
+        if 0 <= v < len(rows) and 0 <= u < len(rows[v]) and f.x[py, px] - 21 + wide >= 0 and f.y[py, px] - 21 + len(rows) >= 0 and rows[v][u] == "#":
+            a.put(px, py, "bm_paint", 1)
+    for x, y in ((12, 9), (30, 9), (12, 33), (30, 33)):
+        f.rivet(x, y, "stl")
+
+
+def shield_bronze(f):
+    """An old round shield: a broad rim with studs, rays beaten into it, a great dragon's eye in the middle, green in the grooves."""
+    a = f.a
+    field = f.rim(f.round(21, 21, 20.4), 4, "brz")
+    a.fill(field, "brz", 1), a.fill(field & (f.x + f.y > 58), "brz", 2)
+    edge_ = np.hypot(f.x - 21, f.y - 21)
+    a.fill(field & (edge_ > 14.6) & (f.x + f.y > 50), "brz", 0), a.fill(~field & (edge_ < 17.4) & (edge_ > 16) & (f.x + f.y > 50), "brz", 3)
+    for k in range(16):                                                                   # beaten rays, kept clear of the eye's corners
+        q = (k + 0.5) * np.pi / 8
+        u, v = np.cos(q), np.sin(q)
+        if abs(v) > 0.3 and (f.k == 1 or k % 2 == 0):
+            f.line([(21 + 10.5 * u, 21 + 10.5 * v), (21 + 14 * u, 21 + 14 * v)], "brz", 0 if u + v < 0.4 else 3, field)
+    for k in range(8):
+        q = (k + 0.5) * np.pi / 4
+        if f.k == 1:
+            f.rivet(21 + 18 * np.cos(q), int(round(21 + 18 * np.sin(q))), "brz")
+    lens = lambda w, h: f.poly(curve([(21 - w, 21), (21 - w * 0.5, 21 - h * 0.75), (21, 21 - h), (21 + w * 0.5, 21 - h * 0.75), (21 + w, 21)], 6) + curve([(21 + w, 21), (21 + w * 0.5, 21 + h * 0.75), (21, 21 + h), (21 - w * 0.5, 21 + h * 0.75), (21 - w, 21)], 6))
+    a.fill(lens(12, 8.4), "brz", 1), a.fill(lens(12, 8.4) & (f.y < 21), "brz", 0), a.fill(lens(9, 5.6), "brz", 3), a.fill(lens(8.4, 5), "sinew", 0), a.fill(lens(8.4, 5) & (f.y < 18.5), "sinew", 2)
+    iris = f.round(21, 21, 4.6)
+    a.fill(iris, "bm_turq", 1), a.fill(iris & (f.y > 23), "bm_turq", 0), a.fill(iris & (f.y < 18), "bm_turq", 2), f.line([(21, 17), (21, 25)], "bm_turq", 3), f.line([(19, 18), (19, 19)], "sinew", 0)
+    for x, y in ((8, 28), (10, 31), (33, 31), (34, 12)):
+        px = int(round(f.cx + (x - 21) * f.k))
+        a.put(px, y, "verd", 1), a.put(px, y + 1, "verd", 2), a.put(px + 1, y, "verd", 1) if f.k == 1 else None
+
+
+def shield_steel(f):
+    """A knight's shield: a blue field that catches the light at its shoulder, a thick steel rim, a raised steel cross that throws a shadow, a boss."""
+    a = f.a
+    m = f.poly([(1, 2), (41, 2), (41, 20)] + curve([(41, 20), (38, 31), (30, 38), (21, 41)], 8) + curve([(21, 41), (12, 38), (4, 31), (1, 20)], 8))
+    field = f.rim(m, 3, "stl")
+    d = np.hypot((f.x - 9) / 18, (f.y - 7) / 20)
+    a.fill(field, "bm_cloth", 1), a.fill(field & (d < 0.55), "bm_cloth", 0), a.fill(field & (d > 1.2), "bm_cloth", 2)
+    half = 2 if f.k == 1 else 1
+    px = np.round((f.x - 21) * f.k)
+    a.fill(field & (px == half + 1), "bm_cloth", 3), a.fill(field & (f.y == 20), "bm_cloth", 3)
+    a.fill(field & (f.y >= 15) & (f.y <= 19), "stl", 1), a.fill(field & (f.y == 15), "stl", 0), a.fill(field & (f.y == 19), "stl", 2)
+    a.fill(field & (abs(px) <= half), "stl", 1), a.fill(field & (px == -half), "stl", 0), a.fill(field & (px == half), "stl", 2)
+    for x, y in ((21, 8), (21, 27), (21, 34), (9, 17), (33, 17)):
+        f.rivet(x, y, "stl")
+    f.knob(21, 17, 5.2, "stl")
+
+
+def shield_gold(f):
+    """A court shield: a scalloped edge, two gold wings with four long feathers each spread over a field of ruby red, a great ruby in a gold ring."""
+    a = f.a
+    side = curve([(21, 1), (25, 4), (30, 4), (34, 1)], 6) + curve([(34, 1), (36, 5), (41, 7)], 5) + curve([(41, 7), (38, 14), (38, 20), (40, 27)], 6) + curve([(40, 27), (35, 35), (28, 39), (21, 41)], 6)
+    field = f.rim(f.poly(side + [(42 - x, y) for x, y in reversed(side)]), 3, "gld")
+    a.fill(field, "ruby", 1), a.fill(field & (f.x + f.y > 50), "ruby", 2), a.fill(field & (f.x + f.y < 23), "ruby", 0)
+    for s in (-1, 1):
+        for k, (tx, ty) in reversed(list(enumerate(((13, 9), (15, 15), (14, 21), (11, 27))))):              # the top feather lies over the next
+            r0, r1 = (21 + 2 * s, 20 + k * 2), (21 + 3 * s, 26 + k * 2)
+            tip = (21 + tx * s, ty)
+            quill = [r0, (21 + (tx - 5) * s, ty - 1), tip, (21 + (tx - 2) * s, ty + 4), (21 + (tx - 6) * s, ty + 6), r1]
+            a.fill(f.poly(quill) & field, "gld", 1 if s < 0 or k < 2 else 2)
+            f.line(quill[2:], "gld", 3, field), f.line(quill[:3], "gld", 0 if s < 0 or k < 3 else 1, field)
+    f.knob(21, 24, 6.8, "gld"), a.fill(f.round(21, 24, 4.9), "gld", 3), a.fill(f.round(21, 24, 4), "ruby", 1)
+    a.fill(f.round(21, 24, 4) & (f.x + f.y > 48), "ruby", 2), a.fill(f.round(19.4, 22.4, 1.5), "ruby", 0)
+
+
+def shield_gem(f):
+    """One flat six-sided stone: a broad table that mirrors the sky in slanted bands, six bevels each with its own light, a silver frame with claws."""
+    a = f.a
+    field = f.rim(f.poly([(21, 1), (40, 11), (40, 31), (21, 41), (2, 31), (2, 11)]), 3, "stl")
+    o = [(21, 4), (37, 12), (37, 30), (21, 38), (5, 30), (5, 12)]
+    i = [(21, 11), (30, 16), (30, 26), (21, 31), (12, 26), (12, 16)]
+    a.fill(field, "crystal", 1)
     for k, tone in enumerate((1, 2, 3, 2, 1, 0)):
         n = (k + 1) % 6
-        P(a, [o[k], o[n], i[n], i[k]], "crystal", tone)
-    P(a, i, "crystal", 1)
-    xx, yy = grid(a)
-    table = a.mask("poly", i)
-    q = xx + yy
-    a.fill(table & (q > c + m + 7), "crystal", 2), a.fill(table & (q >= c + m - 9) & (q <= c + m - 3), "crystal", 0), a.fill(table & (q >= c + m + 1) & (q <= c + m + 2), "crystal", 0)
-    L(a, [i[1], i[2], i[3], i[4]], "crystal", 3), L(a, [i[4], i[5], i[0], i[1]], "crystal", 0)
+        a.fill(f.poly([o[k], o[n], i[n], i[k]]) & field, "crystal", tone)
+    table, q = f.poly(i) & field, f.x + f.y
+    a.fill(table, "crystal", 1), a.fill(table & (q > 48), "crystal", 2), a.fill(table & (q >= 33) & (q <= 39), "crystal", 0), a.fill(table & (q >= 43) & (q <= 44), "crystal", 0)
     for k in range(6):
-        L(a, [o[k], i[k]], "crystal", 0)
-    L(a, o + [o[0]], "stl", 3)
-    for k in range(6):                                                                   # the claws at the corners
-        x, y = o[k]
-        u = np.array([c - x, m - y], float) / np.hypot(c - x, m - y)
-        L(a, [(x - u[0] * 2, y - u[1] * 2), (x + u[0] * 3, y + u[1] * 3)], "stl", 1, 3), a.put(int(round(x + u[0])), int(round(y + u[1])), "stl", 0)
-    for x, y in (o[0], o[3]):
-        ball(a, x, y, 1, "indigo")
+        f.line([o[k], i[k]], "crystal", 0, field)
+    f.line([i[1], i[2], i[3], i[4]], "crystal", 3), f.line([i[4], i[5], i[0], i[1]], "crystal", 0)
+    for x, y in o:                                                                       # the claws at the corners
+        u = np.array([21 - x, 21 - y], float) / np.hypot(21 - x, 21 - y)
+        f.line([(x, y), (x + u[0] * 4, y + u[1] * 4)], "stl", 1, None, 3 if f.k == 1 else 2), f.line([(x, y), (x + u[0] * 4, y + u[1] * 4)], "stl", 0)
+
+
+def front(paint):
+    return lambda a: paint(Face(a, 1, 21))
+
+
+def held(paint):
+    """For `lily_basic_magic.HELD`: the same shield on her arm, turned away from us."""
+    return lambda a: paint(Face(a, 0.5, 11))
 
 
 NEW = {}
@@ -835,8 +963,10 @@ for m in ("wood", "bronze", "steel", "gold", "gem"):
     NEW[f"w_{m}_spear"] = (globals()["spear_" + m], (104, 29), (66, 14))
     NEW[f"w_{m}_hammer"] = (globals()["ham_" + m], (95, 45), (76, 22))
     NEW[f"w_{m}_wand"] = (globals()["wand_" + m], (48, 23), (36, 11))
-for m in ("steel", "gem"):
-    NEW[f"w_{m}_shield"] = (globals()["shield_" + m], (43, 43), (21, 21))
+HELD = {}
+for m in ("wood", "bronze", "steel", "gold", "gem"):
+    NEW[f"w_{m}_shield"] = (front(globals()["shield_" + m]), (43, 43), (21, 21))
+    HELD[f"w_{m}_shield"] = held(globals()["shield_" + m])
 
 
 def entry(id_, label, tilt):

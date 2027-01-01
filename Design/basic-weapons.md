@@ -48,7 +48,7 @@ own way, with its own animations. Melee only (the foam guns stay as they are).
 ## Redrawn after pictures (from 2027-01-01)
 
 Daggers and swords: `Art/Pipeline/lily_plainblades.py`, drawing only so far (sheet `Art/Work/redraws/blades.png`). To put in: `lily_basic.WEAPONS`
-takes its rows from `lily_plainblades.entry`. The other types (axe, mace, longsword, spear, greatsword, great hammer, wand, and the steel and crystal shield) are redrawn in `lily_plainarms.py`, drawing only so far too. Staffs and the other three shields keep their first drawing.
+takes its rows from `lily_plainblades.entry`. The other types (axe, mace, longsword, spear, greatsword, great hammer, wand, shield) are redrawn in `lily_plainarms.py`, drawing only so far too; a shield is one drawing for the front and for her arm (`HELD`, to go into `lily_basic_magic.HELD`). Staffs keep their first drawing. **The training (wood) weapons must not hurt (the user's rule): whatever would strike is padded with cloth or blunt, never pegs or points;** club and spear end in a ball of rags.
 
 What the user's reference pictures (2027-01-01) show, for the lots to come:
 
