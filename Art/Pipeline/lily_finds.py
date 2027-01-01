@@ -1658,35 +1658,10 @@ def side(sx, x0, y0, x1, y1):
     return [xa, y0, xb, y1]
 
 
-def plush_ember_salamander(a):
-    """Fire: an orange-red salamander with yellow spots, a felt flame for a crest and another on its tail."""
-    E(a, [7, 13, 17, 23], "ember")                                                                 # body
-    E(a, [9, 16, 15, 22], "gold", 0)                                                               # felt belly
-    both(lambda sx: sewn_on(a, a.mask("line", [(sx(8), 16), (sx(6), 19)], 2), "ember", 0))          # arms
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 4, 21, 10, 24)), "ember", 1))             # feet
-    both(lambda sx: [a.put(sx(x), 24, "gold", 0) for x in (5, 7)])                                  # toes
-    sewn_on(a, a.mask("ellipse", [4, 3, 20, 15]), "ember")                                         # big round head
-    c = Art(a.w, a.h)                                                                              # the flame crest: behind the
-    P(c, [(8, 5), (8, 1), (10, 3), (11, 2), (12, 0), (13, 2), (14, 3), (16, 1), (16, 5)], "gold", 1)                # head, so it
-    P(c, [(11, 4), (12, 2), (13, 4)], "gold", 0)                                                    # grows out of it
-    behind = (a.mat == "") & (c.mat != "")
-    a.mat[behind], a.tone[behind] = c.mat[behind], c.tone[behind]
-    for x, y in ((11, 3), (12, 3), (13, 3), (12, 4)):                                               # and one tongue onto the brow
-        a.put(x, y, "gold", 1)
-    button_eye(a, 7, 8), button_eye(a, 16, 8)
-    both(lambda sx: [a.put(sx(x), 12, "gold", 1) for x in (6, 7)])                                  # spots on the cheeks
-    for x, y in ((10, 12), (11, 13), (12, 13), (13, 13), (14, 12)):
-        a.put(x, y, "ember", 3)
-    stitches(a, [(12, y) for y in range(8, 11)], "ember", 3)
-    stitches(a, [(x, 17) for x in range(10, 15)], "gold", 3)
-    a.mat[:, :-2], a.tone[:, :-2] = a.mat[:, 2:].copy(), a.tone[:, 2:].copy()                     # make room for the tail
-    a.mat[:, -2:] = ""
-    t = Art(a.w, a.h)                                                                              # the tail, behind her
-    t.fill(t.mask("line", [(13, 21), (19, 22), (21, 20), (21, 18)], 3), "ember", 1)
-    P(t, [(21, 18), (19, 16), (19, 13), (20, 14), (21, 8), (23, 12), (24, 11), (24, 16), (23, 18)], "orange", 1)    # its flame
-    P(t, [(21, 17), (20, 15), (21, 12), (22, 14), (23, 15), (22, 17)], "gold", 0)
-    behind = (a.mat == "") & (t.mat != "")
-    a.mat[behind], a.tone[behind] = t.mat[behind], t.tone[behind]
+def plush_ember_salamander():
+    """Fire: a red salamander with yellow spots, a felt flame on its head and another on its tail (drawn in lily_plush_ember.py)."""
+    import lily_plush_ember
+    return lily_plush_ember.plush()
 
 
 def plush_clover_frog(a):
@@ -3183,7 +3158,7 @@ BOXES = {"Banded chest (anything but gems)": chest, "Crystal coffer (crystals an
 
 
 def draw25(fn, *args, **kw):
-    if fn is plush_hugger:                                                # (a finished picture)
+    if fn in (plush_hugger, plush_ember_salamander):                       # (finished pictures)
         return fn()
     a = Art(PLW, PLW)
     fn(a, *args, **kw)

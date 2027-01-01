@@ -257,14 +257,14 @@ MINI["plush_ember_salamander"] = art([
     "kOnwOOOnwOk..",
     "kOnnOOOnnOk.y",
     "kRROOOOORRkyk",
-    ".kRRnnnRRk.yk",
+    ".kRnnnnnRk.yk",
     "..kkRRRkk.yyk",
     "..kOccccOkoy.",
     ".kOOccccOOok.",
     ".kOOkccOOkk..",
     "..kkk..kk....",
-], {"k": "7a1c08", "O": "ff8a24", "C": "ffe0a0", "R": "e23a1c", "n": "2a0c04", "w": "ffffff", "y": "ffd83a",
-    "o": "ff8a24", "c": "ffe89a"})
+], {"k": "4c0e10", "O": "ee5a36", "C": "fa8054", "R": "c83424", "n": "1c0810", "w": "ffffff", "y": "ffbe30",
+    "o": "ffdc58", "c": "ffe6ac"})
 
 MINI["plush_fangbunny"] = sym([
     "..kk...",
