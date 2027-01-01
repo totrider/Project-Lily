@@ -64,11 +64,11 @@ Lily is a lightweight desktop companion for Windows and Linux. She starts with t
 | Music | local music folder (configurable, not a fixed path hard-coded) | easy | easy | See 5.3 |
 
 ### 5.1 Privacy filter (needed, not in the original)
-- A block list of apps/titles she never comments on (password managers, banking, adult-themed projects, private chats).
+- A block list of apps/titles she never comments on (password managers, banking, private projects, private chats).
 - She hides or sleeps during screen sharing, streaming, recording and presentations.
 - Everything she learns stays on disk locally, with a "forget everything" button.
 
-> **Comment:** The user works on Adult-themed projects too. A companion that comments on window titles, possibly on stream or in screenshots, would leak them without a filter. Treat this as a core feature.
+> **Comment:** A companion that comments on window titles, possibly on stream or in screenshots, would give away private windows without a filter. Treat this as a core feature.
 
 ### 5.4 Antivirus reassurance
 She can say, in character, that she runs only on this computer, sends nothing out except what the user enabled (weather lookup, optional model download), and where her data lives.
