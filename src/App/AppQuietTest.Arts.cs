@@ -33,6 +33,7 @@ public partial class AppQuietTest
         Check(_body.WieldAsleep("w_light_two") == "w_light_two_off" && BodySprite.FindPicture("w_light_two_off") != null && brain.Finds.ById("w_light_two_off") == null
             && swords.All(s => _body.WieldStance(s) == "low_guard" && _body.WieldAsleep(s) == s.Replace("_on", "") + "_off" && brain.Finds.ById(_body.WieldAsleep(s)!) == null), "arts: every stage comes out asleep, and is held low");
         DuelArtsAlone(arts);
+        WornArm();
 
         void Reset()
         {
@@ -132,6 +133,32 @@ public partial class AppQuietTest
         bubble.Fade();
         brain.QueueFree();
         bubble.QueueFree();
+    }
+
+    /// <summary>A weapon worn on her arm: whatever the pose asks, her forearm is in line with it, her elbow bends the right way and nothing comes apart.</summary>
+    void WornArm()
+    {
+        var rig = _sprite.Swinger!;
+        var was = rig.Current;
+        var shoulder = rig.Shoulder(3);
+        rig.Worn = true;
+        rig.Apply(new SwingRig.Pose(3, shoulder + new Vector2(-15, 4), 0f, 0f, true));
+        var (upper, fore) = (shoulder.DistanceTo(rig.NearFore.Position), rig.NearFore.Position.DistanceTo(rig.Hand));
+        var (line, joined, bends) = (0f, 0f, true);
+        for (var deg = -95; deg <= 150; deg += 5)
+            foreach (var at in new[] { new Vector2(-15, 4), new Vector2(7, -15), new Vector2(-8, 17), new Vector2(-21, -7), new Vector2(0, 19) })
+            {
+                rig.Apply(new SwingRig.Pose(3, shoulder + at, Mathf.DegToRad(deg), 0f, true));
+                var elbow = rig.NearFore.Position;
+                line = Math.Max(line, Math.Abs(Mathf.AngleDifference(rig.NearFore.Rotation - Mathf.Pi / 2f, Mathf.DegToRad(deg))));
+                line = Math.Max(line, Math.Abs((rig.Hand - elbow).AngleTo(Vector2.Left.Rotated(Mathf.DegToRad(deg)))));
+                joined = Math.Max(joined, Math.Abs(shoulder.DistanceTo(elbow) - upper) + Math.Abs(elbow.DistanceTo(rig.Hand) - fore));
+                var bend = Mathf.RadToDeg((elbow - shoulder).AngleTo(rig.Hand - elbow));
+                bends &= bend is > 7f and < 141f;
+            }
+        rig.Worn = false;
+        rig.Apply(was);
+        Check(line < 0.01f && joined < 0.1f && bends, $"a worn weapon is in line with her forearm in every pose, her elbow bends like an elbow ({line:0.000}, {joined:0.00}, {bends})");
     }
 
     /// <summary>The choice of an art and what it does, without the engine: each kind of pointer calls for its own.</summary>

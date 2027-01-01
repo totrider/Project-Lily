@@ -135,18 +135,22 @@ def sea_trident(a):
         L(a, [(x0 + 9, c + y), (17, c + y)], "gsea", 2)
 
 
-def saw_hand(a):
+def saw_hand(a, n=0):
     """A saw worn instead of a hand (the user's two pictures): a dark steel bar with its chain; a worn red motor, its near side with a ribbed grille and the
     starter's wooden toggle on a knot of string; a thick black hoop at the front; on top a riveted wooden grip on a steel strap, and two caps; behind, a
-    clamped steel cuff the arm goes into."""
+    clamped steel cuff the arm goes into. n = how far its chain has run (it comes round after 3)."""
     c = 18
     P(a, [(3, c - 2), (6, c - 4), (37, c - 4), (37, c + 4), (6, c + 4), (3, c + 2)], "giron", 1)
     L(a, [(6, c - 2), (36, c - 2)], "giron", 0), L(a, [(6, c + 2), (36, c + 2)], "giron", 2), L(a, [(5, c + 1), (36, c + 1)], "giron", 2)
     a.put(8, c, "giron", 3)
     L(a, [(3, c + 2), (3, c - 2), (6, c - 4), (37, c - 4)], "gblack", 1), L(a, [(3, c + 2), (6, c + 4), (37, c + 4)], "gblack", 1)      # the chain
-    for x in range(7, 36, 3):
-        a.put(x, c - 5, "gsteel", 0), a.put(x + 1, c - 5, "gsteel", 1), a.put(x + 1, c + 5, "gsteel", 1), a.put(x, c + 5, "gsteel", 2)
-    a.put(2, c - 1, "gsteel", 0), a.put(2, c + 1, "gsteel", 1)
+    for x in range(6, 36):                                                                # its teeth: out along the top, back along the bottom
+        top, low = (x + n - 7) % 3, (x - n - 7) % 3
+        if top < 2 and x > 6:
+            a.put(x, c - 5, "gsteel", top)
+        if low < 2 and x > 6:
+            a.put(x, c + 5, "gsteel", 2 - low)
+    a.put(2, c - 1 + n % 3 - (n % 3 == 2), "gsteel", 0), a.put(2, c + 1 - n % 3 % 2, "gsteel", 1)
     box = [(36, c - 5), (39, c - 8), (50, c - 7), (54, c - 5), (54, c + 5), (50, c + 8), (38, c + 8), (36, c + 6)]
     P(a, box, "gred", 1), P(a, [(36, c - 5), (39, c - 8), (50, c - 7), (54, c - 5), (54, c - 4), (37, c - 4)], "gred", 0), P(a, [(37, c + 6), (53, c + 6), (50, c + 8), (38, c + 8)], "gred", 2)
     L(a, [(51, c - 3), (53, c + 5)], "gred", 2), a.put(52, c + 4, "gred", 3)
@@ -179,8 +183,8 @@ def saw_hand(a):
 
 
 NEW = {"w_portal_gun": (hole_gun, (59, 31), (45, 23)), "w_gravity_gun": (junk_flinger, (58, 31), (49, 23)), "w_crowbar": (red_crowbar, (63, 24), (43, 8)),
-       "w_trident": (sea_trident, (103, 23), (68, 11)), # (the saw: her fist is a little behind it, so that the arm, drawn on top, ends inside the cuff)
-       "w_saw_hand": (saw_hand, (63, 28), (66, 18))}
+       "w_trident": (sea_trident, (103, 23), (68, 11)), # (the saw is worn: the middle of her hand is inside the cuff; lily_wield.worn_arm)
+       "w_saw_hand": (saw_hand, (63, 28), (59, 18))}
 BORE = {"w_portal_gun": 15, "w_gravity_gun": 15}
 
 

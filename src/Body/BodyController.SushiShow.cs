@@ -64,6 +64,7 @@ public partial class BodyController
             window.Flail = false;
             window.Begin(new Rect2I(shoulder - new Vector2I(reach, reach), new Vector2I(reach * 2, reach * 2)), kit.Knife, weapon.Grip, _sprite.HangOf(kit.Show));
             window.FistShown = !weapon.Bare;
+            window.Worn = false;
             _sensor.RaiseOverlay(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId()));
             Pose(sheath, 0f, 0.4f);
         });

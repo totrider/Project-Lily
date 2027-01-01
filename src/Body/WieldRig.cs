@@ -37,7 +37,8 @@ public sealed class WieldRig
         Vector2? Planted = null, string? Held = null, Vector2 HeldGrip = default, bool TakesShield = false, bool Flail = false,
         (string File, int Frames, float Fps)? Wave = null, (string File, int Frames, float Fps)? Burn = null,
         (string File, Vector2 At, Vector2 Cell)? Eye = null, (string File, Vector2 Cell, Vector2 At, float Fps, string[] Arts, bool Whole, bool Lit)? Light = null,
-        (string File, int Frames, float Fps)? Act = null);
+        (string File, int Frames, float Fps)? Act = null, bool Worn = false);
+    // Worn = on her arm, not in her hand (a saw): it always points where her forearm points, her arm goes into it, and it goes on over her hand (stance "worn_on").
     // Light = it folds open round a beam of light and its ring shows the signs of its arts: the sheet, a cell and where its corner lies from her fist (LightBlade). No arts = only its light runs; Lit = it is never asleep.
     // Eye = it is alive: the sheet of its eye, and where a cell of it lies on the weapon's picture (WeaponEye).
     // Wave = its picture with the banner in the wind: a sheet, one wave from left to right, a row per strength.
@@ -137,7 +138,7 @@ public sealed class WieldRig
                 Nil(w, "held") ? Vector2.Zero : V(w["held"].AsGodotDictionary()["grip"]), !Nil(w, "shield") && w["shield"].AsBool(), !Nil(w, "flail") && w["flail"].AsBool(),
                 Sheet(w, "wave"), Sheet(w, "burn"),
                 Nil(w, "eye") ? null : (w["eye"].AsGodotDictionary()["file"].AsString(), V(w["eye"].AsGodotDictionary()["at"]), V(w["eye"].AsGodotDictionary()["cell"])),
-                LightOf(w), Sheet(w, "act"));
+                LightOf(w), Sheet(w, "act"), !Nil(w, "worn") && w["worn"].AsBool());
         }
         Weapons = weapons;
         var shields = new Dictionary<string, (string, Vector2)>();
@@ -152,6 +153,9 @@ public sealed class WieldRig
     }
 
     /// <summary>A key made whole for one weapon.</summary>
+    /// <summary>Where it comes from and goes back to: behind her back, or for one she wears, over her hanging hand.</summary>
+    public Key SheathOf(Weapon weapon) => weapon.Worn && Stances.TryGetValue("worn_on", out var on) ? on : Sheath;
+
     public Hold HoldOf(Weapon weapon, Key key) =>
         new(key.Frame, key.At, key.Of != null && weapon.Angles.TryGetValue(key.Of, out var own) ? own + key.Plus : key.Angle, key.Free, key.FreeAt, key.Flip,
             key.Frame >= 0 && key.Frame < Steps.Length ? Steps[key.Frame] : 0f, key.Up, key.Fwd, key.Roll, weapon.Beside);

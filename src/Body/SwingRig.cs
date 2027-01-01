@@ -143,6 +143,7 @@ public sealed partial class SwingRig
     /// <summary>Her hands hold nothing this rig draws (a weapon: it is drawn in its own window); the arms still follow the poses.</summary>
     public void HoldNothing()
     {
+        Worn = false;
         _held?.Look?.Rest();
         _held = null;
         _tool.Texture = null;
@@ -239,17 +240,19 @@ public sealed partial class SwingRig
     /// <summary>Places the tool and both arms for a pose.</summary>
     public void Apply(Pose p)
     {
+        if (Worn) p = p with { Grip = WornHand(_shoulders[Math.Clamp(p.Frame, 0, _shoulders.Length - 1)], p) };
         Current = p;
         var near = _shoulders[Math.Clamp(p.Frame, 0, _shoulders.Length - 1)];
         var along = Vector2.Left.Rotated(p.Angle);                           // from the haft's end toward the head
         // what she holds sits on her hand, where the arm really ends: a pose that asks for more than her reach must not pull
         // the grip out of her fist
         var d0 = p.Grip - near;
-        var hand = d0.Length() > _upper + _fore - 0.3f ? near + d0.Normalized() * (_upper + _fore - 0.3f) : p.Grip;
+        var hand = !Worn && d0.Length() > _upper + _fore - 0.3f ? near + d0.Normalized() * (_upper + _fore - 0.3f) : p.Grip;
         Hand = hand;
         Put(_tool, hand, p.Angle);
         Put(_fist, hand, p.Angle);
         var (ne, nu, nf) = TwoBone(near, hand, p.Flip);
+        if (Worn) (ne, nu, nf) = WornArm(near, hand, p.Angle);
         Put(_nearUpper, near, nu);
         Put(_nearFore, ne, nf);
         var far = near + _farShoulder;
@@ -260,6 +263,26 @@ public sealed partial class SwingRig
         Put(_farUpper, far, fu);
         Put(_farFore, fe, ff);
         if (_held != null) StrikePoint = hand + (_held.Strike - _held.Grip).Rotated(p.Angle);
+    }
+
+    /// <summary>What she has is worn over her near hand (a saw), not held: there is no wrist to turn, so her forearm always points where it points.</summary>
+    public bool Worn { get; set; }
+    static readonly (float Least, float Most) WornBend = (Mathf.DegToRad(8f), Mathf.DegToRad(140f));     // what an elbow can do (Art/Pipeline/lily_wield.py, WORN_BEND)
+
+    /// <summary>Where her hand is with the forearm in line with the weapon: as near to where the pose wants it as her elbow allows.</summary>
+    Vector2 WornHand(Vector2 near, Pose p)
+    {
+        var along = Vector2.Left.Rotated(p.Angle);
+        var bend = Mathf.Wrap(p.Angle - Vector2.Left.AngleTo(p.Grip - along * _fore - near), -Mathf.Pi, Mathf.Pi);
+        var (lo, hi) = WornBend;
+        if (bend < lo || bend > hi) bend = Mathf.Abs(Mathf.AngleDifference(bend, lo)) <= Mathf.Abs(Mathf.AngleDifference(bend, hi)) ? lo : hi;
+        return near + Vector2.Left.Rotated(p.Angle - bend) * _upper + along * _fore;
+    }
+
+    (Vector2 Elbow, float Upper, float Fore) WornArm(Vector2 near, Vector2 hand, float angle)
+    {
+        var elbow = hand - Vector2.Left.Rotated(angle) * _fore;
+        return (elbow, Vector2.Down.AngleTo(elbow - near), angle + Mathf.Pi / 2f);
     }
 
     static void Put(Sprite2D s, Vector2 at, float rotation)

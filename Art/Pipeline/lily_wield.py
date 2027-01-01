@@ -89,6 +89,38 @@ TRAIL_AT = (0, 8, 20)          # and where they are when it trails behind her (t
 PLANT_AT = (-14, 15)           # crouched deep (still 6): the foot of the standard's pole is two pixels in the ground
 REST_AT = (0, -3, 19)          # and when it hangs from one hand at her side
 
+# A weapon WORN on her arm (the saw): it goes on over her hand, so there is no wrist to turn. Where it points is where her forearm points, and only the
+# elbow and the shoulder move it. Its poses are written by those two: the angle it points at, and how far the elbow is bent (0 = a straight arm).
+WORN_BEND = (8, 140)                                                            # what an elbow can do: it folds the forearm forward and up, never back
+WORN_U, WORN_F = lsw.ARM_U, lsw.ARM_F + lsw.HAND
+
+
+def worn_at(angle, bend):
+    """Where the hand is, from the near shoulder, with the forearm at this angle (0 ahead, 90 up) and the elbow bent this much."""
+    f, u = math.radians(angle), math.radians(angle - bend)
+    return -WORN_U * math.cos(u) - WORN_F * math.cos(f), -WORN_U * math.sin(u) - WORN_F * math.sin(f)
+
+
+def worn_arm(shoulder_, want, angle):
+    """(elbow, upper arm's turn, forearm's turn, hand): the forearm in line with the weapon, the hand as near to `want` as an elbow allows.
+    The same in src/Body/SwingRig.cs."""
+    f = math.radians(angle)
+    ex, ey = want[0] + WORN_F * math.cos(f) - shoulder_[0], want[1] + WORN_F * math.sin(f) - shoulder_[1]
+    bend = (angle - math.degrees(math.atan2(-ey, -ex)) + 180) % 360 - 180
+    lo, hi = WORN_BEND
+    if not lo <= bend <= hi:
+        bend = lo if abs((bend - lo + 180) % 360 - 180) <= abs((bend - hi + 180) % 360 - 180) else hi
+    u = math.radians(angle - bend)
+    el = (shoulder_[0] - WORN_U * math.cos(u), shoulder_[1] - WORN_U * math.sin(u))
+    return el, u + math.pi / 2, f + math.pi / 2, (el[0] - WORN_F * math.cos(f), el[1] - WORN_F * math.sin(f))
+
+
+def W(frame, angle, bend, seconds=0.0, ease="linear", **more):
+    """A key for a worn weapon."""
+    x, y = worn_at(angle, bend)
+    return K(frame, round(x, 1), round(y, 1), angle, seconds, ease, **dict(dict(other="free"), **more))
+
+
 # How she stands with a weapon. A weapon names two: the one she carries it in and the one she is ready in (every attack starts
 # from the ready stance and goes back to it).
 STANCES = {
@@ -139,6 +171,19 @@ STANCES = {
     "triangle_ready": K(3, -16, 4, 0, other="free", free_at=(-20, -7), name="holds it up"),                    # both hands well out, the great blade standing up ahead of her
 }
 
+STANCES.update({
+    "worn_on": W(0, -94, 8, name="goes on over her hand"),                       # (a worn weapon's own way in and out, instead of from behind her back)
+    "worn_rest": W(0, -50, 22, free_at=(4, 19), name="worn, hanging"),
+    "worn_ready": W(3, 8, 50, free_at=(10, 10), name="worn, forearm up"),
+})
+
+
+def _toggle(angle, bend, along=9.0, up=0.0):
+    """Where the starter's toggle is, from her far shoulder: her other hand goes there."""
+    (x, y), f = worn_at(angle, bend), math.radians(angle)
+    return round(x - along * math.cos(f) + up * math.sin(f) - 0.5, 1), round(y - along * math.sin(f) - up * math.cos(f) - 0.5, 1)
+
+
 # What she can do with one. Keys only; the game adds the way back to the ready stance ('recover' seconds, by class).
 ATTACKS = {
     "slash": [
@@ -157,6 +202,35 @@ ATTACKS = {
         K(5, 7, 3, 6, 0.22, "out", name="draws back"),
         K(4, -22, -1, 2, 0.05, "in", hit=True, name="THRUST"),
         K(4, -22, -1, 2, 0.14, name="held"),
+    ],
+    # The saw on her arm. She starts it with her other hand; the cuts come from the shoulder and the elbow.
+    "saw_start": [
+        W(3, 2, 84, 0.2, "out", free_at=_toggle(2, 84), name="takes the toggle"),
+        W(5, 20, 76, 0.09, "in", free_at=(11, 1), name="yanks it"),
+        W(3, 4, 84, 0.16, "out", free_at=_toggle(4, 84), name="once more"),
+        W(5, 30, 70, 0.09, "in", free_at=(12, -2), name="BRRRM"),
+        W(5, 50, 22, 0.2, "out", free_at=(11, 7), name="up it goes"),
+        W(5, 46, 22, 0.25, free_at=(11, 7), name="held"),
+    ],
+    "saw_chop": [
+        W(5, 122, 48, 0.2, "out", free_at=(-8, 11), name="saw up"),
+        W(4, 36, 30, 0.07, "in", free_at=(6, 14), name="down", arc=True),
+        W(4, -34, 12, 0.06, hit=True, free_at=(10, 12), name="through", arc=True),
+        W(4, -38, 12, 0.14, "out", free_at=(10, 12), name="held", arc=True),
+    ],
+    "saw_rip": [
+        W(3, -56, 14, 0.16, "out", free_at=(-7, 12), name="low"),
+        W(4, 12, 14, 0.07, "in", free_at=(6, 14), name="up", arc=True),
+        W(5, 68, 14, 0.06, hit=True, free_at=(10, 11), name="ripped open", arc=True),
+        W(5, 72, 14, 0.12, "out", free_at=(10, 11), name="held", arc=True),
+    ],
+    "saw_push": [                                                                 # leans into it and lets it work
+        W(5, 4, 112, 0.22, "out", free_at=(-9, 8), name="elbow back"),
+        W(4, 4, 14, 0.07, "in", hit=True, free_at=(10, 11), name="IN"),
+        W(4, 7, 20, 0.07, free_at=(10, 11), name="it bites"),
+        W(4, 1, 12, 0.07, hit=True, free_at=(10, 11), name="deeper"),
+        W(4, 6, 18, 0.07, free_at=(10, 11), name="it bites"),
+        W(4, 3, 12, 0.1, hit=True, free_at=(10, 11), name="through"),
     ],
     # An open war fan: its rim is the edge. A slice down, two quick flaps (the wind does half the work), and a slice up.
     "fan_slice": [
@@ -798,7 +872,7 @@ BY_WEAPON = {
     "w_foam_dmr": dict(attacks=["snipe", "shoot"], recover=0.3),
     "w_foam_shotgun": dict(attacks=["pump", "shoot"], recover=0.3),
     "w_crowbar": dict(attacks=["bonk", "swat", "jab", "jump_slash"], recover=0.2),          # a club, not a blade
-    "w_saw_hand": dict(attacks=["slash", "backslash", "thrust", "jump_slash"], recover=0.3, bare=True),   # worn over the hand: no fist on top
+    "w_saw_hand": dict(carry="worn_rest", stance="worn_ready", attacks=["saw_start", "saw_chop", "saw_rip", "saw_push", "jump_slash"], recover=0.3, bare=True, worn=True),   # over her hand: no fist, and no wrist
     "w_long_katana": dict(carry="trail", stance="level", attacks=["sweep", "long_thrust", "jump_slash"], recover=0.8),
     "w_deity_sword": dict(stance="guard", attacks=["heavy", "thrust", "jump_slash"], recover=0.6),
     "w_hero_sword": dict(stance="forward_one", attacks=["slash", "backslash", "thrust", "chop", "jump_slash", "rising_cut", "jump_circle"]),
@@ -985,7 +1059,9 @@ def rig(ground=lsw.GROUND):
              "grip": [grip[0], grip[1]], "angles": angles_of(w, ground)}
         if st.get("bare"):
             d["bare"] = True
-        if takes_shield(w):
+        if st.get("worn"):
+            d["worn"] = True
+        if takes_shield(w) and not st.get("worn"):
             d["shield"] = True
         if "beside" in st:
             d["beside"] = st["beside"]
@@ -1096,6 +1172,9 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw
     reach = lsw.ARM_U + lsw.ARM_F + lsw.HAND - 0.3
     d = math.hypot(want[0] - sn[0], want[1] - sn[1])
     g = want if d <= reach else (sn[0] + (want[0] - sn[0]) * reach / d, sn[1] + (want[1] - sn[1]) * reach / d)
+    worn = style_of(weapon).get("worn")
+    if worn:
+        el, au, af, g = worn_arm(sn, want, p["angle"])
     back = lsw.rot((1.0, 0.0), a)                                    # along the grip, toward the pommel
     free = p.get("free_at") or FREE
     if shield:                                                      # (id, how it is held): her far hand is behind it
@@ -1117,6 +1196,9 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw
         k = min(1.0, (lsw.ARM_U + lsw.ARM_F + lsw.HAND - 0.3) / (math.hypot(*v) or 1.0))
         lsw.place(out, spx, sgrip, (sf[0] + v[0] * k, sf[1] + v[1] * k), math.radians(SHIELD[shield[1]][2]))
     st = style_of(weapon)
+    if worn:                                                        # her arm goes into it: it is drawn over the arm
+        lsw.place(out, nu, nup, sn, au)
+        lsw.place(out, nf, nfp, el, af)
     if st.get("pair"):                                              # (as BodyController.Wield: the far hand a little lower and behind, its blade 16 degrees lower)
         lsw.place(out, px, grip, far, a - math.radians(16))
     if "planted" in st:                                             # it stays put while her hand moves (in the ready stance's place)
@@ -1136,8 +1218,9 @@ def render(weapon, p, pouch=False, size=(300, 200), origin=(150, 60), ground=lsw
         at, ch, top = hang
         v = lsw.rot((at[0] + 0.5 - grip[0], at[1] + 0.5 - grip[1]), a)
         lf.over(out, ch, int(math.floor(g[0] + v[0])) - top[0], int(math.floor(g[1] + v[1])) - top[1])
-    lsw.place(out, nu, nup, sn, au)
-    lsw.place(out, nf, nfp, el, af)
+    if not worn:
+        lsw.place(out, nu, nup, sn, au)
+        lsw.place(out, nf, nfp, el, af)
     fpic, fpiv = fist()
     if not style_of(weapon).get("bare"):
         lsw.place(out, fpic, fpiv, g, a)

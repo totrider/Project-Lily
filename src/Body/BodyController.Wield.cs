@@ -332,7 +332,8 @@ public partial class BodyController
             _wieldHome = home;
             _sprite.Play(SwingBody(right));
             rig.HoldNothing();
-            var sheath = data.HoldOf(weapon, data.Sheath);
+            rig.Worn = weapon.Worn;
+            var sheath = data.HoldOf(weapon, data.SheathOf(weapon));
             var stance = data.HoldOf(weapon, data.Stances[weapon.Stance]);
             var carry = data.HoldOf(weapon, data.Stances[weapon.Carry]);
             _sprite.ShowSwing(data.PoseOf(rig, sheath));
@@ -359,6 +360,7 @@ public partial class BodyController
             window.Begin(box, sleeps ? plan.Asleep! : plan.Picture, sleeps ? weapon.AsleepGrip : weapon.Grip, hang);
             if (litSheet != null && weapon.Light is { } lit) window.WakeLight(plan.Picture, weapon.Grip, litSheet, lit.Cell, lit.At, lit.Fps, lit.Arts, lit.Whole, 1f, lit: true);
             window.FistShown = !weapon.Bare;
+            window.Worn = weapon.Worn;
             var sheet = weapon.Wave ?? weapon.Burn;
             window.SetWave(sheet is { } blows ? BodySprite.Part(blows.File) : null, sheet?.Frames ?? 1, sheet?.Fps ?? 1f, burns: weapon.Burn != null);
             if (weapon.Act is { } moves) window.SetAct(BodySprite.Part(moves.File), moves.Frames, moves.Fps);
@@ -546,7 +548,7 @@ public partial class BodyController
                 }
                 _tween.TweenCallback(Callable.From(() => { if (Live()) { WieldHeld = false; window.Eye.Closing = true; } }));
                 Move(sheath, 0.3 + 0.2 * weapon.Weight, "in", 1f, 1f, 1f, 0.4f);   // back behind her
-                _tween.TweenCallback(Callable.From(() => { if (Live()) { window.End(); rig.NearArmShown = true; } }));
+                _tween.TweenCallback(Callable.From(() => { if (Live()) { window.End(); (rig.NearArmShown, rig.Worn) = (true, false); } }));
                 _tween.Finished += () => { if (Live()) Turn(right, true, () => FinishWield(plan)); };
             }
 
@@ -843,7 +845,7 @@ public partial class BodyController
         DuelMove = "";
         _duel = null;
         _weaponWin?.End();
-        if (_sprite.Swinger != null) _sprite.Swinger.NearArmShown = true;
+        if (_sprite.Swinger != null) (_sprite.Swinger.NearArmShown, _sprite.Swinger.Worn) = (true, false);
         _sprite.SetSquash(1f, 1f);
     }
 

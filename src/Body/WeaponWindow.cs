@@ -45,7 +45,7 @@ public partial class WeaponWindow : OverlayWindow
         Eye.Out = () => Active && _hasPose && Alpha > 0.99f;
         _chain = new HangChain { Pixel = pixel, Visible = false };
         _content.AddChild(_chain);                // in the window's own pixels: it hangs down whichever way she faces
-        var arms = new Node2D();
+        var arms = _arms = new Node2D();
         _content.AddChild(arms);                  // over the weapon and what hangs from it
         _dust.Pixel = pixel;
         _dust.Moved = ApplyRegion;
@@ -101,7 +101,7 @@ public partial class WeaponWindow : OverlayWindow
         Swap(asleep, grip, flash: false);
     }
 
-    readonly Node2D _armFrame;
+    readonly Node2D _armFrame, _arms;
     readonly Sprite2D _fist;
     readonly Sprite2D _off, _offFist, _shaft, _cap;
     readonly Sprite2D _held, _shield;
@@ -149,6 +149,12 @@ public partial class WeaponWindow : OverlayWindow
     }
 
     /// <summary>Her fist's picture and its middle (once).</summary>
+    /// <summary>It is worn on her arm: the arm goes into it, so it is drawn over the arm (else her hand lies over the grip).</summary>
+    public bool Worn
+    {
+        get => _arms.GetIndex() < _frame.GetIndex();
+        set { if (value != Worn) _content.MoveChild(_arms, value ? _frame.GetIndex() : _chain.GetIndex()); }
+    }
     /// <summary>False for a weapon worn over the hand: no fist is drawn on top of it.</summary>
     public bool FistShown { set => _fist.Visible = value; }
     /// <summary>Where a set-down instrument stands (her frame's pixels), or null while it is in her hand.</summary>
