@@ -66,24 +66,30 @@ def steel_haft(a, x0, x1, c):
 
 
 def d_axe(a):
-    """The slab axe: a plate whose straight edge slants out into one long corner ahead of the haft, hung from three squares in a row; the last of them is a
-    spiked cube, for whoever stands behind."""
+    """The slab axe: one heavy bar of squared blocks across a thick haft; below, a deep plate whose straight edge slants out into one long corner ahead;
+    above, a cube with spikes, for whoever stands behind."""
     c, x = 26, 24
-    for s, t in ((-1, 0), (1, 0)):                                                          # the spikes of the cube behind
-        P(a, [(x + 6 * s, c - 17), (x + 10 * s, c - 14), (x + 6 * s, c - 11)], ST, 0 if s < 0 else 2)
-    P(a, [(x - 3, c - 20), (x, c - 24), (x + 3, c - 20)], ST, 1), L(a, [(x - 3, c - 20), (x, c - 24)], ST, 0), L(a, [(x + 3, c - 20), (x + 1, c - 23)], ST, 2)
-    facet(a, [(x - 6, c - 20), (x + 6, c - 20), (x + 6, c - 8), (x - 6, c - 8)], ST, 1.8)
-    R(a, [x - 3, c - 8, x + 3, c - 5], DK, 1), L(a, [(x - 3, c - 8), (x - 3, c - 5)], DK, 0)
-    facet(a, [(x - 4, c + 5), (x - 11, c + 11), (1, c + 25), (38, c + 25), (44, c + 18), (44, c + 11), (39, c + 11), (36, c + 14), (x + 6, c + 9), (x + 4, c + 5)], ST, 1.8, keen=(2,), keen_width=3.6)
-    L(a, [(2, c + 24), (13, c + 11), (x - 4, c + 6)], ED, 0)                                    # the long corner's other side is ground too
-    L(a, [(9, c + 20), (39, c + 20)], DK, 2), L(a, [(9, c + 19), (39, c + 19)], BR, 1)
-    for k, n in enumerate((3, 2, 1)):                                                       # stepped studs under the square
-        for q in range(-n, n + 1, 2):
-            a.put(x - 1 + q + (k % 2), c + 14 + (2 - k) * 2 - 2, BR, 0)
-    steel_haft(a, x + 6, 48, c)
-    P(a, [(14, c - 3), (18, c - 4), (18, c + 4), (14, c + 3), (11, c)], ST, 1), L(a, [(11, c), (14, c - 3), (18, c - 4)], ST, 0), L(a, [(12, c + 1), (14, c + 3), (18, c + 4)], ST, 2)
-    square(a, x, c - 14, 6, 2), square(a, x, c, 8, 3), square(a, x, c + 9, 5)
-    square(a, 49, c, 4), plait(a, 53, 66, c), pommel(a, 70, c)
+    for s in (-1, 1):                                                                      # the spikes of the cube behind
+        P(a, [(x + 7 * s, c - 18), (x + 11 * s, c - 14), (x + 7 * s, c - 10)], DK, 0 if s < 0 else 1)
+    P(a, [(x - 4, c - 20), (x, c - 24), (x + 4, c - 20)], DK, 0), L(a, [(x + 4, c - 20), (x + 1, c - 23)], DK, 1)
+    facet(a, [(x - 7, c + 3), (x - 13, c + 9), (1, c + 25), (37, c + 25), (45, c + 17), (45, c + 11), (37, c + 11), (x + 10, c + 8), (x + 7, c + 3)], ST, 1.8, keen=(2,), keen_width=4.0)
+    L(a, [(2, c + 24), (11, c + 9), (x - 7, c + 3)], ED, 0)                                    # the long corner's other side is ground too
+    L(a, [(9, c + 20), (41, c + 20)], DK, 1), L(a, [(10, c + 19), (41, c + 19)], BR, 1)
+    for s in (-1, 1):                                                                      # stepped studs beside the square
+        for k in range(3):
+            for q in range(3 - k):
+                px, py = x + s * (8 + q * 2), c + 16 - k * 2
+                if px < 37 and a.mat[py, px]:
+                    a.put(px, py, BR, 0)
+    bar(a, x + 8, 47, c, 3, DK), L(a, [(x + 8, c - 3), (47, c - 3)], ST, 0), L(a, [(x + 9, c), (46, c)], BR, 1)
+    for q in range(x + 11, 46, 4):
+        a.put(q, c, BR, 0), a.put(q + 1, c, BR, 0)
+    facet(a, [(x - 8, c - 5), (x - 13, c), (x - 8, c + 5)], DK, 1.3, base=0)                     # the haft's own blunt end
+    R(a, [x - 5, c - 9, x + 5, c - 6], DK, 2), L(a, [(x - 5, c - 9), (x - 5, c - 6)], DK, 1)
+    for y0, y1, h in ((c - 20, c - 8, 7), (c - 6, c + 6, 8)):                                   # two dark blocks, bright along their lit sides
+        facet(a, [(x - h, y0), (x + h, y0), (x + h, y1), (x - h, y1)], DK, 2.0), L(a, [(x - h, y1), (x - h, y0), (x + h, y0)], ST, 0)
+    square(a, x, c - 14, 6), square(a, x, c, 7), square(a, x, c + 12, 6)
+    square(a, 49, c, 5), plait(a, 53, 66, c), pommel(a, 70, c)
 
 
 def d_great_axe(a):
@@ -91,7 +97,7 @@ def d_great_axe(a):
     nothing else in it. A long spike ahead."""
     c, x = 31, 34
     for s in (-1, 1):
-        pts = [(x, c + 30 * s), (x - 21, c + 13 * s), (x - 14, c + 9 * s), (x - 11, c + 13 * s), (x - 7, c + 9 * s), (x + 7, c + 9 * s), (x + 11, c + 13 * s), (x + 14, c + 9 * s), (x + 21, c + 13 * s)]
+        pts = [(x, c + 30 * s), (x - 21, c + 13 * s), (x - 17, c + 8 * s), (x - 13, c + 11 * s), (x - 9, c + 6 * s), (x + 9, c + 6 * s), (x + 13, c + 11 * s), (x + 17, c + 8 * s), (x + 21, c + 13 * s)]
         m = a.mask("poly", pts)
         xx, yy = grid(a)
         out = (yy - c) * s + abs(xx - x) * 17 / 21.0                                            # the distance toward the two cutting sides
@@ -99,20 +105,20 @@ def d_great_axe(a):
         for px, py, r in ((-12, 14, 2.3), (-6, 22, 1.8), (9, 15, 2.6), (4, 23, 1.8), (15, 13, 1.3)):        # where it is greener
             a.fill(m & (np.hypot(xx - x - px, yy - c - py * s) < r), "dw_patina", 1 if px < 0 and s < 0 else 2 if px < 0 or s < 0 else 1)
         a.fill(m & (out > 26.4), "dw_patina", 3), a.fill(m & (out > 27.4), ED, 1 if s < 0 else 2), a.fill(m & (out > 28.8), ED, 0)
-    P(a, [(1, c), (12, c - 2), (20, c - 3), (20, c + 3), (12, c + 2)], ST, 1), L(a, [(1, c), (12, c - 2), (20, c - 3)], ST, 0), L(a, [(3, c), (20, c)], ST, 0), L(a, [(4, c + 1), (12, c + 2), (20, c + 3)], ST, 2)
+    P(a, [(1, c), (9, c - 3), (21, c - 4), (21, c + 4), (9, c + 3)], ST, 1), P(a, [(3, c + 1), (21, c + 1), (21, c + 4), (9, c + 3)], ST, 2), L(a, [(1, c), (9, c - 3), (21, c - 4)], ST, 0), L(a, [(3, c), (21, c)], ST, 0)
     frame = lambda r: [(x - r, c), (x, c - r), (x + r, c), (x, c + r)]
     xx, yy = grid(a)
     d = abs(xx - x) + abs(yy - c)
-    ring = (d <= 14) & (d >= 9)
-    a.fill(ring, BR, 1), a.fill((d == 14) & (yy < c), BR, 0), a.fill((d == 14) & (yy >= c), BR, 2), a.fill(d == 11, BR, 3), a.fill((d == 9) & (yy > c), BR, 0), a.fill((d == 9) & (yy < c), BR, 2)
+    ring = (d <= 16) & (d >= 9)
+    a.fill(ring, BR, 1), a.fill((d == 16) & (yy < c), BR, 0), a.fill((d == 16) & (yy >= c), BR, 2), a.fill((d == 11) | (d == 14), BR, 3), a.fill((d == 13) & (yy > c), BR, 0), a.fill((d == 9) & (yy > c), BR, 0), a.fill((d == 9) & (yy < c), BR, 2)
     a.mat[d < 9] = ""
     bar(a, x - 9, x + 9, c, 1, BR), square(a, x, c, 4, 0, BR)
     for s in (-1, 1):
-        knot(a, x, c + 15 * s, 5)
-    bar(a, x + 13, 61, c, 2, BR), L(a, [(x + 14, c), (61, c)], BR, 3)
-    for q in range(x + 16, 61, 4):
+        knot(a, x, c + 16 * s, 7)
+    bar(a, x + 15, 61, c, 3, BR), L(a, [(x + 16, c), (61, c)], BR, 3)
+    for q in range(x + 18, 61, 4):
         a.put(q, c, BR, 0), a.put(q + 1, c, BR, 1)
-    square(a, 62, c, 5, 1, BR), plait(a, 67, 104, c), pommel(a, 109, c, 5)
+    square(a, 62, c, 6, 1, BR), plait(a, 67, 104, c), pommel(a, 109, c, 5)
 
 
 RAM = """
@@ -184,15 +190,13 @@ def d_pike(a):
 
 
 def d_sword(a):
-    """The square sword: short and broad, cut off dead straight, a little wider there than at the hilt; one flight of brass stairs in its channel."""
+    """The square sword: short and broad, cut off dead straight, a little wider there than at the hilt; a line of small brass stairs in its channel."""
     c = 10
     facet(a, [(1, c - 7), (10, c - 7), (14, c - 5), (43, c - 5), (43, c + 5), (14, c + 5), (10, c + 7), (1, c + 7)], ST, 1.8, keen=(4, 5, 6, 7), keen_width=2.6)
-    P(a, [(8, c - 3), (41, c - 3), (41, c + 3), (8, c + 3)], DK, 1), L(a, [(8, c + 3), (8, c - 3), (41, c - 3)], DK, 3), L(a, [(9, c + 3), (41, c + 3)], ST, 0)
-    for k in range(5):                                                                     # the stairs: one flight, up toward the hilt, each step lit on top
-        x, y = 11 + k * 6, c + 2 - k
-        R(a, [x, y, x + 5, c + 2], BR, 2), L(a, [(x, y), (x + 5, y)], BR, 0), L(a, [(x, y), (x, min(y + 1, c + 2))], BR, 0)
-        if k:
-            L(a, [(x + 1, y + 1), (x + 5, y + 1)], BR, 1)
+    R(a, [9, c - 2, 41, c + 2], DK, 1), L(a, [(9, c + 2), (9, c - 2), (41, c - 2)], DK, 3), L(a, [(10, c + 2), (41, c + 2)], DK, 0)
+    for x in range(11, 41):                                                                # the stairs: an even line of brass, up two and down two
+        y = c + (1, 1, 1, 0, 0, -1, -1, -1, 0, 0)[(x - 11) % 10]
+        a.put(x, y, BR, 0 if y < c else 1)
     facet(a, [(42, c - 6), (44, c - 6), (44, c - 9), (50, c - 9), (50, c - 5), (52, c - 5), (52, c + 5), (50, c + 5), (50, c + 9), (44, c + 9), (44, c + 6), (42, c + 6)], ST, 1.6)
     square(a, 47, c, 5)
     for s in (-1, 1):
