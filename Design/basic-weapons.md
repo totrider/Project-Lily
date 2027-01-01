@@ -66,3 +66,7 @@ What the user's reference pictures (2027-01-01) show, for the lots to come:
   should slant out into a long corner, its great axe's green blades should be two broad clean arrowheads, its hammer's head a flat bevelled slab.
 - Norse (the fantasy picture): copper plates with stepped lines laid on pale blades, stacked diamonds with a small blue light at each joint, two scrolls
   like a ram's horns for a guard. The set in the game is the historical kind (runes, beasts' heads); from this only the blue light and the plates fit it.
+- Roman: short swords with a wide even blade, a domed guard (engraved gold, or two scrolls) and a ball or oval knob with a small button on it, grips in
+  ridges; the shield's wings are broad and layered, curving round the middle plate, with twisted thunderbolts between them. The set in the game is close
+  already; most to gain: the shield (wings are thin sticks), the sword (plain wooden guard), the long axe (broad fan blade, square socket, short
+  point behind), the standard (fuller eagle, wreath and discs on the pole). Also in the pictures: armour, two helmets, sandals, for clothes later.
