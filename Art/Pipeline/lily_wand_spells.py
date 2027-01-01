@@ -13,6 +13,7 @@ from PIL import Image
 import lily_hook as lh
 from lily_arsenals import curve, path, shape
 from lily_arsenals2 import relief, tube
+import lily_finds  # (first: it and lily_wands need each other)
 from lily_wands import flower
 from lily_weapons2 import disc, line, rect
 

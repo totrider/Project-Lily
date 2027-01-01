@@ -1,4 +1,5 @@
-"""The eight special wands drawn again after pictures (2027-01-01). All point left, one hand. Drawing only so far: the game still shows lily_wands.py.
+"""The eight special wands drawn again after pictures (2027-01-01). All point left, one hand. In the game since the same day
+(lily_wands.py hands them on).
 """
 import math
 import os

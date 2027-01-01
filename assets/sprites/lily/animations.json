@@ -4493,7 +4493,7 @@
     },
     "w_star_wand": {
       "at": [
-        24,
+        29,
         20
       ],
       "top": [
@@ -22558,12 +22558,12 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          41.5,
-          9.5
+          48.5,
+          7.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
+          "slam": -60.0,
+          "trail": 236.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -22574,7 +22574,7 @@
         "shield": true,
         "muzzle": [
           0.0,
-          9.5
+          7.5
         ]
       },
       "w_feather_wand": {
@@ -22589,12 +22589,12 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          45.5,
-          11.5
+          47.5,
+          7.5
         ],
         "angles": {
-          "slam": -67.5,
-          "trail": 243.0,
+          "slam": -62.5,
+          "trail": 238.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -22605,7 +22605,7 @@
         "shield": true,
         "muzzle": [
           0.0,
-          11.5
+          7.5
         ]
       },
       "w_vine_wand": {
@@ -22620,12 +22620,12 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          45.5,
-          10.5
+          48.5,
+          9.5
         ],
         "angles": {
-          "slam": -67.5,
-          "trail": 243.0,
+          "slam": -60.0,
+          "trail": 236.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -22636,7 +22636,7 @@
         "shield": true,
         "muzzle": [
           0.0,
-          10.5
+          9.5
         ]
       },
       "w_mended_wand": {
@@ -22651,12 +22651,12 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          42.5,
+          47.5,
           13.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 242.5,
+          "slam": -71.0,
+          "trail": 226.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -22682,12 +22682,12 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          41.5,
-          12.5
+          48.5,
+          9.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
+          "slam": -60.0,
+          "trail": 236.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -22697,8 +22697,8 @@
         },
         "shield": true,
         "muzzle": [
-          1.0,
-          12.5
+          0.0,
+          9.5
         ]
       },
       "w_star_wand": {
@@ -22713,23 +22713,23 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          43.5,
-          13.5
+          47.5,
+          17.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 248.5,
-          "rest": -52.0,
+          "slam": -36.5,
+          "trail": 213.5,
+          "rest": -35.0,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "through": -40.5,
+          "follow": -36.0,
+          "low": -38.0,
+          "coil": -27.0
         },
         "shield": true,
         "muzzle": [
           0.0,
-          13.5
+          17.5
         ]
       },
       "w_mint_wand": {
@@ -22744,12 +22744,12 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          43.5,
-          12.5
+          45.5,
+          9.5
         ],
         "angles": {
-          "slam": -69.0,
-          "trail": 251.0,
+          "slam": -67.5,
+          "trail": 243.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -22759,8 +22759,8 @@
         },
         "shield": true,
         "muzzle": [
-          1.0,
-          12.5
+          0.0,
+          9.5
         ]
       },
       "w_conjurer_wand": {
@@ -22775,12 +22775,12 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          40.5,
+          45.5,
           14.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
+          "slam": -60.0,
+          "trail": 235.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
