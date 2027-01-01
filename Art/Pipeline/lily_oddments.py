@@ -21,6 +21,7 @@ lf.M.update({                                                                   
     "opink": ("ff8a70", "ee2c30", "a8161e", "3c060a"),
     "obrass": ("ffe89a", "d8a83c", "946a1c", "3c2608"),
     "oiron": ("74747c", "3e3e46", "2a2a31", "0e0e12"),
+    "orim": ("a6aab4", "7c808a", "5a5d66", "0e0e12"),
     "orust": ("54463e", "463c3a", "342c2c", "0e0e12"),
     "opole": ("ff8c70", "dc3026", "9c1620", "3e0710"),
     "oblade": ("ffffff", "ccd8e4", "8c9aac", "2c3442"),
@@ -143,21 +144,26 @@ def metal_guitar(a):
 
 
 def frying_pan(a):
-    """A deep pan of plain black iron, a little turned toward us: a thick rim with the light running round it, the inside wall dark at the near side and lit
-    at the far one, the outside showing below the rim. A thin neck, then a black grip that swells toward its round end with a hole to hang it by."""
-    c, mx, my, r = 13, 13, 12.2, 11.2
+    """A deep pan of plain black iron, a little turned toward us: a raised rim with the light running all the way round it, under it the inside wall, black
+    where it faces away from the light and lit across from there, and a flat, worn floor with an edge of its own; the outside shows below the rim. A thin neck,
+    then a black grip that swells toward its round end with a hole to hang it by."""
+    c, mx, my, r = 13, 13, 12, 11.4
     yy, xx = np.mgrid[0:a.h, 0:a.w]
     d = np.hypot(xx - mx, yy - my)
-    lean = ((xx - mx) + (yy - my)) / r                                                  # toward the lower right is away from the light
-    a.fill(np.hypot(xx - mx - 0.6, (yy - my - 1.6)) < r, "oiron", 2)                       # its outside
-    a.fill(d < r, "oiron", 1), a.fill((d < r) & (d > r - 1.7), "oiron", 0)                    # the rim
-    a.fill((d < r) & (d > r - 1.7) & (lean > 0.5), "oiron", 1)
-    a.fill(d < r - 1.7, "ofield", 1)                                                    # the wall
-    a.fill((d < r - 1.7) & (lean > 0.55), "oiron", 1)
-    fx, fy, fr = mx - 0.4, my - 0.5, r - 4.2
-    floor = np.hypot(xx - fx, yy - fy) < fr
-    a.fill(floor, "oiron", 2)                                                           # the floor
-    a.fill(floor & (np.abs((xx - mx) + (yy - my) + 5) < 1.6) & (np.abs((xx - mx) - (yy - my)) < 8), "oiron", 1)              # a dull shine across it
+    lean = ((xx - mx) + (yy - my)) / (d + 0.01) / 1.414                                   # -1 = faces the light (upper left), 1 = away from it
+    a.fill(np.hypot(xx - mx - 0.5, yy - my - 2) < r, "oiron", 2)                           # its outside
+    rim = (d < r) & (d >= r - 1.5)
+    a.fill(d < r, "orim", 1), a.fill(rim & (lean < -0.35), "orim", 0), a.fill(rim & (lean > 0.55), "orim", 2)
+    wall = d < r - 1.5
+    a.fill(wall, "oiron", 3), a.fill(wall & (lean > -0.1), "oiron", 2), a.fill(wall & (lean > 0.45), "oiron", 1), a.fill(wall & (lean > 0.8), "oiron", 0)
+    fx, fy, fr = mx + 0.3, my + 0.3, r - 4.1
+    fd = np.hypot(xx - fx, yy - fy)
+    floor = fd < fr
+    a.fill(floor, "oiron", 1)
+    a.fill(floor & (fd >= fr - 1) & (lean > 0.2), "oiron", 2)                              # where the floor meets the lit wall
+    a.fill(floor & (fd >= fr - 1) & (lean < -0.3), "oiron", 0)                             # and its near edge, catching light
+    for x0, x1, y in ((8, 10, 15), (9, 13, 16), (12, 14, 17)):                              # worn dull where things were fried: no shine, or it reads as glass
+        L(a, [(x0, y), (x1, y)], "oiron", 2)
     R(a, [24, c - 1, 29, c + 1], "oiron", 1), L(a, [(24, c - 1), (29, c - 1)], "oiron", 0), L(a, [(24, c + 1), (29, c + 1)], "oiron", 2)         # the neck
     for x in range(29, 48):                                                             # the grip
         h = 1 if x < 31 else 2 if x < 42 or x > 46 else 3
