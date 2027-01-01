@@ -1,5 +1,5 @@
 """The ten basic daggers and swords drawn again after pictures of real ones (2027-01-01): practice wood, bronze age, a knight's steel, royal gold, cut
-crystal. All point left, the grip on the middle row. Drawing only so far: the game still shows lily_basic.py.
+crystal. All point left, the grip on the middle row. In the game since the same day (`lily_finds.PLAIN`); lily_basic*.py keep the types and ids.
 """
 import os
 import sys

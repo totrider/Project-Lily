@@ -3823,6 +3823,11 @@ import lily_instruments
 WEAPONS += lily_instruments.WEAPONS
 INSTRUMENTS = lily_instruments.IDS
 GREAT |= lily_basic.GREAT | lily_sets.GREAT
+import lily_plainblades
+import lily_plainarms
+PLAIN = {**lily_plainblades.NEW, **lily_plainarms.NEW}             # the basic weapons drawn again: these take the first drawings' places
+WEAPONS = [(lily_plainarms if e[0] in lily_plainarms.NEW else lily_plainblades).entry(e[0], e[1], e[5]) if e[0] in PLAIN else e for e in WEAPONS]
+lily_basic_magic.HELD.update(lily_plainarms.HELD)
 
 
 def weapon(entry):

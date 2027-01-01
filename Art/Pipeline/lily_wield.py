@@ -148,7 +148,7 @@ STANCES = {
     "axe_ready": K(3, -14, -3, 74, other="free", free_at=(9, 11), name="axe up"),            # the head raised in front of her, edge forward
     "broad_axe_ready": K(3, -13, 8, 24, other="free", free_at=(10, 9), name="axe out in front"),   # a wide head, held under her chin and not before her eyes
     "pan_ready": K(3, -15, 3, 38, other="free", free_at=(10, 9), name="pan out in front"),       # low enough that the pan does not cover her face
-    "mace_ready": K(3, -12, 2, 104, other="free", free_at=(10, 9), name="mace cocked"),      # the head standing over her fist, ready to drop
+    "mace_ready": K(3, -17, 2, 48, other="free", free_at=(10, 9), name="mace up ahead"),     # the head up and well out, clear of her face
     "long_guard": K(3, -17, 8, 34, name="long guard"),                          # both hands well out from her hip, the point up at the foe
     "staff_rest": K(0, -18, 6, 88, other="free", name="staff stood upright"),
     "cast_ready": K(3, -17, 6, 24, other="free", free_at=(-8, 12), name="staff held out"),

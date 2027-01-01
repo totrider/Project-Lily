@@ -4951,10 +4951,10 @@
       "mace_ready": {
         "frame": 3,
         "at": [
-          -12,
+          -17,
           2
         ],
-        "angle": 104.0,
+        "angle": 48.0,
         "of": null,
         "plus": 0.0,
         "seconds": 0.0,
@@ -16945,7 +16945,7 @@
         "recover": 0.16,
         "weight": 0.0,
         "grip": [
-          28.5,
+          32.5,
           11.5
         ],
         "angles": {
@@ -16975,7 +16975,7 @@
         "recover": 0.16,
         "weight": 0.0,
         "grip": [
-          28.5,
+          34.5,
           11.5
         ],
         "angles": {
@@ -17005,7 +17005,7 @@
         "recover": 0.16,
         "weight": 0.0,
         "grip": [
-          30.5,
+          34.5,
           11.5
         ],
         "angles": {
@@ -17035,7 +17035,7 @@
         "recover": 0.16,
         "weight": 0.0,
         "grip": [
-          29.5,
+          35.5,
           11.5
         ],
         "angles": {
@@ -17065,7 +17065,7 @@
         "recover": 0.16,
         "weight": 0.0,
         "grip": [
-          30.5,
+          34.5,
           11.5
         ],
         "angles": {
@@ -17095,12 +17095,12 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          44.5,
-          13.5
+          50.5,
+          14.5
         ],
         "angles": {
-          "slam": -71.0,
-          "trail": 245.5,
+          "slam": -54.0,
+          "trail": 231.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17125,12 +17125,12 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          45.5,
-          13.5
+          51.5,
+          14.5
         ],
         "angles": {
-          "slam": -67.5,
-          "trail": 243.0,
+          "slam": -54.5,
+          "trail": 232.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17155,12 +17155,12 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          46.5,
-          13.5
+          51.5,
+          14.5
         ],
         "angles": {
-          "slam": -64.5,
-          "trail": 240.5,
+          "slam": -53.5,
+          "trail": 231.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17185,12 +17185,12 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          46.5,
-          13.5
+          51.5,
+          14.5
         ],
         "angles": {
-          "slam": -64.5,
-          "trail": 240.5,
+          "slam": -53.5,
+          "trail": 231.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17215,12 +17215,12 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          46.5,
-          13.5
+          51.5,
+          14.5
         ],
         "angles": {
-          "slam": -64.5,
-          "trail": 240.5,
+          "slam": -53.5,
+          "trail": 231.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17245,18 +17245,18 @@
         "recover": 0.34,
         "weight": 0.35,
         "grip": [
-          39.5,
-          18.5
+          43.5,
+          20.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
-          "rest": -52.0,
+          "slam": -44.5,
+          "trail": 251.0,
+          "rest": -42.0,
           "ease": -22.0,
           "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
+          "follow": -44.0,
+          "low": -47.5,
+          "coil": -30.0
         },
         "shield": true
       },
@@ -17275,18 +17275,18 @@
         "recover": 0.34,
         "weight": 0.35,
         "grip": [
-          41.5,
-          18.5
+          43.5,
+          20.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
-          "rest": -52.0,
+          "slam": -51.0,
+          "trail": 251.0,
+          "rest": -49.0,
           "ease": -22.0,
           "through": -42.0,
           "follow": -48.0,
           "low": -52.0,
-          "coil": -40.0
+          "coil": -35.5
         },
         "shield": true
       },
@@ -17305,18 +17305,18 @@
         "recover": 0.34,
         "weight": 0.35,
         "grip": [
-          39.5,
-          18.5
+          43.5,
+          20.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
-          "rest": -52.0,
+          "slam": -54.0,
+          "trail": 251.0,
+          "rest": -51.5,
           "ease": -22.0,
           "through": -42.0,
           "follow": -48.0,
           "low": -52.0,
-          "coil": -40.0
+          "coil": -37.0
         },
         "shield": true
       },
@@ -17335,18 +17335,18 @@
         "recover": 0.34,
         "weight": 0.35,
         "grip": [
-          41.5,
-          18.5
+          44.5,
+          20.5
         ],
         "angles": {
-          "slam": -63.0,
-          "trail": 235.5,
+          "slam": -55.0,
+          "trail": 228.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
           "follow": -48.0,
           "low": -52.0,
-          "coil": -40.0
+          "coil": -39.0
         },
         "shield": true
       },
@@ -17365,18 +17365,18 @@
         "recover": 0.34,
         "weight": 0.35,
         "grip": [
-          41.5,
-          18.5
+          42.5,
+          20.5
         ],
         "angles": {
-          "slam": -54.5,
-          "trail": 255.0,
+          "slam": -56.0,
+          "trail": 251.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
           "follow": -48.0,
           "low": -52.0,
-          "coil": -38.0
+          "coil": -37.5
         },
         "shield": true
       },
@@ -17395,12 +17395,12 @@
         "recover": 0.3,
         "weight": 0.35,
         "grip": [
-          38.5,
-          13.5
+          43.5,
+          15.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
+          "slam": -70.5,
+          "trail": 244.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17425,12 +17425,12 @@
         "recover": 0.3,
         "weight": 0.35,
         "grip": [
-          39.5,
-          13.5
+          44.5,
+          15.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
+          "slam": -68.0,
+          "trail": 243.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17455,12 +17455,12 @@
         "recover": 0.3,
         "weight": 0.35,
         "grip": [
-          39.5,
-          13.5
+          44.5,
+          15.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
+          "slam": -71.0,
+          "trail": 245.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17485,12 +17485,12 @@
         "recover": 0.3,
         "weight": 0.35,
         "grip": [
-          39.5,
-          13.5
+          44.5,
+          15.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
+          "slam": -61.5,
+          "trail": 236.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17515,12 +17515,12 @@
         "recover": 0.3,
         "weight": 0.35,
         "grip": [
-          39.5,
-          13.5
+          44.5,
+          15.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
+          "slam": -69.0,
+          "trail": 238.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -17545,18 +17545,18 @@
         "recover": 0.36,
         "weight": 0.3,
         "grip": [
-          60.5,
-          14.5
+          66.5,
+          15.5
         ],
         "angles": {
-          "slam": -43.0,
-          "trail": 221.0,
-          "rest": -41.5,
+          "slam": -37.0,
+          "trail": 215.0,
+          "rest": -35.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -42.5,
-          "low": -44.0,
-          "coil": -35.5
+          "through": -38.5,
+          "follow": -36.5,
+          "low": -37.5,
+          "coil": -30.5
         },
         "beside": 6.0
       },
@@ -17575,18 +17575,18 @@
         "recover": 0.36,
         "weight": 0.3,
         "grip": [
-          61.5,
-          14.5
+          66.5,
+          15.5
         ],
         "angles": {
-          "slam": -43.0,
-          "trail": 221.0,
-          "rest": -42.0,
+          "slam": -39.0,
+          "trail": 217.5,
+          "rest": -38.0,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -42.5,
-          "low": -44.0,
-          "coil": -36.0
+          "through": -41.0,
+          "follow": -38.5,
+          "low": -39.5,
+          "coil": -33.0
         },
         "beside": 6.0
       },
@@ -17605,18 +17605,18 @@
         "recover": 0.36,
         "weight": 0.3,
         "grip": [
-          62.5,
-          14.5
+          66.5,
+          15.5
         ],
         "angles": {
-          "slam": -42.0,
-          "trail": 220.5,
-          "rest": -41.0,
+          "slam": -38.5,
+          "trail": 216.5,
+          "rest": -37.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -41.5,
-          "low": -43.0,
-          "coil": -35.5
+          "through": -40.0,
+          "follow": -38.0,
+          "low": -39.0,
+          "coil": -32.5
         },
         "beside": 6.0
       },
@@ -17635,18 +17635,18 @@
         "recover": 0.36,
         "weight": 0.3,
         "grip": [
-          62.5,
-          14.5
+          66.5,
+          15.5
         ],
         "angles": {
-          "slam": -42.0,
-          "trail": 220.0,
-          "rest": -41.0,
+          "slam": -37.5,
+          "trail": 217.5,
+          "rest": -36.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -41.5,
-          "low": -43.0,
-          "coil": -35.5
+          "through": -39.0,
+          "follow": -37.0,
+          "low": -38.0,
+          "coil": -31.5
         },
         "beside": 6.0
       },
@@ -17665,18 +17665,18 @@
         "recover": 0.36,
         "weight": 0.3,
         "grip": [
-          62.5,
-          14.5
+          66.5,
+          15.5
         ],
         "angles": {
-          "slam": -42.0,
-          "trail": 220.5,
-          "rest": -41.0,
+          "slam": -38.5,
+          "trail": 216.5,
+          "rest": -37.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -41.5,
-          "low": -43.0,
-          "coil": -35.5
+          "through": -40.0,
+          "follow": -38.0,
+          "low": -39.0,
+          "coil": -32.5
         },
         "beside": 6.0
       },
@@ -17695,18 +17695,18 @@
         "recover": 0.3,
         "weight": 0.3,
         "grip": [
-          61.5,
-          13.5
+          65.5,
+          14.5
         ],
         "angles": {
-          "slam": -40.5,
-          "trail": 218.5,
-          "rest": -39.5,
+          "slam": -35.5,
+          "trail": 213.5,
+          "rest": -34.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -40.0,
-          "low": -41.5,
-          "coil": -33.5
+          "through": -37.5,
+          "follow": -35.0,
+          "low": -36.0,
+          "coil": -29.0
         },
         "beside": 9.0
       },
@@ -17725,18 +17725,18 @@
         "recover": 0.3,
         "weight": 0.3,
         "grip": [
-          63.5,
-          13.5
+          66.5,
+          14.5
         ],
         "angles": {
-          "slam": -41.0,
-          "trail": 219.5,
-          "rest": -40.0,
+          "slam": -38.0,
+          "trail": 216.5,
+          "rest": -37.0,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -40.5,
-          "low": -42.0,
-          "coil": -34.5
+          "through": -40.0,
+          "follow": -37.5,
+          "low": -39.0,
+          "coil": -32.0
         },
         "beside": 9.0
       },
@@ -17755,18 +17755,18 @@
         "recover": 0.3,
         "weight": 0.3,
         "grip": [
-          64.5,
-          13.5
+          66.5,
+          14.5
         ],
         "angles": {
-          "slam": -40.0,
-          "trail": 218.0,
-          "rest": -38.5,
+          "slam": -38.5,
+          "trail": 216.5,
+          "rest": -37.5,
           "ease": -22.0,
-          "through": -41.5,
-          "follow": -39.5,
-          "low": -40.5,
-          "coil": -33.5
+          "through": -40.0,
+          "follow": -38.0,
+          "low": -39.0,
+          "coil": -32.5
         },
         "beside": 9.0
       },
@@ -17785,18 +17785,18 @@
         "recover": 0.3,
         "weight": 0.3,
         "grip": [
-          64.5,
-          13.5
+          66.5,
+          14.5
         ],
         "angles": {
-          "slam": -40.5,
-          "trail": 218.5,
-          "rest": -39.5,
+          "slam": -38.5,
+          "trail": 216.5,
+          "rest": -37.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -40.0,
-          "low": -41.0,
-          "coil": -34.0
+          "through": -40.0,
+          "follow": -38.0,
+          "low": -39.0,
+          "coil": -32.5
         },
         "beside": 9.0
       },
@@ -17815,18 +17815,18 @@
         "recover": 0.3,
         "weight": 0.3,
         "grip": [
-          64.5,
-          13.5
+          66.5,
+          14.5
         ],
         "angles": {
-          "slam": -40.0,
-          "trail": 218.0,
-          "rest": -38.5,
+          "slam": -38.5,
+          "trail": 216.5,
+          "rest": -37.5,
           "ease": -22.0,
-          "through": -41.5,
-          "follow": -39.5,
-          "low": -40.5,
-          "coil": -33.5
+          "through": -40.0,
+          "follow": -38.0,
+          "low": -39.0,
+          "coil": -32.5
         },
         "beside": 9.0
       },
@@ -17845,18 +17845,18 @@
         "recover": 0.75,
         "weight": 1.0,
         "grip": [
-          89.5,
-          19.5
+          93.5,
+          21.5
         ],
         "angles": {
-          "slam": -24.0,
-          "trail": 202.5,
-          "rest": -23.0,
+          "slam": -23.0,
+          "trail": 201.0,
+          "rest": -22.0,
           "ease": -22.0,
-          "through": -25.0,
-          "follow": -23.5,
-          "low": -24.0,
-          "coil": -19.5
+          "through": -24.0,
+          "follow": -22.5,
+          "low": -23.0,
+          "coil": -18.5
         },
         "beside": 8.0
       },
@@ -17875,18 +17875,18 @@
         "recover": 0.75,
         "weight": 1.0,
         "grip": [
-          90.5,
-          19.5
+          94.5,
+          21.5
         ],
         "angles": {
-          "slam": -25.0,
+          "slam": -25.5,
           "trail": 204.0,
           "rest": -24.5,
           "ease": -22.0,
           "through": -26.5,
-          "follow": -24.5,
+          "follow": -25.0,
           "low": -25.5,
-          "coil": -20.5
+          "coil": -21.0
         },
         "beside": 8.0
       },
@@ -17905,18 +17905,18 @@
         "recover": 0.75,
         "weight": 1.0,
         "grip": [
-          91.5,
-          19.5
+          94.5,
+          21.5
         ],
         "angles": {
-          "slam": -27.0,
-          "trail": 206.0,
-          "rest": -26.0,
+          "slam": -26.0,
+          "trail": 205.0,
+          "rest": -25.0,
           "ease": -22.0,
-          "through": -28.0,
-          "follow": -26.5,
-          "low": -27.5,
-          "coil": -22.5
+          "through": -26.5,
+          "follow": -25.5,
+          "low": -26.0,
+          "coil": -22.0
         },
         "beside": 8.0
       },
@@ -17935,18 +17935,18 @@
         "recover": 0.75,
         "weight": 1.0,
         "grip": [
-          90.5,
-          19.5
+          94.5,
+          21.5
         ],
         "angles": {
-          "slam": -21.5,
-          "trail": 200.5,
-          "rest": -20.5,
-          "ease": -20.5,
-          "through": -22.5,
-          "follow": -21.0,
-          "low": -21.5,
-          "coil": -17.5
+          "slam": -23.5,
+          "trail": 202.5,
+          "rest": -22.5,
+          "ease": -22.0,
+          "through": -24.5,
+          "follow": -23.0,
+          "low": -24.0,
+          "coil": -19.0
         },
         "beside": 8.0
       },
@@ -17965,18 +17965,18 @@
         "recover": 0.75,
         "weight": 1.0,
         "grip": [
-          91.5,
-          19.5
+          94.5,
+          21.5
         ],
         "angles": {
-          "slam": -24.5,
-          "trail": 203.0,
-          "rest": -23.5,
+          "slam": -25.0,
+          "trail": 204.0,
+          "rest": -24.5,
           "ease": -22.0,
-          "through": -25.5,
-          "follow": -24.0,
-          "low": -24.5,
-          "coil": -19.5
+          "through": -26.5,
+          "follow": -24.5,
+          "low": -25.5,
+          "coil": -20.5
         },
         "beside": 8.0
       },
@@ -17995,18 +17995,18 @@
         "recover": 0.7,
         "weight": 1.0,
         "grip": [
-          70.5,
-          18.5
+          76.5,
+          22.5
         ],
         "angles": {
-          "slam": -24.0,
-          "trail": 203.5,
-          "rest": -23.0,
-          "ease": -22.0,
-          "through": -26.0,
-          "follow": -23.5,
-          "low": -25.0,
-          "coil": -18.5
+          "slam": -17.5,
+          "trail": 196.0,
+          "rest": -16.5,
+          "ease": -16.5,
+          "through": -19.0,
+          "follow": -17.0,
+          "low": -18.0,
+          "coil": -12.5
         },
         "beside": 7.0
       },
@@ -18025,18 +18025,18 @@
         "recover": 0.7,
         "weight": 1.0,
         "grip": [
-          71.5,
-          18.5
+          76.5,
+          22.5
         ],
         "angles": {
-          "slam": -22.5,
-          "trail": 201.0,
-          "rest": -21.5,
-          "ease": -21.5,
-          "through": -24.0,
-          "follow": -22.0,
-          "low": -23.0,
-          "coil": -17.5
+          "slam": -18.0,
+          "trail": 196.5,
+          "rest": -17.0,
+          "ease": -17.0,
+          "through": -19.0,
+          "follow": -17.5,
+          "low": -18.5,
+          "coil": -13.0
         },
         "beside": 7.0
       },
@@ -18055,18 +18055,18 @@
         "recover": 0.7,
         "weight": 1.0,
         "grip": [
-          72.5,
-          18.5
+          76.5,
+          22.5
         ],
         "angles": {
-          "slam": -22.5,
-          "trail": 200.0,
-          "rest": -21.5,
-          "ease": -21.5,
-          "through": -24.0,
-          "follow": -22.0,
-          "low": -23.0,
-          "coil": -17.5
+          "slam": -19.0,
+          "trail": 198.5,
+          "rest": -18.0,
+          "ease": -18.0,
+          "through": -20.5,
+          "follow": -18.5,
+          "low": -19.5,
+          "coil": -14.0
         },
         "beside": 7.0
       },
@@ -18085,18 +18085,18 @@
         "recover": 0.7,
         "weight": 1.0,
         "grip": [
-          74.5,
-          18.5
+          76.5,
+          22.5
         ],
         "angles": {
-          "slam": -21.0,
-          "trail": 199.5,
-          "rest": -20.0,
-          "ease": -20.0,
-          "through": -22.5,
-          "follow": -20.5,
-          "low": -21.5,
-          "coil": -16.0
+          "slam": -17.5,
+          "trail": 196.0,
+          "rest": -16.5,
+          "ease": -16.5,
+          "through": -18.5,
+          "follow": -17.0,
+          "low": -17.5,
+          "coil": -12.5
         },
         "beside": 7.0
       },
@@ -18115,18 +18115,18 @@
         "recover": 0.7,
         "weight": 1.0,
         "grip": [
-          73.5,
-          18.5
+          76.5,
+          22.5
         ],
         "angles": {
-          "slam": -25.0,
-          "trail": 202.5,
-          "rest": -24.0,
-          "ease": -22.0,
-          "through": -27.0,
-          "follow": -24.5,
-          "low": -26.0,
-          "coil": -18.5
+          "slam": -19.0,
+          "trail": 197.5,
+          "rest": -18.0,
+          "ease": -18.0,
+          "through": -20.5,
+          "follow": -18.5,
+          "low": -19.5,
+          "coil": -13.5
         },
         "beside": 7.0
       },
@@ -19270,8 +19270,8 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          33.5,
-          9.5
+          36.5,
+          11.5
         ],
         "angles": {
           "slam": -75.0,
@@ -19286,7 +19286,7 @@
         "shield": true,
         "muzzle": [
           0.0,
-          9.5
+          11.5
         ]
       },
       "w_bronze_wand": {
@@ -19301,8 +19301,8 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          33.5,
-          9.5
+          35.5,
+          11.5
         ],
         "angles": {
           "slam": -75.0,
@@ -19316,8 +19316,8 @@
         },
         "shield": true,
         "muzzle": [
-          0.0,
-          9.5
+          1.0,
+          11.5
         ]
       },
       "w_steel_wand": {
@@ -19332,8 +19332,8 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          33.5,
-          9.5
+          36.5,
+          11.5
         ],
         "angles": {
           "slam": -75.0,
@@ -19348,7 +19348,7 @@
         "shield": true,
         "muzzle": [
           0.0,
-          9.5
+          11.5
         ]
       },
       "w_gold_wand": {
@@ -19363,8 +19363,8 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          32.5,
-          9.5
+          35.5,
+          11.5
         ],
         "angles": {
           "slam": -75.0,
@@ -19379,7 +19379,7 @@
         "shield": true,
         "muzzle": [
           0.0,
-          9.5
+          11.5
         ]
       },
       "w_gem_wand": {
@@ -19394,8 +19394,8 @@
         "recover": 0.2,
         "weight": 0.0,
         "grip": [
-          33.5,
-          9.5
+          36.5,
+          11.5
         ],
         "angles": {
           "slam": -75.0,
@@ -19410,7 +19410,7 @@
         "shield": true,
         "muzzle": [
           0.0,
-          9.5
+          11.5
         ]
       },
       "w_wood_staff": {

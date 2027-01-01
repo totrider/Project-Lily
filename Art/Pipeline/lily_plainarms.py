@@ -1,6 +1,6 @@
 """The other basic weapons drawn again (2027-01-01), to go with lily_plainblades: longswords, greatswords, axes, maces, spears, great hammers, wands and five shields in
 practice wood, old bronze, a knight's steel, royal gold and cut crystal. All point left, the grip on the middle row, an axe's edge on the underside.
-Drawing only so far: the game still shows lily_basic.py.
+In the game since the same day (`lily_finds.PLAIN`); lily_basic*.py keep the types and ids.
 """
 import os
 import sys
