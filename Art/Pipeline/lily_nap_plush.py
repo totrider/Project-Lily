@@ -228,8 +228,8 @@ MINI["plush_clover_frog"] = sym([
     ".kGGGcc",
     "kGGkGcc",
     "kkkkkkk",
-], {"k": "1e4a14", "G": "6cc03c", "L": "aee878", "d": "3a8022", "p": "ff8ab0", "P": "ffc0d4", "y": "ffe34a",
-    "n": "1a2408", "w": "ffffff", "c": "f4e4b8"})
+], {"k": "12341c", "G": "78c650", "L": "a0de70", "d": "388434", "p": "ea78a4", "P": "ffbcd4", "y": "ffdc58",
+    "n": "1c0810", "w": "ffffff", "c": "f4e4b8"})
 
 MINI["plush_creeper"] = sym([
     ".kkkkkk",
@@ -506,8 +506,8 @@ MINI["plush_tide_turtle"] = sym([
     "bkktsyy",
     ".kttksy",
     ".kkkkkk",
-], {"k": "0c4650", "t": "38d0c4", "L": "aef8ee", "d": "1c8088", "n": "0c1c24", "w": "ffffff", "p": "ff9ab4",
-    "b": "2a58d0", "s": "a87840", "y": "e0b870"})
+], {"k": "0c3c48", "t": "54d4c4", "L": "88ead8", "d": "209490", "n": "1c0810", "w": "ffffff", "p": "f898bc",
+    "b": "3864cc", "s": "b09458", "y": "fcf2d2"})
 
 MINI["plush_toothchest"] = sym([
     "..kkkkk",

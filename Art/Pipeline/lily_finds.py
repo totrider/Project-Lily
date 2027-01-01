@@ -1664,53 +1664,16 @@ def plush_ember_salamander():
     return lily_plush_ember.plush()
 
 
-def plush_clover_frog(a):
-    """Grass: a wide little frog crouched on all fours, wearing a felt pink blossom."""
-    E(a, [6, 13, 18, 21], "green", 2)                                                              # body, low and back
-    E(a, [9, 15, 15, 21], "cream", 1)                                                              # felt chest
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 0, 14, 7, 22)), "green"))                 # haunches
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 0, 21, 5, 24)), "green", 1))              # hind feet, out wide
-    both(lambda sx: sewn_on(a, a.mask("rect", side(sx, 7, 16, 9, 23)), "green", 1))                 # front legs
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 6, 22, 10, 24)), "green", 1))             # front feet
-    both(lambda sx: [a.put(sx(x), 24, "orange", 0) for x in (1, 3, 7, 9)])                          # toes
-    for y in (23, 24):
-        a.mat[y, 11:14] = ""                                                                       # floor between the front feet
-    both(lambda sx: E(a, side(sx, 3, 6, 9, 13), "green"))                                          # eye domes
-    sewn_on(a, a.mask("ellipse", [2, 8, 22, 17]), "green")                                         # wide flat head
-    button_eye(a, 5, 9), button_eye(a, 18, 9)
-    both(lambda sx: [a.put(sx(x), 13, "pink", 0) for x in (4, 5)])
-    for x, y in ((6, 12), (7, 13), (8, 14), (9, 14), (10, 14), (11, 14), (12, 14), (13, 14), (14, 14), (15, 14), (16, 14), (17, 13), (18, 12)):
-        a.put(x, y, "green", 3)                                                                    # the long mouth
-    f = Art(a.w, a.h)                                                                              # an open felt blossom
-    for petal in ([(0, 9), (3, 8), (7, 9), (7, 13), (1, 14)], [(24, 9), (21, 8), (17, 9), (17, 13), (23, 14)],     # behind the
-                  [(2, 1), (7, 2), (10, 6), (7, 10), (3, 6)], [(22, 1), (17, 2), (14, 6), (17, 10), (21, 6)],   # head, like a
-                  [(12, 0), (15, 3), (14, 8), (10, 8), (9, 3)]):                                                # sun hat
-        sewn_on(f, f.mask("poly", petal), "pink", 1)
-    for x, y in ((12, 2), (12, 3), (5, 4), (6, 5), (19, 4), (18, 5), (2, 11), (3, 11), (22, 11), (21, 11)):    # petal creases
-        f.put(x, y, "pink", 0)
-    for x, y in ((11, 6), (13, 6), (12, 5)):                                                       # stamens
-        f.put(x, y, "nugget", 0)
-    behind = (a.mat == "") & (f.mat != "")
-    a.mat[behind], a.tone[behind] = f.mat[behind], f.tone[behind]
-    stitches(a, [(x, 19) for x in range(11, 14)], "cream", 3)
+def plush_clover_frog():
+    """Grass: a wide little frog crouched on all fours, wearing a felt pink blossom (drawn in lily_plush_pond.py)."""
+    import lily_plush_pond
+    return lily_plush_pond.frog()
 
 
-def plush_tide_turtle(a):
-    """Water: a round baby sea turtle, a small panelled deep blue shell round its middle, felt flippers."""
-    E(a, [3, 10, 21, 23], "sapphire")                                                              # shell, a rim round the body
-    stitches(a, [(x, 16) for x in (4, 5, 6, 18, 19, 20)], "sapphire", 3)                            # panel seams
-    sewn_on(a, a.mask("ellipse", [8, 13, 16, 23]), "teal")                                         # body
-    E(a, [9, 15, 15, 22], "shell", 1)                                                              # felt under side
-    both(lambda sx: sewn_on(a, a.mask("poly", [(sx(9), 16), (sx(7), 16), (sx(5), 18), (sx(6), 19), (sx(9), 18)]), "teal", 0))   # front flippers
-    both(lambda sx: sewn_on(a, a.mask("ellipse", side(sx, 4, 21, 10, 24)), "teal", 1))              # back flippers
-    sewn_on(a, a.mask("ellipse", [4, 2, 20, 14]), "teal")                                          # big round head
-    button_eye(a, 7, 7), button_eye(a, 16, 7)
-    both(lambda sx: [a.put(sx(x), 11, "pink", 0) for x in (6, 7)])
-    for x, y in ((10, 11), (11, 12), (12, 12), (13, 12), (14, 11)):
-        a.put(x, y, "teal", 3)
-    stitches(a, [(12, y) for y in range(3, 9)], "teal", 3)
-    stitches(a, [(x, 17) for x in range(10, 15)], "shell", 3)
-    stitches(a, [(x, 20) for x in range(10, 15)], "shell", 3)
+def plush_tide_turtle():
+    """Water: a baby sea turtle, its panelled deep blue shell behind it, felt flippers (drawn in lily_plush_pond.py)."""
+    import lily_plush_pond
+    return lily_plush_pond.turtle()
 
 
 PLUSH += [    # id, label, drawing
@@ -3158,7 +3121,7 @@ BOXES = {"Banded chest (anything but gems)": chest, "Crystal coffer (crystals an
 
 
 def draw25(fn, *args, **kw):
-    if fn in (plush_hugger, plush_ember_salamander):                       # (finished pictures)
+    if fn in (plush_hugger, plush_ember_salamander, plush_clover_frog, plush_tide_turtle):                       # (finished pictures)
         return fn()
     a = Art(PLW, PLW)
     fn(a, *args, **kw)
