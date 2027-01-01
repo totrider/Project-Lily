@@ -5117,6 +5117,72 @@
         "fwd": 0.0,
         "roll": 0.0
       },
+      "fan_rest": {
+        "frame": 0,
+        "at": [
+          -14,
+          13
+        ],
+        "angle": 34.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": true,
+        "free_at": null,
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
+      },
+      "fan_ready": {
+        "frame": 3,
+        "at": [
+          -17,
+          3
+        ],
+        "angle": 40.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": true,
+        "free_at": [
+          10,
+          9
+        ],
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
+      },
+      "flail_ready": {
+        "frame": 3,
+        "at": [
+          -16,
+          2
+        ],
+        "angle": 52.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": true,
+        "free_at": [
+          10,
+          9
+        ],
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
+      },
       "play_rest": {
         "frame": 0,
         "at": [
@@ -5316,72 +5382,6 @@
         "free_at": [
           -22,
           1
-        ],
-        "flip": false,
-        "arc": false,
-        "up": 0.0,
-        "fwd": 0.0,
-        "roll": 0.0
-      },
-      "fan_rest": {
-        "frame": 0,
-        "at": [
-          -14,
-          13
-        ],
-        "angle": 34.0,
-        "of": null,
-        "plus": 0.0,
-        "seconds": 0.0,
-        "ease": "linear",
-        "hit": false,
-        "free": true,
-        "free_at": null,
-        "flip": false,
-        "arc": false,
-        "up": 0.0,
-        "fwd": 0.0,
-        "roll": 0.0
-      },
-      "fan_ready": {
-        "frame": 3,
-        "at": [
-          -17,
-          3
-        ],
-        "angle": 40.0,
-        "of": null,
-        "plus": 0.0,
-        "seconds": 0.0,
-        "ease": "linear",
-        "hit": false,
-        "free": true,
-        "free_at": [
-          10,
-          9
-        ],
-        "flip": false,
-        "arc": false,
-        "up": 0.0,
-        "fwd": 0.0,
-        "roll": 0.0
-      },
-      "flail_ready": {
-        "frame": 3,
-        "at": [
-          -16,
-          2
-        ],
-        "angle": 52.0,
-        "of": null,
-        "plus": 0.0,
-        "seconds": 0.0,
-        "ease": "linear",
-        "hit": false,
-        "free": true,
-        "free_at": [
-          10,
-          9
         ],
         "flip": false,
         "arc": false,
@@ -5785,6 +5785,1563 @@
           "of": null,
           "plus": 0.0,
           "seconds": 0.14,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "fan_slice": [
+        {
+          "frame": 5,
+          "at": [
+            5,
+            -15
+          ],
+          "angle": 122.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            -6
+          ],
+          "angle": 26.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            15
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -18,
+            12
+          ],
+          "angle": -28.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -17,
+            14
+          ],
+          "angle": -32.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "fan_gust": [
+        {
+          "frame": 5,
+          "at": [
+            -8,
+            -17
+          ],
+          "angle": 98.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            0
+          ],
+          "angle": 12.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -14,
+            -15
+          ],
+          "angle": 82.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.15,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            4
+          ],
+          "angle": -4.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            4
+          ],
+          "angle": -8.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "fan_rise": [
+        {
+          "frame": 3,
+          "at": [
+            -8,
+            17
+          ],
+          "angle": -44.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.13,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            0
+          ],
+          "angle": 10.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            5,
+            15
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -8,
+            -20
+          ],
+          "angle": 102.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -6,
+            -21
+          ],
+          "angle": 108.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "flail_lash": [
+        {
+          "frame": 3,
+          "at": [
+            3,
+            -18
+          ],
+          "angle": 128.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -19,
+            -10
+          ],
+          "angle": 62.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            1
+          ],
+          "angle": 6.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            2
+          ],
+          "angle": 10.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "flail_whirl": [
+        {
+          "frame": 3,
+          "at": [
+            -9,
+            -18
+          ],
+          "angle": 96.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -3,
+            -20
+          ],
+          "angle": 128.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -11,
+            -19
+          ],
+          "angle": 74.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -3,
+            -20
+          ],
+          "angle": 128.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -2
+          ],
+          "angle": 14.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            0
+          ],
+          "angle": 16.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "flail_back": [
+        {
+          "frame": 3,
+          "at": [
+            -7,
+            15
+          ],
+          "angle": -22.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.15,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            2
+          ],
+          "angle": 8.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            5,
+            15
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -16,
+            -14
+          ],
+          "angle": 68.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -15,
+            -15
+          ],
+          "angle": 72.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "anvil_drop": [
+        {
+          "frame": 3,
+          "at": [
+            1,
+            4
+          ],
+          "angle": 150.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.26,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            3,
+            -19
+          ],
+          "angle": 112.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.24,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -5,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -18,
+            -12
+          ],
+          "angle": 66.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.1,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -17,
+            10
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -17,
+            10
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 0.0,
+          "seconds": 0.08,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -17,
+            10
+          ],
+          "angle": null,
+          "of": "slam",
+          "plus": 0.0,
+          "seconds": 0.42,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "anvil_swing": [
+        {
+          "frame": 3,
+          "at": [
+            1,
+            12
+          ],
+          "angle": 176.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.26,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -12,
+            6
+          ],
+          "angle": 104.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            4,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -3
+          ],
+          "angle": 34.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.1,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            10,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -4
+          ],
+          "angle": 28.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.34,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            10,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "anvil_whirl": [
+        {
+          "frame": 3,
+          "at": [
+            -9,
+            -18
+          ],
+          "angle": 96.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -2,
+            -20
+          ],
+          "angle": 134.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.15,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            10,
+            10
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -12,
+            -19
+          ],
+          "angle": 68.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.15,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -2,
+            -20
+          ],
+          "angle": 134.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.13,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            10,
+            10
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -4
+          ],
+          "angle": 24.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.11,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -21,
+            -3
+          ],
+          "angle": 26.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.36,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "lash_crack": [
+        {
+          "frame": 3,
+          "at": [
+            1,
+            -17
+          ],
+          "angle": 116.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.22,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            4,
+            -17
+          ],
+          "angle": 142.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -19,
+            -13
+          ],
+          "angle": 70.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            6,
+            14
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -23,
+            -3
+          ],
+          "angle": 16.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -19,
+            -5
+          ],
+          "angle": 34.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.26,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "lash_round": [
+        {
+          "frame": 3,
+          "at": [
+            -8,
+            -19
+          ],
+          "angle": 92.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -2,
+            -21
+          ],
+          "angle": 126.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -12,
+            -19
+          ],
+          "angle": 66.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -2,
+            -21
+          ],
+          "angle": 130.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            0
+          ],
+          "angle": 12.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.09,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -20,
+            1
+          ],
+          "angle": 24.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.28,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "lash_flick": [
+        {
+          "frame": 3,
+          "at": [
+            -8,
+            14
+          ],
+          "angle": -10.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            3
+          ],
+          "angle": 20.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.06,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            5,
+            15
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -18,
+            -12
+          ],
+          "angle": 74.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.05,
+          "ease": "linear",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -16,
+            -13
+          ],
+          "angle": 66.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.26,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "drone_send": [
+        {
+          "frame": 5,
+          "at": [
+            6,
+            -4
+          ],
+          "angle": 60.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            12
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -5
+          ],
+          "angle": 30.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -22,
+            -6
+          ],
+          "angle": 26.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            9,
+            13
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -10,
+            -10
+          ],
+          "angle": 72.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "out",
+          "hit": true,
+          "free": true,
+          "free_at": [
+            6,
+            12
+          ],
+          "flip": false,
+          "arc": true,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 3,
+          "at": [
+            -12,
+            -8
+          ],
+          "angle": 60.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            8,
+            11
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
+      "fork_pin": [
+        {
+          "frame": 5,
+          "at": [
+            6,
+            9
+          ],
+          "angle": 6.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.24,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 4,
+          "at": [
+            -15,
+            9
+          ],
+          "angle": 0.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": true,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -16,
+            8
+          ],
+          "angle": -4.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -16,
+            8
+          ],
+          "angle": -5.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.3,
           "ease": "linear",
           "hit": false,
           "free": false,
@@ -9755,6 +11312,448 @@
           "roll": 0.0
         }
       ],
+      "plant_wave": [
+        {
+          "frame": 0,
+          "at": [
+            -17,
+            5
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.3,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -13,
+            -13
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.34,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 5,
+          "at": [
+            -13,
+            -14
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        },
+        {
+          "frame": 6,
+          "at": [
+            -14,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.07,
+          "ease": "in",
+          "hit": true,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0,
+          "wave": 1
+        },
+        {
+          "frame": 6,
+          "at": [
+            -14,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.4,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0,
+          "wave": 1
+        },
+        {
+          "frame": 0,
+          "at": [
+            -12,
+            10
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -6,
+            14
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 5.0,
+          "fwd": -12.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 1
+        },
+        {
+          "frame": 1,
+          "at": [
+            -8,
+            14
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -4,
+            15
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 1
+        },
+        {
+          "frame": 0,
+          "at": [
+            -13,
+            -17
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.2,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            -20
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 1
+        },
+        {
+          "frame": 1,
+          "at": [
+            -13,
+            -8
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            -9
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 1
+        },
+        {
+          "frame": 0,
+          "at": [
+            -13,
+            -17
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            -20
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 4.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 1,
+          "at": [
+            -13,
+            -8
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            -9
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 0,
+          "at": [
+            -13,
+            -17
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            -20
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 4.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 0,
+          "at": [
+            -13,
+            -17
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.12,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -7,
+            -20
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 0,
+          "at": [
+            -6,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.3,
+          "ease": "out",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            3,
+            19
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 0,
+          "at": [
+            -6,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.9,
+          "ease": "linear",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            3,
+            19
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -22.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 3,
+          "at": [
+            -16,
+            11
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.24,
+          "ease": "in",
+          "hit": false,
+          "free": true,
+          "free_at": [
+            -8,
+            14
+          ],
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": -8.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 6,
+          "at": [
+            -14,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.18,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0,
+          "stuck": true,
+          "wave": 2
+        },
+        {
+          "frame": 6,
+          "at": [
+            -14,
+            15
+          ],
+          "angle": 90.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.14,
+          "ease": "linear",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0,
+          "wave": 2
+        },
+        {
+          "frame": 3,
+          "at": [
+            -14,
+            4
+          ],
+          "angle": 86.0,
+          "of": null,
+          "plus": 0.0,
+          "seconds": 0.16,
+          "ease": "out",
+          "hit": false,
+          "free": false,
+          "free_at": null,
+          "flip": false,
+          "arc": false,
+          "up": 0.0,
+          "fwd": 0.0,
+          "roll": 0.0
+        }
+      ],
       "spear_sweep": [
         {
           "frame": 5,
@@ -11952,2005 +13951,6 @@
           "free_at": null,
           "flip": false,
           "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "fan_slice": [
-        {
-          "frame": 5,
-          "at": [
-            5,
-            -15
-          ],
-          "angle": 122.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.16,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -7,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -21,
-            -6
-          ],
-          "angle": 26.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.06,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            6,
-            15
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -18,
-            12
-          ],
-          "angle": -28.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.05,
-          "ease": "linear",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -17,
-            14
-          ],
-          "angle": -32.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "fan_gust": [
-        {
-          "frame": 5,
-          "at": [
-            -8,
-            -17
-          ],
-          "angle": 98.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.18,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            0
-          ],
-          "angle": 12.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.07,
-          "ease": "in",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 3,
-          "at": [
-            -14,
-            -15
-          ],
-          "angle": 82.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.15,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -21,
-            4
-          ],
-          "angle": -4.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.07,
-          "ease": "in",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -21,
-            4
-          ],
-          "angle": -8.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "fan_rise": [
-        {
-          "frame": 3,
-          "at": [
-            -8,
-            17
-          ],
-          "angle": -44.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.13,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -6,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            0
-          ],
-          "angle": 10.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.06,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            5,
-            15
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -8,
-            -20
-          ],
-          "angle": 102.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.06,
-          "ease": "linear",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            8,
-            12
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -6,
-            -21
-          ],
-          "angle": 108.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            12
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "fork_pin": [
-        {
-          "frame": 5,
-          "at": [
-            6,
-            9
-          ],
-          "angle": 6.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.24,
-          "ease": "out",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -15,
-            9
-          ],
-          "angle": 0.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.07,
-          "ease": "in",
-          "hit": true,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 6,
-          "at": [
-            -16,
-            8
-          ],
-          "angle": -4.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "out",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 6,
-          "at": [
-            -16,
-            8
-          ],
-          "angle": -5.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.3,
-          "ease": "linear",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "flail_lash": [
-        {
-          "frame": 3,
-          "at": [
-            3,
-            -18
-          ],
-          "angle": 128.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.18,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -7,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -19,
-            -10
-          ],
-          "angle": 62.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.07,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            6,
-            14
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            1
-          ],
-          "angle": 6.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.06,
-          "ease": "linear",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -21,
-            2
-          ],
-          "angle": 10.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.2,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "flail_whirl": [
-        {
-          "frame": 3,
-          "at": [
-            -9,
-            -18
-          ],
-          "angle": 96.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.14,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 3,
-          "at": [
-            -3,
-            -20
-          ],
-          "angle": 128.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.08,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 3,
-          "at": [
-            -11,
-            -19
-          ],
-          "angle": 74.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.08,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 3,
-          "at": [
-            -3,
-            -20
-          ],
-          "angle": 128.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.08,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            -2
-          ],
-          "angle": 14.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.08,
-          "ease": "in",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -21,
-            0
-          ],
-          "angle": 16.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.2,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "flail_back": [
-        {
-          "frame": 3,
-          "at": [
-            -7,
-            15
-          ],
-          "angle": -22.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.15,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -6,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            2
-          ],
-          "angle": 8.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.06,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            5,
-            15
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -16,
-            -14
-          ],
-          "angle": 68.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.06,
-          "ease": "linear",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            8,
-            12
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -15,
-            -15
-          ],
-          "angle": 72.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.18,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "anvil_drop": [
-        {
-          "frame": 3,
-          "at": [
-            1,
-            4
-          ],
-          "angle": 150.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.26,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -7,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            3,
-            -19
-          ],
-          "angle": 112.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.24,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -5,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -18,
-            -12
-          ],
-          "angle": 66.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.1,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            6,
-            14
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 6,
-          "at": [
-            -17,
-            10
-          ],
-          "angle": null,
-          "of": "slam",
-          "plus": 0.0,
-          "seconds": 0.07,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            12
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 6,
-          "at": [
-            -17,
-            10
-          ],
-          "angle": null,
-          "of": "slam",
-          "plus": 0.0,
-          "seconds": 0.08,
-          "ease": "linear",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 6,
-          "at": [
-            -17,
-            10
-          ],
-          "angle": null,
-          "of": "slam",
-          "plus": 0.0,
-          "seconds": 0.42,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "anvil_swing": [
-        {
-          "frame": 3,
-          "at": [
-            1,
-            12
-          ],
-          "angle": 176.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.26,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -6,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -12,
-            6
-          ],
-          "angle": 104.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            4,
-            14
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            -3
-          ],
-          "angle": 34.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.1,
-          "ease": "linear",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            10,
-            12
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            -4
-          ],
-          "angle": 28.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.34,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            10,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "anvil_whirl": [
-        {
-          "frame": 3,
-          "at": [
-            -9,
-            -18
-          ],
-          "angle": 96.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.2,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -2,
-            -20
-          ],
-          "angle": 134.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.15,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            10,
-            10
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 3,
-          "at": [
-            -12,
-            -19
-          ],
-          "angle": 68.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.15,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            6,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -2,
-            -20
-          ],
-          "angle": 134.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.13,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            10,
-            10
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            -4
-          ],
-          "angle": 24.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.11,
-          "ease": "in",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -21,
-            -3
-          ],
-          "angle": 26.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.36,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "lash_crack": [
-        {
-          "frame": 3,
-          "at": [
-            1,
-            -17
-          ],
-          "angle": 116.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.22,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -7,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            4,
-            -17
-          ],
-          "angle": 142.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -7,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -19,
-            -13
-          ],
-          "angle": 70.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.07,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            6,
-            14
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -23,
-            -3
-          ],
-          "angle": 16.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.05,
-          "ease": "linear",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -19,
-            -5
-          ],
-          "angle": 34.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.26,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "lash_round": [
-        {
-          "frame": 3,
-          "at": [
-            -8,
-            -19
-          ],
-          "angle": 92.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.16,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 3,
-          "at": [
-            -2,
-            -21
-          ],
-          "angle": 126.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 3,
-          "at": [
-            -12,
-            -19
-          ],
-          "angle": 66.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 3,
-          "at": [
-            -2,
-            -21
-          ],
-          "angle": 130.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            0
-          ],
-          "angle": 12.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.09,
-          "ease": "in",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -20,
-            1
-          ],
-          "angle": 24.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.28,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "lash_flick": [
-        {
-          "frame": 3,
-          "at": [
-            -8,
-            14
-          ],
-          "angle": -10.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.18,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -6,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            3
-          ],
-          "angle": 20.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.06,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            5,
-            15
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -18,
-            -12
-          ],
-          "angle": 74.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.05,
-          "ease": "linear",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            8,
-            12
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -16,
-            -13
-          ],
-          "angle": 66.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.26,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "drone_send": [
-        {
-          "frame": 5,
-          "at": [
-            6,
-            -4
-          ],
-          "angle": 60.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.2,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -6,
-            12
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            -5
-          ],
-          "angle": 30.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.07,
-          "ease": "in",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 4,
-          "at": [
-            -22,
-            -6
-          ],
-          "angle": 26.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.16,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            9,
-            13
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -10,
-            -10
-          ],
-          "angle": 72.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "out",
-          "hit": true,
-          "free": true,
-          "free_at": [
-            6,
-            12
-          ],
-          "flip": false,
-          "arc": true,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 3,
-          "at": [
-            -12,
-            -8
-          ],
-          "angle": 60.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.18,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            8,
-            11
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        }
-      ],
-      "plant_wave": [
-        {
-          "frame": 0,
-          "at": [
-            -17,
-            5
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.3,
-          "ease": "out",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -13,
-            -13
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.34,
-          "ease": "out",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 5,
-          "at": [
-            -13,
-            -14
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "linear",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0
-        },
-        {
-          "frame": 6,
-          "at": [
-            -14,
-            15
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.07,
-          "ease": "in",
-          "hit": true,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0,
-          "wave": 1
-        },
-        {
-          "frame": 6,
-          "at": [
-            -14,
-            15
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.4,
-          "ease": "linear",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0,
-          "wave": 1
-        },
-        {
-          "frame": 0,
-          "at": [
-            -12,
-            10
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.16,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -6,
-            14
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 5.0,
-          "fwd": -12.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 1
-        },
-        {
-          "frame": 1,
-          "at": [
-            -8,
-            14
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -4,
-            15
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": -22.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 1
-        },
-        {
-          "frame": 0,
-          "at": [
-            -13,
-            -17
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.2,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -7,
-            -20
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": -22.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 1
-        },
-        {
-          "frame": 1,
-          "at": [
-            -13,
-            -8
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.14,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -8,
-            -9
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": -22.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 1
-        },
-        {
-          "frame": 0,
-          "at": [
-            -13,
-            -17
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.16,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -7,
-            -20
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 4.0,
-          "fwd": -22.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 2
-        },
-        {
-          "frame": 1,
-          "at": [
-            -13,
-            -8
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.14,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -8,
-            -9
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": -22.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 2
-        },
-        {
-          "frame": 0,
-          "at": [
-            -13,
-            -17
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.16,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -7,
-            -20
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 4.0,
-          "fwd": -22.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 2
-        },
-        {
-          "frame": 0,
-          "at": [
-            -13,
-            -17
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.12,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -7,
-            -20
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": -22.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 2
-        },
-        {
-          "frame": 0,
-          "at": [
-            -6,
-            15
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.3,
-          "ease": "out",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            3,
-            19
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": -22.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 2
-        },
-        {
-          "frame": 0,
-          "at": [
-            -6,
-            15
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.9,
-          "ease": "linear",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            3,
-            19
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": -22.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 2
-        },
-        {
-          "frame": 3,
-          "at": [
-            -16,
-            11
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.24,
-          "ease": "in",
-          "hit": false,
-          "free": true,
-          "free_at": [
-            -8,
-            14
-          ],
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": -8.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 2
-        },
-        {
-          "frame": 6,
-          "at": [
-            -14,
-            15
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.18,
-          "ease": "out",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0,
-          "stuck": true,
-          "wave": 2
-        },
-        {
-          "frame": 6,
-          "at": [
-            -14,
-            15
-          ],
-          "angle": 90.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.14,
-          "ease": "linear",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
-          "up": 0.0,
-          "fwd": 0.0,
-          "roll": 0.0,
-          "wave": 2
-        },
-        {
-          "frame": 3,
-          "at": [
-            -14,
-            4
-          ],
-          "angle": 86.0,
-          "of": null,
-          "plus": 0.0,
-          "seconds": 0.16,
-          "ease": "out",
-          "hit": false,
-          "free": false,
-          "free_at": null,
-          "flip": false,
-          "arc": false,
           "up": 0.0,
           "fwd": 0.0,
           "roll": 0.0
@@ -20291,340 +20291,6 @@
           "fps": 11
         }
       },
-      "w_ocarina": {
-        "class": "play",
-        "carry": "play_rest",
-        "stance": "ocarina_hold",
-        "attacks": [
-          "tootle",
-          "storm"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          27.5,
-          16.5
-        ],
-        "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
-          "rest": -52.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
-        },
-        "muzzle": [
-          2.5,
-          14.5
-        ]
-      },
-      "w_dream_flute": {
-        "class": "play",
-        "carry": "play_rest",
-        "stance": "flute_hold",
-        "attacks": [
-          "lullaby"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          43.5,
-          7.5
-        ],
-        "angles": {
-          "slam": -70.5,
-          "trail": 244.5,
-          "rest": -52.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
-        },
-        "muzzle": [
-          1.5,
-          7.5
-        ]
-      },
-      "w_war_horn": {
-        "class": "play",
-        "carry": "play_rest",
-        "stance": "horn_hold",
-        "attacks": [
-          "blast"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          43.5,
-          11.5
-        ],
-        "angles": {
-          "slam": -65.0,
-          "trail": 248.5,
-          "rest": -52.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
-        },
-        "muzzle": [
-          5.5,
-          12.5
-        ]
-      },
-      "w_skull_trumpet": {
-        "class": "play",
-        "carry": "play_rest",
-        "stance": "trumpet_hold",
-        "attacks": [
-          "doot"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          47.5,
-          14.5
-        ],
-        "angles": {
-          "slam": -51.0,
-          "trail": 227.5,
-          "rest": -49.5,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
-        },
-        "muzzle": [
-          1.5,
-          14.5
-        ]
-      },
-      "w_wind_baton": {
-        "class": "play",
-        "carry": "play_rest",
-        "stance": "baton_ready",
-        "attacks": [
-          "conduct"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          47.5,
-          12.5
-        ],
-        "angles": {
-          "slam": -62.5,
-          "trail": 238.5,
-          "rest": -52.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
-        },
-        "muzzle": [
-          1.5,
-          12.5
-        ]
-      },
-      "w_banjo": {
-        "class": "play",
-        "carry": "guitar_rest",
-        "stance": "banjo_ready",
-        "attacks": [
-          "jig",
-          "pick"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          58.5,
-          15.5
-        ],
-        "angles": {
-          "slam": -42.5,
-          "trail": 215.5,
-          "rest": -41.5,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -42.0,
-          "low": -43.5,
-          "coil": -35.0
-        },
-        "beside": -22.0,
-        "muzzle": [
-          52.5,
-          13.5
-        ]
-      },
-      "w_lute": {
-        "class": "play",
-        "carry": "guitar_rest",
-        "stance": "banjo_ready",
-        "attacks": [
-          "serenade",
-          "pick"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          56.5,
-          18.5
-        ],
-        "angles": {
-          "slam": -39.0,
-          "trail": 228.0,
-          "rest": -38.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -38.5,
-          "low": -40.0,
-          "coil": -31.0
-        },
-        "beside": -22.0,
-        "muzzle": [
-          42.5,
-          16.5
-        ]
-      },
-      "w_keytar": {
-        "class": "play",
-        "carry": "guitar_rest",
-        "stance": "banjo_ready",
-        "attacks": [
-          "riff",
-          "solo"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          45.5,
-          13.5
-        ],
-        "angles": {
-          "slam": -75.0,
-          "trail": 229.5,
-          "rest": -52.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
-        },
-        "beside": -20.0,
-        "muzzle": [
-          36.5,
-          12.5
-        ]
-      },
-      "w_harp": {
-        "class": "play",
-        "carry": "play_rest",
-        "stance": "harp_ready",
-        "attacks": [
-          "pluck"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          18.5,
-          18.5
-        ],
-        "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
-          "rest": -52.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
-        },
-        "muzzle": [
-          18.5,
-          18.5
-        ],
-        "planted": [
-          -25,
-          10
-        ]
-      },
-      "w_bongos": {
-        "class": "play",
-        "carry": "play_rest",
-        "stance": "bongo_ready",
-        "attacks": [
-          "slap"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          20.5,
-          20.5
-        ],
-        "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
-          "rest": -52.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
-        },
-        "muzzle": [
-          20.5,
-          7.5
-        ],
-        "planted": [
-          -17,
-          32
-        ]
-      },
-      "w_triangle": {
-        "class": "play",
-        "carry": "play_rest",
-        "stance": "triangle_ready",
-        "attacks": [
-          "ting"
-        ],
-        "recover": 0.25,
-        "weight": 0.0,
-        "grip": [
-          12.5,
-          15.5
-        ],
-        "angles": {
-          "slam": -75.0,
-          "trail": 255.0,
-          "rest": -52.0,
-          "ease": -22.0,
-          "through": -42.0,
-          "follow": -48.0,
-          "low": -52.0,
-          "coil": -40.0
-        },
-        "muzzle": [
-          13.5,
-          18.5
-        ],
-        "planted": [
-          -25,
-          16
-        ],
-        "held": {
-          "id": "w_beater",
-          "grip": [
-            17.5,
-            3.5
-          ]
-        }
-      },
       "w_japanese_sword": {
         "class": "one",
         "carry": "relaxed",
@@ -22793,6 +22459,340 @@
           1.0,
           14.5
         ]
+      },
+      "w_ocarina": {
+        "class": "play",
+        "carry": "play_rest",
+        "stance": "ocarina_hold",
+        "attacks": [
+          "tootle",
+          "storm"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          27.5,
+          16.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
+        },
+        "muzzle": [
+          2.5,
+          14.5
+        ]
+      },
+      "w_dream_flute": {
+        "class": "play",
+        "carry": "play_rest",
+        "stance": "flute_hold",
+        "attacks": [
+          "lullaby"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          43.5,
+          7.5
+        ],
+        "angles": {
+          "slam": -70.5,
+          "trail": 244.5,
+          "rest": -52.0,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
+        },
+        "muzzle": [
+          1.5,
+          7.5
+        ]
+      },
+      "w_war_horn": {
+        "class": "play",
+        "carry": "play_rest",
+        "stance": "horn_hold",
+        "attacks": [
+          "blast"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          43.5,
+          11.5
+        ],
+        "angles": {
+          "slam": -65.0,
+          "trail": 248.5,
+          "rest": -52.0,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
+        },
+        "muzzle": [
+          5.5,
+          12.5
+        ]
+      },
+      "w_skull_trumpet": {
+        "class": "play",
+        "carry": "play_rest",
+        "stance": "trumpet_hold",
+        "attacks": [
+          "doot"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          47.5,
+          14.5
+        ],
+        "angles": {
+          "slam": -51.0,
+          "trail": 227.5,
+          "rest": -49.5,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
+        },
+        "muzzle": [
+          1.5,
+          14.5
+        ]
+      },
+      "w_wind_baton": {
+        "class": "play",
+        "carry": "play_rest",
+        "stance": "baton_ready",
+        "attacks": [
+          "conduct"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          47.5,
+          12.5
+        ],
+        "angles": {
+          "slam": -62.5,
+          "trail": 238.5,
+          "rest": -52.0,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
+        },
+        "muzzle": [
+          1.5,
+          12.5
+        ]
+      },
+      "w_banjo": {
+        "class": "play",
+        "carry": "guitar_rest",
+        "stance": "banjo_ready",
+        "attacks": [
+          "jig",
+          "pick"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          58.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -42.5,
+          "trail": 215.5,
+          "rest": -41.5,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -42.0,
+          "low": -43.5,
+          "coil": -35.0
+        },
+        "beside": -22.0,
+        "muzzle": [
+          52.5,
+          13.5
+        ]
+      },
+      "w_lute": {
+        "class": "play",
+        "carry": "guitar_rest",
+        "stance": "banjo_ready",
+        "attacks": [
+          "serenade",
+          "pick"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          56.5,
+          18.5
+        ],
+        "angles": {
+          "slam": -39.0,
+          "trail": 228.0,
+          "rest": -38.0,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -38.5,
+          "low": -40.0,
+          "coil": -31.0
+        },
+        "beside": -22.0,
+        "muzzle": [
+          42.5,
+          16.5
+        ]
+      },
+      "w_keytar": {
+        "class": "play",
+        "carry": "guitar_rest",
+        "stance": "banjo_ready",
+        "attacks": [
+          "riff",
+          "solo"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          45.5,
+          13.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 229.5,
+          "rest": -52.0,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
+        },
+        "beside": -20.0,
+        "muzzle": [
+          36.5,
+          12.5
+        ]
+      },
+      "w_harp": {
+        "class": "play",
+        "carry": "play_rest",
+        "stance": "harp_ready",
+        "attacks": [
+          "pluck"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          18.5,
+          18.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
+        },
+        "muzzle": [
+          18.5,
+          18.5
+        ],
+        "planted": [
+          -25,
+          10
+        ]
+      },
+      "w_bongos": {
+        "class": "play",
+        "carry": "play_rest",
+        "stance": "bongo_ready",
+        "attacks": [
+          "slap"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          20.5,
+          20.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
+        },
+        "muzzle": [
+          20.5,
+          7.5
+        ],
+        "planted": [
+          -17,
+          32
+        ]
+      },
+      "w_triangle": {
+        "class": "play",
+        "carry": "play_rest",
+        "stance": "triangle_ready",
+        "attacks": [
+          "ting"
+        ],
+        "recover": 0.25,
+        "weight": 0.0,
+        "grip": [
+          12.5,
+          15.5
+        ],
+        "angles": {
+          "slam": -75.0,
+          "trail": 255.0,
+          "rest": -52.0,
+          "ease": -22.0,
+          "through": -42.0,
+          "follow": -48.0,
+          "low": -52.0,
+          "coil": -40.0
+        },
+        "muzzle": [
+          13.5,
+          18.5
+        ],
+        "planted": [
+          -25,
+          16
+        ],
+        "held": {
+          "id": "w_beater",
+          "grip": [
+            17.5,
+            3.5
+          ]
+        }
       }
     }
   },
@@ -22943,66 +22943,6 @@
       90
     ],
     "plush": {
-      "plush_year_rat": [
-        55,
-        103
-      ],
-      "plush_year_ox": [
-        55,
-        103
-      ],
-      "plush_year_tiger": [
-        55,
-        103
-      ],
-      "plush_year_rabbit": [
-        56,
-        103
-      ],
-      "plush_year_dragon": [
-        55,
-        103
-      ],
-      "plush_year_snake": [
-        55,
-        103
-      ],
-      "plush_year_horse": [
-        56,
-        103
-      ],
-      "plush_year_goat": [
-        55,
-        103
-      ],
-      "plush_year_monkey": [
-        55,
-        103
-      ],
-      "plush_year_rooster": [
-        55,
-        103
-      ],
-      "plush_year_dog": [
-        55,
-        103
-      ],
-      "plush_year_pig": [
-        55,
-        103
-      ],
-      "plush_diver": [
-        55,
-        103
-      ],
-      "plush_diver_sister": [
-        55,
-        103
-      ],
-      "plush_diver_welder": [
-        55,
-        103
-      ],
       "dragon_toy": [
         55,
         103
@@ -23010,6 +22950,18 @@
       "plush_bigbird": [
         55,
         104
+      ],
+      "plush_diver": [
+        55,
+        103
+      ],
+      "plush_diver_welder": [
+        55,
+        103
+      ],
+      "plush_diver_sister": [
+        55,
+        103
       ],
       "plush_cube": [
         55,
@@ -23063,11 +23015,11 @@
         55,
         104
       ],
-      "plush_cosmonaut": [
+      "plush_leaper": [
         55,
         104
       ],
-      "plush_leaper": [
+      "plush_cosmonaut": [
         55,
         104
       ],
@@ -23106,12 +23058,76 @@
       "plush_turret": [
         56,
         104
+      ],
+      "plush_year_rat": [
+        55,
+        103
+      ],
+      "plush_year_ox": [
+        55,
+        103
+      ],
+      "plush_year_tiger": [
+        55,
+        103
+      ],
+      "plush_year_rabbit": [
+        56,
+        103
+      ],
+      "plush_year_dragon": [
+        55,
+        103
+      ],
+      "plush_year_snake": [
+        55,
+        103
+      ],
+      "plush_year_horse": [
+        56,
+        103
+      ],
+      "plush_year_goat": [
+        55,
+        103
+      ],
+      "plush_year_monkey": [
+        55,
+        103
+      ],
+      "plush_year_rooster": [
+        55,
+        103
+      ],
+      "plush_year_dog": [
+        55,
+        103
+      ],
+      "plush_year_pig": [
+        55,
+        103
       ]
     }
   },
   "dive_bin": {
     "fps": 12,
     "loop": false
+  },
+  "dance": {
+    "fps": 10,
+    "loop": true
+  },
+  "danceup": {
+    "fps": 10,
+    "loop": true
+  },
+  "climb": {
+    "fps": 12,
+    "loop": true
+  },
+  "climb_down": {
+    "fps": 8,
+    "loop": true
   },
   "dive_climb": {
     "fps": 8,
@@ -23152,21 +23168,5 @@
     "loop": true,
     "speed": 57.6,
     "turn_frame": 15
-  },
-  "dance": {
-    "fps": 10,
-    "loop": true
-  },
-  "danceup": {
-    "fps": 10,
-    "loop": true
-  },
-  "climb": {
-    "fps": 12,
-    "loop": true
-  },
-  "climb_down": {
-    "fps": 8,
-    "loop": true
   }
 }
