@@ -20697,18 +20697,18 @@
         "recover": 0.24,
         "weight": 0.0,
         "grip": [
-          64.5,
+          65.5,
           16.5
         ],
         "angles": {
-          "slam": -39.0,
-          "trail": 213.0,
-          "rest": -38.0,
+          "slam": -36.0,
+          "trail": 206.5,
+          "rest": -34.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -38.5,
-          "low": -40.0,
-          "coil": -31.0
+          "through": -38.5,
+          "follow": -35.5,
+          "low": -37.0,
+          "coil": -28.0
         },
         "shield": true
       },
@@ -20727,12 +20727,12 @@
         "recover": 0.16,
         "weight": 0.0,
         "grip": [
-          43.5,
+          44.5,
           7.5
         ],
         "angles": {
-          "slam": -75.0,
-          "trail": 248.5,
+          "slam": -71.0,
+          "trail": 245.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -20761,14 +20761,14 @@
           23.5
         ],
         "angles": {
-          "slam": -41.5,
-          "trail": 225.0,
-          "rest": -40.0,
+          "slam": -36.0,
+          "trail": 223.5,
+          "rest": -34.5,
           "ease": -22.0,
-          "through": -42.0,
-          "follow": -41.0,
-          "low": -43.0,
-          "coil": -29.0
+          "through": -40.0,
+          "follow": -35.5,
+          "low": -37.5,
+          "coil": -25.0
         },
         "shield": true
       },
@@ -20817,18 +20817,18 @@
         "recover": 0.3,
         "weight": 0.3,
         "grip": [
-          80.5,
+          81.5,
           15.5
         ],
         "angles": {
           "slam": -31.0,
-          "trail": 210.0,
-          "rest": -30.5,
+          "trail": 209.0,
+          "rest": -30.0,
           "ease": -22.0,
-          "through": -32.5,
+          "through": -32.0,
           "follow": -30.5,
-          "low": -31.5,
-          "coil": -26.5
+          "low": -31.0,
+          "coil": -26.0
         },
         "beside": 9.0
       },
@@ -20847,18 +20847,18 @@
         "recover": 0.36,
         "weight": 0.3,
         "grip": [
-          90.5,
+          92.5,
           17.5
         ],
         "angles": {
-          "slam": -28.5,
-          "trail": 198.5,
-          "rest": -27.5,
+          "slam": -24.5,
+          "trail": 196.5,
+          "rest": -23.5,
           "ease": -22.0,
-          "through": -30.0,
-          "follow": -28.0,
-          "low": -29.0,
-          "coil": -24.0
+          "through": -26.0,
+          "follow": -24.0,
+          "low": -25.0,
+          "coil": -19.5
         },
         "beside": 6.0
       },

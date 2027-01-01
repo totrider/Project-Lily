@@ -1,6 +1,6 @@
 """Five Egyptian weapons drawn again after pictures (2027-01-01): both sickle swords with a straight shank, a hard step at the shoulder, one broad even bow
 with lines along it and a barbed tip; the two-eyed axe with a deep plate; the star-iron dagger with a grained gold grip; the lotus spear. Names, lines and
-fist points as in lily_arsenals4. Drawing only so far."""
+fist points as in lily_arsenals4. In the game since the same day (`lily_finds`)."""
 import os
 import sys
 

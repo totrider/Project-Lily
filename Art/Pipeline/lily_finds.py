@@ -3829,7 +3829,9 @@ PLAIN = {**lily_plainblades.NEW, **lily_plainarms.NEW}             # the basic w
 WEAPONS = [(lily_plainarms if e[0] in lily_plainarms.NEW else lily_plainblades).entry(e[0], e[1], e[5]) if e[0] in PLAIN else e for e in WEAPONS]
 lily_basic_magic.HELD.update(lily_plainarms.HELD)
 import lily_dwarven
-WEAPONS = [lily_dwarven.entry(e[0], e[1], e[5]) if e[0] in lily_dwarven.NEW else e for e in WEAPONS]      # seven of the dwarven set drawn again
+import lily_egyptian
+for _again in (lily_dwarven, lily_egyptian):                                              # weapons of the sets drawn again
+    WEAPONS = [_again.entry(e[0], e[1], e[5]) if e[0] in _again.NEW else e for e in WEAPONS]
 
 
 def weapon(entry):
