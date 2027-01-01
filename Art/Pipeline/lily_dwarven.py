@@ -1,6 +1,6 @@
 """Seven dwarven weapons drawn again after pictures (2027-01-01): bevelled slabs of dark steel cut only in straight lines, squares stood on their corners
 with holes right through them, thin brass knotwork, plaited dark red leather. Same sizes, fist points and names as in lily_arsenals5 (the lines about
-them still fit: stairs on the square sword, windows in the slab, gold goats, no diamond in the diamond axe). Drawing only so far.
+them still fit: stairs on the square sword, windows in the slab, gold goats, no diamond in the diamond axe). In the game since the same day (`lily_finds`).
 """
 import os
 import sys

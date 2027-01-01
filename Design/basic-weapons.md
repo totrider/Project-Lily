@@ -90,7 +90,7 @@ Every weapon looked at enlarged and in her hand; grips, loose pixels and how muc
    spears (tiny heads, one shaft for all), the steel axe (a boot), the crystal axe (no edge), the steel mace (unclear), the crystal longsword and greatsword
    (beads on a string), the gold greatsword (a ticket). The gold longsword should follow the gold dagger. Staffs and shields hold up; steel and crystal
    shield need a little depth.
-3. (Drawn 2027-01-01 in `lily_dwarven.py`, not in the game yet: `Art/Work/redraws/dwarven.png`; the longsword too.) **Dwarven:** axe, great axe, hammer, spear (its hook reads as an anchor); sword and greatsword are one plank in two sizes.
+3. (Done 2027-01-01, `lily_dwarven.py`, in the game, the longsword too; NOT seen on screen. The user: heads must look solid, never hung on thin necks.) **Dwarven:** axe, great axe, hammer, spear (its hook reads as an anchor); sword and greatsword are one plank in two sizes.
 4. **Egyptian:** hooked sword (wobbly), longsword (shape unclear), axe (thin wire for a blade), dagger and spear plain.
 5. **Elven:** all one pale green, so the shapes drown; needs a second tone and gold, as in the pictures. The axe reads as cloth, the spear's blade as a rag.
    Lily hammer, staff, shield, eagle pick: leave.
