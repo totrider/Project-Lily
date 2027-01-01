@@ -4265,6 +4265,7 @@ import lily_beams                                                # the energy we
 HANGING.update(lily_beams.CHAINS)
 import lily_foam                                                 # the four foam blasters
 GUN_BORE.update(lily_foam.BORE)
+import lily_legends                                              # sun sword, thunder hammer, wicked knife, angel blades
 import lily_storied                                              # the king's, the reforged and the wizard's sword, the little elven blade
 import lily_redraws3                                             # slab sword, bone blade, hunter's hammer, twin-bladed and forest sword, very long katana
 HANGING.update(lily_redraws3.CHAINS)
@@ -4392,6 +4393,8 @@ WEAPONS += lily_basic.WEAPONS                                      # the basic w
 WEAPONS += [lily_evil.WEAPON]
 PLUSH += lily_zodiac.PLUSH                 # the twelve animals of the Chinese calendar
 WEAPONS += lily_weapons2.WEAPONS
+WEAPONS += [lily_lit.entry("w_sun_sword", "Sun sword", 35), lily_lit.entry("w_thunder_hammer", "Thunder hammer", 30), lily_legends.entry("w_wicked_knife", "Wicked knife", 35),
+            lily_legends.entry("w_angel_blades", "Angel blades", 35), lily_legends.entry("w_angel_joined", "Angel blades, joined", 25)]
 GREAT |= lily_weapons2.GREAT
 WEAPONS += lily_basic_magic.WEAPONS                                # the basic wands, staffs and shields
 import lily_sets

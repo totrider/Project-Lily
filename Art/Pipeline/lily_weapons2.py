@@ -192,32 +192,6 @@ def fire_rod(a):
     a.put(6, c - 4, "white", 0), a.put(7, c - 4, "white", 0)
 
 
-# ---- the angel's blades: a hooked gold blade with a blue inlay; two of them apart, or joined pommel to pommel -----------------------
-def _hook_blade(a, root, c, way, flip):
-    """One blade from its grip end at column `root`, running `way` (-1 = left) and curving toward `flip`."""
-    pts = [(0, -2), (8, -3), (18, -2), (28, 1), (36, 6), (30, 5), (22, 3), (12, 2), (0, 2)]
-    at = [(root + way * x, c + flip * y) for x, y in pts]
-    poly(a, at, "w2_exgold", 1)
-    line(a, at[:5], "w2_exgold", 0)
-    line(a, [(root + way * x, c + flip * y) for x, y in ((3, 0), (10, -1), (18, 0), (25, 2))], "w2_royal", 1)
-
-
-def angel_blade(a):
-    c = a.h // 2
-    _hook_blade(a, 39, c, -1, 1)
-    wrapped(a, 41, 50, c, 1, "leather")
-    rect(a, [39, c - 3, 40, c + 3], "w2_exgold", 1), rect(a, [51, c - 2, 52, c + 2], "w2_exgold", 2)
-
-
-def angel_joined(a):
-    c, m = a.h // 2, a.w // 2
-    _hook_blade(a, m - 9, c, -1, 1)
-    _hook_blade(a, m + 9, c, 1, -1)
-    wrapped(a, m - 7, m + 7, c, 1, "leather")
-    for x in (m - 9, m + 8):
-        rect(a, [x, c - 3, x + 1, c + 3], "w2_exgold", 1)
-
-
 # ---- the hidden blade: a leather bracer behind her fist; awake, a thin blade stands out past it -------------------------------------
 def _bracer(a, c):
     poly(a, [(33, c - 3), (45, c - 4), (45, c + 4), (33, c + 3)], "leather", 1)
@@ -306,83 +280,6 @@ lh.MAT.update({
 })
 
 
-def sun_sword(a):
-    """A great sword grown out of a sun: wavy gold rays round a green disc with a six-pointed sign and a lit stone, a pale
-    blade ending in a diamond head."""
-    import math
-    c = a.h // 2
-    bevel(a, [(1, 0), (9, 5), (18, 2), (88, 3)], "w2_sunblade")
-    sx = 98
-    for k in range(14):                                                    # the rays, long and short by turns
-        t = k / 14 * math.tau + 0.22
-        r = 21 if k % 2 == 0 else 16
-        at = lambda rr, d: (int(round(sx + rr * math.cos(t + d))), int(round(c + rr * math.sin(t + d))))
-        poly(a, [at(9, -0.22), at(r, 0.07), at(9, 0.22)], "w2_exgold", 0 if math.sin(t) < -0.3 else 2 if math.sin(t) > 0.5 else 1)
-    for s in (-1, 1):                                                      # two long tongues down the blade
-        poly(a, [(66, c + 4 * s), (86, c + 2 * s), (90, c + 6 * s), (80, c + 5 * s)], "w2_exgold", 1 if s < 0 else 2)
-    disc(a, sx, c, 12, "w2_exgold", 1), disc(a, sx, c, 10, "w2_jade", 1)
-    for d in (1, -1):                                                      # the two triangles of the sign
-        pts = [(sx - 8 * d, c), (sx + 4 * d, c - 7), (sx + 4 * d, c + 7)]
-        line(a, pts + [pts[0]], "w2_jade", 0)
-    disc(a, sx, c, 2.5, "w2_glowg", 2), disc(a, sx, c, 1, "w2_glowg", 1), a.put(sx - 1, c - 1, "w2_glowg", 0)
-    shaft(a, 111, 116, c, 3, "w2_exgold"), wrapped(a, 117, 137, c, 1, "leather")
-    disc(a, 141, c, 3.5, "w2_exgold", 1), a.put(140, c - 2, "w2_exgold", 0)
-
-
-lh.MAT["w2_sunblade"] = ("fdfff4", "dce8c8", "a8bc8c", "50602c")
-
-
-def thunder_hammer(a):
-    """A block of carved stone between two studded drums, a green sign burning in a bronze diamond, a gold-banded haft."""
-    c = a.h // 2
-    shaft(a, 30, 90, c, 1, "leather")
-    for x in (30, 58):
-        rect(a, [x, c - 3, x + 3, c + 3], "w2_exgold", 1), line(a, [(x, c - 3), (x + 3, c - 3)], "w2_exgold", 0)
-    wrapped(a, 68, 88, c, 1, "w2_black")
-    for x, y in ((91, 0), (92, -2), (93, -3), (94, -3), (95, -2), (96, 0), (95, 2), (94, 3), (93, 3), (92, 2), (93, 0), (94, -1), (94, 1)):
-        a.put(x, c + y, "w2_exgold", 0 if y < 0 else 1)
-    for y0 in (1, a.h - 10):                                               # the drums, above and below the block
-        rect(a, [8, y0, 30, y0 + 8], "w2_stone", 1)
-        line(a, [(8, y0), (30, y0)], "w2_stone", 0), line(a, [(8, y0 + 8), (30, y0 + 8)], "w2_stone", 2)
-        for x in range(10, 30, 4):
-            a.put(x, y0 + 4, "w2_stone", 0), a.put(x + 1, y0 + 5, "w2_stone", 3)
-    for y in (10, a.h - 11):
-        line(a, [(10, y), (28, y)], "w2_exgold", 1)
-    rect(a, [6, 11, 32, a.h - 12], "w2_stone", 1)
-    for x, y in ((8, 12), (9, 12), (12, 14), (27, 12), (29, 17), (8, 27), (11, 30), (28, 29), (30, 25), (25, 31), (14, 31)):
-        a.put(x, y, "w2_stone", 2), a.put(x + 1, y + 1, "w2_stone", 0)
-    poly(a, [(19, c - 10), (29, c), (19, c + 10), (9, c)], "bronze", 1)
-    poly(a, [(19, c - 8), (27, c), (19, c + 8), (11, c)], "w2_stone", 2)
-    line(a, [(19, c - 7), (19, c + 7)], "w2_glowg", 1), line(a, [(13, c), (25, c)], "w2_glowg", 1)
-    for x, y in ((17, -3), (16, -2), (16, 2), (17, 3), (21, -3), (22, -2), (22, 2), (21, 3)):
-        a.put(x, c + y, "w2_glowg", 2)
-    a.put(19, c, "w2_glowg", 0)
-    poly(a, [(1, c), (6, c - 3), (6, c + 3)], "w2_stone", 0)                   # the point on top
-    for pts in ([(3, 8), (1, 5), (4, 4), (2, 1)], [(33, 36), (37, 38), (35, 40), (39, 42)], [(34, 7), (38, 5), (37, 3), (41, 1)]):
-        line(a, pts, "w2_bolt", 1)
-
-
-def wicked_knife(a):
-    """A black dagger with barbs at the root of the blade, a thorny knot for a guard, a bent grip and a dragon's head."""
-    c = a.h // 2
-    bevel(a, [(1, 0), (8, 2), (20, 4), (31, 4)], "w2_dark")
-    for s in (-1, 1):
-        poly(a, [(27, c + 4 * s), (26, c + 8 * s), (32, c + 4 * s)], "w2_dark", 0 if s < 0 else 2)
-        line(a, [(36, c + 3 * s), (34, c + 9 * s), (30, c + 11 * s)], "w2_dark", 1, 2)          # the thorns of the guard
-        line(a, [(40, c + 3 * s), (42, c + 7 * s), (45, c + 8 * s)], "w2_dark", 0 if s < 0 else 2)
-    disc(a, 36, c, 5, "w2_dark", 1), disc(a, 36, c, 3, "w2_dark", 3), disc(a, 36, c, 1.5, "w2_jade", 1)
-    for x0, x1, dy in ((42, 46, 0), (47, 50, -1), (51, 53, -2)):           # the bent grip
-        shaft(a, x0, x1, c + dy, 2, "w2_black")
-        for x in range(x0, x1 + 1, 2):
-            a.put(x, c + dy, "w2_dark", 1)
-    poly(a, [(52, c - 5), (55, c - 8), (60, c - 8), (66, c - 5), (66, c - 2), (60, c - 1), (58, c + 1), (53, c)], "w2_dark", 1)     # the head
-    line(a, [(55, c - 8), (60, c - 8), (66, c - 5)], "w2_dark", 0)
-    for x, y in ((53, -8), (54, -9), (57, -10), (58, -9), (61, -10), (62, -9)):
-        a.put(x, c + y, "w2_dark", 0)
-    line(a, [(59, c - 2), (65, c - 2)], "w2_dark", 3)                          # the jaw
-    a.put(60, c - 5, "ruby", 1), a.put(61, c - 5, "ruby", 0)
-
-
 def metal_axe(a):
     """A great double axe: two horned crescent blades with flames engraved in them, a long spike past them, ringed steel collars
     and a haft wrapped in red leather."""
@@ -464,13 +361,10 @@ def metal_guitar(a):
 
 # what the game takes, as lily_finds.WEAPONS: id, label, drawing, canvas, where her fist closes, how far it is tipped up on the
 # sheet. The "_off" ones are not weapons of their own: the picture one has before it wakes in her hands (lily_wield.ASLEEP).
-WEAPONS = [                    # (the beam swords and the energy sword: lily_beams.py)
+WEAPONS = [                    # (the beam swords and the energy sword: lily_beams.py; sun sword, thunder hammer, wicked knife, angel blades: lily_legends.py)
     ("w_battle_pan", "Battle frying pan", frying_pan, (48, 25), (36, 12), 35),
     ("w_trident", "Sea trident", trident, (100, 25), (66, 12), 25),
     ("w_stretch_pole", "Stretching pole", pole(96), (98, 9), (62, 4), 25),
-    ("w_sun_sword", "Sun sword", sun_sword, (147, 47), (127, 23), 35),
-    ("w_thunder_hammer", "Thunder hammer", thunder_hammer, (99, 45), (78, 22), 30),
-    ("w_wicked_knife", "Wicked knife", wicked_knife, (69, 25), (47, 12), 35),
     ("w_metal_axe", "Metal axe", metal_axe, (111, 57), (88, 28), 40),
     ("w_metal_guitar", "Metal guitar", metal_guitar, (76, 41), (52, 20), 25),
     ("w_white_staff", "White staff", staff_white, (107, 13), (70, 6), 65),
@@ -480,8 +374,6 @@ WEAPONS = [                    # (the beam swords and the energy sword: lily_bea
     ("w_triangle_staff", "Triangle staff", triangle_staff, (107, 23), (68, 11), 65),
     ("w_puppet_rod", "Puppet rod", puppet_rod, (85, 25), (58, 12), 45),
     ("w_fire_rod", "Fire rod", fire_rod, (79, 21), (56, 10), 35),
-    ("w_angel_blades", "Angel blades", angel_blade, (55, 17), (45, 8), 35),
-    ("w_angel_joined", "Angel blades, joined", angel_joined, (97, 17), (48, 8), 25),
     ("w_hidden_blade", "Hidden blade", hidden_blade, (53, 11), (33, 5), 20),
     ("w_hidden_blade_off", "Hidden blade, drawn in", hidden_blade_off, (53, 11), (33, 5), 20),
 ]
@@ -493,9 +385,6 @@ CASTERS = {"w_white_staff": ("fff2b0", "ffffff"), "w_grey_staff": ("8ac8ff", "ea
 
 # title, picture, where her fist closes, tip up on the sheet (None = no hand view), note
 ROWS = [
-    [("sun sword  (great)", drawn(sun_sword, 147, 47), (127, 23), 35, ""),
-     ("thunder hammer  (great)", drawn(thunder_hammer, 99, 45), (78, 22), 30, "")],
-    [("wicked knife  (one hand)", drawn(wicked_knife, 69, 25), (47, 12), 35, "")],
     [("frying pan  (one hand)", drawn(frying_pan, 48, 25), (36, 12), 35, ""),
      ("trident  (two hands)", drawn(trident, 100, 25), (66, 12), 25, "")],
     [("extending pole  (two hands)", drawn(pole(96), 98, 9), (62, 4), 25, ""),

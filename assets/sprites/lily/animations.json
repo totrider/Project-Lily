@@ -5411,6 +5411,26 @@
         "up": 0.0,
         "fwd": 0.0,
         "roll": 0.0
+      },
+      "great_level": {
+        "frame": 3,
+        "at": [
+          -19,
+          8
+        ],
+        "angle": 14.0,
+        "of": null,
+        "plus": 0.0,
+        "seconds": 0.0,
+        "ease": "linear",
+        "hit": false,
+        "free": false,
+        "free_at": null,
+        "flip": false,
+        "arc": false,
+        "up": 0.0,
+        "fwd": 0.0,
+        "roll": 0.0
       }
     },
     "attacks": {
@@ -17753,8 +17773,8 @@
       },
       "w_sun_sword": {
         "class": "great",
-        "carry": "shoulder",
-        "stance": "great_guard",
+        "carry": "trail",
+        "stance": "great_level",
         "attacks": [
           "heavy",
           "great_cleave",
@@ -17766,20 +17786,35 @@
         "recover": 0.75,
         "weight": 1.0,
         "grip": [
-          127.5,
+          123.5,
           23.5
         ],
         "angles": {
-          "slam": -18.0,
-          "trail": 197.0,
-          "rest": -17.0,
-          "ease": -17.0,
-          "through": -18.5,
-          "follow": -17.5,
-          "low": -18.0,
-          "coil": -15.0
+          "slam": -18.5,
+          "trail": 197.5,
+          "rest": -18.0,
+          "ease": -18.0,
+          "through": -19.0,
+          "follow": -18.0,
+          "low": -18.5,
+          "coil": -15.5
         },
-        "beside": 8.0
+        "beside": 8.0,
+        "light": {
+          "file": "wieldpart_lit_sun_sword_00.png",
+          "cell": [
+            143,
+            47
+          ],
+          "at": [
+            -123.5,
+            -23.5
+          ],
+          "fps": 8,
+          "arts": [],
+          "whole": true,
+          "lit": true
+        }
       },
       "w_thunder_hammer": {
         "class": "great",
@@ -17796,20 +17831,35 @@
         "recover": 0.7,
         "weight": 1.0,
         "grip": [
-          78.5,
-          22.5
+          79.5,
+          23.5
         ],
         "angles": {
-          "slam": -17.0,
+          "slam": -15.5,
           "trail": 194.5,
-          "rest": -16.5,
-          "ease": -16.5,
-          "through": -18.5,
-          "follow": -16.5,
-          "low": -17.5,
-          "coil": -12.0
+          "rest": -14.5,
+          "ease": -14.5,
+          "through": -17.0,
+          "follow": -15.0,
+          "low": -16.0,
+          "coil": -10.5
         },
-        "beside": 7.0
+        "beside": 7.0,
+        "light": {
+          "file": "wieldpart_lit_thunder_hammer_00.png",
+          "cell": [
+            98,
+            47
+          ],
+          "at": [
+            -79.5,
+            -23.5
+          ],
+          "fps": 8,
+          "arts": [],
+          "whole": true,
+          "lit": true
+        }
       },
       "w_wicked_knife": {
         "class": "one",
@@ -17826,12 +17876,12 @@
         "recover": 0.16,
         "weight": 0.0,
         "grip": [
-          47.5,
-          12.5
+          46.5,
+          19.5
         ],
         "angles": {
-          "slam": -62.5,
-          "trail": 238.5,
+          "slam": -64.5,
+          "trail": 240.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -18127,12 +18177,12 @@
         "recover": 0.16,
         "weight": 0.0,
         "grip": [
-          43.5,
-          8.5
+          44.5,
+          11.5
         ],
         "angles": {
-          "slam": -65.0,
-          "trail": 255.0,
+          "slam": -69.0,
+          "trail": 231.5,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,
@@ -18159,11 +18209,11 @@
         "weight": 0.3,
         "grip": [
           46.5,
-          8.5
+          11.5
         ],
         "angles": {
-          "slam": -56.5,
-          "trail": 247.5,
+          "slam": -62.0,
+          "trail": 228.0,
           "rest": -52.0,
           "ease": -22.0,
           "through": -42.0,

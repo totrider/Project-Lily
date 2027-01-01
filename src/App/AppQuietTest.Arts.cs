@@ -75,6 +75,25 @@ public partial class AppQuietTest
             Check(chance && shut && steps.Contains(5) && steps.Count >= 4 && noBeam && beams.Count == 8 && inside && bare && closed,
                 $"arts: {id} comes out shut, folds open, its beam runs all the while, and it is shut again before it goes away (steps {string.Join(" ", steps.OrderBy(s => s))}; {beams.Count} beam pictures; shut before {shut} after {closed})");
         }
+        // the sun's stone and the hammer's sign: lit from the moment she has it out, one slow swell after the other, and out when it is put away
+        foreach (var id in new[] { "w_sun_sword", "w_thunder_hammer" })
+        {
+            Reset();
+            await Delay(0.3);
+            brain.DebugWield(id, "heavy");
+            await WaitUntil(() => _body.WieldHeld, 15);
+            var line = _body.WeaponLine!;
+            var (seen, dark, inside, fist) = (new HashSet<int>(), 0, true, _sprite.Wielder!.Weapons[id]);
+            for (var i = 0; i < 2500 && _body.Wielding && line.Active; i++)
+            {
+                if (line.Light.Lit) seen.Add(line.Light.BeamFrame);
+                else dark++;
+                inside &= line.Corners().All(c => new Rect2(line.Position, line.Size).Grow(1).HasPoint(c));
+                await Delay(0.01);
+            }
+            Check(seen.Count >= 6 && dark == 0 && inside && !line.Light.On && fist.Light is { } glow && (-glow.At - fist.Grip).Length() < 1f,
+                $"{id}: its light swells and sinks all the while she holds it ({seen.Count} pictures, dark {dark}, inside {inside})");
+        }
         Reset();
         await Delay(0.3);
         brain.DebugArt("buster", spar: false);

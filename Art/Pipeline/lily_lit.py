@@ -17,13 +17,14 @@ import lily_cross_key as ck
 CORES = {"w_core_fire": "fire", "w_core_light": "light", "w_core_true": "true", "w_core_dark": "dark"}
 BEES = "w_key_honey"                                                                    # no light: its bees fly, all the while (lily_keys2.py)
 BEAMS = [f"w_saber_{c}" for c in ("red", "green", "blue", "yellow", "purple")] + ["w_energy_sword"]   # come out switched off; the blade shoots out (lily_beams.py)
-IDS = list(CORES) + ["w_key_cross", "w_light_dark", BEES] + BEAMS
+IDS = list(CORES) + ["w_key_cross", "w_light_dark", BEES] + BEAMS + ["w_sun_sword", "w_thunder_hammer"]
 OFF = {w: w + "_off" for w in list(CORES) + BEAMS}
 SHOOTS = ((0, 0), (0, 0), (0, 0), (0, 0.12), (1, 0.3), (2, 0.52)), ((3, 0.72), (4, 0.9), (5, 1.0), (6, 1.0))      # (picture of the current, how far out): opening, then the rest of the way
 OPENS = (0, 0.12, 0.2, 0.3, 0.42, 0.55)                                                   # how strong its light is in each picture as it opens
 BURST = (0.75, 1.0, 1.3, 1.12)
 FRAMES = cb.FRAMES
 BEE_FPS = 12
+GLOWS = ("w_sun_sword", "w_thunder_hammer")                                             # always lit: the sun's stone and the hammer's sign, as slow (lily_legends.py)
 PULSE, PULSE_FPS = 16, 8                                                                # the ring of the god's copy: one breath of light in two seconds
 # where its pictures are cut out of the drawing (x, y, width, height), and her fist in them. Written down because working it out takes seconds and
 # everything imports this; pictures() makes sure that nothing sticks out.
@@ -34,7 +35,7 @@ BOX = {"w_core_fire": ((2, 6, 186, 55), (170, 30)), "w_core_light": ((0, 0, 192,
        "w_saber_blue": ((3, 3, 104, 11), (91, 5)),
        "w_saber_yellow": ((3, 3, 109, 11), (91, 5)),
        "w_saber_purple": ((3, 3, 102, 11), (91, 5)),
-       "w_energy_sword": ((1, 2, 99, 41), (84, 20))}
+       "w_energy_sword": ((1, 2, 99, 41), (84, 20)), "w_sun_sword": ((0, 3, 143, 47), (123, 23)), "w_thunder_hammer": ((0, 0, 98, 47), (79, 23))}
 
 
 def ring_frame(n):
@@ -45,6 +46,12 @@ def ring_frame(n):
     a = lf.Art(*size)
     r2.light_dark(a, 0.5 - 0.5 * math.cos(n / PULSE * math.tau))
     return a.done
+
+
+def glow_frame(w, n):
+    import lily_finds                                                                    # (first: it and lily_legends import each other)
+    import lily_legends as lg
+    return lg.glow_frame(w, n / PULSE)
 
 
 def beam_frame(w, n, out=1.0):
@@ -72,6 +79,10 @@ def pictures(w):
     elif w == "w_light_dark":
         import lily_redraws2 as r2
         rows, at = [[ring_frame(PULSE // 4)], [ring_frame(n) for n in range(PULSE)], []], r2.NEW[w][2]
+    elif w in GLOWS:
+        import lily_finds
+        import lily_legends as lg
+        rows, at = [[glow_frame(w, 0)], [glow_frame(w, n) for n in range(PULSE)], []], lg.NEW[w][2]
     elif w in BEAMS:
         import lily_finds
         import lily_beams as bm
@@ -98,7 +109,7 @@ def entry(w, label, tilt, asleep=False):
     (x0, y0, wide, h), at = BOX[w]
 
     def paint(a):
-        px = (beam_frame(w, 0, 0 if asleep else 1) if w in BEAMS else cb.frame(w, 0, 0) if asleep else cb.frame(w, 2) if w in CORES else ring_frame(PULSE // 4) if w == "w_light_dark" else ck.frame(2))[y0:y0 + h, x0:x0 + wide].copy()
+        px = (glow_frame(w, 1) if w in GLOWS else beam_frame(w, 0, 0 if asleep else 1) if w in BEAMS else cb.frame(w, 0, 0) if asleep else cb.frame(w, 2) if w in CORES else ring_frame(PULSE // 4) if w == "w_light_dark" else ck.frame(2))[y0:y0 + h, x0:x0 + wide].copy()
         px[px[..., 3] < 10] = 0
         a.done = px
     return (OFF[w] if asleep else w, label, paint, (wide, h), at, tilt)
@@ -107,7 +118,7 @@ def entry(w, label, tilt, asleep=False):
 def info(w):
     """As lily_light_third.info; no arts, and lit = it is never asleep."""
     (_, _, wide, h), at = BOX[w]
-    d = dict(file=f"wieldpart_lit_{w[2:]}_00.png", cell=[wide, h], at=[-at[0] - 0.5, -at[1] - 0.5], fps=PULSE_FPS if w == "w_light_dark" else BEE_FPS if w == BEES or w in BEAMS else 14, arts=[], whole=True)
+    d = dict(file=f"wieldpart_lit_{w[2:]}_00.png", cell=[wide, h], at=[-at[0] - 0.5, -at[1] - 0.5], fps=PULSE_FPS if w == "w_light_dark" or w in GLOWS else BEE_FPS if w == BEES or w in BEAMS else 14, arts=[], whole=True)
     if w not in OFF:
         d["lit"] = True
     return d

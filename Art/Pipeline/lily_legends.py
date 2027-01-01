@@ -1,5 +1,6 @@
 """The sun sword, the thunder hammer, the wicked knife and the angel blades drawn again after the user's pictures (2027-01-01). All point left.
-The sword and the hammer are mirror images above and below the grip's row (only the light differs). Drawing only so far.
+The sword and the hammer are mirror images above and below the grip's row (only the light differs). lily_finds takes them from here; the light of
+the sun's stone and of the hammer's sign swells and sinks (glow_frame; lily_lit.py makes the sheets).
 """
 import math
 import os
@@ -131,7 +132,7 @@ def thunder_hammer(a):
             a.put(x, c + s * y, "ustone", 2)
     for pts in ([(9, -7), (12, -6), (13, -8), (16, -9)], [(12, -6), (12, -4)], [(24, -10), (25, -8), (29, -7), (30, -4), (32, -3)], [(29, -7), (31, -9)],      # cracks, as stone will have them
                 [(9, 3), (11, 5), (11, 7), (14, 9)], [(11, 7), (9, 9)], [(32, 2), (30, 4), (31, 7), (28, 8), (26, 10)], [(28, 8), (27, 6)], [(17, 9), (19, 10)]):
-        L(a, [(x, c + y) for x, y in pts], "ustone", 2)
+        L(a, [(x, c + y) for x, y in pts], "ustone", 2), a.__dict__.setdefault("cracks", []).append([(x, c + y) for x, y in pts])
         for x, y in pts[1:-1]:
             a.put(x + 1, c + y + 1, "ustone", 0)
     m = 20
@@ -230,6 +231,45 @@ def angel_joined(a):
 
 NEW = {"w_sun_sword": (sun_sword, (144, 53), (123, 26)), "w_thunder_hammer": (thunder_hammer, (99, 47), (79, 23)), "w_wicked_knife": (wicked_knife, (66, 37), (46, 19)),
        "w_angel_blades": (angel_blade, (56, 23), (46, 11)), "w_angel_joined": (angel_joined, (97, 23), (48, 11))}
+
+
+# What glows: its middle on the canvas, how far one swell of light reaches before the next follows, and how far its shine falls on what lies round it.
+GLOWS = {"w_sun_sword": ((101, 26), 26, 12), "w_thunder_hammer": ((20, 23), 34, 17)}
+DEEP, FULL, WHITE = np.array([20.0, 104, 62]), np.array([70.0, 246, 146]), np.array([236.0, 255, 242])
+
+
+def glow_frame(id_, t):
+    """It at moment t (0-1) of one slow swell of light, which starts in the middle and runs outward: along the star or the sign, and on the hammer
+    on into the cracks of the stone."""
+    fn, size, _ = NEW[id_]
+    (mx, my), reach, shine = GLOWS[id_]
+    a = lf.Art(*size)
+    fn(a)
+    px = a.render()
+    cracks = lf.Art(*size)
+    for pts in getattr(a, "cracks", []):
+        L(cracks, pts, "uglow", 1)
+    yy, xx = np.mgrid[0:a.h, 0:a.w]
+    d = np.hypot(xx - mx, yy - my)
+    v = 0.5 + 0.5 * np.cos((t - d / reach) * math.tau)                                    # how bright the light is here now
+    lamp = a.mat == "uglow"
+    if id_ == "w_sun_sword":
+        lamp = lamp | ((a.mat == "ugreen") & (a.tone == 0))
+    solid = px[..., 3] > 0
+    rgb = px[..., :3].astype(float)
+    heart = np.clip(1.25 - d / (3.5 if id_ == "w_sun_sword" else 6), 0, 1)
+    low = 0.5 if id_ == "w_sun_sword" else 0.3                                           # (the star never goes out)
+    k = (low + (1 - low) * v)[..., None]
+    light = DEEP + (FULL - DEEP) * k
+    light = light + (WHITE - light) * (heart * (0.45 + 0.55 * v))[..., None]
+    fall = np.clip(1 - d / shine, 0, 1) * (0.5 + 0.5 * math.cos(t * math.tau - 0.6))      # its shine on the metal and stone
+    rgb = rgb + (FULL - rgb) * (0.34 * fall * solid)[..., None]
+    vein = (cracks.mat == "uglow") & (a.mat == "ustone")
+    rgb[vein] = (rgb + (FULL - rgb) * (0.85 * v ** 2 * np.clip(1.35 - d / shine, 0, 1))[..., None])[vein]
+    rgb[lamp] = light[lamp]
+    px = px.copy()
+    px[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    return px
 
 
 def entry(id_, label, tilt):
