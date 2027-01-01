@@ -146,6 +146,7 @@ STANCES = {
     "hammer_ready": K(3, -13, 9, 38, name="hammer up"),                          # ready: the head held out ahead of her
     "dagger_guard": K(1, -15, 8, 16, other="free", free_at=(-11, 6), name="knife guard"),   # half crouched, the point forward, the free hand out too
     "axe_ready": K(3, -14, -3, 74, other="free", free_at=(9, 11), name="axe up"),            # the head raised in front of her, edge forward
+    "pan_ready": K(3, -15, 3, 38, other="free", free_at=(10, 9), name="pan out in front"),       # low enough that the pan does not cover her face
     "mace_ready": K(3, -12, 2, 104, other="free", free_at=(10, 9), name="mace cocked"),      # the head standing over her fist, ready to drop
     "long_guard": K(3, -17, 8, 34, name="long guard"),                          # both hands well out from her hip, the point up at the foe
     "staff_rest": K(0, -18, 6, 88, other="free", name="staff stood upright"),
@@ -231,6 +232,27 @@ ATTACKS = {
         W(4, 1, 12, 0.07, hit=True, free_at=(10, 11), name="deeper"),
         W(4, 6, 18, 0.07, free_at=(10, 11), name="it bites"),
         W(4, 3, 12, 0.1, hit=True, free_at=(10, 11), name="through"),
+    ],
+    # The blade on the inside of her wrist: it goes where her forearm goes. A quick one-two with the fist, a punch with her whole weight behind it, and a
+    # cut across and back from the elbow.
+    "wrist_stab": [
+        W(2, 6, 108, 0.1, "out", free_at=(-12, 5), name="elbow back"),
+        W(4, 3, 10, 0.05, "in", hit=True, free_at=(6, 14), name="stab"),
+        W(1, 8, 80, 0.08, free_at=(-10, 8), name="back"),
+        W(4, -4, 10, 0.05, "in", hit=True, free_at=(6, 14), name="and again"),
+        W(4, -4, 10, 0.09, free_at=(6, 14), name="held"),
+    ],
+    "wrist_lunge": [
+        W(2, 2, 124, 0.24, "out", free_at=(-13, 3), name="coils"),
+        W(6, 0, 8, 0.06, "in", hit=True, fwd=9, free_at=(10, 11), name="LUNGE"),
+        W(6, 0, 8, 0.2, fwd=9, free_at=(10, 11), name="held"),
+    ],
+    "wrist_slash": [
+        W(1, 104, 74, 0.12, "out", free_at=(-9, 9), name="up"),
+        W(4, -34, 12, 0.06, hit=True, free_at=(8, 13), name="down", arc=True),
+        W(1, -40, 24, 0.06, free_at=(8, 12), name="across", arc=True),
+        W(4, 44, 16, 0.06, hit=True, free_at=(6, 14), name="back up", arc=True),
+        W(4, 46, 16, 0.1, "out", free_at=(6, 14), name="held"),
     ],
     # An open war fan: its rim is the edge. A slice down, two quick flaps (the wind does half the work), and a slice up.
     "fan_slice": [
