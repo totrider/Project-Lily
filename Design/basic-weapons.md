@@ -44,3 +44,20 @@ own way, with its own animations. Melee only (the foam guns stay as they are).
 - Holding and swinging: `BY_TYPE` in `Art/Pipeline/lily_wield.py`, shared by all materials of a type.
 - Data and lines: `assets/data/finds.json`. `"starter": true` = she has it from the start and it has no recipe.
 - A new type: a drawing in `lily_basic.TYPES`, a `BY_TYPE` entry, 5 finds.
+
+## Redrawn after pictures (from 2027-01-01)
+
+Daggers and swords: `Art/Pipeline/lily_plainblades.py`, drawing only so far (sheet `Art/Work/redraws/blades.png`). To put in: `lily_basic.WEAPONS`
+takes its rows from `lily_plainblades.entry`. Still on their first drawings: axe, mace, longsword, spear, greatsword, great hammer, wand, staff, shield.
+
+What the user's reference pictures (2027-01-01) show, for the lots to come:
+
+- Western: a battle axe has a long bearded crescent, a curved spike behind and a spike on top; a mace has leaf-shaped flanges or a round head with
+  spikes; a war hammer is a small square head with a long curved beak; a cudgel just thickens toward its end; a longsword is a slim even taper with a
+  cross bent toward the blade; a claymore has arms slanted forward with rings of four; a spear has a long leaf with two lugs under it.
+- Egyptian: the hooked sword is straight at first, steps out, then bends wide, with lines along its bend and riveted wooden grips; axes are lashed on
+  (small rounded blade, or a long crescent held at three points); a stone pear for a mace; spears with a long socket.
+- Japanese: long even curves, a clear line between the edge and the back, a collar where the blade starts, diamonds down the grip; the studded club
+  widens to its end; the great mallet is an eight-sided barrel with iron rims; the glaive's blade broadens toward a swept point.
+- Elven: everything in one sweeping line, blade and grip together; the grip ends in a small hook or beak; wing and bird shapes in the fittings; gold or
+  copper with dark red or brown grips; a shield of long overlapping leaves with two points.
