@@ -4190,6 +4190,7 @@ HANGING.update(lily_beams.CHAINS)
 import lily_foam                                                 # the four foam blasters
 GUN_BORE.update(lily_foam.BORE)
 import lily_staves                                               # the seven staffs and rods
+import lily_oddments                                             # metal axe, metal guitar, frying pan, stretching pole, hidden blade
 import lily_gadgets                                              # hole gun, junk flinger, crowbar, sea trident, saw hand
 GUN_BORE.update(lily_gadgets.BORE)
 import lily_legends                                              # sun sword, thunder hammer, wicked knife, angel blades
@@ -4319,7 +4320,10 @@ WEAPONS = [
 WEAPONS += lily_basic.WEAPONS                                      # the basic weapons: each type in each material
 WEAPONS += [lily_lit.entry("w_saw_hand", "Saw hand, not running", 20, asleep=True), lily_lit.entry("w_saw_hand", "Saw hand", 20)]
 PLUSH += lily_zodiac.PLUSH                 # the twelve animals of the Chinese calendar
-WEAPONS += lily_weapons2.WEAPONS + [lily_gadgets.entry("w_trident", "Sea trident", 25)]
+WEAPONS += [lily_oddments.entry("w_battle_pan", "Battle frying pan", 35), lily_oddments.entry("w_stretch_pole", "Stretching pole", 25),
+            lily_oddments.entry("w_metal_axe", "Metal axe", 35), lily_oddments.entry("w_metal_guitar", "Metal guitar", 25),
+            lily_oddments.entry("w_hidden_blade", "Hidden blade", 20), lily_oddments.entry("w_hidden_blade_off", "Hidden blade, drawn in", 20),
+            lily_gadgets.entry("w_trident", "Sea trident", 25)]
 WEAPONS += [lily_lit.entry("w_sun_sword", "Sun sword", 35), lily_lit.entry("w_thunder_hammer", "Thunder hammer", 30), lily_legends.entry("w_wicked_knife", "Wicked knife", 35),
             lily_legends.entry("w_angel_blades", "Angel blades", 35), lily_legends.entry("w_angel_joined", "Angel blades, joined", 25)]
 WEAPONS += [lily_staves.entry("w_white_staff", "White staff", 65), lily_lit.entry("w_grey_staff", "Grey staff", 65), lily_staves.entry("w_black_staff", "Black staff", 65),

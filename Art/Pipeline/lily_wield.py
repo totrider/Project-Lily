@@ -917,7 +917,7 @@ BY_WEAPON = {
 for _type, _ids in (("sword", [f"w_saber_{c}" for c in ("red", "green", "blue", "yellow", "purple")]),
                     ("longsword", ["w_king_sword", "w_reforged_sword", "w_wizard_sword"]),
                     ("spear", ["w_trident", "w_stretch_pole"]), ("dagger", ["w_glow_dagger", "w_wicked_knife", "w_forest_sword"]),
-                    ("greatsword", ["w_sun_sword", "w_metal_axe"]), ("hammer", ["w_thunder_hammer"])):
+                    ("greatsword", ["w_sun_sword"]), ("axe", ["w_metal_axe"]), ("hammer", ["w_thunder_hammer"])):
     for _id in _ids:
         BY_WEAPON[_id] = dict(BY_TYPE[_type])
 BY_WEAPON["w_sun_sword"].update(carry="trail", stance="great_level")                           # (its rays would lie over her face)
@@ -952,10 +952,11 @@ BY_WEAPON["w_elven_flail"] = dict(BY_TYPE["flail"], attacks=["lash_crack", "lash
 BY_WEAPON["w_scifi_flail"] = dict(BY_TYPE["flail"], attacks=["drone_send", "flail_whirl", "flail_lash"], recover=0.32, weight=0.15)       # (a drone on a cable)
 BY_WEAPON["w_egyptian_sickle"] = dict(BY_TYPE["sickle"], stance="forward_one", attacks=["slash", "cleave", "backslash"])     # (so round that it would hide her face held upright)
 BY_WEAPON["w_angel_joined"] = dict(BY_TYPE["spear"], attacks=["spear_sweep", "spear_flurry", "spear_thrust"])
-BY_WEAPON["w_hidden_blade"] = dict(BY_TYPE["dagger"], attacks=["stab", "lunge_stab", "flick"])
+BY_WEAPON["w_hidden_blade"] = dict(carry="worn_rest", stance="worn_ready", attacks=["wrist_stab", "wrist_lunge", "wrist_slash"], recover=0.16, bare=True, worn=True)      # strapped to her forearm, as the saw is
+BY_WEAPON["w_metal_axe"]["stance"] = "broad_axe_ready"
 BY_WEAPON["w_stretch_pole"]["stretch"] = 8          # the capped end (art px of its picture): it can shoot out and poke
 BY_WEAPON["w_glow_dagger"]["glows"] = True          # it lights up only while the pointer is near
-BY_WEAPON["w_battle_pan"] = dict(stance="mace_ready", attacks=["bonk", "swat", "backhand"], recover=0.22, weight=0.2)
+BY_WEAPON["w_battle_pan"] = dict(stance="pan_ready", attacks=["bonk", "swat", "backhand"], recover=0.22, weight=0.2)
 
 
 # A shield goes on her far arm beside anything that leaves that hand free. Where the hand is, from the far shoulder, and how the shield is

@@ -44,6 +44,7 @@ public partial class CharacterWindow
     {
         ("Daggers and knives", new[] { "w_forest_sword", "w_glow_dagger", "w_wicked_knife", "w_hidden_blade", "w_angel_blades" }),
         ("Swords", new[] { "w_gunblade" }),
+        ("Axes", new[] { "w_metal_axe" }),
         ("Key swords", System.Array.Empty<string>()),
         ("Energy weapons", new[] { "w_energy_sword" }),
         ("Light and core blades", System.Array.Empty<string>()),

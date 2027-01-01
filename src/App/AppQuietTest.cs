@@ -4074,8 +4074,8 @@ public partial class AppQuietTest : Node
         Check(!_body.Propping, "a weapon is never the thing she takes out of her pouch to look at");
         await Delay(0.2);
         var inventory = string.Join(" | ", brain.CollectionSummary().Split((char)10));
-        Check(weapons.Count(w => w.Great) == 39 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
-            $"the summary lists what she has by category, and twenty-one weapons are of the great size ({inventory})");
+        Check(weapons.Count(w => w.Great) == 38 && brain.CollectionSummary().Contains($"weapons (1): {forest.Name}") && brain.CollectionSummary().Contains("she has made 1 of"),
+            $"the summary lists what she has by category, and thirty-eight weapons are of the great size ({inventory})");
         var greatSaid = brain.DebugForge("great");
         Check(_body.Cubing && weapons.Any(w => w.Great && greatSaid.Contains(w.Name)), $"the debug window can forge a random great weapon ({greatSaid})");
         _body.AbortWalk();
@@ -4351,7 +4351,7 @@ public partial class AppQuietTest : Node
         Check(two.Off && !joined.Off && held == "two" && twoSaid.Contains("(one") && oneSaid.Contains("(two") && finds.ById("w_angel_joined") == null,
             $"the angel blades come as two, one in each hand, or joined into one ({twoSaid} / {oneSaid})");
         bubble.Fade();
-        brain.DebugWield("w_hidden_blade", "stab");
+        brain.DebugWield("w_hidden_blade", "wrist_stab");
         var hidden = await Watch();
         Check(hidden.Asleep && hidden.Awake, "the hidden blade comes out drawn in and springs out in her hand");
         bubble.Fade();

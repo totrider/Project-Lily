@@ -1,5 +1,5 @@
-"""Second round of special weapons: WEAPONS below is what lily_finds adds to its own. All point left, the grip on the
-canvas's middle row, as in lily_finds.WEAPONS. Usage: python -I lily_weapons2.py <out_dir>  -> sheet.png"""
+"""Helpers, colours and lists that the special weapons share; what was drawn here has been drawn again elsewhere (lily_beams, lily_gadgets, lily_legends,
+lily_staves, lily_oddments)."""
 import os
 import sys
 
@@ -90,27 +90,6 @@ def bevel(a, profile, mat, ridge=True):
                 a.put(x, c, mat, 0)
 
 
-# ---- the hidden blade: a leather bracer behind her fist; awake, a thin blade stands out past it -------------------------------------
-def _bracer(a, c):
-    poly(a, [(33, c - 3), (45, c - 4), (45, c + 4), (33, c + 3)], "leather", 1)
-    line(a, [(33, c - 3), (45, c - 4)], "leather", 0)
-    for x in (37, 42):
-        line(a, [(x, c - 4), (x, c + 4)], "w2_hilt", 1)
-    rect(a, [29, c - 1, 36, c + 1], "leather", 2)
-
-
-def hidden_blade(a):
-    c = a.h // 2
-    _bracer(a, c)
-    poly(a, [(4, c), (10, c - 2), (30, c - 2), (30, c + 2), (8, c + 1)], "w2_blade", 1)
-    line(a, [(5, c), (30, c)], "w2_blade", 0)
-    line(a, [(12, c + 1), (30, c + 1)], "w2_blade", 2)
-
-
-def hidden_blade_off(a):
-    _bracer(a, a.h // 2)
-
-
 lh.MAT["w2_orb_blue"] = ("d8f4ff", "3c9cf0", "1c58b8", "0c2c6c")
 lh.MAT["w2_orb_red"] = ("ffd0c0", "e8303c", "9c1428", "4c0814")
 lh.MAT["w2_prism_v"] = ("b894e0", "7a50b0", "503078", "281440")
@@ -121,32 +100,6 @@ lh.MAT["w2_glowblade"] = ("ffffff", "a8ecff", "46b4f4", "2a86e0")
 
 # ---- the rest ----------------------------------------------------------------------------------------------------------------------
 lh.MAT["w2_beam_h"] = ("eafaff", "7ac4ff", "3a86f0", "2458d0")
-
-
-def frying_pan(a):
-    c = a.h // 2
-    disc(a, 12, c, 11, "w2_pan", 1)
-    disc(a, 12, c, 8.5, "w2_pan", 2)
-    disc(a, 12, c, 7, "w2_pan", 1)
-    for x, y in ((3, c - 4), (4, c - 6), (6, c - 8), (8, c - 9), (10, c - 10), (12, c - 10), (14, c - 10), (2, c - 2), (2, c), (16, c - 9)):
-        a.put(x, y, "w2_pan", 0)
-    for x, y in ((7, c - 3), (8, c - 4), (9, c - 5), (10, c - 5), (7, c - 2)):
-        a.put(x, y, "w2_pan", 0)
-    a.put(16, c + 4, "w2_pan", 2), a.put(14, c + 5, "w2_pan", 2)
-    rect(a, [22, c - 2, 27, c + 2], "w2_pan", 1), line(a, [(22, c - 2), (27, c - 2)], "w2_pan", 0)
-    wrapped(a, 28, 42, c, 1, "w2_black")
-    disc(a, 44, c, 2.5, "w2_black", 1), a.put(44, c, "w2_pan", 0)
-
-
-def pole(length):
-    def fn(a):
-        """A red staff capped in gold at both ends."""
-        c = a.h // 2
-        shaft(a, 8, length - 9, c, 2, "w2_polered")
-        for x0 in (1, length - 8):
-            shaft(a, x0, x0 + 6, c, 2, "w2_exgold")
-            line(a, [(x0, c - 3), (x0, c + 3)], "w2_exgold", 1), line(a, [(x0 + 6, c - 3), (x0 + 6, c + 3)], "w2_exgold", 2)
-    return fn
 
 
 # ---- the loud ones ----------------------------------------------------------------------------------------------------
@@ -161,146 +114,8 @@ lh.MAT.update({
 })
 
 
-def metal_axe(a):
-    """A great double axe: two horned crescent blades with flames engraved in them, a long spike past them, ringed steel collars
-    and a haft wrapped in red leather."""
-    c = a.h // 2
-    for s in (-1, 1):
-        at = lambda pts: [(x, c + s * y) for x, y in pts]
-        blade = at([(51, 15), (46, 21), (40, 25), (33, 27), (26, 26), (18, 22), (10, 13), (17, 15), (23, 14), (27, 10), (28, 2),
-                    (44, 2), (45, 9), (48, 13)])
-        poly(a, blade, "w2_wire", 1 if s < 0 else 2)
-        line(a, at([(51, 15), (46, 21), (40, 25), (33, 27), (26, 26), (18, 22), (10, 13)]), "w2_blade", 0 if s < 0 else 1, 2)    # the ground edge
-        line(a, at([(10, 13), (17, 15), (23, 14), (27, 10), (28, 3)]), "w2_blade", 1 if s < 0 else 2)
-        line(a, at([(44, 3), (45, 9), (48, 13), (51, 15)]), "w2_blade", 1 if s < 0 else 2)
-        inside = a.mask("poly", blade)                                    # the flames stay off the ground edge
-        for dx, dy in ((3, 0), (-3, 0), (0, 3), (2, 2), (-2, 2)):
-            inside = inside & np.roll(a.mask("poly", blade), (s * -dy, dx), (0, 1))
-        for flame in ([(30, 3), (35, 3), (34, 8), (30, 12), (29, 15), (30, 19), (25, 17), (24, 13), (27, 9), (30, 7)],   # three tongues,
-                      [(39, 3), (43, 3), (44, 8), (41, 12), (37, 16), (37, 23), (33, 18), (34, 13), (38, 9)],             # each curling
-                      [(45, 6), (47, 9), (46, 13), (43, 17), (44, 21), (40, 18), (41, 13), (44, 10)],                     # to a point
-                      [(28, 5), (27, 9), (22, 12), (17, 12), (21, 9), (25, 8)]):
-            a.fill(a.mask("poly", at(flame)) & inside, "w2_black", 1 if s < 0 else 2)
-    shaft(a, 14, 55, c, 2, "w2_wire")
-    poly(a, [(1, c), (10, c - 3), (15, c - 3), (15, c + 3), (10, c + 3)], "w2_blade", 1)      # the spike
-    line(a, [(1, c), (15, c)], "w2_blade", 0)
-    for x, h in ((16, 4), (27, 4), (40, 4), (53, 3)):                                            # the collars
-        rect(a, [x, c - h, x + 3, c + h], "w2_hilt", 1), line(a, [(x, c - h), (x + 3, c - h)], "w2_hilt", 0)
-        line(a, [(x, c + h), (x + 3, c + h)], "w2_hilt", 2)
-    shaft(a, 57, 102, c, 1, "leather")
-    for x in range(58, 102, 5):                                                                   # the red leather, wound on a slant
-        for dx in (0, 1):
-            line(a, [(x + dx, c + 1), (x + 2 + dx, c - 1)], "w2_polered", dx)
-        a.put(x + 2, c + 1, "w2_polered", 2)
-    rect(a, [102, c - 3, 109, c + 3], "w2_wire", 1), rect(a, [103, c - 4, 107, c + 4], "w2_wire", 1)        # the pommel
-    line(a, [(103, c - 4), (107, c - 4)], "w2_hilt", 0), line(a, [(105, c - 3), (105, c + 3)], "w2_wire", 2)
-
-
-def metal_guitar(a):
-    """A black flying V with red flames on its wings, a tread-plate guard, two black pickups and four knobs, a dark neck and a
-    pointed black head with three pegs a side. The head points left."""
-    c = a.h // 2
-    for s in (-1, 1):
-        at = lambda pts: [(x, c + s * y) for x, y in pts]
-        poly(a, at([(40, 0), (40, 4), (63, 16), (73, 16), (74, 14), (62, 3), (59, 0)]), "w2_black", 1 if s < 0 else 2)          # a wing
-        line(a, at([(40, 4), (63, 16), (73, 16)]), "w2_black", 0 if s < 0 else 1)
-        line(a, at([(60, 7), (63, 8), (64, 11), (68, 12), (70, 14)]), "w2_polered", 1)                                         # its flames
-        line(a, at([(64, 8), (67, 9), (68, 11)]), "w2_polered", 0)
-        line(a, at([(63, 12), (65, 14)]), "w2_polered", 2)
-    plate = [(42, c - 3), (47, c - 5), (61, c - 11), (64, c - 9), (56, c - 1), (56, c + 2), (47, c + 4), (42, c + 3)]          # the guard
-    poly(a, plate, "w2_wire", 0)
-    inside = a.mask("poly", plate)
-    for x in range(42, 65, 3):
-        for y in range(c - 12, c + 5, 3):
-            for dx, dy in ((x, y), (x + 1, y + 1)):
-                if inside[dy, dx]:
-                    a.put(dx, dy, "w2_wire", 1)
-    for x in (44, 52):                                                                                                        # the pickups
-        rect(a, [x, c - 4, x + 2, c + 4], "w2_black", 2)
-        for y in range(c - 3, c + 4, 2):
-            a.put(x + 1, y, "w2_hilt", 0)
-    rect(a, [57, c - 3, 58, c + 3], "w2_black", 1)                                                                            # the bridge
-    for x, y in ((59, -8), (62, -10), (57, -6), (60, -6)):                                                                    # the knobs
-        disc(a, x, c + y, 1, "w2_hilt", 1)
-    rect(a, [13, c - 2, 42, c + 2], "w2_black", 2)                                                                            # the neck
-    line(a, [(13, c + 2), (41, c + 2)], "w2_exgold", 0)
-    for x in range(16, 41, 3):
-        line(a, [(x, c - 2), (x, c + 1)], "w2_wire", 1)
-    for x in (20, 26, 32):
-        a.put(x + 1, c - 1, "w2_hilt", 0)
-    line(a, [(13, c - 2), (13, c + 2)], "w2_hilt", 0)
-    poly(a, [(1, c), (5, c - 4), (12, c - 4), (13, c - 2), (13, c + 2), (12, c + 4), (5, c + 4)], "w2_black", 1)               # the head
-    line(a, [(1, c), (5, c - 4), (12, c - 4)], "w2_black", 0)
-    line(a, [(4, c), (7, c - 1), (9, c + 1), (11, c)], "w2_polered", 1)
-    for x in (5, 8, 11):
-        for s in (-1, 1):
-            rect(a, [x, c + s * 6 - (0 if s > 0 else 0), x + 1, c + s * 6], "w2_hilt", 0)
-            a.put(x, c + s * 5, "w2_wire", 1)
-    for y in (-1, 1):                                                                                                         # the strings
-        line(a, [(8, c + y), (57, c + y)], "w2_hilt", 1)
-
-
-# what the game takes, as lily_finds.WEAPONS: id, label, drawing, canvas, where her fist closes, how far it is tipped up on the
-# sheet. The "_off" ones are not weapons of their own: the picture one has before it wakes in her hands (lily_wield.ASLEEP).
-WEAPONS = [                    # (the beam swords and the energy sword: lily_beams.py; sea trident: lily_gadgets.py; sun sword, thunder hammer, wicked knife, angel blades: lily_legends.py; staffs and rods: lily_staves.py)
-    ("w_battle_pan", "Battle frying pan", frying_pan, (48, 25), (36, 12), 35),
-    ("w_stretch_pole", "Stretching pole", pole(96), (98, 9), (62, 4), 25),
-    ("w_metal_axe", "Metal axe", metal_axe, (111, 57), (88, 28), 40),
-    ("w_metal_guitar", "Metal guitar", metal_guitar, (76, 41), (52, 20), 25),
-    ("w_hidden_blade", "Hidden blade", hidden_blade, (53, 11), (33, 5), 20),
-    ("w_hidden_blade_off", "Hidden blade, drawn in", hidden_blade_off, (53, 11), (33, 5), 20),
-]
-GREAT = {"w_sun_sword", "w_thunder_hammer", "w_metal_axe"}
+GREAT = {"w_sun_sword", "w_thunder_hammer"}
 # what casts: the bolt's colour (the glow) and its heart
 CASTERS = {"w_white_staff": ("fff2b0", "ffffff"), "w_grey_staff": ("8ac8ff", "eaf6ff"), "w_black_staff": ("8a30c8", "e0b0ff"),
            "w_sky_staff": ("3c8cff", "c8e8ff"), "w_triangle_staff": ("f0b818", "fff4b0"), "w_puppet_rod": ("e8e060", "fffef0"),
            "w_fire_rod": ("f0381c", "ffc040"), "w_metal_guitar": ("9a70ff", "f4ecff")}
-
-# title, picture, where her fist closes, tip up on the sheet (None = no hand view), note
-ROWS = [
-    [("frying pan  (one hand)", drawn(frying_pan, 48, 25), (36, 12), 35, "")],
-    [("extending pole  (two hands)", drawn(pole(96), 98, 9), (62, 4), 25, ""),
-     ("extending pole, stretching", drawn(pole(190), 192, 9), (170, 4), None, "")],
-]
-
-
-def main(out):
-    import lily_finds as lf
-    K, KH, gap, label = 4, 3, 30, 20
-    blocks, labels = [], []
-    y, width = gap, 0
-    labels.append((gap, y, "NEW SPECIAL WEAPONS, draft  (large, then in her fist at three times her size on screen)"))
-    y += label
-    for row in ROWS:
-        x, row_h = gap, 0
-        for title, picture, at, deg, _ in row:
-            px = picture()
-            b = big(px, K)
-            labels.append((x, y, title))
-            blocks.append((b, x, y + label))
-            h_w, h_h = 0, 0
-            if deg is not None:
-                h = big(lf.in_hand(px, at, deg), KH)
-                blocks.append((h, x, y + label + b.shape[0] + 8))
-                h_w, h_h = h.shape[1], h.shape[0] + 8
-            row_h = max(row_h, label + b.shape[0] + h_h)
-            x += max(b.shape[1], h_w, 230) + gap
-        width = max(width, x)
-        y += row_h + gap
-    img = np.zeros((y, width, 4), dtype=np.uint8)
-    img[...] = (*rgb("3b4354"), 255)
-    for b, bx, by in blocks:
-        over(img, b, bx, by)
-    im = Image.fromarray(img, "RGBA")
-    d = ImageDraw.Draw(im)
-    for lx, ly, text in labels:
-        d.text((lx, ly), text, fill=(236, 226, 207, 255))
-    os.makedirs(out, exist_ok=True)
-    path = os.path.join(out, "sheet.png")
-    im.save(path)
-    print("wrote", path, im.size)
-
-
-if __name__ == "__main__":
-    import lily_finds  # noqa: F401  (the gold, ruby and leather the drawings share)
-    main(sys.argv[1])

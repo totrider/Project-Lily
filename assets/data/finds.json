@@ -1786,7 +1786,7 @@
       "no fish were harmed. I did look for some."
     ] },
     { "id": "w_stretch_pole", "category": "weapon", "rarity": "epic", "name": "stretching pole", "a": "a", "recipe": {"ruby": 1, "gold_coin": 2, "stick": 2}, "say": [
-      "a red stick with gold ends. it says it can grow. it has not. yet.",
+      "a red stick. just a red stick. it says it can grow. it has not. yet.",
       "a magic pole. from a monkey king, or a boy with a tail. I have a tail."
     ], "spar": [
       "grow, pole, grow! ...it is thinking about it.",
@@ -1928,7 +1928,7 @@
       "back in the sleeve. you saw nothing.",
       "I shall blend in with the crowd. there is no crowd."
     ] },
-    { "id": "w_metal_axe", "category": "weapon", "great": true, "rarity": "legendary", "name": "heavy metal axe", "a": "a", "recipe": {"tungsten": 2, "iron_ore": 2, "ruby": 1, "stick": 1}, "say": [
+    { "id": "w_metal_axe", "category": "weapon", "rarity": "legendary", "name": "heavy metal axe", "a": "a", "recipe": {"tungsten": 2, "iron_ore": 2, "ruby": 1, "stick": 1}, "say": [
       "the most metal axe there is. it has FLAMES on it. engraved ones.",
       "two blades, one spike, all rock. I need a longer jacket."
     ], "spar": [

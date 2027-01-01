@@ -1,5 +1,5 @@
 """The last five special weapons drawn again after pictures (2027-01-01): the heavy metal axe and guitar, the battle frying pan, the stretching pole and
-the hidden blade. All point left. Drawing only so far.
+the hidden blade. All point left. NEW and entry() are what lily_finds takes.
 """
 import os
 import sys
