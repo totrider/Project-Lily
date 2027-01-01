@@ -86,19 +86,33 @@ def junk_flinger(a):
     turned(a, c, [(50, 3), (52, 3), (53, 2), (56, 2)], "gblack"), L(a, [(50, c - 3), (50, c + 2)], "gsteel", 1)
 
 
+def bar(a, pts, mat):
+    """A bent bar along pts = (x, y, half width): light on the face that looks up or outward, a dark face below it, one crisp edge between them."""
+    yy, xx = np.mgrid[0:a.h, 0:a.w]
+    best, side, half = np.full(yy.shape, 99.0), np.zeros(yy.shape), np.zeros(yy.shape)
+    for (x0, y0, w0), (x1, y1, w1) in zip(pts, pts[1:]):
+        n = max(2, int(4 * np.hypot(x1 - x0, y1 - y0)))
+        ux, uy = (x1 - x0) / np.hypot(x1 - x0, y1 - y0), (y1 - y0) / np.hypot(x1 - x0, y1 - y0)
+        for k in range(n + 1):
+            q = k / n
+            x, y, w = x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, w0 + (w1 - w0) * q
+            d = np.hypot(xx - x, yy - y)
+            near = d - w < best
+            best[near] = (d - w)[near]
+            side[near] = ((xx - x) * -uy + (yy - y) * ux)[near]
+            half[near] = w
+    for y, x in zip(*np.nonzero(best <= 0.05)):
+        a.put(x, y, mat, 0 if side[y, x] > 0.55 * half[y, x] else 2 if side[y, x] < -0.55 * half[y, x] else 1)
+
+
 def red_crowbar(a):
-    """Steel, painted red along the shaft: a bare gooseneck hook with a split claw, a flat bevelled end, paint worn off where it is used."""
-    c = 15
-    hook = [(16, c), (10, c), (6, c - 3), (5, c - 7), (8, c - 11), (13, c - 12)]
-    L(a, hook, "gsteel", 1, 3)
-    L(a, [(16, c - 1), (11, c - 1), (8, c - 3), (7, c - 7), (9, c - 10), (12, c - 11)], "gsteel", 2)          # its inner side, turned from the light
-    L(a, [(9, c + 1), (5, c - 2), (4, c - 7), (7, c - 12), (12, c - 13)], "gsteel", 0)
-    P(a, [(12, c - 13), (18, c - 11), (20, c - 8), (17, c - 9), (12, c - 10)], "gsteel", 1), L(a, [(12, c - 13), (18, c - 11), (20, c - 8)], "gsteel", 0)
-    L(a, [(15, c - 11), (19, c - 9)], "gsteel", 3)                                        # the split
-    roll(a, 15, 49, c, 1, "gred")
-    for x, y, t in ((15, -1, 1), (15, 0, 1), (16, 1, 2), (16, 0, 1), (18, -1, 0), (22, 1, 2), (29, -1, 0), (30, -1, 0), (38, 1, 2), (47, 0, 1), (48, -1, 0), (49, 0, 1), (49, 1, 2)):
-        a.put(x, c + y, "gsteel", t)                                                    # worn bare
-    P(a, [(50, c - 1), (54, c + 1), (57, c + 4), (55, c + 5), (50, c + 1)], "gsteel", 1), L(a, [(50, c - 1), (54, c + 1), (57, c + 4)], "gsteel", 0), L(a, [(50, c + 1), (55, c + 5)], "gsteel", 2)
+    """A heavy six-sided bar (the user's two pictures): bare dark steel at both ends, red between. The hook is one wide bend that tapers to its tip and
+    points forward, away from her; the foot is bent the other way and ground flat."""
+    c = 8
+    bar(a, [(20, c, 1.5), (11, c, 1.5), (7, c + 1, 1.6), (4.6, c + 3.4, 1.6), (4, c + 6.5, 1.5), (5, c + 9.5, 1.2), (7.4, c + 13.6, 0.5)], "giron")
+    bar(a, [(61, c - 5, 0.5), (57, c - 3.4, 1.1), (54, c - 1, 1.5), (51, c, 1.5), (47, c, 1.5)], "giron")
+    roll(a, 19, 49, c, 1, "gred")
+    L(a, [(19, c - 1), (19, c + 1)], "gred", 2), L(a, [(49, c - 1), (49, c + 1)], "gred", 2)            # where the paint ends
 
 
 def sea_trident(a):
@@ -164,7 +178,7 @@ def saw_hand(a):
     R(a, [56, c - 7, 60, c - 5], "gsteel", 1), R(a, [56, c - 7, 60, c - 7], "gsteel", 0), a.put(58, c - 6, "gsteel", 3)
 
 
-NEW = {"w_portal_gun": (hole_gun, (59, 31), (45, 23)), "w_gravity_gun": (junk_flinger, (58, 31), (49, 23)), "w_crowbar": (red_crowbar, (59, 22), (45, 15)),
+NEW = {"w_portal_gun": (hole_gun, (59, 31), (45, 23)), "w_gravity_gun": (junk_flinger, (58, 31), (49, 23)), "w_crowbar": (red_crowbar, (63, 24), (43, 8)),
        "w_trident": (sea_trident, (103, 23), (68, 11)), # (the saw: her fist is a little behind it, so that the arm, drawn on top, ends inside the cuff)
        "w_saw_hand": (saw_hand, (63, 28), (66, 18))}
 BORE = {"w_portal_gun": 15, "w_gravity_gun": 15}
