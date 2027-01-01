@@ -43,8 +43,9 @@ def hole_gun(a):
     turned(a, c, [(8, 4), (11, 4)], "gblack"), turned(a, c, [(12, 5), (16, 5)], "gblack"), turned(a, c, [(17, 6), (21, 6)], "gblack")                           # the barrel's steps
     for x, h in ((8, 4), (12, 5), (17, 6)):
         L(a, [(x, c - h), (x, c + h - 2)], "gblack", 0), L(a, [(x - 1, c - h + 2), (x - 1, c + h)], "gblack", 2)
-    R(a, [7, c - 2, 7, c + 2], "gcyan", 1), a.put(7, c, "gcyan", 0)                       # light in its mouth
-    R(a, [23, c - 3, 33, c + 1], "gcyan", 1), R(a, [23, c - 2, 33, c - 2], "gcyan", 0), R(a, [23, c + 1, 33, c + 1], "gcyan", 2), L(a, [(25, c - 1), (31, c - 1)], "gcyan", 0)
+    R(a, [6, c - 2, 7, c + 2], "gcyan", 1), R(a, [7, c - 3, 7, c + 3], "gcyan", 1)         # light in its mouth (glow_frame paints it and the tube)
+    R(a, [23, c - 4, 33, c + 2], "gcyan", 1)                                             # the glass tube
+    R(a, [22, c - 5, 22, c + 3], "gsteel", 2), a.put(22, c - 5, "gsteel", 0), a.put(22, c - 4, "gsteel", 1)
     shell = [(31, c - 7), (40, c - 8), (49, c - 7), (55, c - 4), (57, c), (56, c + 2), (50, c + 5), (40, c + 6), (35, c + 6), (34, c - 1)]
     P(a, shell, "gshell", 1), L(a, shell[:4], "gshell", 0), L(a, [(x, y + 1) for x, y in shell[1:4]], "gshell", 0)
     L(a, shell[5:9], "gshell", 2), L(a, [(x, y - 1) for x, y in shell[5:9]], "gshell", 2)
@@ -192,29 +193,63 @@ def saw_frame(n):
     return a.render()
 
 
+# light from its dark edge to its white heart: where on the ramp, and the colour there
+RAMPS = {"gcyan": ((0, (8, 38, 78)), (0.25, (14, 98, 156)), (0.5, (34, 176, 222)), (0.75, (122, 236, 250)), (1, (244, 255, 255))),
+         "gcell": ((0, (92, 26, 6)), (0.25, (186, 66, 8)), (0.5, (246, 138, 16)), (0.75, (255, 212, 66)), (1, (255, 252, 214)))}
+STEPS = 9                                                                               # shades of it: enough to be round, few enough to stay pixel art
+
+
+def _light(mat, v):
+    at, rgb = zip(*RAMPS[mat])
+    v = np.round(np.clip(v, 0, 1) * STEPS) / STEPS
+    return np.stack([np.interp(v, at, [c[k] for c in rgb]) for k in range(3)], -1)
+
+
 def glow_frame(id_, t):
-    """A gun at moment t (0-1) of its light's round. Hole gun: brighter light runs down the tube to the mouth. Flinger: the cell burns unevenly, patches
-    of it hotter and cooler, never all at once (a fire, not a blinking lamp)."""
+    """A gun at moment t (0-1) of its light's round. Hole gun: a round glass tube, dark at its edges, with a bright core along its middle and pulses that swell it
+    on their way to the mouth. Flinger: behind the bars a cell that is white-hot along its middle and deep orange at its rims, hotter patches licking forward
+    through it, and a heart that burns from its middle outward (a fire: never all of it at once, no blinking). Both light up the air and what is near."""
     fn, size, _ = NEW[id_]
     a = lf.Art(*size)
     fn(a)
     px = a.render().copy()
-    yy, xx = np.mgrid[0:a.h, 0:a.w]
-    w, rgb = t * 2 * np.pi, px[..., :3].astype(float)
+    yy, xx = np.mgrid[0:a.h, 0:a.w].astype(float)
+    w, c, rgb = t * 2 * np.pi, 15, px[..., :3].astype(float)
+    g = lambda d, s: np.exp(-(d / s) ** 2)
     if id_ == "w_portal_gun":
-        lamp, low, full = a.mat == "gcyan", (16, 112, 168), (240, 255, 255)
-        v = 0.5 + 0.5 * np.cos(w + xx * 2 * np.pi / 15)
+        mat = "gcyan"
+        lamp = a.mat == mat
+        y = yy - (c - 1)
+        run = (0.5 + 0.5 * np.cos(xx * 2 * np.pi / 13 + w)) ** 1.6                          # a pulse on its way to the mouth, the next one behind it
+        v = 0.06 + 0.4 * (1 - (y / 4.2) ** 2) + (0.34 + 0.12 * run) * g(y, 0.9 + 0.9 * run) + 0.2 * run * g(y, 2.6)
+        v -= 0.2 * g(xx - 22.5, 1.4) + 0.14 * g(xx - 34, 2.0)                             # darker where it goes into its sockets
+        v[(y == -3) & (xx >= 24) & (xx <= 28)] += 0.34                                    # a glint on the glass
+        beat = 0.5 + 0.5 * np.cos(w + 7 * 2 * np.pi / 13)                                 # the mouth swells as the strand gets there
+        mouth = xx < 12
+        v[mouth] = (0.5 + 0.16 * beat + 0.5 * g(yy - c, 1.7))[mouth]
+        air = 0.5 * (0.65 + 0.35 * beat) * np.exp(-np.hypot((xx - 6) * 1.1, yy - c) / 2.6) * (xx < 7)
+        fall = np.maximum(g(np.hypot(np.maximum(np.abs(xx - 28) - 5, 0), np.maximum(np.abs(y) - 3, 0)), 2.2) * 0.34, g(np.hypot(xx - 7, yy - c), 4) * 0.34 * (0.7 + 0.3 * beat))
     else:
-        lamp, low, full = a.mat == "gcell", (226, 104, 10), (255, 250, 190)
-        v = 0.5 + 0.2 * np.sin(w + xx * 0.55) + 0.18 * np.sin(2 * w - xx * 0.8 + yy * 0.35) + 0.14 * np.sin(3 * w + xx * 1.3 - yy * 0.5) + 0.08 * np.sin(5 * w + yy)
-    v = np.clip(v, 0, 1)[..., None]
-    lit = rgb + (np.array(low, float) - rgb) * 0.5 * (1 - v)
-    lit += (np.array(full, float) - lit) * 0.6 * v * v
-    solid = (px[..., 3] > 250) & ~lamp                                                   # what lies against the light takes some of it on
-    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-        by = np.roll(lamp, (dy, dx), (0, 1)) & solid
-        rgb[by] += (np.array(full, float) * 0.5 + np.array(low, float) * 0.5 - rgb[by]) * (0.13 * np.roll(v, (dy, dx), (0, 1)))[by]
-    rgb[lamp] = lit[lamp]
+        mat = "gcell"
+        lamp = a.mat == mat
+        y, heart = yy - c, xx < 20
+        lick = 0.5 + 0.28 * np.sin(w + xx * 0.42 + 0.5 * np.sin(yy * 0.6)) + 0.22 * np.sin(2 * w + xx * 0.84 - yy * 0.3 + 1)
+        v = 0.12 + 0.62 * g(y, 5.2) + 0.34 * lick * g(y, 4.6) + 0.1 * lick
+        v -= 0.16 * g(xx - 19.5, 1.3) + 0.2 * g(xx - 35, 1.8)
+        beat = 0.5 + 0.3 * np.sin(w + 19 * 0.42) + 0.2 * np.sin(2 * w + 19 * 0.84 + 1)
+        d = np.hypot(xx - 15.6, yy - c)
+        v[heart] = (1.14 + 0.16 * beat - 0.24 * d)[heart]
+        air = 0.6 * (0.6 + 0.4 * beat) * np.exp(-np.maximum(d - 3, 0) / 2.3) * (xx < 19)
+        fall = np.maximum(g(np.maximum(d - 3, 0), 3.2) * 0.42 * (0.7 + 0.3 * beat), g(np.maximum(np.abs(y) - 7, 0), 1.5) * 0.24 * (0.5 + 0.5 * lick) * ((xx > 18) & (xx < 36)))
+    glow = np.array(RAMPS[mat][3][1] if mat == "gcyan" else (255, 176, 60), float)
+    solid = (px[..., 3] > 250) & ~lamp
+    if mat == "gcell":
+        rgb[(a.mat == "grust") & (xx > 18) & (xx < 36) & (np.abs(yy - c) < 8)] *= 0.62     # the bars stand dark against it
+    rgb[solid] += ((glow - rgb) * fall[..., None])[solid]                                 # what is near it takes some of it on
+    rgb[lamp] = _light(mat, v)[lamp]
+    thin = (px[..., 3] == 0) & (air > 0.05)
+    rgb[thin] = glow
+    px[..., 3][thin] = (np.round(air[thin] * 12) / 12 * 255).astype(np.uint8)              # the air round it
     px[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
     return px
 
