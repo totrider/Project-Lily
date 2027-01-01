@@ -146,6 +146,7 @@ STANCES = {
     "hammer_ready": K(3, -13, 9, 38, name="hammer up"),                          # ready: the head held out ahead of her
     "dagger_guard": K(1, -15, 8, 16, other="free", free_at=(-11, 6), name="knife guard"),   # half crouched, the point forward, the free hand out too
     "axe_ready": K(3, -14, -3, 74, other="free", free_at=(9, 11), name="axe up"),            # the head raised in front of her, edge forward
+    "broad_axe_ready": K(3, -13, 8, 24, other="free", free_at=(10, 9), name="axe out in front"),   # a wide head, held under her chin and not before her eyes
     "pan_ready": K(3, -15, 3, 38, other="free", free_at=(10, 9), name="pan out in front"),       # low enough that the pan does not cover her face
     "mace_ready": K(3, -12, 2, 104, other="free", free_at=(10, 9), name="mace cocked"),      # the head standing over her fist, ready to drop
     "long_guard": K(3, -17, 8, 34, name="long guard"),                          # both hands well out from her hip, the point up at the foe
