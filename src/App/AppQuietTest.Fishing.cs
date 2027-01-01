@@ -64,6 +64,7 @@ public partial class AppQuietTest
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 if (!_body.Fishing && !pond.Leaving)
                 {
+                    if (!_body.Digging && brain.Scatter?.InUse != true) break;      // (all over: no shot of an empty stage among the others)
                     // the chest over her head, and what it throws about
                     if (n++ % 3 != 0) continue;
                     if (p.Length > 4 && _body.ChestCursed.Length > 0 && n % 24 == 1) _body.TouchChest();
@@ -79,16 +80,23 @@ public partial class AppQuietTest
                     shot.SavePng($"{dir}/{p[0]}_{p[3]}_{n:0000}_{(_body.ChestCursed.Length > 0 ? _body.ChestCursed : "open")}.png");
                     continue;
                 }
-                if (p.Length > 4 && p[4] == "carry" && _body.FishStage == "wait") { _body.BeginCarry(); _win.Position += new Vector2I(0, -40); }
+                if (p.Length > 4 && p[4] == "carry" && _body.FishStage == "wait")
+                {
+                    _pointer = _win.Position + new Vector2I(BodySprite.WindowSize.X / 2, 110);       // on her, as a real hand would be
+                    _body.BeginCarry();
+                }
+                if (_body.State == BodyController.BodyState.Carried) _pointer += new Vector2I(2, -3);
                 if (_body.FishBiting && _body.FishStage == "bite" && GD.Randf() < 0.03f) _body.HelpFish();
                 if (!pond.InUse && !pond.Leaving || pond.Size.X < 50) continue;
                 Image her = _win.GetTexture().GetImage(), water = pond.GetTexture().GetImage();
                 her.Convert(Image.Format.Rgba8);
                 water.Convert(Image.Format.Rgba8);
-                var all = Image.CreateEmpty(water.GetWidth(), water.GetHeight(), false, Image.Format.Rgba8);
+                var all = Image.CreateEmpty(stage.Size.X, stage.Size.Y, false, Image.Format.Rgba8);
                 all.Fill(new Color("3b4354"));
-                all.BlendRect(her, new Rect2I(Vector2I.Zero, her.GetSize()), _win.Position - pond.Position);
-                all.BlendRect(water, new Rect2I(Vector2I.Zero, water.GetSize()), Vector2I.Zero);
+                var held = _body.State == BodyController.BodyState.Carried;      // picked up, she is raised in front of everything
+                if (!held) all.BlendRect(her, new Rect2I(Vector2I.Zero, her.GetSize()), _win.Position - stage.Position);
+                all.BlendRect(water, new Rect2I(Vector2I.Zero, water.GetSize()), pond.Position - stage.Position);
+                if (held) all.BlendRect(her, new Rect2I(Vector2I.Zero, her.GetSize()), _win.Position - stage.Position);
                 all.SavePng($"{dir}/{p[0]}_{p[3]}_{n++:000}_{(pond.Leaving ? "leaving" : _body.FishStage)}.png");
             }
             if (_body.State == BodyController.BodyState.Carried) _body.EndCarry();
